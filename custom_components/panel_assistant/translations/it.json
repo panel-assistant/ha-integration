@@ -12,16 +12,16 @@
     "webview_recovery_uncertain": "Non è stato possibile confermare il risultato dell’installazione. Mantieni il pannello connesso e seleziona Riprova: viene prima verificato il WebView installato e viene avviato un nuovo tentativo solo se l’aggiornamento soddisfa ancora i requisiti.",
     "webview_recovery_retry": "L’operazione WebView è stata interrotta o non ha potuto completare la preparazione. Controlla la connessione del pannello e lo spazio di archiviazione disponibile, poi seleziona Riprova. Salva un rapporto di assistenza se il problema si ripete.",
     "webview_recovery_download": "Il pannello non ha potuto scaricare l'aggiornamento di WebView da panel-assistant.io, quindi l'aggiornamento non è stato installato. Consenti a Home Assistant di raggiungere {webview_site}, così potrà scaricare l'aggiornamento e passarlo al pannello, oppure consenti al pannello di raggiungerlo, quindi seleziona Riprova. Il registro di Home Assistant indica cosa ha impedito il download.",
-    "panel_install_recovery_daemon_busy": "The root helper is busy with package maintenance. Wait for it to finish, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_no_space": "Android ran out of room to install the update. Free some internal storage on the panel, then select Try again. Keep Panel Assistant and its data on the panel.",
-    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_signature_mismatch": "Android rejected the update’s signature. Check the recovery guide for an update with the same signature as the installed package. Keep the installed package and its data.",
-    "panel_install_recovery_version_downgrade": "Android refused to install an older version. Check the installed version on the panel and choose a newer supported update.",
-    "panel_install_recovery_invalid_apk": "Android rejected the update file as invalid. Use the recovery guide to check package and Android version compatibility. Save a Support report if the problem persists.",
-    "panel_install_recovery_pm_failed": "Android could not install the update. Check the panel’s internal storage and follow the recovery guide before selecting Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_unknown_reply": "The panel’s installer did not explain the result. Check the installed version and free internal storage on the panel before selecting Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_daemon_busy": "L’helper root è occupato con la manutenzione dei pacchetti. Attendi che termini, poi seleziona «Riprova». Se l’errore si ripete, salva un rapporto di assistenza.",
+    "panel_install_recovery_no_space": "Android ha esaurito lo spazio necessario per installare l’aggiornamento. Libera un po’ di spazio nella memoria interna del pannello, poi seleziona «Riprova». Mantieni Panel Assistant e i suoi dati sul pannello.",
+    "panel_install_recovery_staging_failed": "Il pannello non ha potuto preparare il file di aggiornamento. Controlla la memoria interna del pannello, poi seleziona «Riprova». Se l’errore si ripete, salva un rapporto di assistenza.",
+    "panel_install_recovery_upload_failed": "Il file di aggiornamento non è arrivato integro al programma di installazione del pannello. Mantieni connesso il pannello, poi seleziona «Riprova». Se l’errore si ripete, salva un rapporto di assistenza.",
+    "panel_install_recovery_signature_mismatch": "Android ha rifiutato la firma dell’aggiornamento. Consulta la guida al ripristino per trovare un aggiornamento con la stessa firma del pacchetto installato. Mantieni il pacchetto installato e i suoi dati.",
+    "panel_install_recovery_version_downgrade": "Android si è rifiutato di installare una versione precedente. Controlla la versione installata sul pannello e scegli un aggiornamento più recente tra quelli supportati.",
+    "panel_install_recovery_invalid_apk": "Android ha rifiutato il file di aggiornamento perché non è valido. Consulta la guida al ripristino per verificare la compatibilità tra il pacchetto e la versione di Android. Se il problema persiste, salva un rapporto di assistenza.",
+    "panel_install_recovery_pm_failed": "Android non ha potuto installare l’aggiornamento. Controlla la memoria interna del pannello e segui la guida al ripristino prima di selezionare «Riprova». Se l’errore si ripete, salva un rapporto di assistenza.",
+    "panel_install_recovery_unknown_reply": "Il programma di installazione del pannello non ha fornito dettagli sull’esito. Controlla la versione installata e lo spazio libero nella memoria interna del pannello prima di selezionare «Riprova». Se l’errore si ripete, salva un rapporto di assistenza.",
+    "panel_install_recovery_helper_failure": "Il programma di installazione del pannello ha segnalato un errore senza indicarne il motivo. Controlla quanto spazio è libero nella memoria interna del pannello, poi seleziona «Riprova». Se l’errore si ripete, salva un rapporto di assistenza.",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
   },
   "config": {
@@ -1005,7 +1005,7 @@
   },
   "exceptions": {
     "update_report_storage_failed": {
-      "message": "Home Assistant could not save the panel update report. Check the Home Assistant logs, then try again."
+      "message": "Home Assistant non ha potuto salvare il rapporto di aggiornamento del pannello. Controlla i registri di Home Assistant, poi riprova."
     },
     "notification_invalid": {
       "message": "La richiesta di notifica non è valida: {reason}"
@@ -1131,7 +1131,7 @@
       "message": "L’identità del pannello è in conflitto con le sue entità salvate"
     },
     "update_failed_on_panel": {
-      "message": "The update on {panel} did not complete. {reason}"
+      "message": "L’aggiornamento su {panel} non è stato completato. {reason}"
     }
   },
   "issues": {
@@ -2002,7 +2002,7 @@
         "step": {
           "init": {
             "title": "Risolvi l'errore del pannello",
-            "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "description": "Home Assistant non ha potuto confermare che l’aggiornamento di Panel Assistant sia stato completato.\n\nPer risolvere:\n1. Leggi la [guida al ripristino]({repair_url}).\n2. {panel_install_guidance}\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",

@@ -12,16 +12,16 @@
     "webview_recovery_uncertain": "Не вдалося підтвердити результат встановлення. Залиште панель підключеною й виберіть Спробувати ще раз: спочатку перевіряється встановлений WebView, а нова спроба починається лише тоді, коли оновлення все ще відповідає необхідним умовам.",
     "webview_recovery_retry": "Операцію WebView було перервано або не вдалося завершити її підготовку. Перевірте підключення панелі та доступне місце у сховищі, а потім виберіть Спробувати ще раз. Якщо це повторюється, збережіть звіт для підтримки.",
     "webview_recovery_download": "Панель не змогла завантажити оновлення WebView із panel-assistant.io, тому його не встановлено. Дозвольте Home Assistant доступ до {webview_site}, щоб він міг завантажити оновлення й передати його панелі, або дозвольте панелі доступ до цього сайту, а потім виберіть «Спробувати ще раз». У журналі Home Assistant зазначено, що завадило завантаженню.",
-    "panel_install_recovery_daemon_busy": "The root helper is busy with package maintenance. Wait for it to finish, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_no_space": "Android ran out of room to install the update. Free some internal storage on the panel, then select Try again. Keep Panel Assistant and its data on the panel.",
-    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_signature_mismatch": "Android rejected the update’s signature. Check the recovery guide for an update with the same signature as the installed package. Keep the installed package and its data.",
-    "panel_install_recovery_version_downgrade": "Android refused to install an older version. Check the installed version on the panel and choose a newer supported update.",
-    "panel_install_recovery_invalid_apk": "Android rejected the update file as invalid. Use the recovery guide to check package and Android version compatibility. Save a Support report if the problem persists.",
-    "panel_install_recovery_pm_failed": "Android could not install the update. Check the panel’s internal storage and follow the recovery guide before selecting Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_unknown_reply": "The panel’s installer did not explain the result. Check the installed version and free internal storage on the panel before selecting Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_daemon_busy": "Допоміжний процес із правами root обслуговує пакети. Дочекайтеся завершення, а потім виберіть «Спробувати ще раз». Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
+    "panel_install_recovery_no_space": "В Android забракло місця для встановлення оновлення. Звільніть трохи місця у внутрішньому сховищі панелі, а потім виберіть «Спробувати ще раз». Залиште Panel Assistant і його дані на панелі.",
+    "panel_install_recovery_staging_failed": "Панелі не вдалося підготувати файл оновлення. Перевірте внутрішнє сховище панелі, а потім виберіть «Спробувати ще раз». Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
+    "panel_install_recovery_upload_failed": "Файл оновлення не надійшов до інсталятора панелі в неушкодженому вигляді. Підтримуйте з’єднання з панеллю, а потім виберіть «Спробувати ще раз». Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
+    "panel_install_recovery_signature_mismatch": "Android відхилив підпис оновлення. Зверніться до посібника з відновлення, щоб знайти оновлення з таким самим підписом, як у встановленого пакета. Залиште встановлений пакет і його дані.",
+    "panel_install_recovery_version_downgrade": "Android відмовився встановлювати старішу версію. Перевірте, яку версію встановлено на панелі, та виберіть новіше підтримуване оновлення.",
+    "panel_install_recovery_invalid_apk": "Android відхилив файл оновлення як недійсний. Скористайтеся посібником з відновлення, щоб перевірити сумісність пакета з версією Android. Якщо проблема не зникне, збережіть звіт через пункт «Звіт для підтримки».",
+    "panel_install_recovery_pm_failed": "Android не вдалося встановити оновлення. Перевірте внутрішнє сховище панелі й виконайте вказівки з посібника з відновлення, перш ніж вибирати «Спробувати ще раз». Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
+    "panel_install_recovery_unknown_reply": "Інсталятор панелі не пояснив результат. Перш ніж вибрати «Спробувати ще раз», перевірте встановлену версію та кількість вільного місця у внутрішньому сховищі панелі. Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
+    "panel_install_recovery_helper_failure": "Інсталятор панелі повідомив про збій, не вказавши причини. Перевірте, скільки вільного місця залишилося у внутрішньому сховищі панелі, а потім виберіть «Спробувати ще раз». Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
   },
   "config": {
@@ -1005,7 +1005,7 @@
   },
   "exceptions": {
     "update_report_storage_failed": {
-      "message": "Home Assistant could not save the panel update report. Check the Home Assistant logs, then try again."
+      "message": "Home Assistant не вдалося зберегти звіт про оновлення панелі. Перевірте журнали Home Assistant і спробуйте ще раз."
     },
     "notification_invalid": {
       "message": "Запит на сповіщення недійсний: {reason}"
@@ -1131,7 +1131,7 @@
       "message": "Панель не прийняла слова активації"
     },
     "update_failed_on_panel": {
-      "message": "The update on {panel} did not complete. {reason}"
+      "message": "Оновлення на панелі {panel} не завершилося. {reason}"
     }
   },
   "issues": {
@@ -2002,7 +2002,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "description": "Home Assistant не вдалося підтвердити завершення оновлення Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте [посібник з відновлення]({repair_url}).\n2. {panel_install_guidance}\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",

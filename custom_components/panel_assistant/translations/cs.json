@@ -12,16 +12,16 @@
     "webview_recovery_uncertain": "Výsledek instalace se nepodařilo potvrdit. Nechte panel připojený a vyberte Zkusit znovu: nejprve se zkontroluje nainstalované WebView a nový pokus začne, pouze pokud aktualizace stále splňuje podmínky.",
     "webview_recovery_retry": "Operace WebView byla přerušena nebo nemohla dokončit přípravu. Zkontrolujte připojení panelu a volné úložiště a poté vyberte Zkusit znovu. Pokud se to opakuje, uložte si zprávu pro podporu.",
     "webview_recovery_download": "Panel nemohl stáhnout aktualizaci WebView z panel-assistant.io, proto nebyla nainstalována. Povolte Home Assistant přístup k {webview_site}, aby mohl aktualizaci stáhnout a předat panelu, nebo povolte přístup panelu a pak vyberte Zkusit znovu. Protokol Home Assistant uvádí, co stahování zastavilo.",
-    "panel_install_recovery_daemon_busy": "The root helper is busy with package maintenance. Wait for it to finish, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_no_space": "Android ran out of room to install the update. Free some internal storage on the panel, then select Try again. Keep Panel Assistant and its data on the panel.",
-    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_signature_mismatch": "Android rejected the update’s signature. Check the recovery guide for an update with the same signature as the installed package. Keep the installed package and its data.",
-    "panel_install_recovery_version_downgrade": "Android refused to install an older version. Check the installed version on the panel and choose a newer supported update.",
-    "panel_install_recovery_invalid_apk": "Android rejected the update file as invalid. Use the recovery guide to check package and Android version compatibility. Save a Support report if the problem persists.",
-    "panel_install_recovery_pm_failed": "Android could not install the update. Check the panel’s internal storage and follow the recovery guide before selecting Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_unknown_reply": "The panel’s installer did not explain the result. Check the installed version and free internal storage on the panel before selecting Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_daemon_busy": "Pomocná služba s oprávněním root právě provádí údržbu balíčků. Počkejte, až skončí, a zvolte „Zkusit znovu“. Pokud se problém opakuje, uložte zprávu pro podporu.",
+    "panel_install_recovery_no_space": "Android nemá dost místa k instalaci aktualizace. Uvolněte místo ve vnitřním úložišti panelu a zvolte „Zkusit znovu“. Aplikaci Panel Assistant i její data ponechte na panelu.",
+    "panel_install_recovery_staging_failed": "Panel nedokázal připravit soubor aktualizace. Zkontrolujte vnitřní úložiště panelu a zvolte „Zkusit znovu“. Pokud se problém opakuje, uložte zprávu pro podporu.",
+    "panel_install_recovery_upload_failed": "Instalační program na panelu neobdržel soubor aktualizace v neporušené podobě. Nechte panel připojený a zvolte „Zkusit znovu“. Pokud se problém opakuje, uložte zprávu pro podporu.",
+    "panel_install_recovery_signature_mismatch": "Android odmítl podpis aktualizace. Podle průvodce obnovením vyhledejte aktualizaci se stejným podpisem, jaký má nainstalovaný balíček. Nainstalovaný balíček i jeho data ponechte na panelu.",
+    "panel_install_recovery_version_downgrade": "Android odmítl nainstalovat starší verzi. Zkontrolujte verzi nainstalovanou na panelu a vyberte novější podporovanou aktualizaci.",
+    "panel_install_recovery_invalid_apk": "Android odmítl soubor aktualizace, protože jej vyhodnotil jako neplatný. Podle průvodce obnovením ověřte kompatibilitu balíčku a verze systému Android. Pokud problém přetrvává, uložte zprávu pro podporu.",
+    "panel_install_recovery_pm_failed": "Android nedokázal aktualizaci nainstalovat. Zkontrolujte vnitřní úložiště panelu a postupujte podle průvodce obnovením. Poté zvolte „Zkusit znovu“. Pokud se problém opakuje, uložte zprávu pro podporu.",
+    "panel_install_recovery_unknown_reply": "Instalační program panelu neupřesnil výsledek instalace. Než zvolíte „Zkusit znovu“, zkontrolujte nainstalovanou verzi a volné místo ve vnitřním úložišti panelu. Pokud se problém opakuje, uložte zprávu pro podporu.",
+    "panel_install_recovery_helper_failure": "Instalační program panelu oznámil neúspěch, ale neuvedl důvod. Zkontrolujte, kolik místa zbývá ve vnitřním úložišti panelu, a zvolte „Zkusit znovu“. Pokud se problém opakuje, uložte zprávu pro podporu.",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
   },
   "config": {
@@ -1005,7 +1005,7 @@
   },
   "exceptions": {
     "update_report_storage_failed": {
-      "message": "Home Assistant could not save the panel update report. Check the Home Assistant logs, then try again."
+      "message": "Home Assistant nemohl uložit zprávu o aktualizaci panelu. Zkontrolujte protokoly systému Home Assistant a zkuste to znovu."
     },
     "notification_invalid": {
       "message": "Požadavek na oznámení je neplatný: {reason}"
@@ -1131,7 +1131,7 @@
       "message": "Identita panelu je v konfliktu s jeho uloženými entitami"
     },
     "update_failed_on_panel": {
-      "message": "The update on {panel} did not complete. {reason}"
+      "message": "Aktualizace na panelu {panel} nebyla dokončena. {reason}"
     }
   },
   "issues": {
@@ -2002,7 +2002,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "description": "Home Assistant nemohl potvrdit, že aktualizace aplikace Panel Assistant byla dokončena.\n\nPostup opravy:\n1. Přečtěte si [průvodce obnovením]({repair_url}).\n2. {panel_install_guidance}\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
