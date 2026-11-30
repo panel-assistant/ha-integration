@@ -1,0 +1,624 @@
+"""The fleet gesture map: its Store, its delivery, the sidebar commands and the
+Home Assistant actions a panel's gesture runs.
+
+Driven through the real callers: the administrator's WebSocket commands, panel
+hellos and ``report_event`` on the Home Assistant WebSocket, and the Store.
+"""
+
+import asyncio
+import json
+from typing import Any
+
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_capture_events,
+    async_mock_service,
+)
+
+from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.device import panel_display_name
+from custom_components.panel_assistant.gestures import DEFAULTS, TRIGGERS
+from custom_components.panel_assistant.shared_settings import (
+    STORAGE_KEY,
+    async_get_shared_settings,
+)
+from custom_components.panel_assistant.transport_sessions import SIGNAL_SIDEBAR
+from tests.test_shared_settings import POLICY, seed_log_policy
+from tests.test_transport import (
+    BUTTON_EVENT,
+    DID,
+    OTHER_DID,
+    WsClientFactory,
+    _hello,
+    _send,
+)
+from tests.test_transport import entry as entry
+from tests.test_voice_stream import _second_entry
+
+GET = f"{DOMAIN}/gestures"
+SET = f"{DOMAIN}/gestures/set"
+RESET = f"{DOMAIN}/gestures/reset"
+APPLY = "shared_settings.apply"
+GESTURE_EVENT = {
+    "channel": "gesture",
+    "platform": "event",
+    "translation_key": "gesture",
+    "unique_suffix": "gesture",
+    "options": list(TRIGGERS),
+}
+SEEN = "gesture_seen"
+EVIL = "<b>Goodnight</b> & bye"
+
+
+def _fired(name: str) -> dict[str, Any]:
+    return {
+        "event": SEEN,
+        "event_data": {
+            "ran": name,
+            "panel": "{{ panel }}",
+            "device_id": "{{ device_id }}",
+            "area_id": "{{ area_id }}",
+            "gesture": "{{ gesture }}",
+        },
+    }
+
+
+class Panel:
+    """A panel holding its session: it answers applies, settings reads and writes.
+
+    ``overrides`` is its ``gesture_overrides`` value, or None for an app that
+    predates the key.
+    """
+
+    def __init__(self, ws: Any, token: str, overrides: dict[str, str] | None) -> None:
+        self.ws = ws
+        self.token = token
+        self.overrides = overrides
+        self.events: list[dict[str, Any]] = []
+        self.results: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+        self.event_id = 0
+        self.task = asyncio.get_running_loop().create_task(self._run())
+
+    def ops(self, op: str) -> list[dict[str, Any]]:
+        return [e for e in self.events if e.get("op") == op]
+
+    @property
+    def closed(self) -> list[str]:
+        return [e["reason"] for e in self.events if e.get("kind") == "session_closed"]
+
+    async def _run(self) -> None:
+        while True:
+            message = await self.ws.receive_json()
+            if message.get("type") == "result":
+                self.results.put_nowait(message)
+                continue
+            if message.get("type") != "event":
+                continue
+            event = message["event"]
+            self.events.append(event)
+            op = event.get("op")
+            if op == APPLY:
+                result: Any = {k: event["args"][k] for k in ("id", "revision")}
+            elif op == "config.values":
+                settings: dict[str, Any] = {"home_dashboard": "lovelace"}
+                if self.overrides is not None:
+                    settings["gesture_overrides"] = json.dumps(self.overrides)
+                result = {"settings": settings}
+            elif op == "settings" and self.overrides is not None:
+                self.overrides = json.loads(event["settings"]["gesture_overrides"])
+                result = {"ok": True, "status": "saved"}
+            else:
+                continue
+            await self.ws.send_json_auto_id(
+                {
+                    "type": "panel_assistant/command_result",
+                    "session": self.token,
+                    "command_id": event["command_id"],
+                    "outcome": "applied",
+                    "result": result,
+                }
+            )
+
+    async def request(self, message: dict[str, Any]) -> dict[str, Any]:
+        await self.ws.send_json_auto_id(message)
+        async with asyncio.timeout(5):
+            return await self.results.get()
+
+    async def gesture(self, trigger: str) -> None:
+        self.event_id += 1
+        reply = await self.request(
+            {
+                "type": "panel_assistant/report_event",
+                "session": self.token,
+                "channel": "gesture",
+                "event_id": self.event_id,
+                "event_type": trigger,
+            }
+        )
+        assert reply["success"], reply
+
+    def stop(self) -> None:
+        self.task.cancel()
+
+
+async def _settle(hass: HomeAssistant) -> None:
+    for _ in range(5):
+        await hass.async_block_till_done(wait_background_tasks=True)
+        await asyncio.sleep(0.05)
+
+
+async def _connect(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    token: str,
+    *,
+    did: str = DID,
+    overrides: dict[str, str] | None = None,
+    offer: dict[str, Any] | None = None,
+    capabilities: tuple[str, ...] = ("state", "events", "management"),
+) -> Panel:
+    client = await hass_ws_client(hass, token)
+    changes: dict[str, Any] = {
+        "did": did,
+        "capabilities": list(capabilities),
+        "channels": [BUTTON_EVENT, GESTURE_EVENT],
+    }
+    if offer is not None:
+        changes["shared_settings"] = offer
+    reply = await _send(client, _hello(**changes))
+    assert reply["success"], reply
+    panel = Panel(client, reply["result"]["session"], overrides)
+    for sync in ("full_begin", "full_end"):
+        synced = await panel.request(
+            {
+                "type": "panel_assistant/report_state",
+                "session": panel.token,
+                "sync": sync,
+                "observations": [],
+            }
+        )
+        assert synced["success"], synced
+    await _settle(hass)
+    return panel
+
+
+async def _admin(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, message: dict[str, Any]
+) -> dict[str, Any]:
+    admin = await hass_ws_client(hass)
+    reply = await _send(admin, message)
+    await _settle(hass)
+    return reply
+
+
+async def _bind(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, trigger: str, action: str
+) -> dict[str, Any]:
+    reply = await _admin(
+        hass, hass_ws_client, {"type": SET, "trigger": trigger, "action": action}
+    )
+    assert reply["success"], reply
+    result: dict[str, Any] = reply["result"]
+    return result
+
+
+async def _scripts(hass: HomeAssistant) -> None:
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "goodnight": {"alias": EVIL, "sequence": [_fired("goodnight")]},
+                "bedtime": {"alias": "Bedtime", "sequence": [_fired("bedtime")]},
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+
+def _place(hass: HomeAssistant, entry: MockConfigEntry, area: str | None) -> str | None:
+    """Put the panel's device in an area, or in none; return the area id."""
+    devices = dr.async_get(hass)
+    device = devices.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    assert device is not None
+    area_id = ar.async_get(hass).async_get_or_create(area).id if area else None
+    devices.async_update_device(device.id, area_id=area_id)
+    return area_id
+
+
+def test_the_defaults_are_todays_behaviour() -> None:
+    """Pull from the top reloads and a wave wakes; nothing else acts."""
+    assert TRIGGERS[0] == "edge_top" and TRIGGERS[-1] == "wave" and len(TRIGGERS) == 13
+    assert {t: a for t, a in DEFAULTS.items() if a != "none"} == {
+        "edge_top": "reload",
+        "wave": "wake",
+    }
+
+
+@pytest.mark.parametrize(
+    ("trigger", "action"),
+    [
+        ("edge_bottom", "reload"),
+        ("two_down", "fly"),
+        ("two_down", "now_playing"),
+        ("two_down", "script:light.kitchen"),
+        ("two_down", "script:"),
+        ("two_down", "camera:script.goodnight"),
+        ("two_down", "automation:automation"),
+        ("two_down", "dashboard:"),
+        ("two_down", "dashboard:Has Spaces"),
+        ("two_down", "area:lights_dim"),
+        ("two_down", 7),
+    ],
+)
+async def test_an_unknown_trigger_or_action_is_refused(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    trigger: str,
+    action: Any,
+) -> None:
+    shared = async_get_shared_settings(hass)
+    revision, before = shared.revision, shared.gestures
+    reply = await _admin(
+        hass, hass_ws_client, {"type": SET, "trigger": trigger, "action": action}
+    )
+    assert reply["error"]["code"] == "invalid_format", reply
+    assert (shared.revision, shared.gestures) == (revision, before)
+
+
+async def test_a_binding_is_saved_and_delivered_without_a_reconnect(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    hass_storage: dict[str, Any],
+) -> None:
+    await _second_entry(hass, hass_read_only_user.id)
+    # One panel takes shared settings; the other is an older app that holds
+    # logs and makes no offer, which a log policy change would reconnect.
+    taking = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
+    older = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        did=OTHER_DID,
+        capabilities=("state", "events", "management", "logs"),
+    )
+    topics: list[str | None] = []
+    async_dispatcher_connect(
+        hass, SIGNAL_SIDEBAR, lambda _e, topic: topics.append(topic)
+    )
+    shared = async_get_shared_settings(hass)
+    revision = shared.revision
+
+    view = await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
+
+    assert view["bindings"] == {**DEFAULTS, "two_down": "script:script.goodnight"}
+    assert shared.revision == revision + 1
+    saved = hass_storage[STORAGE_KEY]["data"]
+    assert saved["revision"] == revision + 1
+    assert saved["settings"]["gestures"] == {"bindings": view["bindings"]}
+    sent = taking.ops(APPLY)[-1]["args"]
+    assert sent["revision"] == revision + 1
+    assert sent["settings"]["gestures"] == {"bindings": view["bindings"]}
+    assert "gestures" in topics
+    # Neither panel is sent away: a gesture change needs no new hello.
+    assert taking.closed == [] and older.closed == []
+    assert older.ops(APPLY) == []
+
+    # The same binding again is no change: no revision, nothing sent.
+    applies = len(taking.ops(APPLY))
+    await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
+    assert shared.revision == revision + 1
+    assert len(taking.ops(APPLY)) == applies
+    taking.stop()
+    older.stop()
+
+
+@pytest.fixture
+def saved_before_gestures(hass_storage: dict[str, Any]) -> None:
+    """A Store saved before the gesture map existed."""
+    seed_log_policy(hass_storage, POLICY)
+
+
+async def test_a_store_without_gestures_holds_the_defaults(
+    hass: HomeAssistant,
+    saved_before_gestures: None,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+) -> None:
+    shared = async_get_shared_settings(hass)
+    assert shared.logs == POLICY
+    assert shared.revision == 1
+    view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+    assert view["bindings"] == dict(DEFAULTS)
+    assert view["triggers"] == list(TRIGGERS)
+
+
+@pytest.fixture
+def saved_with_a_bad_binding(hass_storage: dict[str, Any]) -> None:
+    """A Store whose map has one unusable entry and one a later version added."""
+    seed_log_policy(hass_storage, POLICY)
+    hass_storage[STORAGE_KEY]["data"]["settings"]["gestures"] = {
+        "bindings": {"two_up": "fly", "two_down": "event", "three_up": "reload"}
+    }
+
+
+async def test_a_bad_saved_binding_costs_only_that_trigger(
+    hass: HomeAssistant, saved_with_a_bad_binding: None, entry: MockConfigEntry
+) -> None:
+    shared = async_get_shared_settings(hass)
+    assert shared.logs == POLICY
+    assert shared.gestures == {"bindings": {**DEFAULTS, "two_down": "event"}}
+
+
+async def test_a_gesture_runs_the_bound_script_with_the_panels_variables(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    await _scripts(hass)
+    area_id = _place(hass, entry, "Office")
+    seen = async_capture_events(hass, SEEN)
+    panel = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, offer={}, overrides={}
+    )
+    await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
+
+    await panel.gesture("two_down")
+    await _settle(hass)
+
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    assert device is not None
+    assert [e.data for e in seen] == [
+        {
+            "ran": "goodnight",
+            "panel": panel_display_name(hass, entry),
+            "device_id": device.id,
+            "area_id": area_id,
+            "gesture": "two_down",
+        }
+    ]
+    # The event entity fires too, with the trigger id as its event type.
+    gesture = er.async_get(hass).async_get_entity_id("event", DOMAIN, f"{DID}_gesture")
+    assert gesture is not None
+    state = hass.states.get(gesture)
+    assert state is not None
+    assert state.attributes["event_type"] == "two_down"
+    assert state.attributes["event_types"] == list(TRIGGERS)
+
+    # A trigger bound to a panel-side action runs nothing here.
+    await panel.gesture("edge_top")
+    await _settle(hass)
+    assert len(seen) == 1
+    panel.stop()
+
+
+async def test_a_panels_own_choice_beats_the_fleet_map(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    await _scripts(hass)
+    fired = async_capture_events(hass, f"{DOMAIN}_gesture")
+    seen = async_capture_events(hass, SEEN)
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        overrides={"two_down": "script:script.bedtime", "two_up": "event"},
+    )
+    await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
+    await _bind(hass, hass_ws_client, "two_up", "script:script.goodnight")
+
+    await panel.gesture("two_down")
+    await panel.gesture("two_up")
+    await _settle(hass)
+
+    assert [e.data["ran"] for e in seen] == ["bedtime"]
+    assert [e.data for e in fired] == [
+        {
+            "panel": panel_display_name(hass, entry),
+            "device_id": seen[0].data["device_id"],
+            "area_id": None,
+            "gesture": "two_up",
+        }
+    ]
+    panel.stop()
+
+
+async def test_an_automation_is_triggered_with_the_panels_variables(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "morning",
+                "alias": "Morning routine",
+                "triggers": [{"trigger": "event", "event_type": "never_fired"}],
+                "actions": [_fired("morning")],
+            }
+        },
+    )
+    seen = async_capture_events(hass, SEEN)
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    view = await _bind(
+        hass, hass_ws_client, "hold_top_right", "automation:automation.morning_routine"
+    )
+    automations = next(g for g in view["menu"] if g["group"] == "automations")
+    assert automations["options"] == [
+        {
+            "action": "automation:automation.morning_routine",
+            "name": "Morning routine",
+            "ha": True,
+        }
+    ]
+
+    await panel.gesture("hold_top_right")
+    await _settle(hass)
+
+    assert [(e.data["ran"], e.data["gesture"]) for e in seen] == [
+        ("morning", "hold_top_right")
+    ]
+    panel.stop()
+
+
+@pytest.mark.parametrize(("area", "service"), [("Kitchen", "turn_off"), (None, None)])
+async def test_area_lights_act_on_the_panels_own_area(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    area: str | None,
+    service: str | None,
+) -> None:
+    calls = {
+        name: async_mock_service(hass, "light", name)
+        for name in ("turn_off", "turn_on")
+    }
+    area_id = _place(hass, entry, area)
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    await _bind(hass, hass_ws_client, "hold_bottom_left", "area:lights_off")
+    await _bind(hass, hass_ws_client, "hold_bottom_right", "area:lights_on")
+
+    await panel.gesture("hold_bottom_left")
+    await _settle(hass)
+
+    made = {name: [c.data for c in found] for name, found in calls.items()}
+    if service is None:
+        # A panel with no area turns no lights on or off anywhere.
+        assert made == {"turn_off": [], "turn_on": []}
+    else:
+        assert made == {"turn_off": [{"area_id": area_id}], "turn_on": []}
+    panel.stop()
+
+
+async def test_panels_that_differ_are_listed_and_reset(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+) -> None:
+    await _scripts(hass)
+    other = await _second_entry(hass, hass_read_only_user.id)
+    # Its own wave does nothing (Wake on wave off); its two_down equals the
+    # fleet's, which is no difference; an unknown key is ignored.
+    alpha = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        overrides={"wave": "none", "two_down": "launcher", "three_up": "reload"},
+    )
+    # An app that predates overrides reports no such setting.
+    beta = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID
+    )
+    await _bind(hass, hass_ws_client, "two_down", "launcher")
+
+    view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+    assert view["differs"] == {
+        "wave": [
+            {
+                "entry_id": entry.entry_id,
+                "panel": panel_display_name(hass, entry),
+                "action": "none",
+            }
+        ]
+    }
+    scripts = next(g for g in view["menu"] if g["group"] == "scripts")
+    # By name, as the menu shows them.
+    assert scripts["options"] == [
+        {"action": "script:script.goodnight", "name": EVIL, "ha": True},
+        {"action": "script:script.bedtime", "name": "Bedtime", "ha": True},
+    ]
+    # A bound target Home Assistant no longer has keeps its place, by its ID.
+    await _bind(hass, hass_ws_client, "hold_top_left", "script:script.gone")
+    view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+    scripts = next(g for g in view["menu"] if g["group"] == "scripts")
+    assert scripts["options"][-1] == {
+        "action": "script:script.gone",
+        "name": "script.gone",
+        "ha": True,
+    }
+    navigation = next(g for g in view["menu"] if g["group"] == "navigation")
+    assert navigation["options"][0] == {"action": "back"}
+    assert [g["group"] for g in view["menu"]] == [
+        "navigation",
+        "dashboards",
+        "screen",
+        "panel",
+        "cameras",
+        "assist",
+        "scripts",
+        "automations",
+        "area",
+        "home_assistant",
+        "media",
+    ]
+
+    reset = await _admin(
+        hass,
+        hass_ws_client,
+        {"type": RESET, "entry_id": entry.entry_id, "trigger": "wave"},
+    )
+    assert reset["success"], reset
+    assert [e["settings"] for e in alpha.ops("settings")] == [
+        {"gesture_overrides": json.dumps({"two_down": "launcher"}).replace(" ", "")}
+    ]
+    assert alpha.overrides == {"two_down": "launcher"}
+    assert reset["result"]["differs"] == {}
+
+    # A panel that cannot hold overrides has nothing to reset.
+    refused = await _admin(
+        hass,
+        hass_ws_client,
+        {"type": RESET, "entry_id": other.entry_id, "trigger": "wave"},
+    )
+    assert refused["success"], refused
+    assert beta.ops("settings") == []
+    alpha.stop()
+    beta.stop()
+
+
+async def test_reset_needs_a_connected_panel(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client: WsClientFactory
+) -> None:
+    reply = await _admin(
+        hass,
+        hass_ws_client,
+        {"type": RESET, "entry_id": entry.entry_id, "trigger": "wave"},
+    )
+    assert reply["error"]["code"] == "panel_unavailable"
+
+
+async def test_gesture_commands_need_an_administrator(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    for message in (
+        {"type": GET},
+        {"type": SET, "trigger": "two_down", "action": "launcher"},
+        {"type": RESET, "entry_id": entry.entry_id, "trigger": "wave"},
+    ):
+        reply = await _send(client, message)
+        assert reply["error"]["code"] == "unauthorized", reply

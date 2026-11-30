@@ -242,6 +242,8 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         "webview_auto_update",
         # New with the All panels overview; the pinned Android export predates it.
         "identify",
+        # New with central gestures; the pinned Android export predates it.
+        "gesture",
     }
 
 

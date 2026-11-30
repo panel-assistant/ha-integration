@@ -13,6 +13,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant.gestures import DEFAULTS
 from custom_components.panel_assistant.panel_logs import async_get_log_router
 from custom_components.panel_assistant.shared_settings import (
     STORAGE_KEY,
@@ -30,6 +31,7 @@ from tests.test_voice_stream import _second_entry
 SET = "panel_assistant/fleet_log_policy/set"
 APPLY = "shared_settings.apply"
 LEGACY = "panel_assistant.panel_logs"
+GESTURES = {"bindings": dict(DEFAULTS)}
 POLICY = {
     "destination": {"protocol": "home_assistant"},
     "sources": {"app": 5},
@@ -166,7 +168,10 @@ async def test_one_change_reaches_two_panels_with_one_revision_each(
         assert sent == {
             "id": shared.token,
             "revision": 2,
-            "settings": {"logs": {"sources": {"app": 4, "system": 3}}},
+            "settings": {
+                "gestures": GESTURES,
+                "logs": {"sources": {"app": 4, "system": 3}},
+            },
         }
         assert panel.closed == []
     sessions = async_get_sessions(hass)
@@ -208,7 +213,10 @@ async def test_a_reconnecting_panel_converges_on_the_current_revision(
         hass, hass_ws_client, hass_read_only_access_token, offer=held
     )
     assert [e["args"]["revision"] for e in behind.applies] == [2]
-    assert behind.applies[0]["args"]["settings"] == {"logs": {"sources": {"app": 6}}}
+    assert behind.applies[0]["args"]["settings"] == {
+        "gestures": GESTURES,
+        "logs": {"sources": {"app": 6}},
+    }
     current = {"id": shared.token, "revision": 2}
     behind.stop()
 
@@ -338,7 +346,7 @@ async def test_migration_keeps_the_saved_log_policy(
     assert async_get_log_router(hass).policy == legacy_policy
     saved = hass_storage[STORAGE_KEY]["data"]
     assert saved["revision"] == 1
-    assert saved["settings"] == {"logs": legacy_policy}
+    assert saved["settings"] == {"logs": legacy_policy, "gestures": GESTURES}
     # Kept until a later start reads the new Store back.
     assert hass_storage[LEGACY]["data"] == legacy_policy
     admin = await hass_ws_client(hass)
@@ -410,7 +418,10 @@ async def test_a_failed_migration_write_keeps_the_old_policy(
     second = SharedSettings(hass)
     await second.async_load()
     assert second.logs == legacy_policy
-    assert hass_storage[STORAGE_KEY]["data"]["settings"] == {"logs": legacy_policy}
+    assert hass_storage[STORAGE_KEY]["data"]["settings"] == {
+        "logs": legacy_policy,
+        "gestures": GESTURES,
+    }
     third = SharedSettings(hass)
     await third.async_load()
     assert third.logs == legacy_policy

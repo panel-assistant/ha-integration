@@ -8,8 +8,12 @@ offline panel, which converges at its next hello. A panel that makes no offer
 keeps the older path: a change of the log policy ends its session, so its
 next hello is granted the new floors. Native transport protocol section 25.
 
-Only the fleet log policy is shared so far. It moved here from its own Store,
-``panel_assistant.panel_logs``, by a one-way migration that keeps its values.
+Two settings are shared: the fleet log policy and the fleet gesture map. The
+log policy moved here from its own Store, ``panel_assistant.panel_logs``, by a
+one-way migration that keeps its values. The gesture map was added later: a
+saved document without it holds the defaults, and a change to it only ever
+reaches panels in their sessions, because a panel that cannot take it in its
+session has nothing to take it with at a reconnect either.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+from .gestures import normalized_bindings
 from .transport_protocol import (
     COMMAND_TIMEOUT,
     OUTCOME_APPLIED,
@@ -68,6 +73,7 @@ class SharedSettings:
         self._installation = uuid4().hex
         self._revision = 0
         self._logs: dict[str, Any] = deepcopy(DEFAULT_LOGS)
+        self._gestures: dict[str, str] = normalized_bindings(None)
 
     @property
     def revision(self) -> int:
@@ -94,8 +100,13 @@ class SharedSettings:
         """The fleet log policy (section 22), a copy."""
         return deepcopy(self._logs)
 
+    @property
+    def gestures(self) -> dict[str, Any]:
+        """The fleet gesture map, every trigger bound, a copy."""
+        return {"bindings": dict(self._gestures)}
+
     def _settings(self) -> dict[str, Any]:
-        return {"logs": self._logs}
+        return {"logs": self._logs, "gestures": {"bindings": self._gestures}}
 
     async def async_load(self) -> None:
         """Load the Store, migrating the old log policy Store the first time."""
@@ -136,6 +147,10 @@ class SharedSettings:
             logs = _valid_logs(settings.get("logs"))
         except vol.Invalid, AttributeError, TypeError:
             return False
+        gestures = settings.get("gestures")
+        self._gestures = normalized_bindings(
+            gestures.get("bindings") if isinstance(gestures, dict) else None
+        )
         self._installation, self._revision, self._logs = installation, revision, logs
         return True
 
@@ -156,12 +171,28 @@ class SharedSettings:
         self._logs = policy
         self._revision += 1
         await self._async_save()
-        self._deliver()
+        self._deliver(logs_changed=True)
+        return True
+
+    async def async_set_gesture(self, trigger: str, action: str) -> bool:
+        """Bind one trigger for every panel and deliver it; False when unchanged."""
+        bindings = normalized_bindings({**self._gestures, trigger: action})
+        if bindings == self._gestures:
+            return False
+        self._gestures = bindings
+        self._revision += 1
+        await self._async_save()
+        self._deliver(logs_changed=False)
         return True
 
     @callback
-    def _deliver(self) -> None:
-        """Give every live panel the current revision, or a reconnect."""
+    def _deliver(self, *, logs_changed: bool) -> None:
+        """Give every live panel the current revision, or a reconnect.
+
+        Only a log policy change reconnects a panel: its log grant is the one
+        value a hello also carries. A gesture change reaches panels that offer
+        shared settings and leaves every other session alone.
+        """
         from .panel_logs import async_get_log_router
 
         sources = async_get_log_router(self._hass).sources()
@@ -170,12 +201,12 @@ class SharedSettings:
             session = sessions.get(entry.entry_id)
             if session is None:
                 continue
-            if "logs" in session.capabilities:
+            if logs_changed and "logs" in session.capabilities:
                 # Batches are filtered against the new floors from now on.
                 session.log_sources = dict(sources)
             if _served(session):
-                self._send(session, reconnect_on_failure=True)
-            elif "logs" in session.capabilities:
+                self._send(session, reconnect_on_failure=logs_changed)
+            elif logs_changed and "logs" in session.capabilities:
                 sessions.close(session, REASON_LOG_POLICY_CHANGED)
 
     @callback
@@ -196,7 +227,9 @@ class SharedSettings:
         args: dict[str, Any] = {
             "id": self.token,
             "revision": self._revision,
-            "settings": {},
+            # A panel ignores a key it does not know, so every panel is sent
+            # the gesture map; only a panel holding logs is sent its grant.
+            "settings": {"gestures": self.gestures},
         }
         if "logs" in session.capabilities:
             args["settings"]["logs"] = {"sources": dict(session.log_sources)}

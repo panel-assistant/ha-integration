@@ -211,6 +211,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_setup_lifecycle(hass)
     await async_setup_voice_stream(hass)
     await async_setup_panel_logs(hass)
+    from .gesture_actions import async_setup_gestures
+
+    async_setup_gestures(hass)
     from .entity_filter_review import async_setup_entity_filter
 
     await async_setup_entity_filter(hass)
@@ -512,6 +515,11 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     entry.async_on_unload(coordinator.async_add_listener(refresh_card))
     entry.async_on_unload(async_follow_panel_name(hass, entry, coordinator))
     entry.async_on_unload(async_settle_install_area_on_edit(hass, entry))
+    from .gesture_actions import async_follow_gestures
+
+    # Before the event platform, so no reported gesture goes unanswered; and
+    # apart from it, so a disabled gesture entity never stops the actions.
+    entry.async_on_unload(async_follow_gestures(hass, entry))
     # Home Assistant facts the panel is told: pushed when its device, the area
     # registry or the site changes (see ``ha_facts.py``).
     entry.async_on_unload(async_get_ha_facts(hass).attach(entry))
