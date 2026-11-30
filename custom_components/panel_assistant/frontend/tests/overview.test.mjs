@@ -308,3 +308,20 @@ test('the grid is never narrower than the widest button row in the current langu
   // Dashboard + Identify + the wider of View and control or Cancel + the wider of Reboot now or Reboot, three gaps, the card's edge.
   assert.deepEqual(set.at(-1), ['--ov-min', `${90 + 70 + 130 + 96 + 3 * 6 + 34}px`]);
 });
+
+test('a card shows its model\'s product picture, and Panel Assistant\'s icon when there is none or it fails to load', async () => {
+  const { $, sub } = await open();
+  const url = 'https://assets.panel-assistant.io/published-images/' + 'a'.repeat(64) + '.png';
+  sub.callback({ panels: [card('one', { hero: url }), card('two', { hero: null })] });
+  const picture = c => all(cardFor($, c)).find(element => element.tagName === 'img');
+  const square = c => all(cardFor($, c)).find(element => String(element.getAttribute('class')).startsWith('ov-hero'));
+  assert.equal(picture('one').getAttribute('src'), url);
+  assert.equal(picture('one').getAttribute('referrerpolicy'), 'no-referrer');
+  assert.equal(square('one').getAttribute('class'), 'ov-hero');
+  assert.match(picture('two').getAttribute('src'), /^data:image\/svg\+xml,/);
+  assert.equal(square('two').getAttribute('class'), 'ov-hero icon');
+  picture('one').fire('error');
+  assert.match(picture('one').getAttribute('src'), /^data:image\/svg\+xml,/, 'a picture that fails falls back to the icon');
+  sub.callback({ panels: [card('one', { hero: url })] });
+  assert.match(picture('one').getAttribute('src'), /^data:image\/svg\+xml,/, 'and is not retried on every push');
+});
