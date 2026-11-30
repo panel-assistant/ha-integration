@@ -526,11 +526,12 @@ async def test_typed_admin_claim_reads_back_like_the_shell(
 
     commands = FakeCommands({"PA_ADMIN": fields})
     target = _target(commands)
-    assert await async_admin_claim(
+    claim = await async_admin_claim(
         target.local_shell,  # type: ignore[arg-type]
         target,
         PACKAGE_ID,
-    ) == (done, home)
+    )
+    assert (claim.active, claim.home) == (done, home)
     assert commands.calls == [("PA_ADMIN", ())]
 
 
