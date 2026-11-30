@@ -209,6 +209,8 @@ class PanelSession:
     shared_settings_applied: int | None = None
     managed_profiles_offer: dict[str, int] | None = None
     notification_audio: bool = False
+    # The hello's screen_access offer ({"view", "control"}); None from an older app.
+    screen_access: dict[str, bool] | None = None
     # The Bluetooth source granted in the hello result; None without a grant.
     bluetooth_source: str | None = None
     # One bounded native filter status, diagnostic only and live-session scoped.
