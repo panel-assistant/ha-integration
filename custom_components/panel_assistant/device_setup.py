@@ -526,6 +526,47 @@ def _helper_refusal(err: BaseException, claiming: bool) -> dict[str, str] | None
     }
 
 
+def _approvals(hass: HomeAssistant, entry: ConfigEntry) -> int:
+    """How many approval prompts the panel has shown, across its sessions."""
+    from .transport_sessions import async_get_sessions
+
+    return async_get_sessions(hass).approval_prompts.get(entry.entry_id, 0)
+
+
+def _require_proved_panel(hass: HomeAssistant, entry: Any, target: Any) -> None:
+    """The panel a local route last proved for this entry is the one ADB reached."""
+    from . import adb_protocol as adb
+    from . import local_adb
+
+    proved = local_adb.proved_identity(hass, entry)
+    if proved is not None and proved != (
+        target.serial,
+        target.model,
+        target.primary_abi,
+        target.android_sdk,
+    ):
+        raise adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_CHANGED)
+
+
+def _local_route_unreachable(err: Any) -> bool:
+    """A local route that failed to open without touching network ADB.
+
+    Only this may fall back to network ADB, and only when no approval prompt
+    was shown meanwhile: a prompt waits for its owner, an explicit refusal
+    from the app is its answer, and network ADB the local route already
+    opened (its bootstrap) is not opened twice.
+    """
+    from . import adb_protocol as adb
+    from .local_commands import LocalCommandRefused
+
+    return (
+        err.code is adb.InstallAdbErrorCode.TARGET_UNREACHABLE
+        and not err.via_network_adb
+        and not getattr(err, "network_opened", False)
+        and not isinstance(err, LocalCommandRefused)
+    )
+
+
 async def async_attempt(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -691,13 +732,16 @@ async def async_attempt(
     if not claim_panel_operation(hass, entry.entry_id):
         return blocked("panel_busy", "another operation is changing the panel")
     session = local_adb.session_for(hass, entry)
+    asked = _approvals(hass, entry)
+    fell_back = False
     device: AdbDeviceAsync | None = None
+    network = False
     admin = False
     claim: AdminClaim | None = None
     claiming = False
     root = False
     try:
-        async with asyncio.timeout(None if session is not None else 45):
+        async with asyncio.timeout(None if session is not None else 45) as scope:
             if await async_setup_update_pending(hass, entry_id, health):
                 return blocked(
                     "panel_update_unverified"
@@ -707,15 +751,34 @@ async def async_attempt(
                 )
             manager = await async_get_install_job_manager(hass)
             require_current_attempt()
-            target = await local_adb.async_target(
-                hass,
-                entry,
-                coordinator.client.address,
-                approval=approval,
-                before_write=require_current_attempt,
-            )
+            try:
+                target = await local_adb.async_target(
+                    hass,
+                    entry,
+                    coordinator.client.address,
+                    approval=approval,
+                    before_write=require_current_attempt,
+                )
+            except adb.InstallAdbError as err:
+                if (
+                    not _local_route_unreachable(err)
+                    or _approvals(hass, entry) != asked
+                ):
+                    raise
+                # The local route never opened and nobody was asked to approve
+                # it: the pinned network route below may still reach the panel.
+                _LOGGER.info(
+                    "Device setup on %s: the local setup route failed (%s); "
+                    "trying network ADB",
+                    entry.title,
+                    err,
+                )
+                target = None
+                fell_back = True
+                scope.reschedule(asyncio.get_running_loop().time() + 45)
             signer = None
             if target is None:
+                network = True
                 credential = await async_get_durable_adb_credential(hass)
                 pinned = await async_pin_entry_target(
                     hass, coordinator.client.address, health, entry.unique_id
@@ -733,6 +796,10 @@ async def async_attempt(
                     pinned.pinned, credential.signer
                 )
                 target = probe.adb_target(pinned.pinned)
+                if fell_back and target is not None:
+                    # The address must still be the panel a local route
+                    # proved, even across a reconnect.
+                    _require_proved_panel(hass, entry, target)
                 if probe.state is not InstallTargetState.INSTALLED or target is None:
                     detail = f"network ADB: the panel answered {probe.state.value}"
                     if probe.state is InstallTargetState.ADB_UNAUTHORIZED:
@@ -889,11 +956,16 @@ async def async_attempt(
         TimeoutError,
     ) as err:
         # Admin readback alone cannot finish a pass whose vendor I/O failed.
-        detail = f"{type(err).__name__}: {err}"
+        network = network or getattr(err, "via_network_adb", False)
+        route = "network ADB" if network else "local route"
+        detail = f"{route}: {type(err).__name__}: {err}"
         refusal = _helper_refusal(err, claiming)
         if local_adb.approval_pending(err):
             if not approval:
                 raise SetupApprovalPending from err
+            return blocked("panel_approval", detail, admin=refusal)
+        if not network and _approvals(hass, entry) != asked:
+            # Denied or lapsed at the panel: the owner is asked to approve it.
             return blocked("panel_approval", detail, admin=refusal)
         if isinstance(err, TimeoutError):
             return blocked("panel_setup_timeout", detail, admin=refusal)

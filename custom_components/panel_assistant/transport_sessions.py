@@ -338,6 +338,8 @@ class TransportSessions:
         # catalogue) and after each request that may change it. Every change
         # to a panel's catalogue is one or the other.
         self._catalog: dict[str, int] = {}
+        # Approval prompts each entry's panel has shown, across its sessions.
+        self.approval_prompts: dict[str, int] = {}
 
     @callback
     def broadcast_lifecycle(self, lifecycle: dict[str, Any]) -> None:
