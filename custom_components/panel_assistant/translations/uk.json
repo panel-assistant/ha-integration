@@ -2210,7 +2210,7 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remove or keep Panel Assistant",
+            "title": "Видалити чи залишити Panel Assistant",
             "menu_options": {
               "confirm": "Видалити Panel Assistant",
               "keep_app": "Залишити Panel Assistant"

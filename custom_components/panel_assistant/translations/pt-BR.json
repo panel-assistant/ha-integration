@@ -2218,7 +2218,7 @@
           },
           "authorize_adb": {
             "title": "Permitir o Home Assistant em {panel}",
-            "description": "Panel Assistant cannot be removed from {panel} until the panel allows Home Assistant's ADB connection.\n\nTo remove:\n1. Read the [recovery steps]({recovery_url}), then select Submit to send the approval request.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**.\n3. Wait here; the removal question comes back once the panel allows it.\n\n[Learn more]({learn_more_url})"
+            "description": "O Panel Assistant só pode ser removido de {panel} depois que o painel permitir a conexão ADB do Home Assistant.\n\nPara remover:\n1. Leia as [etapas de recuperação]({recovery_url}) e selecione “Enviar” para enviar a solicitação de autorização.\n2. Em {panel}, marque **Sempre permitir neste computador** e toque em **Permitir**.\n3. Aguarde aqui. Assim que o painel permitir a conexão, a confirmação de remoção aparecerá novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "confirm": {
             "title": "Remover Panel Assistant de {panel}",
@@ -2226,7 +2226,7 @@
           }
         },
         "progress": {
-          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo remove:\n1. Read the [recovery steps]({recovery_url}) if needed.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**.\n\nThis continues automatically after approval.\n\n[Learn more]({learn_more_url})"
+          "authorize_adb": "Ainda é preciso autorizar a conexão no Android em {panel}.\n\nPara remover:\n1. Se necessário, leia as [etapas de recuperação]({recovery_url}).\n2. Em {panel}, marque **Sempre permitir neste computador** e toque em **Permitir**.\n\nO processo continua automaticamente após a autorização.\n\n[Saiba mais]({learn_more_url})"
         },
         "error": {
           "cannot_connect": "Não foi possível conectar a um endpoint válido de integridade do Panel Assistant.",

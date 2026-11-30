@@ -2218,7 +2218,7 @@
           },
           "authorize_adb": {
             "title": "Home Assistant auf {panel} zulassen",
-            "description": "Panel Assistant cannot be removed from {panel} until the panel allows Home Assistant's ADB connection.\n\nTo remove:\n1. Read the [recovery steps]({recovery_url}), then select Submit to send the approval request.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**.\n3. Wait here; the removal question comes back once the panel allows it.\n\n[Learn more]({learn_more_url})"
+            "description": "Panel Assistant kann erst von {panel} entfernt werden, wenn das Panel die ADB-Verbindung von Home Assistant zulässt.\n\nZum Entfernen:\n1. Lies die [Wiederherstellungsschritte]({recovery_url}) und wähle dann „OK“, um die Anfrage zur Autorisierung zu senden.\n2. Aktiviere auf {panel} **Von diesem Computer immer zulassen** und tippe dann auf **Zulassen**.\n3. Warte hier. Sobald das Panel die Verbindung zulässt, erscheint die Frage zum Entfernen erneut.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "confirm": {
             "title": "Panel Assistant von {panel} entfernen",
