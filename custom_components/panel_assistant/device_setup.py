@@ -151,6 +151,7 @@ def async_withdraw_owed(hass: HomeAssistant, entry: ConfigEntry, reason: str) ->
         entry,
         data={k: v for k, v in entry.data.items() if k != CONF_DEVICE_SETUP_OWED},
     )
+    _debt_settled(entry.entry_id)
 
 
 @callback
@@ -170,7 +171,7 @@ def async_stop_asking(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if run is not None:
         run.generation += 1
     ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
-    _LAST_ATTEMPT.pop(entry.entry_id, None)
+    _debt_settled(entry.entry_id)
 
 
 @callback
@@ -243,6 +244,7 @@ def async_observe_completion(
         data={k: v for k, v in entry.data.items() if k != CONF_DEVICE_SETUP_OWED},
     )
     ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
+    _debt_settled(entry.entry_id)
     return True
 
 
@@ -299,7 +301,7 @@ def _async_finished(
     if settled:
         data.pop(CONF_DEVICE_SETUP_OWED, None)
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry_id))
-        _LAST_ATTEMPT.pop(entry_id, None)
+        _debt_settled(entry_id)
     if data != dict(entry.data):
         hass.config_entries.async_update_entry(entry, data=data)
     return True
@@ -475,8 +477,26 @@ async def async_admin_claim(
     return AdminClaim(lines[0] == "active", lines[1].removeprefix("home:"), details)
 
 
-# The newest unfinished try per entry, for the setup Repair's support report.
-_LAST_ATTEMPT: dict[str, dict[str, Any]] = {}
+# The newest unfinished try per entry, for the setup Repair's support report,
+# and the owed pass each belongs to. A pass is owed from the operation that
+# records it until it is finished, withdrawn or stopped (``_debt_settled``);
+# a try keeps its answer only for the pass it started under.
+_LAST_ATTEMPT: dict[str, tuple[object, dict[str, Any]]] = {}
+_DEBT: dict[str, object] = {}
+
+
+def _debt(entry: ConfigEntry) -> object | None:
+    """The pass the entry owes now, or None when nothing is owed."""
+    if CONF_DEVICE_SETUP_OWED not in entry.data:
+        _debt_settled(entry.entry_id)
+        return None
+    return _DEBT.setdefault(entry.entry_id, object())
+
+
+def _debt_settled(entry_id: str) -> None:
+    """What was owed went away: its tries are no longer anyone's to report."""
+    _DEBT.pop(entry_id, None)
+    _LAST_ATTEMPT.pop(entry_id, None)
 
 
 def attempt_details(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None:
@@ -484,15 +504,14 @@ def attempt_details(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None
 
     ``reason`` is the logged reason; ``admin`` is Android's answer to the
     device admin claim when the claim ran and the admin was not confirmed.
-    Only while the entry still owes the pass: a pass that finished, however
-    it finished, or that the owner stopped asking for, has no unfinished try.
+    Only a try of the pass the entry owes now: never one of a pass that
+    finished, was withdrawn or was stopped, even when another is owed since.
     """
     entry = hass.config_entries.async_get_entry(entry_id)
-    if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
-        _LAST_ATTEMPT.pop(entry_id, None)
+    kept = _LAST_ATTEMPT.get(entry_id)
+    if entry is None or kept is None or _debt(entry) is not kept[0]:
         return None
-    attempt = _LAST_ATTEMPT.get(entry_id)
-    return None if attempt is None else dict(attempt)
+    return dict(kept[1])
 
 
 def _helper_refusal(err: BaseException, claiming: bool) -> dict[str, str] | None:
@@ -556,6 +575,8 @@ async def async_attempt(
     from .repairs_permission import turned_off_reporter
 
     entry_id, did = entry.entry_id, entry.unique_id
+    # Every answer this try keeps belongs to the pass owed as it starts.
+    debt = _debt(entry)
     address = entry.data.get(CONF_ADDRESS)
     run = _running(hass, entry_id)
     generation = None if run is None else run.generation
@@ -564,6 +585,10 @@ async def async_attempt(
     def blocked(
         key: str, detail: str, *, admin: dict[str, str] | None = None
     ) -> dict[str, Any] | None:
+        owing = hass.config_entries.async_get_entry(entry_id)
+        if owing is None or _debt(owing) is not debt:
+            # Stopped, withdrawn or finished meanwhile: the answer is nobody's.
+            admin = None
         if admin is None:
             _LOGGER.info("Device setup on %s did not finish: %s", entry.title, detail)
         else:
@@ -576,13 +601,15 @@ async def async_attempt(
                 admin.get("dpm_set_active_admin"),
                 admin.get("readback"),
             )
-        owing = hass.config_entries.async_get_entry(entry_id)
-        if owing is not None and CONF_DEVICE_SETUP_OWED in owing.data:
-            _LAST_ATTEMPT[entry_id] = {
-                "at": dt_util.utcnow().isoformat(),
-                "reason": detail,
-                **({"admin": dict(admin)} if admin is not None else {}),
-            }
+        if owing is not None and debt is not None and _debt(owing) is debt:
+            _LAST_ATTEMPT[entry_id] = (
+                debt,
+                {
+                    "at": dt_util.utcnow().isoformat(),
+                    "reason": detail,
+                    **({"admin": dict(admin)} if admin is not None else {}),
+                },
+            )
         if key == "panel_adb_unauthorized" and approval:
             # A delayed refusal may belong to a request the owner dismissed,
             # or to an earlier entry or coordinator for this panel.

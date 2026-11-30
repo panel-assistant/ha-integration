@@ -13,7 +13,7 @@ import asyncio
 import logging
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, PropertyMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -320,49 +320,83 @@ async def test_a_backslash_in_androids_answer_is_kept_as_text(
     )
 
 
-async def test_stop_asking_while_a_pass_runs_keeps_no_answer(
+async def _end_what_is_owed(hass: HomeAssistant, panel: Any, how: str) -> None:  # noqa: F811
+    """End the owed pass the way production does, without reading the report."""
+    if how == "stop_asking":
+        flow = await _open_setup_repair(hass, panel.entry)
+        await flow.async_step_init()
+        await flow.async_step_stop_asking()
+    elif how == "withdraw":
+        device_setup.async_withdraw_owed(
+            hass, panel.entry, panel.entry.data[CONF_DEVICE_SETUP_OWED]
+        )
+    elif how == "passive_completion":
+        with patch.object(
+            type(panel.coordinator),
+            "reports_device_setup_complete",
+            new_callable=PropertyMock,
+            return_value=True,
+        ):
+            assert device_setup.async_observe_completion(hass, panel.entry)
+    assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+
+
+def _admin_logged(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == device_setup.__name__
+        and "dpm set-active-admin" in record.getMessage()
+    ]
+
+
+# Native completion waits while a panel operation runs, so it cannot end the
+# pass under a running try.
+@pytest.mark.parametrize("how", ["stop_asking", "withdraw"])
+async def test_a_try_running_when_the_pass_ends_keeps_and_logs_no_answer(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
+    caplog: pytest.LogCaptureFixture,
+    how: str,
 ) -> None:
-    """A try that ends after the owner stopped asking is not reported."""
+    """Even when another pass is owed before the old try returns."""
     flow = await _owing_setup_repair(hass, panel)
     panel.state.refused = True
+    panel.state.dpm_out, panel.state.dpm_status = _REFUSALS["refusing"]
     panel.state.pause_at = "connect"
-    device_setup.async_start(hass, panel.entry)
+    running = hass.async_create_task(flow.async_step_confirm_setup({}))
     async with asyncio.timeout(5):
         await panel.state.paused.wait()
-    await flow.async_step_stop_asking()
-    panel.state.resume.set()
-    await hass.async_block_till_done(wait_background_tasks=True)
-    assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
-    # Owed again by a later operation before anything read the report: the
-    # stopped try is still not reported.
-    hass.config_entries.async_update_entry(
-        panel.entry,
-        data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE},
-    )
+    await _end_what_is_owed(hass, panel, how)
+    # A later operation owes the pass again before the old try returns.
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    with caplog.at_level(logging.INFO, logger=device_setup.__name__):
+        panel.state.resume.set()
+        async with asyncio.timeout(10):
+            await running
     assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
+    assert _admin_logged(caplog) == []
 
 
-async def test_a_pass_settled_elsewhere_reports_no_unfinished_try(
+@pytest.mark.parametrize("how", ["stop_asking", "withdraw", "passive_completion"])
+async def test_an_ended_pass_never_lends_its_answer_to_the_next(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
+    how: str,
 ) -> None:
-    """However what was owed goes away, the kept answer goes with it."""
+    """Ended, then owed again before anything read the report."""
     flow = await _owing_setup_repair(hass, panel)
     panel.state.refused = True
     await flow.async_step_confirm_setup({})
     assert device_setup.attempt_details(hass, panel.entry.entry_id) is not None
-    hass.config_entries.async_update_entry(
-        panel.entry,
-        data={k: v for k, v in panel.entry.data.items() if k != CONF_DEVICE_SETUP_OWED},
-    )
+    await _end_what_is_owed(hass, panel, how)
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
     assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
-    hass.config_entries.async_update_entry(
-        panel.entry,
-        data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE},
-    )
-    assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
+    # The next pass's own try is reported.
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    await flow.async_step_confirm_setup({})
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is not None
 
 
 async def _owing_setup_repair(hass: HomeAssistant, panel: Any) -> Any:  # noqa: F811
