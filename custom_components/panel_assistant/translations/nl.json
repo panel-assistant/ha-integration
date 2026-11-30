@@ -127,7 +127,7 @@
       },
       "install_result": {
         "title": "De paneelconfiguratie afronden",
-        "description": "Panel Assistant {version} is geïnstalleerd op {address}.\n\nSelecteer Verzenden om alleen de laatste controles van de identiteit en de werking opnieuw uit te voeren. Deze controles lezen alleen gegevens. Er wordt geen installatiestap herhaald.\n\nRond daarna de configuratie van het paneel af op het scherm van het paneel zelf of via de link naar de configuratiepagina die dit venster daarna toont. Sta ADB toe op het paneel als daarom wordt gevraagd."
+        "description": "Panel Assistant {version} is geïnstalleerd op {address}.\n\nGebruik de verzendknop om alleen de laatste controles van de identiteit en de werking opnieuw uit te voeren. Deze controles lezen alleen gegevens. Er wordt geen installatiestap herhaald.\n\nRond daarna de configuratie van het paneel af op het scherm van het paneel zelf of via de link naar de configuratiepagina die dit venster daarna toont. Sta ADB toe op het paneel als daarom wordt gevraagd."
       },
       "install_unfinished": {
         "title": "Dit paneel heeft een onvoltooide installatie",
@@ -149,7 +149,7 @@
       },
       "panel_setup_check": {
         "title": "Rond de configuratie van het paneel af",
-        "description": "De configuratiepagina staat op het scherm van het paneel zelf. Je kunt de [configuratiepagina]({setup_url}) ook hier openen vanaf een apparaat in hetzelfde netwerk als het paneel. Selecteer Verzenden om opnieuw te controleren. Zodra de configuratie is afgerond, gaat dit automatisch verder."
+        "description": "De configuratiepagina staat op het scherm van het paneel zelf. Je kunt de [configuratiepagina]({setup_url}) ook hier openen vanaf een apparaat in hetzelfde netwerk als het paneel. Gebruik de verzendknop om opnieuw te controleren. Zodra de configuratie is afgerond, gaat dit automatisch verder."
       }
     },
     "progress": {
@@ -1293,7 +1293,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1353,7 +1353,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1413,7 +1413,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1473,7 +1473,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1533,7 +1533,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1593,7 +1593,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1653,7 +1653,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1713,7 +1713,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1773,7 +1773,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1833,7 +1833,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1893,7 +1893,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1970,7 +1970,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
@@ -2066,7 +2066,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
@@ -2162,7 +2162,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
@@ -2258,7 +2258,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
           "invalid_install_address": "Voer alleen de hostnaam of het IP-adres van het paneel in.",
@@ -2347,7 +2347,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -2461,7 +2461,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",

@@ -274,7 +274,7 @@
     "logsHint": "Panel Assistant 自 Home Assistant 启动以来从各面板收到的日志行，按从新到旧排序，每个面板最多 500 行。这些日志不会保存。",
     "logsEmpty": "暂无日志行。面板发送新日志行后，会显示在此处。",
     "tabEntities": "实体筛选",
-    "tabProfiles": "配置方案",
+    "tabProfiles": "配置文件",
     "tabBackups": "备份",
     "pause": "暂停",
     "resume": "继续",
