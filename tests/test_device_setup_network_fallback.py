@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sys
 from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -20,6 +21,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.panel_assistant import (
     adb_protocol,
     device_setup,
+    install_jobs,
     local_adb,
     local_adb_bootstrap,
     provisioning,
@@ -44,7 +46,7 @@ from .test_device_setup_trigger import (  # noqa: F401
     _shell_answer,
     sent,
 )
-from .test_management import MANAGED, STATUS_BODY, _connect
+from .test_management import HELLO, MANAGED, STATUS_BODY, Panel, _connect
 from .test_transport import WsClientFactory, _receive
 
 LOCAL_FAILED_GUIDANCE = (
@@ -551,6 +553,75 @@ async def test_a_reconnect_does_not_forget_the_panel_the_route_proved(
     assert latest is not session and latest.local_adb_identity is None
     assert result["type"] == "form"
     assert result["errors"] == {"base": "panel_not_ready"}
+    assert panel.state.connections == 0
+    assert not (panel.directory / "calls").exists()
+    assert sent == []
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_a_prompt_on_a_session_that_reconnected_mid_attempt_still_counts(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The panel reconnects after the attempt began, then shows and denies a prompt."""
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    manager = install_jobs.async_get_install_job_manager
+    responders: list[asyncio.Task[None]] = []
+    ops: list[str] = []
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+
+    async def reconnect_then_manager(*args: Any, **kwargs: Any) -> Any:
+        if responders or sys._getframe(1).f_code.co_name != "async_attempt":
+            return await manager(*args, **kwargs)
+        # The attempt has taken its session; the panel reconnects now.
+        await client.send_json_auto_id(
+            {**HELLO, "capabilities": [*MANAGED, "local_adb"]}
+        )
+        hello = await _receive(client)
+        assert hello["success"], hello
+        fresh = Panel(client, hello)
+
+        async def deny(event: dict[str, Any]) -> None:
+            if event["op"] == "adb.ready":
+                await fresh.answer(
+                    event,
+                    "applied",
+                    result={"ready": True, "managed": True, "recovery_hold": False},
+                )
+                return
+            assert event["op"] == "adb.shell"
+            await fresh.answer(event, "pending_approval")
+            await fresh.answer(event, "refused", code="approval_denied")
+
+        responders.append(asyncio.create_task(_answer_session(fresh, deny, ops)))
+        return await manager(*args, **kwargs)
+
+    monkeypatch.setattr(
+        install_jobs, "async_get_install_job_manager", reconnect_then_manager
+    )
+    old_ops: list[str] = []
+
+    async def unused(event: dict[str, Any]) -> None:
+        await connected.answer(event, "refused", code="unknown_command")
+
+    try:
+        result = await _confirm_with_session(hass, flow, connected, unused, old_ops)
+    finally:
+        for task in responders:
+            task.cancel()
+    assert responders
+    assert [op for op in old_ops if op != "snapshot"] == []
+    assert [op for op in ops if op != "snapshot"] == ["adb.ready", "adb.shell"]
+    assert result["type"] == "form"
+    assert result["description_placeholders"]["reason"] == LOCAL_GUIDANCE
     assert panel.state.connections == 0
     assert not (panel.directory / "calls").exists()
     assert sent == []

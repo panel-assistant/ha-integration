@@ -835,6 +835,8 @@ def ws_command_result(
     _record_outcome(session, command, msg, late)
     if msg["outcome"] == OUTCOME_PENDING_APPROVAL:
         command.approval_pending = True
+        prompts = async_get_sessions(hass).approval_prompts
+        prompts[session.entry_id] = prompts.get(session.entry_id, 0) + 1
         if command.on_interim is not None:
             command.on_interim()
     elif late:

@@ -430,15 +430,11 @@ _LOCAL_FAILED_NEXT_STEP = (
 )
 
 
-def _approvals(session: Any) -> int:
-    """How many requests on this session the panel has held for approval."""
-    from .transport_protocol import OUTCOME_PENDING_APPROVAL
+def _approvals(hass: HomeAssistant, entry: ConfigEntry) -> int:
+    """How many approval prompts the panel has shown, across its sessions."""
+    from .transport_sessions import async_get_sessions
 
-    return (
-        0
-        if session is None
-        else session.command_counts.get(OUTCOME_PENDING_APPROVAL, 0)
-    )
+    return async_get_sessions(hass).approval_prompts.get(entry.entry_id, 0)
 
 
 def _require_proved_panel(hass: HomeAssistant, entry: Any, target: Any) -> None:
@@ -691,7 +687,7 @@ async def async_attempt(
     assert package is not None
     address = entry.data[CONF_ADDRESS]
     session = local_adb.session_for(hass, entry)
-    asked = _approvals(session)
+    asked = _approvals(hass, entry)
     fell_back = False
     device: AdbDeviceAsync | None = None
     uses_network_adb = False
@@ -707,7 +703,10 @@ async def async_attempt(
                     hass, entry, coordinator.client.address, approval=approval
                 )
             except adb.InstallAdbError as err:
-                if not _local_route_unreachable(err) or _approvals(session) != asked:
+                if (
+                    not _local_route_unreachable(err)
+                    or _approvals(hass, entry) != asked
+                ):
                     raise
                 # The local route never opened and nobody was asked to approve
                 # it: the pinned network route below may still reach the panel.
@@ -832,7 +831,7 @@ async def async_attempt(
                 _ADB_UNREACHABLE_NEXT_STEP
                 if network
                 else _LOCAL_APPROVAL_NEXT_STEP
-                if _approvals(session) != asked
+                if _approvals(hass, entry) != asked
                 else _LOCAL_FAILED_NEXT_STEP
             )
         route = "network ADB" if network else "local route"

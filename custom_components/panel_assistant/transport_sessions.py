@@ -245,6 +245,8 @@ class TransportSessions:
         self._by_entry: dict[str, PanelSession] = {}
         self._by_token: dict[str, PanelSession] = {}
         self._last_by_entry: dict[str, PanelSession] = {}
+        # Approval prompts each entry's panel has shown, across its sessions.
+        self.approval_prompts: dict[str, int] = {}
         # Each entry's last synced session, held after it ends until a newer
         # session completes its full sync or SESSION_LOST_GRACE passes, so a
         # reconnect never shows the panel's entities as unavailable.
