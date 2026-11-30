@@ -3,6 +3,7 @@
 
 import asyncio
 import base64
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -16,7 +17,8 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device import panel_display_name
-from custom_components.panel_assistant.hero_images import HERO_INDEX_URL
+from custom_components.panel_assistant.hero_images import HERO_INDEX_URL, hero_images
+from custom_components.panel_assistant.overview import overview_cards
 
 from .test_embed import (  # noqa: F401 (shared native session fixtures)
     HELLO,
@@ -609,3 +611,58 @@ async def test_a_card_shows_its_models_hero_from_the_image_cms(
             [cards[index]] = (await _event(admin))["panels"]
     assert [card["hero"] for card in cards] == [picture, picture]
     assert hero_index.call_count == 1
+
+
+async def test_a_panel_whose_profile_covers_several_models_shows_its_own(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hero_index: Any,
+) -> None:
+    """The device card names the family; the stated variant picks the picture."""
+
+    def model(model_id: str, title: str, n: str) -> dict[str, Any]:
+        picture = f"https://assets.panel-assistant.io/published-images/{n * 64}.png"
+        image = {
+            "id": "h",
+            "alt": title,
+            "credit": "",
+            "thumb": picture,
+            "large": picture,
+            "width": 800,
+            "height": 600,
+        }
+        return {"id": model_id, "title": title, "heroImageId": "h", "images": [image]}
+
+    hero_index.clear_requests()
+    hero_index.get(
+        HERO_INDEX_URL,
+        json={
+            "revision": "r",
+            "models": [
+                model("sonoff/nspanel-pro-86p", "Sonoff NSPanel Pro 86P", "8"),
+                model("sonoff/nspanel-pro-120p", "Sonoff NSPanel Pro 120P", "1"),
+            ],
+        },
+    )
+    registry = dr.async_get(hass)
+    [device] = dr.async_entries_for_config_entry(registry, entry.entry_id)
+    registry.async_update_device(device.id, manufacturer="Sonoff", model="NSPanel Pro")
+    coordinator = entry.runtime_data.coordinator
+    snapshot = coordinator.data
+    assert snapshot.status is not None
+    hero_images(hass).refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    # Without a stated variant the family name fits two models: no guess.
+    [card] = overview_cards(hass)
+    assert card["hero"] is None
+    coordinator.data = replace(
+        snapshot,
+        status=replace(
+            snapshot.status,
+            panel_assistant_hardware={"model_variant": "NSPanel 120P"},
+        ),
+    )
+    [card] = overview_cards(hass)
+    assert card["hero"].endswith("1" * 64 + ".png")

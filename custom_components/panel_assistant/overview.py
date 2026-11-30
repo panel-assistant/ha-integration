@@ -154,6 +154,18 @@ def _update(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None:
     }
 
 
+def _hero(heroes: HeroImages, device: Any, coordinator: Any) -> str | None:
+    """The exact model the panel states, where its profile covers several, else
+    the device card's model."""
+    if device is None:
+        return None
+    status = getattr(getattr(coordinator, "data", None), "status", None)
+    hardware = getattr(status, "panel_assistant_hardware", None) or {}
+    variant = hardware.get("model_variant")
+    found = heroes.lookup(device.manufacturer, variant) if variant else None
+    return found or heroes.lookup(device.manufacturer, device.model)
+
+
 def _card(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -201,9 +213,7 @@ def _card(
         "model": device.model if device is not None else None,
         "manufacturer": device.manufacturer if device is not None else None,
         # The model's product picture from the image CMS, or None for the icon.
-        "hero": heroes.lookup(device.manufacturer, device.model)
-        if device is not None
-        else None,
+        "hero": _hero(heroes, device, coordinator),
         "version": getattr(health, "version", None),
         "version_code": getattr(health, "version_code", None),
         "update": _update(hass, entry.entry_id),

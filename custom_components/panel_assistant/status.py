@@ -337,6 +337,8 @@ _HARDWARE_FIELDS: dict[str, FieldValidator] = {
     # The vendor's own firmware number (Android `Build.DISPLAY`).
     "firmware": _short_text,
     "android_release": _short_text,
+    # The exact model where one profile covers several (NSPanel Pro 86P or 120P).
+    "model_variant": _short_text,
     # The hardware serial when the panel can read it, else its Android ID.
     "serial_number": _short_text,
     # Its Wi-Fi and Ethernet hardware addresses, which another integration's device
