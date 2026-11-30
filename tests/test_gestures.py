@@ -79,6 +79,7 @@ class Panel:
 
     def __init__(self, ws: Any, token: str, overrides: dict[str, str] | None) -> None:
         self.values_outcome = "applied"
+        self.apply_outcome = "applied"
         self.ws = ws
         self.token = token
         self.overrides = overrides
@@ -105,6 +106,17 @@ class Panel:
             event = message["event"]
             self.events.append(event)
             op = event.get("op")
+            if op == APPLY and self.apply_outcome != "applied":
+                await self.ws.send_json_auto_id(
+                    {
+                        "type": "panel_assistant/command_result",
+                        "session": self.token,
+                        "command_id": event["command_id"],
+                        "outcome": self.apply_outcome,
+                        "code": "failed",
+                    }
+                )
+                continue
             if op == APPLY:
                 result: Any = {k: event["args"][k] for k in ("id", "revision")}
             elif op == "config.values" and self.values_outcome != "applied":
@@ -438,6 +450,7 @@ async def test_a_panels_own_choice_beats_the_fleet_map(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
+        offer={},
         overrides={"two_down": "script:script.bedtime", "two_up": "event"},
     )
     await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
@@ -471,6 +484,7 @@ async def test_an_unreadable_own_choice_runs_nothing(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
+        offer={},
         overrides={"two_down": "script:script.bedtime"},
     )
     await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
@@ -486,6 +500,30 @@ async def test_an_unreadable_own_choice_runs_nothing(
     await panel.gesture("two_down")
     await _settle(hass)
     assert [e.data["ran"] for e in seen] == ["bedtime"]
+    panel.stop()
+
+
+async def test_a_map_the_panel_refused_runs_nothing(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    await _scripts(hass)
+    seen = async_capture_events(hass, SEEN)
+    panel = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, offer={}, overrides={}
+    )
+    await _bind(hass, hass_ws_client, "two_down", "script:script.bedtime")
+    panel.apply_outcome = "refused"
+    await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
+
+    await panel.gesture("two_down")
+    await _settle(hass)
+
+    # The panel still holds Bedtime, so the fleet's newer Goodnight is not
+    # what it resolved; nothing runs until it applies the current map.
+    assert seen == []
     panel.stop()
 
 
@@ -508,7 +546,7 @@ async def test_an_automation_is_triggered_with_the_panels_variables(
         },
     )
     seen = async_capture_events(hass, SEEN)
-    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
     view = await _bind(
         hass, hass_ws_client, "hold_top_right", "automation:automation.morning_routine"
     )
@@ -544,7 +582,7 @@ async def test_area_lights_act_on_the_panels_own_area(
         for name in ("turn_off", "turn_on")
     }
     area_id = _place(hass, entry, area)
-    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
     await _bind(hass, hass_ws_client, "hold_bottom_left", "area:lights_off")
     await _bind(hass, hass_ws_client, "hold_bottom_right", "area:lights_on")
 

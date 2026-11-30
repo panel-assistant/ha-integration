@@ -140,6 +140,28 @@ test('a choice saves on change, one request at a time, and Nothing removes the r
   assert.equal(sent(hass, 'panel_assistant/gestures').length, reads + 1);
 });
 
+test('a slow read that started before a save does not undo it', async () => {
+  const hass = settingsHass(gestures());
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  const before = structuredClone(hass.state);
+  let finishRead;
+  hass.handlers['panel_assistant/gestures'] = () => new Promise(resolve => { finishRead = () => resolve(before); });
+  hass.handlers['panel_assistant/gestures/set'] = message => {
+    hass.state = { ...hass.state, bindings: { ...hass.state.bindings, [message.trigger]: message.action } };
+    return structuredClone(hass.state);
+  };
+
+  hass.notice('gestures');
+  await tick();
+  control(rowOf($, 'edge_top')).fire('change', { target: { value: 'back' } });
+  await tick();
+  finishRead();
+  await tick();
+  assert.equal(control(rowOf($, 'edge_top')).value, 'back');
+  assert.equal($('#gesture-result').textContent, M.gestureSaved);
+});
+
 test('Reset sends the panel back to the All panels value and a refusal says why', async () => {
   const hass = settingsHass(gestures({}, { wave: [{ entry_id: 'one', panel: PANEL, action: 'none' }] }));
   const { $ } = await mount(hass, false, '/all/settings');

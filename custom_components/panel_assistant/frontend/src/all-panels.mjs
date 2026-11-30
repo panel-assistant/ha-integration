@@ -308,7 +308,7 @@ export class AllPanels {
   // The Gestures card: the map Panel Assistant sent; rows added but not yet given an action; choices on
   // their way, by trigger; requests waiting their turn, one per row or reset; the open help; where focus
   // returns after a row is rebuilt; and the panel list that last asked which panels differ.
-  #gestures = null; #gestureDrafts = new Set(); #gestureChosen = new Map(); #gestureQueue = new Map();
+  #gestures = null; #gestureAsked = 0; #gestureShown = 0; #gestureDrafts = new Set(); #gestureChosen = new Map(); #gestureQueue = new Map();
   #gestureSaving = false; #gestureResult = null; #gestureHelp = null; #gestureFocus = null; #gestureRoster = null;
   #$ = id => this.#root.querySelector(`#${id}`);
 
@@ -513,10 +513,19 @@ export class AllPanels {
 
   async #loadGestures() {
     try {
+      const asked = ++this.#gestureAsked;
       const view = await this.#host.hass().callWS({ type: 'panel_assistant/gestures' });
-      if (this.#active && validGestures(view)) this.#gestures = view;
+      if (this.#active) this.#showGestures(asked, view);
     } catch { /* An older Panel Assistant keeps no gesture map; the card stays hidden. */ }
     this.render();
+  }
+
+  // A view answers the request that fetched it; one asked earlier than the view on show is stale (a slow
+  // load overtaken by a save) and is dropped.
+  #showGestures(asked, view) {
+    if (asked < this.#gestureShown || !validGestures(view)) return;
+    this.#gestureShown = asked;
+    this.#gestures = view;
   }
 
   // A row's menu choice binds its trigger for every panel; Nothing removes the row.
@@ -547,8 +556,8 @@ export class AllPanels {
       this.#gestureResult = { kind: 'busy', key: 'saving' };
       this.render();
       try {
-        const view = await hass.callWS(message);
-        if (validGestures(view)) this.#gestures = view;
+        const asked = ++this.#gestureAsked;
+        this.#showGestures(asked, await hass.callWS(message));
         this.#gestureResult = { kind: 'ok', key: message.entry_id ? 'gestureResetDone' : 'gestureSaved' };
       } catch (error) {
         this.#gestureResult = { kind: 'error', key: GESTURE_ERRORS[error?.code] ?? 'errorFailed' };
