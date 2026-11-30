@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import InvalidData
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant.gestures import DEFAULTS
 from tests.test_transport import DID, WsClientFactory, _hello, _receive, _send
 from tests.test_transport import entry as entry
 
@@ -70,7 +71,8 @@ async def test_policy_card_saves_one_fleet_policy_to_the_same_store(
 
     assert async_get_log_router(hass).policy == expected
     saved = hass_storage["panel_assistant.shared_settings"]["data"]
-    assert saved["settings"] == {"logs": expected}
+    # Saved beside the other shared setting, the gesture map, which it leaves alone.
+    assert saved["settings"] == {"logs": expected, "gestures": {"bindings": DEFAULTS}}
     assert saved["revision"] == 2
 
 
