@@ -10,6 +10,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMockResponse,
+)
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device import panel_display_name
@@ -563,37 +566,46 @@ async def test_a_card_shows_its_models_hero_from_the_image_cms(
 ) -> None:
     picture = "https://assets.panel-assistant.io/published-images/" + "b" * 64 + ".png"
     hero_index.clear_requests()
-    hero_index.get(
-        HERO_INDEX_URL,
-        json={
-            "revision": "r",
-            "models": [
-                {
-                    "id": "tuya/tpa10",
-                    "title": "Tuya TPA10",
-                    "heroImageId": "h",
-                    "images": [
-                        {
-                            "id": "h",
-                            "alt": "Tuya TPA10",
-                            "credit": "",
-                            "thumb": picture,
-                            "large": picture,
-                            "width": 800,
-                            "height": 600,
-                        }
-                    ],
-                }
-            ],
-        },
-    )
+    snapshot = {
+        "revision": "r",
+        "models": [
+            {
+                "id": "tuya/tpa10",
+                "title": "Tuya TPA10",
+                "heroImageId": "h",
+                "images": [
+                    {
+                        "id": "h",
+                        "alt": "Tuya TPA10",
+                        "credit": "",
+                        "thumb": picture,
+                        "large": picture,
+                        "width": 800,
+                        "height": 600,
+                    }
+                ],
+            }
+        ],
+    }
+    # The CMS answers only once both Overviews are open.
+    answer = asyncio.Event()
+
+    async def held(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        await answer.wait()
+        return AiohttpClientMockResponse(method, url, json=snapshot)
+
+    hero_index.get(HERO_INDEX_URL, side_effect=held)
     registry = dr.async_get(hass)
     [device] = dr.async_entries_for_config_entry(registry, entry.entry_id)
     registry.async_update_device(device.id, manufacturer="Tuya", model="TPA10")
-    admin = await hass_ws_client(hass)
-    [card] = await _subscribe(admin)
-    while card["hero"] is None:
-        # The snapshot is read in the background; the card follows when it arrives.
-        [card] = (await _event(admin))["panels"]
-    assert card["hero"] == picture
+    # Two Overviews open before the snapshot arrives share one read, and both follow it.
+    first, second = await hass_ws_client(hass), await hass_ws_client(hass)
+    cards = [(await _subscribe(admin))[0] for admin in (first, second)]
+    assert [card["hero"] for card in cards] == [None, None]
+    answer.set()
+    for index, admin in enumerate((first, second)):
+        while cards[index]["hero"] is None:
+            # The snapshot is read in the background; the card follows when it arrives.
+            [cards[index]] = (await _event(admin))["panels"]
+    assert [card["hero"] for card in cards] == [picture, picture]
     assert hero_index.call_count == 1

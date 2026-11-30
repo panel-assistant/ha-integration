@@ -25,6 +25,7 @@ from typing import Any, Final
 from aiohttp import ClientError
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from yarl import URL
 
 from .const import DOMAIN
@@ -48,6 +49,8 @@ _MAX_MODELS: Final = 500
 FRESH_S: Final = 24 * 3600
 RETRY_S: Final = 3600
 _DATA_KEY: Final = f"{DOMAIN}_hero_images"
+# Sent when a read changes the pictures, so every open Overview follows.
+SIGNAL_HERO_IMAGES: Final = f"{DOMAIN}_hero_images_changed"
 # A model label may carry a suffix after " · ", such as the firmware version.
 _SUFFIX: Final = re.compile(r"\s+·\s+.*\Z")
 _WORD: Final = re.compile(r"[0-9a-z]+")
@@ -188,17 +191,17 @@ class HeroImages:
     def lookup(self, manufacturer: str | None, model: str | None) -> str | None:
         return match_hero(self._heroes, manufacturer, model)
 
-    def refresh(self, on_change: Callable[[], None]) -> None:
-        """Read the snapshot in the background when it is due; call back on a change."""
+    def refresh(self) -> None:
+        """Read the snapshot in the background when it is due; signal a change."""
         # The read may finish eagerly, before its task is even stored here.
         busy = self._task is not None and not self._task.done()
         if busy or self._clock() < self._next_read:
             return
         self._task = self._hass.async_create_background_task(
-            self._read(on_change), f"{DOMAIN} hero images"
+            self._read(), f"{DOMAIN} hero images"
         )
 
-    async def _read(self, on_change: Callable[[], None]) -> None:
+    async def _read(self) -> None:
         try:
             async with (
                 asyncio.timeout(_TIMEOUT_S),
@@ -220,7 +223,7 @@ class HeroImages:
         self._next_read = self._clock() + FRESH_S
         if heroes != self._heroes:
             self._heroes = heroes
-            on_change()
+            async_dispatcher_send(self._hass, SIGNAL_HERO_IMAGES)
 
 
 def hero_images(hass: HomeAssistant) -> HeroImages:

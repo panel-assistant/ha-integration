@@ -4,12 +4,14 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.panel_assistant.hero_images import (
     FRESH_S,
     HERO_INDEX_URL,
     RETRY_S,
+    SIGNAL_HERO_IMAGES,
     HeroImages,
     match_hero,
     parse_index,
@@ -153,19 +155,20 @@ async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
     now = [1000.0]
     holder = HeroImages(hass, clock=lambda: now[0])
     changes: list[None] = []
+    async_dispatcher_connect(hass, SIGNAL_HERO_IMAGES, lambda: changes.append(None))
     aioclient_mock.get(HERO_INDEX_URL, json=SNAPSHOT)
-    holder.refresh(lambda: changes.append(None))
+    holder.refresh()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert holder.lookup("Tuya", "TPA10") == _picture(8)
     assert len(changes) == 1
-    holder.refresh(lambda: changes.append(None))
+    holder.refresh()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert aioclient_mock.call_count == 1, "not read again within the day"
 
     now[0] += FRESH_S
     aioclient_mock.clear_requests()
     aioclient_mock.get(HERO_INDEX_URL, status=503)
-    holder.refresh(lambda: changes.append(None))
+    holder.refresh()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert aioclient_mock.call_count == 1
     assert holder.lookup("Tuya", "TPA10") == _picture(8), "the last good snapshot stays"
@@ -175,13 +178,13 @@ async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
     now[0] += RETRY_S
     aioclient_mock.clear_requests()
     aioclient_mock.get(HERO_INDEX_URL, json=_snap(None))
-    holder.refresh(lambda: changes.append(None))
+    holder.refresh()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert aioclient_mock.call_count == 1
     assert holder.lookup("Tuya", "TPA10") == _picture(8)
     assert len(changes) == 1
 
     now[0] += RETRY_S - 1
-    holder.refresh(lambda: changes.append(None))
+    holder.refresh()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert aioclient_mock.call_count == 1, "a failed read waits an hour"

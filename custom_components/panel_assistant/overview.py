@@ -40,7 +40,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import DOMAIN, update_unique_id
 from .device import panel_display_name
-from .hero_images import HeroImages, hero_images
+from .hero_images import SIGNAL_HERO_IMAGES, HeroImages, hero_images
 from .panel_status import panel_status
 from .transport_protocol import (
     CAPABILITY_COMMANDS,
@@ -368,6 +368,7 @@ def ws_overview(
         schedule()
 
     unsubscribers.append(async_dispatcher_connect(hass, SIGNAL_SIDEBAR, schedule))
+    unsubscribers.append(async_dispatcher_connect(hass, SIGNAL_HERO_IMAGES, schedule))
     for event_type in (
         dr.EVENT_DEVICE_REGISTRY_UPDATED,
         ar.EVENT_AREA_REGISTRY_UPDATED,
@@ -377,7 +378,7 @@ def ws_overview(
         unsubscribers.append(hass.bus.async_listen(event_type, any_event))
     connection.subscriptions[msg_id] = close
     connection.send_result(msg_id)
-    hero_images(hass).refresh(schedule)
+    hero_images(hass).refresh()
     follow_entries()
     sent = overview_cards(hass)
     last_push = hass.loop.time()
