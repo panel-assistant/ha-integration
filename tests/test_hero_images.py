@@ -73,6 +73,13 @@ GOOD = _model("tuya/tpa10", "Tuya TPA10", 8)
             ]
         },
         {"models": [GOOD] * 501},
+        {"models": [GOOD, GOOD]},
+        {
+            "models": [
+                GOOD
+                | {"images": [*GOOD["images"], {"id": "img8", "thumb": _picture(7)}]}
+            ]
+        },
     ],
 )
 def test_anything_but_a_published_snapshot_is_a_failed_read(document: Any) -> None:

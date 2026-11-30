@@ -68,6 +68,7 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
     if not isinstance(models, list) or len(models) > _MAX_MODELS:
         raise ValueError("models is not a bounded list")
     heroes: list[dict[str, Any]] = []
+    model_ids: set[str] = set()
     for model in models:
         if not isinstance(model, dict):
             raise ValueError("a model is not an object")
@@ -88,6 +89,12 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
             )
         ):
             raise ValueError("a model is not as published")
+        # The image manager keeps model and image ids unique; a repeat means the
+        # reply is not its publication, and which one is the hero is unknowable.
+        image_ids = [image["id"] for image in images]
+        if model_id in model_ids or len(set(image_ids)) != len(image_ids):
+            raise ValueError("a model or image id repeats")
+        model_ids.add(model_id)
         if hero_id is None:
             continue
         hero = next((image for image in images if image["id"] == hero_id), None)
