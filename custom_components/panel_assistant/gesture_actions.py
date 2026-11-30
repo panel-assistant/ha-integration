@@ -258,12 +258,17 @@ async def ws_gestures_reset(
 async def _async_perform(hass: HomeAssistant, entry: ConfigEntry, trigger: str) -> None:
     overrides = await async_panel_overrides(hass, entry.entry_id)
     if overrides is None:
-        _LOGGER.debug(
-            "%s: its own gestures could not be read; using the fleet map",
+        # The panel reports a gesture only when its own resolution runs in
+        # Home Assistant, and that resolution may be a choice of its own: the
+        # fleet map is no stand-in for a choice that could not be read.
+        _LOGGER.warning(
+            "%s: gesture %s not run; the panel's own gestures could not be read",
             entry.title,
+            trigger,
         )
+        return
     bindings = async_get_shared_settings(hass).gestures["bindings"]
-    chosen = effective_action(trigger, overrides or {}, bindings)
+    chosen = effective_action(trigger, overrides, bindings)
     if not runs_in_home_assistant(chosen):
         _LOGGER.debug(
             "%s: gesture %s is %s here, which the panel runs itself",

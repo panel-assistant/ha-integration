@@ -78,6 +78,7 @@ class Panel:
     """
 
     def __init__(self, ws: Any, token: str, overrides: dict[str, str] | None) -> None:
+        self.values_outcome = "applied"
         self.ws = ws
         self.token = token
         self.overrides = overrides
@@ -106,6 +107,17 @@ class Panel:
             op = event.get("op")
             if op == APPLY:
                 result: Any = {k: event["args"][k] for k in ("id", "revision")}
+            elif op == "config.values" and self.values_outcome != "applied":
+                await self.ws.send_json_auto_id(
+                    {
+                        "type": "panel_assistant/command_result",
+                        "session": self.token,
+                        "command_id": event["command_id"],
+                        "outcome": self.values_outcome,
+                        "code": "failed",
+                    }
+                )
+                continue
             elif op == "config.values":
                 settings: dict[str, Any] = {"home_dashboard": "lovelace"}
                 if self.overrides is not None:
@@ -444,6 +456,36 @@ async def test_a_panels_own_choice_beats_the_fleet_map(
             "gesture": "two_up",
         }
     ]
+    panel.stop()
+
+
+async def test_an_unreadable_own_choice_runs_nothing(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    await _scripts(hass)
+    seen = async_capture_events(hass, SEEN)
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        overrides={"two_down": "script:script.bedtime"},
+    )
+    await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
+    panel.values_outcome = "refused"
+
+    await panel.gesture("two_down")
+    await _settle(hass)
+
+    # The panel chose Bedtime; with that choice unreadable, the fleet's
+    # Goodnight must not run in its place.
+    assert seen == []
+    panel.values_outcome = "applied"
+    await panel.gesture("two_down")
+    await _settle(hass)
+    assert [e.data["ran"] for e in seen] == ["bedtime"]
     panel.stop()
 
 
