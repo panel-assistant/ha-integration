@@ -74,10 +74,6 @@ class SharedSettings:
         self._revision = 0
         self._logs: dict[str, Any] = deepcopy(DEFAULT_LOGS)
         self._gestures: dict[str, str] = normalized_bindings(None)
-        # Sessions sent a log policy change they have not applied yet, with its
-        # revision: a later gesture revision that fails still reconnects them,
-        # since its failure is the one that decides (``_async_send``).
-        self._grant_owed: dict[str, tuple[PanelSession, int]] = {}
 
     @property
     def revision(self) -> int:
@@ -209,13 +205,7 @@ class SharedSettings:
                 # Batches are filtered against the new floors from now on.
                 session.log_sources = dict(sources)
             if _served(session):
-                if logs_changed and "logs" in session.capabilities:
-                    self._grant_owed[entry.entry_id] = (session, self._revision)
-                owed = self._grant_owed.get(entry.entry_id)
-                self._send(
-                    session,
-                    reconnect_on_failure=owed is not None and owed[0] is session,
-                )
+                self._send(session, reconnect_on_failure=logs_changed)
             elif logs_changed and "logs" in session.capabilities:
                 sessions.close(session, REASON_LOG_POLICY_CHANGED)
 
@@ -271,9 +261,6 @@ class SharedSettings:
             applied = True
             if args["revision"] > (session.shared_settings_applied or 0):
                 session.shared_settings_applied = args["revision"]
-            owed = self._grant_owed.get(session.entry_id)
-            if owed is not None and owed[0] is session and args["revision"] >= owed[1]:
-                del self._grant_owed[session.entry_id]
         if (
             applied
             or session.shared_settings_applied == self._revision

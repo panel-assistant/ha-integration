@@ -30,7 +30,7 @@ from custom_components.panel_assistant.shared_settings import (
     async_get_shared_settings,
 )
 from custom_components.panel_assistant.transport_sessions import SIGNAL_SIDEBAR
-from tests.test_shared_settings import POLICY, StandIn, seed_log_policy
+from tests.test_shared_settings import POLICY, seed_log_policy
 from tests.test_transport import (
     BUTTON_EVENT,
     DID,
@@ -324,54 +324,6 @@ async def test_a_binding_is_saved_and_delivered_without_a_reconnect(
     assert len(taking.ops(APPLY)) == applies
     taking.stop()
     older.stop()
-
-
-async def test_a_gesture_change_after_an_unapplied_log_change_still_reconnects(
-    hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The later revision's failure decides, so it carries the owed log grant."""
-    monkeypatch.setattr(
-        "custom_components.panel_assistant.shared_settings.COMMAND_TIMEOUT", 0.2
-    )
-    panel = StandIn(
-        *await _hello_only(hass, hass_ws_client, hass_read_only_access_token)
-    )
-    await _settle(hass)
-    panel.answer = "silent"
-    admin = await hass_ws_client(hass)
-    logs = await _send(
-        admin,
-        {
-            "type": "panel_assistant/fleet_log_policy/set",
-            "destination": "home_assistant",
-            "app_level": 6,
-            "system_level": 0,
-        },
-    )
-    bound = await _send(admin, {"type": SET, "trigger": "two_up", "action": "back"})
-    assert logs["success"] and bound["success"]
-    await asyncio.sleep(0.3)
-    await _settle(hass)
-    assert len(panel.applies) == 3
-    assert panel.closed == ["log_policy_changed"]
-    panel.stop()
-
-
-async def _hello_only(
-    hass: HomeAssistant, hass_ws_client: WsClientFactory, token: str
-) -> tuple[Any, str]:
-    """A hello that offers shared settings and holds logs, answered at once."""
-    client = await hass_ws_client(hass, token)
-    reply = await _send(
-        client,
-        _hello(capabilities=["state", "management", "logs"], shared_settings={}),
-    )
-    assert reply["success"], reply
-    return client, reply["result"]["session"]
 
 
 @pytest.fixture
