@@ -987,7 +987,7 @@
               "permission_needed": "Machtiging vereist",
               "location_off": "Locatie staat uit",
               "bluetooth_off": "Bluetooth staat uit",
-              "not_granted": "Niet ondersteund door deze Panel Assistant-app",
+              "not_granted": "Niet ondersteund door deze installatie van Panel Assistant",
               "failed": "Mislukt"
             }
           }

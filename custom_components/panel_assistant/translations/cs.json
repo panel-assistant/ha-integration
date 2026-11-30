@@ -979,7 +979,7 @@
               "permission_needed": "Je potřeba oprávnění",
               "location_off": "Poloha je vypnutá",
               "bluetooth_off": "Bluetooth je vypnuté",
-              "not_granted": "Tato verze aplikace Panel Assistant tuto funkci nepodporuje",
+              "not_granted": "Tato instalace Panel Assistant tuto funkci nepodporuje",
               "failed": "Selhalo"
             }
           }

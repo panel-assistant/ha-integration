@@ -987,7 +987,7 @@
               "permission_needed": "Autorizzazione necessaria",
               "location_off": "La posizione è disattivata",
               "bluetooth_off": "Il Bluetooth è disattivato",
-              "not_granted": "Non supportato da questa app Panel Assistant",
+              "not_granted": "Non supportato da questa installazione di Panel Assistant",
               "failed": "Operazione non riuscita"
             }
           }

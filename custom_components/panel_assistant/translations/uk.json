@@ -987,7 +987,7 @@
               "permission_needed": "Потрібен дозвіл",
               "location_off": "Геолокацію вимкнено",
               "bluetooth_off": "Bluetooth вимкнено",
-              "not_granted": "Ця програма Panel Assistant не підтримує цю функцію",
+              "not_granted": "Ця інсталяція Panel Assistant не підтримує цю функцію",
               "failed": "Помилка"
             }
           }
