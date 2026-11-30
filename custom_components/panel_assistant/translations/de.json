@@ -243,7 +243,7 @@
           "restarting_reboot": "Neustart (Systemneustart)",
           "another_home_assistant": "Bei einem anderen Home Assistant angemeldet",
           "cannot_reach_home_assistant": "Home Assistant nicht erreichbar",
-          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
+          "certificate_untrusted": "Vertraut dem Zertifikat von Home Assistant nicht",
           "not_signed_in": "Nicht bei Home Assistant angemeldet"
         }
       },
@@ -2688,12 +2688,12 @@
       "description": "{panel} ist angemeldet und versucht, sich unter {home_assistant} mit Home Assistant zu verbinden, aber es ist keine Verbindung von ihm eingegangen. Daher fehlen seine Bedienelemente und seine Seite in der Seitenleiste. Eine erneute Anmeldung hilft nicht.\n\nSo behebst du das Problem:\n1. Falls {home_assistant} nicht die Adresse dieses Home Assistant ist, [ändere sie auf dem Panel]({panel_connection}).\n2. Erlaube dem Panel den Zugriff auf {host} auf TCP-Port {port}: Eine Firewall oder ein isoliertes Netzwerk muss dem Panel erlauben, Verbindungen zu Home Assistant aufzubauen.\n3. Warte, bis sich das Panel verbindet; diese Reparatur verschwindet dann."
     },
     "ha_certificate_untrusted": {
-      "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help. Panel Assistant is handing the panel Home Assistant’s certificate over the panel’s Android Debug Bridge (ADB), so nothing is needed from you.\n\nTo fix:\n1. Wait for the panel to connect; this Repair then goes away. If it does not, check the [Home Assistant address on the panel]({panel_connection})."
+      "title": "{panel} vertraut dem Zertifikat von Home Assistant nicht",
+      "description": "{panel} ist angemeldet, lehnt aber das Zertifikat ab, das es beim Verbinden mit Home Assistant erhält. Deshalb fehlen seine Steuerelemente und seine Seite in der Seitenleiste. Eine erneute Anmeldung hilft nicht. Panel Assistant überträgt das Zertifikat von Home Assistant gerade über die Android Debug Bridge (ADB) des Panels. Du musst nichts tun.\n\nSo behebst du das Problem:\n1. Warte, bis sich das Panel verbindet. Dann verschwindet diese Reparatur. Wenn sich das Panel weiterhin nicht verbindet, prüfe die [Home Assistant-Adresse auf dem Panel]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
-      "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "{panel} is signed in, but it cannot verify the certificate it receives from Home Assistant. Its controls and sidebar page are unavailable. Panel Assistant could not deliver the certificate automatically.\n\nTo fix:\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the session returns."
+      "title": "{panel} vertraut dem Zertifikat von Home Assistant nicht",
+      "description": "{panel} ist angemeldet, kann aber das Zertifikat von Home Assistant nicht überprüfen. Seine Steuerelemente und seine Seite in der Seitenleiste sind nicht verfügbar. Panel Assistant konnte das Zertifikat nicht automatisch übertragen.\n\nSo behebst du das Problem:\n1. Prüfe die [Home Assistant-Adresse auf dem Panel]({panel_connection}) und stelle sicher, dass die Panel-App aktuell ist. Wenn Home Assistant sein eigenes Zertifikat bereitstellt, prüfe, ob es für diese Adresse gültig ist.\n2. Wenn ein Reverse-Proxy das Zertifikat bereitstellt, konfiguriere ihn mit einem Zertifikat, dem das Panel bereits vertraut. Diese Reparatur verschwindet, sobald die Sitzung wiederhergestellt ist."
     },
     "remove_previous_apps": {
       "title": "Remove apps from {panel}'s previous setup",
