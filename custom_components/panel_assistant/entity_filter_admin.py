@@ -27,12 +27,13 @@ from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
 from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
+from .entity_filter_discovery import discovery_summary
 from .entity_filter_documents import (
     DATA_DOCUMENTS,
     EntityFilterDocuments,
-    ManualEditError,
     inactive_exclusion_snapshot,
 )
+from .entity_filter_seed_schema import ManualEditError
 from .entity_filter_volume import async_entity_volume
 from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
 
@@ -167,6 +168,7 @@ def _metadata(
     document: dict[str, Any],
     unavailable: str | None,
     registration: dict[str, Any],
+    config_read: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     result = {key: copy.deepcopy(document.get(key)) for key in _METADATA}
     result.update(registration)
@@ -201,6 +203,7 @@ def _metadata(
         else None
     )
     raw = document.get("raw_observations", {})
+    result["discovery"] = discovery_summary(document, config_read)
     result["raw_diagnostics"] = {
         "ids": len(raw.get("ids", {})),
         "bytes": raw.get("bytes", 0),
@@ -236,13 +239,14 @@ def _project(
     registration: dict[str, Any],
     ids: list[str],
     volume: dict[str, dict[str, Any]],
+    config_read: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Project only public read fields; fingerprint is never source identity.
 
     Recorder traffic rides on the rows and is no part of the fingerprint: it
     moves on its own clock and must not invalidate a page fence.
     """
-    metadata = _metadata(document, unavailable, registration)
+    metadata = _metadata(document, unavailable, registration, config_read)
     fields = {key: sorted(document[key]) for key in _FIELDS}
     findings = [
         {key: finding.get(key) for key in _FINDING_FIELDS}
@@ -270,7 +274,8 @@ def _project(
         b"pa-entity-filter-document-read-v1\0"
         + json.dumps(
             [
-                metadata,
+                # Discovery times move on their own clock, like recorder traffic.
+                {key: value for key, value in metadata.items() if key != "discovery"},
                 fields,
                 findings,
                 manual,
@@ -374,6 +379,7 @@ async def _read(
                             _registration(
                                 document, registry, service._retired_contexts
                             ),
+                            copy.deepcopy(service.config_reads.get(key)),
                         )
                         for key, document in sorted(service.documents.items())
                     ]
@@ -431,6 +437,7 @@ async def _read(
                         registration,
                         ids,
                         volume if msg["volume"] else {},
+                        copy.deepcopy(service.config_reads.get(msg["dashboard"])),
                     )
                     if msg["volume"] and figures is not None:
                         result["volume"] = {

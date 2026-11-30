@@ -43,6 +43,10 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
     <div class="frow frow-action"><p id="ef-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
   </details>
   <div class="card-grid">
+  <details class="card" id="ef-discovery"><summary id="ef-discovery-title"></summary>
+    <p class="note note-measure" id="ef-discovery-help"></p>
+    <p class="note" id="ef-discovery-server"></p><p class="note" id="ef-discovery-panel"></p><p class="note" id="ef-discovery-browser"></p>
+  </details>
   <details class="card" id="ef-findings-card"><summary><span id="ef-findings-title"></span><span class="pill" id="ef-findings-count"></span></summary>
     <p id="ef-findings-help" class="note note-measure"></p>
     <div id="ef-findings" class="row-grid"></div>
@@ -77,7 +81,7 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
 
 // Storage is a convenience: when it throws, the defaults apply to this view.
 const OPEN_KEY = 'panel_assistant.entity_filter.open';
-const OPEN_DEFAULTS = { 'ef-about': false, 'ef-entities-card': true, 'ef-findings-card': false, 'ef-retired-card': false, 'ef-detail': false };
+const OPEN_DEFAULTS = { 'ef-about': false, 'ef-entities-card': true, 'ef-discovery': true, 'ef-findings-card': false, 'ef-retired-card': false, 'ef-detail': false };
 const TEXT = {
   'ef-preview-label': 'prototype', 'ef-notice': 'notice', 'ef-title': 'title', 'ef-dashboard-label': 'dashboard',
   'ef-reload': 'reload', 'ef-findings-title': 'findings', 'ef-findings-help': 'findingsHelp',
@@ -85,6 +89,7 @@ const TEXT = {
   'ef-add-label': 'entityId', 'ef-add': 'addPin', 'ef-entities-help': 'entitiesHelp',
   'ef-no-entities': 'noEntities', 'ef-previous': 'previous', 'ef-next': 'next', 'ef-about-label': 'about',
   'ef-findings-previous': 'previous', 'ef-findings-next': 'next', 'ef-detail-title': 'details',
+  'ef-discovery-title': 'discoveryTitle', 'ef-discovery-help': 'discoveryHelp',
   'ef-retired-title': 'retiredTitle', 'ef-retired-help': 'retiredHelp', 'ef-retired-load': 'retiredLoad',
   'ef-retired-empty': 'retiredEmpty', 'ef-retired-previous': 'previous', 'ef-retired-next': 'next',
   'ef-retired-pins-previous': 'previous', 'ef-retired-pins-next': 'next', 'ef-retired-no-pins': 'retiredNoPins',
@@ -169,6 +174,23 @@ export class EntityFilter {
   #$ = id => this.#root.querySelector(`#${id}`);
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
   #text(key, values = {}) { return formatFrontendMessage(this.#messages[key], values); }
+
+  // One line per place entities are found: the saved configuration, panel reports and browsers.
+  #discoveryFacts(discovery, messages) {
+    const when = value => validDate(value) ? new Date(value).toLocaleString() : null;
+    const server = discovery?.server, facts = {};
+    const checked = when(server?.read_at) ?? when(server?.analyzed_at);
+    facts['ef-discovery-server'] = checked && integer(server.static)
+      ? this.#text('discoveryServer', { time: checked, count: server.static })
+      : messages.discoveryServerNever;
+    for (const [observer, key] of [['panel', 'discoveryPanel'], ['browser', 'discoveryBrowser']]) {
+      const row = discovery?.[observer], last = when(row?.last);
+      facts['ef-discovery-' + observer] = last && integer(row.ids) && row.ids > 0 && integer(row.outside)
+        ? this.#text(key, { count: row.ids, time: last, outside: row.outside })
+        : messages[key + 'None'];
+    }
+    return facts;
+  }
   #current(generation, dashboard = this.#dashboard) {
     return this.#active && generation === this.#generation && dashboard === this.#dashboard
       && this.#connection === this.#host.hass()?.connection && this.#host.hass()?.user?.is_admin !== false;
@@ -1023,7 +1045,7 @@ export class EntityFilter {
     setDisabled(this.#$('ef-reload'), this.#busy);
     for (const id of ['ef-add', 'ef-add-id', 'ef-search']) setDisabled(this.#$(id), this.#busy || this.#needsReload || !this.#doc);
     setDisabled(this.#$('ef-clear-observed'), this.#busy || Boolean(this.#writeRequest) || this.#needsReload || !canClearObserved(this.#doc));
-    for (const id of ['ef-entities-card', 'ef-findings-card', 'ef-detail']) setHidden(this.#$(id), !this.#doc);
+    for (const id of ['ef-entities-card', 'ef-discovery', 'ef-findings-card', 'ef-detail']) setHidden(this.#$(id), !this.#doc);
     const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved', 'observedCleared'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
     setText(this.#$('ef-status'), result ? this.#text(result.key, result.values) : '');
@@ -1063,6 +1085,7 @@ export class EntityFilter {
           + (integer(doc.counts?.inactive_exclusions) ? ` · ${this.#text('inactiveCount', { count: doc.counts.inactive_exclusions })}` : ''),
         'ef-analyzed': doc.analyzed_at
           ? this.#text('analyzedAt', { time: new Date(doc.analyzed_at).toLocaleString(), revision: doc.revision }) : messages.notAnalyzed,
+        ...this.#discoveryFacts(doc.discovery, messages),
         'ef-findings-count': String(this.#doc.findings.total),
         'ef-findings-page': this.#text('page', { first: this.#doc.findings.items.length ? this.#findingsOffset + 1 : 0,
           last: this.#findingsOffset + this.#doc.findings.items.length, total: this.#doc.findings.total }),
@@ -1070,6 +1093,7 @@ export class EntityFilter {
     }
     for (const id of ['ef-dashboard-title', 'ef-document-key', 'ef-registration', 'ef-observed-count', 'ef-report-day',
       'ef-last-change', 'ef-coverage', 'ef-panel-convergence', 'ef-summary', 'ef-analyzed', 'ef-findings-count',
+      'ef-discovery-server', 'ef-discovery-panel', 'ef-discovery-browser',
       'ef-findings-page']) setText(this.#$(id), facts[id] ?? '');
     setHidden(this.#$('ef-no-findings'), !doc || this.#doc.findings.items.length !== 0);
     setDisabled(this.#$('ef-findings-previous'), !doc || this.#busy || this.#findingsOffset === 0);

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import re
 import secrets
 from collections import OrderedDict
@@ -40,6 +41,7 @@ MAX_LEASES = 256
 # Bound observer bookkeeping even for connections that never request a lease.
 MAX_CONNECTIONS = 256
 MAX_REPORT_BYTES = 66_560
+_LOGGER = logging.getLogger(__name__)
 _MAX_INTEGER = (1 << 53) - 1
 _SOURCE_VERSION = "pa-lovelace-source-v1"
 
@@ -823,6 +825,16 @@ class EntityFilterObservations:
                 if lease is not None and provenance["context_status"] == "current"
                 else None
             ),
+        )
+        _LOGGER.debug(
+            "Entity filter: %s report for dashboard %s view %s: %d read, "
+            "%d missing, %d recorded",
+            principal.observer,
+            dashboard,
+            view,
+            len(read),
+            len(missing),
+            accepted,
         )
         self._check(principal)
         if (
