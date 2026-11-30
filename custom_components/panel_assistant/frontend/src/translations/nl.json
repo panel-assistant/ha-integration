@@ -43,7 +43,7 @@
     "connectionTls": "de beveiligde verbinding is mislukt",
     "connectionDns": "het adres kon niet worden opgezocht",
     "connectionInvalid": "de statuscontrole kreeg een ongeldig antwoord",
-    "connectionIdentity": "het antwoord kwam van een ander apparaat dan dit paneel",
+    "connectionIdentity": "de identiteit van het apparaat dat antwoordde, kwam niet overeen met die van dit paneel",
     "connectionFailed": "de statuscontrole is mislukt",
     "connectionAnswered": "het paneel heeft op de statuscontrole geantwoord",
     "restarting": "Opnieuw starten ({reason})",

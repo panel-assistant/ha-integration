@@ -43,7 +43,7 @@
     "connectionTls": "zabezpečené připojení selhalo",
     "connectionDns": "adresu se nepodařilo přeložit",
     "connectionInvalid": "kontrola stavu obdržela neplatnou odpověď",
-    "connectionIdentity": "odpovědělo jiné zařízení než tento panel",
+    "connectionIdentity": "identita zařízení, které odpovědělo, neodpovídá tomuto panelu",
     "connectionFailed": "kontrola stavu selhala",
     "connectionAnswered": "panel odpověděl na požadavek na kontrolu stavu",
     "restarting": "Restartování ({reason})",
