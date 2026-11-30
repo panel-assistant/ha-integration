@@ -100,6 +100,17 @@ def test_a_model_gets_its_hero_only_when_the_match_is_certain() -> None:
     # Another maker's model, a model with no hero, a picture off the asset host.
     assert match_hero(heroes, "ZHICAI", "SMT1019") is None
     assert match_hero(heroes, "Tuya", "T6E") is None
+    # The model of exactly this name has no hero: no picture, not a similar model's.
+    plus = parse_index(
+        {
+            "models": [
+                _model("tuya/tpa10", "Tuya TPA10", 8, hero=False),
+                _model("tuya/tpa10-plus", "Tuya TPA10 Plus", 13),
+            ]
+        }
+    )
+    assert match_hero(plus, "Tuya", "TPA10") is None
+    assert match_hero(plus, "Tuya", "TPA10 Plus") == _picture(13)
     assert match_hero(heroes, None, "TPA10") is None
     assert parse_index({"models": []}) == []
 

@@ -54,7 +54,7 @@ def _words(text: str) -> frozenset[str]:
 
 
 def parse_index(document: Any) -> list[dict[str, Any]]:
-    """Each published model that has a hero: its vendor and title words and picture.
+    """Each published model: its vendor and title words and its hero (or None).
 
     The snapshot is taken whole or not at all: any entry that is not as the
     image manager publishes it makes the read a failure (ValueError), so a
@@ -95,12 +95,14 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
         if model_id in model_ids or len(set(image_ids)) != len(image_ids):
             raise ValueError("a model or image id repeats")
         model_ids.add(model_id)
-        if hero_id is None:
-            continue
-        hero = next((image for image in images if image["id"] == hero_id), None)
-        url = hero.get("thumb") if hero is not None else None
-        if not isinstance(url, str) or _PICTURE.fullmatch(url) is None:
-            raise ValueError("a hero is not a picture on the asset host")
+        url: str | None = None
+        if hero_id is not None:
+            hero = next((image for image in images if image["id"] == hero_id), None)
+            url = hero.get("thumb") if hero is not None else None
+            if not isinstance(url, str) or _PICTURE.fullmatch(url) is None:
+                raise ValueError("a hero is not a picture on the asset host")
+        # A model without a hero stays listed, so it can still be the match
+        # (and give no picture) rather than leave its name to a similar model.
         vendor, _, _ = model_id.partition("/")
         heroes.append({"vendor": _words(vendor), "title": _words(title), "url": url})
     return heroes
@@ -119,11 +121,13 @@ def match_hero(
     candidates = [
         hero for hero in heroes if maker <= hero["vendor"] or maker <= hero["title"]
     ]
+    # The model of exactly this name decides, even when it has no hero; only
+    # without one may a single longer title that contains every word stand in.
     exact = [hero for hero in candidates if hero["title"] - maker == wanted]
-    if len(exact) == 1:
-        return str(exact[0]["url"])
+    if exact:
+        return exact[0]["url"] if len(exact) == 1 else None
     containing = [hero for hero in candidates if wanted <= hero["title"]]
-    return str(containing[0]["url"]) if len(containing) == 1 else None
+    return containing[0]["url"] if len(containing) == 1 else None
 
 
 class HeroImages:
