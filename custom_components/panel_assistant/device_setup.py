@@ -426,7 +426,10 @@ async def async_admin_claim(
                 f'case "$result:$policy" in 0:*"{listed}"*) echo active ;; '
                 "*) echo unknown ;; esac",
                 f'echo "home:$({HOME_QUERY})"',
-                adb.device_admin_answer_command(),
+                # dpm's answer as one bounded line of printable ASCII, so no
+                # answer can add a line or break the reply's encoding.
+                'echo "dpm:$dpm_status:$(printf %s "$dpm_out" | head -c 400 '
+                "| tr -c ' -~' ' ')\"",
                 'echo "readback:$result"',
                 f"echo HAPANELD_ADMIN_END:{nonce}:0",
             )

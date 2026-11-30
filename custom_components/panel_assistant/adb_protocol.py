@@ -768,19 +768,6 @@ def device_admin_claim_command(package_id: str) -> str:
     )
 
 
-def device_admin_answer_command() -> str:
-    """Print the claim's kept answer as one bounded, printable ASCII line.
-
-    Run after ``device_admin_claim_command``; dpm's output is cut to its first
-    400 bytes and every byte that is not printable ASCII becomes a space, so
-    no answer can add a line or break the reply's encoding.
-    """
-    return (
-        'echo "dpm:$dpm_status:$(printf %s "$dpm_out" | head -c 400 '
-        "| tr -c ' -~' ' ')\""
-    )
-
-
 def _setup_home_claim_command(
     package_id: str,
     launch_component: str,
