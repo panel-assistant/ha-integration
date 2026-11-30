@@ -30,6 +30,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_DEVICE_SETUP,
@@ -169,6 +170,7 @@ def async_stop_asking(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if run is not None:
         run.generation += 1
     ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
+    _LAST_ATTEMPT.pop(entry.entry_id, None)
 
 
 @callback
@@ -297,6 +299,7 @@ def _async_finished(
     if settled:
         data.pop(CONF_DEVICE_SETUP_OWED, None)
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry_id))
+        _LAST_ATTEMPT.pop(entry_id, None)
     if data != dict(entry.data):
         hass.config_entries.async_update_entry(entry, data=data)
     return True
@@ -354,9 +357,37 @@ async def _async_run(hass: HomeAssistant, entry_id: str, run: _Run) -> None:
             del _runs(hass)[entry_id]
 
 
+@dataclass(frozen=True, slots=True)
+class AdminClaim:
+    """What the admin claim proved, and Android's answer for a support report.
+
+    ``active`` is the only proof of the admin; ``details`` never changes it.
+    """
+
+    active: bool
+    home: str
+    details: dict[str, str]
+
+
+_ROUTE_NETWORK = "network ADB"
+_ROUTE_LOCAL_SHELL = "panel's local ADB shell"
+_ROUTE_HELPER = "panel helper (PA_ADMIN)"
+
+
+def _dpm_answer(line: str | None) -> str:
+    """Describe the claim's ``dpm:<status>:<output>`` line in words."""
+    if line is None or not line.startswith("dpm:"):
+        return "not reported"
+    status, _, output = line.removeprefix("dpm:").partition(":")
+    if status == "listed":
+        return "not run: Android already listed the admin"
+    output = output.strip()
+    return f"exit {status}: {output}" if output else f"exit {status}, no output"
+
+
 async def async_admin_claim(
     device: AdbDeviceAsync, target: Any, package: str
-) -> tuple[bool, str]:
+) -> AdminClaim:
     """Claim the device admin if absent; return its readback and the HOME seen.
 
     Only a successful, matching readback proves the admin, on either route.
@@ -370,7 +401,19 @@ async def async_admin_claim(
     from .install_adb import _async_typed
 
     if target.local_commands is not None:
-        return typed.admin_from_fields(await _async_typed(target, typed.VERB_ADMIN))
+        fields = await _async_typed(target, typed.VERB_ADMIN)
+        active, home = typed.admin_from_fields(fields)
+        return AdminClaim(
+            active,
+            home,
+            {
+                "route": _ROUTE_HELPER,
+                "readback": f"admin {fields.get('admin', 'not reported')}",
+                # The helper runs dpm itself and replies only with the readback.
+                "dpm_set_active_admin": "not reported by the panel app's helper",
+            },
+        )
+    route = _ROUTE_LOCAL_SHELL if target.local_shell is not None else _ROUTE_NETWORK
     listed = f"{package}/{DEVICE_ADMIN_RECEIVER.removeprefix(package)}:"
 
     def command(nonce: str) -> str:
@@ -383,6 +426,8 @@ async def async_admin_claim(
                 f'case "$result:$policy" in 0:*"{listed}"*) echo active ;; '
                 "*) echo unknown ;; esac",
                 f'echo "home:$({HOME_QUERY})"',
+                adb.device_admin_answer_command(),
+                'echo "readback:$result"',
                 f"echo HAPANELD_ADMIN_END:{nonce}:0",
             )
         )
@@ -395,9 +440,43 @@ async def async_admin_claim(
         prefix="ADMIN",
         nonce=nonce,
     )
+    # The answer's two lines come last; the verdict and HOME keep their rule.
+    answer: list[str] = []
+    if (
+        len(lines) >= 4
+        and lines[-2].startswith("dpm:")
+        and lines[-1].startswith("readback:")
+    ):
+        answer, lines = lines[-2:], lines[:-2]
+    readback = answer[1].removeprefix("readback:") if answer else None
+    details = {
+        "route": route,
+        "dpm_set_active_admin": _dpm_answer(answer[0] if answer else None),
+        "readback": (
+            "not reported"
+            if readback is None
+            else "admin listed"
+            if lines[:1] == ["active"]
+            else f"admin not listed (dumpsys exit {readback})"
+        ),
+    }
     if status != 0 or len(lines) != 2:
-        return False, ""
-    return lines[0] == "active", lines[1].removeprefix("home:")
+        return AdminClaim(False, "", {**details, "readback": "reply incomplete"})
+    return AdminClaim(lines[0] == "active", lines[1].removeprefix("home:"), details)
+
+
+# The newest unfinished try per entry, for the setup Repair's support report.
+_LAST_ATTEMPT: dict[str, dict[str, Any]] = {}
+
+
+def attempt_details(entry_id: str) -> dict[str, Any] | None:
+    """The newest try that did not finish since Home Assistant started, if any.
+
+    ``reason`` is the logged reason; ``admin`` is Android's answer to the
+    device admin claim when the claim ran and the admin was not confirmed.
+    """
+    attempt = _LAST_ATTEMPT.get(entry_id)
+    return None if attempt is None else dict(attempt)
 
 
 async def async_attempt(
@@ -453,8 +532,26 @@ async def async_attempt(
     generation = None if run is None else run.generation
     had_runtime = _coordinator(entry) is coordinator
 
-    def blocked(key: str, detail: str) -> dict[str, Any] | None:
-        _LOGGER.info("Device setup on %s did not finish: %s", entry.title, detail)
+    def blocked(
+        key: str, detail: str, *, admin: dict[str, str] | None = None
+    ) -> dict[str, Any] | None:
+        if admin is None:
+            _LOGGER.info("Device setup on %s did not finish: %s", entry.title, detail)
+        else:
+            _LOGGER.info(
+                "Device setup on %s did not finish: %s; route: %s; "
+                "dpm set-active-admin: %s; readback: %s",
+                entry.title,
+                detail,
+                admin.get("route"),
+                admin.get("dpm_set_active_admin"),
+                admin.get("readback"),
+            )
+        _LAST_ATTEMPT[entry_id] = {
+            "at": dt_util.utcnow().isoformat(),
+            "reason": detail,
+            **({"admin": dict(admin)} if admin is not None else {}),
+        }
         if key == "panel_adb_unauthorized" and approval:
             # A delayed refusal may belong to a request the owner dismissed,
             # or to an earlier entry or coordinator for this panel.
@@ -539,6 +636,7 @@ async def async_attempt(
     session = local_adb.session_for(hass, entry)
     device: AdbDeviceAsync | None = None
     admin = False
+    claim: AdminClaim | None = None
     root = False
     try:
         async with asyncio.timeout(None if session is not None else 45):
@@ -624,7 +722,8 @@ async def async_attempt(
                     before_write=require_current_attempt,
                 )
                 require_current_attempt()
-            admin, home = await async_admin_claim(device, target, package)
+            claim = await async_admin_claim(device, target, package)
+            admin, home = claim.active, claim.home
             own_homes = {
                 home
                 for launch in LAUNCH_COMPONENTS[package]
@@ -640,7 +739,9 @@ async def async_attempt(
         await adb._async_close(closing)
         if not admin:
             return blocked(
-                "panel_admin_unconfirmed", "Android did not confirm device admin"
+                "panel_admin_unconfirmed",
+                "Android did not confirm device admin",
+                admin=None if claim is None else claim.details,
             )
         current = _current_entry(hass, entry.entry_id, health.discovery_id, address)
         if current is None:
