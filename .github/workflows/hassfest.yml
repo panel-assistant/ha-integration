@@ -32,7 +32,7 @@ jobs:
         run: .github/scripts/already_passed.sh
       - name: Run Hassfest
         if: steps.gate.outputs.run == 'true'
-        uses: home-assistant/actions/hassfest@86d4564712fa02543c808e3a693dd04f9d3f8361 # master
+        uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
 
   # Warns, never fails, when this push to main has taken longer than the
   # workflow's budget in .github/ci-budget.json, so a slowdown shows on the push
