@@ -2620,41 +2620,41 @@
         "step": {
           "init": {
             "title": "Completa il setup del pannello",
-            "description": "The install or update of {panel} could not finish its last step on the panel. That step makes Panel Assistant the home screen if the panel's own setup asked for it, lets it lock the screen as the panel's device administrator, and applies the panel model's own setup. If {panel} finishes this step on its own, this Repair closes automatically.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Finish the setup now** to run the step, or **Stop asking** to prevent future attempts. Setup actions that were already sent may still take effect on the panel. Your next install or update of {panel} runs the step again.\n\n[Learn more]({learn_more_url})",
+            "description": "Non è stato possibile completare sul pannello l’ultimo passaggio dell’installazione o dell’aggiornamento di {panel}. Questo passaggio imposta Panel Assistant come schermata iniziale se richiesto durante la configurazione sul pannello, gli consente di bloccare lo schermo come amministratore del dispositivo e applica la configurazione specifica per il modello del pannello. Se {panel} completa questo passaggio da solo, la riparazione si chiude automaticamente.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Seleziona **Completa il setup ora** per eseguire il passaggio o **Non chiedere più** per impedire ulteriori tentativi. Le azioni di configurazione già inviate potrebbero ancora avere effetto sul pannello. Alla prossima installazione o al prossimo aggiornamento di {panel}, il passaggio verrà eseguito di nuovo.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Completa il setup ora",
-              "reopen_update": "Reopen the update Repair",
+              "reopen_update": "Riapri la riparazione dell’aggiornamento",
               "stop_asking": "Non chiedere più"
             }
           },
           "confirm_setup": {
             "title": "Completa la configurazione di {panel}",
-            "description": "Questo esegue ora l’ultimo passaggio dell’installazione o dell’aggiornamento su {panel}.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Assicurati che {panel} sia acceso e connesso.\n3. Seleziona Invia per eseguire ora il passaggio. Se sullo schermo di {panel} compare una richiesta di autorizzazione per Home Assistant, autorizzalo lì.\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questa azione esegue ora su {panel} l’ultimo passaggio dell’installazione o dell’aggiornamento.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Assicurati che {panel} sia acceso e connesso.\n3. Seleziona «Invia» per eseguire subito il passaggio. Se compare una richiesta su {panel}, autorizza Home Assistant sullo schermo del pannello.\n\n[Scopri di più]({learn_more_url})"
           },
           "authorize_adb": {
-            "title": "Allow Android debugging",
-            "description": "Select Submit to ask Android on {panel} to allow Home Assistant to use debugging."
+            "title": "Consenti il debug di Android",
+            "description": "Seleziona «Invia» per chiedere ad Android su {panel} di consentire a Home Assistant di usare il debug."
           }
         },
         "error": {
           "panel_not_ready": "{panel} non è ancora pronto: non ha risposto, la sua configurazione non è terminata oppure la richiesta di diventare la schermata Home non è stata completata. Verifica che il pannello sia acceso e che la configurazione sia terminata, poi seleziona nuovamente Invia.\n\nEsito della verifica: {reason}",
           "panel_busy": "Un'altra operazione sta usando {panel}. Seleziona nuovamente Invia quando sarà terminata.",
-          "panel_not_loaded": "Home Assistant has not loaded {panel} yet. In Settings → Devices & services, check that Panel Assistant is enabled for this panel and has finished loading, then select Submit again.",
-          "panel_unreachable": "Home Assistant could not reach {panel}. Check that the panel is on and connected to the network, then select Submit again.",
-          "panel_setup_incomplete": "Setup on {panel} is still in progress. Finish the setup on the panel, then select Submit again if this Repair is still open.",
-          "panel_identity_changed": "Home Assistant could not confirm that it was connected to {panel}. Check the panel’s address in Panel Assistant before selecting Submit again.",
-          "panel_build_changed": "The app on {panel} changed while setup was running. Wait for the update to finish, then select Submit again if this Repair is still open.",
-          "panel_app_unmanaged": "The app running on {panel} is unsupported by this integration. Check which app is installed on the panel before trying again.",
-          "ha_stopping": "Home Assistant is shutting down. Open this Repair again after Home Assistant has restarted.",
-          "panel_installing": "An install is still running on {panel}. Wait for it to finish, then select Submit again if this Repair is still open.",
-          "panel_update_unverified": "Home Assistant could not verify the update on {panel}. Open the update Repair for {panel} and follow its instructions. Then return here and select Submit again if this Repair is still open.",
-          "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, go back to this Repair’s first screen and select Reopen the update Repair, or retry from this panel’s update control in Home Assistant. Then return here if this Repair is still open.",
-          "panel_connection_unavailable": "Home Assistant could not open the connection it needs to finish setup on {panel}. Check the panel’s connection using the Repairs help, then select Submit again.",
-          "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
-          "panel_admin_unconfirmed": "Home Assistant could not confirm the device administrator permission on {panel}. Check the panel’s screen for a permission prompt and approve it if shown, then select Submit again.",
-          "panel_home_pending": "{panel} has not confirmed its home screen yet. If Android shows a home-screen chooser, select Panel Assistant there. Wait for the panel to return to its home screen, then select Submit again if this Repair is still open.",
-          "panel_setup_timeout": "Home Assistant ran out of time waiting for {panel} to finish. Check the panel for any remaining setup or approval prompts, then select Submit again.",
-          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again.",
+          "panel_not_loaded": "Home Assistant non ha ancora caricato {panel}. In «Impostazioni → Dispositivi e servizi», verifica che Panel Assistant sia abilitato per questo pannello e che il caricamento sia terminato, poi seleziona di nuovo «Invia».",
+          "panel_unreachable": "Home Assistant non è riuscito a raggiungere {panel}. Verifica che il pannello sia acceso e connesso alla rete, poi seleziona di nuovo «Invia».",
+          "panel_setup_incomplete": "La configurazione su {panel} è ancora in corso. Completala sul pannello, poi seleziona di nuovo «Invia» se questa riparazione è ancora aperta.",
+          "panel_identity_changed": "Home Assistant non ha potuto confermare di essere connesso a {panel}. Controlla l’indirizzo del pannello in Panel Assistant prima di selezionare di nuovo «Invia».",
+          "panel_build_changed": "L’app su {panel} è cambiata durante la configurazione. Attendi che l’aggiornamento termini, poi seleziona di nuovo «Invia» se questa riparazione è ancora aperta.",
+          "panel_app_unmanaged": "L’app in esecuzione su {panel} non è supportata da questa integrazione. Controlla quale app è installata sul pannello prima di riprovare.",
+          "ha_stopping": "Home Assistant si sta arrestando. Riapri questa riparazione dopo il riavvio di Home Assistant.",
+          "panel_installing": "Su {panel} è ancora in corso un’installazione. Attendi che finisca, poi seleziona di nuovo «Invia» se questa riparazione è ancora aperta.",
+          "panel_update_unverified": "Home Assistant non ha potuto verificare l’aggiornamento su {panel}. Apri la riparazione dell’aggiornamento di {panel} e segui le istruzioni. Poi torna qui e seleziona di nuovo «Invia» se questa riparazione è ancora aperta.",
+          "panel_update_pending": "Home Assistant è in attesa di verificare un aggiornamento su {panel}. Completa sul pannello le eventuali richieste di installazione o autorizzazione di Android. Se l’aggiornamento non è terminato, torna alla prima schermata di questa riparazione e seleziona «Riapri la riparazione dell’aggiornamento», oppure riprova dal controllo di aggiornamento di questo pannello in Home Assistant. Poi torna qui se questa riparazione è ancora aperta.",
+          "panel_connection_unavailable": "Home Assistant non ha potuto stabilire la connessione necessaria per completare la configurazione su {panel}. Controlla la connessione del pannello seguendo la guida alle riparazioni, poi seleziona di nuovo «Invia».",
+          "panel_approval": "{panel} richiede ancora la tua autorizzazione. Seleziona di nuovo «Invia» quando sei davanti al pannello, poi autorizza Home Assistant quando compare la richiesta sullo schermo.",
+          "panel_admin_unconfirmed": "Home Assistant non ha potuto confermare l’autorizzazione di amministratore del dispositivo su {panel}. Controlla se sullo schermo del pannello compare una richiesta di autorizzazione, concedila se viene richiesta, poi seleziona di nuovo «Invia».",
+          "panel_home_pending": "{panel} non ha ancora confermato la sua schermata iniziale. Se Android ti chiede di scegliere una schermata iniziale, seleziona Panel Assistant. Attendi che il pannello torni alla schermata iniziale, poi seleziona di nuovo «Invia» se questa riparazione è ancora aperta.",
+          "panel_setup_timeout": "Il tempo di attesa di Home Assistant è scaduto prima che {panel} terminasse. Controlla se restano richieste di configurazione o autorizzazione sul pannello, poi seleziona di nuovo «Invia».",
+          "panel_setup_failed": "Home Assistant non ha potuto completare la configurazione su {panel}. Controlla se ci sono messaggi sullo schermo del pannello e segui la guida alle riparazioni prima di riprovare.",
           "cannot_connect": "Impossibile connettersi a un endpoint valido sullo stato di funzionamento di Panel Assistant.",
           "invalid_install_address": "Inserisci solo il nome host o l’indirizzo IP del pannello.",
           "install_resolution_failed": "Home Assistant non è riuscito a risolvere l'indirizzo di questo pannello. Controlla l'indirizzo e il DNS locale, quindi riprova.",
@@ -2672,10 +2672,10 @@
           "unknown": "Errore imprevisto"
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant. Setup actions that were already sent may still take effect on the panel.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Add the panel again if you still use it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Questo pannello non è più configurato in Home Assistant. Le azioni di configurazione già inviate potrebbero ancora avere effetto sul pannello.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Aggiungi di nuovo il pannello se lo usi ancora.\n\n[Scopri di più]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval."
+          "authorize_adb": "Su {panel}, spunta **Consenti sempre da questo computer**, poi tocca **Consenti**.\n\nResta qui. Home Assistant completerà automaticamente la configurazione dopo l’autorizzazione."
         }
       }
     },

@@ -2620,41 +2620,41 @@
         "step": {
           "init": {
             "title": "Доналаштуйте панель",
-            "description": "The install or update of {panel} could not finish its last step on the panel. That step makes Panel Assistant the home screen if the panel's own setup asked for it, lets it lock the screen as the panel's device administrator, and applies the panel model's own setup. If {panel} finishes this step on its own, this Repair closes automatically.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Finish the setup now** to run the step, or **Stop asking** to prevent future attempts. Setup actions that were already sent may still take effect on the panel. Your next install or update of {panel} runs the step again.\n\n[Learn more]({learn_more_url})",
+            "description": "Не вдалося виконати останній крок встановлення або оновлення на панелі {panel}. На цьому кроці Panel Assistant стає головним екраном, якщо це було запитано під час налаштування на самій панелі, отримує можливість блокувати екран як адміністратор пристрою та застосовує налаштування для цієї моделі панелі. Якщо панель {panel} виконає цей крок самостійно, це повідомлення про проблему закриється автоматично.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Виберіть **Завершити зараз**, щоб виконати цей крок, або **Більше не запитувати**, щоб припинити подальші спроби. Уже надіслані команди налаштування все ще можуть бути виконані на панелі. Цей крок буде виконано знову під час наступного встановлення або оновлення панелі {panel}.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Завершити зараз",
-              "reopen_update": "Reopen the update Repair",
+              "reopen_update": "Знову відкрити виправлення оновлення",
               "stop_asking": "Більше не запитувати"
             }
           },
           "confirm_setup": {
             "title": "Завершіть налаштування {panel}",
-            "description": "Це виконає останній крок встановлення або оновлення на {panel} зараз.\n\nЩоб виправити:\n1. Прочитайте [довідку з виправлень]({learn_more_url}).\n2. Переконайтеся, що {panel} увімкнено та підключено.\n3. Натисніть «Надіслати», щоб виконати цей крок зараз. Якщо на екрані {panel} з’явиться запит дозволити Home Assistant, надайте дозвіл там.\n\n[Докладніше]({learn_more_url})"
+            "description": "Ця дія зараз виконає останній крок встановлення або оновлення на панелі {panel}.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Переконайтеся, що панель {panel} увімкнена й підключена.\n3. Виберіть «Надіслати», щоб виконати цей крок зараз. Якщо на панелі {panel} з’явиться запит, надайте дозвіл Home Assistant на екрані панелі.\n\n[Докладніше]({learn_more_url})"
           },
           "authorize_adb": {
-            "title": "Allow Android debugging",
-            "description": "Select Submit to ask Android on {panel} to allow Home Assistant to use debugging."
+            "title": "Дозволити налагодження Android",
+            "description": "Виберіть «Надіслати», щоб попросити Android на панелі {panel} дозволити Home Assistant використовувати налагодження."
           }
         },
         "error": {
           "panel_not_ready": "{panel} досі не готова: панель не відповіла, її власне налаштування не завершено або запит на призначення головним екраном ще не виконано. Перевірте, чи панель увімкнено та чи завершено її налаштування, а потім знову натисніть «Надіслати».\n\nРезультат перевірки: {reason}",
           "panel_busy": "Інша операція використовує {panel}. Натисніть «Надіслати» знову, коли вона завершиться.",
-          "panel_not_loaded": "Home Assistant has not loaded {panel} yet. In Settings → Devices & services, check that Panel Assistant is enabled for this panel and has finished loading, then select Submit again.",
-          "panel_unreachable": "Home Assistant could not reach {panel}. Check that the panel is on and connected to the network, then select Submit again.",
-          "panel_setup_incomplete": "Setup on {panel} is still in progress. Finish the setup on the panel, then select Submit again if this Repair is still open.",
-          "panel_identity_changed": "Home Assistant could not confirm that it was connected to {panel}. Check the panel’s address in Panel Assistant before selecting Submit again.",
-          "panel_build_changed": "The app on {panel} changed while setup was running. Wait for the update to finish, then select Submit again if this Repair is still open.",
-          "panel_app_unmanaged": "The app running on {panel} is unsupported by this integration. Check which app is installed on the panel before trying again.",
-          "ha_stopping": "Home Assistant is shutting down. Open this Repair again after Home Assistant has restarted.",
-          "panel_installing": "An install is still running on {panel}. Wait for it to finish, then select Submit again if this Repair is still open.",
-          "panel_update_unverified": "Home Assistant could not verify the update on {panel}. Open the update Repair for {panel} and follow its instructions. Then return here and select Submit again if this Repair is still open.",
-          "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, go back to this Repair’s first screen and select Reopen the update Repair, or retry from this panel’s update control in Home Assistant. Then return here if this Repair is still open.",
-          "panel_connection_unavailable": "Home Assistant could not open the connection it needs to finish setup on {panel}. Check the panel’s connection using the Repairs help, then select Submit again.",
-          "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
-          "panel_admin_unconfirmed": "Home Assistant could not confirm the device administrator permission on {panel}. Check the panel’s screen for a permission prompt and approve it if shown, then select Submit again.",
-          "panel_home_pending": "{panel} has not confirmed its home screen yet. If Android shows a home-screen chooser, select Panel Assistant there. Wait for the panel to return to its home screen, then select Submit again if this Repair is still open.",
-          "panel_setup_timeout": "Home Assistant ran out of time waiting for {panel} to finish. Check the panel for any remaining setup or approval prompts, then select Submit again.",
-          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again.",
+          "panel_not_loaded": "Home Assistant ще не завантажив панель {panel}. У розділі Налаштування → Пристрої та служби перевірте, чи ввімкнено Panel Assistant для цієї панелі та чи завершилося завантаження. Потім знову виберіть «Надіслати».",
+          "panel_unreachable": "Home Assistant не вдалося зв’язатися з панеллю {panel}. Переконайтеся, що панель увімкнена й підключена до мережі, а потім знову виберіть «Надіслати».",
+          "panel_setup_incomplete": "Налаштування на панелі {panel} ще триває. Завершіть налаштування на панелі, а потім знову виберіть «Надіслати», якщо це повідомлення про проблему ще відкрите.",
+          "panel_identity_changed": "Home Assistant не вдалося підтвердити, що він підключився до панелі {panel}. Перевірте адресу панелі в Panel Assistant, перш ніж знову вибрати «Надіслати».",
+          "panel_build_changed": "Застосунок на панелі {panel} змінився під час налаштування. Дочекайтеся завершення оновлення, а потім знову виберіть «Надіслати», якщо це повідомлення про проблему ще відкрите.",
+          "panel_app_unmanaged": "Ця інтеграція не підтримує застосунок, що працює на панелі {panel}. Перш ніж повторити спробу, перевірте, який застосунок встановлено на панелі.",
+          "ha_stopping": "Home Assistant завершує роботу. Відкрийте це повідомлення про проблему знову після перезапуску Home Assistant.",
+          "panel_installing": "На панелі {panel} ще триває встановлення. Дочекайтеся його завершення, а потім знову виберіть «Надіслати», якщо це повідомлення про проблему ще відкрите.",
+          "panel_update_unverified": "Home Assistant не вдалося перевірити оновлення на панелі {panel}. Відкрийте повідомлення про проблему з оновленням панелі {panel} і виконайте вказівки. Потім поверніться сюди й знову виберіть «Надіслати», якщо це повідомлення про проблему ще відкрите.",
+          "panel_update_pending": "Home Assistant очікує на можливість перевірити оновлення на панелі {panel}. Якщо Android показує на панелі запити щодо встановлення або надання дозволів, завершіть відповідні дії. Якщо оновлення не завершилося, поверніться до першого екрана цього повідомлення про проблему й виберіть «Знову відкрити виправлення оновлення» або повторіть оновлення через елемент керування оновленням цієї панелі в Home Assistant. Потім поверніться сюди, якщо це повідомлення про проблему ще відкрите.",
+          "panel_connection_unavailable": "Home Assistant не вдалося встановити з’єднання, потрібне для завершення налаштування на панелі {panel}. Перевірте з’єднання панелі за довідкою розділу «Виправлення проблем», а потім знову виберіть «Надіслати».",
+          "panel_approval": "Панель {panel} усе ще потребує вашого дозволу. Перебуваючи біля панелі, знову виберіть «Надіслати», а потім надайте дозвіл Home Assistant, коли на екрані панелі з’явиться запит.",
+          "panel_admin_unconfirmed": "Home Assistant не вдалося підтвердити дозвіл адміністратора пристрою на панелі {panel}. Перевірте, чи є на екрані панелі запит на дозвіл. Надайте дозвіл, якщо запит з’явився, а потім знову виберіть «Надіслати».",
+          "panel_home_pending": "Панель {panel} ще не підтвердила свій головний екран. Якщо Android запропонує вибрати головний екран, виберіть Panel Assistant. Дочекайтеся, поки панель повернеться до головного екрана, а потім знову виберіть «Надіслати», якщо це повідомлення про проблему ще відкрите.",
+          "panel_setup_timeout": "Час очікування Home Assistant на завершення дій на панелі {panel} вичерпано. Перевірте, чи на панелі залишилися запити щодо налаштування або надання дозволу, а потім знову виберіть «Надіслати».",
+          "panel_setup_failed": "Home Assistant не вдалося завершити налаштування на панелі {panel}. Перевірте, чи є повідомлення на екрані панелі, і виконайте вказівки з довідки розділу «Виправлення проблем», перш ніж повторити спробу.",
           "cannot_connect": "Не вдалося встановити з'єднання з дійсною кінцевою точкою перевірки працездатності Panel Assistant.",
           "invalid_install_address": "Введіть лише ім’я хоста або IP-адресу панелі.",
           "install_resolution_failed": "Home Assistant не зміг визначити адресу цієї панелі. Перевірте адресу та локальний DNS, а потім спробуйте ще раз.",
@@ -2672,10 +2672,10 @@
           "unknown": "Несподівана помилка"
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant. Setup actions that were already sent may still take effect on the panel.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Add the panel again if you still use it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Ця панель більше не налаштована в Home Assistant. Уже надіслані команди налаштування все ще можуть бути виконані на панелі.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Додайте панель знову, якщо ви досі нею користуєтеся.\n\n[Докладніше]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval."
+          "authorize_adb": "На панелі {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім торкніться **Дозволити**.\n\nЗалишайтеся на цьому екрані. Home Assistant автоматично завершить налаштування після надання дозволу."
         }
       }
     },
