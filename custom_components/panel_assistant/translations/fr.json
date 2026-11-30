@@ -12,16 +12,16 @@
     "webview_recovery_uncertain": "Le résultat de l’installation n’a pas pu être confirmé. Gardez le panneau connecté et sélectionnez Réessayer : le WebView installé est d’abord vérifié, et une nouvelle tentative ne commence que si la mise à jour remplit toujours les conditions requises.",
     "webview_recovery_retry": "L’opération WebView a été interrompue ou n’a pas pu terminer sa préparation. Vérifiez la connexion du panneau et l’espace de stockage disponible, puis sélectionnez Réessayer. Enregistrez un rapport d’assistance si cela se reproduit.",
     "webview_recovery_download": "Le panneau n’a pas pu télécharger sa mise à jour WebView depuis panel-assistant.io ; elle n’a donc pas été installée. Autorisez Home Assistant à accéder à {webview_site} pour télécharger la mise à jour et la transmettre au panneau, ou autorisez le panneau à y accéder, puis sélectionnez Réessayer. Le journal Home Assistant indique ce qui a empêché le téléchargement.",
-    "panel_install_recovery_daemon_busy": "The root helper is busy with package maintenance. Wait for it to finish, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_no_space": "Android ran out of room to install the update. Free some internal storage on the panel, then select Try again. Keep Panel Assistant and its data on the panel.",
-    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_signature_mismatch": "Android rejected the update’s signature. Check the recovery guide for an update with the same signature as the installed package. Keep the installed package and its data.",
-    "panel_install_recovery_version_downgrade": "Android refused to install an older version. Check the installed version on the panel and choose a newer supported update.",
-    "panel_install_recovery_invalid_apk": "Android rejected the update file as invalid. Use the recovery guide to check package and Android version compatibility. Save a Support report if the problem persists.",
-    "panel_install_recovery_pm_failed": "Android could not install the update. Check the panel’s internal storage and follow the recovery guide before selecting Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_unknown_reply": "The panel’s installer did not explain the result. Check the installed version and free internal storage on the panel before selecting Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_daemon_busy": "L’assistant root est occupé par la maintenance des paquets. Attendez la fin de cette opération, puis sélectionnez « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
+    "panel_install_recovery_no_space": "Android a manqué d’espace pour installer la mise à jour. Libérez un peu d’espace de stockage interne sur le panneau, puis sélectionnez « Réessayer ». Conservez Panel Assistant et ses données sur le panneau.",
+    "panel_install_recovery_staging_failed": "Le panneau n’a pas pu préparer le fichier de mise à jour. Vérifiez le stockage interne du panneau, puis sélectionnez « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
+    "panel_install_recovery_upload_failed": "Le fichier de mise à jour n’est pas arrivé intact au programme d’installation du panneau. Laissez le panneau connecté, puis sélectionnez « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
+    "panel_install_recovery_signature_mismatch": "Android a rejeté la signature de la mise à jour. Consultez le guide de récupération pour trouver une mise à jour portant la même signature que le paquet installé. Conservez le paquet installé et ses données.",
+    "panel_install_recovery_version_downgrade": "Android a refusé d’installer une version plus ancienne. Vérifiez la version installée sur le panneau et choisissez une mise à jour plus récente qui soit prise en charge.",
+    "panel_install_recovery_invalid_apk": "Android a rejeté le fichier de mise à jour, qu’il considère comme non valide. Consultez le guide de récupération pour vérifier la compatibilité entre le paquet et la version d’Android. Si le problème persiste, enregistrez un rapport d’assistance.",
+    "panel_install_recovery_pm_failed": "Android n’a pas pu installer la mise à jour. Vérifiez le stockage interne du panneau et suivez le guide de récupération avant de sélectionner « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
+    "panel_install_recovery_unknown_reply": "Le programme d’installation du panneau n’a pas donné de précisions sur le résultat. Vérifiez la version installée et l’espace de stockage interne disponible sur le panneau avant de sélectionner « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
+    "panel_install_recovery_helper_failure": "Le programme d’installation du panneau a signalé un échec sans en indiquer la raison. Vérifiez l’espace de stockage interne disponible sur le panneau, puis sélectionnez « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
   },
   "config": {
@@ -1005,7 +1005,7 @@
   },
   "exceptions": {
     "update_report_storage_failed": {
-      "message": "Home Assistant could not save the panel update report. Check the Home Assistant logs, then try again."
+      "message": "Home Assistant n’a pas pu enregistrer le rapport de mise à jour du panneau. Consultez les journaux de Home Assistant, puis réessayez."
     },
     "notification_invalid": {
       "message": "La demande de notification est invalide : {reason}"
@@ -1131,7 +1131,7 @@
       "message": "L’identité du panneau est en conflit avec ses entités enregistrées"
     },
     "update_failed_on_panel": {
-      "message": "The update on {panel} did not complete. {reason}"
+      "message": "La mise à jour sur {panel} ne s’est pas terminée. {reason}"
     }
   },
   "issues": {
@@ -2002,7 +2002,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "description": "Home Assistant n’a pas pu confirmer que la mise à jour de Panel Assistant s’est terminée.\n\nPour corriger le problème :\n1. Lisez le [guide de récupération]({repair_url}).\n2. {panel_install_guidance}\n\n[En savoir plus]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
