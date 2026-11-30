@@ -1141,7 +1141,7 @@
     },
     "permissions_turned_off": {
       "title": "Alcune autorizzazioni dell'app sono disattivate su {panel}.",
-      "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."
+      "description": "Nelle impostazioni di Android su {panel}, qualcuno ha disattivato {features} per l’app del pannello. Home Assistant rispetta questa scelta quando installa o aggiorna l’app. Le funzioni che richiedono queste autorizzazioni non funzioneranno finché non le riattivi sul pannello. Questa riparazione si chiude automaticamente al successivo aggiornamento o alla successiva installazione da Home Assistant in cui tutte le autorizzazioni risultano attive.\n\nPer risolvere\n1. Sul pannello, segui la [guida alle autorizzazioni di Android]({permissions_url}) e concedi {features} a Panel Assistant.\n2. Se le avevi disattivate intenzionalmente, seleziona **Ignora**."
     },
     "panel_app_too_old": {
       "title": "{panel} richiede l'app {required_version}",
@@ -1174,7 +1174,7 @@
       "description": "L'app del pannello su {panel} si è fermata a metà del ripristino di un backup, quindi alcune impostazioni o lo stato del pannello del backup potrebbero mancare.\n\nPer risolvere:\n1. Apri la [scheda Installa]({install_url}) nella pagina del pannello nella barra laterale di Panel Assistant.\n2. Ripristina di nuovo lo stesso backup.\n\n[Ulteriori informazioni]({learn_more_url})"
     },
     "panel_proximity_setup": {
-      "title": "Configura la prossimità su {panel}.",
+      "title": "Facoltativo: configura la prossimità su {panel}.",
       "description": "{panel} non può riattivarsi con un gesto della mano finché il sensore di prossimità non è configurato.\n\nPer risolvere:\n1. Apri la [configurazione della prossimità]({configure_url}) e seleziona Configura prossimità sul pannello.\n2. Mettiti davanti a {panel} e segui le istruzioni sul suo schermo (circa un minuto).\n3. Quando la calibrazione è salvata, torna qui e seleziona Invia.\n\n[Scopri di più]({learn_more_url})"
     },
     "voice_microphone_silent": {
@@ -1282,7 +1282,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1342,7 +1342,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1402,7 +1402,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1462,7 +1462,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1522,7 +1522,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1582,7 +1582,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1642,7 +1642,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1702,7 +1702,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1726,7 +1726,7 @@
         "step": {
           "init": {
             "title": "Risolvi l'errore del pannello",
-            "description": "Home Assistant non può stabilire se l'installazione ha modificato il pannello.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** e controlla il pannello prima di riprovare. Non reinstallarlo, disinstallarlo o ripristinarlo finché il suo stato è sconosciuto.\n\n[Scopri di più]({learn_more_url})",
+            "description": "Home Assistant non può stabilire se l'installazione ha modificato il pannello.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** e controlla il pannello prima di riprovare. Finché lo stato del pannello non è chiaro, non reinstallare né disinstallare l’app e non ripristinare il pannello.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
               "send_report": "Invia allo sviluppatore",
@@ -1762,7 +1762,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1822,7 +1822,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1882,7 +1882,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -1958,7 +1958,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})",
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})",
           "authorize_adb": "È ancora necessaria l'autorizzazione di Android su {panel}.\n\nPer risolvere:\n1. Leggi i [passaggi per autorizzare ADB]({approval_url}).\n2. Su {panel}, spunta **Consenti sempre da questo computer**, poi tocca **Consenti**.\n\nLa procedura prosegue automaticamente dopo l'autorizzazione.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
@@ -1982,7 +1982,7 @@
           "install_target_changed": "Il nome host non si risolve più nello stesso indirizzo del pannello fissato in precedenza. Non è stata inviata alcuna chiave ADB e non è stata avviata alcuna installazione. Controlla l'indirizzo e ricomincia.",
           "adb_unreachable": "Il pannello ha risposto, ma nulla ha risposto sulla sua porta Android Debug Bridge (5555). Sul pannello attiva Android Debug Bridge e consentilo via rete, poi riprova. Se puoi collegare il pannello al computer da cui stai navigando, installa invece tramite USB.",
           "adb_lease": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
-          "adb_lease_switch_now": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente ora, perché è senza connessione a Home Assistant da alcuni minuti. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
+          "adb_lease_switch_now": "L'app del pannello ha risposto, ma Android Debug Bridge è disattivato e il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, apri la pagina delle impostazioni del pannello (porta 8888) e attiva **ADB di rete**, un'impostazione avanzata in **Sistema**. Il pannello lo consente già. Se **Keep ADB off** è attivo, questa operazione lo disattiva. In alternativa, ripristina la connessione dal pannello alla porta di Home Assistant.",
           "adb_lease_switch": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente dopo essere rimasto senza connessione a Home Assistant per alcuni minuti, tra circa {minutes} minuti da ora. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
           "adb_still_unauthorized": "Il pannello non ha ancora accettato questa istanza di Home Assistant. Approva la richiesta ADB sul pannello, quindi riprova.",
           "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
@@ -2150,7 +2150,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})",
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})",
           "authorize_adb": "È ancora necessaria l'autorizzazione di Android su {panel}.\n\nPer risolvere:\n1. Leggi i [passaggi per autorizzare ADB]({approval_url}).\n2. Su {panel}, spunta **Consenti sempre da questo computer**, poi tocca **Consenti**.\n\nLa procedura prosegue automaticamente dopo l'autorizzazione.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
@@ -2174,7 +2174,7 @@
           "install_target_changed": "Il nome host non si risolve più nello stesso indirizzo del pannello fissato in precedenza. Non è stata inviata alcuna chiave ADB e non è stata avviata alcuna installazione. Controlla l'indirizzo e ricomincia.",
           "adb_unreachable": "Il pannello ha risposto, ma nulla ha risposto sulla sua porta Android Debug Bridge (5555). Sul pannello attiva Android Debug Bridge e consentilo via rete, poi riprova. Se puoi collegare il pannello al computer da cui stai navigando, installa invece tramite USB.",
           "adb_lease": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
-          "adb_lease_switch_now": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente ora, perché è senza connessione a Home Assistant da alcuni minuti. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
+          "adb_lease_switch_now": "L'app del pannello ha risposto, ma Android Debug Bridge è disattivato e il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, apri la pagina delle impostazioni del pannello (porta 8888) e attiva **ADB di rete**, un'impostazione avanzata in **Sistema**. Il pannello lo consente già. Se **Keep ADB off** è attivo, questa operazione lo disattiva. In alternativa, ripristina la connessione dal pannello alla porta di Home Assistant.",
           "adb_lease_switch": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente dopo essere rimasto senza connessione a Home Assistant per alcuni minuti, tra circa {minutes} minuti da ora. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
           "adb_still_unauthorized": "Il pannello non ha ancora accettato questa istanza di Home Assistant. Approva la richiesta ADB sul pannello, quindi riprova.",
           "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
@@ -2246,7 +2246,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})",
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})",
           "authorize_adb": "È ancora necessaria l'autorizzazione di Android su {panel}.\n\nPer risolvere:\n1. Leggi i [passaggi per autorizzare ADB]({approval_url}).\n2. Su {panel}, spunta **Consenti sempre da questo computer**, poi tocca **Consenti**.\n\nLa procedura prosegue automaticamente dopo l'autorizzazione.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
@@ -2269,7 +2269,7 @@
           "install_target_changed": "Il nome host non si risolve più nello stesso indirizzo del pannello fissato in precedenza. Non è stata inviata alcuna chiave ADB e non è stata avviata alcuna installazione. Controlla l'indirizzo e ricomincia.",
           "adb_unreachable": "Il pannello ha risposto, ma nulla ha risposto sulla sua porta Android Debug Bridge (5555). Sul pannello attiva Android Debug Bridge e consentilo via rete, poi riprova. Se puoi collegare il pannello al computer da cui stai navigando, installa invece tramite USB.",
           "adb_lease": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
-          "adb_lease_switch_now": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente ora, perché è senza connessione a Home Assistant da alcuni minuti. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
+          "adb_lease_switch_now": "L'app del pannello ha risposto, ma Android Debug Bridge è disattivato e il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, apri la pagina delle impostazioni del pannello (porta 8888) e attiva **ADB di rete**, un'impostazione avanzata in **Sistema**. Il pannello lo consente già. Se **Keep ADB off** è attivo, questa operazione lo disattiva. In alternativa, ripristina la connessione dal pannello alla porta di Home Assistant.",
           "adb_lease_switch": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente dopo essere rimasto senza connessione a Home Assistant per alcuni minuti, tra circa {minutes} minuti da ora. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
           "adb_still_unauthorized": "Il pannello non ha ancora accettato questa istanza di Home Assistant. Approva la richiesta ADB sul pannello, quindi riprova.",
           "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
@@ -2336,7 +2336,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Il pannello non corrisponde più alla destinazione salvata. Controllalo prima di riprovare.",
@@ -2449,7 +2449,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})",
+          "retrying": "Home Assistant sta controllando il pannello e ritentando l'operazione salvata. Se sul pannello Google Play Protect chiede di inviare l’app per un controllo di sicurezza, tocca uno dei pulsanti del messaggio sul pannello. Il nuovo tentativo resta in attesa finché non rispondi.\n\nPer risolvere:\n1. Leggi le [indicazioni per il nuovo tentativo]({repair_url}) se necessario.\n2. Attendi qui il risultato prima di decidere come procedere.\n\n[Scopri di più]({learn_more_url})",
           "authorize_adb": "È ancora necessaria l'autorizzazione di Android su {panel}.\n\nPer risolvere:\n1. Leggi i [passaggi per autorizzare ADB]({approval_url}).\n2. Su {panel}, spunta **Consenti sempre da questo computer**, poi tocca **Consenti**.\n\nLa procedura prosegue automaticamente dopo l'autorizzazione.\n\n[Scopri di più]({learn_more_url})"
         },
         "error": {
@@ -2473,7 +2473,7 @@
           "install_target_changed": "Il nome host non si risolve più nello stesso indirizzo del pannello fissato in precedenza. Non è stata inviata alcuna chiave ADB e non è stata avviata alcuna installazione. Controlla l'indirizzo e ricomincia.",
           "adb_unreachable": "Il pannello ha risposto, ma nulla ha risposto sulla sua porta Android Debug Bridge (5555). Sul pannello attiva Android Debug Bridge e consentilo via rete, poi riprova. Se puoi collegare il pannello al computer da cui stai navigando, installa invece tramite USB.",
           "adb_lease": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
-          "adb_lease_switch_now": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente ora, perché è senza connessione a Home Assistant da alcuni minuti. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
+          "adb_lease_switch_now": "L'app del pannello ha risposto, ma Android Debug Bridge è disattivato e il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, apri la pagina delle impostazioni del pannello (porta 8888) e attiva **ADB di rete**, un'impostazione avanzata in **Sistema**. Il pannello lo consente già. Se **Keep ADB off** è attivo, questa operazione lo disattiva. In alternativa, ripristina la connessione dal pannello alla porta di Home Assistant.",
           "adb_lease_switch": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente dopo essere rimasto senza connessione a Home Assistant per alcuni minuti, tra circa {minutes} minuti da ora. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
           "adb_still_unauthorized": "Il pannello non ha ancora accettato questa istanza di Home Assistant. Approva la richiesta ADB sul pannello, quindi riprova.",
           "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
@@ -2506,7 +2506,7 @@
           "install_target_changed": "Il nome host non si risolve più nello stesso indirizzo del pannello fissato in precedenza. Non è stata inviata alcuna chiave ADB e non è stata avviata alcuna installazione. Controlla l'indirizzo e ricomincia.",
           "adb_unreachable": "Il pannello ha risposto, ma nulla ha risposto sulla sua porta Android Debug Bridge (5555). Sul pannello attiva Android Debug Bridge e consentilo via rete, poi riprova. Se puoi collegare il pannello al computer da cui stai navigando, installa invece tramite USB.",
           "adb_lease": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
-          "adb_lease_switch_now": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente ora, perché è senza connessione a Home Assistant da alcuni minuti. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
+          "adb_lease_switch_now": "L'app del pannello ha risposto, ma Android Debug Bridge è disattivato e il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, apri la pagina delle impostazioni del pannello (porta 8888) e attiva **ADB di rete**, un'impostazione avanzata in **Sistema**. Il pannello lo consente già. Se **Keep ADB off** è attivo, questa operazione lo disattiva. In alternativa, ripristina la connessione dal pannello alla porta di Home Assistant.",
           "adb_lease_switch": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente dopo essere rimasto senza connessione a Home Assistant per alcuni minuti, tra circa {minutes} minuti da ora. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
           "adb_still_unauthorized": "Il pannello non ha ancora accettato questa istanza di Home Assistant. Approva la richiesta ADB sul pannello, quindi riprova.",
           "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
@@ -2559,7 +2559,7 @@
           "install_target_changed": "Il nome host non si risolve più nello stesso indirizzo del pannello fissato in precedenza. Non è stata inviata alcuna chiave ADB e non è stata avviata alcuna installazione. Controlla l'indirizzo e ricomincia.",
           "adb_unreachable": "Il pannello ha risposto, ma nulla ha risposto sulla sua porta Android Debug Bridge (5555). Sul pannello attiva Android Debug Bridge e consentilo via rete, poi riprova. Se puoi collegare il pannello al computer da cui stai navigando, installa invece tramite USB.",
           "adb_lease": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
-          "adb_lease_switch_now": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente ora, perché è senza connessione a Home Assistant da alcuni minuti. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
+          "adb_lease_switch_now": "L'app del pannello ha risposto, ma Android Debug Bridge è disattivato e il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, apri la pagina delle impostazioni del pannello (porta 8888) e attiva **ADB di rete**, un'impostazione avanzata in **Sistema**. Il pannello lo consente già. Se **Keep ADB off** è attivo, questa operazione lo disattiva. In alternativa, ripristina la connessione dal pannello alla porta di Home Assistant.",
           "adb_lease_switch": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente dopo essere rimasto senza connessione a Home Assistant per alcuni minuti, tra circa {minutes} minuti da ora. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
           "adb_still_unauthorized": "Il pannello non ha ancora accettato questa istanza di Home Assistant. Approva la richiesta ADB sul pannello, quindi riprova.",
           "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
@@ -2761,7 +2761,7 @@
       "install_target_changed": "Il nome host non si risolve più nello stesso indirizzo del pannello fissato in precedenza. Non è stata inviata alcuna chiave ADB e non è stata avviata alcuna installazione. Controlla l'indirizzo e ricomincia.",
       "adb_unreachable": "Il pannello ha risposto, ma nulla ha risposto sulla sua porta Android Debug Bridge (5555). Sul pannello attiva Android Debug Bridge e consentilo via rete, poi riprova. Se puoi collegare il pannello al computer da cui stai navigando, installa invece tramite USB.",
       "adb_lease": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
-      "adb_lease_switch_now": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente ora, perché è senza connessione a Home Assistant da alcuni minuti. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
+      "adb_lease_switch_now": "L'app del pannello ha risposto, ma Android Debug Bridge è disattivato e il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, apri la pagina delle impostazioni del pannello (porta 8888) e attiva **ADB di rete**, un'impostazione avanzata in **Sistema**. Il pannello lo consente già. Se **Keep ADB off** è attivo, questa operazione lo disattiva. In alternativa, ripristina la connessione dal pannello alla porta di Home Assistant.",
       "adb_lease_switch": "L'app del pannello ha risposto, ma mantiene Android Debug Bridge disattivato mentre questo Home Assistant gestisce il pannello, e continua a farlo mentre il pannello non riesce a raggiungere Home Assistant. Per riattivarlo, consenti al pannello di raggiungere nuovamente Home Assistant (la sua connessione alla porta di Home Assistant). Oppure, nella pagina delle impostazioni del pannello (porta 8888), attiva Network ADB in Sistema (un'impostazione avanzata); il pannello lo consente dopo essere rimasto senza connessione a Home Assistant per alcuni minuti, tra circa {minutes} minuti da ora. Oppure riavvia il pannello: Android Debug Bridge rimane aperto dopo il riavvio finché il pannello non si connette nuovamente a Home Assistant.",
       "adb_still_unauthorized": "Il pannello non ha ancora accettato questa istanza di Home Assistant. Approva la richiesta ADB sul pannello, quindi riprova.",
       "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
