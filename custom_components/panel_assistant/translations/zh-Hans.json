@@ -11,7 +11,7 @@
     "webview_recovery_uncertain": "无法确认安装结果。请保持面板连接，并选择重试：系统会先检查已安装的 WebView，仅在更新仍符合条件时才发起新的尝试。",
     "webview_recovery_retry": "WebView 操作已中断，或无法完成准备工作。请检查面板连接和可用存储空间，然后选择重试。如果此问题反复出现，请保存支持报告。",
     "webview_recovery_download": "面板无法从 panel-assistant.io 下载 WebView 更新，因此未安装更新。请允许 Home Assistant 访问 {webview_site}，以便下载更新并传给面板，或者允许面板访问该网站，然后选择“重试”。Home Assistant 日志会说明下载受阻的原因。",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "在 Meta Portal 上，Panel Assistant 会关闭 Android 软件包验证功能，以便其应用能够自行更新。此后，Portal 在安装新应用之前将不再检查应用是否由 Meta 签名。要重新启用验证功能，请在 Panel Assistant 中该面板的选项里选择“从此面板移除”。"
   },
   "config": {
     "flow_title": "{name}",
@@ -30,7 +30,7 @@
       },
       "install_usb": {
         "title": "使用 USB 安装",
-        "description": "Plug the panel into this computer, not into the Home Assistant server. USB debugging must be on in the panel's developer options; the [model-specific panel access guide]({panel_access_url}) shows how.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.",
+        "description": "请通过 USB 将面板连接到当前这台电脑，而不是 Home Assistant 服务器。必须在面板的开发者选项中启用 USB 调试。具体操作请参阅[适用于此面板型号的访问指南]({panel_access_url})。\n\n在 Meta Portal 上，Panel Assistant 会关闭 Android 软件包验证功能，以便其应用能够自行更新。此后，Portal 在安装新应用之前将不再检查应用是否由 Meta 签名。要重新启用验证功能，请在 Panel Assistant 中该面板的选项里选择“从此面板移除”。",
         "submit": "打开 USB 安装程序"
       },
       "add_panel": {

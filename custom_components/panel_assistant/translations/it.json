@@ -11,7 +11,7 @@
     "webview_recovery_uncertain": "Non è stato possibile confermare il risultato dell’installazione. Mantieni il pannello connesso e seleziona Riprova: viene prima verificato il WebView installato e viene avviato un nuovo tentativo solo se l’aggiornamento soddisfa ancora i requisiti.",
     "webview_recovery_retry": "L’operazione WebView è stata interrotta o non ha potuto completare la preparazione. Controlla la connessione del pannello e lo spazio di archiviazione disponibile, poi seleziona Riprova. Salva un rapporto di assistenza se il problema si ripete.",
     "webview_recovery_download": "Il pannello non ha potuto scaricare l'aggiornamento di WebView da panel-assistant.io, quindi l'aggiornamento non è stato installato. Consenti a Home Assistant di raggiungere {webview_site}, così potrà scaricare l'aggiornamento e passarlo al pannello, oppure consenti al pannello di raggiungerlo, quindi seleziona Riprova. Il registro di Home Assistant indica cosa ha impedito il download.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "Su un Meta Portal, Panel Assistant disattiva il verificatore dei pacchetti di Android per consentire alla propria app di aggiornarsi da sola. Il Portal smette quindi di verificare che le nuove app siano firmate da Meta prima di installarle. Per riattivare il verificatore, seleziona «Rimuovi da questo pannello» nelle opzioni di Panel Assistant per il pannello."
   },
   "config": {
     "flow_title": "{name}",

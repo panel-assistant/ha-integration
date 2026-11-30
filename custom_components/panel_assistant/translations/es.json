@@ -11,7 +11,7 @@
     "webview_recovery_uncertain": "No se ha podido confirmar el resultado de la instalación. Mantén el panel conectado y selecciona Reintentar: primero se comprueba el WebView instalado y solo se inicia un nuevo intento si la actualización sigue cumpliendo los requisitos.",
     "webview_recovery_retry": "La operación de WebView se ha interrumpido o no ha podido terminar su preparación. Comprueba la conexión del panel y el almacenamiento disponible, y selecciona Reintentar. Guarda un informe de soporte si se repite.",
     "webview_recovery_download": "El panel no ha podido descargar su actualización de WebView desde panel-assistant.io, por lo que no se ha instalado. Permite que Home Assistant acceda a {webview_site} para descargar la actualización y enviarla al panel, o permite que el panel acceda a ese sitio y selecciona Volver a intentar. El registro de Home Assistant indica qué ha impedido la descarga.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "En un Meta Portal, Panel Assistant desactiva el verificador de paquetes de Android para que su aplicación pueda actualizarse por sí sola. El Portal deja entonces de comprobar si las aplicaciones nuevas están firmadas por Meta antes de instalarlas. Para volver a activar el verificador, selecciona «Quitar de este panel» en las opciones de Panel Assistant para el panel."
   },
   "config": {
     "flow_title": "{name}",
@@ -30,7 +30,7 @@
       },
       "install_usb": {
         "title": "Instalar por USB",
-        "description": "Plug the panel into this computer, not into the Home Assistant server. USB debugging must be on in the panel's developer options; the [model-specific panel access guide]({panel_access_url}) shows how.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.",
+        "description": "Conecta el panel por USB a este ordenador, no al servidor de Home Assistant. La depuración USB debe estar activada en las opciones de desarrollador del panel. Consulta la [guía de acceso para tu modelo de panel]({panel_access_url}).\n\nEn un Meta Portal, Panel Assistant desactiva el verificador de paquetes de Android para que su aplicación pueda actualizarse por sí sola. El Portal deja entonces de comprobar si las aplicaciones nuevas están firmadas por Meta antes de instalarlas. Para volver a activar el verificador, selecciona «Quitar de este panel» en las opciones de Panel Assistant para el panel.",
         "submit": "Abrir el instalador por USB"
       },
       "add_panel": {

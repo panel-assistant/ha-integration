@@ -11,7 +11,7 @@
     "webview_recovery_uncertain": "Výsledek instalace se nepodařilo potvrdit. Nechte panel připojený a vyberte Zkusit znovu: nejprve se zkontroluje nainstalované WebView a nový pokus začne, pouze pokud aktualizace stále splňuje podmínky.",
     "webview_recovery_retry": "Operace WebView byla přerušena nebo nemohla dokončit přípravu. Zkontrolujte připojení panelu a volné úložiště a poté vyberte Zkusit znovu. Pokud se to opakuje, uložte si zprávu pro podporu.",
     "webview_recovery_download": "Panel nemohl stáhnout aktualizaci WebView z panel-assistant.io, proto nebyla nainstalována. Povolte Home Assistant přístup k {webview_site}, aby mohl aktualizaci stáhnout a předat panelu, nebo povolte přístup panelu a pak vyberte Zkusit znovu. Protokol Home Assistant uvádí, co stahování zastavilo.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "Na zařízení Meta Portal vypne Panel Assistant ověřování balíčků v Androidu, aby se jeho aplikace mohla sama aktualizovat. Portal pak před instalací nových aplikací přestane kontrolovat, zda je podepsala společnost Meta. Ověřování znovu zapnete volbou „Odebrat z tohoto panelu“ v možnostech Panel Assistant pro daný panel."
   },
   "config": {
     "flow_title": "{name}",

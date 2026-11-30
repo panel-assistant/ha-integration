@@ -11,7 +11,7 @@
     "webview_recovery_uncertain": "Das Installationsergebnis konnte nicht bestätigt werden. Lass das Panel verbunden und wähle Erneut versuchen: Zuerst wird die installierte WebView geprüft. Ein neuer Versuch beginnt nur, wenn die Voraussetzungen für ein Update weiterhin erfüllt sind.",
     "webview_recovery_retry": "Der WebView-Vorgang wurde unterbrochen oder konnte seine Vorbereitung nicht abschließen. Prüfe die Verbindung und den verfügbaren Speicher des Panels und wähle dann Erneut versuchen. Speichere einen Supportbericht, wenn dies erneut auftritt.",
     "webview_recovery_download": "Das Panel konnte sein WebView-Update nicht von panel-assistant.io herunterladen, daher wurde es nicht installiert. Erlaube Home Assistant den Zugriff auf {webview_site}, damit es das Update herunterladen und an das Panel weitergeben kann, oder erlaube dem Panel den Zugriff und wähle dann Erneut versuchen. Das Home Assistant-Protokoll nennt den Grund für den abgebrochenen Download.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "Auf einem Meta Portal schaltet Panel Assistant die Paketprüfung von Android aus, damit sich seine App selbst aktualisieren kann. Das Portal prüft dann vor der Installation neuer Apps nicht mehr, ob sie von Meta signiert wurden. Wähle in den Panel-Assistant-Optionen für das Panel „Von diesem Panel entfernen“, um die Prüfung wieder einzuschalten."
   },
   "config": {
     "flow_title": "{name}",
@@ -88,7 +88,7 @@
       },
       "authorize_adb": {
         "title": "Home Assistant auf dem Panel zulassen",
-        "description": "Sieh auf den Bildschirm des Panels unter {address}: Setze das Häkchen bei **Immer von diesem Computer aus zulassen** und tippe auf **Zulassen**. Android bezeichnet Home Assistant möglicherweise als Computer.\n\nWähle „Absenden“, um das Panel erneut zu fragen."
+        "description": "Sieh auf den Bildschirm des Panels unter {address}: Setze das Häkchen bei **Immer von diesem Computer aus zulassen** und tippe auf **Zulassen**. Android bezeichnet Home Assistant möglicherweise als Computer.\n\nWähle „OK“, um das Panel erneut zu fragen."
       },
       "confirm_install_candidate": {
         "title": "Panel Assistant {version} installieren?",
