@@ -727,7 +727,7 @@ def _valid(doc: Any, key: str) -> bool:
         not isinstance(row, dict)
         or type(row.get("last_day")) is not int
         or row["last_day"] < 0
-        or ("unfiltered" in row and type(row["unfiltered"]) is not bool)
+        or any(type(row.get(k, False)) is not bool for k in ("unfiltered", "reported"))
         for row in doc["observed"].values()
     ):
         return False
@@ -1203,16 +1203,23 @@ class EntityFilterDocuments:
         dashboard: str,
         entity_ids: tuple[str, ...],
         authorized: Callable[[], bool],
+        reason: str = "native_consumption",
     ) -> bool:
-        """Persist a qualified native cohort while admission holds the owner lock."""
+        """Persist observed ids while the caller holds the owner lock.
+
+        A qualified native cohort comes from an unfiltered render; a panel
+        report adds what a filtered render read and did not have.
+        """
         current = self.documents[dashboard]
         candidate = copy.deepcopy(current)
+        mark = {"unfiltered": True} if reason == "native_consumption" else {}
         for entity_id in entity_ids:
             previous = candidate["observed"].get(entity_id, {})
             candidate["observed"][entity_id] = {
                 **previous,
                 "last_day": max(current["report_day"], previous.get("last_day", 0)),
-                "unfiltered": True,
+                **mark,
+                **({"reported": True} if reason == "panel_report" else {}),
             }
         if candidate == current:
             return authorized()
@@ -1222,7 +1229,7 @@ class EntityFilterDocuments:
         if before != after:
             candidate["revision"] += 1
             candidate["last_change"] = {
-                "reasons": ["native_consumption"],
+                "reasons": [reason],
                 "added": sorted(set(after) - set(before)),
                 "removed": sorted(set(before) - set(after)),
                 "at": dt_util.utcnow().isoformat(),

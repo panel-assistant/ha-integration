@@ -156,14 +156,14 @@ test('How entities are found shows each discovery place, its time and what is ou
   assert.equal(empty.$('#ef-discovery-browser').textContent, messages.discoveryBrowserNone);
   const discovery = {
     server: { read_at: AT, analyzed_at: AT, static: 53 },
-    panel: { ids: 19, missing: 2, outside: 1, last: AT },
+    panel: { ids: 19, missing: 2, outside: 1, added: 3, last: AT },
     browser: { ids: 0, missing: 0, outside: 0, last: null },
   };
   const { $ } = await mount(host([statusDocument({ discovery })]));
   const server = $('#ef-discovery-server').textContent;
   assert.match(server, /last read .*2026/);
   assert.match(server, /\b53 entities\b/);
-  assert.match($('#ef-discovery-panel').textContent, /reported 19 entities.*\b1 of them are not in the filter/);
+  assert.match($('#ef-discovery-panel').textContent, /reported 19 entities.*\b3 joined the filter.*\b1 are not in the filter/);
   assert.equal($('#ef-discovery-browser').textContent, messages.discoveryBrowserNone);
   for (const bad of [{ server: { read_at: 'not a date', static: 3 } }, { panel: { ids: '19', outside: 0, last: AT } }]) {
     const view = await mount(host([statusDocument({ discovery: bad })]));

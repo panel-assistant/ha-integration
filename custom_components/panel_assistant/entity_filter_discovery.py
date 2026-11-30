@@ -34,6 +34,9 @@ def discovery_summary(
             "outside": len(set(mine) - effective),
             "last": max((t for t in seen if isinstance(t, str)), default=None),
         }
+    reports["panel"]["added"] = sum(
+        row.get("reported") is True for row in document.get("observed", {}).values()
+    )
     return {
         "server": {
             "read_at": (config_read or {}).get("at"),

@@ -186,7 +186,7 @@ export class EntityFilter {
     for (const [observer, key] of [['panel', 'discoveryPanel'], ['browser', 'discoveryBrowser']]) {
       const row = discovery?.[observer], last = when(row?.last);
       facts['ef-discovery-' + observer] = last && integer(row.ids) && row.ids > 0 && integer(row.outside)
-        ? this.#text(key, { count: row.ids, time: last, outside: row.outside })
+        ? this.#text(key, { count: row.ids, time: last, outside: row.outside, added: integer(row.added) ? row.added : 0 })
         : messages[key + 'None'];
     }
     return facts;

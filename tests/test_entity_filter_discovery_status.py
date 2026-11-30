@@ -60,12 +60,11 @@ async def test_configuration_read_is_shown_with_its_reason_and_count(
     assert discovery["server"]["static"] == len(document["static"]) > 0
     # Nothing has reported a render yet: both report lines are empty.
     for observer in ("panel", "browser"):
-        assert discovery[observer] == {
-            "ids": 0,
-            "missing": 0,
-            "outside": 0,
-            "last": None,
-        }
+        assert {
+            key: discovery[observer][key]
+            for key in ("ids", "missing", "outside", "last")
+        } == {"ids": 0, "missing": 0, "outside": 0, "last": None}
+    assert discovery["panel"]["added"] == 0
 
 
 async def test_a_render_report_is_counted_by_observer_and_against_the_filter(
