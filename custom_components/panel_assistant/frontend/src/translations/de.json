@@ -600,7 +600,7 @@
     "viewFleetOnly": "Nur Profile, die Ihre Panels verwenden",
     "panelsSection": "Deine Panels",
     "panelsHelp": "Ein Panel verwendet automatisch das Profil für seine Hardware, sofern du hier kein anderes auswählst.",
-    "panelsCount": "{count} panels",
+    "panelsCount": "{count} Panels",
     "panelsAttention": "{count} erfordern Aufmerksamkeit",
     "panelsOffline": "{count} offline",
     "columnPanel": "Panel",
