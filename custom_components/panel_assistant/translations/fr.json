@@ -127,7 +127,7 @@
       },
       "install_result": {
         "title": "Terminer la configuration du panneau",
-        "description": "Panel Assistant {version} a été installé à l'adresse {address}.\n\nValidez pour relancer uniquement les vérifications finales en lecture seule de l'identité et de l'état. Aucune étape d'installation ne sera répétée.\n\nUne fois l'appareil ajouté par Home Assistant, suivez le lien de configuration dans le navigateur de la boîte de dialogue Ajouter depuis un ordinateur qui peut accéder au panneau sur le réseau local. Si demandé, autorisez ADB sur le panneau."
+        "description": "Panel Assistant {version} a été installé à l’adresse {address}.\n\nSélectionnez « Valider » pour relancer uniquement les vérifications finales de l’identité et du bon fonctionnement, en lecture seule. Aucune étape d’installation ne sera répétée.\n\nTerminez ensuite la configuration du panneau sur son propre écran ou à l’aide du lien vers la page de configuration qui s’affichera dans cette boîte de dialogue. Si le panneau vous le demande, autorisez ADB sur celui-ci."
       },
       "install_unfinished": {
         "title": "L’installation de ce panneau n’est pas terminée",
@@ -148,15 +148,15 @@
         }
       },
       "panel_setup_check": {
-        "title": "Finish the panel's setup",
-        "description": "The panel's setup page is on its own screen, or open the [setup page]({setup_url}) here from a device on the same network as the panel. Select Submit to check again; this then carries on by itself once the setup is finished."
+        "title": "Terminer la configuration du panneau",
+        "description": "La page de configuration du panneau s’affiche sur son propre écran. Vous pouvez aussi ouvrir la [page de configuration]({setup_url}) ici depuis un appareil connecté au même réseau que le panneau. Sélectionnez « Valider » pour vérifier à nouveau. L’opération reprendra automatiquement une fois la configuration terminée."
       }
     },
     "progress": {
       "authorize_adb": "Regardez l'écran du panneau à l'adresse {address} : cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**. Android peut décrire Home Assistant comme un ordinateur.\n\nL'opération se poursuivra d'elle-même dès que le panneau l'aura autorisé.",
-      "installing": "Installation de Panel Assistant à l’adresse {address}. Gardez cette boîte de dialogue ouverte ; l’opération se termine automatiquement.\n\nSi vous la fermez, l’installation continue. Ajoutez à nouveau la même adresse pour terminer.",
-      "updating_webview": "Mise à jour du moteur de navigateur du panneau à l’adresse {address}…",
-      "panel_setup": "Now finish setting up the panel. Its setup page is on the panel's own screen; you can also open the [setup page]({setup_url}) here, from a device on the same network as the panel.\n\nThis carries on by itself as soon as the panel's setup is finished."
+      "installing": "Installation de Panel Assistant à l’adresse {address}. L’opération se poursuit automatiquement. Si vous fermez cette boîte de dialogue, l’installation continue et vous pouvez la terminer en ajoutant de nouveau la même adresse.\n\nSi le panneau vous demande « Envoyer l’application pour un contrôle de sécurité ? », touchez l’un des boutons sur le panneau. L’installation reste en attente jusque-là.",
+      "updating_webview": "Mise à jour du moteur du navigateur du panneau à l’adresse {address}. L’opération prend jusqu’à deux minutes et se poursuit automatiquement.",
+      "panel_setup": "Terminez maintenant la configuration du panneau. Sa page de configuration s’affiche sur son propre écran. Vous pouvez aussi ouvrir la [page de configuration]({setup_url}) ici depuis un appareil connecté au même réseau que le panneau.\n\nL’opération reprendra automatiquement dès que la configuration du panneau sera terminée."
     },
     "error": {
       "reconnect_pending": "Home Assistant attend que le panneau termine sa configuration et se connecte avec sa nouvelle session.",
@@ -1293,7 +1293,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1353,7 +1353,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1413,7 +1413,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1473,7 +1473,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1533,7 +1533,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1593,7 +1593,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1653,7 +1653,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1713,7 +1713,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1773,7 +1773,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1833,7 +1833,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1893,7 +1893,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1970,7 +1970,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "cannot_connect": "Impossible de se connecter à un point de terminaison d'état Panel Assistant valide.",
@@ -2162,7 +2162,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "cannot_connect": "Impossible de se connecter à un point de terminaison d'état Panel Assistant valide.",
@@ -2258,7 +2258,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "cannot_connect": "Impossible de se connecter à un point de terminaison d'état Panel Assistant valide.",
           "invalid_install_address": "Saisissez uniquement le nom d’hôte ou l’adresse IP du panneau.",
@@ -2347,7 +2347,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -2461,7 +2461,7 @@
           "retry_update_unavailable": "La commande de mise à jour du panneau est indisponible. Vérifiez sa connexion et réessayez.",
           "retry_finalization": "L'application est prête, mais Home Assistant n'a pas pu terminer l'ajout du panneau. Réessayez.",
           "retry_failed": "La nouvelle tentative a échoué. Le rapport d'assistance contient les détails.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Si une nouvelle tentative ne peut pas résoudre le problème, sélectionnez « Valider », puis « Effacer l'erreur ».",
           "retry_panel_busy": "Ce panneau est encore occupé par une mise à jour ou une autre tâche. Attendez qu'elle se termine, puis réessayez. Si une mise à jour réussit, cette réparation se ferme d'elle-même.",
           "retry_no_longer_needed": "Cette installation n'a plus besoin d'une nouvelle tentative. Rouvrez la réparation si l'erreur revient.",
           "cannot_connect": "Impossible de se connecter à un point de terminaison d'état Panel Assistant valide.",
@@ -2696,8 +2696,8 @@
       "description": "{panel} is signed in, but it cannot verify the certificate it receives from Home Assistant. Its controls and sidebar page are unavailable. Panel Assistant could not deliver the certificate automatically.\n\nTo fix:\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the session returns."
     },
     "remove_previous_apps": {
-      "title": "Remove apps from {panel}'s previous setup",
-      "description": "{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there; the panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, select Ignore."
+      "title": "Supprimer les applications de l’ancienne configuration de {panel}",
+      "description": "{panel} contient encore des applications de la configuration utilisée avant Panel Assistant : {apps}. Toutes les fonctionnalités qu’elles assuraient peuvent désormais être configurées depuis Home Assistant.\n\nPour les supprimer :\n1. Ouvrez la page [Installer]({panel_install}) du panneau et désinstallez-y chaque application. Le panneau vous demande de confirmer chaque désinstallation. Panel Assistant reste installé.\n2. Cette réparation disparaît la prochaine fois que le panneau se connecte à Home Assistant.\n\nPour conserver les applications, sélectionnez « Ignorer »."
     }
   },
   "options": {
@@ -2746,9 +2746,9 @@
         }
       },
       "onboarding_check": {
-        "title": "Finish setting up this panel",
-        "description": "Open the [panel's setup page]({setup_url}) from a device on the same network as the panel, or use the setup page on the panel's own screen. Select Done to check again; this then carries on by itself once the panel connects.",
-        "submit": "Done"
+        "title": "Terminer la configuration de ce panneau",
+        "description": "Ouvrez la [page de configuration du panneau]({setup_url}) depuis un appareil connecté au même réseau que le panneau, ou utilisez la page de configuration sur l’écran du panneau. Sélectionnez « Terminé » pour vérifier à nouveau. L’opération reprendra automatiquement une fois le panneau connecté.",
+        "submit": "Terminé"
       }
     },
     "error": {
@@ -2799,7 +2799,7 @@
     },
     "progress": {
       "authorize_adb": "Regardez l’écran de {panel} : cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**. Android peut décrire Home Assistant comme un ordinateur.\n\nL'opération se poursuivra d'elle-même dès que le panneau l'aura autorisé.",
-      "onboarding": "Waiting for the panel to connect to Home Assistant. If its setup is not finished, finish it on the panel's own screen, or open the [setup page]({setup_url}) here from a device on the same network as the panel.\n\nThis carries on by itself as soon as the panel connects."
+      "onboarding": "En attente de la connexion du panneau à Home Assistant. Si sa configuration n’est pas terminée, terminez-la sur l’écran du panneau ou ouvrez la [page de configuration]({setup_url}) ici depuis un appareil connecté au même réseau que le panneau.\n\nL’opération reprendra automatiquement dès que le panneau se connectera."
     }
   }
 }
