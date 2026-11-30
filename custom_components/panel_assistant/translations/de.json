@@ -208,7 +208,7 @@
       "unknown": "Der Einrichtungsablauf hat seinen ausstehenden Panelzustand verloren. Beginne die Einrichtung erneut."
     },
     "create_entry": {
-      "another_home_assistant": "Dieses Panel ist bei einem anderen Home Assistant angemeldet. Es wurde hier hinzugefügt, aber seine Einstellungen und seine Anmeldung wurden nicht geändert. Um es hier zu verbinden, ändere Home Assistant und melde dich auf dem Panel an."
+      "another_home_assistant": "Dieses Panel ist bei einem anderen Home Assistant angemeldet. Es wurde hier hinzugefügt, aber seine Einstellungen und seine Anmeldung wurden nicht geändert. Um es hier zu verbinden, gib auf dem Panel die Adresse dieser Home Assistant-Instanz ein, speichere sie und melde dich dort an."
     }
   },
   "entity": {
@@ -452,7 +452,7 @@
         },
         "state_attributes": {
           "auto_vacuum": {
-            "name": "Automatische Datenbankbereinigung"
+            "name": "Auto-Vacuum-Modus"
           },
           "checked_at_epoch_seconds": {
             "name": "Geprüft am"
@@ -488,7 +488,7 @@
             "name": "Schemaversion"
           },
           "storage_pressure": {
-            "name": "Speicherknappheit"
+            "name": "Speicherdruck"
           },
           "total_bytes": {
             "name": "Gesamtspeicher"
@@ -537,7 +537,7 @@
           "off": "Aus",
           "starting": "Startet",
           "healthy": "In Ordnung",
-          "degraded_unjoined": "Eingeschränkt: nicht verbunden",
+          "degraded_unjoined": "Eingeschränkt: keinem Zigbee-Netz beigetreten",
           "degraded_high_cpu": "Eingeschränkt: hohe CPU-Last",
           "runaway": "Außer Kontrolle",
           "contained": "Eingedämmt",
@@ -564,7 +564,7 @@
             "name": "Wächter-CPU"
           },
           "joined": {
-            "name": "Verbunden"
+            "name": "Zigbee-Netz beigetreten"
           },
           "product_version": {
             "name": "Produktversion"
@@ -573,7 +573,7 @@
             "name": "Rekursive Watchdog-Zuweisung"
           },
           "restart_count_10m": {
-            "name": "Neustarts in 10 Minuten"
+            "name": "Neustarts in den letzten 10 Minuten"
           },
           "role": {
             "name": "Rolle"
@@ -807,7 +807,7 @@
         "name": "Automatische Companion-Updates"
       },
       "kiosk_lock": {
-        "name": "Android-Dashboard-Sperre"
+        "name": "Android auf das Dashboard beschränken"
       },
       "network_adb": {
         "name": "ADB über das Netzwerk"
@@ -831,7 +831,7 @@
         "name": "Aufwecken durch Handbewegung"
       },
       "watchdog": {
-        "name": "Systemüberwachung"
+        "name": "App-Watchdog"
       },
       "webview_auto_update": {
         "name": "Automatische WebView-Updates"
@@ -872,7 +872,7 @@
       "message": "Genehmige dieses Update auf dem Panel und versuche es erneut"
     },
     "update_rejected": {
-      "message": "{panel} hat die Update-Anfrage abgelehnt. Prüfe den Tab „Installieren“ auf dem Panel und versuche es erneut."
+      "message": "{panel} hat die Update-Anfrage abgelehnt. Prüfe den Tab „Installation“ auf dem Panel und versuche es erneut."
     },
     "update_refused_by_panel": {
       "message": "{panel} hat das Update abgelehnt: {reason}"
@@ -2275,7 +2275,7 @@
         "step": {
           "confirm_restart": {
             "title": "{panel} neu starten",
-            "description": "{panel} hatte seit dem letzten Start Root-Zugriff, aber Root antwortet nicht mehr. Ein Neustart des Panels stellt ihn wieder her.\n\nSo behebst du das Problem:\n1. Lies die [Hinweise zum Neustart]({learn_more_url}).\n2. Wähle Senden, um das Panel jetzt neu zu starten. Die Bildschirmsperre wird zuvor erneut geprüft.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "{panel} hatte seit dem letzten Start Root-Zugriff, aber Root antwortet nicht mehr. Ein Neustart des Panels stellt ihn wieder her.\n\nSo behebst du das Problem:\n1. Lies die [Hinweise zum Neustart]({learn_more_url}).\n2. Wähle „OK“, um das Panel jetzt neu zu starten. Die Bildschirmsperre wird zuvor erneut geprüft.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "abort": {

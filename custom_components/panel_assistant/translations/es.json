@@ -452,7 +452,7 @@
         },
         "state_attributes": {
           "auto_vacuum": {
-            "name": "Compactación automática"
+            "name": "Modo auto_vacuum de SQLite"
           },
           "checked_at_epoch_seconds": {
             "name": "Fecha de comprobación"
@@ -555,13 +555,13 @@
             "name": "CPU de la pasarela"
           },
           "gateway_layout": {
-            "name": "Disposición de la pasarela"
+            "name": "Tipo de instalación de la pasarela"
           },
           "gateway_package_version": {
             "name": "Versión del paquete de la pasarela"
           },
           "guard_cpu_percent": {
-            "name": "CPU del vigilante"
+            "name": "Uso de CPU del proceso de vigilancia"
           },
           "joined": {
             "name": "Unido"
@@ -807,7 +807,7 @@
         "name": "Actualización automática de Companion"
       },
       "kiosk_lock": {
-        "name": "Bloqueo del panel de control en Android"
+        "name": "Bloquear Android en el panel de control"
       },
       "network_adb": {
         "name": "ADB por red"

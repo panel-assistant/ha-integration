@@ -628,7 +628,7 @@
           "restarting_update": "Restartování (aktualizace)",
           "restarting_settings": "Restartování (nastavení)",
           "restarting_recovery": "Restartování (obnova)",
-          "restarting_reboot": "Restartování (restart)",
+          "restarting_reboot": "Restartování (restart systému)",
           "another_home_assistant": "Přihlášen k jiné instanci Home Assistant",
           "cannot_reach_home_assistant": "Nelze kontaktovat Home Assistant",
           "not_signed_in": "Nepřihlášen k Home Assistant"
@@ -681,7 +681,7 @@
             "name": "Verze schématu"
           },
           "storage_pressure": {
-            "name": "Zatížení úložiště"
+            "name": "Tlak na úložiště"
           },
           "total_bytes": {
             "name": "Celková kapacita úložiště"
@@ -730,7 +730,7 @@
           "off": "Vypnuto",
           "starting": "Spouští se",
           "healthy": "V pořádku",
-          "degraded_unjoined": "Omezeno: nepřipojeno",
+          "degraded_unjoined": "Omezeno: bez členství v síti Zigbee",
           "degraded_high_cpu": "Omezeno: vysoké vytížení CPU",
           "runaway": "Nekontrolovaný běh",
           "contained": "Zadrženo",
@@ -757,7 +757,7 @@
             "name": "CPU hlídače"
           },
           "joined": {
-            "name": "Připojeno"
+            "name": "Členství v síti Zigbee"
           },
           "product_version": {
             "name": "Verze produktu"
@@ -766,7 +766,7 @@
             "name": "Rekurzivní přiřazení watchdogu"
           },
           "restart_count_10m": {
-            "name": "Restarty za 10 minut"
+            "name": "Restarty za posledních 10 minut"
           },
           "role": {
             "name": "Role"
@@ -799,7 +799,7 @@
         "name": "Automatické aktualizace Companion"
       },
       "kiosk_lock": {
-        "name": "Uzamčení ovládacího panelu Android"
+        "name": "Omezit Android na ovládací panel"
       },
       "network_adb": {
         "name": "Síťové ADB"
@@ -1010,15 +1010,15 @@
     },
     "voice_microphone_silent": {
       "title": "Hlasový asistent na panelu {panel} neposlouchá.",
-      "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu zaznamenala pouze ticho.\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zdroj zvuku]({audio_source_url})."
+      "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu zaznamenala pouze ticho.\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zvukový zdroj]({audio_source_url})."
     },
     "voice_microphone_no_audio": {
       "title": "Hlasový asistent na panelu {panel} neposlouchá.",
-      "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu neobdržela žádný zvuk.\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zdroj zvuku]({audio_source_url})."
+      "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu neobdržela žádný zvuk.\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zvukový zdroj]({audio_source_url})."
     },
     "voice_microphone_no_audio_detail": {
       "title": "Hlasový asistent na panelu {panel} neposlouchá.",
-      "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu neobdržela žádný zvuk ({detail}).\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zdroj zvuku]({audio_source_url})."
+      "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu neobdržela žádný zvuk ({detail}).\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zvukový zdroj]({audio_source_url})."
     },
     "wake_word_kept": {
       "title": "{panel} si ponechal vlastní aktivační slovo {wake_word}.",

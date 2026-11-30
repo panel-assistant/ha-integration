@@ -187,7 +187,7 @@
       "usb_installed": "Panel Assistant jest zainstalowany, a panel został dodany do Home Assistant. Dokończ konfigurację panelu w oknie otwartym na potrzeby instalacji.",
       "reinstall_identity_mismatch": "Aplikacja jest zainstalowana, ale nie udało się jej powiązać z zachowanym panelem. Jego historia i ustawienia w Home Assistant zostały zachowane. Sprawdź panel w Home Assistant, zanim spróbujesz ponownie.",
       "not_panel": "To nie jest panel, na którym Panel Assistant może instalować.",
-      "invalid_discovery": "Wykryty panel nie okazał się tą samą, prawidłowo działającą instalacją Panel Assistant. Nie zmieniono żadnego wpisu Home Assistant ani ustawienia panelu.",
+      "invalid_discovery": "Nie udało się potwierdzić, że wykryty panel to ta sama, prawidłowo działająca instalacja Panel Assistant. Nie zmieniono żadnego wpisu Home Assistant ani ustawienia panelu.",
       "cannot_connect": "Home Assistant odebrał rozgłoszenie tego panelu, ale nie mógł się z nim połączyć pod żadnym z ogłoszonych adresów. Sprawdź, czy Home Assistant może połączyć się z panelem na porcie TCP 8888. Nie zmieniono żadnego wpisu Home Assistant ani ustawienia panelu.",
       "install_cancelled": "Instalacja została anulowana przed zainstalowaniem pliku APK. Nie utworzono wpisu Home Assistant. Aby spróbować ponownie, dodaj integrację Panel Assistant i wprowadź ten sam adres panelu.",
       "install_cancelled_after_staging_cleanup": "Instalacja została anulowana, a przygotowany plik APK został usunięty przed instalacją. Nie utworzono wpisu Home Assistant. Aby spróbować ponownie, dodaj integrację Panel Assistant i wprowadź ten sam adres panelu.",
@@ -555,13 +555,13 @@
             "name": "CPU bramki"
           },
           "gateway_layout": {
-            "name": "Układ bramki"
+            "name": "Wariant instalacji bramki"
           },
           "gateway_package_version": {
             "name": "Wersja pakietu bramki"
           },
           "guard_cpu_percent": {
-            "name": "CPU strażnika"
+            "name": "Użycie CPU przez proces nadzorujący bramkę"
           },
           "joined": {
             "name": "Dołączona"
@@ -807,7 +807,7 @@
         "name": "Automatyczne aktualizacje Companion"
       },
       "kiosk_lock": {
-        "name": "Blokada pulpitu Android"
+        "name": "Blokada Androida na pulpicie"
       },
       "network_adb": {
         "name": "ADB przez sieć"
@@ -851,10 +851,10 @@
   },
   "exceptions": {
     "old_app_needs_090": {
-      "message": "Ten panel nadal korzysta ze starej aplikacji: postępuj zgodnie z instrukcją jego naprawy, aby wyeksportować ustawienia, odinstalować starą aplikację, ponownie dodać panel, zaimportować ustawienia i ponownie się zalogować"
+      "message": "Ten panel nadal korzysta ze starej aplikacji: postępuj zgodnie z instrukcją dotyczącą tego panelu w sekcji Problemy, aby wyeksportować ustawienia, odinstalować starą aplikację, ponownie dodać panel, zaimportować ustawienia i ponownie się zalogować"
     },
     "mqtt_panel_needs_090": {
-      "message": "{panel} nigdy nie został przeniesiony z MQTT: najpierw zainstaluj Panel Assistant 0.9.0, jak wyjaśnia jego naprawa"
+      "message": "{panel} nigdy nie został przeniesiony z MQTT: najpierw zainstaluj Panel Assistant 0.9.0, zgodnie z instrukcją dotyczącą tego panelu w sekcji Problemy."
     },
     "health_update_failed": {
       "message": "Nie można odczytać stanu panelu"
@@ -2275,7 +2275,7 @@
         "step": {
           "confirm_restart": {
             "title": "Uruchom ponownie {panel}",
-            "description": "Panel {panel} miał dostęp root od ostatniego uruchomienia, ale root przestał odpowiadać. Ponowne uruchomienie panelu przywróci ten dostęp.\n\nAby naprawić:\n1. Przeczytaj [wskazówki dotyczące ponownego uruchomienia]({learn_more_url}).\n2. Wybierz Wyślij, aby teraz uruchomić panel ponownie. Blokada ekranu zostanie najpierw ponownie sprawdzona.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Panel {panel} miał dostęp root od ostatniego uruchomienia, ale root przestał odpowiadać. Ponowne uruchomienie panelu przywróci ten dostęp.\n\nAby naprawić:\n1. Przeczytaj [wskazówki dotyczące ponownego uruchomienia]({learn_more_url}).\n2. Wybierz Zatwierdź, aby teraz uruchomić panel ponownie. Blokada ekranu zostanie najpierw ponownie sprawdzona.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "abort": {

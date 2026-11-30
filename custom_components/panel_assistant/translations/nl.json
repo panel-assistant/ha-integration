@@ -56,7 +56,7 @@
         }
       },
       "found_unconfigured": {
-        "title": "Rond de installatie van dit paneel af",
+        "title": "Rond de configuratie van dit paneel af",
         "description": "De app Panel Assistant {version} is geïnstalleerd op {address}, maar de installatie is nog niet voltooid en het paneel is nog niet verbonden met Home Assistant. Home Assistant kan de installatiewizard van het paneel openen en het paneel verbinden zodra de installatie klaar is.",
         "menu_options": {
           "panel_setup": "De installatiewizard openen",
@@ -108,7 +108,7 @@
       },
       "release_preview_only": {
         "title": "De release kan niet automatisch worden geïnstalleerd",
-        "description": "Het paneel {address} komt in aanmerking voor verdere controle, en de release {version} ({tag}, SHA-256 {sha256}) is geverifieerd. Deze release heeft geen ondertekende installatiebeschrijving, dus Home Assistant zal geen ADB-toegangsgegevens aanmaken, de APK niet downloaden en het paneel niet wijzigen. Klik op ‘Verzenden’ om een andere versie te kiezen."
+        "description": "Het paneel {address} komt in aanmerking voor verdere controle, en de release {version} ({tag}, SHA-256 {sha256}) is geverifieerd. Deze release heeft geen ondertekende installatiebeschrijving, dus Home Assistant zal geen ADB-toegangsgegevens aanmaken, de APK niet downloaden en het paneel niet wijzigen. Klik op de verzendknop om een andere versie te kiezen."
       },
       "install_result": {
         "title": "De paneelconfiguratie afronden",
@@ -205,7 +205,7 @@
       "install_worker_stopped": "Het installatieprogramma is gestopt en zal deze taak niet opnieuw uitvoeren in het huidige Home Assistant-proces. Start Home Assistant opnieuw op, open de installatie opnieuw en voer hetzelfde paneeladres in om door te gaan of een herstelresultaat te krijgen. Er is geen item aangemaakt.",
       "install_recovery_required": "Home Assistant kan niet aantonen dat het veilig is om automatisch door te gaan. Er is geen item aangemaakt. Probeer de automatische installatie niet opnieuw en verwijder of reset de app niet totdat je de stappen op [{recovery_address}]({recovery_url}) hebt gevolgd.",
       "install_receipt_error": "Home Assistant kon het permanente installatiebewijs niet veilig lezen. Er is geen item aangemaakt.",
-      "unknown": "Het installatieproces is de tussentijdse status van het paneel kwijtgeraakt. Begin de installatie opnieuw."
+      "unknown": "Het configuratieproces is de tussentijdse status van het paneel kwijtgeraakt. Begin de configuratie opnieuw."
     },
     "create_entry": {
       "another_home_assistant": "Dit paneel is aangemeld bij een andere Home Assistant. Het is hier toegevoegd, maar de instellingen en aanmelding ervan zijn niet gewijzigd. Om het hier te verbinden, wijzig je op het paneel Home Assistant en meld je je aan."
@@ -807,7 +807,7 @@
         "name": "Companion automatisch bijwerken"
       },
       "kiosk_lock": {
-        "name": "Android-dashboardvergrendeling"
+        "name": "Android vergrendelen op het dashboard"
       },
       "network_adb": {
         "name": "ADB via het netwerk"
@@ -831,7 +831,7 @@
         "name": "Wekken door zwaaien"
       },
       "watchdog": {
-        "name": "Bewakingsfunctie"
+        "name": "App-watchdog"
       },
       "webview_auto_update": {
         "name": "WebView automatisch bijwerken"
@@ -1038,7 +1038,7 @@
         "step": {
           "confirm_restart": {
             "title": "Home Assistant herstarten",
-            "description": "Home Assistant voert nog Panel Assistant {loaded} uit, dus de geïnstalleerde build {installed} is nog niet actief.\n\nOm dit op te lossen:\n1. Bekijk zo nodig [Panel Assistant]({integration_url}) en kom daarna hier terug.\n2. Selecteer Verzenden om Home Assistant nu opnieuw te starten.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant voert nog Panel Assistant {loaded} uit, dus de geïnstalleerde build {installed} is nog niet actief.\n\nOm dit op te lossen:\n1. Bekijk zo nodig [Panel Assistant]({integration_url}) en kom daarna hier terug.\n2. Klik op de verzendknop om Home Assistant nu opnieuw te starten.\n\n[Meer informatie]({learn_more_url})"
           }
         }
       }
@@ -1049,11 +1049,11 @@
         "step": {
           "confirm_bind": {
             "title": "Paneelgebruiker bevestigen",
-            "description": "{panel} kan pas als {user} verbinden als je dit account bevestigt.\n\nOm dit op te lossen:\n1. [Controleer de aanmelding van het paneel]({configure_url}).\n2. Selecteer Verzenden alleen als je {user} voor dit paneel hebt ingesteld; het zou daarna opnieuw verbinding moeten maken.\n3. Herken je het verzoek niet, sluit dan dit dialoogvenster en negeer het probleem: iedereen die is aangemeld, kan een paneelverbinding aanvragen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "{panel} kan pas als {user} verbinden als je dit account bevestigt.\n\nOm dit op te lossen:\n1. [Controleer de aanmelding van het paneel]({configure_url}).\n2. Klik alleen op de verzendknop als je {user} voor dit paneel hebt ingesteld; het zou daarna opnieuw verbinding moeten maken.\n3. Herken je het verzoek niet, sluit dan dit dialoogvenster en negeer het probleem: iedereen die is aangemeld, kan een paneelverbinding aanvragen.\n\n[Meer informatie]({learn_more_url})"
           },
           "confirm_rebind": {
             "title": "Paneelgebruiker wijzigen",
-            "description": "{user} heeft gevraagd om als {panel} te verbinden, dat momenteel {bound_user} accepteert.\n\nOm dit op te lossen:\n1. [Controleer de aanmelding van het paneel]({configure_url}).\n2. Selecteer Verzenden alleen als je het account ervan hebt gewijzigd naar {user}; daarna wordt {bound_user} niet meer geaccepteerd.\n3. Sluit anders dit dialoogvenster en negeer het probleem: dit kan een overnamepoging zijn.\n\n[Meer informatie]({learn_more_url})"
+            "description": "{user} heeft gevraagd om als {panel} te verbinden, dat momenteel {bound_user} accepteert.\n\nOm dit op te lossen:\n1. [Controleer de aanmelding van het paneel]({configure_url}).\n2. Klik alleen op de verzendknop als je het account ervan hebt gewijzigd naar {user}; daarna wordt {bound_user} niet meer geaccepteerd.\n3. Sluit anders dit dialoogvenster en negeer het probleem: dit kan een overnamepoging zijn.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "abort": {
@@ -2069,12 +2069,12 @@
         "step": {
           "confirm_identity": {
             "title": "Configuraties behouden",
-            "description": "De vermelde panelen moeten worden bevestigd voordat hun bestaande configuraties onder hun nieuwe apparaatidentiteiten behouden kunnen blijven.\n\nOm dit op te lossen:\n1. [Controleer de Panel Assistant-apparaten]({integration_url}) aan de hand van deze lijst.\n2. Bevestig alleen als elk paneel bij de bestaande configuratie ervan hoort.\n3. Selecteer één keer Verzenden om alle vermelde configuraties te behouden.\n\n{panels}\n\n[Meer informatie]({learn_more_url})"
+            "description": "De vermelde panelen moeten worden bevestigd voordat hun bestaande configuraties onder hun nieuwe apparaatidentiteiten behouden kunnen blijven.\n\nOm dit op te lossen:\n1. [Controleer de Panel Assistant-apparaten]({integration_url}) aan de hand van deze lijst.\n2. Bevestig alleen als elk paneel bij de bestaande configuratie ervan hoort.\n3. Klik één keer op de verzendknop om alle vermelde configuraties te behouden.\n\n{panels}\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "abort": {
           "entry_removed": "Dit paneel is niet meer ingesteld in Home Assistant.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten](/config/integrations/integration/panel_assistant) als je het opnieuw wilt toevoegen.\n2. Sluit anders dit dialoogvenster.\n\n[Meer informatie]({learn_more_url})",
-          "identity_changed": "Een vermeld paneel is gewijzigd terwijl deze bevestiging openstond.\n\nOm dit op te lossen:\n1. [Open Reparaties](/config/repairs) en open de nieuwste paneelbevestiging.\n2. Controleer elk vermeld paneel voordat je Verzenden selecteert.\n\n[Meer informatie]({learn_more_url})"
+          "identity_changed": "Een vermeld paneel is gewijzigd terwijl deze bevestiging openstond.\n\nOm dit op te lossen:\n1. [Open Reparaties](/config/repairs) en open de nieuwste paneelbevestiging.\n2. Controleer elk vermeld paneel voordat je op de verzendknop klikt.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
           "cannot_connect": "Niet alle vermelde panelen zijn bereikbaar; controleer hun verbindingen en probeer het opnieuw."
@@ -2275,7 +2275,7 @@
         "step": {
           "confirm_restart": {
             "title": "{panel} opnieuw opstarten",
-            "description": "{panel} had sinds de laatste start roottoegang, maar root reageert niet meer. Opnieuw opstarten van het paneel herstelt dit.\n\nOplossen:\n1. Lees de [aanwijzingen voor opnieuw opstarten]({learn_more_url}).\n2. Kies Verzenden om het paneel nu opnieuw op te starten. De schermvergrendeling wordt eerst opnieuw gecontroleerd.\n\n[Meer informatie]({learn_more_url})"
+            "description": "{panel} had sinds de laatste start roottoegang, maar root reageert niet meer. Opnieuw opstarten van het paneel herstelt dit.\n\nOplossen:\n1. Lees de [aanwijzingen voor opnieuw opstarten]({learn_more_url}).\n2. Klik op de verzendknop om het paneel nu opnieuw op te starten. De schermvergrendeling wordt eerst opnieuw gecontroleerd.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "abort": {

@@ -754,7 +754,7 @@
             "name": "Versão do pacote do gateway"
           },
           "guard_cpu_percent": {
-            "name": "CPU do vigia"
+            "name": "Uso de CPU do processo de supervisão do gateway"
           },
           "joined": {
             "name": "Associado"
@@ -799,7 +799,7 @@
         "name": "Atualização automática do Companion"
       },
       "kiosk_lock": {
-        "name": "Bloqueio do dashboard no Android"
+        "name": "Bloquear o Android no dashboard"
       },
       "network_adb": {
         "name": "ADB pela rede"

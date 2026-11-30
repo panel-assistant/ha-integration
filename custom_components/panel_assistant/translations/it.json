@@ -167,7 +167,7 @@
       "installed_without_health": "Il pacchetto Panel Assistant è installato, ma il relativo endpoint sullo stato di funzionamento non ha risposto. Questa procedura non lo sovrascriverà né lo riparerà. Non riprovare l'installazione automatica; apri Panel Assistant sul pannello oppure segui i passaggi all'indirizzo {recovery_address}. Dopo aver ripristinato un'installazione funzionante, ricomincia per collegarla.",
       "retained_or_ambiguous": "Il pannello potrebbe contenere un record conservato del pacchetto Panel Assistant oppure non è stato possibile dimostrare che il pacchetto sia assente. Il pannello non è stato modificato. Riprova una volta se la connessione era instabile; in caso contrario, segui i passaggi all'indirizzo {recovery_address}. Non disinstallare o reimpostare l'app senza un backup verificato.",
       "incompatible": "Il pacchetto Panel Assistant non è stato trovato, ma la versione di Android SDK o l'architettura del processore del pannello non sono compatibili. Non è stato scaricato né installato alcun APK.",
-      "cannot_resolve_release": "È stata trovata una versione candidata all'installazione, ma Home Assistant non è riuscito a risolvere e verificare la versione selezionata di Panel Assistant. Non è stato scaricato né installato alcun APK. Controlla l'accesso a Internet e, se stai testando una release candidate, verifica che il tag esatto sia pubblicato con i relativi artefatti firmati. Non verrà usata un'altra versione in sostituzione.",
+      "cannot_resolve_release": "È stato trovato un pannello candidato all'installazione, ma Home Assistant non è riuscito a risolvere e verificare la versione selezionata di Panel Assistant. Non è stato scaricato né installato alcun APK. Controlla l'accesso a Internet e, se stai testando una release candidate, verifica che il tag esatto sia pubblicato con i relativi artefatti firmati. Non verrà usata un'altra versione in sostituzione.",
       "invalid_release_candidate": "Scegli una versione dall'elenco.",
       "install_candidate_changed": "Dopo l'anteprima, è cambiata l’identità del pannello oppure lo stato di installazione del pacchetto. Non è stato creato alcun processo di installazione. Controlla il pannello e ricomincia.",
       "installed_artifact_mismatch": "L'app installata non è identica byte per byte alla versione scelta, quindi Home Assistant non l'ha sovrascritta; scegli la sua versione esatta o segui i passaggi all'indirizzo {recovery_address}.",
@@ -735,7 +735,7 @@
         "name": "Ritorno a Home per inattività"
       },
       "screen_off_timeout": {
-        "name": "Spegnimento schermo"
+        "name": "Timeout dello schermo"
       },
       "volume": {
         "name": "Volume"
@@ -807,7 +807,7 @@
         "name": "Aggiornamento automatico di Companion"
       },
       "kiosk_lock": {
-        "name": "Blocco della plancia Android"
+        "name": "Blocca Android sulla plancia"
       },
       "network_adb": {
         "name": "ADB di rete"
@@ -831,7 +831,7 @@
         "name": "Riattivazione con un gesto della mano"
       },
       "watchdog": {
-        "name": "Supervisore di funzionamento"
+        "name": "Watchdog dell'app"
       },
       "webview_auto_update": {
         "name": "Aggiornamento automatico di WebView"

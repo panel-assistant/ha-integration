@@ -279,7 +279,7 @@
         }
       },
       "diag_memory": {
-        "name": "内存使用量",
+        "name": "内存使用率",
         "state_attributes": {
           "unknown_reason": {
             "name": "原因",
@@ -537,8 +537,8 @@
           "off": "关闭",
           "starting": "正在启动",
           "healthy": "正常",
-          "degraded_unjoined": "降级：未入网",
-          "degraded_high_cpu": "降级：CPU 占用高",
+          "degraded_unjoined": "运行状况不佳：未加入 Zigbee 网络",
+          "degraded_high_cpu": "运行状况不佳：CPU 占用高",
           "runaway": "失控",
           "contained": "已遏制",
           "containment_failed": "遏制失败",
@@ -570,7 +570,7 @@
             "name": "产品版本"
           },
           "recursive_watchdog_assignment": {
-            "name": "递归看门狗分配"
+            "name": "Zigbee 看门狗脚本中的递归赋值"
           },
           "restart_count_10m": {
             "name": "10 分钟内重启次数"
@@ -716,7 +716,7 @@
               "none": "无",
               "strobe": "频闪",
               "blink": "闪烁",
-              "pulse": "脉冲"
+              "pulse": "呼吸"
             }
           }
         }
@@ -750,7 +750,7 @@
         }
       },
       "cpu_governor": {
-        "name": "CPU 配置",
+        "name": "CPU 调频方案",
         "state": {
           "performance": "性能",
           "efficiency": "能效",
@@ -763,7 +763,7 @@
           "follow": "跟随 Home Assistant",
           "dark": "深色",
           "light": "浅色",
-          "ambient": "环境"
+          "ambient": "随环境光切换"
         }
       },
       "navbar": {
@@ -807,7 +807,7 @@
         "name": "Companion 自动更新"
       },
       "kiosk_lock": {
-        "name": "Android 仪表盘锁定"
+        "name": "将 Android 锁定到仪表盘"
       },
       "network_adb": {
         "name": "网络 ADB"
