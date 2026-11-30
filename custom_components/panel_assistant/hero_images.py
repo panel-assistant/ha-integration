@@ -57,11 +57,22 @@ def _words(text: str) -> frozenset[str]:
     return frozenset(_WORD.findall(text.casefold()))
 
 
+# What JavaScript's String.prototype.trim removes (ECMAScript WhiteSpace and
+# LineTerminator), so "blank" means what it means to the publisher. Python's
+# str.strip differs both ways (it keeps U+FEFF and removes U+001C to U+001F and U+0085).
+_JS_SPACE: Final = (
+    "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006"
+    "\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+)
+
+
 def _text(value: Any, limit: int, *, blank: bool = False) -> bool:
+    """A string the publisher would accept: at most ``limit`` JavaScript
+    (UTF-16) units long, and not blank unless allowed."""
     return (
         isinstance(value, str)
-        and len(value) <= limit
-        and (blank or bool(value.strip()))
+        and len(value.encode("utf-16-le", "surrogatepass")) // 2 <= limit
+        and (blank or bool(value.strip(_JS_SPACE)))
     )
 
 

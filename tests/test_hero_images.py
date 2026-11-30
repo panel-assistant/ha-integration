@@ -87,6 +87,8 @@ def _with_image(**changes: Any) -> dict[str, Any]:
         _snap(GOOD, GOOD),
         _snap(GOOD | {"title": None}),
         _snap(GOOD | {"title": "   "}),
+        _snap(GOOD | {"title": "\ufeff\u00a0\u3000"}),
+        _snap(GOOD | {"title": "\U0001f600" * 151}),
         _snap(GOOD | {"title": "x" * 301}),
         _snap(GOOD | {"images": None}),
         _snap(GOOD | {"images": [IMAGE] * 101}),
@@ -139,6 +141,10 @@ def test_a_model_gets_its_hero_only_when_the_match_is_certain() -> None:
         {"vendor": {"tuya"}, "title": {"tuya", "tpa10"}, "url": None}
     ]
     assert parse_index(_snap(_with_image(credit="")))
+    # Blank and length as JavaScript reads them: U+001C is not white space there,
+    # and 150 astral characters are 300 UTF-16 units.
+    assert parse_index(_snap(GOOD | {"title": "\x1c"}))
+    assert parse_index(_snap(GOOD | {"title": "\U0001f600" * 150}))
 
 
 async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
