@@ -22,7 +22,7 @@
     "panel_install_recovery_pm_failed": "O Android não conseguiu instalar a atualização. Verifique o armazenamento interno do painel e siga o guia de recuperação antes de selecionar Tentar novamente. Se o problema persistir, salve um relatório de suporte.",
     "panel_install_recovery_unknown_reply": "O instalador do painel não esclareceu o resultado da instalação. Antes de selecionar Tentar novamente, verifique a versão instalada e o espaço livre no armazenamento interno do painel. Se o problema persistir, salve um relatório de suporte.",
     "panel_install_recovery_helper_failure": "O instalador do painel informou uma falha sem indicar o motivo. Verifique quanto espaço livre há no armazenamento interno do painel e selecione Tentar novamente. Se o problema persistir, salve um relatório de suporte.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "Em um Meta Portal, o Panel Assistant desativa o verificador de pacotes do Android para que seu aplicativo possa se atualizar por conta própria. Com isso, o Portal deixa de verificar se novos aplicativos foram assinados pela Meta antes de instalá-los. Para reativar o verificador, escolha “Remover deste painel” nas opções do Panel Assistant para esse painel."
   },
   "config": {
     "flow_title": "{name}",

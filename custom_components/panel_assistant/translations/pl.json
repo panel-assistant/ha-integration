@@ -22,7 +22,7 @@
     "panel_install_recovery_pm_failed": "Android nie mógł zainstalować aktualizacji. Sprawdź pamięć wewnętrzną panelu i postępuj zgodnie z instrukcją odzyskiwania, zanim wybierzesz „Spróbuj ponownie”. Jeśli próby nadal będą się nie udawać, zapisz raport za pomocą opcji „Raport dla wsparcia”.",
     "panel_install_recovery_unknown_reply": "Instalator panelu nie wyjaśnił wyniku. Sprawdź zainstalowaną wersję i ilość wolnego miejsca w pamięci wewnętrznej panelu, zanim wybierzesz „Spróbuj ponownie”. Jeśli próby nadal będą się nie udawać, zapisz raport za pomocą opcji „Raport dla wsparcia”.",
     "panel_install_recovery_helper_failure": "Instalator panelu zgłosił niepowodzenie bez podania przyczyny. Sprawdź, ile wolnego miejsca jest w pamięci wewnętrznej panelu, a następnie wybierz „Spróbuj ponownie”. Jeśli próby nadal będą się nie udawać, zapisz raport za pomocą opcji „Raport dla wsparcia”.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "Na urządzeniu Meta Portal Panel Assistant wyłącza weryfikację pakietów w Androidzie, aby jego aplikacja mogła aktualizować się samodzielnie. Portal przestaje wtedy sprawdzać przed instalacją nowych aplikacji, czy zostały podpisane przez Meta. Aby ponownie włączyć weryfikację, wybierz „Usuń z tego panelu” w opcjach Panel Assistant dla tego panelu."
   },
   "config": {
     "flow_title": "{name}",
@@ -1278,7 +1278,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1338,7 +1338,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1398,7 +1398,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1458,7 +1458,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1518,7 +1518,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1578,7 +1578,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1638,7 +1638,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1698,7 +1698,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1758,7 +1758,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1818,7 +1818,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1878,7 +1878,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -1950,7 +1950,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2038,7 +2038,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2142,7 +2142,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2189,7 +2189,7 @@
       }
     },
     "installer_failure_update_webview": {
-      "title": "The WebView update on {panel} did not finish",
+      "title": "Aktualizacja WebView na panelu {panel} nie została ukończona",
       "fix_flow": {
         "step": {
           "init": {
@@ -2238,7 +2238,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2332,7 +2332,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "progress": {
@@ -2441,7 +2441,7 @@
           },
           "retry_error": {
             "title": "Ponowna próba nieukończona",
-            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport pomocy technicznej**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Ponowna próba nie została ukończona, więc błąd i raport pozostają w Problemach.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zatwierdź**, a następnie **Raport dla wsparcia**, aby sprawdzić przyczynę przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",

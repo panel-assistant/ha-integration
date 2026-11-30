@@ -22,7 +22,7 @@
     "panel_install_recovery_pm_failed": "Android n’a pas pu installer la mise à jour. Vérifiez le stockage interne du panneau et suivez le guide de récupération avant de sélectionner « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
     "panel_install_recovery_unknown_reply": "Le programme d’installation du panneau n’a pas donné de précisions sur le résultat. Vérifiez la version installée et l’espace de stockage interne disponible sur le panneau avant de sélectionner « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
     "panel_install_recovery_helper_failure": "Le programme d’installation du panneau a signalé un échec sans en indiquer la raison. Vérifiez l’espace de stockage interne disponible sur le panneau, puis sélectionnez « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "Sur un Meta Portal, Panel Assistant désactive la vérification des paquets d’Android pour que son application puisse se mettre à jour elle-même. Le Portal cesse alors de vérifier que les nouvelles applications sont signées par Meta avant de les installer. Pour réactiver cette vérification, sélectionnez « Retirer de ce panneau » dans les options de Panel Assistant pour ce panneau."
   },
   "config": {
     "flow_title": "{name}",
@@ -1278,7 +1278,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1338,7 +1338,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1398,7 +1398,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1458,7 +1458,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1518,7 +1518,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1578,7 +1578,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1638,7 +1638,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1698,7 +1698,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1758,7 +1758,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1818,7 +1818,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1878,7 +1878,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -1950,7 +1950,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Autoriser les mises à jour",
@@ -2038,7 +2038,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Autoriser les mises à jour",
@@ -2142,7 +2142,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Autoriser les mises à jour",
@@ -2238,7 +2238,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Autoriser les mises à jour",
@@ -2332,7 +2332,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "progress": {
@@ -2441,7 +2441,7 @@
           },
           "retry_error": {
             "title": "Nouvelle tentative inachevée",
-            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Réparations.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
+            "description": "La nouvelle tentative n’a pas pu se terminer ; cette erreur et son rapport restent donc dans Corrections.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Valider**, puis **Rapport d’assistance** pour vérifier la cause avant de réessayer.\n\n[En savoir plus]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Autoriser les mises à jour",
