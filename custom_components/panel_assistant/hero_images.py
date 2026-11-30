@@ -1,0 +1,174 @@
+"""Product hero pictures for the Overview's cards, from the project's image CMS.
+
+The image manager publishes one snapshot of every panel model's pictures at
+``HERO_INDEX_URL`` and can change a model's hero at any time without a
+release. Panel Assistant reads that snapshot here, server side, at most once a
+day and only while someone has the Overview open; the browser then loads the
+chosen picture itself. A failed read keeps the last good snapshot, and a card
+with no matching hero shows Panel Assistant's own icon instead. Nothing a panel
+does depends on this.
+
+A model is matched by its Home Assistant manufacturer and model names against
+the published titles: an exact name, or else the one title that contains every
+word of the model name. Anything less certain gets no hero.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import time
+from collections.abc import Callable
+from typing import Any, Final
+
+from aiohttp import ClientError
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from yarl import URL
+
+from .const import DOMAIN
+
+HERO_INDEX_URL: Final = URL(
+    "https://assets.panel-assistant.io/published-images/current.json"
+)
+# Only pictures the image manager published are shown: content-addressed files
+# on the asset host.
+_PICTURE: Final = re.compile(
+    r"^https://assets\.panel-assistant\.io/published-images/[0-9a-f]{64}\.(png|webp)\Z"
+)
+_MAX_INDEX_BYTES: Final = 1024 * 1024
+_TIMEOUT_S: Final = 15
+_MAX_MODELS: Final = 500
+# A good snapshot is read again after a day; a failed read is retried after an hour.
+FRESH_S: Final = 24 * 3600
+RETRY_S: Final = 3600
+_DATA_KEY: Final = f"{DOMAIN}_hero_images"
+# A model label may carry a suffix after " · ", such as the firmware version.
+_SUFFIX: Final = re.compile(r"\s+·\s+.*\Z")
+_WORD: Final = re.compile(r"[0-9a-z]+")
+
+
+def _words(text: str) -> frozenset[str]:
+    return frozenset(_WORD.findall(text.casefold()))
+
+
+def parse_index(document: Any) -> list[dict[str, Any]]:
+    """Each published model that has a hero: its title words, id words and picture."""
+    if not isinstance(document, dict) or not isinstance(document.get("models"), list):
+        return []
+    heroes: list[dict[str, Any]] = []
+    for model in document["models"][:_MAX_MODELS]:
+        if not isinstance(model, dict):
+            continue
+        hero_id, title, model_id = (
+            model.get("heroImageId"),
+            model.get("title"),
+            model.get("id"),
+        )
+        images = model.get("images")
+        if not (
+            isinstance(hero_id, str)
+            and isinstance(title, str)
+            and isinstance(model_id, str)
+            and isinstance(images, list)
+        ):
+            continue
+        hero = next(
+            (
+                image
+                for image in images
+                if isinstance(image, dict) and image.get("id") == hero_id
+            ),
+            None,
+        )
+        url = hero.get("thumb") if hero is not None else None
+        if not isinstance(url, str) or _PICTURE.fullmatch(url) is None:
+            continue
+        vendor, _, _ = model_id.partition("/")
+        heroes.append(
+            {
+                "vendor": _words(vendor),
+                "title": _words(title),
+                "url": url,
+            }
+        )
+    return heroes
+
+
+def match_hero(
+    heroes: list[dict[str, Any]], manufacturer: str | None, model: str | None
+) -> str | None:
+    """The picture for this manufacturer and model, or None when unsure."""
+    if not manufacturer or not model:
+        return None
+    maker = _words(manufacturer)
+    wanted = _words(_SUFFIX.sub("", model))
+    if not maker or not wanted:
+        return None
+    candidates = [
+        hero for hero in heroes if maker <= hero["vendor"] or maker <= hero["title"]
+    ]
+    exact = [hero for hero in candidates if hero["title"] - maker == wanted]
+    if len(exact) == 1:
+        return str(exact[0]["url"])
+    containing = [hero for hero in candidates if wanted <= hero["title"]]
+    return str(containing[0]["url"]) if len(containing) == 1 else None
+
+
+class HeroImages:
+    """The last good published snapshot, refreshed on demand."""
+
+    def __init__(
+        self, hass: HomeAssistant, clock: Callable[[], float] = time.monotonic
+    ) -> None:
+        self._hass = hass
+        self._clock = clock
+        self._heroes: list[dict[str, Any]] = []
+        self._next_read = 0.0
+        self._task: asyncio.Task[None] | None = None
+
+    def lookup(self, manufacturer: str | None, model: str | None) -> str | None:
+        return match_hero(self._heroes, manufacturer, model)
+
+    def refresh(self, on_change: Callable[[], None]) -> None:
+        """Read the snapshot in the background when it is due; call back on a change."""
+        # The read may finish eagerly, before its task is even stored here.
+        busy = self._task is not None and not self._task.done()
+        if busy or self._clock() < self._next_read:
+            return
+        self._task = self._hass.async_create_background_task(
+            self._read(on_change), f"{DOMAIN} hero images"
+        )
+
+    async def _read(self, on_change: Callable[[], None]) -> None:
+        try:
+            async with (
+                asyncio.timeout(_TIMEOUT_S),
+                async_get_clientsession(self._hass).get(
+                    HERO_INDEX_URL,
+                    allow_redirects=False,
+                    headers={"Accept": "application/json"},
+                ) as response,
+            ):
+                if response.status != 200:
+                    raise ValueError(f"HTTP {response.status}")
+                body = await response.content.read(_MAX_INDEX_BYTES + 1)
+            if len(body) > _MAX_INDEX_BYTES:
+                raise ValueError("snapshot too large")
+            heroes = parse_index(json.loads(body))
+        except ClientError, TimeoutError, ValueError:
+            self._next_read = self._clock() + RETRY_S
+            return
+        self._next_read = self._clock() + FRESH_S
+        if heroes != self._heroes:
+            self._heroes = heroes
+            on_change()
+
+
+def hero_images(hass: HomeAssistant) -> HeroImages:
+    """The one snapshot holder for this Home Assistant."""
+    holder: HeroImages | None = hass.data.get(_DATA_KEY)
+    if holder is None:
+        holder = hass.data[_DATA_KEY] = HeroImages(hass)
+    return holder

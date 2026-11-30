@@ -40,6 +40,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import DOMAIN, update_unique_id
 from .device import panel_display_name
+from .hero_images import HeroImages, hero_images
 from .panel_status import panel_status
 from .transport_protocol import (
     CAPABILITY_COMMANDS,
@@ -154,7 +155,10 @@ def _update(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None:
 
 
 def _card(
-    hass: HomeAssistant, entry: ConfigEntry, issues: list[ir.IssueEntry]
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    issues: list[ir.IssueEntry],
+    heroes: HeroImages,
 ) -> dict[str, Any]:
     coordinator = _coordinator(entry)
     session = async_get_sessions(hass).get(entry.entry_id)
@@ -196,6 +200,10 @@ def _card(
         "area": area.name if area is not None else None,
         "model": device.model if device is not None else None,
         "manufacturer": device.manufacturer if device is not None else None,
+        # The model's product picture from the image CMS, or None for the icon.
+        "hero": heroes.lookup(device.manufacturer, device.model)
+        if device is not None
+        else None,
         "version": getattr(health, "version", None),
         "version_code": getattr(health, "version_code", None),
         "update": _update(hass, entry.entry_id),
@@ -239,7 +247,8 @@ def overview_cards(hass: HomeAssistant) -> list[dict[str, Any]]:
         for (domain, _), issue in ir.async_get(hass).issues.items()
         if domain == DOMAIN
     ]
-    return [_card(hass, entry, issues) for entry in entries]
+    heroes = hero_images(hass)
+    return [_card(hass, entry, issues, heroes) for entry in entries]
 
 
 @require_admin
@@ -368,6 +377,7 @@ def ws_overview(
         unsubscribers.append(hass.bus.async_listen(event_type, any_event))
     connection.subscriptions[msg_id] = close
     connection.send_result(msg_id)
+    hero_images(hass).refresh(schedule)
     follow_entries()
     sent = overview_cards(hass)
     last_push = hass.loop.time()

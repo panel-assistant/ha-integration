@@ -7,11 +7,13 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device import panel_display_name
+from custom_components.panel_assistant.hero_images import HERO_INDEX_URL
 
 from .test_embed import (  # noqa: F401 (shared native session fixtures)
     HELLO,
@@ -24,6 +26,14 @@ from .test_embed import (  # noqa: F401 (shared native session fixtures)
     session_panels,
 )
 from .test_native import DESCRIPTORS, _report
+
+
+@pytest.fixture(autouse=True)
+def hero_index(aioclient_mock: Any) -> Any:
+    """The image CMS's published snapshot, with no models unless a test adds some."""
+    aioclient_mock.get(HERO_INDEX_URL, json={"revision": "r", "models": []})
+    return aioclient_mock
+
 
 CHANNELS = [
     descriptor
@@ -542,3 +552,37 @@ async def test_a_tap_is_refused_once_the_panel_says_it_cannot_take_taps(
     assert not reply["success"]
     assert reply["error"]["code"] == "not_supported"
     assert not [event for event in started.events if event.get("op") == "input"]
+
+
+async def test_a_card_shows_its_models_hero_from_the_image_cms(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hero_index: Any,
+) -> None:
+    picture = "https://assets.panel-assistant.io/published-images/" + "b" * 64 + ".png"
+    hero_index.clear_requests()
+    hero_index.get(
+        HERO_INDEX_URL,
+        json={
+            "models": [
+                {
+                    "id": "tuya/tpa10",
+                    "title": "Tuya TPA10",
+                    "heroImageId": "h",
+                    "images": [{"id": "h", "thumb": picture}],
+                }
+            ]
+        },
+    )
+    registry = dr.async_get(hass)
+    [device] = dr.async_entries_for_config_entry(registry, entry.entry_id)
+    registry.async_update_device(device.id, manufacturer="Tuya", model="TPA10")
+    admin = await hass_ws_client(hass)
+    [card] = await _subscribe(admin)
+    while card["hero"] is None:
+        # The snapshot is read in the background; the card follows when it arrives.
+        [card] = (await _event(admin))["panels"]
+    assert card["hero"] == picture
+    assert hero_index.call_count == 1

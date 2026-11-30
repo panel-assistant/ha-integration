@@ -1,5 +1,6 @@
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
 import { setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
+import { BRAND_ICON } from './wizard-look.mjs';
 // All panels' Overview tab: one card per panel with its main facts, a few controls and its live readings.
 // Facts link to the panel's own Dashboard; a control acts on that panel at once. Home Assistant pushes the
 // cards (panel_assistant/overview) whenever they change, and only while this tab is shown.
@@ -44,7 +45,15 @@ export const OVERVIEW_CSS = `
   .all .ov-card h2 a{color:inherit;text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .all .ov-card h2 a:hover{text-decoration:underline}
   .all .ov-card h2 .pr-chip{text-transform:none;letter-spacing:0;font-weight:600}
-  .all .ov-where{font-size:.82rem;color:var(--dim);margin:10px 0 4px;overflow-wrap:anywhere}
+  .all .ov-where{font-size:.82rem;color:var(--dim);margin:0 0 4px;overflow-wrap:anywhere}
+  /* The product picture beside the four lines under the title: one fixed square on every card, so cards
+     line up; the picture keeps its own shape inside it on a transparent background. */
+  .all .ov-card{container-type:inline-size}
+  .all .ov-top{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:14px;align-items:center;margin-top:10px}
+  .all .ov-hero{width:112px;height:112px;display:flex;align-items:center;justify-content:center}
+  .all .ov-hero img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+  .all .ov-hero.icon img{width:52%;height:52%;opacity:.85}
+  @container (max-width:419px){.all .ov-top{grid-template-columns:minmax(0,1fr)}.all .ov-hero{display:none}}
   .all .ov-band{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin:8px -16px 2px;padding:8px 16px;background:var(--setup-bg);color:var(--setup-fg);font-size:.82rem;line-height:1.35}
   .all .ov-band a{color:var(--setup-link);font-weight:600;white-space:nowrap}
   .all .ov-info{display:flex;flex-direction:column;margin:4px 0 0}
@@ -432,7 +441,7 @@ export class PanelOverview {
 // open confirmation or a button's feedback.
 class CardView {
   #owner; #entryId; #card = null; #parts = {}; #buttons = new Map(); #state = new Map(); #timers = new Map();
-  #dragging = false; #held = null; #confirming = false; #error = ''; #messages = {};
+  #dragging = false; #held = null; #confirming = false; #error = ''; #messages = {}; #heroFailed = null;
 
   constructor(owner, entryId) {
     this.#owner = owner;
@@ -444,6 +453,15 @@ class CardView {
     const chip = el('span', 'pr-chip');
     head.append(name, chip);
     const where = el('div', 'ov-where');
+    const hero = el('div', 'ov-hero icon');
+    const picture = el('img');
+    picture.setAttribute('alt', '');
+    picture.setAttribute('loading', 'lazy');
+    picture.setAttribute('referrerpolicy', 'no-referrer');
+    picture.setAttribute('src', BRAND_ICON);
+    // A picture that does not load leaves Panel Assistant's icon in the square.
+    picture.addEventListener('error', () => { if (picture.getAttribute('src') !== BRAND_ICON) this.#heroFailed = picture.getAttribute('src'); this.#rerender(); });
+    hero.append(picture);
     const band = el('div', 'ov-band');
     const bandText = el('span');
     const fix = el('a');
@@ -509,9 +527,13 @@ class CardView {
     const live = el('span', 'ov-live');
     live.setAttribute('role', 'status');
     ctl.append(screen, buttons, why, error, live);
-    card.append(head, where, band, info, diag, ctl);
+    const top = el('div', 'ov-top');
+    const lines = el('div');
+    lines.append(where, info);
+    top.append(hero, lines);
+    card.append(head, band, top, diag, ctl);
     this.element = card;
-    this.#parts = { name, chip, where, band, bandText, fix, rows, cells, screen, screenLabel, toggle, range, pct, buttons, cancel, why, error, live };
+    this.#parts = { name, chip, where, hero, picture, band, bandText, fix, rows, cells, screen, screenLabel, toggle, range, pct, buttons, cancel, why, error, live };
   }
 
   #link(className) {
@@ -538,6 +560,9 @@ class CardView {
     setText(p.chip, messages[key]);
     setText(p.where, [card.area, card.model].filter(Boolean).join(' · '));
     setHidden(p.where, !card.area && !card.model);
+    const hero = typeof card.hero === 'string' && card.hero !== this.#heroFailed ? card.hero : null;
+    setAttr(p.picture, 'src', hero ?? BRAND_ICON);
+    setAttr(p.hero, 'class', hero ? 'ov-hero' : 'ov-hero icon');
     setHidden(p.band, !bandText);
     setText(p.bandText, bandText);
     setText(p.fix, messages.fix);
