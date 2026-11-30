@@ -30,6 +30,15 @@ function configView(value) {
 const WAIT_TYPE = 'panel-assistant-wait';
 // What every page the embed view serves posts from its own load: it is a page to show.
 const READY_TYPE = 'panel-assistant-ready';
+// What a served page posts when a person follows one of its links to another of the panel's pages. The page
+// replaces itself rather than adding a frame history entry, which would go dead with the frame; the sidebar
+// gives the move its one top-level entry instead (embed.py _MOVE_SCRIPT).
+const MOVE_TYPE = 'panel-assistant-move';
+// What the sidebar tells each served page from its ready message: it takes moves. A page without this word
+// (a frame of an older sidebar, or the page open in a tab of its own) keeps the browser's own link handling.
+const MOVES_TYPE = 'panel-assistant-moves';
+// A card on a panel's page a route or a move may name (the route's third part).
+const ANCHOR = /^[A-Za-z0-9_-]{1,64}$/;
 // A frame document that has loaded and said neither (an error status, a network error page) is a
 // failed open, not a slow one. Its word can follow its load (WebKit); this long it may lag.
 const SILENT_MS = 2000;
@@ -129,6 +138,12 @@ export function openingText(title, language = 'en') {
   return formatFrontendMessage(frontendMessages('sidebar', language).opening, { panel: typeof title === 'string' ? title : '' });
 }
 
+// Every frame any sidebar makes in this document has its own name (see #clearFrame).
+let frames = 0;
+const frameName = () => `panel-assistant-${++frames}`;
+
+const panelRoute = (entryId, page, anchor) => `${panelPath(entryId)}${page ? '/' + page : ''}${page && anchor ? '/' + anchor : ''}`;
+
 export function navigate(path) {
   history.pushState(null, '', path);
   window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
@@ -178,6 +193,15 @@ export class PanelAssistantSidebar extends HTMLElement {
         this.#configView = value;
         try { localStorage.setItem(CONFIG_VIEW_KEY, JSON.stringify(value)); } catch { /* keep this sidebar's view */ }
       }
+    } else if (kind === MOVE_TYPE && event.source && event.source === frame.contentWindow) {
+      const session = this.#session;
+      const page = event.data.page;
+      const anchor = ROUTE_PAGES.has(page) && ANCHOR.test(event.data.anchor ?? '') ? event.data.anchor : '';
+      if (session?.state !== 'open' || !(page === '' || ROUTE_PAGES.has(page)) ||
+        (page === session.page && anchor === (session.anchor ?? ''))) return;
+      session.page = this.#servedPage = page;
+      session.anchor = anchor;
+      navigate(panelRoute(session.entryId, page, anchor));
     } else if ((kind === WAIT_TYPE || kind === READY_TYPE) && event.source && event.source === frame.contentWindow) {
       // Each document says what it is. The frame's load event cannot: WebKit delivers the
       // retry document's message after that document's load, and Chromium before it.
@@ -186,7 +210,10 @@ export class PanelAssistantSidebar extends HTMLElement {
         this.#frameWords++;
         // A retry document refreshes itself; the refresh must answer too.
         if (kind === WAIT_TYPE) this.#failSilentOpen();
-        else this.#servedTab(event.data.page);
+        else {
+          this.#servedTab(event.data.page);
+          this.#postToFrame({ type: MOVES_TYPE });
+        }
       }
       this.#render();
     } else this.#relayFrame(event);
@@ -340,6 +367,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       overflow.focus?.();
     });
     root.querySelector('#frame').setAttribute('title', this.#messages.frameTitle);
+    root.querySelector('#frame').setAttribute('name', frameName());
     // The embed token can open before the panel returns. Its self-refreshing retry document
     // is not a usable page and stays behind the shared Notice: the frame shows only once its
     // sandboxed document, which the sidebar cannot read, says it is a page (see #onMessage).
@@ -360,9 +388,9 @@ export class PanelAssistantSidebar extends HTMLElement {
       this.#setMenuOpen(false);
       if (!path || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      // Give Back a top-level return entry: WebKit can discard the iframe's history on unmount.
-      const page = this.#servedPage;
-      history.pushState(history.state, '', `/panel-assistant/${this.#selected}${page ? '/' + page : ''}`);
+      // A frame that moved by itself (a page from an embed view without the move script) holds history
+      // entries of its own, which WebKit can drop on unmount: Back then needs a top-level return entry.
+      if (this.#session?.frameHistory) history.pushState(history.state, '', panelRoute(this.#selected, this.#servedPage));
       navigate(path);
     });
     for (const [id, path] of [['add', ADD_PANEL_PATH], ['settings', SETTINGS_PATH]]) {
@@ -385,7 +413,10 @@ export class PanelAssistantSidebar extends HTMLElement {
       if (entryId === ALL) { this.#chooseAll(this.#allTab); return; }
       const page = this.#servedPage;
       this.#deepLink = page ? { entryId, suffix: page } : null;
+      const shown = this.#selected;
       this.#choose(entryId);
+      // Each choice is a page Back returns from, as a link to it would be.
+      if (this.#selected !== shown) navigate(panelRoute(entryId, page));
     });
     this.#render();
   }
@@ -425,7 +456,32 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (target.entryId === ALL || !target.entryId) {
       this.#deepLink = null;
       if (target.panel) this.#allPanels.choosePanel(target.panel);
-      this.#chooseAll(target.suffix || this.#allTab, target.replace === true);
+      const tab = target.suffix || this.#allTab;
+      // A route naming no tab (the sidebar's own menu entry) is given the tab it shows, so Back to it shows that tab.
+      const address = target.replace || !target.suffix ? 'replace' : null;
+      // The route of a move this sidebar made itself (or Back to the tab shown) has nothing left to do.
+      if (this.#selected !== ALL || tab !== this.#allTab) this.#chooseAll(tab, address);
+      else if (address) history.replaceState(history.state, '', allTabPath(tab));
+      return;
+    }
+    // Another page of the panel already open (Back or Forward between its pages) opens in a fresh frame on
+    // the same session. The browser's own traversal may also restore the old frame's earlier document (Chromium
+    // does); a fresh, newly named frame is one load that no history entry can reach.
+    const session = this.#session;
+    if (target.entryId === this.#selected && session?.state === 'open') {
+      const [page, anchor = ''] = target.suffix.split('#');
+      if (page === session.page && anchor === (session.anchor ?? '')) return;
+      this.#endRelays(true);
+      this.#clearFrame();
+      this.#load(session, target.suffix);
+      this.#servedPage = page;
+      session.anchor = anchor;
+      this.#render();
+      return;
+    }
+    if (target.entryId === this.#selected && session?.state === 'opening') {
+      // The open under way takes the route's page (a move this sidebar made already set it).
+      this.#deepLink = target.suffix ? target : null;
       return;
     }
     this.#deepLink = target.suffix ? target : null;
@@ -628,12 +684,15 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#reconcile();
   }
 
-  // All panels at `tab`. Choosing it from the picker or a tab updates the address without a
-  // history entry, as a panel's own tabs do; a route already carries it.
-  #chooseAll(tab, address = true) {
+  // All panels at `tab`. Choosing it from the picker or a tab is a move Back returns from, so it adds
+  // one history entry ('push'); a route already carries its address (null), and a retired route's
+  // address is corrected in place ('replace').
+  #chooseAll(tab, address = 'push') {
+    const shown = this.#selected === ALL ? this.#allTab : null;
     this.#allTab = ALL_TABS.includes(tab) ? tab : DEFAULT_ALL_TAB;
     this.#selected = ALL;
-    if (address) history.replaceState(history.state, '', allTabPath(this.#allTab));
+    if (address === 'replace') history.replaceState(history.state, '', allTabPath(this.#allTab));
+    else if (address === 'push' && shown !== this.#allTab) navigate(allTabPath(this.#allTab));
     this.#endSession();
     this.#reconcile();
   }
@@ -691,13 +750,13 @@ export class PanelAssistantSidebar extends HTMLElement {
       const frame = this.shadowRoot.querySelector('#frame');
       // A new URL reloads the page; the same one keeps it, so it is told to reopen what closed.
       if (this.#frameUrl !== event.url) {
-        delete frame.dataset.ready;
-        this.#frameUrl = event.url;
-        this.#failSilentOpen();
         // A deep link for this panel opens its page once; later sessions open the panel's first page.
         const suffix = this.#deepLink?.entryId === session.entryId ? this.#deepLink.suffix : '';
         if (suffix) this.#deepLink = null;
-        frame.setAttribute('src', event.url + suffix);
+        // A frame already holding a page (a session resumed under a new URL) would add a history entry for the
+        // new one: a fresh frame does not.
+        if (this.#frameUrl) this.#clearFrame();
+        this.#load(session, suffix);
       }
       else {
         if (session.reopen) this.#postToFrame({ type: RELAY_TYPE, open: true });
@@ -752,16 +811,20 @@ export class PanelAssistantSidebar extends HTMLElement {
   #servedTab(page) {
     const session = this.#session;
     if (session?.state !== 'open' || !(page === '' || ROUTE_PAGES.has(page))) return;
+    // A page the frame reached by itself (not a link it reported as a move) added a frame history entry.
+    if (session.page !== undefined && page !== session.page) { session.frameHistory = true; session.anchor = ''; }
     this.#servedPage = session.page = page;
-    // Reuse the normal deep-link route on reload without adding a history entry per tab.
-    history.replaceState(history.state, '', `/panel-assistant/${session.entryId}${page ? '/' + page : ''}`);
+    // The address stays current for a reload without adding a history entry.
+    history.replaceState(history.state, '', panelRoute(session.entryId, page, session.anchor));
   }
 
   // Fails the open, after `ms`, unless `spoke()` by then or another session has taken the frame.
   #failUnless(spoke, ms) {
     const session = this.#session;
+    // Scoped to this frame: a page opened in a fresh frame of the same session has a deadline of its own.
+    const frame = this.shadowRoot.querySelector('#frame');
     setTimeout(() => {
-      if (this.#session !== session || spoke()) return;
+      if (this.#session !== session || this.shadowRoot.querySelector('#frame') !== frame || spoke()) return;
       session.state = 'failed';
       session.code = null;
       this.#clearFrame();
@@ -776,6 +839,19 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#failUnless(() => this.#frameWords > words, OPEN_MS);
   }
 
+  // The frame shows `suffix` of the session's pages; it must say it is a page within the slowest real first page.
+  #load(session, suffix) {
+    const frame = this.shadowRoot.querySelector('#frame');
+    delete frame.dataset.ready;
+    this.#frameUrl = session.url;
+    this.#failSilentOpen();
+    const [page, anchor = ''] = suffix.split('#');
+    session.page = page;
+    // The card a route named stays in the address, so a reload or a later Back returns to it.
+    session.anchor = ANCHOR.test(anchor) ? anchor : '';
+    frame.setAttribute('src', session.url + suffix);
+  }
+
   #clearFrame() {
     const frame = this.shadowRoot.querySelector('#frame');
     delete frame.dataset.ready;
@@ -785,6 +861,9 @@ export class PanelAssistantSidebar extends HTMLElement {
     // WebKit can discard a new navigation while cancelling this frame's pending one.
     // A fresh browsing context also prevents the previous page from speaking for the next.
     const next = frame.cloneNode();
+    // Its own name: a browser restores a history entry into the frame it names (Chromium and WebKit name an unnamed
+    // frame by its place), so a later frame in the same place would be sent an earlier frame's page on Back.
+    next.setAttribute('name', frameName());
     next.addEventListener('load', this.#onFrameLoad);
     frame.replaceWith(next);
   }

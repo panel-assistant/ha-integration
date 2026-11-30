@@ -746,9 +746,46 @@ def _ready_script(page: str | None) -> bytes:
     )
 
 
+# A link a person follows from one of the panel's pages to another replaces the
+# frame's document instead of adding a frame history entry, and tells the
+# sidebar, which adds the one top-level entry Back returns through. A frame entry
+# goes dead once the sidebar replaces its frame (another panel, All panels, a
+# Home Assistant page and back), and Back then moves nothing on screen.
+# Modified clicks, new windows, downloads, in-page anchors and anything outside
+# the panel's pages keep the browser's own handling, and so does every link
+# until the sidebar has said it takes moves (an older sidebar, or the page open
+# in a tab of its own, never does).
+_MOVE_SCRIPT: Final = (
+    "<script>(function(){var ok=0;"
+    'addEventListener("message",function(e){if(e.source===parent&&parent!==window'
+    '&&e.data&&e.data.type==="panel-assistant-moves")ok=1});'
+    'addEventListener("click",function(e){'
+    'var p=e.composedPath?e.composedPath():[],a=null,i,u,b=%(prefix)s+"/",g;'
+    'for(i=0;i<p.length;i++)if(p[i].tagName==="A"&&p[i].hasAttribute("href")){a=p[i];break}'
+    "if(!ok||!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey"
+    '||a.hasAttribute("download")||(a.target&&a.target!=="_self"))return;'
+    "u=new URL(a.href);g=u.pathname.slice(b.length);"
+    "if(u.origin!==location.origin||u.pathname.indexOf(b)!==0||%(pages)s.indexOf(g)<0"
+    "||(u.hash&&u.pathname===location.pathname))return;"
+    "e.preventDefault();"
+    'parent.postMessage({type:"panel-assistant-move",page:g,anchor:u.hash.slice(1)},"*");'
+    "location.replace(u.href)})})()</script>"
+)
+
+
+def _move_script(prefix: str) -> bytes:
+    return (
+        _MOVE_SCRIPT
+        % {
+            "prefix": json.dumps(prefix),
+            "pages": json.dumps(list(PAGES), separators=(",", ":")),
+        }
+    ).encode()
+
+
 def _page_body(page: bytes, prefix: str, tab: str | None) -> bytes:
     """The page as the frame gets it: inside the embed view, and announcing itself."""
-    return _rebase(page, prefix) + _ready_script(tab)
+    return _rebase(page, prefix) + _ready_script(tab) + _move_script(prefix)
 
 
 def _rebase(page: bytes, prefix: str) -> bytes:

@@ -1072,11 +1072,14 @@ async def test_a_page_comes_over_the_session_with_its_base_rewritten(
     # Only the first base element, the page's own, is pointed at the view, and
     # the page says from its own load that it is a page: the sidebar shows the
     # frame on that message alone, in Chromium and WebKit alike.
-    assert await response.text() == PAGE.replace(
-        '<base href="/">', f'<base href="{url}">', 1
-    ) + (
-        '<script>addEventListener("load",function(){'
-        'parent.postMessage({"type":"panel-assistant-ready","page":""},"*")})</script>'
+    assert (
+        await response.text()
+        == PAGE.replace('<base href="/">', f'<base href="{url}">', 1)
+        + (
+            '<script>addEventListener("load",function(){'
+            'parent.postMessage({"type":"panel-assistant-ready","page":""},"*")})</script>'
+        )
+        + embed._move_script(url.rstrip("/")).decode()
     )
     request = await live.event("page.info")
     assert {k: v for k, v in request["args"].items() if k != "blob_token"} == {
@@ -1211,6 +1214,21 @@ async def test_each_page_names_itself_to_its_own_frame_and_tells_the_sidebar_not
         "page": "configure",
     }
     await _hears_nothing(ws)
+
+    # The page's links to the panel's other pages replace the frame's document
+    # and tell the sidebar, instead of adding a frame history entry that goes
+    # dead with the frame (tests/browser/sidebar-back.mjs runs it in browsers).
+    assert f'b={json.dumps(url.rstrip("/"))}+"/",g;' in document
+    assert '["","configure","setup","install","entities"].indexOf(g)<0' in document
+    assert (
+        'parent.postMessage({type:"panel-assistant-move",page:g,anchor:u.hash.slice(1)},"*");'
+        in document
+    )
+    # Only once its own sidebar has said it takes moves: an older sidebar, or the
+    # page open in a tab of its own, keeps the browser's link handling.
+    assert '&&e.data.type==="panel-assistant-moves")ok=1' in document
+    assert "if(!ok||!a||" in document
+    assert document.endswith("location.replace(u.href)})})()</script>")
 
     # Follow the frame's own link; no sidebar command changes the selected tab.
     link = re.search(r'<a href="([^"]+)">Entities</a>', document)

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, replaced, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
+import { markup, pushed, replaced, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 import { eventTime, RECORD_CAP, ALL_PANELS_MARKUP } from '../src/all-panels.mjs';
 
@@ -86,7 +86,7 @@ test('the All panels Logs tab shows two panels\' lines newest first and filters 
   assert.equal(click($('#tab-settings')), true);
   await tick();
   assert.equal(logs.unsubscribed, 1);
-  assert.deepEqual(replaced.at(-1).slice(2), ['/panel-assistant/all/settings']);
+  assert.deepEqual(pushed.at(-1).slice(2), ['/panel-assistant/all/settings'], 'a tab is a move Back returns from');
   assert.equal($('#all-settings').hidden, false);
   click($('#tab-logs')); await tick();
   const [, again] = logSubs(subs);

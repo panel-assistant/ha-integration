@@ -153,6 +153,16 @@ export async function mount(hass, narrow = false, path = `/${hass.panels[0]?.ent
 export function frameWindow() {
   return { posted: [], postMessage(message, origin) { this.posted.push([message, origin]); } };
 }
+// What a served page posts when a person follows its link to another of the panel's pages.
+export function moved(frame, page) {
+  fromWindow(frame.contentWindow, { type: 'panel-assistant-move', page });
+}
+// Home Assistant's router: a navigation the sidebar makes comes back to it as its route.
+export function echoRoute(panel) {
+  const echo = () => { panel.route = { path: pushed.at(-1)[2].replace('/panel-assistant', '') }; };
+  window.addEventListener('location-changed', echo);
+  return () => window.removeEventListener('location-changed', echo);
+}
 // The frame's pages are sandboxed, so what they post names the opaque origin "null".
 export function fromWindow(source, data, origin = 'null') {
   const event = new Event('message');

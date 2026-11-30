@@ -20,9 +20,10 @@ for (const failure of ['unreachable', 'session refused', 'invalid embed URL']) {
     if (failure === 'invalid embed URL') subs.at(-1).callback({ kind: 'opened', url: '/untrusted' });
     assert.equal($('#failure').hidden, false, 'the intermediate panel actually failed to open');
     served(first, 'install');
+    assert.equal(pushed.at(-1)[2], '/panel-assistant/two/configure', 'the picker\'s entry keeps the tab Back returns to');
     const beforeDevice = pushed.length;
     $('#device').fire('click', { button: 0, preventDefault() {} });
-    assert.equal(pushed[beforeDevice][2], '/panel-assistant/two/configure', 'device settings retain the same tab in their Back entry');
+    assert.deepEqual(pushed.slice(beforeDevice).map(args => args[2]), ['/config/devices/device/two-device']);
     $('#panels').fire('change', { target: { value: 'one' } }); await tick();
     subs.at(-1).callback({ kind: 'opened', url: url(TOKEN) });
     assert.equal($('#frame').getAttribute('src'), `${url(TOKEN)}configure`, 'return to the served tab without its old anchor');

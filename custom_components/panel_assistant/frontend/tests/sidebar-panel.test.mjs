@@ -5,8 +5,7 @@ import { frontendMessages } from '../src/frontend-localization.mjs';
 import {
   markup, store, pushed, replaced, intervals, timeouts, retry, SIDEBAR_MESSAGES, RELAY_TYPE, RETRY_MS, UPDATES_TYPE, parsePanels,
   embedToken, versionText, openingText, PanelAssistantSidebar, tick, TOKEN, TOKEN2, url, row, fakeHass, mount, frameWindow,
-  fromWindow, served,
-} from './fixtures/sidebar-harness.mjs';
+  fromWindow, served, moved } from './fixtures/sidebar-harness.mjs';
 
 // What would ask Home Assistant again on its own: any interval, and any retry. An open's deadlines
 // (SILENT_MS, OPEN_MS) only mark a silent frame failed and ask nothing.
@@ -112,7 +111,8 @@ test('a reconnect resumes the token and reloads the frame only for a different U
   subs[0].callback({ kind: 'opened', url: url(TOKEN2) });
   assert.equal(sets, 1);
   subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
-  assert.equal(frame.getAttribute('src'), url(TOKEN2));
+  assert.notEqual($('#frame'), frame, 'a new URL loads in a fresh frame, which adds no history entry');
+  assert.equal($('#frame').getAttribute('src'), url(TOKEN2));
 });
 
 test('the panel list is one subscription Home Assistant pushes to; an open panel waits on no timer', async () => {
@@ -245,7 +245,7 @@ test('opening the sidebar shows All panels; choosing a panel opens its session a
   $('#panels').fire('change', { target: { value: 'all' } }); await tick();
   assert.equal(sessions(subs)[0].unsubscribed, 1);
   assert.equal($('#all').hidden, false);
-  assert.deepEqual(replaced.at(-1).slice(2), ['/panel-assistant/all/overview']);
+  assert.deepEqual(pushed.at(-1).slice(2), ['/panel-assistant/all/overview'], 'choosing All panels is a move Back returns from');
   assert.equal(store.size, 0);
   assert.equal(sessions((await mount(fakeHass(), false, '')).subs).length, 0, 'a later visit opens All panels again');
 });
@@ -325,14 +325,14 @@ test('the panel picker keeps the tab after the sidebar connection resumes', asyn
   store.clear();
 });
 
-test('a Repair link to the panel already shown reopens it at the card', async () => {
+test('a Repair link to the panel already shown opens the card on the same session', async () => {
   const { panel, $, subs } = await mount(fakeHass(), false, '/one');
   subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  served($('#frame'), '');
   panel.route = { path: `/one/configure/${CARD}` }; await tick();
-  assert.equal(subs[0].unsubscribed, 1);
-  assert.equal(subs[1].message.entry_id, 'one');
-  subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
-  assert.equal($('#frame').getAttribute('src'), `${url(TOKEN2)}configure#${CARD}`);
+  assert.equal(subs.length, 1);
+  assert.equal(subs[0].unsubscribed, 0);
+  assert.equal($('#frame').getAttribute('src'), `${url(TOKEN)}configure#${CARD}`);
   store.clear();
 });
 
@@ -1184,19 +1184,20 @@ test('a foreign window cannot make the sidebar open a sign-in tab', async t => {
 });
 
 
-test('the device icon leaves a top-level return entry for the selected panel and served tab', async () => {
+test('the device icon adds only its own entry: Back returns to the entry naming the selected panel and served tab', async () => {
   const { panel, $, subs } = await mount(fakeHass(), false, '/one');
   const first = $('#frame');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   subs[1].callback({ kind: 'opened', url: url(TOKEN) });
+  served($('#frame'), '');
+  moved($('#frame'), 'entities');
   served($('#frame'), 'entities');
   served(first, 'configure');
   served($('#frame'), '../config');
+  assert.equal(replaced.at(-1)[2], '/panel-assistant/two/entities', 'the current entry is the panel at its served tab');
   const before = pushed.length;
   $('#device').fire('click', { button: 0, preventDefault() {} });
-  assert.deepEqual(pushed.slice(before).map(args => args[2]), [
-    '/panel-assistant/two/entities', '/config/devices/device/two-device',
-  ]);
+  assert.deepEqual(pushed.slice(before).map(args => args[2]), ['/config/devices/device/two-device']);
   panel.isConnected = false; panel.disconnectedCallback(); await tick(); store.clear();
 });
 
@@ -1224,7 +1225,8 @@ test('served tabs replace the reload route without adding history or accepting s
   const before = replaced.length, historyBefore = pushed.length;
   for (const page of ['configure', 'profiles', 'entities', 'install', 'logs', '']) served($('#frame'), page);
   assert.deepEqual(replaced.slice(before).map(args => args[2]),
-    ['configure', 'entities', 'install', ''].map(page => '/panel-assistant/one' + (page ? '/' + page : '')));
+    ['configure/voice', 'entities', 'install', ''].map(page => '/panel-assistant/one' + (page ? '/' + page : '')),
+    'the card a route named stays in the address until the frame leaves its page');
   const first = $('#frame');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
@@ -1234,7 +1236,8 @@ test('served tabs replace the reload route without adding history or accepting s
   served($('#frame'), '../config');
   assert.equal(replaced.length, count);
   assert.equal(replaced.at(-1)[2], '/panel-assistant/two/entities');
-  assert.equal(pushed.length, historyBefore, 'tab reporting adds no top-level history entry');
+  assert.deepEqual(pushed.slice(historyBefore).map(args => args[2]), ['/panel-assistant/two'],
+    'only the picker adds an entry; tab reporting adds none');
   panel.disconnectedCallback(); store.clear();
 });
 
