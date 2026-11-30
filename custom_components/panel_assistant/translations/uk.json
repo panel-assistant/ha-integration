@@ -112,7 +112,7 @@
       },
       "install_result": {
         "title": "Завершити налаштування панелі",
-        "description": "Panel Assistant {version} встановлено за адресою {address}.\n\nНатисніть «Надіслати», щоб повторити лише завершальні перевірки ідентичності та працездатності, які тільки зчитують дані. Жоден крок встановлення не повторюватиметься.\n\nКоли Home Assistant додасть пристрій, перейдіть за посиланням для налаштування в браузері з діалогового вікна «Додати» на комп’ютері, який має доступ до панелі через локальну мережу. Якщо з’явиться запит, підтвердьте доступ ADB на панелі."
+        "description": "Panel Assistant {version} встановлено за адресою {address}.\n\nВиберіть «Надіслати», щоб повторити лише останні перевірки ідентичності та працездатності панелі. Ці перевірки лише зчитують дані. Жоден крок встановлення не повторюватиметься.\n\nДалі завершіть налаштування панелі на її екрані або перейдіть за посиланням на сторінку налаштування, яке після цього з’явиться в діалоговому вікні. Якщо на панелі з’явиться запит, надайте дозвіл на ADB."
       },
       "install_unfinished": {
         "title": "На цій панелі є незавершене встановлення",
@@ -133,15 +133,15 @@
         }
       },
       "panel_setup_check": {
-        "title": "Finish the panel's setup",
-        "description": "The panel's setup page is on its own screen, or open the [setup page]({setup_url}) here from a device on the same network as the panel. Select Submit to check again; this then carries on by itself once the setup is finished."
+        "title": "Завершіть налаштування панелі",
+        "description": "Сторінка налаштування доступна на екрані панелі. Можна також відкрити [сторінку налаштування]({setup_url}) тут із пристрою в тій самій мережі, що й панель. Виберіть «Надіслати», щоб повторити перевірку. Після завершення налаштування процес продовжиться автоматично."
       }
     },
     "progress": {
       "authorize_adb": "Подивіться на екран панелі за адресою {address}: позначте **Завжди дозволяти з цього комп’ютера**, потім торкніться **Дозволити**. Android може називати Home Assistant комп’ютером.\n\nКоли панель дозволить, процес продовжиться сам.",
-      "installing": "Встановлення Panel Assistant за адресою {address}. Залиште цей діалог відкритим; операція завершиться автоматично.\n\nЯкщо ви закриєте його, встановлення триватиме. Додайте ту саму адресу ще раз, щоб завершити операцію.",
-      "updating_webview": "Оновлення рушія браузера панелі за адресою {address}…",
-      "panel_setup": "Now finish setting up the panel. Its setup page is on the panel's own screen; you can also open the [setup page]({setup_url}) here, from a device on the same network as the panel.\n\nThis carries on by itself as soon as the panel's setup is finished."
+      "installing": "Встановлюється Panel Assistant за адресою {address}. Встановлення триває автоматично навіть після закриття цього вікна. Щоб завершити його, додайте ту саму адресу ще раз.\n\nЯкщо на панелі з’явиться запит «Надіслати застосунок на перевірку безпеки?», торкніться однієї з кнопок у цьому запиті на панелі. До цього встановлення буде призупинено.",
+      "updating_webview": "Оновлюється рушій браузера панелі за адресою {address}. Оновлення триває до двох хвилин і виконується автоматично.",
+      "panel_setup": "Тепер завершіть налаштування панелі. Сторінка налаштування доступна на екрані панелі. Можна також відкрити [сторінку налаштування]({setup_url}) тут із пристрою в тій самій мережі, що й панель.\n\nПроцес продовжиться автоматично, щойно налаштування панелі буде завершено."
     },
     "error": {
       "panel_setup_not_finished": "Налаштування панелі ще не завершено. Завершіть налаштування на сторінці налаштування, а потім знову виберіть «Надіслати».",
@@ -967,7 +967,7 @@
   },
   "issues": {
     "permissions_turned_off": {
-      "title": "Some app permissions are turned off on {panel}.",
+      "title": "На панелі {panel} вимкнено деякі дозволи застосунку.",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."
     },
     "panel_app_too_old": {
@@ -1123,7 +1123,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1183,7 +1183,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1243,7 +1243,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1303,7 +1303,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1363,7 +1363,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1423,7 +1423,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1483,7 +1483,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1543,7 +1543,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1603,7 +1603,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1663,7 +1663,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1723,7 +1723,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1789,7 +1789,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "cannot_connect": "Не вдалося встановити з'єднання з дійсною кінцевою точкою перевірки працездатності Panel Assistant.",
@@ -1874,7 +1874,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "cannot_connect": "Не вдалося встановити з'єднання з дійсною кінцевою точкою перевірки працездатності Panel Assistant.",
@@ -1959,7 +1959,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "cannot_connect": "Не вдалося встановити з'єднання з дійсною кінцевою точкою перевірки працездатності Panel Assistant.",
           "invalid_install_address": "Введіть лише ім’я хоста або IP-адресу панелі.",
@@ -2037,7 +2037,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -2052,8 +2052,8 @@
       "description": "{panel} підключена, але її збережена адреса {address} недоступна для операцій, яким вона потрібна.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant]({integration_url}).\n2. Якщо адреса панелі змінилася, додайте її знову за поточною адресою.\n3. Інакше відновіть доступ до {address}; це повідомлення зникне, коли за цією адресою відповідатиме саме ця панель."
     },
     "panel_address_unverified": {
-      "title": "Can't reach {panel} at {address} or {session_address}",
-      "description": "{panel} is connected, but Home Assistant cannot reach it at its stored address {address}, or at {session_address}, the address its connection reports. Some actions need one of them.\n\nTo fix:\n1. Let Home Assistant reach the panel at {address} again. A firewall may be blocking it. This clears when the panel answers, as shown in [Panel Assistant devices]({integration_url}).\n2. If the panel has moved, add it again there at its current address."
+      "title": "Панель {panel} недоступна за адресами {address} і {session_address}",
+      "description": "Панель {panel} підключена, але Home Assistant не може звернутися до неї ні за збереженою адресою {address}, ні за адресою {session_address}, яку повідомляє з’єднання. Для деяких дій потрібен доступ до панелі за однією із цих адрес.\n\nЩоб виправити:\n1. Відновіть для Home Assistant доступ до панелі за адресою {address}. Його може блокувати брандмауер. Повідомлення зникне, коли панель відповість. Це можна перевірити в розділі [пристроїв Panel Assistant]({integration_url}).\n2. Якщо панель перемістили, додайте її там знову за поточною адресою."
     },
     "panel_identity_mismatch": {
       "title": "Перевірте адресу панелі {panel}",
@@ -2140,7 +2140,7 @@
           "retry_update_unavailable": "Керування оновленням панелі недоступне. Перевірте з’єднання та спробуйте знову.",
           "retry_finalization": "Застосунок готовий, але Home Assistant не завершив додавання панелі. Спробуйте знову.",
           "retry_failed": "Повторна спроба не вдалася. Подробиці є у звіті для підтримки.",
-          "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
+          "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
           "cannot_connect": "Не вдалося встановити з'єднання з дійсною кінцевою точкою перевірки працездатності Panel Assistant.",
@@ -2289,28 +2289,28 @@
       }
     },
     "device_setup_unfinished": {
-      "title": "Finish setting up {panel}",
+      "title": "Завершіть налаштування панелі {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Finish setting up the panel",
-            "description": "The install or update of {panel} could not finish its last step on the panel. That step makes Panel Assistant the home screen if the panel's own setup asked for it, lets it lock the screen as the panel's device administrator, and applies the panel model's own setup. Nothing more is changed on {panel} until you choose.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Finish the setup now** to run the step, or **Stop asking** to leave {panel} as it is. Stop asking changes nothing on the panel; your next install or update of {panel} runs the step again.\n\n[Learn more]({learn_more_url})",
+            "title": "Завершіть налаштування панелі",
+            "description": "Не вдалося виконати останній крок встановлення або оновлення на панелі {panel}. На цьому кроці Panel Assistant стає головним екраном, якщо це було запитано під час налаштування на самій панелі, отримує можливість блокувати екран як адміністратор пристрою та застосовує налаштування для цієї моделі панелі. Поки ви не зробите вибір, на панелі {panel} більше нічого не зміниться.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Виберіть **Завершити налаштування зараз**, щоб виконати цей крок, або **Більше не запитувати**, щоб залишити панель {panel} у поточному стані. Дія «Більше не запитувати» нічого не змінює на панелі. Цей крок буде виконано знову під час наступного встановлення або оновлення панелі {panel}.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
-              "confirm_setup": "Finish the setup now",
-              "stop_asking": "Stop asking"
+              "confirm_setup": "Завершити налаштування зараз",
+              "stop_asking": "Більше не запитувати"
             }
           },
           "confirm_setup": {
-            "title": "Finish setting up {panel}",
-            "description": "This runs the last step of the install or update on {panel} now.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Make sure {panel} is switched on and connected.\n3. Select Submit to run the step now. If {panel} asks on its screen to allow Home Assistant, allow it there.\n\n[Learn more]({learn_more_url})"
+            "title": "Завершіть налаштування панелі {panel}",
+            "description": "Ця дія виконає останній крок встановлення або оновлення на панелі {panel} зараз.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Переконайтеся, що панель {panel} увімкнена й підключена.\n3. Виберіть «Надіслати», щоб виконати цей крок зараз. Якщо на екрані панелі {panel} з’явиться запит на дозвіл для Home Assistant, надайте його на панелі.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} is still not ready: it did not answer, its own setup is not finished, or its request to become the home screen has not finished. Check that the panel is on and its setup is finished, then select Submit again.\n\nWhat the check found: {reason}",
-          "panel_busy": "Another operation is using {panel}. Select Submit again when it has finished."
+          "panel_not_ready": "Панель {panel} ще не готова: вона не відповіла, її налаштування ще не завершено або її запит на встановлення застосунку як головного екрана ще не виконано. Переконайтеся, що панель увімкнена та її налаштування завершено, і знову виберіть «Надіслати».\n\nРезультат перевірки: {reason}",
+          "panel_busy": "Панель {panel} зайнята іншою операцією. Виберіть «Надіслати» ще раз після її завершення."
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant. Nothing was sent to it.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Add the panel again if you still use it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Ця панель більше не налаштована в Home Assistant. На неї нічого не було надіслано.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Додайте панель знову, якщо ви досі нею користуєтеся.\n\n[Докладніше]({learn_more_url})"
         }
       }
     },
@@ -2323,8 +2323,8 @@
       "description": "{panel} виконала вхід і намагається підключитися до Home Assistant за адресою {home_assistant}, але з’єднання від неї не надійшло, тому її елементи керування та сторінка на бічній панелі відсутні. Повторний вхід не допоможе.\n\nЩоб виправити:\n1. Дозвольте панелі доступ до {host} на TCP-порту {port}: брандмауер або ізольована мережа мають дозволяти панелі відкривати з’єднання з Home Assistant. На [сторінці журналів]({panel_logs}) панелі показано кожну спробу.\n2. Якщо {home_assistant} — не адреса цього Home Assistant, [змініть її на панелі]({panel_connection}).\n3. Дочекайтеся підключення панелі; тоді це виправлення зникне."
     },
     "remove_previous_apps": {
-      "title": "Remove apps from {panel}'s previous setup",
-      "description": "{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there; the panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, select Ignore."
+      "title": "Видаліть застосунки з попередньої конфігурації панелі {panel}",
+      "description": "На панелі {panel} ще є застосунки з конфігурації, яку вона використовувала до Panel Assistant: {apps}. Усі їхні функції тепер можна налаштувати в Home Assistant.\n\nЩоб видалити застосунки:\n1. Відкрийте [сторінку встановлення панелі]({panel_install}) та видаліть там кожен із цих застосунків. Панель попросить підтвердити кожне видалення. Panel Assistant залишиться встановленим.\n2. Це повідомлення в розділі «Виправлення проблем» зникне, коли панель наступного разу підключиться до Home Assistant.\n\nЩоб залишити застосунки, виберіть «Ігнорувати»."
     }
   },
   "options": {
@@ -2388,9 +2388,9 @@
         "submit": "Готово"
       },
       "onboarding_check": {
-        "title": "Finish setting up this panel",
-        "description": "Open the [panel's setup page]({setup_url}) from a device on the same network as the panel, or use the setup page on the panel's own screen. Select Done to check again; this then carries on by itself once the panel connects.",
-        "submit": "Done"
+        "title": "Завершіть налаштування цієї панелі",
+        "description": "Відкрийте [сторінку налаштування панелі]({setup_url}) із пристрою в тій самій мережі, що й панель, або скористайтеся сторінкою налаштування на екрані панелі. Виберіть «Готово», щоб повторити перевірку. Коли панель підключиться, процес продовжиться автоматично.",
+        "submit": "Готово"
       }
     },
     "error": {
@@ -2439,7 +2439,7 @@
     },
     "progress": {
       "authorize_adb": "Подивіться на екран панелі {panel}: позначте **Завжди дозволяти з цього комп’ютера**, потім торкніться **Дозволити**. Android може називати Home Assistant комп’ютером.\n\nКоли панель дозволить, процес продовжиться сам.",
-      "onboarding": "Waiting for the panel to connect to Home Assistant. If its setup is not finished, finish it on the panel's own screen, or open the [setup page]({setup_url}) here from a device on the same network as the panel.\n\nThis carries on by itself as soon as the panel connects."
+      "onboarding": "Очікуємо на підключення панелі до Home Assistant. Якщо її налаштування ще не завершено, завершіть його на екрані панелі або відкрийте тут [сторінку налаштування]({setup_url}) із пристрою в тій самій мережі, що й панель.\n\nПроцес продовжиться автоматично, щойно панель підключиться."
     }
   },
   "selector": {
