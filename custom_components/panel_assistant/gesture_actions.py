@@ -272,7 +272,9 @@ async def _async_perform(hass: HomeAssistant, entry: ConfigEntry, trigger: str) 
             chosen,
         )
         return
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
     area_id = device.area_id if device is not None else None
     data = {
         "panel": panel_display_name(hass, entry),

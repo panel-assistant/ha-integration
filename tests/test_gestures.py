@@ -226,7 +226,9 @@ async def _scripts(hass: HomeAssistant) -> None:
 def _place(hass: HomeAssistant, entry: MockConfigEntry, area: str | None) -> str | None:
     """Put the panel's device in an area, or in none; return the area id."""
     devices = dr.async_get(hass)
-    device = devices.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = devices.async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
     assert device is not None
     area_id = ar.async_get(hass).async_get_or_create(area).id if area else None
     devices.async_update_device(device.id, area_id=area_id)
@@ -426,7 +428,9 @@ async def test_a_gesture_runs_the_bound_script_with_the_panels_variables(
     await panel.gesture("two_down")
     await _settle(hass)
 
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
     assert device is not None
     assert [e.data for e in seen] == [
         {
