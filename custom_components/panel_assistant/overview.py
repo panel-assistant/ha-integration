@@ -162,8 +162,12 @@ def _hero(heroes: HeroImages, device: Any, coordinator: Any) -> str | None:
     status = getattr(getattr(coordinator, "data", None), "status", None)
     hardware = getattr(status, "panel_assistant_hardware", None) or {}
     variant = hardware.get("model_variant")
-    found = heroes.lookup(device.manufacturer, variant) if variant else None
-    return found or heroes.lookup(device.manufacturer, device.model)
+    if variant:
+        # A matched exact model decides, even with no hero of its own.
+        matched, url = heroes.match(device.manufacturer, variant)
+        if matched:
+            return url
+    return heroes.lookup(device.manufacturer, device.model)
 
 
 def _card(

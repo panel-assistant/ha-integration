@@ -154,16 +154,16 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
     return heroes
 
 
-def match_hero(
+def match_model(
     heroes: list[dict[str, Any]], manufacturer: str | None, model: str | None
-) -> str | None:
-    """The picture for this manufacturer and model, or None when unsure."""
+) -> tuple[bool, str | None]:
+    """Whether one published model is certainly this one, and its hero (or None)."""
     if not manufacturer or not model:
-        return None
+        return False, None
     maker = _words(manufacturer)
     wanted = _words(_SUFFIX.sub("", model))
     if not maker or not wanted:
-        return None
+        return False, None
     candidates = [
         hero for hero in heroes if maker <= hero["vendor"] or maker <= hero["title"]
     ]
@@ -171,9 +171,16 @@ def match_hero(
     # without one may a single longer title that contains every word stand in.
     exact = [hero for hero in candidates if hero["title"] - maker == wanted]
     if exact:
-        return exact[0]["url"] if len(exact) == 1 else None
+        return (True, exact[0]["url"]) if len(exact) == 1 else (False, None)
     containing = [hero for hero in candidates if wanted <= hero["title"]]
-    return containing[0]["url"] if len(containing) == 1 else None
+    return (True, containing[0]["url"]) if len(containing) == 1 else (False, None)
+
+
+def match_hero(
+    heroes: list[dict[str, Any]], manufacturer: str | None, model: str | None
+) -> str | None:
+    """The picture for this manufacturer and model, or None when unsure."""
+    return match_model(heroes, manufacturer, model)[1]
 
 
 class HeroImages:
@@ -190,6 +197,11 @@ class HeroImages:
 
     def lookup(self, manufacturer: str | None, model: str | None) -> str | None:
         return match_hero(self._heroes, manufacturer, model)
+
+    def match(
+        self, manufacturer: str | None, model: str | None
+    ) -> tuple[bool, str | None]:
+        return match_model(self._heroes, manufacturer, model)
 
     def refresh(self) -> None:
         """Read the snapshot in the background when it is due; signal a change."""

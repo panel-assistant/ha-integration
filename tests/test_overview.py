@@ -666,3 +666,22 @@ async def test_a_panel_whose_profile_covers_several_models_shows_its_own(
     )
     [card] = overview_cards(hass)
     assert card["hero"].endswith("1" * 64 + ".png")
+    # The stated variant is published without a hero: the icon, not the family's.
+    hero_index.clear_requests()
+    hero_index.get(
+        HERO_INDEX_URL,
+        json={
+            "revision": "r2",
+            "models": [
+                model("sonoff/nspanel-pro", "Sonoff NSPanel Pro", "8"),
+                model("sonoff/nspanel-pro-120p", "Sonoff NSPanel Pro 120P", "1")
+                | {"heroImageId": None},
+            ],
+        },
+    )
+    holder = hero_images(hass)
+    holder._next_read = 0.0
+    holder.refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    [card] = overview_cards(hass)
+    assert card["hero"] is None
