@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import pytest
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
@@ -43,13 +44,40 @@ SNAPSHOT: dict[str, Any] = {
         _model("tuya/t6e", "Tuya T6E", 9, hero=False),
         _model("meta/portal-mini", "Meta Portal Mini", 10),
         _model("meta/portal-gen1", "Meta Portal (1st gen) and Portal+ (1st gen)", 11),
-        _model("evil/elsewhere", "Evil Elsewhere", 12)
-        | {
-            "images": [{"id": "img12", "thumb": "https://example.com/x.png"}],
-            "heroImageId": "img12",
-        },
     ],
 }
+
+
+GOOD = _model("tuya/tpa10", "Tuya TPA10", 8)
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        None,
+        [],
+        {"models": "nope"},
+        {"models": [None]},
+        {"models": [GOOD, "x"]},
+        {"models": [GOOD | {"title": None}]},
+        {"models": [GOOD | {"id": 7}]},
+        {"models": [GOOD | {"images": None}]},
+        {"models": [GOOD | {"images": [None]}]},
+        {"models": [GOOD | {"images": [{"thumb": _picture(8)}]}]},
+        {"models": [GOOD | {"heroImageId": 3}]},
+        {"models": [GOOD | {"heroImageId": "missing"}]},
+        {
+            "models": [
+                GOOD
+                | {"images": [{"id": "img8", "thumb": "https://example.com/x.png"}]}
+            ]
+        },
+        {"models": [GOOD] * 501},
+    ],
+)
+def test_anything_but_a_published_snapshot_is_a_failed_read(document: Any) -> None:
+    with pytest.raises(ValueError):
+        parse_index(document)
 
 
 def test_a_model_gets_its_hero_only_when_the_match_is_certain() -> None:
@@ -65,7 +93,6 @@ def test_a_model_gets_its_hero_only_when_the_match_is_certain() -> None:
     # Another maker's model, a model with no hero, a picture off the asset host.
     assert match_hero(heroes, "ZHICAI", "SMT1019") is None
     assert match_hero(heroes, "Tuya", "T6E") is None
-    assert match_hero(heroes, "Evil", "Elsewhere") is None
     assert match_hero(heroes, None, "TPA10") is None
     assert parse_index({"models": []}) == []
 
@@ -97,7 +124,7 @@ async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
     # A reply that is not a snapshot is a failed read too: the last good one stays.
     now[0] += RETRY_S
     aioclient_mock.clear_requests()
-    aioclient_mock.get(HERO_INDEX_URL, json={"models": "nope"})
+    aioclient_mock.get(HERO_INDEX_URL, json={"models": [None]})
     holder.refresh(lambda: changes.append(None))
     await hass.async_block_till_done(wait_background_tasks=True)
     assert aioclient_mock.call_count == 1

@@ -54,49 +54,48 @@ def _words(text: str) -> frozenset[str]:
 
 
 def parse_index(document: Any) -> list[dict[str, Any]]:
-    """Each published model that has a hero: its title words, id words and picture.
+    """Each published model that has a hero: its vendor and title words and picture.
 
-    A document that is not a snapshot is a failed read (ValueError), so it never
-    replaces a good one; a snapshot with no models is a real, empty publication.
+    The snapshot is taken whole or not at all: any entry that is not as the
+    image manager publishes it makes the read a failure (ValueError), so a
+    damaged reply never replaces a good snapshot. A model with no hero
+    (``heroImageId`` null) is valid and simply has no picture; a snapshot with
+    no models is a real, empty publication.
     """
-    if not isinstance(document, dict) or not isinstance(document.get("models"), list):
+    if not isinstance(document, dict):
         raise ValueError("not a published-images snapshot")
+    models = document.get("models")
+    if not isinstance(models, list) or len(models) > _MAX_MODELS:
+        raise ValueError("models is not a bounded list")
     heroes: list[dict[str, Any]] = []
-    for model in document["models"][:_MAX_MODELS]:
+    for model in models:
         if not isinstance(model, dict):
-            continue
-        hero_id, title, model_id = (
+            raise ValueError("a model is not an object")
+        hero_id, title, model_id, images = (
             model.get("heroImageId"),
             model.get("title"),
             model.get("id"),
+            model.get("images"),
         )
-        images = model.get("images")
         if not (
-            isinstance(hero_id, str)
-            and isinstance(title, str)
+            isinstance(title, str)
             and isinstance(model_id, str)
             and isinstance(images, list)
-        ):
-            continue
-        hero = next(
-            (
-                image
+            and (hero_id is None or isinstance(hero_id, str))
+            and all(
+                isinstance(image, dict) and isinstance(image.get("id"), str)
                 for image in images
-                if isinstance(image, dict) and image.get("id") == hero_id
-            ),
-            None,
-        )
+            )
+        ):
+            raise ValueError("a model is not as published")
+        if hero_id is None:
+            continue
+        hero = next((image for image in images if image["id"] == hero_id), None)
         url = hero.get("thumb") if hero is not None else None
         if not isinstance(url, str) or _PICTURE.fullmatch(url) is None:
-            continue
+            raise ValueError("a hero is not a picture on the asset host")
         vendor, _, _ = model_id.partition("/")
-        heroes.append(
-            {
-                "vendor": _words(vendor),
-                "title": _words(title),
-                "url": url,
-            }
-        )
+        heroes.append({"vendor": _words(vendor), "title": _words(title), "url": url})
     return heroes
 
 
