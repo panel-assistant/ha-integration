@@ -126,6 +126,11 @@ def signal_observations(entry_id: str) -> str:
     return f"{DOMAIN}_transport_observations_{entry_id}"
 
 
+def signal_gesture(entry_id: str) -> str:
+    """Dispatcher signal for a panel's counted gesture, with its resolved action."""
+    return f"{DOMAIN}_gesture_{entry_id}"
+
+
 def signal_event(entry_id: str) -> str:
     """Return the signal fired with a channel and event type, once per event."""
     return f"{DOMAIN}_transport_event_{entry_id}"

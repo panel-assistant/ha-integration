@@ -613,6 +613,9 @@ REPORT_EVENT_SCHEMA: Final = vol.Schema(
         vol.Required("channel"): _channel,
         vol.Required("event_id"): _strict_int(0, MAX_EVENT_ID),
         vol.Required("event_type"): _code,
+        # A gesture's report names the action the panel resolved it to, so
+        # Panel Assistant runs that and never resolves it again.
+        vol.Optional("action"): vol.All(str, vol.Length(min=1, max=300)),
     },
     extra=vol.REMOVE_EXTRA,
 )

@@ -149,10 +149,3 @@ def parse_overrides(value: Any) -> dict[str, str]:
         for trigger, choice in value.items()
         if trigger in DEFAULTS and valid_action(choice)
     }
-
-
-def effective_action(
-    trigger: str, overrides: Mapping[str, str], bindings: Mapping[str, str]
-) -> str:
-    """A panel's action for a trigger: its own override, else the fleet map."""
-    return overrides.get(trigger) or bindings.get(trigger) or DEFAULTS[trigger]

@@ -37,9 +37,9 @@ from .gestures import (
     TARGETS,
     TRIGGERS,
     action,
-    effective_action,
     parse_overrides,
     runs_in_home_assistant,
+    valid_action,
 )
 from .lovelace_adapter import AnalysisUnavailable, async_list_dashboards
 from .shared_settings import async_get_shared_settings
@@ -50,13 +50,11 @@ from .transport_sessions import (
     async_manage_outcome,
     async_sidebar_changed,
     session_manages,
-    signal_event,
+    signal_gesture,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
-# The event channel a panel declares, whose event types are the triggers.
-CHANNEL: Final = "gesture"
 # The panel registry key holding its own choices, a JSON object string.
 OVERRIDES_KEY: Final = "gesture_overrides"
 # Fired for the "Send a gesture event" action.
@@ -255,46 +253,17 @@ async def ws_gestures_reset(
     connection.send_result(msg["id"], await _async_view(hass))
 
 
-async def _async_perform(hass: HomeAssistant, entry: ConfigEntry, trigger: str) -> None:
-    # The panel resolved the gesture against the fleet map it last applied,
-    # which is the current one only once it has acknowledged this revision.
-    # That map is pinned here, and the gesture is dropped if a newer one
-    # replaces it while the panel's own choices are being read.
-    shared = async_get_shared_settings(hass)
-    session = async_get_sessions(hass).get(entry.entry_id)
-    revision, bindings = shared.revision, dict(shared.gestures["bindings"])
-    if session is None or session.shared_settings_applied != revision:
+async def _async_perform(
+    hass: HomeAssistant, entry: ConfigEntry, trigger: str, chosen: str | None
+) -> None:
+    # The panel names the action it resolved the gesture to, from its own
+    # choice or the map it holds; Panel Assistant runs exactly that. A report
+    # without one comes from a build that did not say, and runs nothing.
+    if chosen is None or not valid_action(chosen) or not runs_in_home_assistant(chosen):
         _LOGGER.warning(
-            "%s: gesture %s not run; the panel has not applied the current gesture map",
+            "%s: gesture %s not run; the panel reported no Home Assistant action",
             entry.title,
             trigger,
-        )
-        return
-    overrides = await async_panel_overrides(hass, entry.entry_id)
-    if overrides is None:
-        # The panel reports a gesture only when its own resolution runs in
-        # Home Assistant, and that resolution may be a choice of its own: the
-        # fleet map is no stand-in for a choice that could not be read.
-        _LOGGER.warning(
-            "%s: gesture %s not run; the panel's own gestures could not be read",
-            entry.title,
-            trigger,
-        )
-        return
-    if shared.revision != revision:
-        _LOGGER.warning(
-            "%s: gesture %s not run; the gesture map changed meanwhile",
-            entry.title,
-            trigger,
-        )
-        return
-    chosen = effective_action(trigger, overrides, bindings)
-    if not runs_in_home_assistant(chosen):
-        _LOGGER.debug(
-            "%s: gesture %s is %s here, which the panel runs itself",
-            entry.title,
-            trigger,
-            chosen,
         )
         return
     device = dr.async_get(hass).async_get_device_by_identifier(
@@ -339,9 +308,11 @@ async def _async_perform(hass: HomeAssistant, entry: ConfigEntry, trigger: str) 
         )
 
 
-async def _async_run(hass: HomeAssistant, entry: ConfigEntry, trigger: str) -> None:
+async def _async_run(
+    hass: HomeAssistant, entry: ConfigEntry, trigger: str, chosen: str | None
+) -> None:
     try:
-        await _async_perform(hass, entry, trigger)
+        await _async_perform(hass, entry, trigger, chosen)
     except (HomeAssistantError, vol.Invalid) as err:
         _LOGGER.warning("%s: gesture %s did not run: %s", entry.title, trigger, err)
 
@@ -351,15 +322,15 @@ def async_follow_gestures(hass: HomeAssistant, entry: ConfigEntry) -> CALLBACK_T
     """Run the Home Assistant action of each gesture this panel reports."""
 
     @callback
-    def reported(channel: str, event_type: str) -> None:
-        if channel != CHANNEL or event_type not in DEFAULTS:
+    def reported(trigger: str, chosen: str | None) -> None:
+        if trigger not in DEFAULTS:
             return
         # Never in the panel's WebSocket handler: a script may take a while.
         hass.async_create_background_task(
-            _async_run(hass, entry, event_type), f"{DOMAIN} gesture {event_type}"
+            _async_run(hass, entry, trigger, chosen), f"{DOMAIN} gesture {trigger}"
         )
 
-    return async_dispatcher_connect(hass, signal_event(entry.entry_id), reported)
+    return async_dispatcher_connect(hass, signal_gesture(entry.entry_id), reported)
 
 
 @callback

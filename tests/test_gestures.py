@@ -31,7 +31,6 @@ from custom_components.panel_assistant.shared_settings import (
 )
 from custom_components.panel_assistant.transport_sessions import (
     SIGNAL_SIDEBAR,
-    async_get_sessions,
 )
 from tests.test_shared_settings import POLICY, seed_log_policy
 from tests.test_transport import (
@@ -158,17 +157,18 @@ class Panel:
         async with asyncio.timeout(5):
             return await self.results.get()
 
-    async def gesture(self, trigger: str) -> None:
+    async def gesture(self, trigger: str, action: str | None = None) -> None:
         self.event_id += 1
-        reply = await self.request(
-            {
-                "type": "panel_assistant/report_event",
-                "session": self.token,
-                "channel": "gesture",
-                "event_id": self.event_id,
-                "event_type": trigger,
-            }
-        )
+        message: dict[str, Any] = {
+            "type": "panel_assistant/report_event",
+            "session": self.token,
+            "channel": "gesture",
+            "event_id": self.event_id,
+            "event_type": trigger,
+        }
+        if action is not None:
+            message["action"] = action
+        reply = await self.request(message)
         assert reply["success"], reply
 
     def stop(self) -> None:
@@ -404,7 +404,7 @@ async def test_a_gesture_runs_the_bound_script_with_the_panels_variables(
     )
     await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
 
-    await panel.gesture("two_down")
+    await panel.gesture("two_down", "script:script.goodnight")
     await _settle(hass)
 
     device = dr.async_get(hass).async_get_device_by_identifier(
@@ -433,14 +433,14 @@ async def test_a_gesture_runs_the_bound_script_with_the_panels_variables(
     lights = [
         async_mock_service(hass, "light", name) for name in ("turn_on", "turn_off")
     ]
-    await panel.gesture("edge_top")
+    await panel.gesture("edge_top", "reload")
     await _settle(hass)
     assert len(seen) == 1
     assert lights == [[], []]
     panel.stop()
 
 
-async def test_a_panels_own_choice_beats_the_fleet_map(
+async def test_the_action_the_panel_reports_is_the_one_that_runs(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
@@ -449,18 +449,19 @@ async def test_a_panels_own_choice_beats_the_fleet_map(
     await _scripts(hass)
     fired = async_capture_events(hass, f"{DOMAIN}_gesture")
     seen = async_capture_events(hass, SEEN)
-    panel = await _connect(
-        hass,
-        hass_ws_client,
-        hass_read_only_access_token,
-        offer={},
-        overrides={"two_down": "script:script.bedtime", "two_up": "event"},
-    )
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
     await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
     await _bind(hass, hass_ws_client, "two_up", "script:script.goodnight")
 
+    # Whatever the fleet map now says, the panel resolved these gestures to
+    # Bedtime and to the gesture event, and that is what runs.
+    await panel.gesture("two_down", "script:script.bedtime")
+    await panel.gesture("two_up", "event")
+    # A report naming no action, a panel-side action or a malformed one runs
+    # nothing: Panel Assistant never resolves a gesture itself.
     await panel.gesture("two_down")
-    await panel.gesture("two_up")
+    await panel.gesture("two_down", "launcher")
+    await panel.gesture("two_down", "script:light.kitchen")
     await _settle(hass)
 
     assert [e.data["ran"] for e in seen] == ["bedtime"]
@@ -472,61 +473,6 @@ async def test_a_panels_own_choice_beats_the_fleet_map(
             "gesture": "two_up",
         }
     ]
-    panel.stop()
-
-
-async def test_an_unreadable_own_choice_runs_nothing(
-    hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
-) -> None:
-    await _scripts(hass)
-    seen = async_capture_events(hass, SEEN)
-    panel = await _connect(
-        hass,
-        hass_ws_client,
-        hass_read_only_access_token,
-        offer={},
-        overrides={"two_down": "script:script.bedtime"},
-    )
-    await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
-    panel.values_outcome = "refused"
-
-    await panel.gesture("two_down")
-    await _settle(hass)
-
-    # The panel chose Bedtime; with that choice unreadable, the fleet's
-    # Goodnight must not run in its place.
-    assert seen == []
-    panel.values_outcome = "applied"
-    await panel.gesture("two_down")
-    await _settle(hass)
-    assert [e.data["ran"] for e in seen] == ["bedtime"]
-    panel.stop()
-
-
-async def test_a_map_the_panel_refused_runs_nothing(
-    hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
-) -> None:
-    await _scripts(hass)
-    seen = async_capture_events(hass, SEEN)
-    panel = await _connect(
-        hass, hass_ws_client, hass_read_only_access_token, offer={}, overrides={}
-    )
-    await _bind(hass, hass_ws_client, "two_down", "script:script.bedtime")
-    panel.apply_outcome = "refused"
-    await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
-
-    await panel.gesture("two_down")
-    await _settle(hass)
-
-    # The panel still holds Bedtime, so the fleet's newer Goodnight is not
-    # what it resolved; nothing runs until it applies the current map.
-    assert seen == []
     panel.stop()
 
 
@@ -562,7 +508,7 @@ async def test_an_automation_is_triggered_with_the_panels_variables(
         }
     ]
 
-    await panel.gesture("hold_top_right")
+    await panel.gesture("hold_top_right", "automation:automation.morning_routine")
     await _settle(hass)
 
     assert [(e.data["ran"], e.data["gesture"]) for e in seen] == [
@@ -589,7 +535,7 @@ async def test_area_lights_act_on_the_panels_own_area(
     await _bind(hass, hass_ws_client, "hold_bottom_left", "area:lights_off")
     await _bind(hass, hass_ws_client, "hold_bottom_right", "area:lights_on")
 
-    await panel.gesture("hold_bottom_left")
+    await panel.gesture("hold_bottom_left", "area:lights_off")
     await _settle(hass)
 
     made = {name: [c.data for c in found] for name, found in calls.items()}
@@ -714,63 +660,3 @@ async def test_gesture_commands_need_an_administrator(
     ):
         reply = await _send(client, message)
         assert reply["error"]["code"] == "unauthorized", reply
-
-
-async def test_a_map_replaced_while_the_panel_is_read_runs_nothing(
-    hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    await _scripts(hass)
-    seen = async_capture_events(hass, SEEN)
-    panel = await _connect(
-        hass, hass_ws_client, hass_read_only_access_token, offer={}, overrides={}
-    )
-    try:
-        await _bind(hass, hass_ws_client, "two_down", "script:script.bedtime")
-        session = async_get_sessions(hass).get(entry.entry_id)
-        shared = async_get_shared_settings(hass)
-        old_revision = shared.revision
-        assert session.shared_settings_applied == old_revision
-
-        captured = asyncio.get_running_loop().create_future()
-        send = panel.ws.send_json_auto_id
-        config_count = len(panel.ops("config.values"))
-
-        async def pause_first_read(message):
-            reads = panel.ops("config.values")
-            if (
-                len(reads) == config_count + 1
-                and message.get("type") == "panel_assistant/command_result"
-                and message.get("command_id") == reads[-1]["command_id"]
-                and not captured.done()
-            ):
-                captured.set_result(message)
-                return
-            return await send(message)
-
-        monkeypatch.setattr(panel.ws, "send_json_auto_id", pause_first_read)
-        await panel.gesture("two_down")
-        held_ok = await asyncio.wait_for(captured, timeout=2)
-        assert held_ok["outcome"] == "applied"
-        assert json.loads(held_ok["result"]["settings"]["gesture_overrides"]) == {}
-
-        panel.apply_outcome = "refused"
-        admin = await hass_ws_client(hass)
-        reply = await _send(
-            admin,
-            {"type": SET, "trigger": "two_down", "action": "script:script.goodnight"},
-        )
-        assert reply["success"], reply
-        assert reply["result"]["bindings"]["two_down"] == "script:script.goodnight"
-        assert panel.ops(APPLY)[-1]["args"]["revision"] == old_revision + 1
-        assert shared.revision == old_revision + 1
-        assert session.shared_settings_applied == old_revision
-
-        await send(held_ok)
-        await _settle(hass)
-        assert [event.data["ran"] for event in seen] == []
-    finally:
-        panel.stop()
