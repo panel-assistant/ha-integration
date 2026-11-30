@@ -1249,27 +1249,27 @@
             "description": "La instalación o la actualización no ha finalizado.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** para comprobar la causa y después **Reintentar** cuando esté resuelta.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1296,7 +1296,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1309,27 +1309,27 @@
             "description": "Home Assistant no ha podido conectarse al panel para instalar Panel Assistant.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Autoriza a Home Assistant en el panel si se te solicita y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1356,7 +1356,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1369,27 +1369,27 @@
             "description": "No se ha podido instalar Panel Assistant porque el panel no ha superado las comprobaciones de seguridad.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y corrige el problema detectado en la comprobación de seguridad antes de reintentarlo.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1416,7 +1416,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1429,27 +1429,27 @@
             "description": "Panel Assistant no se ha instalado porque se han rechazado la versión o sus comprobaciones de preparación.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Comprueba la versión seleccionada y la conexión y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1476,7 +1476,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1489,27 +1489,27 @@
             "description": "Home Assistant no ha podido terminar de transferir o instalar Panel Assistant.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Restablece la conexión del panel y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1536,7 +1536,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1549,27 +1549,27 @@
             "description": "Android ha rechazado la instalación de Panel Assistant.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y resuelve el error de Android antes de reintentarlo.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1596,7 +1596,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1609,27 +1609,27 @@
             "description": "Panel Assistant está instalado, pero no se ha iniciado.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Abre Panel Assistant en el panel y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1656,7 +1656,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1669,27 +1669,27 @@
             "description": "Panel Assistant se ha iniciado, pero Home Assistant no ha podido confirmar que funciona correctamente.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Abre Panel Assistant en el panel y restablece su conexión; después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1716,7 +1716,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1729,27 +1729,27 @@
             "description": "Home Assistant no puede determinar si la instalación ha cambiado el panel.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y comprueba el panel antes de reintentarlo. No lo reinstales, desinstales ni restablezcas mientras se desconozca su estado.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1776,7 +1776,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1789,27 +1789,27 @@
             "description": "Se bloquea otra instalación hasta que Home Assistant pueda verificar el panel.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y restablece la verificación del panel antes de reintentarlo. No reinstales ni restablezcas la app.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1836,7 +1836,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1849,27 +1849,27 @@
             "description": "Panel Assistant está instalado en el panel, pero Home Assistant no ha podido acceder a él en el puerto 8888.\n\nPara solucionarlo:\n1. Permite que Home Assistant acceda al panel en el puerto 8888 en las reglas de cortafuegos o VLAN de tu red ([ayuda]({repair_url})).\n2. Vuelve a añadir el panel con la misma dirección y selecciona aquí **Borrar error**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1896,7 +1896,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         }
       }
     },
@@ -1910,7 +1910,7 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
@@ -1921,27 +1921,27 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -1989,7 +1989,7 @@
           "retained_or_ambiguous": "El panel podría contener un registro conservado del paquete Panel Assistant o no se ha podido demostrar la ausencia del paquete. No se ha modificado el panel. Inténtalo una vez más si la conexión era inestable; de lo contrario, sigue los pasos de {recovery_address}. No desinstales ni restablezcas la aplicación sin una copia de seguridad verificada.",
           "unknown": "Error inesperado",
           "panel_identity_changed": "La dirección ya no responde como este panel configurado. Comprueba el panel y su dirección antes de reintentar.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         },
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})"
@@ -2006,7 +2006,7 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
@@ -2017,7 +2017,7 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
@@ -2026,10 +2026,10 @@
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -2045,12 +2045,12 @@
             "description": "Home Assistant necesita la autorización de Android para poder actualizar {panel}.\n\nPara solucionarlo:\n1. Lee los [pasos de autorización de ADB]({approval_url}).\n2. Selecciona **Enviar** y después, en {panel}, marca **Permitir siempre desde este ordenador** y toca **Permitir**.\n3. Tras autorizarlo, selecciona **Reintentar** en esta reparación para volver a intentar la actualización.\n\n[Más información]({learn_more_url})"
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
@@ -2085,7 +2085,7 @@
           "retained_or_ambiguous": "El panel podría contener un registro conservado del paquete Panel Assistant o no se ha podido demostrar la ausencia del paquete. No se ha modificado el panel. Inténtalo una vez más si la conexión era inestable; de lo contrario, sigue los pasos de {recovery_address}. No desinstales ni restablezcas la aplicación sin una copia de seguridad verificada.",
           "unknown": "Error inesperado",
           "panel_identity_changed": "La dirección ya no responde como este panel configurado. Comprueba el panel y su dirección antes de reintentar.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         },
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})"
@@ -2102,7 +2102,7 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
@@ -2113,27 +2113,27 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -2181,7 +2181,7 @@
           "retained_or_ambiguous": "El panel podría contener un registro conservado del paquete Panel Assistant o no se ha podido demostrar la ausencia del paquete. No se ha modificado el panel. Inténtalo una vez más si la conexión era inestable; de lo contrario, sigue los pasos de {recovery_address}. No desinstales ni restablezcas la aplicación sin una copia de seguridad verificada.",
           "unknown": "Error inesperado",
           "panel_identity_changed": "La dirección ya no responde como este panel configurado. Comprueba el panel y su dirección antes de reintentar.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         },
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})"
@@ -2198,7 +2198,7 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
@@ -2209,27 +2209,27 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -2276,7 +2276,7 @@
           "retained_or_ambiguous": "El panel podría contener un registro conservado del paquete Panel Assistant o no se ha podido demostrar la ausencia del paquete. No se ha modificado el panel. Inténtalo una vez más si la conexión era inestable; de lo contrario, sigue los pasos de {recovery_address}. No desinstales ni restablezcas la aplicación sin una copia de seguridad verificada.",
           "unknown": "Error inesperado",
           "panel_identity_changed": "La dirección ya no responde como este panel configurado. Comprueba el panel y su dirección antes de reintentar.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         },
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})"
@@ -2292,7 +2292,7 @@
             "description": "El reintento no se ha completado, por lo que el error y el informe guardados siguen disponibles.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y comprueba la causa indicada antes de reintentarlo. Borrar este error no autoriza ninguna instalación.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
@@ -2303,27 +2303,27 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -2350,7 +2350,7 @@
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Este panel sigue ocupado con una actualización u otra tarea. Espera a que termine y vuelve a intentarlo. Si una actualización se completa correctamente, esta reparación se cierra sola.",
           "retry_no_longer_needed": "Esta instalación ya no necesita un reintento. Vuelve a abrir la reparación si reaparece un error.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         },
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})"
@@ -2401,7 +2401,7 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
@@ -2412,27 +2412,27 @@
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
-              "send_report": "Send to the developer",
+              "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Enviar al desarrollador",
+            "description": "Esta opción permite enviar el informe completo al desarrollador de Panel Assistant. El informe incluye el nombre, la dirección y el modelo del panel, las versiones de Panel Assistant y Home Assistant, los detalles del error y las advertencias recientes del panel. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara resolver el problema:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Para enviar el informe, selecciona **Enviar**. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara resolver el problema:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú. Mientras esta reparación siga abierta, **Enviar al desarrollador** volverá a mostrar la misma referencia.\n\n[Más información]({learn_more_url})"
           },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url}){storage_guidance}",
             "data": {
-              "report": "Report"
+              "report": "Informe"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Esta versión está abreviada para que quepa en una sola incidencia de GitHub. Con «Enviar al desarrollador» se envían todos los detalles."
             }
           },
           "clear_error": {
@@ -2480,7 +2480,7 @@
           "retained_or_ambiguous": "El panel podría contener un registro conservado del paquete Panel Assistant o no se ha podido demostrar la ausencia del paquete. No se ha modificado el panel. Inténtalo una vez más si la conexión era inestable; de lo contrario, sigue los pasos de {recovery_address}. No desinstales ni restablezcas la aplicación sin una copia de seguridad verificada.",
           "unknown": "Error inesperado",
           "panel_identity_changed": "La dirección ya no responde como este panel configurado. Comprueba el panel y su dirección antes de reintentar.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
         },
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})"
