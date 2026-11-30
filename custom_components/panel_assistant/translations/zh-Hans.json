@@ -92,19 +92,19 @@
       },
       "confirm_install_candidate": {
         "title": "安装 Panel Assistant {version}？",
-        "description": "Ready to install on the panel at {address}.\n\nYour other apps are not touched.{portal_note}"
+        "description": "已准备好在地址为 {address} 的面板上安装。\n\nPanel Assistant 不会卸载或停用您的其他应用。{portal_note}"
       },
       "confirm_install_rc": {
         "title": "安装 Panel Assistant {version}？",
-        "description": "Testing only: Panel Assistant {version} is a release candidate, not a stable release, and may contain bugs.\n\nReady to install on the panel at {address}.\n\nYour other apps are not touched.{portal_note}"
+        "description": "仅供测试。Panel Assistant {version} 是候选发布版，尚不是稳定版，可能存在缺陷。\n\n已准备好在地址为 {address} 的面板上安装。\n\nPanel Assistant 不会卸载或停用您的其他应用。{portal_note}"
       },
       "confirm_reinstall_candidate": {
         "title": "安装 Panel Assistant {version}？",
-        "description": "Ready to install on the panel at {address}.\n\nYour other apps are not touched.{portal_note}\n\nThis panel rejoins {entry_title} and keeps its entities and history."
+        "description": "已准备好在地址为 {address} 的面板上安装。\n\nPanel Assistant 不会卸载或停用您的其他应用。{portal_note}\n\n此面板将重新加入 {entry_title}，并保留其实体和历史记录。"
       },
       "confirm_reinstall_rc": {
         "title": "安装 Panel Assistant {version}？",
-        "description": "Testing only: Panel Assistant {version} is a release candidate, not a stable release, and may contain bugs.\n\nReady to install on the panel at {address}.\n\nYour other apps are not touched.{portal_note}\n\nThis panel rejoins {entry_title} and keeps its entities and history."
+        "description": "仅供测试。Panel Assistant {version} 是候选发布版，尚不是稳定版，可能存在缺陷。\n\n已准备好在地址为 {address} 的面板上安装。\n\nPanel Assistant 不会卸载或停用您的其他应用。{portal_note}\n\n此面板将重新加入 {entry_title}，并保留其实体和历史记录。"
       },
       "release_preview_only": {
         "title": "无法自动安装此版本",
@@ -159,9 +159,9 @@
       "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
       "panel_connected_unreachable": "此面板已连接到 Home Assistant，但 Home Assistant 无法通过端口 8888 访问它。请在防火墙或路由器中允许 Home Assistant 通过 TCP 端口 8888 向面板发起连接，然后重试。",
       "panel_unreachable": "该地址没有任何响应。请确认地址正确、面板已开机并连接到您的网络，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
-      "app_port_refused": "此地址的端口 8888 拒绝了连接，面板的 Android Debug Bridge 端口 (5555) 也没有响应。面板应用通过端口 8888 响应 Home Assistant；端口 5555 仅用于安装应用。如果面板应用已经在运行，则 Home Assistant 与面板之间有设备或规则拒绝连接端口 8888：请允许 Home Assistant 访问面板的端口 8888，然后重试。如果尚未安装应用，请在面板上启用 Android Debug Bridge 并允许通过网络访问，然后重试。如果可以将面板连接到您当前浏览此页面所用的计算机，请改用 USB 安装。",
-      "app_port_no_answer": "Home Assistant 未从此地址的端口 8888 获得可用的响应，面板的 Android Debug Bridge 端口 (5555) 也没有响应。面板应用通过端口 8888 响应 Home Assistant；端口 5555 仅用于安装应用。如果面板应用已经在运行，请检查 Home Assistant 与面板之间是否有设备或规则阻止或过滤端口 8888，然后重试。如果尚未安装应用，请在面板上启用 Android Debug Bridge 并允许通过网络访问，然后重试。如果可以将面板连接到您当前浏览此页面所用的计算机，请改用 USB 安装。",
-      "app_port_not_panel": "此地址的端口 8888 有响应，但不是面板应用的健康检查响应，面板的 Android Debug Bridge 端口 (5555) 也没有响应。面板应用通过端口 8888 响应 Home Assistant；端口 5555 仅用于安装应用。请检查该地址是否属于面板，以及 Home Assistant 与面板之间是否有设备或服务在端口 8888 上代替面板作出响应，然后重试。如果尚未安装应用，请在面板上启用 Android Debug Bridge 并允许通过网络访问，然后重试。如果可以将面板连接到您当前浏览此页面所用的计算机，请改用 USB 安装。",
+      "app_port_refused": "此地址的端口 8888 拒绝了连接，面板的 Android Debug Bridge 端口 (5555) 也没有响应。面板应用通过端口 8888 响应 Home Assistant；Panel Assistant 通过端口 5555 安装和更新应用。如果面板应用已经在运行，则 Home Assistant 与面板之间有设备或规则拒绝连接端口 8888：请允许 Home Assistant 访问面板的端口 8888，然后重试。如果尚未安装应用，请在面板上启用 Android Debug Bridge 并允许通过网络访问，然后重试。如果可以将面板连接到您当前浏览此页面所用的计算机，请改用 USB 安装。",
+      "app_port_no_answer": "Home Assistant 未从此地址的端口 8888 获得可用的响应，面板的 Android Debug Bridge 端口 (5555) 也没有响应。面板应用通过端口 8888 响应 Home Assistant；Panel Assistant 通过端口 5555 安装和更新应用。如果面板应用已经在运行，请检查 Home Assistant 与面板之间是否有设备或规则阻止或过滤端口 8888，然后重试。如果尚未安装应用，请在面板上启用 Android Debug Bridge 并允许通过网络访问，然后重试。如果可以将面板连接到您当前浏览此页面所用的计算机，请改用 USB 安装。",
+      "app_port_not_panel": "此地址的端口 8888 有响应，但不是面板应用的健康检查响应，面板的 Android Debug Bridge 端口 (5555) 也没有响应。面板应用通过端口 8888 响应 Home Assistant；Panel Assistant 通过端口 5555 安装和更新应用。请检查该地址是否属于面板，以及 Home Assistant 与面板之间是否有设备或服务在端口 8888 上代替面板作出响应，然后重试。如果尚未安装应用，请在面板上启用 Android Debug Bridge 并允许通过网络访问，然后重试。如果可以将面板连接到您当前浏览此页面所用的计算机，请改用 USB 安装。",
       "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例，或没有记住它。",
       "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
       "installed_without_health": "Panel Assistant 软件包已安装，但其健康检查端点未响应。此流程不会覆盖或修复该安装。请勿重试自动安装；请在面板上打开 Panel Assistant，或按照 {recovery_address} 中的步骤操作。恢复为正常运行的安装后，请重新开始以连接面板。",
@@ -1006,7 +1006,7 @@
     },
     "panel_proximity_setup": {
       "title": "请在 {panel} 上设置接近传感器。",
-      "description": "{panel} 的接近传感器尚未设置，无法通过挥手唤醒。\n\n解决方法：\n1. 打开[接近传感器设置]({configure_url})，选择“在面板上设置接近传感器”。\n2. 站在 {panel} 前，按照屏幕上的说明操作（约一分钟）。\n3. 校准保存后，返回此处并选择“提交”。\n\n[了解更多]({learn_more_url})"
+      "description": "{panel} 的接近传感器尚未设置，无法通过挥手唤醒。接近感应为可选功能，触摸屏幕始终可以唤醒面板。\n\n解决方法：\n1. 打开[接近传感器设置]({configure_url})，选择“在面板上设置接近传感器”。\n2. 站在 {panel} 前，按照屏幕上的说明操作（约一分钟）。保存校准结果后，此修复项会自动关闭。\n3. 如果不想挥手唤醒 {panel}，请关闭该面板的“挥手唤醒”开关，或选择“忽略”。\n\n[了解更多]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "{panel} 上的语音助手未在聆听。",
