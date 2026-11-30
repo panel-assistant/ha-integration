@@ -446,3 +446,56 @@ async def _owing_setup_repair(hass: HomeAssistant, panel: Any) -> Any:  # noqa: 
     flow = await _open_setup_repair(hass, panel.entry)
     await flow.async_step_init()
     return flow
+
+
+async def test_a_pass_ending_while_the_claim_closes_keeps_and_logs_no_answer(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The pass ends after Android answered, before the try reports it."""
+    flow = await _owing_setup_repair(hass, panel)
+    panel.state.refused = True
+    panel.state.dpm_out, panel.state.dpm_status = _REFUSALS["refusing"]
+    close = adb_protocol.AdbDeviceAsync.close
+
+    async def withdrawn_while_closing(device: Any) -> None:
+        # Once: after dpm answered, while the claim's connection closes.
+        if (
+            panel.directory / "calls"
+        ).exists() and CONF_DEVICE_SETUP_OWED in panel.entry.data:
+            device_setup.async_withdraw_owed(
+                hass, panel.entry, panel.entry.data[CONF_DEVICE_SETUP_OWED]
+            )
+            device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+        await close(device)
+
+    monkeypatch.setattr(adb_protocol.AdbDeviceAsync, "close", withdrawn_while_closing)
+    returned, never = asyncio.Event(), asyncio.Event()
+    attempt = device_setup.async_attempt
+    tries = 0
+
+    async def first_try(*args: Any, **kwargs: Any) -> Any:
+        nonlocal tries
+        tries += 1
+        if tries > 1:
+            await never.wait()
+        try:
+            return await attempt(*args, **kwargs)
+        finally:
+            returned.set()
+
+    monkeypatch.setattr(device_setup, "async_attempt", first_try)
+    with caplog.at_level(logging.INFO, logger=device_setup.__name__):
+        await flow.async_step_confirm_setup({})
+        async with asyncio.timeout(10):
+            await returned.wait()
+    run = device_setup._running(hass, panel.entry.entry_id)
+    if run is not None and run.task is not None:
+        run.task.cancel()
+        with suppress(asyncio.CancelledError):
+            await run.task
+    assert (panel.directory / "calls").read_text().count("set-active-admin") == 1
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
+    assert _admin_logged(caplog) == []
