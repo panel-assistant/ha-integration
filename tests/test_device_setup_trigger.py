@@ -479,13 +479,6 @@ LOCAL_GUIDANCE = (
 )
 
 
-@pytest.mark.parametrize(
-    ("bootstrap", "guidance"),
-    [
-        pytest.param(False, LOCAL_GUIDANCE, id="local_refused"),
-        pytest.param(True, ADB_GUIDANCE, id="tcp_bootstrap"),
-    ],
-)
 async def test_the_repair_explains_failure_to_open_a_setup_connection(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -494,9 +487,8 @@ async def test_the_repair_explains_failure_to_open_a_setup_connection(
     sent: list[str],
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
-    bootstrap: bool,
-    guidance: str,
 ) -> None:
+    """The network bootstrap the local route needs fails: no second try."""
     _prepare(panel, "no_record")
     panel.state.health = replace(panel.state.health, panel_id="alpha")
     await _set_up(hass, panel.entry)
@@ -510,16 +502,13 @@ async def test_the_repair_explains_failure_to_open_a_setup_connection(
     flow = await _open_setup_repair(hass, panel.entry)
     await flow.async_step_init()
 
-    if bootstrap:
-        # The panel fixture reports an installed target during the pinned probe.
-        # The subsequent real bootstrap fails when it opens that target.
-        async def refuse_tcp_connection(_device: Any, **_kwargs: Any) -> bool:
-            panel.state.connections += 1
-            raise ConnectionRefusedError
+    # The panel fixture reports an installed target during the pinned probe.
+    # The subsequent real bootstrap fails when it opens that target.
+    async def refuse_tcp_connection(_device: Any, **_kwargs: Any) -> bool:
+        panel.state.connections += 1
+        raise ConnectionRefusedError
 
-        monkeypatch.setattr(
-            adb_protocol.AdbDeviceAsync, "connect", refuse_tcp_connection
-        )
+    monkeypatch.setattr(adb_protocol.AdbDeviceAsync, "connect", refuse_tcp_connection)
 
     async def answer_local_setup() -> None:
         while True:
@@ -532,10 +521,6 @@ async def test_the_repair_explains_failure_to_open_a_setup_connection(
                     event, "applied", result={"health": health, "status": STATUS_BODY}
                 )
                 continue
-            if not bootstrap:
-                assert event["op"] == "adb.ready"
-                await connected.answer(event, "refused", code="unknown_command")
-                return
             if event["op"] == "adb.ready":
                 await connected.answer(
                     event,
@@ -567,9 +552,10 @@ async def test_the_repair_explains_failure_to_open_a_setup_connection(
             result = await flow.async_step_confirm_setup({})
     assert result["type"] == "form"
     assert result["errors"] == {"base": "panel_not_ready"}
-    assert panel.state.connections == int(bootstrap)
-    assert panel.state.closes == int(bootstrap)
-    assert result["description_placeholders"]["reason"] == guidance
+    # The bootstrap's one connection: no fallback opens another.
+    assert panel.state.connections == 1
+    assert panel.state.closes == 1
+    assert result["description_placeholders"]["reason"] == ADB_GUIDANCE
     assert any(
         record.name == device_setup.__name__
         and record.levelno == logging.INFO

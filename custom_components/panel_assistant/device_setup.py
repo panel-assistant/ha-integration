@@ -343,6 +343,60 @@ _ADB_UNREACHABLE_NEXT_STEP = (
 _NO_ANSWER_NEXT_STEP = (
     "The panel did not answer. Check that it is on and connected, then select Submit."
 )
+# Only when the panel asked for on-screen approval of the local route.
+_LOCAL_APPROVAL_NEXT_STEP = (
+    "The panel's local setup connection was not ready. "
+    "Check for an approval prompt on the panel, then select Submit."
+)
+_LOCAL_FAILED_NEXT_STEP = (
+    "The panel's local setup connection stopped before setup finished. "
+    "Check that the panel is on and connected, then select Submit."
+)
+
+
+def _approvals(session: Any) -> int:
+    """How many requests on this session the panel has held for approval."""
+    from .transport_protocol import OUTCOME_PENDING_APPROVAL
+
+    return (
+        0
+        if session is None
+        else session.command_counts.get(OUTCOME_PENDING_APPROVAL, 0)
+    )
+
+
+def _require_proved_panel(hass: HomeAssistant, entry: Any, target: Any) -> None:
+    """The panel a local route last proved for this entry is the one ADB reached."""
+    from . import adb_protocol as adb
+    from . import local_adb
+
+    proved = local_adb.proved_identity(hass, entry)
+    if proved is not None and proved != (
+        target.serial,
+        target.model,
+        target.primary_abi,
+        target.android_sdk,
+    ):
+        raise adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_CHANGED)
+
+
+def _local_route_unreachable(err: Any) -> bool:
+    """A local route that failed to open without touching network ADB.
+
+    Only this may fall back to network ADB, and only when no approval prompt
+    was shown meanwhile: a prompt waits for its owner, an explicit refusal
+    from the app is its answer, and network ADB the local route already
+    opened (its bootstrap) is not opened twice.
+    """
+    from . import adb_protocol as adb
+    from .local_commands import LocalCommandRefused
+
+    return (
+        err.code is adb.InstallAdbErrorCode.TARGET_UNREACHABLE
+        and not err.via_network_adb
+        and not getattr(err, "network_opened", False)
+        and not isinstance(err, LocalCommandRefused)
+    )
 
 
 # Each entry's latest tries, newest last, for the Repair's support report. In
@@ -468,16 +522,33 @@ async def async_attempt(
     assert package is not None
     address = entry.data[CONF_ADDRESS]
     session = local_adb.session_for(hass, entry)
+    asked = _approvals(session)
+    fell_back = False
     device: AdbDeviceAsync | None = None
     uses_network_adb = False
     admin = False
     root = False
     try:
-        async with asyncio.timeout(None if session is not None else 45):
+        async with asyncio.timeout(None if session is not None else 45) as scope:
             manager = await async_get_install_job_manager(hass)
-            target = await local_adb.async_target(
-                hass, entry, coordinator.client.address, approval=approval
-            )
+            try:
+                target = await local_adb.async_target(
+                    hass, entry, coordinator.client.address, approval=approval
+                )
+            except adb.InstallAdbError as err:
+                if not _local_route_unreachable(err) or _approvals(session) != asked:
+                    raise
+                # The local route never opened and nobody was asked to approve
+                # it: the pinned network route below may still reach the panel.
+                _LOGGER.info(
+                    "Device setup on %s: the local setup route failed (%s); "
+                    "trying network ADB",
+                    entry.title,
+                    err,
+                )
+                target = None
+                fell_back = True
+                scope.reschedule(asyncio.get_running_loop().time() + 45)
             signer = None
             current["route"] = "network" if target is None else "local"
             if target is None:
@@ -494,6 +565,10 @@ async def async_attempt(
                     pinned.pinned, credential.signer
                 )
                 target = probe.adb_target(pinned.pinned)
+                if fell_back and target is not None:
+                    # The address must still be the panel a local route
+                    # proved, even across a reconnect.
+                    _require_proved_panel(hass, entry, target)
                 if probe.state is not InstallTargetState.INSTALLED or target is None:
                     return _not_finished(
                         entry,
@@ -574,17 +649,22 @@ async def async_attempt(
             "Setup could not finish. Check the panel for a setup or approval prompt, "
             "then select Submit."
         )
+        network = uses_network_adb or getattr(err, "via_network_adb", False)
         if (
             isinstance(err, adb.InstallAdbError)
             and err.code is adb.InstallAdbErrorCode.TARGET_UNREACHABLE
         ):
             next_step = (
                 _ADB_UNREACHABLE_NEXT_STEP
-                if uses_network_adb or err.via_network_adb
-                else "The panel's local setup connection was not ready. "
-                "Check for an approval prompt on the panel, then select Submit."
+                if network
+                else _LOCAL_APPROVAL_NEXT_STEP
+                if _approvals(session) != asked
+                else _LOCAL_FAILED_NEXT_STEP
             )
-        return _not_finished(entry, f"{type(err).__name__}: {err}", next_step=next_step)
+        route = "network ADB" if network else "local route"
+        return _not_finished(
+            entry, f"{route}: {type(err).__name__}: {err}", next_step=next_step
+        )
     finally:
         try:
             await adb._async_close(device)
