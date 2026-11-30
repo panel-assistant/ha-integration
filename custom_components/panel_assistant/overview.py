@@ -151,6 +151,8 @@ def _update(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None:
         "available": state.state == "on",
         "installed": state.attributes.get("installed_version"),
         "latest": state.attributes.get("latest_version"),
+        # Opening this entity shows Home Assistant's update dialog, with Install.
+        "entity_id": entity_id,
     }
 
 

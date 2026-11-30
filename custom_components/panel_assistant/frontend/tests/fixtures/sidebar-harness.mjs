@@ -38,6 +38,8 @@ class Element {
     return tag === this.tagName && name in this.dataset ? this : null;
   }
   fire(name, event = {}) { for (const fn of this.listeners[name] ?? []) fn({ currentTarget: this, ...event }); }
+  // Events an element sends toward Home Assistant (for example hass-more-info), kept for the test to read.
+  dispatchEvent(event) { (this.events ??= []).push(event); return true; }
 }
 globalThis.HTMLElement = class {
   isConnected = false; events = []; attributes = new Map();

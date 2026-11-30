@@ -470,7 +470,8 @@ class CardView {
     const info = el('div', 'ov-info');
     const rows = {};
     for (const key of ['app', 'address', 'up']) {
-      const row = this.#link();
+      // With an update due, the app line opens that update (Home Assistant's own dialog, with Install).
+      const row = this.#link(undefined, key === 'app' ? event => this.#openUpdate(event) : null);
       const k = el('span', 'ov-k'), v = el('span', 'ov-v'), go = el('span', 'ov-go', '›');
       go.setAttribute('aria-hidden', 'true');
       const text = el('span'), note = el('small');
@@ -536,10 +537,18 @@ class CardView {
     this.#parts = { name, chip, where, hero, picture, band, bandText, fix, rows, cells, screen, screenLabel, toggle, range, pct, buttons, cancel, why, error, live };
   }
 
-  #link(className) {
+  #openUpdate(event) {
+    const update = this.#card?.update;
+    if (!update?.available || typeof update.entity_id !== 'string' || !plainClick(event)) return false;
+    event.preventDefault?.();
+    this.element.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: update.entity_id } }));
+    return true;
+  }
+
+  #link(className, first = null) {
     const link = el('a', className);
     link.setAttribute('href', panelPath(this.#entryId));
-    link.addEventListener('click', event => this.#owner.open(event, this.#entryId));
+    link.addEventListener('click', event => { if (!first?.(event)) this.#owner.open(event, this.#entryId); });
     return link;
   }
 
@@ -572,6 +581,7 @@ class CardView {
     setText(p.rows.app.v, version || '—');
     const update = card.update?.available && card.update.latest ? formatFrontendMessage(messages.update, { version: card.update.latest }) : '';
     setText(p.rows.app.note, update);
+    setAttr(p.rows.app.row, 'title', update && card.update.entity_id ? messages.updateOpen : null);
     setHidden(p.rows.app.note, !update);
     for (const key of ['address', 'up']) setHidden(p.rows[key].note, true);
     setText(p.rows.address.k, messages.address);

@@ -325,3 +325,26 @@ test('a card shows its model\'s product picture, and Panel Assistant\'s icon whe
   sub.callback({ panels: [card('one', { hero: url })] });
   assert.match(picture('one').getAttribute('src'), /^data:image\/svg\+xml,/, 'and is not retried on every push');
 });
+
+test('with an update due, the app line opens Home Assistant\'s update dialog instead of the panel', async () => {
+  const { $, sub } = await open();
+  const update = { available: true, installed: '1.1.0-rc1', latest: '1.1.0-rc2', entity_id: 'update.kitchen_panel_app' };
+  sub.callback({ panels: [card('one', { update })] });
+  const one = cardFor($, 'one');
+  const app = all(one).filter(element => element.tagName === 'a' && element.getAttribute('href') === '/panel-assistant/one')[1];
+  assert.equal(app.getAttribute('title'), M.updateOpen);
+  const before = pushed.length;
+  let prevented = false;
+  app.fire('click', { button: 0, preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(pushed.length, before, 'it does not open the panel');
+  const opened = one.events.at(-1);
+  assert.equal(opened.type, 'hass-more-info');
+  assert.deepEqual(opened.detail, { entityId: 'update.kitchen_panel_app' });
+  assert.equal(opened.bubbles && opened.composed, true, 'it reaches Home Assistant from inside the panel');
+  // Up to date, the line opens the panel as every other fact does.
+  sub.callback({ panels: [card('one', { update: { ...update, available: false } })] });
+  app.fire('click', { button: 0, preventDefault() {} });
+  assert.equal(pushed.length, before + 1);
+  assert.equal(app.getAttribute('title'), null);
+});

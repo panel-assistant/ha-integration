@@ -801,6 +801,7 @@
     "fix": "Risolvi",
     "app": "App",
     "update": "aggiornamento {version}",
+    "updateOpen": "Open this update to install it",
     "address": "Indirizzo",
     "up": "Tempo di attività",
     "lastSeen": "Ultimo contatto",

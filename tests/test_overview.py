@@ -118,6 +118,8 @@ async def test_card_reads_the_session_and_follows_its_observations(
     assert card["controls"] == ["screen", "reload", "back", "reboot"]
     assert card["preview"] is True
     assert card["last_seen"] is not None, "the poll that loaded the entry answered"
+    # The update entity it names opens Home Assistant's update dialog.
+    assert card["update"]["entity_id"].startswith("update.")
     assert card["screen"] == {"on": True, "brightness": 128}
     assert card["readings"]["diag_cpu"] == {"value": 22.5, "unit": "%"}
     assert card["readings"]["diag_boot"]["value"] == "2026-11-20T10:00:00+00:00"

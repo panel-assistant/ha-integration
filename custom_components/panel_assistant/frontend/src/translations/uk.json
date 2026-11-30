@@ -801,6 +801,7 @@
     "fix": "Виправити",
     "app": "Застосунок",
     "update": "оновлення {version}",
+    "updateOpen": "Open this update to install it",
     "address": "Адреса",
     "up": "Час роботи",
     "lastSeen": "Останній зв’язок",

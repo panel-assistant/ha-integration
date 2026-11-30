@@ -801,6 +801,7 @@
     "fix": "Oplossen",
     "app": "App",
     "update": "update {version}",
+    "updateOpen": "Open this update to install it",
     "address": "Adres",
     "up": "Bedrijfsduur",
     "lastSeen": "Laatst gezien",

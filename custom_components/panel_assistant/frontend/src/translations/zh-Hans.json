@@ -801,6 +801,7 @@
     "fix": "修复",
     "app": "应用",
     "update": "可更新至 {version}",
+    "updateOpen": "Open this update to install it",
     "address": "地址",
     "up": "运行时长",
     "lastSeen": "上次通信",

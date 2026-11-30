@@ -801,6 +801,7 @@
     "fix": "Opravit",
     "app": "Aplikace",
     "update": "aktualizace {version}",
+    "updateOpen": "Open this update to install it",
     "address": "Adresa",
     "up": "Doba provozu",
     "lastSeen": "Naposledy zaznamenán",
