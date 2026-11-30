@@ -67,7 +67,7 @@ def test_a_model_gets_its_hero_only_when_the_match_is_certain() -> None:
     assert match_hero(heroes, "Tuya", "T6E") is None
     assert match_hero(heroes, "Evil", "Elsewhere") is None
     assert match_hero(heroes, None, "TPA10") is None
-    assert parse_index({"models": "nope"}) == []
+    assert parse_index({"models": []}) == []
 
 
 async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
@@ -92,6 +92,16 @@ async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
     await hass.async_block_till_done(wait_background_tasks=True)
     assert aioclient_mock.call_count == 1
     assert holder.lookup("Tuya", "TPA10") == _picture(8), "the last good snapshot stays"
+    assert len(changes) == 1
+
+    # A reply that is not a snapshot is a failed read too: the last good one stays.
+    now[0] += RETRY_S
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(HERO_INDEX_URL, json={"models": "nope"})
+    holder.refresh(lambda: changes.append(None))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert aioclient_mock.call_count == 1
+    assert holder.lookup("Tuya", "TPA10") == _picture(8)
     assert len(changes) == 1
 
     now[0] += RETRY_S - 1

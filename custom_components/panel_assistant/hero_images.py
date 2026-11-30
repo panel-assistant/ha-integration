@@ -54,9 +54,13 @@ def _words(text: str) -> frozenset[str]:
 
 
 def parse_index(document: Any) -> list[dict[str, Any]]:
-    """Each published model that has a hero: its title words, id words and picture."""
+    """Each published model that has a hero: its title words, id words and picture.
+
+    A document that is not a snapshot is a failed read (ValueError), so it never
+    replaces a good one; a snapshot with no models is a real, empty publication.
+    """
     if not isinstance(document, dict) or not isinstance(document.get("models"), list):
-        return []
+        raise ValueError("not a published-images snapshot")
     heroes: list[dict[str, Any]] = []
     for model in document["models"][:_MAX_MODELS]:
         if not isinstance(model, dict):
