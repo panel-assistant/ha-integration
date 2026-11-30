@@ -2660,6 +2660,7 @@ class HaPaneldOptionsFlow(OptionsFlow):
 
     _removal_risks_url: str | None = None
     _onboarding_waiter: asyncio.Task[None] | None = None
+    _panel_report_reference: str | None = None
 
     def __init__(self) -> None:
         self._adb_authorization = AdbAuthorization()
@@ -2684,7 +2685,8 @@ class HaPaneldOptionsFlow(OptionsFlow):
         """Offer this panel's setup, updates and available ADB consent."""
         if self.context.get("source") == "onboarding":
             return await self.async_step_onboarding()
-        options = ["updates", "panel_logs", "owner_report"]
+        options = ["updates", "panel_logs", "send_report", "support_report"]
+        options.append("owner_report")
         if self._current_panel_health() is not None:
             options.append("authorize_adb")
         if CONF_TRANSPORT_USER_ID not in self.config_entry.data:
@@ -2693,6 +2695,88 @@ class HaPaneldOptionsFlow(OptionsFlow):
         # have removed it, and the retry finishes over ADB.
         options.append("remove_app")
         return self.async_show_menu(step_id="init", menu_options=options)
+
+    async def async_step_send_report(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Send a report about this panel once the owner confirms; read only then."""
+        from hashlib import sha256
+
+        from .panel_report import async_panel_report
+        from .repairs import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL
+        from .support_report import async_send_support_report
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            entry = self.config_entry
+            body = await async_panel_report(self.hass, entry)
+
+            async def remember(_reference: str) -> None:
+                """Each confirmation reads the panel anew: nothing to reuse."""
+
+            reference = await async_send_support_report(
+                self.hass,
+                ("panel", entry.entry_id, sha256(body.encode("utf-8")).hexdigest()),
+                body,
+                remember,
+            )
+            if reference is not None:
+                self._panel_report_reference = reference
+                return await self.async_step_report_sent()
+            errors["base"] = "send_failed"
+        return self.async_show_form(
+            step_id="send_report",
+            data_schema=vol.Schema({}),
+            errors=errors,
+            description_placeholders={
+                "guide_url": SUPPORT_REPORT_GUIDE_URL,
+                "issue_url": REPORT_ISSUE_URL,
+            },
+        )
+
+    async def async_step_report_sent(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the reference the developer's intake gave the report."""
+        from .repairs import report_issue_url
+
+        reference = self._panel_report_reference
+        if user_input is not None or reference is None:
+            return self.async_create_entry(data=dict(self.config_entry.options))
+        return self.async_show_form(
+            step_id="report_sent",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "reference": reference,
+                "issue_url": report_issue_url(reference, title="Panel problem"),
+            },
+        )
+
+    async def async_step_support_report(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show this panel's report to copy, identifiers hidden for pasting."""
+        from .panel_report import panel_report_copy
+        from .repairs import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL
+
+        if user_input is not None:
+            return self.async_create_entry(data=dict(self.config_entry.options))
+        report = panel_report_copy(self.hass, self.config_entry)
+        return self.async_show_form(
+            step_id="support_report",
+            # A field, unlike the description, lets Select All take only the report.
+            data_schema=vol.Schema(
+                {
+                    vol.Optional("report", default=report): TextSelector(
+                        TextSelectorConfig(multiline=True)
+                    )
+                }
+            ),
+            description_placeholders={
+                "guide_url": SUPPORT_REPORT_GUIDE_URL,
+                "issue_url": REPORT_ISSUE_URL,
+            },
+        )
 
     async def async_step_owner_report(
         self, user_input: dict[str, Any] | None = None

@@ -71,7 +71,13 @@ class _PanelLogSnapshot:
             self.backlog.set_result(None)
 
 
-async def _async_panel_logs(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
+async def _async_panel_logs(
+    hass: HomeAssistant,
+    entry_id: str,
+    *,
+    warnings_only: bool = True,
+    max_bytes: int = _MAX_PANEL_LOG_BYTES,
+) -> dict[str, Any]:
     unavailable = {
         "status": "unavailable",
         "reason": "No panel log lines could be taken.",
@@ -112,10 +118,12 @@ async def _async_panel_logs(hass: HomeAssistant, entry_id: str) -> dict[str, Any
         size = 0
         truncated = len(backlog) > 400
         for line in reversed(backlog[-400:]):
-            if not isinstance(line, str) or not _LOG_WARNING.match(line):
+            if not isinstance(line, str) or (
+                warnings_only and not _LOG_WARNING.match(line)
+            ):
                 continue
             encoded = line.encode("utf-8")
-            remaining = _MAX_PANEL_LOG_BYTES - size - bool(lines)
+            remaining = max_bytes - size - bool(lines)
             if len(encoded) > remaining:
                 truncated = True
                 if not lines:

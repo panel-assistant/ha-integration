@@ -949,6 +949,13 @@ class HaPaneldClient:
         )
         return parse_diag_version(body)
 
+    async def async_get_diag(self) -> str:
+        """Read the panel's diagnostics dump, as its own Diagnostics page shows it."""
+        body = await self._async_get_bounded(
+            self.address.base_url.with_path(DIAG_PATH), _MAX_DIAG_BYTES
+        )
+        return body.decode("utf-8", errors="replace")
+
     async def async_get_display(self) -> dict[str, Any]:
         """Read the panel's display geometry and its profile's sizing advice."""
         body = await self._async_get_bounded(

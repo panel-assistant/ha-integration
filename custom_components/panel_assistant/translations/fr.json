@@ -3066,7 +3066,9 @@
           "updates": "Mises à jour du panneau",
           "remove_app": "Retirer de ce panneau",
           "panel_logs": "Journaux des panneaux (tous les panneaux)",
-          "owner_report": "Rapport matériel du propriétaire"
+          "owner_report": "Rapport matériel du propriétaire",
+          "send_report": "Send a report about this panel",
+          "support_report": "Support report"
         },
         "menu_option_descriptions": {
           "remove_app": "Rend l'écran d'accueil au lanceur propre du panneau, puis désinstalle l'application."
@@ -3119,6 +3121,24 @@
         "title": "Terminer la configuration de ce panneau",
         "description": "Ouvrez la [page de configuration du panneau]({setup_url}) depuis un appareil connecté au même réseau que le panneau, ou utilisez la page de configuration sur l’écran du panneau. Sélectionnez « Terminé » pour vérifier à nouveau. L’opération reprendra automatiquement une fois le panneau connecté.",
         "submit": "Terminé"
+      },
+      "send_report": {
+        "title": "Send a report about this panel",
+        "description": "Use this for a problem no Repair names, such as a sensor reading unknown, voice or the display. This sends a report to the Panel Assistant developer: the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, the panel's own diagnostics and its recent log lines. Only the Panel Assistant developer can read it. Nothing is read from the panel until you select **Submit**.\n\nRead [how support reports are used]({guide_url}). **Support report** stays available if you would rather copy a shorter report yourself."
+      },
+      "report_sent": {
+        "title": "Report sent",
+        "description": "The report was sent. Your reference is **{reference}**.\n\n[Open a GitHub issue with this reference filled in]({issue_url}) and describe the problem. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too."
+      },
+      "support_report": {
+        "title": "Support report",
+        "description": "This report describes what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out, and so are the panel's own diagnostics and log lines, which only Send a report about this panel includes.\n\nRead [how to use this support report]({guide_url}), review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).",
+        "data": {
+          "report": "Report"
+        },
+        "data_description": {
+          "report": "Click inside the report, use Select All, then Copy."
+        }
       }
     },
     "error": {
@@ -3159,7 +3179,8 @@
       "panel_not_connected": "Le panneau ne s'est pas encore connecté. Terminez les étapes sur sa page de configuration, puis cliquez de nouveau sur Terminé.",
       "log_host_required": "Saisissez un hôte de destination ou une URL HTTP.",
       "log_sink_unavailable": "Cette destination enregistrée n’est plus disponible. Choisissez une autre destination.",
-      "log_destination_invalid": "Vérifiez l’hôte de destination, l’URL et le port."
+      "log_destination_invalid": "Vérifiez l’hôte de destination, l’URL et le port.",
+      "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
     },
     "abort": {
       "removed_entry_deleted": "Panel Assistant a été retiré et le panneau supprimé de Home Assistant.",

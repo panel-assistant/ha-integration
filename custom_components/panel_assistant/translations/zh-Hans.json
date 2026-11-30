@@ -3066,7 +3066,9 @@
           "updates": "面板更新",
           "remove_app": "从此面板移除",
           "panel_logs": "面板日志（所有面板）",
-          "owner_report": "设备所有者硬件报告"
+          "owner_report": "设备所有者硬件报告",
+          "send_report": "Send a report about this panel",
+          "support_report": "Support report"
         },
         "menu_option_descriptions": {
           "remove_app": "把主屏幕交还给面板原先的启动器，然后卸载该应用。"
@@ -3119,6 +3121,24 @@
         "title": "完成此面板的设置",
         "description": "使用与面板处在同一网络中的设备打开[面板的设置页面]({setup_url})，或直接使用面板屏幕上的设置页面。选择“完成”重新检查。面板连接后，流程将自动继续。",
         "submit": "完成"
+      },
+      "send_report": {
+        "title": "Send a report about this panel",
+        "description": "Use this for a problem no Repair names, such as a sensor reading unknown, voice or the display. This sends a report to the Panel Assistant developer: the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, the panel's own diagnostics and its recent log lines. Only the Panel Assistant developer can read it. Nothing is read from the panel until you select **Submit**.\n\nRead [how support reports are used]({guide_url}). **Support report** stays available if you would rather copy a shorter report yourself."
+      },
+      "report_sent": {
+        "title": "Report sent",
+        "description": "The report was sent. Your reference is **{reference}**.\n\n[Open a GitHub issue with this reference filled in]({issue_url}) and describe the problem. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too."
+      },
+      "support_report": {
+        "title": "Support report",
+        "description": "This report describes what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out, and so are the panel's own diagnostics and log lines, which only Send a report about this panel includes.\n\nRead [how to use this support report]({guide_url}), review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).",
+        "data": {
+          "report": "Report"
+        },
+        "data_description": {
+          "report": "Click inside the report, use Select All, then Copy."
+        }
       }
     },
     "error": {
@@ -3159,7 +3179,8 @@
       "panel_not_connected": "面板尚未连接。请在其设置页面完成各个步骤，然后再次点击“完成”。",
       "log_host_required": "请输入目标主机或 HTTP URL。",
       "log_sink_unavailable": "此已保存的目标不再可用。请选择其他目标。",
-      "log_destination_invalid": "请检查目标主机、URL 和端口。"
+      "log_destination_invalid": "请检查目标主机、URL 和端口。",
+      "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
     },
     "abort": {
       "removed_entry_deleted": "已移除 Panel Assistant，并已从 Home Assistant 删除该面板。",
