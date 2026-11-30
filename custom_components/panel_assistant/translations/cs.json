@@ -2324,7 +2324,7 @@
     },
     "remove_previous_apps": {
       "title": "Odstraňte aplikace z dřívějšího nastavení panelu {panel}",
-      "description": "Na panelu {panel} jsou stále aplikace z nastavení před přechodem na Panel Assistant: {apps}. Všechny jejich funkce lze nyní nastavit v Home Assistant.\n\nPostup odstranění:\n1. Otevřete na panelu [stránku Instalace]({panel_install}) a jednotlivé aplikace tam odinstalujte. Panel vás pokaždé požádá o potvrzení. Panel Assistant zůstane nainstalovaný.\n2. Tato oprava zmizí, až se panel příště připojí k Home Assistant.\n\nPokud chcete aplikace ponechat, zvolte Ignorovat."
+      "description": "Na panelu {panel} jsou stále aplikace z nastavení před přechodem na Panel Assistant: {apps}. Všechny jejich funkce lze nyní nastavit v Home Assistant.\n\nPostup odstranění:\n1. Otevřete [stránku Instalace]({panel_install}) daného panelu a jednotlivé aplikace tam odinstalujte. Panel vás pokaždé požádá o potvrzení. Panel Assistant zůstane nainstalovaný.\n2. Tato oprava zmizí, až se panel příště připojí k Home Assistant.\n\nPokud chcete aplikace ponechat, zvolte Ignorovat."
     }
   },
   "options": {

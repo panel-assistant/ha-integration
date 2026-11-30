@@ -112,7 +112,7 @@
       },
       "install_result": {
         "title": "Panel-Einrichtung abschließen",
-        "description": "Panel Assistant {version} wurde unter {address} installiert.\n\nWähle „Absenden“, um nur die abschließenden schreibgeschützten Identitäts- und Funktionsprüfungen zu wiederholen. Kein Installationsschritt wird wiederholt.\n\nSchließe anschließend die Einrichtung direkt am Bildschirm des Panels ab oder öffne den Link zur Einrichtungsseite, den dieser Dialog dann anzeigt. Erlaube bei Aufforderung die ADB-Verbindung am Panel."
+        "description": "Panel Assistant {version} wurde unter {address} installiert.\n\nWähle „OK“, um nur die abschließenden schreibgeschützten Identitäts- und Funktionsprüfungen zu wiederholen. Kein Installationsschritt wird wiederholt.\n\nSchließe anschließend die Einrichtung direkt am Bildschirm des Panels ab oder öffne den Link zur Einrichtungsseite, den dieser Dialog dann anzeigt. Erlaube bei Aufforderung die ADB-Verbindung am Panel."
       },
       "install_unfinished": {
         "title": "Dieses Panel hat eine unvollständige Installation",
@@ -134,7 +134,7 @@
       },
       "panel_setup_check": {
         "title": "Einrichtung des Panels abschließen",
-        "description": "Die Einrichtungsseite wird auf dem Bildschirm des Panels angezeigt. Du kannst die [Einrichtungsseite]({setup_url}) auch hier von einem Gerät im selben Netzwerk wie das Panel öffnen. Wähle „Absenden“, um erneut zu prüfen. Sobald die Einrichtung abgeschlossen ist, geht es automatisch weiter."
+        "description": "Die Einrichtungsseite wird auf dem Bildschirm des Panels angezeigt. Du kannst die [Einrichtungsseite]({setup_url}) auch hier von einem Gerät im selben Netzwerk wie das Panel öffnen. Wähle „OK“, um erneut zu prüfen. Sobald die Einrichtung abgeschlossen ist, geht es automatisch weiter."
       }
     },
     "progress": {
@@ -1123,7 +1123,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1183,7 +1183,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1243,7 +1243,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1303,7 +1303,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1363,7 +1363,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1423,7 +1423,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1483,7 +1483,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1543,7 +1543,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1603,7 +1603,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1663,7 +1663,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1723,7 +1723,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -1789,7 +1789,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "cannot_connect": "Es konnte keine Verbindung zu einem gültigen Funktionsstatus-Endpunkt von Panel Assistant hergestellt werden.",
@@ -1874,7 +1874,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "cannot_connect": "Es konnte keine Verbindung zu einem gültigen Funktionsstatus-Endpunkt von Panel Assistant hergestellt werden.",
@@ -1959,7 +1959,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "cannot_connect": "Es konnte keine Verbindung zu einem gültigen Funktionsstatus-Endpunkt von Panel Assistant hergestellt werden.",
           "invalid_install_address": "Gib nur den Hostnamen oder die IP-Adresse des Panels ein.",
@@ -2037,7 +2037,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
@@ -2140,7 +2140,7 @@
           "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
           "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
           "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
-          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „Absenden“ und dann „Fehler löschen“.",
+          "retry_failed_reason": "{retry_reason} Wenn ein weiterer Versuch nicht helfen kann, wähle „OK“ und dann „Fehler löschen“.",
           "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
           "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
           "cannot_connect": "Es konnte keine Verbindung zu einem gültigen Funktionsstatus-Endpunkt von Panel Assistant hergestellt werden.",
@@ -2302,12 +2302,12 @@
           },
           "confirm_setup": {
             "title": "Einrichtung von {panel} abschließen",
-            "description": "Damit führst du den letzten Schritt der Installation oder Aktualisierung jetzt auf {panel} aus.\n\nSo behebst du das Problem:\n1. Lies die [Hilfe zu Reparaturen]({learn_more_url}).\n2. Stelle sicher, dass {panel} eingeschaltet und verbunden ist.\n3. Wähle „Absenden“, um den Schritt jetzt auszuführen. Wenn {panel} auf seinem Bildschirm nach der Freigabe für Home Assistant fragt, erteile sie dort.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Damit führst du den letzten Schritt der Installation oder Aktualisierung jetzt auf {panel} aus.\n\nSo behebst du das Problem:\n1. Lies die [Hilfe zu Reparaturen]({learn_more_url}).\n2. Stelle sicher, dass {panel} eingeschaltet und verbunden ist.\n3. Wähle „OK“, um den Schritt jetzt auszuführen. Wenn {panel} auf seinem Bildschirm nach der Freigabe für Home Assistant fragt, erteile sie dort.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} ist noch nicht bereit: Es hat nicht geantwortet, seine Einrichtung ist noch nicht abgeschlossen oder die Anfrage zum Festlegen des Startbildschirms ist noch offen. Prüfe, ob das Panel eingeschaltet und vollständig eingerichtet ist, und wähle dann erneut „Absenden“.\n\nErgebnis der Prüfung: {reason}",
-          "panel_busy": "Ein anderer Vorgang verwendet {panel}. Wähle erneut „Absenden“, sobald er abgeschlossen ist."
+          "panel_not_ready": "{panel} ist noch nicht bereit: Es hat nicht geantwortet, seine Einrichtung ist noch nicht abgeschlossen oder die Anfrage zum Festlegen des Startbildschirms ist noch offen. Prüfe, ob das Panel eingeschaltet und vollständig eingerichtet ist, und wähle dann erneut „OK“.\n\nErgebnis der Prüfung: {reason}",
+          "panel_busy": "Ein anderer Vorgang verwendet {panel}. Wähle erneut „OK“, sobald er abgeschlossen ist."
         },
         "abort": {
           "entry_removed": "Dieses Panel ist nicht mehr in Home Assistant eingerichtet. Es wurde nichts an das Panel gesendet.\n\nSo behebst du das Problem:\n1. Lies die [Hilfe zu Reparaturen]({learn_more_url}).\n2. Füge das Panel erneut hinzu, wenn du es noch verwendest.\n\n[Mehr erfahren]({learn_more_url})"
