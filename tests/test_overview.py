@@ -508,3 +508,37 @@ async def test_an_older_app_gets_its_dashboard_shown(
     commands = [event for event in started.events if event.get("kind") == "command"]
     assert [event["channel"] for event in commands] == ["dashboard"]
     assert not [event for event in started.events if event.get("op") == "action"]
+
+
+async def test_a_tap_is_refused_once_the_panel_says_it_cannot_take_taps(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    # A dialog opened earlier still offers taps; the panel's current hello says no.
+    started = await _connect_stating(
+        hass,
+        hass_ws_client,
+        hass_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        session_panels,
+        entry,
+        {"view": True, "control": False},
+    )
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/screen",
+            "entry_id": entry.entry_id,
+            "tap": {"x": 10, "y": 10},
+        }
+    )
+    reply = await admin.receive_json()
+    assert not reply["success"]
+    assert reply["error"]["code"] == "not_supported"
+    assert not [event for event in started.events if event.get("op") == "input"]

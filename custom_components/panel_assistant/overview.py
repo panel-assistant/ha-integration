@@ -490,6 +490,17 @@ async def ws_overview_screen(
     from .ui_relay import async_browser_manage
 
     tap = msg.get("tap")
+    # A dialog opened before the panel reconnected may still offer taps: the
+    # panel's current hello decides, and one that says it cannot take taps
+    # gets none. An app that states nothing keeps taps.
+    access = getattr(
+        async_get_sessions(hass).get(msg["entry_id"]), "screen_access", None
+    )
+    if tap is not None and access is not None and not access["control"]:
+        connection.send_error(
+            msg["id"], "not_supported", "This panel cannot take taps now."
+        )
+        return
     op, args, deadline = (
         ("input", {"x": tap["x"], "y": tap["y"], "capture": 1}, TAP_DEADLINE_MS)
         if tap is not None
