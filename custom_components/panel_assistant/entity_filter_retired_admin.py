@@ -24,10 +24,10 @@ from .entity_filter_admin import MAX_RESPONSE_BYTES, _integer, _page
 from .entity_filter_documents import (
     DATA_DOCUMENTS,
     EntityFilterDocuments,
-    ManualEditError,
     retired_catalogue_snapshot,
     retired_snapshot,
 )
+from .entity_filter_seed_schema import ManualEditError
 
 _PREFIX = "panel_assistant/entity_filter/document/retired/"
 _DATA_REGISTERED = "entity_filter_retired_admin_registered"

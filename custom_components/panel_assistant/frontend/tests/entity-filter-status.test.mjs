@@ -146,3 +146,28 @@ test('document switching and retired older responses cannot replace the selected
   // The visit to Settings asks for its own switch; the filter itself sends nothing else.
   assert.ok(current.hass.ws.every(message => [DOCUMENT + 'list', DOCUMENT + 'get', 'panel_assistant/fleet_log_policy', 'panel_assistant/known_panel_search'].includes(message.type)));
 });
+
+test('How entities are found shows each discovery place, its time and what is outside the filter', async () => {
+  const messages = frontendMessages('entityFilter', 'en');
+  const empty = await mount(host());
+  assert.equal(empty.$('#ef-discovery').open, true, 'the discovery card starts open');
+  assert.equal(empty.$('#ef-discovery-server').textContent, messages.discoveryServerNever);
+  assert.equal(empty.$('#ef-discovery-panel').textContent, messages.discoveryPanelNone);
+  assert.equal(empty.$('#ef-discovery-browser').textContent, messages.discoveryBrowserNone);
+  const discovery = {
+    server: { read_at: AT, analyzed_at: AT, static: 53 },
+    panel: { ids: 19, missing: 2, outside: 1, last: AT },
+    browser: { ids: 0, missing: 0, outside: 0, last: null },
+  };
+  const { $ } = await mount(host([statusDocument({ discovery })]));
+  const server = $('#ef-discovery-server').textContent;
+  assert.match(server, /last read .*2026/);
+  assert.match(server, /\b53 entities\b/);
+  assert.match($('#ef-discovery-panel').textContent, /reported 19 entities.*\b1 of them are not in the filter/);
+  assert.equal($('#ef-discovery-browser').textContent, messages.discoveryBrowserNone);
+  for (const bad of [{ server: { read_at: 'not a date', static: 3 } }, { panel: { ids: '19', outside: 0, last: AT } }]) {
+    const view = await mount(host([statusDocument({ discovery: bad })]));
+    assert.equal(view.$('#ef-discovery-server').textContent, messages.discoveryServerNever);
+    assert.equal(view.$('#ef-discovery-panel').textContent, messages.discoveryPanelNone);
+  }
+});
