@@ -824,7 +824,7 @@
         "name": "显示仪表盘"
       },
       "identify": {
-        "name": "Identify"
+        "name": "识别"
       },
       "back": {
         "name": "返回"
@@ -977,18 +977,18 @@
         "name": "Zigbee 路由器"
       },
       "bluetooth_proxy": {
-        "name": "Bluetooth proxy",
+        "name": "蓝牙代理",
         "state_attributes": {
           "status": {
-            "name": "Status",
+            "name": "状态",
             "state": {
-              "scanning": "Scanning",
-              "off": "Off",
-              "permission_needed": "Permission needed",
-              "location_off": "Location is off",
-              "bluetooth_off": "Bluetooth is off",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "Failed"
+              "scanning": "正在扫描",
+              "off": "已关闭",
+              "permission_needed": "需要权限",
+              "location_off": "定位已关闭",
+              "bluetooth_off": "蓝牙已关闭",
+              "not_granted": "此 Panel Assistant 应用不支持此功能",
+              "failed": "失败"
             }
           }
         }

@@ -824,7 +824,7 @@
         "name": "Dashboard anzeigen"
       },
       "identify": {
-        "name": "Identify"
+        "name": "Identifizieren"
       },
       "back": {
         "name": "Zurück"
@@ -977,18 +977,18 @@
         "name": "Zigbee-Router"
       },
       "bluetooth_proxy": {
-        "name": "Bluetooth proxy",
+        "name": "Bluetooth-Proxy",
         "state_attributes": {
           "status": {
             "name": "Status",
             "state": {
-              "scanning": "Scanning",
-              "off": "Off",
-              "permission_needed": "Permission needed",
-              "location_off": "Location is off",
-              "bluetooth_off": "Bluetooth is off",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "Failed"
+              "scanning": "Suche läuft",
+              "off": "Aus",
+              "permission_needed": "Berechtigung erforderlich",
+              "location_off": "Standortdienste sind deaktiviert",
+              "bluetooth_off": "Bluetooth ist deaktiviert",
+              "not_granted": "Von dieser Panel Assistant-App nicht unterstützt",
+              "failed": "Fehlgeschlagen"
             }
           }
         }

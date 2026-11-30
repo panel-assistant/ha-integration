@@ -318,7 +318,7 @@
         "name": "Zobrazit ovládací panel"
       },
       "identify": {
-        "name": "Identify"
+        "name": "Identifikovat"
       },
       "back": {
         "name": "Zpět"
@@ -969,18 +969,18 @@
         "name": "Směrovač Zigbee"
       },
       "bluetooth_proxy": {
-        "name": "Bluetooth proxy",
+        "name": "Proxy Bluetooth",
         "state_attributes": {
           "status": {
-            "name": "Status",
+            "name": "Stav",
             "state": {
-              "scanning": "Scanning",
-              "off": "Off",
-              "permission_needed": "Permission needed",
-              "location_off": "Location is off",
-              "bluetooth_off": "Bluetooth is off",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "Failed"
+              "scanning": "Vyhledávání",
+              "off": "Vypnuto",
+              "permission_needed": "Je potřeba oprávnění",
+              "location_off": "Poloha je vypnutá",
+              "bluetooth_off": "Bluetooth je vypnuté",
+              "not_granted": "Tato verze aplikace Panel Assistant tuto funkci nepodporuje",
+              "failed": "Selhalo"
             }
           }
         }

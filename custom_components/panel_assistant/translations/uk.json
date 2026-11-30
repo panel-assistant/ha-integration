@@ -819,7 +819,7 @@
         "name": "Показати інформаційну панель"
       },
       "identify": {
-        "name": "Identify"
+        "name": "Ідентифікувати"
       },
       "back": {
         "name": "Назад"
@@ -977,18 +977,18 @@
         "name": "Маршрутизатор Zigbee"
       },
       "bluetooth_proxy": {
-        "name": "Bluetooth proxy",
+        "name": "Проксі Bluetooth",
         "state_attributes": {
           "status": {
-            "name": "Status",
+            "name": "Стан",
             "state": {
-              "scanning": "Scanning",
-              "off": "Off",
-              "permission_needed": "Permission needed",
-              "location_off": "Location is off",
-              "bluetooth_off": "Bluetooth is off",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "Failed"
+              "scanning": "Сканування",
+              "off": "Вимкнено",
+              "permission_needed": "Потрібен дозвіл",
+              "location_off": "Геолокацію вимкнено",
+              "bluetooth_off": "Bluetooth вимкнено",
+              "not_granted": "Ця програма Panel Assistant не підтримує цю функцію",
+              "failed": "Помилка"
             }
           }
         }

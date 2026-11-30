@@ -824,7 +824,7 @@
         "name": "Afficher le tableau de bord"
       },
       "identify": {
-        "name": "Identify"
+        "name": "Identifier"
       },
       "back": {
         "name": "Retour"
@@ -977,18 +977,18 @@
         "name": "Routeur Zigbee"
       },
       "bluetooth_proxy": {
-        "name": "Bluetooth proxy",
+        "name": "Proxy Bluetooth",
         "state_attributes": {
           "status": {
-            "name": "Status",
+            "name": "État",
             "state": {
-              "scanning": "Scanning",
-              "off": "Off",
-              "permission_needed": "Permission needed",
-              "location_off": "Location is off",
-              "bluetooth_off": "Bluetooth is off",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "Failed"
+              "scanning": "Recherche en cours",
+              "off": "Désactivé",
+              "permission_needed": "Autorisation requise",
+              "location_off": "La localisation est désactivée",
+              "bluetooth_off": "Le Bluetooth est désactivé",
+              "not_granted": "Non pris en charge par cette application Panel Assistant",
+              "failed": "Échec"
             }
           }
         }

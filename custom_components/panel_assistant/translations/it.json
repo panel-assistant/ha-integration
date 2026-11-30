@@ -824,7 +824,7 @@
         "name": "Mostra la plancia"
       },
       "identify": {
-        "name": "Identify"
+        "name": "Identifica"
       },
       "back": {
         "name": "Indietro"
@@ -977,18 +977,18 @@
         "name": "Router Zigbee"
       },
       "bluetooth_proxy": {
-        "name": "Bluetooth proxy",
+        "name": "Proxy Bluetooth",
         "state_attributes": {
           "status": {
-            "name": "Status",
+            "name": "Stato",
             "state": {
-              "scanning": "Scanning",
-              "off": "Off",
-              "permission_needed": "Permission needed",
-              "location_off": "Location is off",
-              "bluetooth_off": "Bluetooth is off",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "Failed"
+              "scanning": "Ricerca in corso",
+              "off": "Disattivato",
+              "permission_needed": "Autorizzazione necessaria",
+              "location_off": "La posizione è disattivata",
+              "bluetooth_off": "Il Bluetooth è disattivato",
+              "not_granted": "Non supportato da questa app Panel Assistant",
+              "failed": "Operazione non riuscita"
             }
           }
         }
