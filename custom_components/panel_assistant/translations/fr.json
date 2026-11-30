@@ -243,7 +243,7 @@
           "restarting_reboot": "Redémarrage (redémarrage du système)",
           "another_home_assistant": "Session ouverte sur un autre Home Assistant",
           "cannot_reach_home_assistant": "Impossible d’accéder à Home Assistant",
-          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
+          "certificate_untrusted": "Ne fait pas confiance au certificat de Home Assistant",
           "not_signed_in": "Non connecté à un compte Home Assistant"
         }
       },
@@ -2688,12 +2688,12 @@
       "description": "{panel} est connecté à un compte et tente de se connecter à Home Assistant à l’adresse {home_assistant}, mais aucune connexion de sa part n’est arrivée ; ses commandes et sa page dans la barre latérale sont donc absentes. Se reconnecter au compte ne résoudra pas le problème.\n\nPour résoudre le problème :\n1. Si {home_assistant} n’est pas l’adresse de ce Home Assistant, [modifiez-la sur le panneau]({panel_connection}).\n2. Autorisez le panneau à accéder à {host} sur le port TCP {port} : le pare-feu ou le réseau isolé doit permettre au panneau d’ouvrir des connexions vers Home Assistant.\n3. Attendez que le panneau se connecte ; cette réparation disparaîtra alors."
     },
     "ha_certificate_untrusted": {
-      "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help. Panel Assistant is handing the panel Home Assistant’s certificate over the panel’s Android Debug Bridge (ADB), so nothing is needed from you.\n\nTo fix:\n1. Wait for the panel to connect; this Repair then goes away. If it does not, check the [Home Assistant address on the panel]({panel_connection})."
+      "title": "{panel} ne fait pas confiance au certificat de Home Assistant",
+      "description": "{panel} a ouvert une session, mais refuse le certificat présenté lorsqu’il se connecte à Home Assistant. Ses commandes et sa page dans la barre latérale sont donc absentes. Ouvrir une nouvelle session ne résoudra pas le problème. Panel Assistant transmet actuellement au panneau le certificat de Home Assistant via l’Android Debug Bridge (ADB) du panneau. Vous n’avez rien à faire.\n\nPour corriger le problème :\n1. Attendez que le panneau se connecte. Cette réparation disparaîtra alors. Si le panneau ne se connecte toujours pas, vérifiez l’[adresse de Home Assistant sur le panneau]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
-      "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "{panel} is signed in, but it cannot verify the certificate it receives from Home Assistant. Its controls and sidebar page are unavailable. Panel Assistant could not deliver the certificate automatically.\n\nTo fix:\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the session returns."
+      "title": "{panel} ne fait pas confiance au certificat de Home Assistant",
+      "description": "{panel} a ouvert une session, mais ne peut pas vérifier le certificat qu’il reçoit de Home Assistant. Ses commandes et sa page dans la barre latérale sont indisponibles. Panel Assistant n’a pas pu transmettre le certificat automatiquement.\n\nPour corriger le problème :\n1. Vérifiez l’[adresse de Home Assistant sur le panneau]({panel_connection}) et assurez-vous que l’application du panneau est à jour. Si Home Assistant fournit son propre certificat, vérifiez que ce certificat est valide pour cette adresse.\n2. Si un proxy inverse fournit le certificat, configurez-le avec un certificat auquel le panneau fait déjà confiance. Cette réparation disparaît lorsque la session est rétablie."
     },
     "remove_previous_apps": {
       "title": "Supprimer les applications de l’ancienne configuration de {panel}",

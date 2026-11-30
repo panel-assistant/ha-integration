@@ -240,7 +240,7 @@
           "restarting_update": "Opnieuw starten (update)",
           "another_home_assistant": "Aangemeld bij een andere Home Assistant",
           "cannot_reach_home_assistant": "Kan Home Assistant niet bereiken",
-          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
+          "certificate_untrusted": "Vertrouwt het certificaat van Home Assistant niet",
           "not_signed_in": "Niet aangemeld bij Home Assistant"
         }
       },
@@ -2688,12 +2688,12 @@
       "description": "{panel} is aangemeld en probeert verbinding te maken met Home Assistant op {home_assistant}, maar er is geen verbinding van het paneel binnengekomen. Daardoor ontbreken de bediening en de pagina in de zijbalk. Opnieuw aanmelden helpt niet.\n\nZo los je dit op:\n1. Als {home_assistant} niet het adres van deze Home Assistant is, [wijzig het dan op het paneel]({panel_connection}).\n2. Geef het paneel toegang tot {host} op TCP-poort {port}: een firewall of een geïsoleerd netwerk moet toestaan dat het paneel verbindingen opent naar Home Assistant.\n3. Wacht tot het paneel verbinding maakt; deze melding in Reparaties verdwijnt dan."
     },
     "ha_certificate_untrusted": {
-      "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help. Panel Assistant is handing the panel Home Assistant’s certificate over the panel’s Android Debug Bridge (ADB), so nothing is needed from you.\n\nTo fix:\n1. Wait for the panel to connect; this Repair then goes away. If it does not, check the [Home Assistant address on the panel]({panel_connection})."
+      "title": "{panel} vertrouwt het certificaat van Home Assistant niet",
+      "description": "{panel} is aangemeld, maar weigert het certificaat dat het bij verbinding met Home Assistant te zien krijgt. Daardoor ontbreken de bedieningselementen en de pagina in de zijbalk. Opnieuw aanmelden helpt niet. Panel Assistant geeft het certificaat van Home Assistant via de Android Debug Bridge (ADB) van het paneel door aan het paneel. Je hoeft niets te doen.\n\nOm dit op te lossen:\n1. Wacht totdat het paneel verbinding maakt. Deze reparatiemelding verdwijnt dan. Als het paneel geen verbinding maakt, controleer dan het [Home Assistant-adres op het paneel]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
-      "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "{panel} is signed in, but it cannot verify the certificate it receives from Home Assistant. Its controls and sidebar page are unavailable. Panel Assistant could not deliver the certificate automatically.\n\nTo fix:\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the session returns."
+      "title": "{panel} vertrouwt het certificaat van Home Assistant niet",
+      "description": "{panel} is aangemeld, maar kan het certificaat dat het van Home Assistant ontvangt niet verifiëren. De bedieningselementen en de pagina in de zijbalk zijn niet beschikbaar. Panel Assistant kon het certificaat niet automatisch doorgeven.\n\nOm dit op te lossen:\n1. Controleer het [Home Assistant-adres op het paneel]({panel_connection}) en zorg dat de app op het paneel up-to-date is. Als Home Assistant zijn eigen certificaat aanbiedt, controleer dan of het certificaat geldig is voor dat adres.\n2. Als een reverse proxy het certificaat aanbiedt, configureer die dan met een certificaat dat het paneel al vertrouwt. Deze reparatiemelding verdwijnt zodra de sessie is hersteld."
     },
     "remove_previous_apps": {
       "title": "Verwijder apps uit de vorige configuratie van {panel}",

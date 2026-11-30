@@ -650,7 +650,7 @@
           "restarting_reboot": "Restartování (restart)",
           "another_home_assistant": "Přihlášen k jiné instanci Home Assistant",
           "cannot_reach_home_assistant": "Nelze kontaktovat Home Assistant",
-          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
+          "certificate_untrusted": "Nedůvěřuje certifikátu systému Home Assistant",
           "not_signed_in": "Nepřihlášen k Home Assistant"
         }
       },
@@ -2688,12 +2688,12 @@
       "description": "{panel} je přihlášen a pokouší se připojit k Home Assistant na adrese {home_assistant}, ale žádné jeho připojení nedorazilo, proto chybí jeho ovládací prvky a stránka v postranním panelu. Opětovné přihlášení nepomůže.\n\nPostup opravy:\n1. Pokud {home_assistant} není adresa tohoto Home Assistant, [změňte ji na panelu]({panel_connection}).\n2. Povolte panelu přístup k {host} na portu TCP {port}: firewall nebo izolovaná síť musí panelu umožňovat navazovat spojení s Home Assistant.\n3. Počkejte, až se panel připojí; tato oprava pak zmizí."
     },
     "ha_certificate_untrusted": {
-      "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help. Panel Assistant is handing the panel Home Assistant’s certificate over the panel’s Android Debug Bridge (ADB), so nothing is needed from you.\n\nTo fix:\n1. Wait for the panel to connect; this Repair then goes away. If it does not, check the [Home Assistant address on the panel]({panel_connection})."
+      "title": "Panel {panel} nedůvěřuje certifikátu systému Home Assistant",
+      "description": "Panel {panel} je přihlášený, ale při připojování k Home Assistant odmítá předložený certifikát. Proto se nezobrazují jeho ovládací prvky ani stránka v postranním panelu. Opětovné přihlášení nepomůže. Panel Assistant právě automaticky předává panelu certifikát systému Home Assistant prostřednictvím rozhraní Android Debug Bridge (ADB) na panelu. Z vaší strany není potřeba nic dělat.\n\nPostup opravy:\n1. Počkejte, až se panel připojí. Poté tato oprava zmizí. Pokud se panel nepřipojí, zkontrolujte [adresu systému Home Assistant v nastavení panelu]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
-      "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "{panel} is signed in, but it cannot verify the certificate it receives from Home Assistant. Its controls and sidebar page are unavailable. Panel Assistant could not deliver the certificate automatically.\n\nTo fix:\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the session returns."
+      "title": "Panel {panel} nedůvěřuje certifikátu systému Home Assistant",
+      "description": "Panel {panel} je přihlášený, ale nedokáže ověřit certifikát, který dostává od systému Home Assistant. Jeho ovládací prvky ani stránka v postranním panelu nejsou dostupné. Panel Assistant nedokázal certifikát doručit automaticky.\n\nPostup opravy:\n1. Zkontrolujte [adresu systému Home Assistant v nastavení panelu]({panel_connection}) a ujistěte se, že je aplikace na panelu aktuální. Pokud Home Assistant poskytuje vlastní certifikát, ověřte, že je pro tuto adresu platný.\n2. Pokud certifikát poskytuje reverzní proxy, nastavte ji tak, aby používala certifikát, kterému panel už důvěřuje. Tato oprava zmizí, jakmile se relace obnoví."
     },
     "remove_previous_apps": {
       "title": "Odstraňte aplikace z dřívějšího nastavení panelu {panel}",

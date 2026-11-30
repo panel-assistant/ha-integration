@@ -243,7 +243,7 @@
           "restarting_reboot": "正在重启（系统重启）",
           "another_home_assistant": "已登录另一个 Home Assistant",
           "cannot_reach_home_assistant": "无法访问 Home Assistant",
-          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
+          "certificate_untrusted": "不信任 Home Assistant 的证书",
           "not_signed_in": "尚未登录 Home Assistant"
         }
       },
@@ -2688,12 +2688,12 @@
       "description": "{panel} 已登录，正在尝试连接到 {home_assistant} 上的 Home Assistant，但尚未收到它发起的连接，因此其控件和侧边栏页面未显示。重新登录无济于事。\n\n解决方法：\n1. 如果 {home_assistant} 不是此 Home Assistant 的地址，请[在面板上更改它]({panel_connection})。\n2. 允许面板通过 TCP 端口 {port} 访问 {host}：防火墙或隔离网络必须允许面板向 Home Assistant 发起连接。\n3. 等待面板连接；连接后，此修复项会自动消失。"
     },
     "ha_certificate_untrusted": {
-      "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help. Panel Assistant is handing the panel Home Assistant’s certificate over the panel’s Android Debug Bridge (ADB), so nothing is needed from you.\n\nTo fix:\n1. Wait for the panel to connect; this Repair then goes away. If it does not, check the [Home Assistant address on the panel]({panel_connection})."
+      "title": "{panel} 不信任 Home Assistant 的证书",
+      "description": "{panel} 已登录，但在连接到 Home Assistant 时拒绝对方出示的证书，因此无法显示面板的控件和侧边栏页面。重新登录无济于事。Panel Assistant 正在通过面板的 Android Debug Bridge (ADB) 自动将 Home Assistant 的证书传给面板，无需你操作。\n\n解决方法：\n1. 等待面板连接。连接后，此修复项会自动消失。如果面板未能连接，请检查[面板上设置的 Home Assistant 地址]({panel_connection})。"
     },
     "ha_certificate_untrusted_owner": {
-      "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "{panel} is signed in, but it cannot verify the certificate it receives from Home Assistant. Its controls and sidebar page are unavailable. Panel Assistant could not deliver the certificate automatically.\n\nTo fix:\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the session returns."
+      "title": "{panel} 不信任 Home Assistant 的证书",
+      "description": "{panel} 已登录，但无法验证从 Home Assistant 收到的证书。面板的控件和侧边栏页面不可用。Panel Assistant 未能自动传送证书。\n\n解决方法：\n1. 检查[面板上设置的 Home Assistant 地址]({panel_connection})，并确认面板应用已更新到最新版本。如果 Home Assistant 提供自己的证书，请检查该证书对这个地址是否有效。\n2. 如果证书由反向代理提供，请将反向代理配置为使用面板已信任的证书。会话恢复后，此修复项会自动消失。"
     },
     "remove_previous_apps": {
       "title": "移除 {panel} 上旧设置使用的应用",
