@@ -30,6 +30,7 @@ from .client import (
     UpdateApprovalRequiredError,
     handed_back_launcher,
 )
+from .const import DOMAIN
 from .rest_api_fallback import current_fallback_credentials
 from .transport_protocol import (
     CAPABILITY_LOCAL_ADB,
@@ -449,15 +450,20 @@ async def _async_start_recovery(
         return False
     build = prepared.build_id
     legacy_build = build if legacy and prepared.lease is None else None
-    for _attempt in range(10):
-        ready = await _request(
-            hass, entry, session, "adb.ready", {"include_build_id": True}, 10
-        )
-        if _ready(ready) and ready.get("build_id", legacy_build) == build:
-            await _release(hass, entry, session, prepared)
-            return True
-        await asyncio.sleep(0.2)
-    raise _failure()
+    try:
+        for _attempt in range(10):
+            ready = await _request(
+                hass, entry, session, "adb.ready", {"include_build_id": True}, 10
+            )
+            if _ready(ready) and ready.get("build_id", legacy_build) == build:
+                await _release(hass, entry, session, prepared)
+                return True
+            await asyncio.sleep(0.2)
+        raise _failure()
+    except adb.InstallAdbError as err:
+        # Network ADB already launched recovery: callers must not open it again.
+        err.network_opened = True  # type: ignore[attr-defined]
+        raise
 
 
 async def async_recovery_state(
@@ -526,25 +532,32 @@ async def async_target(
                 hass, entry, approval=approval, before_write=before_write
             )
             is_ready = False
-    if not is_ready and not await _async_start_recovery(
+    bootstrapped = not is_ready
+    if bootstrapped and not await _async_start_recovery(
         hass, entry, session, address, prepared, legacy, before_write
     ):
         return None
-    device = LocalAdbDevice(hass, entry, session, approval, before_write)
-    commands = commands_for(hass, entry, session, approval, before_write)
-    if commands is not None:
-        target = await _typed_identity(commands, address)
-    else:
-        target = await _shell_identity(
-            hass, entry, session, address, approval, before_write
-        )
-    identity = (target.serial, target.model, target.primary_abi, target.android_sdk)
-    if (
-        session.local_adb_identity is not None
-        and session.local_adb_identity != identity
-    ):
-        raise adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_CHANGED)
-    session.local_adb_identity = identity
+    try:
+        device = LocalAdbDevice(hass, entry, session, approval, before_write)
+        commands = commands_for(hass, entry, session, approval, before_write)
+        if commands is not None:
+            target = await _typed_identity(commands, address)
+        else:
+            target = await _shell_identity(
+                hass, entry, session, address, approval, before_write
+            )
+        identity = (target.serial, target.model, target.primary_abi, target.android_sdk)
+        if (
+            session.local_adb_identity is not None
+            and session.local_adb_identity != identity
+        ):
+            raise adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_CHANGED)
+        record_identity(hass, entry, session, identity)
+    except adb.InstallAdbError as err:
+        if bootstrapped:
+            # Network ADB already launched recovery: never opened twice.
+            err.network_opened = True  # type: ignore[attr-defined]
+        raise
     return replace(target, local_shell=device, local_commands=commands)
 
 
@@ -751,6 +764,36 @@ async def async_held_lease(
         else "last session granted local ADB",
     )
     return HeldLease(status.network_adb_switch_wait_s)
+
+
+_DATA_PROVED = "local_adb_proved_identity"
+
+
+def record_identity(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    session: PanelSession,
+    identity: tuple[str, str, str, int],
+) -> None:
+    """Keep the device a local route proved, on its session and for the entry.
+
+    The entry's copy outlives a reconnect, so a later route of another kind
+    can still be held to the device this run of Home Assistant last proved.
+    """
+    session.local_adb_identity = identity
+    hass.data.setdefault(DOMAIN, {}).setdefault(_DATA_PROVED, {})[entry.entry_id] = (
+        identity
+    )
+
+
+def proved_identity(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> tuple[str, str, str, int] | None:
+    """The device a local route last proved for this entry, across sessions."""
+    proved: dict[str, tuple[str, str, str, int]] = hass.data.get(DOMAIN, {}).get(
+        _DATA_PROVED, {}
+    )
+    return proved.get(entry.entry_id)
 
 
 def require_recovery_identity(
