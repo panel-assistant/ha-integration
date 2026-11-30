@@ -165,6 +165,9 @@ export class PanelAssistantSidebar extends HTMLElement {
   // Each document the frame loads posts one word (ready or wait); loads that outnumber words
   // mean a document said nothing. Both count from the frame's last clear.
   #frameLoads = 0; #frameWords = 0;
+  #storedConfigView() {
+    try { return configView(JSON.parse(localStorage.getItem(CONFIG_VIEW_KEY))) ?? this.#configView; } catch { return this.#configView; }
+  }
   #onMessage = event => {
     const frame = this.shadowRoot.querySelector('#frame');
     const kind = event.data?.type;
@@ -310,7 +313,16 @@ export class PanelAssistantSidebar extends HTMLElement {
     // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node pickles/sync.mjs <pickles checkout> <commit>
     const root = this.shadowRoot;
     this.#update = new UpdateIndicator(root, { host: this, hass: () => this.#hass, running: () => this.#panel?.config?.version, navigate });
-    this.#allPanels = new AllPanels(root, { hass: () => this.#hass, choose: tab => this.#chooseAll(tab), openPanel: entryId => navigate(panelPath(entryId)) });
+    // All panels Settings shares the Configure page's Descriptions choice: one stored view for both.
+    this.#allPanels = new AllPanels(root, {
+      hass: () => this.#hass, choose: tab => this.#chooseAll(tab), openPanel: entryId => navigate(panelPath(entryId)),
+      descriptions: () => this.#storedConfigView()?.descriptions ?? true,
+      setDescriptions: descriptions => {
+        const value = { ...(this.#storedConfigView() ?? { advanced: false, revealed: [], filter: '' }), descriptions };
+        this.#configView = value;
+        try { localStorage.setItem(CONFIG_VIEW_KEY, JSON.stringify(value)); } catch { /* kept for this sidebar */ }
+      },
+    });
     for (const element of root.querySelectorAll('[data-message]')) element.textContent = this.#messages[element.dataset.message];
     root.querySelector('#open-report').addEventListener('click', () => this.#openReport());
     root.querySelector('#close-report').addEventListener('click', () => this.#closeReport());
