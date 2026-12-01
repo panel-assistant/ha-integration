@@ -1100,6 +1100,8 @@ class DeviceSetupFlow(RepairReportFlow):
                 "tries_kept": (
                     f"the latest {SETUP_ATTEMPTS} since Home Assistant started"
                 ),
+                # Android's own answer to the newest try's device admin claim.
+                "newest_attempt": attempt_details(self.hass, self._entry_id),
             }
         }
 

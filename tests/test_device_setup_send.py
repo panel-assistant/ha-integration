@@ -41,7 +41,7 @@ from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_SEND_URL,
 )
 
-from .test_deferred_admin import DID, panel  # noqa: F401
+from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
 from .test_device_setup_trigger import _prepare, sent  # noqa: F401
 
 REFERENCE = "PA-482913"
@@ -474,3 +474,35 @@ async def test_a_try_that_outlives_its_pass_never_joins_the_next_report(
     assert await running is None
 
     assert device_setup.recent_tries(panel.entry.entry_id) == []
+
+
+async def test_a_refused_admin_claim_reaches_the_sent_report(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """Android's answer to the newest try's device admin claim is sent."""
+    _prepare(panel, "no_record")
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+    _owe(hass, panel)
+    panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
+    await panel.coordinator.async_refresh()
+    panel.state.refused = True
+    panel.state.dpm_out = "Error: admin refused by policy"
+    panel.state.dpm_status = 255
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    result = await flow.async_step_confirm_setup({})
+    assert result["errors"] == {"base": "panel_admin_unconfirmed"}
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
+
+    await flow.async_step_send_report()
+    sent_report = await flow.async_step_send_report({})
+
+    assert sent_report["step_id"] == "report_sent"
+    body = aioclient_mock.mock_calls[0][2].decode("utf-8")
+    assert (
+        "device_setup.newest_attempt.admin.dpm_set_active_admin: "
+        "exit 255: Error: admin refused by policy"
+    ) in body
