@@ -44,6 +44,7 @@ from custom_components.panel_assistant.client import (
     StagedApk,
     UpdateBusyError,
     UpdateRejectedError,
+    normalize_address,
     parse_panel_install_status,
 )
 from custom_components.panel_assistant.const import (
@@ -638,8 +639,8 @@ async def test_accepted_health_poll_clears_repair_when_failed_build_is_reached(
     )
     freezer.tick(75)
     hass.data.pop("panel_assistant.failure_repair_store", None)
-    client = SimpleNamespace(
-        address="panel.local",
+    client = PanelClientDouble(
+        address=normalize_address("panel.local"),
         async_get_health=AsyncMock(),
         async_get_status=AsyncMock(return_value=PanelStatus(0, 0)),
     )
@@ -806,8 +807,8 @@ async def test_older_targetless_repair_clears_only_at_verified_current_feed_buil
         feed._verified_apks[build.apk_sha256] = b"apk"
     hass.data.setdefault("panel_assistant", {})[DATA_BUILD_FEED] = feed
 
-    client = SimpleNamespace(
-        address="panel.local",
+    client = PanelClientDouble(
+        address=normalize_address("panel.local"),
         async_get_health=AsyncMock(
             return_value=PanelHealth(
                 version="0.9.10",
@@ -875,8 +876,8 @@ async def test_repair_respects_loaded_build_channel_despite_legacy_entry_option(
     feed._verified_apks[build.apk_sha256] = b"apk"
     hass.data.setdefault("panel_assistant", {})[DATA_BUILD_FEED] = feed
 
-    client = SimpleNamespace(
-        address="panel.local",
+    client = PanelClientDouble(
+        address=normalize_address("panel.local"),
         async_get_health=AsyncMock(
             return_value=PanelHealth(
                 version="0.9.11-rc1",
@@ -911,7 +912,7 @@ async def test_update_entity_health_reconciles_failed_build_without_diagnostics(
     entity._entry_id = entry.entry_id
     entry.runtime_data = SimpleNamespace(coordinator=entity.coordinator)
     entity.coordinator._entry_id = entry.entry_id
-    client.address = "panel.local"
+    client.address = normalize_address("panel.local")
     entity._offer.feed.async_refresh = AsyncMock()
     entity._offer.release.async_request_refresh = AsyncMock()
     entity._async_refresh_route = AsyncMock()
