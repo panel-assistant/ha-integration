@@ -74,6 +74,9 @@ class SharedSettings:
         self._revision = 0
         self._logs: dict[str, Any] = deepcopy(DEFAULT_LOGS)
         self._gestures: dict[str, str] = normalized_bindings(None)
+        # Per trigger, the fleet action it had before its last change: a panel
+        # may still report a gesture it took under that map.
+        self._replaced: dict[str, str] = {}
 
     @property
     def revision(self) -> int:
@@ -104,6 +107,10 @@ class SharedSettings:
     def gestures(self) -> dict[str, Any]:
         """The fleet gesture map, every trigger bound, a copy."""
         return {"bindings": dict(self._gestures)}
+
+    def fleet_gave(self, trigger: str, action: str) -> bool:
+        """Return whether the fleet map binds, or last bound, a trigger to an action."""
+        return action in (self._gestures[trigger], self._replaced.get(trigger))
 
     def _settings(self) -> dict[str, Any]:
         return {"logs": self._logs, "gestures": {"bindings": self._gestures}}
@@ -179,6 +186,7 @@ class SharedSettings:
         bindings = normalized_bindings({**self._gestures, trigger: action})
         if bindings == self._gestures:
             return False
+        self._replaced[trigger] = self._gestures[trigger]
         self._gestures = bindings
         self._revision += 1
         await self._async_save()

@@ -2,9 +2,11 @@
 
 The All panels Settings card reads and sets the map through the WebSocket
 commands here. A panel tells Panel Assistant about a gesture whose action runs
-in Home Assistant through its ``gesture`` event channel; the action is resolved
-for that panel (its own ``gesture_overrides``, else the fleet map) and run with
-the panel's name, device, area and the gesture. A failure is logged, never
+in Home Assistant through its ``gesture`` event channel, naming the action it
+resolved. Panel Assistant runs it, with the panel's name, device, area and the
+gesture, only when Home Assistant set that action for the trigger on that panel:
+the fleet map binds it (or did before its last change), or the panel's own
+choice is it. A failure is logged, never
 returned to the panel, whose event was already acknowledged.
 """
 
@@ -257,13 +259,24 @@ async def _async_perform(
     hass: HomeAssistant, entry: ConfigEntry, trigger: str, chosen: str | None
 ) -> None:
     # The panel names the action it resolved the gesture to, from its own
-    # choice or the map it holds; Panel Assistant runs exactly that. A report
-    # without one comes from a build that did not say, and runs nothing.
+    # choice or the map it holds; Panel Assistant runs exactly that, once it
+    # finds Home Assistant set it there. A report without one comes from a
+    # build that did not say, and runs nothing.
     if chosen is None or not valid_action(chosen) or not runs_in_home_assistant(chosen):
         _LOGGER.warning(
             "%s: gesture %s not run; the panel reported no Home Assistant action",
             entry.title,
             trigger,
+        )
+        return
+    if not async_get_shared_settings(hass).fleet_gave(trigger, chosen) and (
+        (await async_panel_overrides(hass, entry.entry_id) or {}).get(trigger) != chosen
+    ):
+        _LOGGER.warning(
+            "%s: gesture %s not run; %s is not set for it on this panel",
+            entry.title,
+            trigger,
+            chosen,
         )
         return
     device = dr.async_get(hass).async_get_device_by_identifier(

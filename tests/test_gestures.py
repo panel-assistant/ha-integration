@@ -440,7 +440,7 @@ async def test_a_gesture_runs_the_bound_script_with_the_panels_variables(
     panel.stop()
 
 
-async def test_the_action_the_panel_reports_is_the_one_that_runs(
+async def test_the_action_the_panel_reports_runs_when_set_for_it(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
@@ -449,22 +449,40 @@ async def test_the_action_the_panel_reports_is_the_one_that_runs(
     await _scripts(hass)
     fired = async_capture_events(hass, f"{DOMAIN}_gesture")
     seen = async_capture_events(hass, SEEN)
-    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        offer={},
+        overrides={"hold_top_left": "script:script.bedtime"},
+    )
+    await _bind(hass, hass_ws_client, "two_down", "script:script.bedtime")
     await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
-    await _bind(hass, hass_ws_client, "two_up", "script:script.goodnight")
+    await _bind(hass, hass_ws_client, "two_up", "event")
 
-    # Whatever the fleet map now says, the panel resolved these gestures to
-    # Bedtime and to the gesture event, and that is what runs.
+    # The panel names the action it resolved; Panel Assistant runs it when
+    # Home Assistant set it for that trigger on that panel: the fleet map now,
+    # the map it replaced (a gesture taken just before the change), or the
+    # panel's own choice.
     await panel.gesture("two_down", "script:script.bedtime")
+    await panel.gesture("two_down", "script:script.goodnight")
     await panel.gesture("two_up", "event")
-    # A report naming no action, a panel-side action or a malformed one runs
-    # nothing: Panel Assistant never resolves a gesture itself.
+    await panel.gesture("hold_top_left", "script:script.bedtime")
+    # An action never set for that trigger on this panel runs nothing, nor
+    # does a report naming no action, a panel-side action or a malformed one:
+    # Panel Assistant never resolves a gesture itself.
+    await panel.gesture("hold_top_right", "script:script.goodnight")
+    await panel.gesture("two_up", "script:script.bedtime")
     await panel.gesture("two_down")
     await panel.gesture("two_down", "launcher")
     await panel.gesture("two_down", "script:light.kitchen")
     await _settle(hass)
 
-    assert [e.data["ran"] for e in seen] == ["bedtime"]
+    assert sorted((e.data["ran"], e.data["gesture"]) for e in seen) == [
+        ("bedtime", "hold_top_left"),
+        ("bedtime", "two_down"),
+        ("goodnight", "two_down"),
+    ]
     assert [e.data for e in fired] == [
         {
             "panel": panel_display_name(hass, entry),
