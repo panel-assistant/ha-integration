@@ -1,0 +1,130 @@
+// No All panels setting row stacks its control under its label when the two fit side by side: every tab, on a
+// phone with normal and with enlarged text and on a 1280 px laptop, in both browser engines. Run against the built sidebar:
+//   node tests/browser/setting-rows.mjs        (PLAYWRIGHT_MODULE may name an installed playwright-core;
+//                                              BUNDLE may name another ha-panel.js, CHROME the Chromium binary)
+// The assertion is the app's own (unnecessary-splits.mjs, copied by sync-tokens.mjs), so a row here is held to the
+// same rule as a Configure row in the app. Enlarged text is every font size times 20/14, as locale-layout.mjs does.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { unnecessarySplits } from './unnecessary-splits.mjs';
+
+const { chromium, webkit } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const bundle = process.env.BUNDLE || path.join(root, 'static/ha-panel.js');
+
+// One fake Home Assistant that answers every tab: three panels, a log policy, an entity filter document with a
+// finding, a profile library, and backups with snapshots.
+const pageHtml = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{font-size:14px}html,body{margin:0;height:100%}panel-assistant-sidebar{display:block;height:100vh}</style><script type="module">
+import '/ha-panel.js';
+const q=new URLSearchParams(location.search);
+const hex=(c,n=64)=>c.repeat(n);
+const panels=[['one','Panel by the window'],['two','Second panel'],['three','Third panel']].map(([entry_id,title],i)=>({entry_id,title,state:i===1?'unreachable':'reachable',device_id:'d'+i,catalog:0}));
+const policy={policy:{destination:'udp',host:'collector.lan',port:5514,app_level:4,system_level:5,also_home_assistant:true},saved:[],panels:panels.map(p=>({entry_id:p.entry_id,title:p.title,logs:'sending'}))};
+const ids=['light.kitchen_ceiling','light.landing','sensor.office_temperature','switch.hall_lamp','binary_sensor.front_door','climate.landing'];
+const states=Object.fromEntries(ids.map(id=>[id,{entity_id:id,state:'on',attributes:{friendly_name:id.split('.')[1].replaceAll('_',' ')}}]));
+const meta=d=>({dashboard:d,title:'Home',registration_status:'registered',incarnation:hex('1',32),revision:3,edit_revision:1,audit_generation:1,analysis_available:true,unavailable:null,analyzed_at:'2026-11-12T09:30:00Z',report_day:20405,coverage:{status:'unqualified'},last_change:{at:'2026-11-12T09:30:00Z',added:1,removed:0,reasons:['config_change']},counts:{static:4,candidates:2,pins:1,exclusions:0,observed:1,inactive_exclusions:0}});
+const page=(items,offset=0,limit=100)=>({items:items.slice(offset,offset+limit),total:items.length,next_offset:null});
+const entities=ids.map((entity_id,i)=>({entity_id,static:i<4,candidate:i>=4,pinned:i===3,excluded:false,observed:i===0,manual:i===3?{mode:'pinned',actor:'owner',at:'2026-11-10T08:00:00Z'}:null,exclusion_confirmation:i<4?hex(String(i)):undefined}));
+const findings=[{id:hex('1'),type:'unknown_card',reason:'custom:button-card is not understood; its entities may be missing.',view:'Overview',source:'views[0].cards[1]',size:null,limit:null,present:true,acknowledged:false,accepted:false,acceptance_stale:false}];
+const EF='panel_assistant/entity_filter/document/';
+const ef=m=>{const t=m.type.slice(EF.length);
+if(t==='list')return {read_only:true,serving:false,unavailable:null,documents:page([meta('lovelace')])};
+if(t==='get')return {read_only:true,serving:false,snapshot:hex('a'),document:meta(m.dashboard),entities:page(entities),findings:page(findings),clear_observed_confirmation:{snapshot:hex('b'),count:1}};
+if(t==='retired/list')return {read_only:true,serving:false,snapshot:hex('d'),retired:page([])};
+throw Object.assign(Error('not in this fixture'),{code:'invalid_edit'});};
+const yaml=(id,name)=>'schema: 2\\nid: '+id+'\\nversion: 2.1.3\\ndisplay_name: '+name+'\\n';
+const prof=(key,source,id,name,c)=>({key,ref:{id,revision:hex(c)},display_name:name,content_version:'2.1.3',source,yaml:yaml(id,name),is_head:true});
+const stock=prof('stock:wall','stock','shelly-wall-display','Shelly Wall Display','a');
+const custom=prof('custom:wall','custom','shelly-wall-display','Kitchen wall display (custom)','b');
+const libPanels=panels.map(p=>({entry_id:p.entry_id,title:p.title,online:p.state==='reachable',convergence:{state:'applied',source:'type',desired_ref:custom.ref,applied_ref:custom.ref}}));
+const catalog={catalog_revision:7,profiles:[{...custom,origin:'imported',active:true,selected:true},{...stock,origin:'bundled',compatible:true,matches_this_device:true}],active:{...custom,origin:'imported'},activation:{state:'active'}};
+const profiles=m=>{
+if(m.action==='list')return {generation:4,profiles:[stock,custom],panels:libPanels,writable:true,storage_status:'ready',assignments:[{scope:'type',target:'shelly-wall-display',key:custom.key}],recovery:[{ref:{id:'shelly-wall-display',revision:hex('9')},reason:'superseded'}],discovery:{state:'active',errors:[]}};
+if(m.action==='get')return {generation:4,profile:[stock,custom].find(p=>p.key===m.key)};
+if(m.action==='schema')return {fields:[]};
+if(m.action==='report')return {facts:{model:'SAWD-0A1XX10EU1',device:'wall-display',product_version:'2.4.4'}};
+if(m.action==='panel')return {catalog};
+if(m.action==='desired')return {generation:4,state:'assigned',profile:custom,assignment:{scope:'type',target:'shelly-wall-display',key:custom.key},convergence:libPanels[0].convergence,catalog};
+throw Error('Unexpected profile action '+m.action);};
+const snapshot=(id,day,trigger)=>({id,taken_at:'2026-11-'+day+'T03:30:00Z',trigger,archive_size:48213,version_code:2894});
+const backups={panels:panels.map((p,i)=>({entry_id:p.entry_id,name:p.title,stored_bytes:96426,profile:'shelly-wall-display',snapshots:i===1?[]:[snapshot(p.entry_id+'-a','28','scheduled'),snapshot(p.entry_id+'-b','29','change')],log:[{event:'stored',at:'2026-11-29T03:30:00Z'}]}))};
+const records=panels.slice(0,2).flatMap((p,j)=>[4,5,6].map((priority,i)=>({entry_id:p.entry_id,panel:p.title,timestamp:new Date(Date.UTC(2026,10,11,12,j,i)).toISOString(),source:'app',priority,tag:'Dashboard',pid:1200,message:'Line '+i+' from '+p.title,sequence:j*3+i+1})));
+window.hass={user:{id:'u',is_admin:true},language:'en',themes:{darkMode:false},states,
+callWS:async m=>{
+if(m.type==='panel_assistant/embed_panels')return {panels};
+if(m.type==='panel_assistant/known_panel_search')return {enabled:true};
+if(m.type==='panel_assistant/fleet_log_policy')return policy;
+if(m.type.startsWith(EF))return ef(m);
+if(m.type==='panel_assistant/profiles')return profiles(m);
+if(m.type==='panel_assistant/panel_backups')return backups;
+throw Object.assign(Error('Unexpected command '+m.type),{code:'unknown_command'});},
+connection:{addEventListener(){},removeEventListener(){},subscribeMessage:async(cb,m)=>{
+if(m.type==='panel_assistant/sidebar_updates')setTimeout(()=>cb({kind:'panels',panels}),0);
+if(m.type==='panel_assistant/fleet_logs')setTimeout(()=>cb({kind:'backlog',epoch:'test',records}),10);
+if(m.type==='panel_assistant/overview')setTimeout(()=>cb({panels:[]}),0);
+if(m.type==='persistent_notification/subscribe')setTimeout(()=>cb({type:'current',notifications:{}}),0);
+return ()=>{};}}};
+const el=document.createElement('panel-assistant-sidebar');el.hass=hass;el.narrow=innerWidth<870;el.route={path:'/all/'+q.get('tab')};document.body.append(el);
+</script>`;
+const server = http.createServer(async (req, res) => {
+  try {
+    if (req.url === '/ha-panel.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); res.end(await readFile(bundle)); }
+    else if (req.url.includes('codemirror')) { res.writeHead(404); res.end(); }
+    else { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(pageHtml); }
+  } catch (error) { res.writeHead(500); res.end(String(error)); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+
+// Each tab, what it shows once loaded, and whether it draws setting rows (Overview and Logs draw none).
+const sr = 'document.querySelector("panel-assistant-sidebar")?.shadowRoot';
+const TABS = [
+  ['overview', `!!${sr}?.querySelector('#tab-overview[aria-current]')`, false],
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp'`, true],
+  ['entities', `${sr}?.querySelectorAll('#ef-entities tr').length >= 6`, true],
+  ['profiles', `!!${sr}?.querySelector('#pr-library')?.value && ${sr}.querySelectorAll('#pr-panels .pr-prow').length >= 3`, true],
+  ['backups', `${sr}?.querySelectorAll('#pb-panels .frow').length >= 2`, true],
+  ['logs', `${sr}?.querySelectorAll('#log-list > *').length >= 6`, false],
+];
+
+// Every font size (and a pixel line height) times f, read before any change so nothing compounds.
+function enlargeText(f) {
+  const roots = [document];
+  for (let i = 0; i < roots.length; i++) for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot) roots.push(e.shadowRoot);
+  const els = [document.documentElement, ...roots.flatMap(r => [...r.querySelectorAll('*')])].filter(e => !(e instanceof SVGElement) && !['STYLE', 'SCRIPT'].includes(e.tagName));
+  for (const [e, size, lh] of els.map(e => { const s = getComputedStyle(e); return [e, parseFloat(s.fontSize), s.lineHeight]; })) {
+    e.style.setProperty('font-size', `${size * f}px`, 'important');
+    if (/px$/.test(lh)) e.style.setProperty('line-height', `${parseFloat(lh) * f}px`, 'important');
+  }
+}
+
+const failures = [];
+let cells = 0, rows = 0;
+try {
+  for (const [engine, type] of [['chromium', chromium], ['webkit', webkit]]) {
+    const browser = await type.launch(engine === 'chromium' ? { executablePath: process.env.CHROME || '/usr/bin/chromium', args: ['--no-sandbox'] } : {});
+    try {
+      for (const [tab, ready, hasRows] of TABS) for (const [view, width, scale] of [['phone', 393, 1], ['phone, enlarged text', 393, 20 / 14], ['laptop', 1280, 1]]) {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        const errors = []; page.on('pageerror', error => errors.push(String(error)));
+        await page.goto(`http://127.0.0.1:${server.address().port}/?tab=${tab}`);
+        await page.waitForFunction(ready, null, { timeout: 15000 });
+        await page.evaluate(() => document.querySelector('panel-assistant-sidebar').shadowRoot.querySelectorAll('details').forEach(d => { d.open = true; }));
+        if (scale !== 1) await page.evaluate(enlargeText, scale);
+        await page.waitForTimeout(100);
+        const result = await page.evaluate(unnecessarySplits);
+        const cell = `${engine} ${tab} ${view} ${width}`;
+        if (hasRows && !result.rows) failures.push(`${cell}: no setting rows found to check`);
+        for (const split of result.splits) failures.push(`${cell}: ${split.key}: ${split.text}`);
+        assert.deepEqual(errors, [], cell);
+        cells++; rows += result.rows; await page.close();
+      }
+    } finally { await browser.close(); }
+  }
+} finally { server.close(); }
+for (const failure of failures) console.log(`FAIL ${failure}`);
+assert.equal(failures.length, 0, `${failures.length} unnecessary splits in ${cells} cells`);
+console.log(`${cells} cells, ${rows} setting rows: no unnecessary split on any All panels tab, phone with normal and enlarged text and laptop, Chromium and WebKit`);
