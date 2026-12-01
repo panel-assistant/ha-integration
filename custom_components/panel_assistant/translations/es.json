@@ -3439,7 +3439,9 @@
           "updates": "Actualizaciones del panel",
           "remove_app": "Quitar de este panel",
           "owner_report": "Informe de hardware (dueño)",
-          "voice": "Voz"
+          "voice": "Voz",
+          "send_report": "Send a report about this panel",
+          "support_report": "Support report"
         },
         "menu_option_descriptions": {
           "remove_app": "Devuelve la pantalla de inicio al lanzador propio del panel y luego desinstala la app."
@@ -3477,6 +3479,24 @@
         "title": "Terminar de configurar este panel",
         "description": "Abre la [página de configuración del panel]({setup_url}) desde un dispositivo conectado a la misma red que el panel o usa la página de configuración en la propia pantalla del panel. Selecciona «Listo» para volver a comprobarlo. El proceso continuará automáticamente cuando se conecte el panel.",
         "submit": "Listo"
+      },
+      "send_report": {
+        "title": "Send a report about this panel",
+        "description": "Use this for a problem no Repair names, such as a sensor reading unknown, voice or the display. This sends a report to the Panel Assistant developer: the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, the panel's own diagnostics and its recent log lines. Only the Panel Assistant developer can read it. Nothing is read from the panel until you select **Submit**.\n\nRead [how support reports are used]({guide_url}). **Support report** stays available if you would rather copy a shorter report yourself."
+      },
+      "report_sent": {
+        "title": "Report sent",
+        "description": "The report was sent. Your reference is **{reference}**.\n\n[Open a GitHub issue with this reference filled in]({issue_url}) and describe the problem. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too."
+      },
+      "support_report": {
+        "title": "Support report",
+        "description": "This report describes what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out, and so are the panel's own diagnostics and log lines, which only Send a report about this panel includes.\n\nRead [how to use this support report]({guide_url}), review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).",
+        "data": {
+          "report": "Report"
+        },
+        "data_description": {
+          "report": "Click inside the report, use Select All, then Copy."
+        }
       }
     },
     "error": {
@@ -3515,7 +3535,8 @@
       "removal_session_required": "Espera a que el panel vuelva a conectarse a Home Assistant y vuelve a intentarlo. Si sigue desconectado, reinicia el panel manualmente.",
       "removal_app_unreachable": "Panel Assistant no respondió y sigue siendo la pantalla de inicio del panel, así que quitarlo ahora dejaría el panel sin pantalla de inicio. No se ha quitado nada. Inicia Panel Assistant en el panel y vuelve a intentarlo.",
       "removal_remove_failed": "El panel ya ha recuperado su pantalla de inicio, pero Panel Assistant no se pudo quitar por completo. Vuelve a intentarlo: un nuevo intento termina lo que falta.",
-      "panel_not_connected": "El panel aún no se ha conectado. Completa los pasos en su página de configuración y pulsa Listo de nuevo."
+      "panel_not_connected": "El panel aún no se ha conectado. Completa los pasos en su página de configuración y pulsa Listo de nuevo.",
+      "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
     },
     "abort": {
       "store_prerelease_on": "Las versiones preliminares están habilitadas en la tienda.\n\n[Abrir Panel Assistant en la tienda]({store_url})",

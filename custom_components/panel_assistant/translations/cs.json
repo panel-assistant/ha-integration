@@ -3439,7 +3439,9 @@
           "updates": "Aktualizace panelu",
           "remove_app": "Odebrat z tohoto panelu",
           "owner_report": "Hlášení vlastníka o hardwaru",
-          "voice": "Hlas"
+          "voice": "Hlas",
+          "send_report": "Send a report about this panel",
+          "support_report": "Support report"
         },
         "menu_option_descriptions": {
           "remove_app": "Vrátí domovskou obrazovku vlastnímu spouštěči panelu a poté aplikaci odinstaluje."
@@ -3477,6 +3479,24 @@
         "title": "Dokončete nastavení tohoto panelu",
         "description": "Otevřete [stránku nastavení panelu]({setup_url}) ze zařízení ve stejné síti jako panel nebo použijte stránku nastavení přímo na obrazovce panelu. Volbou Hotovo spustíte novou kontrolu. Proces bude automaticky pokračovat, jakmile se panel připojí.",
         "submit": "Hotovo"
+      },
+      "send_report": {
+        "title": "Send a report about this panel",
+        "description": "Use this for a problem no Repair names, such as a sensor reading unknown, voice or the display. This sends a report to the Panel Assistant developer: the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, the panel's own diagnostics and its recent log lines. Only the Panel Assistant developer can read it. Nothing is read from the panel until you select **Submit**.\n\nRead [how support reports are used]({guide_url}). **Support report** stays available if you would rather copy a shorter report yourself."
+      },
+      "report_sent": {
+        "title": "Report sent",
+        "description": "The report was sent. Your reference is **{reference}**.\n\n[Open a GitHub issue with this reference filled in]({issue_url}) and describe the problem. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too."
+      },
+      "support_report": {
+        "title": "Support report",
+        "description": "This report describes what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out, and so are the panel's own diagnostics and log lines, which only Send a report about this panel includes.\n\nRead [how to use this support report]({guide_url}), review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).",
+        "data": {
+          "report": "Report"
+        },
+        "data_description": {
+          "report": "Click inside the report, use Select All, then Copy."
+        }
       }
     },
     "error": {
@@ -3515,7 +3535,8 @@
       "removal_session_required": "Počkejte, až se panel znovu připojí k Home Assistant, a zkuste to znovu. Pokud zůstane odpojený, restartujte jej ručně.",
       "removal_app_unreachable": "Panel Assistant neodpověděl a stále slouží jako domovská obrazovka panelu, takže jeho odebrání by nyní nechalo panel bez domovské obrazovky. Nic nebylo odebráno. Spusťte na panelu Panel Assistant a pak to zkuste znovu.",
       "removal_remove_failed": "Panel už má svou domovskou obrazovku zpět, ale Panel Assistant se nepodařilo úplně odebrat. Zkuste to znovu: další pokus dokončí zbývající kroky.",
-      "panel_not_connected": "Panel se ještě nepřipojil. Dokončete kroky na jeho stránce nastavení a pak znovu zvolte Hotovo."
+      "panel_not_connected": "Panel se ještě nepřipojil. Dokončete kroky na jeho stránce nastavení a pak znovu zvolte Hotovo.",
+      "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
     },
     "abort": {
       "store_prerelease_on": "Předběžné verze jsou v obchodě povolené.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
