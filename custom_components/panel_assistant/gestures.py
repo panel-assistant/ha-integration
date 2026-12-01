@@ -39,10 +39,11 @@ TRIGGERS: Final = (
     "wave",
 )
 NONE: Final = "none"
-# Today's behaviour: pull from the top reloads, a wave wakes; nothing else acts.
+# Today's behaviour: pull from the top reloads; nothing else acts. Wake on wave
+# was always opt-in, so a wave does nothing until it is set; a panel that had it
+# on keeps Wake as its own choice.
 DEFAULTS: Final[Mapping[str, str]] = {
-    trigger: {"edge_top": "reload", "wave": "wake"}.get(trigger, NONE)
-    for trigger in TRIGGERS
+    trigger: {"edge_top": "reload"}.get(trigger, NONE) for trigger in TRIGGERS
 }
 
 # The menu, group by group in the card's order. A group of fixed actions names

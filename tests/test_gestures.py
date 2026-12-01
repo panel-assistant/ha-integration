@@ -282,11 +282,10 @@ def _place(hass: HomeAssistant, entry: MockConfigEntry, area: str | None) -> str
 
 
 def test_the_defaults_are_todays_behaviour() -> None:
-    """Pull from the top reloads and a wave wakes; nothing else acts."""
+    """Pull from the top reloads; nothing else acts, a wave included."""
     assert TRIGGERS[0] == "edge_top" and TRIGGERS[-1] == "wave" and len(TRIGGERS) == 13
     assert {t: a for t, a in DEFAULTS.items() if a != "none"} == {
         "edge_top": "reload",
-        "wave": "wake",
     }
 
 
@@ -676,13 +675,13 @@ async def test_panels_that_differ_are_listed_and_reset(
 ) -> None:
     await _scripts(hass)
     other = await _second_entry(hass, hass_read_only_user.id)
-    # Its own wave does nothing (Wake on wave off); its two_down equals the
+    # Its own wave wakes the panel; its two_down equals the
     # fleet's, which is no difference; an unknown key is ignored.
     alpha = await _connect(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        overrides={"wave": "none", "two_down": "launcher", "three_up": "reload"},
+        overrides={"wave": "wake", "two_down": "launcher", "three_up": "reload"},
     )
     # An app that predates overrides reports no such setting.
     beta = await _connect(
@@ -696,7 +695,7 @@ async def test_panels_that_differ_are_listed_and_reset(
             {
                 "entry_id": entry.entry_id,
                 "panel": panel_display_name(hass, entry),
-                "action": "none",
+                "action": "wake",
             }
         ]
     }
