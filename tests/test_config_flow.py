@@ -2320,14 +2320,14 @@ async def test_fresh_install_finishes_once_the_panel_has_connected(
     signed_in = await hass.auth.async_create_user("Current administrator")
     with (
         patch(
-            "custom_components.panel_assistant.config_flow.async_offer_ha_url",
+            "custom_components.panel_assistant.options_flow.async_offer_ha_url",
             new_callable=AsyncMock,
         ) as handover,
         patch(
-            "custom_components.panel_assistant.config_flow._SETUP_WATCH_SECONDS", 0.05
+            "custom_components.panel_assistant.options_flow._SETUP_WATCH_SECONDS", 0.05
         ),
         patch(
-            "custom_components.panel_assistant.config_flow._SETUP_POLL_SECONDS", 0.01
+            "custom_components.panel_assistant.options_flow._SETUP_POLL_SECONDS", 0.01
         ),
     ):
         opened = await hass.config_entries.options.async_init(
@@ -2381,7 +2381,7 @@ async def test_continue_setup_dialog_has_text_and_a_link_to_the_setup_page(
     menu = await (await client.post(flows, json={"handler": entry.entry_id})).json()
     assert menu["type"] == "menu"
     with patch(
-        "custom_components.panel_assistant.config_flow.async_offer_ha_url",
+        "custom_components.panel_assistant.options_flow.async_offer_ha_url",
         new_callable=AsyncMock,
     ):
         step = await (
@@ -2431,10 +2431,10 @@ async def test_abandoned_fresh_install_can_resume_from_its_entry_options(
     assert "onboarding" in menu["menu_options"]
     with (
         patch(
-            "custom_components.panel_assistant.config_flow.async_offer_ha_url",
+            "custom_components.panel_assistant.options_flow.async_offer_ha_url",
             new_callable=AsyncMock,
         ) as handover,
-        patch("custom_components.panel_assistant.config_flow._SETUP_POLL_SECONDS", 0),
+        patch("custom_components.panel_assistant.options_flow._SETUP_POLL_SECONDS", 0),
     ):
         opened = await hass.config_entries.options.async_configure(
             menu["flow_id"], {"next_step_id": "onboarding"}
