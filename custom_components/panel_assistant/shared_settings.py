@@ -31,7 +31,12 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
-from .gestures import normalized_bindings, runs_in_home_assistant, valid_action
+from .gestures import (
+    DEFAULTS,
+    normalized_bindings,
+    runs_in_home_assistant,
+    valid_action,
+)
 from .transport_protocol import (
     COMMAND_TIMEOUT,
     OUTCOME_APPLIED,
@@ -63,26 +68,23 @@ def _valid_logs(value: Any) -> dict[str, Any]:
     return validate_policy(value)
 
 
-def _grants(
-    saved: Any, bindings: dict[str, str], held: dict[str, set[str]] | None = None
-) -> dict[str, set[str]]:
-    """Per trigger, the Home Assistant actions it was ever bound to: those held
-    or saved, valid ones only, and those the map binds now."""
-    saved = saved if isinstance(saved, dict) else {}
-    held = held or {}
-    grants: dict[str, set[str]] = {}
-    for trigger, action in bindings.items():
-        found = saved.get(trigger)
-        grants[trigger] = {
-            choice
-            for choice in (
-                *held.get(trigger, ()),
-                *(found if isinstance(found, list) else ()),
-                action,
-            )
-            if valid_action(choice) and runs_in_home_assistant(choice)
-        }
-    return grants
+def _held(saved: Any) -> dict[str, dict[str, set[str]]]:
+    """Per panel entry and trigger, the Home Assistant actions it acknowledged."""
+    held: dict[str, dict[str, set[str]]] = {}
+    for entry_id, triggers in (saved if isinstance(saved, dict) else {}).items():
+        if not isinstance(entry_id, str) or not isinstance(triggers, dict):
+            continue
+        for trigger, actions in triggers.items():
+            if trigger not in DEFAULTS or not isinstance(actions, list):
+                continue
+            found = {
+                choice
+                for choice in actions
+                if valid_action(choice) and runs_in_home_assistant(choice)
+            }
+            if found:
+                held.setdefault(entry_id, {})[trigger] = found
+    return held
 
 
 class SharedSettings:
@@ -96,10 +98,11 @@ class SharedSettings:
         self._revision = 0
         self._logs: dict[str, Any] = deepcopy(DEFAULT_LOGS)
         self._gestures: dict[str, str] = normalized_bindings(None)
-        # Per trigger, every Home Assistant action the fleet map ever bound it
-        # to. A panel may hold any map it was given (a later one refused, or a
-        # gesture queued before the change), and reports what that map chose.
-        self._granted: dict[str, set[str]] = _grants(None, self._gestures)
+        # Per panel entry and trigger, every Home Assistant action of a map that
+        # panel acknowledged. A panel holds the last map it took (a later one
+        # refused, or a gesture queued before the change) and reports what that
+        # map chose; only what it took may run.
+        self._held: dict[str, dict[str, set[str]]] = {}
 
     @property
     def revision(self) -> int:
@@ -131,9 +134,21 @@ class SharedSettings:
         """The fleet gesture map, every trigger bound, a copy."""
         return {"bindings": dict(self._gestures)}
 
-    def granted(self, trigger: str, action: str) -> bool:
-        """Return whether the fleet map binds, or ever bound, a trigger to an action."""
-        return action in self._granted[trigger]
+    def granted(self, entry_id: str, trigger: str, action: str) -> bool:
+        """Return whether a panel acknowledged a map binding a trigger to an action."""
+        return action in self._held.get(entry_id, {}).get(trigger, ())
+
+    @callback
+    def _took(self, entry_id: str, bindings: dict[str, str]) -> None:
+        """Record that a panel acknowledged a map holding these bindings."""
+        held = self._held.setdefault(entry_id, {})
+        changed = False
+        for trigger, action in bindings.items():
+            if runs_in_home_assistant(action) and action not in held.get(trigger, ()):
+                held.setdefault(trigger, set()).add(action)
+                changed = True
+        if changed:
+            self._store.async_delay_save(self._data, 1)
 
     def _settings(self) -> dict[str, Any]:
         return {"logs": self._logs, "gestures": {"bindings": self._gestures}}
@@ -181,23 +196,26 @@ class SharedSettings:
         self._gestures = normalized_bindings(
             gestures.get("bindings") if isinstance(gestures, dict) else None
         )
-        self._granted = _grants(raw.get("gesture_grants"), self._gestures)
+        self._held = _held(raw.get("gesture_grants"))
         self._installation, self._revision, self._logs = installation, revision, logs
         return True
 
+    def _data(self) -> dict[str, Any]:
+        return {
+            "installation": self._installation,
+            "revision": self._revision,
+            "settings": deepcopy(self._settings()),
+            # Never delivered: only Panel Assistant checks a reported action.
+            "gesture_grants": {
+                entry_id: {
+                    trigger: sorted(actions) for trigger, actions in triggers.items()
+                }
+                for entry_id, triggers in self._held.items()
+            },
+        }
+
     async def _async_save(self) -> None:
-        await self._store.async_save(
-            {
-                "installation": self._installation,
-                "revision": self._revision,
-                "settings": deepcopy(self._settings()),
-                # Never delivered: only Panel Assistant checks a reported action.
-                "gesture_grants": {
-                    trigger: sorted(actions)
-                    for trigger, actions in self._granted.items()
-                },
-            }
-        )
+        await self._store.async_save(self._data())
 
     async def async_set_logs(self, policy: dict[str, Any]) -> bool:
         """Save a new fleet log policy and deliver it; False when unchanged."""
@@ -216,7 +234,6 @@ class SharedSettings:
         if bindings == self._gestures:
             return False
         self._gestures = bindings
-        self._granted = _grants(None, bindings, self._granted)
         self._revision += 1
         await self._async_save()
         self._deliver(logs_changed=False)
@@ -254,6 +271,7 @@ class SharedSettings:
             return
         if offer.get("id") == self.token and offer.get("revision") == self._revision:
             session.shared_settings_applied = self._revision
+            self._took(session.entry_id, self._gestures)
             return
         # The hello's own log grant is already current, so a failure here
         # needs no reconnect: the panel tries again at its next hello.
@@ -296,6 +314,7 @@ class SharedSettings:
             and outcome.result.get("revision") == args["revision"]
         ):
             applied = True
+            self._took(session.entry_id, args["settings"]["gestures"]["bindings"])
             if args["revision"] > (session.shared_settings_applied or 0):
                 session.shared_settings_applied = args["revision"]
         if (

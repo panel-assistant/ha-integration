@@ -7,6 +7,7 @@ hellos and ``report_event`` on the Home Assistant WebSocket, and the Store.
 
 import asyncio
 import json
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -16,9 +17,11 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_capture_events,
+    async_fire_time_changed,
     async_mock_service,
 )
 
@@ -513,19 +516,20 @@ async def test_a_panel_holding_an_older_map_still_runs_its_gestures(
 
     for _ in range(3):
         await panel.gesture("two_down", "event")
+    # The maps it refused never ran here, whatever it reports.
     await panel.gesture("two_down", "script:script.goodnight")
+    await panel.gesture("two_down", "script:script.bedtime")
     await _settle(hass)
 
     assert [e.data["gesture"] for e in fired] == ["two_down"] * 3
-    assert [e.data["ran"] for e in seen] == ["goodnight"]
-    # Panel Assistant keeps what it ever bound, so a restart does not refuse
-    # a panel still holding an older map; it is never sent to panels.
+    assert seen == []
+    # Panel Assistant keeps, per panel, what that panel took, so a restart
+    # does not refuse it; this is never sent to panels.
+    await hass.async_block_till_done()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=5))
+    await hass.async_block_till_done()
     saved = hass_storage[STORAGE_KEY]["data"]
-    assert saved["gesture_grants"]["two_down"] == [
-        "event",
-        "script:script.bedtime",
-        "script:script.goodnight",
-    ]
+    assert saved["gesture_grants"] == {entry.entry_id: {"two_down": ["event"]}}
     assert "gesture_grants" not in saved["settings"]
     panel.stop()
 
@@ -537,9 +541,12 @@ def saved_with_grants(hass_storage: dict[str, Any]) -> None:
     data = hass_storage[STORAGE_KEY]["data"]
     data["settings"]["gestures"] = {"bindings": {"two_down": "event"}}
     data["gesture_grants"] = {
-        "two_down": ["script:script.goodnight", "fly", "reload"],
-        "three_up": ["event"],
-        "two_up": "event",
+        "saved-panel": {
+            "two_down": ["script:script.goodnight", "fly", "reload"],
+            "three_up": ["event"],
+            "two_up": "event",
+        },
+        "broken": ["event"],
     }
 
 
@@ -547,11 +554,13 @@ async def test_saved_grants_are_read_back(
     hass: HomeAssistant, saved_with_grants: None, entry: MockConfigEntry
 ) -> None:
     shared = async_get_shared_settings(hass)
-    assert shared.granted("two_down", "script:script.goodnight")
-    assert shared.granted("two_down", "event")
-    assert not shared.granted("two_down", "fly")
-    assert not shared.granted("two_up", "event")
-    assert not shared.granted("two_up", "script:script.goodnight")
+    assert shared.granted("saved-panel", "two_down", "script:script.goodnight")
+    assert not shared.granted("saved-panel", "two_down", "fly")
+    assert not shared.granted("saved-panel", "two_down", "reload")
+    assert not shared.granted("saved-panel", "two_up", "event")
+    # The fleet map binds the event, but no panel acknowledged it.
+    assert not shared.granted("saved-panel", "two_down", "event")
+    assert not shared.granted("other-panel", "two_down", "script:script.goodnight")
 
 
 async def test_an_automation_is_triggered_with_the_panels_variables(
