@@ -118,6 +118,14 @@
       "attributes": []
     },
     {
+      "channel": "gesture",
+      "family": null,
+      "platform": "event",
+      "translation_key": "gesture",
+      "unique_suffix": "gesture",
+      "attributes": []
+    },
+    {
       "channel": null,
       "family": "button_led",
       "platform": "light",

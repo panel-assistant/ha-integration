@@ -836,6 +836,29 @@
     "event": {
       "button": {
         "name": "Botón"
+      },
+      "gesture": {
+        "name": "Gesture",
+        "state_attributes": {
+          "event_type": {
+            "name": "Gesture",
+            "state": {
+              "edge_top": "Top edge, pull down",
+              "edge_left": "Left edge, swipe in",
+              "edge_right": "Right edge, swipe in",
+              "two_left": "Two fingers, swipe left",
+              "two_right": "Two fingers, swipe right",
+              "two_up": "Two fingers, swipe up",
+              "two_down": "Two fingers, swipe down",
+              "two_double_tap": "Two fingers, double tap",
+              "hold_top_left": "Hold top-left corner",
+              "hold_top_right": "Hold top-right corner",
+              "hold_bottom_left": "Hold bottom-left corner",
+              "hold_bottom_right": "Hold bottom-right corner",
+              "wave": "Wave while dark"
+            }
+          }
+        }
       }
     },
     "light": {

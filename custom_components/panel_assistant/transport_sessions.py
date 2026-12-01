@@ -80,9 +80,9 @@ SIGNAL_SIDEBAR: Final = f"{DOMAIN}_sidebar"
 SIDEBAR_SESSION: Final = "session"
 SIDEBAR_CATALOG: Final = "catalog"
 # What a sidebar tab shows that changes outside the panel list: the fleet log
-# policy, the known-panel search switch, the profile library and the kept
-# panel backups.
-SIDEBAR_TOPICS: Final = frozenset({"logs", "search", "profiles", "backups"})
+# policy, the known-panel search switch, the profile library, the kept panel
+# backups and the fleet gesture map.
+SIDEBAR_TOPICS: Final = frozenset({"logs", "search", "profiles", "backups", "gestures"})
 
 
 @callback
@@ -124,6 +124,11 @@ def writes_catalog(op: Any) -> bool:
 def signal_observations(entry_id: str) -> str:
     """Return the signal fired with the channels a report changed."""
     return f"{DOMAIN}_transport_observations_{entry_id}"
+
+
+def signal_gesture(entry_id: str) -> str:
+    """Dispatcher signal for a panel's counted gesture, with its resolved action."""
+    return f"{DOMAIN}_gesture_{entry_id}"
 
 
 def signal_event(entry_id: str) -> str:
@@ -754,6 +759,7 @@ async def async_manage_outcome(
     approval_seconds: float = 0,
     wait_for_approval: bool = True,
     deadline_ms: int = COMMAND_DEADLINE_MS,
+    on_outcome: Callable[[CommandOutcome], None] | None = None,
     **fields: Any,
 ) -> CommandOutcome:
     """Ask one management request and return its final outcome, whatever it is.
@@ -778,6 +784,7 @@ async def async_manage_outcome(
         deadline_ms=deadline_ms,
         approval_seconds=approval_seconds,
         wait_for_approval=wait_for_approval,
+        on_outcome=on_outcome,
     )
 
 

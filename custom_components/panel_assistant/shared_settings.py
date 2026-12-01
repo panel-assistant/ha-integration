@@ -8,8 +8,12 @@ offline panel, which converges at its next hello. A panel that makes no offer
 keeps the older path: a change of the log policy ends its session, so its
 next hello is granted the new floors. Native transport protocol section 25.
 
-Only the fleet log policy is shared so far. It moved here from its own Store,
-``panel_assistant.panel_logs``, by a one-way migration that keeps its values.
+Two settings are shared: the fleet log policy and the fleet gesture map. The
+log policy moved here from its own Store, ``panel_assistant.panel_logs``, by a
+one-way migration that keeps its values. The gesture map was added later: a
+saved document without it holds the defaults, and a change to it only ever
+reaches panels in their sessions, because a panel that cannot take it in its
+session has nothing to take it with at a reconnect either.
 """
 
 from __future__ import annotations
@@ -27,11 +31,18 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+from .gestures import (
+    DEFAULTS,
+    normalized_bindings,
+    runs_in_home_assistant,
+    valid_action,
+)
 from .transport_protocol import (
     COMMAND_TIMEOUT,
     OUTCOME_APPLIED,
 )
 from .transport_sessions import (
+    CommandOutcome,
     async_get_sessions,
     async_manage_outcome,
     session_manages,
@@ -58,6 +69,25 @@ def _valid_logs(value: Any) -> dict[str, Any]:
     return validate_policy(value)
 
 
+def _held(saved: Any) -> dict[str, dict[str, set[str]]]:
+    """Per panel entry and trigger, the Home Assistant actions it acknowledged."""
+    held: dict[str, dict[str, set[str]]] = {}
+    for entry_id, triggers in (saved if isinstance(saved, dict) else {}).items():
+        if not isinstance(entry_id, str) or not isinstance(triggers, dict):
+            continue
+        for trigger, actions in triggers.items():
+            if trigger not in DEFAULTS or not isinstance(actions, list):
+                continue
+            found = {
+                choice
+                for choice in actions
+                if valid_action(choice) and runs_in_home_assistant(choice)
+            }
+            if found:
+                held.setdefault(entry_id, {})[trigger] = found
+    return held
+
+
 class SharedSettings:
     """The Store, its revision, and each live panel's convergence on it."""
 
@@ -68,6 +98,12 @@ class SharedSettings:
         self._installation = uuid4().hex
         self._revision = 0
         self._logs: dict[str, Any] = deepcopy(DEFAULT_LOGS)
+        self._gestures: dict[str, str] = normalized_bindings(None)
+        # Per panel entry and trigger, every Home Assistant action of a map that
+        # panel acknowledged. A panel holds the last map it took (a later one
+        # refused, or a gesture queued before the change) and reports what that
+        # map chose; only what it took may run.
+        self._held: dict[str, dict[str, set[str]]] = {}
 
     @property
     def revision(self) -> int:
@@ -94,8 +130,29 @@ class SharedSettings:
         """The fleet log policy (section 22), a copy."""
         return deepcopy(self._logs)
 
+    @property
+    def gestures(self) -> dict[str, Any]:
+        """The fleet gesture map, every trigger bound, a copy."""
+        return {"bindings": dict(self._gestures)}
+
+    def granted(self, entry_id: str, trigger: str, action: str) -> bool:
+        """Return whether a panel acknowledged a map binding a trigger to an action."""
+        return action in self._held.get(entry_id, {}).get(trigger, ())
+
+    @callback
+    def _took(self, entry_id: str, bindings: dict[str, str]) -> None:
+        """Record that a panel acknowledged a map holding these bindings."""
+        held = self._held.setdefault(entry_id, {})
+        changed = False
+        for trigger, action in bindings.items():
+            if runs_in_home_assistant(action) and action not in held.get(trigger, ()):
+                held.setdefault(trigger, set()).add(action)
+                changed = True
+        if changed:
+            self._store.async_delay_save(self._data, 1)
+
     def _settings(self) -> dict[str, Any]:
-        return {"logs": self._logs}
+        return {"logs": self._logs, "gestures": {"bindings": self._gestures}}
 
     async def async_load(self) -> None:
         """Load the Store, migrating the old log policy Store the first time."""
@@ -136,17 +193,30 @@ class SharedSettings:
             logs = _valid_logs(settings.get("logs"))
         except vol.Invalid, AttributeError, TypeError:
             return False
+        gestures = settings.get("gestures")
+        self._gestures = normalized_bindings(
+            gestures.get("bindings") if isinstance(gestures, dict) else None
+        )
+        self._held = _held(raw.get("gesture_grants"))
         self._installation, self._revision, self._logs = installation, revision, logs
         return True
 
+    def _data(self) -> dict[str, Any]:
+        return {
+            "installation": self._installation,
+            "revision": self._revision,
+            "settings": deepcopy(self._settings()),
+            # Never delivered: only Panel Assistant checks a reported action.
+            "gesture_grants": {
+                entry_id: {
+                    trigger: sorted(actions) for trigger, actions in triggers.items()
+                }
+                for entry_id, triggers in self._held.items()
+            },
+        }
+
     async def _async_save(self) -> None:
-        await self._store.async_save(
-            {
-                "installation": self._installation,
-                "revision": self._revision,
-                "settings": deepcopy(self._settings()),
-            }
-        )
+        await self._store.async_save(self._data())
 
     async def async_set_logs(self, policy: dict[str, Any]) -> bool:
         """Save a new fleet log policy and deliver it; False when unchanged."""
@@ -156,12 +226,28 @@ class SharedSettings:
         self._logs = policy
         self._revision += 1
         await self._async_save()
-        self._deliver()
+        self._deliver(logs_changed=True)
+        return True
+
+    async def async_set_gesture(self, trigger: str, action: str) -> bool:
+        """Bind one trigger for every panel and deliver it; False when unchanged."""
+        bindings = normalized_bindings({**self._gestures, trigger: action})
+        if bindings == self._gestures:
+            return False
+        self._gestures = bindings
+        self._revision += 1
+        await self._async_save()
+        self._deliver(logs_changed=False)
         return True
 
     @callback
-    def _deliver(self) -> None:
-        """Give every live panel the current revision, or a reconnect."""
+    def _deliver(self, *, logs_changed: bool) -> None:
+        """Give every live panel the current revision, or a reconnect.
+
+        Only a log policy change reconnects a panel: its log grant is the one
+        value a hello also carries. A gesture change reaches panels that offer
+        shared settings and leaves every other session alone.
+        """
         from .panel_logs import async_get_log_router
 
         sources = async_get_log_router(self._hass).sources()
@@ -170,12 +256,12 @@ class SharedSettings:
             session = sessions.get(entry.entry_id)
             if session is None:
                 continue
-            if "logs" in session.capabilities:
+            if logs_changed and "logs" in session.capabilities:
                 # Batches are filtered against the new floors from now on.
                 session.log_sources = dict(sources)
             if _served(session):
-                self._send(session, reconnect_on_failure=True)
-            elif "logs" in session.capabilities:
+                self._send(session, reconnect_on_failure=logs_changed)
+            elif logs_changed and "logs" in session.capabilities:
                 sessions.close(session, REASON_LOG_POLICY_CHANGED)
 
     @callback
@@ -186,6 +272,7 @@ class SharedSettings:
             return
         if offer.get("id") == self.token and offer.get("revision") == self._revision:
             session.shared_settings_applied = self._revision
+            self._took(session.entry_id, self._gestures)
             return
         # The hello's own log grant is already current, so a failure here
         # needs no reconnect: the panel tries again at its next hello.
@@ -196,7 +283,9 @@ class SharedSettings:
         args: dict[str, Any] = {
             "id": self.token,
             "revision": self._revision,
-            "settings": {},
+            # A panel ignores a key it does not know, so every panel is sent
+            # the gesture map; only a panel holding logs is sent its grant.
+            "settings": {"gestures": self.gestures},
         }
         if "logs" in session.capabilities:
             args["settings"]["logs"] = {"sources": dict(session.log_sources)}
@@ -211,20 +300,34 @@ class SharedSettings:
         args: dict[str, Any],
         reconnect_on_failure: bool,
     ) -> None:
+        def accepted(outcome: CommandOutcome) -> bool:
+            return (
+                outcome.outcome == OUTCOME_APPLIED
+                and isinstance(outcome.result, dict)
+                and outcome.result.get("id") == args["id"]
+                and outcome.result.get("revision") == args["revision"]
+            )
+
+        @callback
+        def answered(outcome: CommandOutcome) -> None:
+            # As the panel's answer arrives, before any gesture it sends next
+            # can be handled: the map it took is its grant from then on.
+            if accepted(outcome):
+                self._took(session.entry_id, args["settings"]["gestures"]["bindings"])
+
         applied = False
         try:
-            outcome = await async_manage_outcome(
-                self._hass, session, OP_APPLY, COMMAND_TIMEOUT, args=args
+            outcome: CommandOutcome | None = await async_manage_outcome(
+                self._hass,
+                session,
+                OP_APPLY,
+                COMMAND_TIMEOUT,
+                on_outcome=answered,
+                args=args,
             )
         except HomeAssistantError:
             outcome = None
-        if (
-            outcome is not None
-            and outcome.outcome == OUTCOME_APPLIED
-            and isinstance(outcome.result, dict)
-            and outcome.result.get("id") == args["id"]
-            and outcome.result.get("revision") == args["revision"]
-        ):
+        if outcome is not None and accepted(outcome):
             applied = True
             if args["revision"] > (session.shared_settings_applied or 0):
                 session.shared_settings_applied = args["revision"]

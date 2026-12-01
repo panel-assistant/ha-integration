@@ -136,6 +136,7 @@ from .transport_sessions import (
     PendingCommand,
     async_get_sessions,
     signal_event,
+    signal_gesture,
     signal_native_removed,
     signal_observations,
 )
@@ -1042,6 +1043,13 @@ def ws_report_event(
         async_dispatcher_send(
             hass, signal_event(session.entry_id), msg["channel"], msg["event_type"]
         )
+        if msg["channel"] == "gesture":
+            async_dispatcher_send(
+                hass,
+                signal_gesture(session.entry_id),
+                msg["event_type"],
+                msg.get("action"),
+            )
     connection.send_result(msg["id"])
 
 
