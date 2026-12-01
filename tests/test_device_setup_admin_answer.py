@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import suppress
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -727,3 +728,61 @@ async def test_a_reload_keeps_the_owed_pass_and_its_answer(
         f"Error: {_UNKNOWN}" in body
     )
     await hass.config_entries.async_unload(entry_id)
+
+
+async def _failing_shell(_device: Any, _command: str, **_kwargs: Any) -> Any:
+    """The connection drops at the first command, after it opened."""
+    raise TimeoutError
+    yield  # an async generator, as the real one is
+
+
+async def test_a_try_failing_after_removal_keeps_no_reason(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADB fails after the removal and the Repair is closed mid-close.
+
+    The Repair would have consumed the reason; cancelled, it never does.
+    """
+    flow = await _loaded_and_refused(hass, panel)
+    entry_id = panel.entry.entry_id
+    device_class = adb_protocol.AdbDeviceAsync
+    closing, never = asyncio.Event(), asyncio.Event()
+
+    async def held_close(device: Any) -> None:
+        closing.set()
+        await never.wait()
+
+    monkeypatch.setattr(device_class, "streaming_shell", _failing_shell)
+    monkeypatch.setattr(device_class, "close", held_close)
+    panel.state.pause_at = "connect"
+    running = hass.async_create_task(flow.async_step_confirm_setup({}))
+    async with asyncio.timeout(5):
+        await panel.state.paused.wait()
+    await hass.config_entries.async_remove(entry_id)
+    panel.state.resume.set()
+    async with asyncio.timeout(5):
+        await closing.wait()
+    running.cancel()
+    with suppress(asyncio.CancelledError):
+        await running
+    assert entry_id not in device_setup._LAST_REASON
+    assert _kept(entry_id) == {"owed_pass": False, "answer": False, "tries": False}
+
+
+async def test_a_live_repairs_failed_try_still_explains_itself(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The removal guard leaves the live Repair's guidance as it was."""
+    flow = await _loaded_and_refused(hass, panel)
+    monkeypatch.setattr(adb_protocol.AdbDeviceAsync, "streaming_shell", _failing_shell)
+    result = await flow.async_step_confirm_setup({})
+    assert result["errors"] == {"base": "panel_not_ready"}
+    assert result["description_placeholders"]["reason"] == (
+        "Setup could not finish. Check the panel for a setup or approval prompt, "
+        "then select Submit."
+    )
+    await hass.config_entries.async_unload(panel.entry.entry_id)

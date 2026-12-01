@@ -504,6 +504,10 @@ _RECENT_TRIES: dict[str, deque[dict[str, str]]] = {}
 _CURRENT_TRY: ContextVar[dict[str, str] | None] = ContextVar(
     "panel_assistant_device_setup_try", default=None
 )
+# The Home Assistant the running try belongs to, to tell a removed entry.
+_TRY_HASS: ContextVar[HomeAssistant | None] = ContextVar(
+    "panel_assistant_device_setup_try_hass", default=None
+)
 
 
 # Raised each time an entry stops owing the pass (finished, withdrawn, or the
@@ -624,7 +628,10 @@ def _not_finished(
             admin.get("dpm_set_active_admin"),
             admin.get("readback"),
         )
-    _LAST_REASON[entry.entry_id] = next_step if next_step is not None else reason
+    hass = _TRY_HASS.get()
+    if hass is None or hass.config_entries.async_get_entry(entry.entry_id) is not None:
+        # A removed entry's Repair is gone: its reason is nobody's to show.
+        _LAST_REASON[entry.entry_id] = next_step if next_step is not None else reason
     attempt = {
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
         **(_CURRENT_TRY.get() or {"trigger": "unknown", "route": "not reached"}),
@@ -703,6 +710,7 @@ async def async_attempt(
     # Every caller runs in its own task (a Repair dialog, an operation's pass),
     # so this try's record is seen by its own results only.
     _CURRENT_TRY.set(current)
+    _TRY_HASS.set(hass)
     # Every answer this try keeps belongs to the pass owed as it starts.
     debt = _debt(entry)
     _ATTEMPT_DEBT.set(None if debt is None else (hass, debt))
