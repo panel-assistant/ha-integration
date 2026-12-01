@@ -2742,7 +2742,7 @@
           "duck_players": "Andere Player in diesem Bereich leiser stellen, während das Panel zuhört"
         },
         "data_description": {
-          "duck_players": "Medienplayer beliebiger Integrationen, die im Bereich des Panels etwas abspielen, werden für die Sprachinteraktion leiser gestellt oder stummgeschaltet und danach auf die vorherige Lautstärke zurückgesetzt."
+          "duck_players": "Medienplayer, die im Bereich des Panels gerade etwas abspielen, werden für die Dauer der Sprachinteraktion unabhängig von ihrer Integration leiser gestellt oder stummgeschaltet. Danach wird je nach Player die vorherige Lautstärke wiederhergestellt oder die Stummschaltung aufgehoben."
         }
       },
       "onboarding_check": {
