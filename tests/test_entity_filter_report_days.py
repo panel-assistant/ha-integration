@@ -312,3 +312,20 @@ async def test_a_pending_recovery_of_another_write_is_never_taken_over(
     # Once recovery is confirmed, the same report counts.
     after = await _send_report(native, ["light.static"])
     assert after["report_day"] == 31 and _STALE not in after["observed"]
+
+
+async def test_an_id_home_assistant_does_not_know_refreshes_nothing(
+    native: Native, freezer: FrozenDateTimeFactory
+) -> None:
+    freezer.move_to(START)
+    await _seed(
+        native,
+        report_day=30,
+        report_date="2026-11-30",
+        observed={"sensor.gone": {"last_day": 0}, _FRESH: {"last_day": 0}},
+    )
+    # No state and no registry entry: the evidence owner would not admit it.
+    after = await _send_report(native, ["sensor.gone", _FRESH])
+    assert after["report_day"] == 31
+    assert "sensor.gone" not in after["observed"]
+    assert after["observed"][_FRESH] == {"last_day": 31}
