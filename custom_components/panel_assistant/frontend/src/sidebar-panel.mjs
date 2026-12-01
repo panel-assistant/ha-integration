@@ -431,8 +431,9 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (!this.isConnected) return;
     this.#update.refresh();
     this.#syncAlerts();
-    // Home Assistant's translations arrive in a later hass; the Overview reads Repairs titles from them.
-    if (previous?.localize !== value?.localize) this.#allPanels.localized();
+    // Home Assistant's translations arrive in a later hass; the Overview reads Repairs titles from them,
+    // and picks each card's picture for the light or dark theme.
+    if (previous?.localize !== value?.localize || Boolean(previous?.themes?.darkMode) !== Boolean(dark)) this.#allPanels.localized();
     if (previous?.connection !== value?.connection || previous?.user?.id !== value?.user?.id ||
       previous?.user?.is_admin !== value?.user?.is_admin) { this.#restart(); return; }
     if (previous?.language !== value?.language || Boolean(previous?.themes?.darkMode) !== Boolean(value?.themes?.darkMode)) {

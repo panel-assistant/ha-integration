@@ -443,7 +443,7 @@ export class PanelOverview {
 // open confirmation or a button's feedback.
 class CardView {
   #owner; #entryId; #card = null; #parts = {}; #buttons = new Map(); #state = new Map(); #timers = new Map();
-  #dragging = false; #held = null; #confirming = false; #error = ''; #messages = {}; #heroFailed = null;
+  #dragging = false; #held = null; #confirming = false; #error = ''; #messages = {}; #heroFailed = new Set();
 
   constructor(owner, entryId) {
     this.#owner = owner;
@@ -462,7 +462,7 @@ class CardView {
     picture.setAttribute('referrerpolicy', 'no-referrer');
     picture.setAttribute('src', BRAND_ICON);
     // A picture that does not load leaves Panel Assistant's icon in the square.
-    picture.addEventListener('error', () => { if (picture.getAttribute('src') !== BRAND_ICON) this.#heroFailed = picture.getAttribute('src'); this.#rerender(); });
+    picture.addEventListener('error', () => { if (picture.getAttribute('src') !== BRAND_ICON) this.#heroFailed.add(picture.getAttribute('src')); this.#rerender(); });
     hero.append(picture);
     const band = el('div', 'ov-band');
     const bandText = el('span');
@@ -571,8 +571,8 @@ class CardView {
     setText(p.chip, messages[key]);
     setText(p.where, [card.area, card.model].filter(Boolean).join(' · '));
     setHidden(p.where, !card.area && !card.model);
-    const dark = this.#owner.dark && typeof card.hero_dark === 'string' && card.hero_dark !== this.#heroFailed ? card.hero_dark : null;
-    const hero = dark ?? (typeof card.hero === 'string' && card.hero !== this.#heroFailed ? card.hero : null);
+    const dark = this.#owner.dark && typeof card.hero_dark === 'string' && !this.#heroFailed.has(card.hero_dark) ? card.hero_dark : null;
+    const hero = dark ?? (typeof card.hero === 'string' && !this.#heroFailed.has(card.hero) ? card.hero : null);
     setAttr(p.picture, 'src', hero ?? BRAND_ICON);
     setAttr(p.hero, 'class', hero ? 'ov-hero' : 'ov-hero icon');
     setHidden(p.band, !bandText);

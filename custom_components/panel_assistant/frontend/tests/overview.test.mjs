@@ -335,11 +335,15 @@ test('on a dark theme a card shows its model\'s dark-background hero, else its h
   assert.equal(picture('one').getAttribute('src'), pic('a'), 'the light theme keeps the hero');
   panel.hass = { ...hass, themes: { darkMode: true } }; await tick();
   const [live] = overviewSubs(panel.hass.connection.subscriptions).slice(-1);
-  live.callback({ panels: panels() });
+  // no push: the theme change alone re-renders
   assert.equal(picture('one').getAttribute('src'), pic('b'), 'switching to dark shows the dark hero');
   assert.equal(picture('two').getAttribute('src'), pic('c'), 'a model without one keeps its hero');
   picture('one').fire('error');
   assert.equal(picture('one').getAttribute('src'), pic('a'), 'a dark hero that fails falls back to the hero');
+  picture('one').fire('error');
+  assert.match(picture('one').getAttribute('src'), /^data:image\/svg\+xml,/, 'and when that fails too, the icon');
+  live.callback({ panels: panels() });
+  assert.match(picture('one').getAttribute('src'), /^data:image\/svg\+xml,/, 'with neither retried on a push');
 });
 
 test('with an update due, the app line opens Home Assistant\'s update dialog instead of the panel', async () => {

@@ -8067,7 +8067,7 @@ var Ht = class {
 	#l = !1;
 	#u = "";
 	#d = {};
-	#f = null;
+	#f = /* @__PURE__ */ new Set();
 	constructor(e, t) {
 		this.#e = e, this.#t = t;
 		let n = J("section", "card ov-card");
@@ -8076,7 +8076,7 @@ var Ht = class {
 		r.append(i, a);
 		let o = J("div", "ov-where"), s = J("div", "ov-hero icon"), c = J("img");
 		c.setAttribute("alt", ""), c.setAttribute("loading", "lazy"), c.setAttribute("referrerpolicy", "no-referrer"), c.setAttribute("src", m), c.addEventListener("error", () => {
-			c.getAttribute("src") !== m && (this.#f = c.getAttribute("src")), this.#_();
+			c.getAttribute("src") !== m && this.#f.add(c.getAttribute("src")), this.#_();
 		}), s.append(c);
 		let l = J("div", "ov-band"), u = J("span"), d = J("a");
 		d.setAttribute("href", "/config/repairs"), l.append(u, d);
@@ -8177,7 +8177,7 @@ var Ht = class {
 		j(r.name, e.title);
 		let [i, a] = Bt(e);
 		M(r.chip, "class", `pr-chip ${i}`), j(r.chip, t[a]), j(r.where, [e.area, e.model].filter(Boolean).join(" · ")), N(r.where, !e.area && !e.model);
-		let o = (this.#e.dark && typeof e.hero_dark == "string" && e.hero_dark !== this.#f ? e.hero_dark : null) ?? (typeof e.hero == "string" && e.hero !== this.#f ? e.hero : null);
+		let o = (this.#e.dark && typeof e.hero_dark == "string" && !this.#f.has(e.hero_dark) ? e.hero_dark : null) ?? (typeof e.hero == "string" && !this.#f.has(e.hero) ? e.hero : null);
 		M(r.picture, "src", o ?? m), M(r.hero, "class", o ? "ov-hero" : "ov-hero icon"), N(r.band, !n), j(r.bandText, n), j(r.fix, t.fix), N(r.fix, !e.issues?.length);
 		let c = [e.version, e.version_code].filter((e) => e != null && e !== "").join(" · ");
 		j(r.rows.app.k, t.app), j(r.rows.app.v, c || "—");
@@ -9319,7 +9319,7 @@ var tr = class extends HTMLElement {
 		let t = this.#t;
 		this.#t = e;
 		let n = e?.themes?.darkMode;
-		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#C.refresh(), this.#F(), t?.localize !== e?.localize && this.#S.localized(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#z() : (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#X(), this.#K()));
+		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#C.refresh(), this.#F(), (t?.localize !== e?.localize || !!t?.themes?.darkMode != !!n) && this.#S.localized(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#z() : (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#X(), this.#K()));
 	}
 	get panel() {
 		return this.#n;
