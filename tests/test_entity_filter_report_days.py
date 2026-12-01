@@ -457,3 +457,32 @@ async def test_ids_the_evidence_owner_had_no_room_for_do_not_count(
     assert len(recorded) == 1 and after["report_day"] == 31
     # Only the id the evidence owner kept refreshed; the other aged out.
     assert set(after["observed"]) == recorded
+
+
+async def test_an_id_refused_for_space_does_not_count_at_the_same_instant(
+    native: Native, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    freezer.move_to(START)
+    await _seed(
+        native,
+        report_day=30,
+        report_date="2026-12-01",
+        observed={_STALE: {"last_day": 0}, _FRESH: {"last_day": 30}},
+    )
+    # A first report records the id at this instant (the day is already counted).
+    first = await _send_report(native, [_FRESH])
+    assert first["report_day"] == 30
+    assert _FRESH in first["raw_observations"]["ids"]
+    service = native.core.service
+    async with service.lock:
+        service.documents["lovelace"]["report_date"] = "2026-11-30"
+    # Same instant, no room left: the evidence owner refuses the id and its
+    # existing row keeps the same timestamp; nothing may count from it.
+    monkeypatch.setattr(evidence, "RAW_BYTE_LIMIT", first["raw_observations"]["bytes"])
+    response = await _send(
+        native.client, _report(native.token, read=[_FRESH], applied=FILTERED)
+    )
+    assert response["success"] and response["result"]["accepted"] == 0
+    await native.core.hass.async_block_till_done()
+    after = await service.async_get_document("lovelace")
+    assert after["report_day"] == 30 and _STALE in after["observed"]
