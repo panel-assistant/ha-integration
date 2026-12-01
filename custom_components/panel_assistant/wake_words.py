@@ -377,12 +377,16 @@ class SharedWakeWords:
             self._hass,
             DOMAIN,
             issue_id(entry_id, word.id),
-            is_fixable=False,
+            # A refusal states a failure, so it offers a report.
+            is_fixable=key == ISSUE_REFUSED,
             is_persistent=False,
             severity=ir.IssueSeverity.WARNING,
             translation_key=key,
             learn_more_url=help_url("repair", issue=key),
-            translation_placeholders=placeholders,
+            translation_placeholders={
+                **placeholders,
+                "learn_more_url": help_url("repair", issue=key),
+            },
             data={"entry_id": entry_id},
         )
 

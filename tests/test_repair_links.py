@@ -71,7 +71,8 @@ async def test_saved_repairs_get_links_without_raising_the_fault_again(
     assert issue.created == before.created
     assert issue.dismissed_version == before.dismissed_version
     assert issue.data == before.data
-    assert issue.is_fixable == before.is_fixable
+    # A failure Repair saved before it offered a report gains its flow.
+    assert issue.is_fixable == (before.is_fixable or key == "no_update_route")
     assert issue.severity == before.severity
     for name, value in before.translation_placeholders.items():
         assert issue.translation_placeholders[name] == value

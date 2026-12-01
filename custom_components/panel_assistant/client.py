@@ -34,6 +34,7 @@ from .const import (
     CONFIG_PATH,
     DEFAULT_PORT,
     DEFAULT_TIMEOUT_SECONDS,
+    DIAG_PATH,
     DISPLAY_PATH,
     HAND_BACK_HOME_PATH,
     HEALTH_PATH,
@@ -857,6 +858,7 @@ def _body_code(body: bytes, key: str) -> str | None:
 
 
 _MAX_DISPLAY_BYTES = 16 * 1024
+_MAX_DIAG_BYTES = 256 * 1024
 # The panel verifies the address it is handed before answering, with its own
 # bounded probe, so this waits out that probe rather than the default request.
 _HANDOVER_TIMEOUT_SECONDS = 20.0
@@ -1010,6 +1012,13 @@ class HaPaneldClient:
         except ValueError as err:
             raise InvalidResponseError from err
         return headers
+
+    async def async_get_diag(self) -> str:
+        """Read the panel's diagnostics dump, as its own Diagnostics page shows it."""
+        body = await self._async_get_bounded(
+            self.address.base_url.with_path(DIAG_PATH), _MAX_DIAG_BYTES
+        )
+        return body.decode("utf-8", errors="replace")
 
     async def _async_get_bounded(
         self,

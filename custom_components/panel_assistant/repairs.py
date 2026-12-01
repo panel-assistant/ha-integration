@@ -6,7 +6,6 @@ import asyncio
 import json
 import re
 from dataclasses import asdict
-from hashlib import sha256
 from typing import Any
 from urllib.parse import urlencode
 
@@ -93,6 +92,12 @@ from .repairs_removal import (
 )
 from .repairs_restart import ISSUE_RESTART_REQUIRED, RestartRequiredFlow
 from .repairs_root import ISSUE_PANEL_ROOT_LOST, PanelRootLostFlow, root_issue_id
+from .repairs_send import (
+    REPORT_ONLY_ISSUES,
+    SEND_STEPS,
+    RepairReportFlow,
+    ReportOnlyFlow,
+)
 from .repairs_webview import async_update_webview
 from .support_report import async_send_support_report
 from .transport_binding import (
@@ -127,11 +132,11 @@ REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
 NEW_ISSUE_URL = "https://github.com/panel-assistant/ha-integration/issues/new"
 
 
-def report_issue_url(reference: str) -> str:
+def report_issue_url(reference: str, *, title: str = "Failed install or update") -> str:
     """A new issue with the reference already in its title and body."""
     return f"{NEW_ISSUE_URL}?" + urlencode(
         {
-            "title": f"Failed install or update (support report {reference})",
+            "title": f"{title} (support report {reference})",
             "body": (
                 f"Support report reference: {reference}\n\n"
                 "What were you doing?\n\n\nWhat happened on the panel?\n"
@@ -146,7 +151,7 @@ _REPORT_CLEARED = ""
 _REPORT_CHANGED = "changed"
 
 
-class PanelIdentityFlow(RepairsFlow):
+class PanelIdentityFlow(RepairReportFlow):
     """Confirm exactly the pending panel setups shown when this flow opened."""
 
     def __init__(self, values: dict[str, str | int | float | None]) -> None:
@@ -159,7 +164,24 @@ class PanelIdentityFlow(RepairsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
         # Core passes issue metadata here; only the next step accepts consent.
-        return await self.async_step_confirm_identity()
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["confirm_identity", *SEND_STEPS],
+            description_placeholders=self.menu_placeholders(),
+        )
+
+    def report_entry_id(self) -> str | None:
+        entry_id = self._values.get("entry_id")
+        return entry_id if isinstance(entry_id, str) else None
+
+    def report_details(self, *, redact: bool) -> dict[str, Any]:
+        hidden = {"did", "legacy_did"} if redact else set()
+        return {
+            "identity": {
+                key: "**REDACTED**" if key in hidden else self._values.get(key)
+                for key in ("did", "legacy_did", "address")
+            }
+        }
 
     def _unchanged(self, values: dict[str, Any]) -> bool:
         entry = self.hass.config_entries.async_get_entry(values["entry_id"])
@@ -273,7 +295,7 @@ class PanelIdentityFlow(RepairsFlow):
         )
 
 
-class PanelUserBindingFlow(RepairsFlow):
+class PanelUserBindingFlow(RepairReportFlow):
     """Confirm the user a panel asked to connect as, then bind the panel to it.
 
     The user is the one the issue named when this flow started. A later
@@ -312,17 +334,44 @@ class PanelUserBindingFlow(RepairsFlow):
             self._shown_former_setup = issue
         return self._shown_former_setup is issue
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> RepairsFlowResult:
-        """Choose the confirmation that fits the entry's current binding."""
+    def _confirmation(self) -> str:
+        """The confirmation that fits the entry's current binding."""
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.data.get(CONF_TRANSPORT_USER_ID) in (
             None,
             self._user_id,
         ):
-            return await self.async_step_confirm_bind()
-        return await self.async_step_confirm_rebind()
+            return "confirm_bind"
+        return "confirm_rebind"
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Offer the confirmation that fits the binding, or a report."""
+        if (
+            self.hass.config_entries.async_get_entry(self._entry_id) is None
+            or await async_confirmable_user(self.hass, self._user_id) is None
+        ):
+            # A request that can never be confirmed clears itself on open.
+            return await self._async_confirm(self._confirmation(), None)
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=[self._confirmation(), *SEND_STEPS],
+            description_placeholders=self.menu_placeholders(),
+        )
+
+    def report_entry_id(self) -> str | None:
+        return self._entry_id
+
+    def report_details(self, *, redact: bool) -> dict[str, Any]:
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        bound = entry.data.get(CONF_TRANSPORT_USER_ID) if entry is not None else None
+        return {
+            "binding": {
+                "requested_user_id": "**REDACTED**" if redact else self._user_id,
+                "bound_user_id": "**REDACTED**" if redact and bound else bound,
+            }
+        }
 
     async def async_step_confirm_bind(
         self, user_input: dict[str, Any] | None = None
@@ -364,7 +413,7 @@ class PanelUserBindingFlow(RepairsFlow):
             if bound_id != self._shown_binding:
                 # Someone changed the binding while this form was open, so the
                 # administrator confirmed something that is no longer true.
-                return await self.async_step_init()
+                return await self._async_confirm(self._confirmation(), None)
             async_bind_user(
                 self.hass, entry, user.id, release_local_account=self._former_setup
             )
@@ -645,12 +694,12 @@ class InstallerFailureFlow(RepairsFlow):
         errors: dict[str, str] = {}
         if user_input is None:
             # Send only the report this confirmation was opened for.
-            body, self._confirmed_generation, _sent = await async_report_snapshot(
-                self.hass, self.issue_id
-            )
-            if body is None:
+            snapshot = await async_report_snapshot(self.hass, self.issue_id)
+            if snapshot.body is None:
                 return self.async_create_entry(data={})
-            self._confirmed_digest = sha256(body.encode("utf-8")).hexdigest()
+            # Bound to the saved failure, not the panel's moving status.
+            self._confirmed_digest = snapshot.digest
+            self._confirmed_generation = snapshot.generation
         else:
             reference = await self._async_send_report()
             if reference == _REPORT_CLEARED:
@@ -676,15 +725,13 @@ class InstallerFailureFlow(RepairsFlow):
 
     async def _async_send_report(self) -> str | None:
         """Return the reference for the current report, uploading it only once."""
-        body, generation, sent_references = await async_report_snapshot(
-            self.hass, self.issue_id
-        )
+        snapshot = await async_report_snapshot(self.hass, self.issue_id)
+        body, digest, generation = snapshot.body, snapshot.digest, snapshot.generation
         # Checked after the last await, so a cleared or replaced report is never sent.
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
-        if body is None or issue is None or not issue.active:
+        if body is None or digest is None or issue is None or not issue.active:
             return _REPORT_CLEARED
-        digest = sha256(body.encode("utf-8")).hexdigest()
-        sent = sent_references.get(digest)
+        sent = snapshot.sent.get(digest)
         if digest != self._confirmed_digest or generation != self._confirmed_generation:
             return _REPORT_CHANGED
         if sent is not None:
@@ -1064,7 +1111,7 @@ async def _async_error_message(hass: HomeAssistant, err: Exception) -> str | Non
     )
 
 
-class PanelPermissionFlow(RepairsFlow):
+class PanelPermissionFlow(RepairReportFlow):
     """Explain manual commissioning and recheck what the named panel now holds."""
 
     def __init__(self, entry_id: str) -> None:
@@ -1073,7 +1120,17 @@ class PanelPermissionFlow(RepairsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        return await self.async_step_commission_permissions()
+        if self.hass.config_entries.async_get_entry(self._entry_id) is None:
+            # A Repair of a removed panel clears itself there.
+            return await self.async_step_commission_permissions()
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["commission_permissions", *SEND_STEPS],
+            description_placeholders=self.menu_placeholders(),
+        )
+
+    def report_entry_id(self) -> str | None:
+        return self._entry_id
 
     async def async_step_commission_permissions(
         self, user_input: dict[str, Any] | None = None
@@ -1126,7 +1183,7 @@ class PanelPermissionFlow(RepairsFlow):
         )
 
 
-class AdbAuthorizationFlow(RepairsFlow):
+class AdbAuthorizationFlow(RepairReportFlow):
     """Offer the configured panel the same authorization as its Options flow."""
 
     def __init__(self, entry_id: str) -> None:
@@ -1136,7 +1193,17 @@ class AdbAuthorizationFlow(RepairsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        return await self.async_step_authorize_adb()
+        if self.hass.config_entries.async_get_entry(self._entry_id) is None:
+            # A Repair of a removed panel clears itself there.
+            return await self.async_step_authorize_adb()
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["authorize_adb", *SEND_STEPS],
+            description_placeholders=self.menu_placeholders(),
+        )
+
+    def report_entry_id(self) -> str | None:
+        return self._entry_id
 
     async def async_step_authorize_adb(
         self, user_input: dict[str, Any] | None = None
@@ -1179,6 +1246,9 @@ async def async_create_fix_flow(
 ) -> RepairsFlow:
     """Create the fix flow for a Panel Assistant issue."""
     values = data or {}
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    if issue is not None and issue.translation_key in REPORT_ONLY_ISSUES:
+        return ReportOnlyFlow()
     if issue_id.startswith(f"{ISSUE_PANEL_ROOT_LOST}_"):
         entry_id = values.get("entry_id")
         if not isinstance(entry_id, str) or issue_id != root_issue_id(entry_id):

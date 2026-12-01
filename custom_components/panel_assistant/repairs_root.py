@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
+from homeassistant.components.repairs import RepairsFlowResult
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -13,6 +13,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, help_url
 from .panel_operations import claim_panel_operation, release_panel_operation
+from .repairs_send import SEND_STEPS, RepairReportFlow
 from .status import PanelStatus
 from .transport_protocol import CAPABILITY_COMMANDS
 from .transport_sessions import async_get_sessions, async_send_command
@@ -53,17 +54,27 @@ def async_reconcile_root_issue(
         ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
-class PanelRootLostFlow(RepairsFlow):
+class PanelRootLostFlow(RepairReportFlow):
     """Restart only with fresh loss and explicit absence of a screen lock."""
 
     def __init__(self, entry_id: str) -> None:
         self._entry_id = entry_id
 
+    def report_entry_id(self) -> str | None:
+        return self._entry_id
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
         # Core supplies issue metadata, never restart consent, on init.
-        return await self.async_step_confirm_restart()
+        if self.hass.config_entries.async_get_entry(self._entry_id) is None:
+            # A Repair of a removed panel clears itself there.
+            return await self.async_step_confirm_restart()
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["confirm_restart", *SEND_STEPS],
+            description_placeholders=self.menu_placeholders(),
+        )
 
     async def async_step_confirm_restart(
         self, user_input: dict[str, Any] | None = None

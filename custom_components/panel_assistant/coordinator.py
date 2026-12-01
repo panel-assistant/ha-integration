@@ -24,7 +24,7 @@ from homeassistant.helpers.dispatcher import (
 )
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
-    DataUpdateCoordinator,
+    TimestampDataUpdateCoordinator,
     UpdateFailed,
 )
 from homeassistant.util import dt as dt_util
@@ -169,7 +169,7 @@ def _health_failure(error: HaPaneldError) -> str:
     return "failed"
 
 
-class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
+class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot]):
     """Read the panel's health and status, over its session where it can.
 
     A panel whose session grants management answers on that session, so Home
@@ -1355,6 +1355,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     @callback
     def _async_refresh_finished(self) -> None:
         """Reconcile owed setup when Core has accepted the new observation."""
+        # Stamps when the cached health and status were read, for reports.
+        super()._async_refresh_finished()
         entry = self._entry()
         if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data:
             from .device_setup import async_observe_completion

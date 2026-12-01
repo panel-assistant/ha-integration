@@ -50,7 +50,7 @@ def async_reconcile_restore_status(
         hass,
         DOMAIN,
         issue_id,
-        is_fixable=False,
+        is_fixable=True,
         is_persistent=True,
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_RESTORE_INTERRUPTED,
