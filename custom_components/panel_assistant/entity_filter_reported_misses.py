@@ -23,6 +23,9 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.helpers import entity_registry as er
+
+from .entity_filter_evidence import dashboard_metadata
 
 if TYPE_CHECKING:
     from .entity_filter_documents import EntityFilterDocuments
@@ -94,20 +97,38 @@ async def async_add_reported_misses(
 
 async def async_record_filtered_reads(
     documents: EntityFilterDocuments,
+    user: Any,
     dashboard: str,
     used: list[str],
     active: Callable[[], bool],
 ) -> bool:
-    """Count the report-day and refresh what a filtered panel render used."""
-    if not used:
+    """Count the report-day and refresh what a filtered panel render used.
+
+    Only ids the evidence owner would admit (known to Home Assistant and
+    readable by the panel's user) count, and only for the dashboard the report
+    was admitted for: a replaced or retiring dashboard is left alone.
+    """
+    hass = documents.hass
+    registry = er.async_get(hass)
+    admitted = [
+        entity_id
+        for entity_id in dict.fromkeys(used)
+        if (hass.states.get(entity_id) is not None or entity_id in registry.entities)
+        and user.permissions.check_entity(entity_id, POLICY_READ)
+    ]
+    if not admitted:
         return False
     async with documents.lock:
         document = documents.documents.get(dashboard)
+        metadata = dashboard_metadata(documents, user, dashboard)
         if (
             document is None
+            or metadata is None
+            or document["identity"] != metadata["identity"]
             or document.get("diagnostic_only")
             or dashboard in documents.invalid
+            or dashboard in documents._retired_contexts
             or not active()
         ):
             return False
-        return await documents.async_record_report_day(dashboard, used, active)
+        return await documents.async_record_report_day(dashboard, admitted, active)

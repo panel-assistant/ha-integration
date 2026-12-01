@@ -942,7 +942,9 @@ class EntityFilterDocuments:
         current = self.documents[dashboard]
         candidate = copy.deepcopy(current)
         today = dt_util.utcnow().date().isoformat()
-        if current.get("report_date") != today:
+        # Dates only move forward, so a clock stepped back cannot count a
+        # day twice and age observations early.
+        if today > current.get("report_date", ""):
             candidate["report_day"] += 1
             candidate["report_date"] = today
         day = candidate["report_day"]
@@ -969,6 +971,13 @@ class EntityFilterDocuments:
     ) -> bool:
         if candidate == current:
             return authorized()
+        if (
+            self._stopped
+            or "index" in self.unavailable
+            or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {})
+        ):
+            # Another write's recovery is pending; never take it over.
+            return False
         candidate["edit_revision"] = current.get("edit_revision", 0) + 1
         before, after = _effective(current), _effective(candidate)
         candidate["effective"] = after

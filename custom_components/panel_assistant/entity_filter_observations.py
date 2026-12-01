@@ -853,6 +853,7 @@ class EntityFilterObservations:
             # the served set holds as missing and never reads them.
             await async_record_filtered_reads(
                 self.documents,
+                principal.user,
                 dashboard,
                 [*read, *missing],
                 lambda: self._active(principal),

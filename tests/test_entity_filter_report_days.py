@@ -8,6 +8,7 @@ from freezegun.api import FrozenDateTimeFactory
 
 from custom_components.panel_assistant import entity_filter_delivery_plan as planner
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_reported_misses as misses
 from custom_components.panel_assistant.entity_filter_admin import (
     async_setup_filter_admin,
 )
@@ -221,3 +222,93 @@ async def test_a_miss_on_an_observed_entity_keeps_it(
     assert after["observed"][_STALE] == {"last_day": 31, "reported": True}
     assert after["effective"] == before["effective"]
     assert after["revision"] == before["revision"]
+
+
+async def test_a_clock_stepped_back_counts_no_day_twice(
+    native: Native, freezer: FrozenDateTimeFactory
+) -> None:
+    freezer.move_to(START)
+    await _seed(native, report_day=5, report_date="2026-11-30")
+    first = await _send_report(native, ["light.static"])
+    assert (first["report_day"], first["report_date"]) == (6, "2026-12-01")
+    freezer.move_to(START - timedelta(days=1))
+    back = await _send_report(native, ["light.static"])
+    freezer.move_to(START + timedelta(hours=1))
+    again = await _send_report(native, ["light.static"])
+    for doc in (back, again):
+        assert (doc["report_day"], doc["report_date"]) == (6, "2026-12-01")
+        assert doc["edit_revision"] == first["edit_revision"]
+
+
+async def test_ids_the_user_may_not_read_or_unknown_ids_refresh_nothing(
+    native: Native, freezer: FrozenDateTimeFactory, hass_read_only_user: Any
+) -> None:
+    freezer.move_to(START)
+    hass_read_only_user.mock_policy(
+        {"entities": {"entity_ids": {"light.static": {"read": True}}}}
+    )
+    await _seed(
+        native,
+        report_day=30,
+        report_date="2026-11-30",
+        observed={_STALE: {"last_day": 0}, "sensor.gone": {"last_day": 0}},
+    )
+    after = await _send_report(native, ["light.static", _STALE, "sensor.gone"])
+    assert after["report_day"] == 31
+    # Neither the denied id nor the id with no state or registry entry kept
+    # its row alive; both aged out.
+    assert _STALE not in after["observed"] and "sensor.gone" not in after["observed"]
+
+
+async def test_a_retiring_dashboard_is_left_alone(
+    native: Native, freezer: FrozenDateTimeFactory, hass_read_only_user: Any
+) -> None:
+    freezer.move_to(START)
+    before = await _seed(
+        native,
+        report_day=30,
+        report_date="2026-11-30",
+        observed={_STALE: {"last_day": 0}},
+    )
+    service = native.core.service
+    service._retired_contexts.add("lovelace")
+    try:
+        assert not await misses.async_record_filtered_reads(
+            service, hass_read_only_user, "lovelace", ["light.static"], lambda: True
+        )
+    finally:
+        service._retired_contexts.discard("lovelace")
+    assert await service.async_get_document("lovelace") == before
+
+
+async def test_a_pending_recovery_of_another_write_is_never_taken_over(
+    native: Native, freezer: FrozenDateTimeFactory
+) -> None:
+    freezer.move_to(START)
+    before = await _seed(
+        native,
+        report_day=30,
+        report_date="2026-11-30",
+        observed={_STALE: {"last_day": 0}},
+    )
+    service = native.core.service
+    state = native.core.hass.data[documents.DOMAIN]
+    pending = object()
+    async with service.lock:
+        # Another writer's rollback is unconfirmed: the owner refuses to write
+        # and leaves that recovery exactly as it was.
+        state[documents._DATA_UNCONFIRMED_WRITE] = pending
+        service.unavailable["index"] = "storage_error"
+        try:
+            assert not await service.async_record_report_day(
+                "lovelace", ["light.static"], lambda: True
+            )
+            assert state[documents._DATA_UNCONFIRMED_WRITE] is pending
+            assert service.unavailable["index"] == "storage_error"
+        finally:
+            state.pop(documents._DATA_UNCONFIRMED_WRITE)
+            service.unavailable.pop("index")
+    assert await service.async_get_document("lovelace") == before
+    # Once recovery is confirmed, the same report counts.
+    after = await _send_report(native, ["light.static"])
+    assert after["report_day"] == 31 and _STALE not in after["observed"]
