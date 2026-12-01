@@ -751,6 +751,7 @@ async def async_attempt(
                 )
             manager = await async_get_install_job_manager(hass)
             require_current_attempt()
+            kept: list[local_adb.RootlessRoute] = []
             try:
                 target = await local_adb.async_target(
                     hass,
@@ -758,6 +759,7 @@ async def async_attempt(
                     coordinator.client.address,
                     approval=approval,
                     before_write=require_current_attempt,
+                    keep_rootless=kept.append,
                 )
             except adb.InstallAdbError as err:
                 if (
@@ -777,6 +779,17 @@ async def async_attempt(
                 fell_back = True
                 scope.reschedule(asyncio.get_running_loop().time() + 45)
             signer = None
+            if kept:
+                # The bootstrap's pinned network ADB found the panel rootless.
+                # It is the one network route this pass opens: finish on it.
+                device, target, network = kept[0].device, kept[0].target, True
+                _require_proved_panel(hass, entry, target)
+                if await manager.async_find_active(
+                    address, target.address.stored_value
+                ):
+                    return blocked(
+                        "panel_installing", "an install is running on the panel"
+                    )
             if target is None:
                 network = True
                 credential = await async_get_durable_adb_credential(hass)
@@ -828,7 +841,8 @@ async def async_attempt(
                     "panel_installing", "an install of the panel is not finished"
                 )
             require_current_attempt()
-            device = await adb._async_connect(target, signer, authorize=False)
+            if device is None:
+                device = await adb._async_connect(target, signer, authorize=False)
             root = await _async_identity_root(device, target) in (
                 adb.AdbRootMode.ROOT_ADBD,
                 adb.AdbRootMode.ROOT_SU,

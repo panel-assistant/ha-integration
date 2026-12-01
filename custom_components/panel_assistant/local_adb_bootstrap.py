@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 from secrets import token_hex
 from typing import Any
 
+from adb_shell.adb_device_async import AdbDeviceAsync
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
 
 from . import adb_protocol as adb
@@ -123,8 +124,13 @@ async def async_bootstrap(
     sha: str,
     *,
     before_mutation: Callable[[], bool],
+    keep_rootless: Callable[[AdbDeviceAsync], None] | None = None,
 ) -> bool:
-    """Use the same physical target and a freshly proven root dialect."""
+    """Use the same physical target and a freshly proven root dialect.
+
+    A rootless panel cannot launch recovery. ``keep_rootless`` then takes the
+    open connection, so its caller can finish on it instead of opening another.
+    """
     device = None
     mutation_started = False
     try:
@@ -138,6 +144,9 @@ async def async_bootstrap(
             target,
         )
         if mode is adb.AdbRootMode.ROOTLESS:
+            if keep_rootless is not None:
+                keep_rootless(device)
+                device = None
             return False
         prefix = (
             await _async_prove_su(device, admitted=None)
