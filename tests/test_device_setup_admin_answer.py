@@ -621,7 +621,14 @@ def _kept(entry_id: str) -> dict[str, bool]:
         "owed_pass": entry_id in device_setup._DEBT,
         "answer": entry_id in device_setup._LAST_ATTEMPT,
         "tries": bool(device_setup.recent_tries(entry_id)),
+        "pass_count": entry_id in device_setup._PASSES,
+        "reason": entry_id in device_setup._LAST_REASON,
     }
+
+
+_NOTHING = dict.fromkeys(
+    ("owed_pass", "answer", "tries", "pass_count", "reason"), False
+)
 
 
 async def _loaded_and_refused(hass: HomeAssistant, panel: Any) -> Any:  # noqa: F811
@@ -652,18 +659,18 @@ async def test_removing_the_entry_forgets_its_tries_answer_and_owed_pass(
     flow = await _loaded_and_refused(hass, panel)
     await flow.async_step_confirm_setup({})
     entry_id = panel.entry.entry_id
-    assert _kept(entry_id) == {"owed_pass": True, "answer": True, "tries": True}
+    kept = _kept(entry_id)
+    assert kept["owed_pass"] and kept["answer"] and kept["tries"]
 
     await hass.config_entries.async_remove(entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert _kept(entry_id) == {"owed_pass": False, "answer": False, "tries": False}
-    assert entry_id not in device_setup._LAST_REASON
+    assert _kept(entry_id) == _NOTHING
 
     assert (await flow.async_step_support_report())["reason"] == "report_cleared"
     assert (await flow.async_step_send_report())["reason"] == "report_cleared"
     assert (await flow.async_step_send_report({}))["reason"] == "report_cleared"
     assert aioclient_mock.call_count == 0
-    assert _kept(entry_id) == {"owed_pass": False, "answer": False, "tries": False}
+    assert _kept(entry_id) == _NOTHING
 
 
 async def test_a_try_returning_after_removal_leaves_nothing_behind(
@@ -686,7 +693,7 @@ async def test_a_try_returning_after_removal_leaves_nothing_behind(
             await running
         await hass.async_block_till_done(wait_background_tasks=True)
     assert (panel.directory / "calls").read_text().count("set-active-admin") == 1
-    assert _kept(entry_id) == {"owed_pass": False, "answer": False, "tries": False}
+    assert _kept(entry_id) == _NOTHING
     assert _admin_logged(caplog) == []
 
 
@@ -768,7 +775,7 @@ async def test_a_try_failing_after_removal_keeps_no_reason(
     with suppress(asyncio.CancelledError):
         await running
     assert entry_id not in device_setup._LAST_REASON
-    assert _kept(entry_id) == {"owed_pass": False, "answer": False, "tries": False}
+    assert _kept(entry_id) == _NOTHING
 
 
 async def test_a_live_repairs_failed_try_still_explains_itself(
@@ -786,3 +793,23 @@ async def test_a_live_repairs_failed_try_still_explains_itself(
         "then select Submit."
     )
     await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+@pytest.mark.parametrize("history", ["untried", "finished_before"])
+async def test_removing_any_entry_leaves_no_setup_memory(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    history: str,
+) -> None:
+    """Never tried, or its last pass finished long before: nothing stays."""
+    _prepare(panel, "no_record")
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+    await _set_up(hass, panel.entry)
+    entry_id = panel.entry.entry_id
+    if history == "finished_before":
+        device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_INSTALL)
+        device_setup.async_withdraw_owed(hass, panel.entry, device_setup.OWED_INSTALL)
+        assert _kept(entry_id)["pass_count"]
+    await hass.config_entries.async_remove(entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _kept(entry_id) == _NOTHING

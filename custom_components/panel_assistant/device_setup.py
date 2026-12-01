@@ -555,13 +555,13 @@ def _debt_settled(entry_id: str) -> None:
 
 @callback
 def async_forget_entry(entry_id: str) -> None:
-    """A removed entry owes nothing: drop its tries, kept answer and owed pass.
+    """A removed entry owes nothing: drop everything kept for its setup Repair.
 
     Core takes the entry out of its registry before the removal callback
-    runs, so nothing recreates them afterwards. The pass count goes up, not
-    away: a try still running records nothing when it returns.
+    runs; a try still running sees that and records nothing when it returns.
     """
-    _forget_tries(entry_id)
+    _RECENT_TRIES.pop(entry_id, None)
+    _PASSES.pop(entry_id, None)
     _debt_settled(entry_id)
     _LAST_REASON.pop(entry_id, None)
 
@@ -629,9 +629,10 @@ def _not_finished(
             admin.get("readback"),
         )
     hass = _TRY_HASS.get()
-    if hass is None or hass.config_entries.async_get_entry(entry.entry_id) is not None:
-        # A removed entry's Repair is gone: its reason is nobody's to show.
-        _LAST_REASON[entry.entry_id] = next_step if next_step is not None else reason
+    if hass is not None and hass.config_entries.async_get_entry(entry.entry_id) is None:
+        # Removed while it ran: its Repair is gone, so nothing is kept.
+        return None
+    _LAST_REASON[entry.entry_id] = next_step if next_step is not None else reason
     attempt = {
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
         **(_CURRENT_TRY.get() or {"trigger": "unknown", "route": "not reached"}),
