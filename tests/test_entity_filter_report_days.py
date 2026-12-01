@@ -439,3 +439,21 @@ async def test_only_ids_the_evidence_owner_recorded_count(
     await native.core.hass.async_block_till_done()
     after = await native.core.service.async_get_document("lovelace")
     assert after["report_day"] == 30 and after["observed"] == before["observed"]
+
+
+async def test_ids_the_evidence_owner_had_no_room_for_do_not_count(
+    native: Native, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    freezer.move_to(START)
+    await _seed(
+        native,
+        report_day=30,
+        report_date="2026-11-30",
+        observed={_STALE: {"last_day": 0}, _FRESH: {"last_day": 0}},
+    )
+    monkeypatch.setattr(evidence, "RAW_ID_LIMIT", 1)
+    after = await _send_report(native, [_STALE, _FRESH])
+    recorded = set(after["raw_observations"]["ids"])
+    assert len(recorded) == 1 and after["report_day"] == 31
+    # Only the id the evidence owner kept refreshed; the other aged out.
+    assert set(after["observed"]) == recorded
