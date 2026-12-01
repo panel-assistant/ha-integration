@@ -899,7 +899,7 @@ async def test_a_silent_microphone_check_raises_a_repair_until_a_check_passes(
         "panel": panel_display_name(hass, entry)
     }.items() <= issue.translation_placeholders.items()
     assert issue.severity is ir.IssueSeverity.WARNING
-    assert not issue.is_fixable
+    assert issue.is_fixable
     raised = len(updates)
 
     assert (await panel.configure(microphone=silent))["success"]

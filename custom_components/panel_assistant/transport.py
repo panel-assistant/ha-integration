@@ -246,7 +246,7 @@ def async_raise_merged_identity_issue(
         hass,
         DOMAIN,
         merged_identity_issue_id(did),
-        is_fixable=False,
+        is_fixable=True,
         is_persistent=False,
         severity=ir.IssueSeverity.ERROR,
         translation_key=ISSUE_MERGED_PANEL_IDENTITY,
@@ -254,7 +254,11 @@ def async_raise_merged_identity_issue(
         translation_placeholders={
             "panels": panels,
             "integration_url": "/config/integrations/integration/panel_assistant",
+            "learn_more_url": help_url("repair", issue=ISSUE_MERGED_PANEL_IDENTITY),
         },
+        # Its report describes each of the panels that share the identity.
+        # Issue data holds scalars only: the entry IDs, comma-separated.
+        data={"entry_ids": ",".join(sorted(entry.entry_id for entry in entries))},
     )
 
 

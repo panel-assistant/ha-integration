@@ -54,12 +54,15 @@ def async_reconcile_microphone_issue(
         hass,
         DOMAIN,
         issue_id,
-        is_fixable=False,
+        is_fixable=True,
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key=translation_key,
         learn_more_url=help_url("repair", issue=translation_key),
-        translation_placeholders=placeholders,
+        translation_placeholders={
+            **placeholders,
+            "learn_more_url": help_url("repair", issue=translation_key),
+        },
         data={"entry_id": entry.entry_id},
     )
 

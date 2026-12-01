@@ -16,6 +16,7 @@ from .repairs_failure import (
     async_update_failure_entry_ids,
     panel_failure_issue_id,
 )
+from .repairs_send import REPORT_ONLY_ISSUES
 
 
 async def async_delete_entry_issues(hass: HomeAssistant, entry_id: str) -> None:
@@ -85,7 +86,8 @@ async def async_reconcile_issues(hass: HomeAssistant) -> None:
             issue_id,
             breaks_in_ha_version=issue.breaks_in_ha_version,
             data=issue.data,
-            is_fixable=issue.is_fixable,
+            # A failure Repair saved before it offered a report gains its flow.
+            is_fixable=issue.is_fixable or key in REPORT_ONLY_ISSUES,
             is_persistent=True,
             issue_domain=issue.issue_domain,
             learn_more_url=url,

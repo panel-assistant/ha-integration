@@ -490,6 +490,17 @@ async def test_one_page_repair_requires_a_fresh_accepted_permission_read(
         )
         assert response.status == 200
         flow = await response.json()
+        # The Repair opens on its menu; its own check comes first.
+        assert flow["menu_options"] == [
+            "commission_permissions",
+            "send_report",
+            "support_report",
+        ]
+        response = await admin.post(
+            f"/api/repairs/issues/fix/{flow['flow_id']}",
+            json={"next_step_id": "commission_permissions"},
+        )
+        flow = await response.json()
         assert flow["type"] == "form"
         assert flow["step_id"] == "commission_permissions"
         assert flow["data_schema"] == []
@@ -725,6 +736,17 @@ async def test_manual_permission_repair_completes_when_media_is_turned_off(
             },
         )
         assert response.status == 200
+        flow = await response.json()
+        # The Repair opens on its menu; its own check comes first.
+        assert flow["menu_options"] == [
+            "commission_permissions",
+            "send_report",
+            "support_report",
+        ]
+        response = await admin.post(
+            f"/api/repairs/issues/fix/{flow['flow_id']}",
+            json={"next_step_id": "commission_permissions"},
+        )
         flow = await response.json()
         response = await admin.post(
             f"/api/repairs/issues/fix/{flow['flow_id']}", json={}

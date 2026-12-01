@@ -42,7 +42,11 @@ async def _open(hass, entry):
     )
     flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
     flow.hass = hass
-    shown = await flow.async_step_init()
+    flow.issue_id = issue.issue_id
+    menu = await flow.async_step_init()
+    # The Repair offers the confirmation first, then Send and the copy.
+    assert menu["menu_options"] == ["confirm_identity", "send_report", "support_report"]
+    shown = await flow.async_step_confirm_identity()
     return flow, shown
 
 
@@ -192,6 +196,12 @@ async def test_opening_real_repair_shows_fleet_before_explicit_confirmation(
             },
         )
         assert response.status == 200
+        menu = await response.json()
+        assert menu["type"] == "menu"
+        response = await admin.post(
+            f"/api/repairs/issues/fix/{menu['flow_id']}",
+            json={"next_step_id": "confirm_identity"},
+        )
         shown = await response.json()
         assert shown["type"] == "form"
         assert first[0].unique_id == "1" * 64

@@ -355,6 +355,8 @@ async def test_a_panel_that_refuses_the_model_raises_a_repair_and_is_not_asked_a
     )
     assert issue is not None
     assert issue.translation_key == "wake_word_refused"
+    # A refusal is a failure, so its Repair offers Send to the developer.
+    assert issue.is_fixable
     assert_repair_links(issue)
     assert issue.translation_placeholders["reason"] == (
         "the model was not accepted by the wake-word engine"

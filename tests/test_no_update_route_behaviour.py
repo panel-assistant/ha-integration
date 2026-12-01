@@ -79,6 +79,7 @@ async def test_a_lost_route_is_noticed_although_nothing_else_changed(
     assert issue.translation_placeholders == {
         "panel": "Study display",
         "recovery_url": issue.learn_more_url,
+        "learn_more_url": issue.learn_more_url,
     }
     assert_repair_links(issue)
     assert issue.severity is ir.IssueSeverity.WARNING

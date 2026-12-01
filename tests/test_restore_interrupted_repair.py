@@ -83,7 +83,7 @@ async def test_interrupted_restore_is_raised_kept_on_failed_read_and_cleared(
     raised = issue()
     assert raised is not None
     assert raised.severity is ir.IssueSeverity.WARNING
-    assert not raised.is_fixable and not raised.is_persistent
+    assert raised.is_fixable and not raised.is_persistent
     assert raised.translation_key == "panel_restore_interrupted"
     assert set(raised.translation_placeholders or {}) == {
         "panel",

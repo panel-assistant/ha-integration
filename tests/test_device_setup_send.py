@@ -45,6 +45,14 @@ PROBE_REASON = "network ADB: the panel answered adb_unreachable"
 PANEL_ID = "kitchen7"
 
 
+def _owe(hass: HomeAssistant, panel: Any) -> None:  # noqa: F811
+    """An install has recorded that it owes the panel the pass."""
+    hass.config_entries.async_update_entry(
+        panel.entry,
+        data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL},
+    )
+
+
 async def _failed_repair(hass: HomeAssistant, panel: Any) -> Any:  # noqa: F811
     """A setup Repair whose confirmed try failed over network ADB."""
     _prepare(panel, "no_record")
@@ -344,6 +352,7 @@ async def test_a_pass_waiting_for_approval_on_the_panel_keeps_its_try(
 ) -> None:
     """The background pass stops at the approval prompt; the report still sees it."""
     _prepare(panel, "no_record")
+    _owe(hass, panel)
     panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
     await panel.coordinator.async_refresh()
 
@@ -371,6 +380,7 @@ async def test_an_overlapping_try_turned_away_keeps_the_first_tries_route(
 ) -> None:
     """A Repair confirmed while an operation's pass is probing the panel."""
     _prepare(panel, "no_record")
+    _owe(hass, panel)
     panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
     await panel.coordinator.async_refresh()
     probing = asyncio.Event()
@@ -401,3 +411,42 @@ async def test_an_overlapping_try_turned_away_keeps_the_first_tries_route(
     ]
     assert tries[0]["reason"] == "another operation is changing the panel"
     assert tries[1]["reason"] == PROBE_REASON
+
+
+@pytest.mark.parametrize("ends", ["stop_asking", "withdrawn"])
+async def test_a_try_that_outlives_its_pass_never_joins_the_next_report(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    ends: str,
+) -> None:
+    """The pass ends while a try probes; a new install then owes it again."""
+    _prepare(panel, "no_record")
+    _owe(hass, panel)
+    panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
+    await panel.coordinator.async_refresh()
+    probing = asyncio.Event()
+    release = asyncio.Event()
+
+    async def slow_probe(*_args: Any) -> provisioning.InstallTargetProbe:
+        probing.set()
+        await release.wait()
+        return provisioning.InstallTargetProbe(
+            provisioning.InstallTargetState.ADB_UNREACHABLE
+        )
+
+    monkeypatch.setattr(provisioning, "async_probe_install_target", slow_probe)
+    running = hass.async_create_task(
+        device_setup.async_attempt(hass, panel.entry, panel.coordinator)
+    )
+    await probing.wait()
+    if ends == "stop_asking":
+        device_setup.async_stop_asking(hass, panel.entry)
+    else:
+        device_setup.async_withdraw_owed(hass, panel.entry, device_setup.OWED_INSTALL)
+    _owe(hass, panel)
+    release.set()
+    assert await running is None
+
+    assert device_setup.recent_tries(panel.entry.entry_id) == []

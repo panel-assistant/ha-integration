@@ -404,7 +404,12 @@ async def _open_form(hass: HomeAssistant, entry: Any) -> dict[str, Any]:
 async def _choose_removal(admin: Any, menu: dict[str, Any]) -> dict[str, Any]:
     """Pick Remove in the Repair's menu, as the owner does."""
     assert menu["type"] == "menu", menu
-    assert menu["menu_options"] == ["confirm", "keep_app"]
+    assert menu["menu_options"] == [
+        "confirm",
+        "send_report",
+        "support_report",
+        "keep_app",
+    ]
     response = await admin.post(
         f"/api/repairs/issues/fix/{menu['flow_id']}", json={"next_step_id": "confirm"}
     )

@@ -206,11 +206,8 @@ async def caller(
                 assert response.status == 200
                 return await response.json()
 
-            consent = (
-                await configure({"next_step_id": "authorize_adb"})
-                if route == "failure_repair"
-                else opened
-            )
+            # Both Repairs open on a menu whose first choice allows ADB.
+            consent = await configure({"next_step_id": "authorize_adb"})
         assert consent["type"] == "form"
         assert panel.offers == []
         yield SimpleNamespace(

@@ -184,7 +184,7 @@ async def test_identity_confirmation_repair_and_its_flow_use_the_rename(
     assert (issue.translation_placeholders or {})["panel"] == RENAMED
     flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
     flow.hass = hass
-    shown = await flow.async_step_init()
+    shown = await flow.async_step_confirm_identity()
     assert RENAMED in shown["description_placeholders"]["panels"]
 
 

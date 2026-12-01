@@ -84,13 +84,17 @@ def async_reconcile_update_route_issue(
         hass,
         DOMAIN,
         issue_id,
-        is_fixable=False,
+        is_fixable=True,
         is_persistent=True,
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_NO_UPDATE_ROUTE,
         translation_placeholders={
             "panel": panel_display_name(hass, entry),
             "recovery_url": help_url(
+                "repair", issue=ISSUE_NO_UPDATE_ROUTE, **help_parameters(status)
+            ),
+            # Its flow's texts link here too.
+            "learn_more_url": help_url(
                 "repair", issue=ISSUE_NO_UPDATE_ROUTE, **help_parameters(status)
             ),
         },

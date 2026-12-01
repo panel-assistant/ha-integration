@@ -60,12 +60,15 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
             hass,
             DOMAIN,
             cannot_reach_home_assistant_issue_id(entry.entry_id),
-            is_fixable=False,
+            is_fixable=True,
             is_persistent=False,
             severity=ir.IssueSeverity.WARNING,
             translation_key=ISSUE_CANNOT_REACH_HOME_ASSISTANT,
             learn_more_url=help_url("repair", issue=ISSUE_CANNOT_REACH_HOME_ASSISTANT),
             translation_placeholders={
+                "learn_more_url": help_url(
+                    "repair", issue=ISSUE_CANNOT_REACH_HOME_ASSISTANT
+                ),
                 "panel": panel_display_name(hass, entry),
                 "home_assistant": trying,
                 "host": str(url.host),
@@ -86,12 +89,13 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
         hass,
         DOMAIN,
         not_signed_in_issue_id(entry.entry_id),
-        is_fixable=False,
+        is_fixable=True,
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_NOT_SIGNED_IN,
         learn_more_url=help_url("repair", issue=ISSUE_NOT_SIGNED_IN),
         translation_placeholders={
+            "learn_more_url": help_url("repair", issue=ISSUE_NOT_SIGNED_IN),
             "panel": panel_display_name(hass, entry),
             "panel_page": panel_page,
         },

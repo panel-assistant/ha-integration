@@ -376,12 +376,15 @@ def _reject_health(
             hass,
             DOMAIN,
             f"panel_identity_mismatch_{entry.entry_id}",
-            is_fixable=False,
+            is_fixable=True,
             is_persistent=False,
             severity=ir.IssueSeverity.ERROR,
             translation_key=translation_key,
             learn_more_url=help_url("repair", issue=translation_key),
-            translation_placeholders=placeholders,
+            translation_placeholders={
+                **placeholders,
+                "learn_more_url": help_url("repair", issue=translation_key),
+            },
         )
     _withdraw_authority(hass, entry)
     return False

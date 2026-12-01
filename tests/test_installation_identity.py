@@ -124,7 +124,7 @@ async def test_repair_preserves_entry_device_and_entity_ids(hass: HomeAssistant)
         ),
         patch.object(hass.config_entries, "async_reload", AsyncMock()),
     ):
-        shown = await flow.async_step_init()
+        shown = await flow.async_step_confirm_identity()
         assert shown["type"] is FlowResultType.FORM
         result = await flow.async_step_confirm_identity({})
         assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -160,7 +160,7 @@ async def test_repair_rechecks_conflicts_and_the_shown_panel(
     }
     flow = await async_create_fix_flow(hass, "panel_identity_confirmation_test", values)
     flow.hass = hass
-    await flow.async_step_init()
+    await flow.async_step_confirm_identity()
     other = MockConfigEntry(
         domain=DOMAIN,
         unique_id=OTHER_DID if conflict == "entry" else "f" * 64,
@@ -648,7 +648,7 @@ async def test_identity_repair_admits_the_panels_next_connection(
     )
     flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
     flow.hass = hass
-    await flow.async_step_init()
+    await flow.async_step_confirm_identity()
     with (
         patch(
             "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",

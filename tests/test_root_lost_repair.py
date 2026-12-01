@@ -171,6 +171,17 @@ async def test_repair_rechecks_loss_and_lock_before_the_actual_restart_command(
             "/api/repairs/issues/fix",
             json={"handler": DOMAIN, "issue_id": f"panel_root_lost_{entry.entry_id}"},
         )
+        menu = await response.json()
+        # The Repair opens on its menu; only choosing Restart checks the panel.
+        assert menu["menu_options"] == [
+            "confirm_restart",
+            "send_report",
+            "support_report",
+        ]
+        response = await admin.post(
+            f"/api/repairs/issues/fix/{menu['flow_id']}",
+            json={"next_step_id": "confirm_restart"},
+        )
         form = await response.json()
         if initial is not False:
             assert form["type"] == "abort"

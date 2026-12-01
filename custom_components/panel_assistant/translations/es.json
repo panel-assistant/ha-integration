@@ -989,20 +989,87 @@
           "commission_permissions": {
             "title": "Comprobar los permisos",
             "description": "La falta de permisos de Android impide que funcionen algunas funciones de {panel}.\n\nPara solucionarlo:\n1. En el panel, sigue la [guía de permisos de Android]({permissions_url}): en Ajustes → Aplicaciones → Panel Assistant, permite el acceso a la cámara, al micrófono y a las notificaciones cuando aparezcan.\n2. En Acceso especial de aplicaciones, permite Modificar ajustes del sistema y Mostrar sobre otras aplicaciones; en Accesibilidad, activa Panel Assistant.\n3. Vuelve aquí y selecciona Enviar para comprobarlo de nuevo.\n\n[Más información]({learn_more_url})"
+          },
+          "init": {
+            "title": "Permissions need attention",
+            "description": "Missing Android permissions prevent some features on {panel} from working.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Check permissions** for the steps, or **Send to the developer** if they do not help.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "commission_permissions": "Check permissions",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "error": {
           "permissions_missing": "Aún falta un permiso. Completa los pasos en el panel y vuelve a seleccionar Enviar.",
-          "permissions_unreadable": "Home Assistant no ha podido verificar todos los permisos necesarios. Comprueba que el panel esté conectado y vuelve a seleccionar Enviar."
+          "permissions_unreadable": "Home Assistant no ha podido verificar todos los permisos necesarios. Comprueba que el panel esté conectado y vuelve a seleccionar Enviar.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
-          "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})"
+          "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         }
       }
     },
     "panel_restore_interrupted": {
       "title": "{panel} no terminó de restaurar una copia de seguridad.",
-      "description": "La app del panel en {panel} se detuvo a mitad de la restauración de una copia de seguridad, así que pueden faltar algunos ajustes o estado del panel de la copia.\n\nPara solucionarlo:\n1. Abre la [pestaña Instalar]({install_url}) en la página del panel en la barra lateral de Panel Assistant.\n2. Restaura de nuevo la misma copia de seguridad.\n\n[Más información]({learn_more_url})"
+      "description": "La app del panel en {panel} se detuvo a mitad de la restauración de una copia de seguridad, así que pueden faltar algunos ajustes o estado del panel de la copia.\n\nPara solucionarlo:\n1. Abre la [pestaña Instalar]({install_url}) en la página del panel en la barra lateral de Panel Assistant.\n2. Restaura de nuevo la misma copia de seguridad.\n\n[Más información]({learn_more_url})",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "La app del panel en {panel} se detuvo a mitad de la restauración de una copia de seguridad, así que pueden faltar algunos ajustes o estado del panel de la copia.\n\nPara solucionarlo:\n1. Abre la [pestaña Instalar]({install_url}) en la página del panel en la barra lateral de Panel Assistant.\n2. Restaura de nuevo la misma copia de seguridad.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "panel_proximity_setup": {
       "title": "Opcional: configura la proximidad en {panel}.",
@@ -1010,15 +1077,129 @@
     },
     "voice_microphone_silent": {
       "title": "El asistente de voz de {panel} no está escuchando.",
-      "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono solo ha grabado silencio.\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url})."
+      "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono solo ha grabado silencio.\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url}).",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono solo ha grabado silencio.\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url}).\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "voice_microphone_no_audio": {
       "title": "El asistente de voz de {panel} no está escuchando.",
-      "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono no ha recibido audio.\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url})."
+      "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono no ha recibido audio.\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url}).",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono no ha recibido audio.\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url}).\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "voice_microphone_no_audio_detail": {
       "title": "El asistente de voz de {panel} no está escuchando.",
-      "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono no ha recibido audio ({detail}).\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url})."
+      "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono no ha recibido audio ({detail}).\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url}).",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono no ha recibido audio ({detail}).\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url}).\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "wake_word_kept": {
       "title": "{panel} ha conservado su propia palabra de activación {wake_word}.",
@@ -1026,7 +1207,45 @@
     },
     "wake_word_refused": {
       "title": "{panel} no ha podido instalar la palabra de activación {wake_word}.",
-      "description": "{panel} no ha podido añadir la palabra de activación compartida {wake_word}: {reason}.\n\nPara solucionarlo:\n1. [Abre las palabras de activación]({configure_url}).\n2. Corrige el problema indicado e importa un manifiesto .json y un modelo .tflite compatibles con microWakeWord; al importarlos aquí se sustituye la copia compartida y se pueden actualizar otros paneles."
+      "description": "{panel} no ha podido añadir la palabra de activación compartida {wake_word}: {reason}.\n\nPara solucionarlo:\n1. [Abre las palabras de activación]({configure_url}).\n2. Corrige el problema indicado e importa un manifiesto .json y un modelo .tflite compatibles con microWakeWord; al importarlos aquí se sustituye la copia compartida y se pueden actualizar otros paneles.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{panel} no ha podido añadir la palabra de activación compartida {wake_word}: {reason}.\n\nPara solucionarlo:\n1. [Abre las palabras de activación]({configure_url}).\n2. Corrige el problema indicado e importa un manifiesto .json y un modelo .tflite compatibles con microWakeWord; al importarlos aquí se sustituye la copia compartida y se pueden actualizar otros paneles.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "volume_number_removed": {
       "title": "{panel} ya no tiene un número de volumen separado",
@@ -1054,21 +1273,129 @@
           "confirm_rebind": {
             "title": "Cambiar el usuario del panel",
             "description": "{user} ha solicitado conectarse como {panel}, que actualmente acepta a {bound_user}.\n\nPara solucionarlo:\n1. [Comprueba el inicio de sesión del panel]({configure_url}).\n2. Selecciona Enviar solo si has cambiado su cuenta a {user}; esto deja de aceptar a {bound_user}.\n3. En caso contrario, cierra este diálogo e ignora el problema: podría ser un intento de tomar el control.\n\n[Más información]({learn_more_url})"
+          },
+          "init": {
+            "title": "Confirm the panel's user",
+            "description": "{panel} asked to connect to Home Assistant with an account that needs your confirmation.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Review and confirm** to check the request, or **Send to the developer** if something looks wrong.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_bind": "Review and confirm",
+              "confirm_rebind": "Review and confirm",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})",
-          "user_unavailable": "El usuario que ha hecho la solicitud ya no existe o está desactivado; no se ha cambiado nada.\n\nPara solucionarlo:\n1. [Comprueba el inicio de sesión del panel]({configure_url}).\n2. Inicia sesión con la cuenta activa que quieras que use este panel y después confirma solo una solicitud que reconozcas.\n\n[Más información]({learn_more_url})"
+          "user_unavailable": "El usuario que ha hecho la solicitud ya no existe o está desactivado; no se ha cambiado nada.\n\nPara solucionarlo:\n1. [Comprueba el inicio de sesión del panel]({configure_url}).\n2. Inicia sesión con la cuenta activa que quieras que use este panel y después confirma solo una solicitud que reconozcas.\n\n[Más información]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
     "no_update_route": {
       "title": "{panel} no puede recibir actualizaciones de la aplicación",
-      "description": "{panel} no puede recibir actualizaciones de la app, aunque sus demás funciones siguen funcionando.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación de actualizaciones de este panel]({recovery_url}).\n2. Restablece el acceso de depuración o vuelve a conectarlo por USB si los pasos lo requieren.\n3. Vuelve a Actualizaciones de Home Assistant cuando desaparezca esta reparación."
+      "description": "{panel} no puede recibir actualizaciones de la app, aunque sus demás funciones siguen funcionando.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación de actualizaciones de este panel]({recovery_url}).\n2. Restablece el acceso de depuración o vuelve a conectarlo por USB si los pasos lo requieren.\n3. Vuelve a Actualizaciones de Home Assistant cuando desaparezca esta reparación.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{panel} no puede recibir actualizaciones de la app, aunque sus demás funciones siguen funcionando.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación de actualizaciones de este panel]({recovery_url}).\n2. Restablece el acceso de depuración o vuelve a conectarlo por USB si los pasos lo requieren.\n3. Vuelve a Actualizaciones de Home Assistant cuando desaparezca esta reparación.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "merged_panel_identity": {
       "title": "Separa los paneles combinados: {panels}",
-      "description": "{panels} comparten una identidad de dispositivo, por lo que se rechazan sus conexiones nativas y no se trasladan entidades.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Actualiza la app en todos los paneles afectados para que cada uno tenga su propia identidad.\n3. Después elimina el dispositivo combinado y deja que los paneles vuelvan a registrarse."
+      "description": "{panels} comparten una identidad de dispositivo, por lo que se rechazan sus conexiones nativas y no se trasladan entidades.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Actualiza la app en todos los paneles afectados para que cada uno tenga su propia identidad.\n3. Después elimina el dispositivo combinado y deja que los paneles vuelvan a registrarse.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{panels} comparten una identidad de dispositivo, por lo que se rechazan sus conexiones nativas y no se trasladan entidades.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Actualiza la app en todos los paneles afectados para que cada uno tenga su propia identidad.\n3. Después elimina el dispositivo combinado y deja que los paneles vuelvan a registrarse.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "installer_failure": {
       "title": "Falló la instalación o actualización en {panel}",
@@ -2049,19 +2376,171 @@
     },
     "panel_address_unreachable": {
       "title": "No se puede acceder a {panel} en {address}",
-      "description": "{panel} está conectado, pero no se puede acceder a su dirección guardada {address} para las operaciones que la necesitan.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Si ha cambiado la dirección del panel, vuelve a añadirlo con su dirección actual.\n3. En caso contrario, restablece el acceso a {address}; esta reparación desaparece cuando responda con la identidad de este panel."
+      "description": "{panel} está conectado, pero no se puede acceder a su dirección guardada {address} para las operaciones que la necesitan.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Si ha cambiado la dirección del panel, vuelve a añadirlo con su dirección actual.\n3. En caso contrario, restablece el acceso a {address}; esta reparación desaparece cuando responda con la identidad de este panel.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{panel} está conectado, pero no se puede acceder a su dirección guardada {address} para las operaciones que la necesitan.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Si ha cambiado la dirección del panel, vuelve a añadirlo con su dirección actual.\n3. En caso contrario, restablece el acceso a {address}; esta reparación desaparece cuando responda con la identidad de este panel.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "panel_address_unverified": {
       "title": "No se puede acceder a {panel} en {address} ni en {session_address}",
-      "description": "{panel} está conectado, pero Home Assistant no puede acceder al panel en la dirección guardada {address} ni en {session_address}, la dirección que indica la conexión. Algunas acciones necesitan una de estas direcciones.\n\nPara solucionarlo:\n1. Permite que Home Assistant vuelva a acceder al panel en {address}. Puede que un cortafuegos esté bloqueando el acceso. El aviso desaparecerá cuando el panel responda. Puedes comprobarlo en [Dispositivos de Panel Assistant]({integration_url}).\n2. Si el panel ha cambiado de dirección, añádelo de nuevo allí con su dirección actual."
+      "description": "{panel} está conectado, pero Home Assistant no puede acceder al panel en la dirección guardada {address} ni en {session_address}, la dirección que indica la conexión. Algunas acciones necesitan una de estas direcciones.\n\nPara solucionarlo:\n1. Permite que Home Assistant vuelva a acceder al panel en {address}. Puede que un cortafuegos esté bloqueando el acceso. El aviso desaparecerá cuando el panel responda. Puedes comprobarlo en [Dispositivos de Panel Assistant]({integration_url}).\n2. Si el panel ha cambiado de dirección, añádelo de nuevo allí con su dirección actual.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{panel} está conectado, pero Home Assistant no puede acceder al panel en la dirección guardada {address} ni en {session_address}, la dirección que indica la conexión. Algunas acciones necesitan una de estas direcciones.\n\nPara solucionarlo:\n1. Permite que Home Assistant vuelva a acceder al panel en {address}. Puede que un cortafuegos esté bloqueando el acceso. El aviso desaparecerá cuando el panel responda. Puedes comprobarlo en [Dispositivos de Panel Assistant]({integration_url}).\n2. Si el panel ha cambiado de dirección, añádelo de nuevo allí con su dirección actual.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "panel_identity_mismatch": {
       "title": "Comprobar la dirección de {panel}",
-      "description": "{address} no ha respondido con la identidad de {panel}, por lo que sus controles están en pausa.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Comprueba la dirección actual del panel.\n3. Si ha cambiado, vuelve a añadirlo en esa dirección."
+      "description": "{address} no ha respondido con la identidad de {panel}, por lo que sus controles están en pausa.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Comprueba la dirección actual del panel.\n3. Si ha cambiado, vuelve a añadirlo en esa dirección.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{address} no ha respondido con la identidad de {panel}, por lo que sus controles están en pausa.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Comprueba la dirección actual del panel.\n3. Si ha cambiado, vuelve a añadirlo en esa dirección.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "panel_link_shared": {
       "title": "{panel} se reinstaló, pero comparte su vínculo de dispositivo",
-      "description": "{panel} se ha reinstalado en {address}, pero comparte un enlace de dispositivo con {others}, por lo que sus controles están en pausa.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Elimina {others} solo si ya no se usan; {panel} volverá a unirse automáticamente.\n3. Si esos paneles siguen en uso, vuelve a añadir {panel}."
+      "description": "{panel} se ha reinstalado en {address}, pero comparte un enlace de dispositivo con {others}, por lo que sus controles están en pausa.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Elimina {others} solo si ya no se usan; {panel} volverá a unirse automáticamente.\n3. Si esos paneles siguen en uso, vuelve a añadir {panel}.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{panel} se ha reinstalado en {address}, pero comparte un enlace de dispositivo con {others}, por lo que sus controles están en pausa.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Elimina {others} solo si ya no se usan; {panel} volverá a unirse automáticamente.\n3. Si esos paneles siguen en uso, vuelve a añadir {panel}.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "panel_identity_confirmation": {
       "title": "Conservar la configuración de {panel}",
@@ -2070,14 +2549,43 @@
           "confirm_identity": {
             "title": "Conservar configuraciones",
             "description": "Los paneles de la lista necesitan confirmación para poder conservar sus configuraciones existentes con sus nuevas identidades de dispositivo.\n\nPara solucionarlo:\n1. [Comprueba los dispositivos de Panel Assistant]({integration_url}) con esta lista.\n2. Confirma solo si cada panel corresponde a su configuración existente.\n3. Selecciona Enviar una vez para conservar todas las configuraciones de la lista.\n\n{panels}\n\n[Más información]({learn_more_url})"
+          },
+          "init": {
+            "title": "Keep the existing setups",
+            "description": "Panel Assistant needs your confirmation before it keeps the existing setups of the panels listed in the next step under their new device identities.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Review and confirm** to see the panels, or **Send to the developer** if something looks wrong.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_identity": "Review and confirm",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})",
-          "identity_changed": "Un panel de la lista ha cambiado mientras esta confirmación estaba abierta.\n\nPara solucionarlo:\n1. [Abre Reparaciones](/config/repairs) y abre la confirmación de paneles más reciente.\n2. Comprueba todos los paneles de la lista antes de seleccionar Enviar.\n\n[Más información]({learn_more_url})"
+          "identity_changed": "Un panel de la lista ha cambiado mientras esta confirmación estaba abierta.\n\nPara solucionarlo:\n1. [Abre Reparaciones](/config/repairs) y abre la confirmación de paneles más reciente.\n2. Comprueba todos los paneles de la lista antes de seleccionar Enviar.\n\n[Más información]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         },
         "error": {
-          "cannot_connect": "No se puede acceder a todos los paneles de la lista; comprueba sus conexiones y vuelve a intentarlo."
+          "cannot_connect": "No se puede acceder a todos los paneles de la lista; comprueba sus conexiones y vuelve a intentarlo.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -2173,6 +2681,33 @@
           "authorize_adb": {
             "title": "Permitir actualizaciones",
             "description": "Home Assistant no puede instalar actualizaciones en {panel} hasta que permitas su conexión ADB.\n\nPara solucionarlo:\n1. Lee los [pasos de autorización de ADB]({approval_url}) y después selecciona Enviar para enviar la solicitud de autorización.\n2. En {panel}, marca **Permitir siempre desde este ordenador** y después toca **Permitir**.\n3. Espera aquí a que termine la autorización; Android puede referirse a Home Assistant como un ordenador.\n\n[Más información]({learn_more_url})"
+          },
+          "init": {
+            "title": "Allow updates",
+            "description": "Home Assistant cannot install updates on {panel} until you allow its ADB connection.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Allow updates** to send the approval request, or **Send to the developer** if approval does not help.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "authorize_adb": "Allow updates",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "error": {
@@ -2191,10 +2726,12 @@
           "adb_credential_error": "Home Assistant no ha podido cargar ni conservar de forma segura su credencial ADB. No se ha intentado modificar el panel. Comprueba el almacenamiento y los registros de Home Assistant antes de volver a intentarlo.",
           "retained_or_ambiguous": "El panel podría contener un registro conservado del paquete Panel Assistant o no se ha podido demostrar la ausencia del paquete. No se ha modificado el panel. Inténtalo una vez más si la conexión era inestable; de lo contrario, sigue los pasos de {recovery_address}. No desinstales ni restablezcas la aplicación sin una copia de seguridad verificada.",
           "unknown": "Error inesperado",
-          "panel_identity_changed": "La dirección ya no responde como este panel configurado. Comprueba el panel y su dirección antes de reintentar."
+          "panel_identity_changed": "La dirección ya no responde como este panel configurado. Comprueba el panel y su dirección antes de reintentar.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
-          "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})"
+          "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "Home Assistant está esperando a que {panel} permita las actualizaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de autorización de ADB]({approval_url}) en el panel.\n2. Marca **Permitir siempre desde este ordenador** y después toca **Permitir**.\n3. Espera aquí; el proceso continúa automáticamente tras la autorización.\n\n[Más información]({learn_more_url})"
@@ -2213,7 +2750,9 @@
             "title": "Quitar o mantener Panel Assistant",
             "menu_options": {
               "confirm": "Eliminar Panel Assistant",
-              "keep_app": "Conservar Panel Assistant"
+              "keep_app": "Conservar Panel Assistant",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
             }
           },
           "authorize_adb": {
@@ -2223,6 +2762,24 @@
           "confirm": {
             "title": "Quitar Panel Assistant de {panel}",
             "description": "Panel Assistant restaura la pantalla de inicio del panel y las aplicaciones y los ajustes del fabricante que modificó. Después se desinstala y elimina este panel de Home Assistant. También se borran los ajustes de la aplicación guardados en el panel.\n\nPara eliminarlo:\n1. Lee [qué efectos puede tener la eliminación en este panel]({risks_url}). Algunos paneles pierden el acceso a los ajustes de Android o a la depuración por red, lo que puede impedir que reinstales la aplicación sin abrir físicamente el panel.\n2. Selecciona «Enviar» para confirmar la eliminación.\n\nSi ya no quieres eliminarlo, cierra este cuadro de diálogo y elige «Conservar Panel Assistant». Esto no cambia nada en el panel.\n\n[Más información]({learn_more_url})"
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo remove:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo remove:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo remove:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "progress": {
@@ -2261,13 +2818,55 @@
           "removal_home_not_handed": "El panel no confirmó que otro lanzador tomara su pantalla de inicio, así que Panel Assistant no se ha quitado. Instala un lanzador o vuelve a activar el del fabricante y vuelve a intentarlo.",
           "removal_hand_back_unsupported": "La aplicación Panel Assistant de este panel es demasiado antigua para devolver su pantalla de inicio. No se ha quitado nada. Actualízala primero y después vuelve a intentarlo.",
           "removal_app_unreachable": "Panel Assistant no respondió y sigue siendo la pantalla de inicio del panel, así que quitarlo ahora dejaría el panel sin pantalla de inicio. No se ha quitado nada. Inicia Panel Assistant en el panel y vuelve a intentarlo.",
-          "removal_remove_failed": "El panel ya ha recuperado su pantalla de inicio, pero Panel Assistant no se pudo quitar por completo. Vuelve a intentarlo: un nuevo intento termina lo que falta."
+          "removal_remove_failed": "El panel ya ha recuperado su pantalla de inicio, pero Panel Assistant no se pudo quitar por completo. Vuelve a intentarlo: un nuevo intento termina lo que falta.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo remove:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         }
       }
     },
     "dashboard_unfiltered": {
       "title": "{panel} muestra su panel de control sin filtrado de entidades",
-      "description": "{panel} abrió su panel de control con todas las entidades porque no pudo terminar a tiempo de preparar su filtro de entidades. Sigue intentándolo y vuelve por sí solo al panel de control filtrado.\n\nPara solucionarlo:\n1. Abre la [configuración de entidades]({entities_url}) de {panel} para ver qué está esperando.\n2. Si pide una decisión o un nuevo inicio de sesión, sigue los pasos que indica."
+      "description": "{panel} abrió su panel de control con todas las entidades porque no pudo terminar a tiempo de preparar su filtro de entidades. Sigue intentándolo y vuelve por sí solo al panel de control filtrado.\n\nPara solucionarlo:\n1. Abre la [configuración de entidades]({entities_url}) de {panel} para ver qué está esperando.\n2. Si pide una decisión o un nuevo inicio de sesión, sigue los pasos que indica.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{panel} abrió su panel de control con todas las entidades porque no pudo terminar a tiempo de preparar su filtro de entidades. Sigue intentándolo y vuelve por sí solo al panel de control filtrado.\n\nPara solucionarlo:\n1. Abre la [configuración de entidades]({entities_url}) de {panel} para ver qué está esperando.\n2. Si pide una decisión o un nuevo inicio de sesión, sigue los pasos que indica.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "panel_root_lost": {
       "title": "{panel} ha perdido el acceso root",
@@ -2276,6 +2875,33 @@
           "confirm_restart": {
             "title": "Reiniciar {panel}",
             "description": "{panel} tenía acceso root desde el último arranque, pero root ha dejado de responder. Un reinicio del panel lo restablece.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Selecciona Enviar para reiniciar el panel ahora. Antes se comprobará de nuevo el bloqueo de pantalla.\n\n[Más información]({learn_more_url})"
+          },
+          "init": {
+            "title": "Root access lost",
+            "description": "{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Select **Restart the panel** to restore it, or **Send to the developer** if it keeps happening.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_restart": "Restart the panel",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "abort": {
@@ -2284,7 +2910,11 @@
           "panel_busy": "Otra operación está usando {panel}. No se envió ninguna orden de reinicio.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Vuelve a intentar esta reparación cuando el panel esté disponible.\n\n[Más información]({learn_more_url})",
           "restart_failed": "No se pudo confirmar el reinicio. Comprueba {panel} antes de volver a intentarlo.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Reinicia el panel solo cuando alguien pueda desbloquearlo si es necesario.\n\n[Más información]({learn_more_url})",
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Vuelve a intentar esta reparación cuando el panel esté disponible.\n\n[Más información]({learn_more_url})",
-          "restart_started": "Se ha aceptado la orden de reinicio. Este aviso desaparecerá cuando {panel} indique que se ha restablecido el acceso root.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Vuelve a intentar esta reparación cuando el panel esté disponible.\n\n[Más información]({learn_more_url})"
+          "restart_started": "Se ha aceptado la orden de reinicio. Este aviso desaparecerá cuando {panel} indique que se ha restablecido el acceso root.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Vuelve a intentar esta reparación cuando el panel esté disponible.\n\n[Más información]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -2338,11 +2968,87 @@
     },
     "not_signed_in": {
       "title": "{panel} no se ha conectado a Home Assistant",
-      "description": "{panel} responde en la red, pero no se ha conectado a Home Assistant, por lo que faltan sus controles y su página en la barra lateral.\n\nPara solucionarlo:\n1. [Abre la página de configuración del panel]({panel_page}) e inicia sesión en este Home Assistant.\n2. Espera a que el panel se conecte; esta reparación desaparecerá entonces."
+      "description": "{panel} responde en la red, pero no se ha conectado a Home Assistant, por lo que faltan sus controles y su página en la barra lateral.\n\nPara solucionarlo:\n1. [Abre la página de configuración del panel]({panel_page}) e inicia sesión en este Home Assistant.\n2. Espera a que el panel se conecte; esta reparación desaparecerá entonces.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{panel} responde en la red, pero no se ha conectado a Home Assistant, por lo que faltan sus controles y su página en la barra lateral.\n\nPara solucionarlo:\n1. [Abre la página de configuración del panel]({panel_page}) e inicia sesión en este Home Assistant.\n2. Espera a que el panel se conecte; esta reparación desaparecerá entonces.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "cannot_reach_home_assistant": {
       "title": "{panel} no puede acceder a Home Assistant",
-      "description": "{panel} ha iniciado sesión e intenta conectarse a Home Assistant en {home_assistant}, pero no ha llegado ninguna conexión suya, por lo que faltan sus controles y su página en la barra lateral. Volver a iniciar sesión no ayudará.\n\nPara solucionarlo:\n1. Permite que el panel acceda a {host} en el puerto TCP {port}: el cortafuegos o la red aislada deben permitir que el panel abra conexiones a Home Assistant. La [página de registros]({panel_logs}) del panel muestra cada intento.\n2. Si {home_assistant} no es la dirección de este Home Assistant, [cámbiala en el panel]({panel_connection}).\n3. Espera a que el panel se conecte; esta reparación desaparecerá entonces."
+      "description": "{panel} ha iniciado sesión e intenta conectarse a Home Assistant en {home_assistant}, pero no ha llegado ninguna conexión suya, por lo que faltan sus controles y su página en la barra lateral. Volver a iniciar sesión no ayudará.\n\nPara solucionarlo:\n1. Permite que el panel acceda a {host} en el puerto TCP {port}: el cortafuegos o la red aislada deben permitir que el panel abra conexiones a Home Assistant. La [página de registros]({panel_logs}) del panel muestra cada intento.\n2. Si {home_assistant} no es la dirección de este Home Assistant, [cámbiala en el panel]({panel_connection}).\n3. Espera a que el panel se conecte; esta reparación desaparecerá entonces.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{panel} ha iniciado sesión e intenta conectarse a Home Assistant en {home_assistant}, pero no ha llegado ninguna conexión suya, por lo que faltan sus controles y su página en la barra lateral. Volver a iniciar sesión no ayudará.\n\nPara solucionarlo:\n1. Permite que el panel acceda a {host} en el puerto TCP {port}: el cortafuegos o la red aislada deben permitir que el panel abra conexiones a Home Assistant. La [página de registros]({panel_logs}) del panel muestra cada intento.\n2. Si {home_assistant} no es la dirección de este Home Assistant, [cámbiala en el panel]({panel_connection}).\n3. Espera a que el panel se conecte; esta reparación desaparecerá entonces.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "remove_previous_apps": {
       "title": "Eliminar las aplicaciones de la configuración anterior de {panel}",

@@ -30,8 +30,41 @@ from .support_report import (
 )
 
 SEND_STEPS = ("send_report", "support_report")
+# Repairs that state a failure but have no action of their own to offer: the
+# owner reads the guidance, and can send or copy a report, or ignore it.
+REPORT_ONLY_ISSUES = frozenset(
+    {
+        "cannot_reach_home_assistant",
+        "dashboard_unfiltered",
+        "merged_panel_identity",
+        "no_update_route",
+        "not_signed_in",
+        "panel_address_unreachable",
+        "panel_address_unverified",
+        "panel_identity_mismatch",
+        "panel_link_shared",
+        "panel_restore_interrupted",
+        "voice_microphone_no_audio",
+        "voice_microphone_no_audio_detail",
+        "voice_microphone_silent",
+        "wake_word_refused",
+    }
+)
 # References of reports already sent, by Repair, its creation and report digest.
 _SENT = f"{DOMAIN}.repair_sent_reports"
+
+
+_MERGED_IDENTITY = "merged_panel_identity"
+
+
+def _replace_in_values(data: Any, value: str) -> Any:
+    if isinstance(data, str):
+        return data.replace(value, "**REDACTED**")
+    if isinstance(data, dict):
+        return {key: _replace_in_values(item, value) for key, item in data.items()}
+    if isinstance(data, list | tuple):
+        return [_replace_in_values(item, value) for item in data]
+    return data
 
 
 def _sent(hass: HomeAssistant) -> dict[tuple[str, str, str], str]:
@@ -66,7 +99,27 @@ class RepairReportFlow(RepairsFlow):
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
         data = issue.data if issue is not None else None
         entry_id = data.get("entry_id") if isinstance(data, dict) else None
-        return entry_id if isinstance(entry_id, str) else None
+        if isinstance(entry_id, str):
+            return entry_id
+        # Some Repairs name their panel only in their ID, as one suffix.
+        return next(
+            (
+                entry.entry_id
+                for entry in self.hass.config_entries.async_entries(DOMAIN)
+                if self.issue_id.endswith(f"_{entry.entry_id}")
+            ),
+            None,
+        )
+
+    def report_entry_ids(self) -> list[str]:
+        """Every panel this Repair is about: one, or several sharing an identity."""
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        data = issue.data if issue is not None else None
+        entry_ids = data.get("entry_ids") if isinstance(data, dict) else None
+        if isinstance(entry_ids, str) and entry_ids:
+            return entry_ids.split(",")
+        entry_id = self.report_entry_id()
+        return [] if entry_id is None else [entry_id]
 
     def report_details(self, *, redact: bool) -> dict[str, Any]:
         """Facts about this Repair beyond the issue and the panel section.
@@ -97,14 +150,42 @@ class RepairReportFlow(RepairsFlow):
         # Diagnostics reads the package's entry type: imported when it runs.
         from .diagnostics import panel_report_section
 
+        entry_ids: list[str | None] = [*self.report_entry_ids()] or [None]
+        sections = [
+            panel_report_section(self.hass, entry_id, redact=redact)
+            for entry_id in entry_ids
+        ]
         return {
             # After the versions: the Repair, then what Home Assistant holds
-            # about its panel, then what this Repair says.
+            # about its panel (each panel, when several share one identity),
+            # then what this Repair says.
             "repair": {"issue_id": self.issue_id},
-            "panel": panel_report_section(
-                self.hass, self.report_entry_id(), redact=redact
-            ),
+            "panel": sections[0] if len(sections) == 1 else sections,
             **self._problem(issue, redact=redact),
+        }
+
+    def _hidden(self, data: Any) -> Any:
+        """``data`` with the identifiers of every panel of this Repair hidden."""
+        from .diagnostics import hide_panel_identifiers
+
+        for entry_id in self.report_entry_ids():
+            data = hide_panel_identifiers(self.hass, entry_id, data)
+        # A shared identity names itself in this Repair's ID. The panels may
+        # have taken new identities since, so it is hidden by the ID itself.
+        shared = self.issue_id.removeprefix(f"{_MERGED_IDENTITY}_")
+        if shared != self.issue_id and shared:
+            data = _replace_in_values(data, shared)
+        return data
+
+    def menu_placeholders(self) -> dict[str, str]:
+        """The Repair's own placeholders, for a menu that repeats its guidance."""
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        if issue is None:
+            return {"learn_more_url": help_url("repair")}
+        return {
+            **(issue.translation_placeholders or {}),
+            "learn_more_url": issue.learn_more_url
+            or help_url("repair", issue=issue.translation_key or ""),
         }
 
     def _report_placeholders(self) -> dict[str, str]:
@@ -126,19 +207,14 @@ class RepairReportFlow(RepairsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
         """Show the report to copy; identifiers stay hidden for public pasting."""
-        from .diagnostics import hide_panel_identifiers
-
         if user_input is not None:
             return await self.async_step_init()
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
         if issue is None:
             return self._cleared()
-        entry_id = self.report_entry_id()
         report = compact_support_report(
-            hide_panel_identifiers(
-                self.hass, entry_id, self._report_context(issue, redact=True)
-            ),
-            hide_panel_identifiers(self.hass, entry_id, self.report_events()),
+            self._hidden(self._report_context(issue, redact=True)),
+            self._hidden(self.report_events()),
         )
         return self.async_show_form(
             step_id="support_report",
@@ -225,3 +301,25 @@ class RepairReportFlow(RepairsFlow):
                 ),
             },
         )
+
+
+class ReportOnlyFlow(RepairReportFlow):
+    """Repeat a failure Repair's guidance, with Send, the copy and Ignore."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=[*SEND_STEPS, "ignore"],
+            description_placeholders=self.menu_placeholders(),
+        )
+
+    async def async_step_ignore(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Hide the Repair as Ignore does for one without a flow; it stays listed."""
+        if ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id) is None:
+            return self._cleared()
+        ir.async_ignore_issue(self.hass, DOMAIN, self.issue_id, True)
+        return self.async_abort(reason="ignored")
