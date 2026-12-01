@@ -227,6 +227,10 @@ async def test_adb_authorization_repair_refuses_changed_panel(
             "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
         )
         opened = await response.json()
+        await admin.post(
+            f"/api/repairs/issues/fix/{opened['flow_id']}",
+            json={"next_step_id": "authorize_adb"},
+        )
         response = await admin.post(
             f"/api/repairs/issues/fix/{opened['flow_id']}", json={}
         )
@@ -290,6 +294,10 @@ async def test_ambiguous_panel_state_in_options_and_repair_names_the_recovery_pa
             "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
         )
         repair = await response.json()
+        await admin.post(
+            f"/api/repairs/issues/fix/{repair['flow_id']}",
+            json={"next_step_id": "authorize_adb"},
+        )
         response = await admin.post(
             f"/api/repairs/issues/fix/{repair['flow_id']}", json={}
         )

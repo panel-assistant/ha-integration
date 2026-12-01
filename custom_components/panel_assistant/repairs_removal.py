@@ -6,7 +6,7 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.components import persistent_notification
-from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
+from homeassistant.components.repairs import RepairsFlowResult
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
@@ -20,6 +20,7 @@ from .removal import (
     async_read_firmware,
     async_remove_app,
 )
+from .repairs_send import SEND_STEPS, RepairReportFlow
 from .repairs_update_route import help_parameters
 from .status import PanelStatus
 
@@ -86,7 +87,7 @@ async def async_request_removal(
     )
 
 
-class RemoveFromPanelFlow(RepairsFlow):
+class RemoveFromPanelFlow(RepairReportFlow):
     """Keep an interrupted removal retryable until neither app remains."""
 
     def __init__(self, entry_id: str) -> None:
@@ -94,6 +95,9 @@ class RemoveFromPanelFlow(RepairsFlow):
 
         self._entry_id = entry_id
         self._adb_authorization = AdbAuthorization()
+
+    def report_entry_id(self) -> str | None:
+        return self._entry_id
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -104,7 +108,7 @@ class RemoveFromPanelFlow(RepairsFlow):
             return await self.async_step_confirm()
         return self.async_show_menu(
             step_id="init",
-            menu_options=["confirm", "keep_app"],
+            menu_options=["confirm", *SEND_STEPS, "keep_app"],
             description_placeholders={"panel": panel_display_name(self.hass, entry)},
         )
 

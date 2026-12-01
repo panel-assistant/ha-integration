@@ -111,7 +111,7 @@ async def test_a_released_hold_raises_one_warning_until_the_panel_filters_again(
 
     issue = _issue(hass, entry)
     assert issue is not None
-    assert not issue.is_fixable and issue.severity is ir.IssueSeverity.WARNING
+    assert issue.is_fixable and issue.severity is ir.IssueSeverity.WARNING
     assert_repair_links(issue)
     assert issue.translation_placeholders["panel"] == "Kitchen display"
     assert issue.translation_placeholders["entities_url"].endswith(

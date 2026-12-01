@@ -156,6 +156,7 @@ def async_withdraw_owed(hass: HomeAssistant, entry: ConfigEntry, reason: str) ->
         data={k: v for k, v in entry.data.items() if k != CONF_DEVICE_SETUP_OWED},
     )
     _debt_settled(entry.entry_id)
+    _forget_tries(entry.entry_id)
 
 
 @callback
@@ -405,6 +406,15 @@ _CURRENT_TRY: ContextVar[dict[str, str] | None] = ContextVar(
 )
 
 
+# Raised each time an entry stops owing the pass (finished, withdrawn, or the
+# owner chose Stop asking). A try records only into the pass it started in, so
+# one still running when its pass ended never joins the next pass's report.
+_PASSES: dict[str, int] = {}
+_TRY_PASS: ContextVar[int | None] = ContextVar(
+    "panel_assistant_device_setup_try_pass", default=None
+)
+
+
 def recent_tries(entry_id: str) -> list[dict[str, str]]:
     """The tries kept for one entry's pass that did not finish, oldest first."""
     return list(_RECENT_TRIES.get(entry_id, ()))
@@ -412,10 +422,14 @@ def recent_tries(entry_id: str) -> list[dict[str, str]]:
 
 def _forget_tries(entry_id: str) -> None:
     _RECENT_TRIES.pop(entry_id, None)
+    _PASSES[entry_id] = _PASSES.get(entry_id, 0) + 1
 
 
 def _record_try(entry_id: str, reason: str) -> None:
     """Keep a try that did not finish, with the trigger and route it reached."""
+    if _TRY_PASS.get() != _PASSES.get(entry_id, 0):
+        # Its pass ended while it ran: the next pass's report starts clean.
+        return
     _RECENT_TRIES.setdefault(entry_id, deque(maxlen=SETUP_ATTEMPTS)).append(
         {
             "at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -660,6 +674,7 @@ async def async_attempt(
     # Every caller runs in its own task (a Repair dialog, an operation's pass),
     # so this try's record is seen by its own results only.
     _CURRENT_TRY.set(current_try)
+    _TRY_PASS.set(_PASSES.get(entry.entry_id, 0))
     entry_id, did = entry.entry_id, entry.unique_id
     # Every answer this try keeps belongs to the pass owed as it starts.
     debt = _debt(entry)
