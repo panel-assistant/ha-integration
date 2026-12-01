@@ -15,6 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant import entity_filter_document_schema as schema
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
@@ -1288,6 +1289,7 @@ async def test_aggregate_input_limit_refuses_before_any_store_call(
 ) -> None:
     await _ready(hass, peer, hass_read_only_user)
     monkeypatch.setattr(documents, "MAX_ENTITY_IDS", 2)
+    monkeypatch.setattr(schema, "MAX_ENTITY_IDS", 2)
     before = await peer.service.async_get_document("lovelace")
     snapshot = _panel(
         hass,

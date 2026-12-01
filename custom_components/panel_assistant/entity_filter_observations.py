@@ -32,7 +32,10 @@ from .entity_filter_consumption import (
     saved_device_card,
 )
 from .entity_filter_documents import SCOPE_LIMIT, _new
-from .entity_filter_reported_misses import async_add_reported_misses
+from .entity_filter_reported_misses import (
+    async_add_reported_misses,
+    async_record_filtered_reads,
+)
 from .lovelace_adapter import AnalysisUnavailable, async_load_dashboard
 from .transport_sessions import async_get_sessions, session_manages
 
@@ -754,6 +757,8 @@ class EntityFilterObservations:
             is None
         ):
             return _result(0, reason, acknowledgement)
+        # A filtered report changes only the document it was admitted against.
+        incarnation = self.documents.documents.get(dashboard, {}).get("incarnation")
         self._expire()
         lease = self._leases.get(context) if context is not None else None
         provenance: dict[str, Any] = {
@@ -811,6 +816,7 @@ class EntityFilterObservations:
                     or self._now() - lease.activity_at < 60
                 ):
                     reason = "not_quiet"
+        admitted: list[str] = []
         accepted = await evidence.async_record_observation(
             self.documents,
             principal.user,
@@ -826,6 +832,7 @@ class EntityFilterObservations:
                 if lease is not None and provenance["context_status"] == "current"
                 else None
             ),
+            admitted=admitted,
         )
         _LOGGER.debug(
             "Entity filter: %s report for dashboard %s view %s: %d read, "
@@ -841,19 +848,35 @@ class EntityFilterObservations:
             principal.observer == "panel"
             and applied is not None
             and applied["stream"] == "filtered"
-            and missing
-            and evidence.dashboard_metadata(self.documents, principal.user, dashboard)
-            is not None
+            and admitted
         ):
-            # An id read present in the same report is in the panel's stream
-            # already; only ids that were never present are misses.
-            await async_add_reported_misses(
+            # Only ids the evidence owner recorded from this report count. Reads
+            # and misses are both use: they count the day first, so a miss added
+            # below takes that day. A panel on its own filter reports ids the
+            # served set holds as missing and never reads them.
+            await async_record_filtered_reads(
                 self.documents,
                 principal.user,
                 dashboard,
-                [entity_id for entity_id in missing if entity_id not in set(read)],
+                incarnation,
+                admitted,
                 lambda: self._active(principal),
             )
+            # An id read present in the same report is in the panel's stream
+            # already; only ids that were never present are misses.
+            if missing:
+                await async_add_reported_misses(
+                    self.documents,
+                    principal.user,
+                    dashboard,
+                    incarnation,
+                    [
+                        entity_id
+                        for entity_id in missing
+                        if entity_id in admitted and entity_id not in set(read)
+                    ],
+                    lambda: self._active(principal),
+                )
         self._check(principal)
         if (
             lease is not None

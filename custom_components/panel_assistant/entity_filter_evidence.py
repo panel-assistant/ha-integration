@@ -53,8 +53,11 @@ def _raw_update(
     now: str,
     id_limit: int,
     byte_limit: int,
-) -> tuple[dict[str, Any], int]:
-    """Apply bounded diagnostic changes off the event loop, without promotion."""
+) -> tuple[dict[str, Any], list[str]]:
+    """Apply bounded diagnostic changes off the event loop, without promotion.
+
+    Return the new record and the ids it accepted from ``entries``.
+    """
     raw = copy.deepcopy(previous) if previous else {"ids": {}, "dropped": {}}
     parsed_now = dt_util.parse_datetime(now)
     assert parsed_now is not None
@@ -73,7 +76,7 @@ def _raw_update(
     # Reserve space for the fixed drop counter and any growth of the byte count.
     raw["dropped"].setdefault("capacity", 0)
     size = _raw_bytes(raw)
-    accepted = 0
+    accepted: list[str] = []
     for entity_id, missing in entries:
         row = {**provenance, "last_seen": now, "missing": missing}
         previous_row = raw["ids"].get(entity_id)
@@ -94,7 +97,7 @@ def _raw_update(
             continue
         raw["ids"][entity_id] = row
         size += delta
-        accepted += 1
+        accepted.append(entity_id)
     _raw_bytes(raw)
     return raw, accepted
 
@@ -237,8 +240,13 @@ async def async_record_observation(
     *,
     active: Callable[[], bool] | None = None,
     expected_fence: tuple[Any, ...] | None = None,
+    admitted: list[str] | None = None,
 ) -> int:
-    """Admit raw diagnostics through the sole document owner, never promote."""
+    """Admit raw diagnostics through the sole document owner, never promote.
+
+    When given, ``admitted`` receives the ids this report recorded, the only
+    ids a caller may treat as admitted from it.
+    """
     from .entity_filter_documents import _new
 
     async with documents.lock:
@@ -295,7 +303,7 @@ async def async_record_observation(
                 drops["denied"] += 1
             else:
                 entries.append((entity_id, entity_id not in read))
-        raw, accepted = await documents.hass.async_add_executor_job(
+        raw, accepted_ids = await documents.hass.async_add_executor_job(
             _raw_update,
             previous,
             entries,
@@ -311,6 +319,7 @@ async def async_record_observation(
                 RAW_GLOBAL_BYTE_LIMIT - size + (previous or {}).get("bytes", 0),
             ),
         )
+        accepted = len(accepted_ids)
         if (
             metadata != dashboard_metadata(documents, user, dashboard)
             or (active is not None and not active())
@@ -374,6 +383,8 @@ async def async_record_observation(
         doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
         documents._raw_dirty.add(dashboard)
         documents.schedule("raw_observation")
+        if admitted is not None:
+            admitted.extend(accepted_ids)
         return accepted
 
 
