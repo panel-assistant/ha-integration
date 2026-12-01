@@ -30,6 +30,7 @@ from custom_components.panel_assistant.client import (
     CannotConnectError,
     PanelInstallStatus,
     UpdateApprovalRequiredError,
+    normalize_address,
     parse_panel_install_status,
     parse_update_start_response,
 )
@@ -215,7 +216,7 @@ async def test_dispatched_repair_target(
             ),
         )
         coordinator.data = initial
-    client.address = "panel.local"
+    client.address = normalize_address("panel.local")
     client.async_get_health = AsyncMock(return_value=initial.health)
     adb_install = None
     if response_mode.startswith("adb-"):
@@ -661,7 +662,7 @@ async def test_paired_bundle_restart_follows_app_evidence(
     assert entry is not None
     coordinator._entry_id = entry.entry_id
     entry.runtime_data = SimpleNamespace(coordinator=coordinator)
-    client.address = "panel.local"
+    client.address = normalize_address("panel.local")
     client.async_get_health = AsyncMock(return_value=first_health)
     catalogue = entity._offer.release
     assert catalogue is not None

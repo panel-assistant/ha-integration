@@ -102,6 +102,7 @@ from custom_components.panel_assistant.update_coordinator import (
 )
 from tests.backup_helpers import archive_entries, kept_backups
 
+from .panel_client_double import PanelClientDouble
 from .test_panel_backup_store import _legacy
 
 
@@ -204,7 +205,7 @@ def _entity(
 ) -> tuple[HaPaneldUpdateEntity, SimpleNamespace]:
     """A panel on the app by default; pass `package` for another report."""
     staged_package = LEGACY_PACKAGE_ID if package is None else package
-    client = SimpleNamespace(
+    client = PanelClientDouble(
         async_get_panel_install_status=AsyncMock(
             return_value=PanelInstallStatus(running=True, component="APK")
         ),

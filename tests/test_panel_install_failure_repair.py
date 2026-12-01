@@ -33,6 +33,7 @@ from custom_components.panel_assistant.client import (
     CannotConnectError,
     PanelHealth,
     PanelInstallStatus,
+    normalize_address,
     parse_panel_install_status,
 )
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
@@ -64,6 +65,7 @@ from custom_components.panel_assistant.update_coordinator import PanelUpdateSnap
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 from tests.test_support_report_send import report_field
 
+from .panel_client_double import PanelClientDouble
 from .test_failure_repair_flow import repairs_ready  # noqa: F401
 from .test_feed_update import (  # noqa: F401
     APK,
@@ -258,7 +260,7 @@ async def test_stable_update_failure_requires_exact_build_readback(
     assert entry is not None
     coordinator._entry_id = entry.entry_id
     entry.runtime_data = SimpleNamespace(coordinator=coordinator)
-    client.address = "panel.local"
+    client.address = normalize_address("panel.local")
     client.async_get_health = AsyncMock(return_value=coordinator.data.health)
     catalogue = entity._offer.release
     assert catalogue is not None
@@ -411,7 +413,7 @@ async def test_typed_stable_history_requires_authenticated_build(
     )
     entry.add_to_hass(hass)
     coordinator._entry_id = entry.entry_id
-    client.address = "panel.local"
+    client.address = normalize_address("panel.local")
     exact = replace(coordinator.data.health, version="0.9.10", version_code=102)
     client.async_get_health = AsyncMock(return_value=exact)
     ready = PanelStatus(0, 0, home_ui={"state": "ready"})
@@ -489,8 +491,8 @@ async def test_typed_failure_health_waits_for_fresh_home_proof(
             await during_proof()
         return proof
 
-    client = SimpleNamespace(
-        address="panel.local",
+    client = PanelClientDouble(
+        address=normalize_address("panel.local"),
         async_get_health=AsyncMock(return_value=target_health),
         async_get_status=AsyncMock(side_effect=status),
     )
@@ -576,14 +578,14 @@ async def test_typed_failure_health_waits_for_fresh_home_proof(
         assert "New update failure" in await async_support_report(hass, issue_id)
 
     async def retire_address() -> None:
-        client.address = "other-panel.local"
+        client.address = normalize_address("other-panel.local")
 
     during_proof = retire_address
     await coordinator.async_refresh()
     assert not coordinator.last_update_success
     assert issues.async_get_issue(DOMAIN, issue_id) is not None
     assert resolution_warnings() == []
-    client.address = "panel.local"
+    client.address = normalize_address("panel.local")
     during_proof = None
     for _ in range(2):
         await coordinator.async_refresh()
@@ -626,8 +628,8 @@ async def test_typed_failure_clears_at_verified_successor(
     async def status(*, home_proof: bool = False) -> PanelStatus:
         return proof if home_proof else ready
 
-    client = SimpleNamespace(
-        address="panel.local",
+    client = PanelClientDouble(
+        address=normalize_address("panel.local"),
         async_get_health=AsyncMock(return_value=target_health),
         async_get_status=AsyncMock(side_effect=status),
     )
@@ -667,7 +669,7 @@ async def test_typed_failure_native_retry_requires_fresh_home_proof(
     coordinator = entity.coordinator
     coordinator._entry_id = entry.entry_id
     entry.runtime_data = SimpleNamespace(coordinator=coordinator)
-    client.address = "panel.local"
+    client.address = normalize_address("panel.local")
     client.async_get_health = AsyncMock(return_value=coordinator.data.health)
     proof = PanelStatus(0, 0, home_ui={"state": "waiting"})
     client.async_get_status.return_value = proof
@@ -1219,7 +1221,7 @@ async def test_typed_target_survives_retry_without_submission(
     assert entry is not None
     coordinator._entry_id = entry.entry_id
     entry.runtime_data = SimpleNamespace(coordinator=coordinator)
-    client.address = "panel.local"
+    client.address = normalize_address("panel.local")
     client.async_get_health = AsyncMock(return_value=coordinator.data.health)
     catalogue = entity._offer.release
     assert catalogue is not None
