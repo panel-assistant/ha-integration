@@ -65,7 +65,6 @@ class _Admission:
         document = documents.documents.get(dashboard)
         return (
             self._active()
-            and self._incarnation is not None
             and self._metadata is not None
             and document is not None
             and document["incarnation"] == self._incarnation
