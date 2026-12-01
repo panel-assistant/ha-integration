@@ -11,7 +11,6 @@ import copy
 import hashlib
 import json
 import logging
-import math
 import re
 import uuid
 from collections.abc import Awaitable, Callable, Iterable
@@ -40,10 +39,28 @@ from .entity_filter_analyzer import (
     is_entity_id,
     uses_state_selectors,
 )
+from .entity_filter_document_schema import (
+    _LEGACY_SOURCE_HASH_VERSION,
+    _MAX_EDIT_REVISION,
+    _SOURCE_HASH_VERSION,
+    _active_acceptance,
+    _conflict_intent,
+    _effective,
+    _finding_descriptor,
+    _finding_static,
+    _manual_intent,
+    _seconds,
+    _valid,
+)
+from .entity_filter_document_schema import (
+    MAX_INACTIVE_EXCLUSION_BYTES as MAX_INACTIVE_EXCLUSION_BYTES,
+)
+from .entity_filter_document_schema import (
+    MAX_MANUAL_CONFLICT_BYTES as MAX_MANUAL_CONFLICT_BYTES,
+)
 from .entity_filter_evidence import _valid_date
 from .entity_filter_seed_schema import (
     _PIN_OWNERSHIP_VERSION,
-    MAX_MANUAL_METADATA_BYTES,
     LegacyPinOwnershipError,
     ManualEditError,
     SeedInventory,
@@ -52,7 +69,6 @@ from .entity_filter_seed_schema import (
     _finding_group,
     _seed_id,
     _selected_seed_baselines,
-    _valid_seeded,
     _validate_seed_inventory,
 )
 from .entity_filter_seed_schema import (
@@ -79,14 +95,8 @@ SCOPE_LIMIT = 16
 # An observed entity leaves after this many report-days without a read
 # (control-plane design, sections 1 and 7; carried over from the panel's rule).
 RETENTION_REPORT_DAYS = 30
-MAX_INACTIVE_EXCLUSION_BYTES = 1_048_576
-# Retain two existing attributed rows even for accepted legacy timestamps.
-MAX_MANUAL_CONFLICT_BYTES = MAX_MANUAL_METADATA_BYTES + 2048
 MAX_DOCUMENT_SUBSCRIPTIONS = 128
-_SOURCE_HASH_VERSION = "pa-internal-analysis-v2"
-_LEGACY_SOURCE_HASH_VERSION = "pa-internal-json-v1"
 _LOGGER = logging.getLogger(__name__)
-_MAX_EDIT_REVISION = 2**53 - 1
 _MANUAL_REFRESH_REASONS = {
     "resources",
     "lovelace_updated",
@@ -277,17 +287,6 @@ def _has_manual_intent(doc: dict[str, Any]) -> bool:
     )
 
 
-def _manual_intent(
-    doc: dict[str, Any], entity_id: str
-) -> tuple[dict[str, Any] | None, bool, bool, dict[str, Any] | None]:
-    return (
-        copy.deepcopy(doc.get("manual_entries", {}).get(entity_id)),
-        entity_id in doc["pins"],
-        entity_id in doc["exclusions"],
-        copy.deepcopy(doc.get("inactive_exclusions", {}).get(entity_id)),
-    )
-
-
 def _legacy_pin_claims_consistent(
     row: dict[str, Any],
     aliases: dict[str, str],
@@ -452,127 +451,6 @@ def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
     return not (set(doc["pins"]) & set(doc["exclusions"]))
 
 
-def _valid_inactive_exclusions(value: Any) -> bool:
-    if not isinstance(value, dict) or len(value) > MAX_ENTITY_IDS:
-        return False
-    for entity_id, row in value.items():
-        if (
-            not isinstance(entity_id, str)
-            or not is_entity_id(entity_id)
-            or not isinstance(row, dict)
-            or set(row) != {"reason", "source", "at"}
-            or row["reason"]
-            not in ("panel_conflict", "previously_served", "unverified_import")
-            or not isinstance(row["source"], str)
-            or not 1 <= len(row["source"]) <= 128
-            or not _valid_date(row["at"])
-        ):
-            return False
-    try:
-        size = len(
-            json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
-        )
-    except UnicodeError:
-        return False
-    return size <= MAX_INACTIVE_EXCLUSION_BYTES
-
-
-def _valid_manual(doc: dict[str, Any]) -> bool:
-    revision = doc.get("edit_revision", 0)
-    entries = doc.get("manual_entries", {})
-    if (
-        type(revision) is not int
-        or not 0 <= revision <= _MAX_EDIT_REVISION
-        or not isinstance(entries, dict)
-        or len(entries) > MAX_ENTITY_IDS
-        or set(doc["pins"]) & set(doc["exclusions"])
-        or not _valid_inactive_exclusions(doc.get("inactive_exclusions", {}))
-        or set(doc.get("inactive_exclusions", {})) & set(doc["exclusions"])
-    ):
-        return False
-    for entity_id, row in entries.items():
-        if (
-            not isinstance(entity_id, str)
-            or not is_entity_id(entity_id)
-            or not isinstance(row, dict)
-            or set(row) != {"mode", "actor", "at"}
-            or not isinstance(row["mode"], str)
-            or row["mode"] not in {"automatic", "pinned", "excluded"}
-            or not isinstance(row["actor"], str)
-            or not 1 <= len(row["actor"]) <= 128
-            or not _valid_date(row["at"])
-            or row["mode"] != _manual_mode(doc, entity_id)
-        ):
-            return False
-    return (
-        len(json.dumps(entries, separators=(",", ":")).encode())
-        <= MAX_MANUAL_METADATA_BYTES
-    )
-
-
-def _conflict_intent(doc: dict[str, Any], entity_id: str) -> dict[str, Any]:
-    entry, pinned, excluded, inactive = _manual_intent(doc, entity_id)
-    result = {"entry": entry, "pinned": pinned, "excluded": excluded}
-    if inactive is not None:
-        result["inactive_exclusion"] = inactive
-    return result
-
-
-def _valid_manual_conflict(value: Any) -> bool:
-    if not isinstance(value, dict) or set(value) != {
-        "old",
-        "new",
-        "source",
-        "destination",
-    }:
-        return False
-    for name, intent in (("old", "source"), ("new", "destination")):
-        entity_id, row = value[name], value[intent]
-        if (
-            not isinstance(entity_id, str)
-            or not is_entity_id(entity_id)
-            or not isinstance(row, dict)
-            or set(row)
-            not in (
-                {"entry", "pinned", "excluded"},
-                {"entry", "pinned", "excluded", "inactive_exclusion"},
-            )
-            or type(row["pinned"]) is not bool
-            or type(row["excluded"]) is not bool
-            or (row["entry"] is not None and not isinstance(row["entry"], dict))
-            or not _valid_manual(
-                {
-                    "pins": [entity_id] if row["pinned"] else [],
-                    "exclusions": [entity_id] if row["excluded"] else [],
-                    "manual_entries": (
-                        {entity_id: row["entry"]} if row["entry"] is not None else {}
-                    ),
-                    "inactive_exclusions": (
-                        {entity_id: row["inactive_exclusion"]}
-                        if "inactive_exclusion" in row
-                        else {}
-                    ),
-                }
-            )
-        ):
-            return False
-    return (
-        value["old"] != value["new"]
-        and len(json.dumps(value, separators=(",", ":")).encode())
-        <= MAX_MANUAL_CONFLICT_BYTES
-    )
-
-
-def _manual_mode(doc: dict[str, Any], entity_id: str) -> str:
-    return (
-        "excluded"
-        if entity_id in doc["exclusions"]
-        else "pinned"
-        if entity_id in doc["pins"]
-        else "automatic"
-    )
-
-
 def _manual_basis(doc: dict[str, Any], fence: tuple[str, int, int]) -> bytes:
     return hashlib.sha256(
         b"pa-entity-filter-exclusion-review-v1\0"
@@ -589,198 +467,9 @@ def _manual_basis(doc: dict[str, Any], fence: tuple[str, int, int]) -> bytes:
     ).digest()
 
 
-def _seconds(value: Any) -> bool:
-    return type(value) in (int, float) and math.isfinite(value) and value >= 0
-
-
 def storage_key(dashboard: str) -> str:
     """Return the Store key for one registered dashboard."""
     return f"{DOMAIN}.entity_filter.{dashboard}"
-
-
-def _finding_descriptor(row: dict[str, Any]) -> dict[str, Any]:
-    return {
-        k: row.get(k) for k in ("type", "view", "source", "reason", "size", "limit")
-    }
-
-
-def _valid_finding_descriptor(row: Any) -> bool:
-    return bool(
-        isinstance(row, dict)
-        and set(row) == {"type", "view", "source", "reason", "size", "limit"}
-        and all(isinstance(row[k], str) for k in ("type", "view", "source", "reason"))
-        and all(
-            row[k] is None or (type(row[k]) is int and row[k] >= 0)
-            for k in ("size", "limit")
-        )
-    )
-
-
-def _active_acceptance(doc: dict[str, Any], row: dict[str, Any]) -> bool:
-    return bool(
-        row["source_hash"] == doc["source_hash"]
-        and row["source_revision"] == doc["source_revision"]
-    )
-
-
-def _finding_static(doc: dict[str, Any]) -> list[str]:
-    ids = set(doc.get("static_base", doc["static"]))
-    for row in doc.get("finding_acceptances", {}).values():
-        if _active_acceptance(doc, row):
-            ids.update(row["entities"])
-    return sorted(ids)
-
-
-def _valid_finding_intent(doc: dict[str, Any]) -> bool:
-    acknowledgements = doc.get("finding_acknowledgements", {})
-    acceptances = doc.get("finding_acceptances", {})
-    base = doc.get("static_base", doc["static"])
-    if (
-        not isinstance(acknowledgements, dict)
-        or not isinstance(acceptances, dict)
-        or len(acknowledgements) + len(acceptances) > MAX_ENTITY_IDS
-        or not isinstance(base, list)
-        or len(base) > MAX_ENTITY_IDS
-        or any(not isinstance(i, str) or not is_entity_id(i) for i in base)
-    ):
-        return False
-    count = 0
-    for group, row in acknowledgements.items():
-        if (
-            not isinstance(group, str)
-            or not isinstance(row, dict)
-            or set(row) != {"type", "view", "actor", "at", "finding"}
-            or any(not isinstance(row.get(k), str) for k in ("type", "view", "actor"))
-            or not 1 <= len(row["actor"]) <= 128
-            or not _valid_date(row["at"])
-            or _finding_group(row) != group
-            or not _valid_finding_descriptor(row["finding"])
-            or (row["finding"]["type"], row["finding"]["view"])
-            != (row["type"], row["view"])
-        ):
-            return False
-    for key, row in acceptances.items():
-        if (
-            not isinstance(key, str)
-            or re.fullmatch(r"[a-f0-9]{64}", key) is None
-            or not isinstance(row, dict)
-            or set(row)
-            != {"source_hash", "source_revision", "entities", "actor", "at", "finding"}
-            or not _valid_finding_descriptor(row["finding"])
-            or row["finding"]["type"] != "broad_selector"
-            or finding_id(row["finding"]) != key
-            or not isinstance(row["source_hash"], str)
-            or re.fullmatch(r"[a-f0-9]{64}", row["source_hash"]) is None
-            or type(row["source_revision"]) is not int
-            or not 0 <= row["source_revision"] <= doc["source_revision"]
-            or not isinstance(row["actor"], str)
-            or not 1 <= len(row["actor"]) <= 128
-            or not _valid_date(row["at"])
-            or not isinstance(row["entities"], list)
-            or any(
-                not isinstance(i, str) or not is_entity_id(i) for i in row["entities"]
-            )
-            or row["entities"] != sorted(set(row["entities"]))
-        ):
-            return False
-        count += len(row["entities"])
-        if count > MAX_ENTITY_IDS:
-            return False
-    if "static_base" in doc and doc["static"] != _finding_static(doc):
-        return False
-    return (
-        len(json.dumps([acknowledgements, acceptances], separators=(",", ":")).encode())
-        <= MAX_MANUAL_METADATA_BYTES
-    )
-
-
-def _effective(doc: dict[str, Any]) -> list[str]:
-    return sorted(
-        (set(doc["static"]) | set(doc["observed"]) | set(doc["pins"]))
-        - set(doc["exclusions"])
-    )
-
-
-def _valid(doc: Any, key: str) -> bool:
-    if (
-        not _dashboard_key(key)
-        or not isinstance(doc, dict)
-        or doc.get("dashboard") != key
-    ):
-        return False
-    for name in ("identity", "incarnation"):
-        if not isinstance(doc.get(name), str) or not doc[name]:
-            return False
-    for name in ("revision", "source_revision", "audit_generation", "report_day"):
-        if type(doc.get(name)) is not int or doc[name] < 0:
-            return False
-    for name in ("static", "candidates", "pins", "exclusions"):
-        ids = doc.get(name)
-        if (
-            not isinstance(ids, list)
-            or len(ids) > MAX_ENTITY_IDS
-            or any(not isinstance(i, str) or not is_entity_id(i) for i in ids)
-        ):
-            return False
-    if not isinstance(doc.get("observed"), dict) or any(
-        not isinstance(i, str) or not is_entity_id(i) for i in doc["observed"]
-    ):
-        return False
-    if any(
-        not isinstance(row, dict)
-        or type(row.get("last_day")) is not int
-        or row["last_day"] < 0
-        or any(type(row.get(k, False)) is not bool for k in ("unfiltered", "reported"))
-        for row in doc["observed"].values()
-    ):
-        return False
-    if any(
-        type(doc.get(name)) is not bool for name in ("structural", "analysis_available")
-    ):
-        return False
-    # Documents saved before report-days were counted omit the day last counted.
-    if "report_date" in doc and (
-        not isinstance(doc["report_date"], str)
-        or re.fullmatch(r"\d{4}-\d{2}-\d{2}", doc["report_date"]) is None
-    ):
-        return False
-    # Documents saved before selector support omit this optional dependency flag.
-    if "state_selectors" in doc and type(doc["state_selectors"]) is not bool:
-        return False
-    if doc.get("source_hash") is not None and (
-        not isinstance(doc["source_hash"], str)
-        or re.fullmatch(r"[a-f0-9]{64}", doc["source_hash"]) is None
-    ):
-        return False
-    source_version = doc.get("source_hash_version", _LEGACY_SOURCE_HASH_VERSION)
-    if not isinstance(source_version, str) or source_version not in {
-        _LEGACY_SOURCE_HASH_VERSION,
-        _SOURCE_HASH_VERSION,
-    }:
-        return False
-    renames = doc.get("renames", {})
-    if not isinstance(renames, dict) or any(
-        not isinstance(old, str)
-        or not isinstance(new, str)
-        or not is_entity_id(old)
-        or not is_entity_id(new)
-        for old, new in renames.items()
-    ):
-        return False
-    return (
-        all(
-            isinstance(doc.get(name), kind)
-            for name, kind in (("findings", list), ("audits", dict), ("seeded", list))
-        )
-        and len(_effective(doc)) <= MAX_ENTITY_IDS
-        and _valid_manual(doc)
-        and _valid_finding_intent(doc)
-        and _valid_seeded(doc)
-        and (
-            "manual_conflict" not in doc
-            or _valid_manual_conflict(doc["manual_conflict"])
-        )
-    )
 
 
 def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:

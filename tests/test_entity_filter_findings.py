@@ -12,6 +12,7 @@ from homeassistant.helpers import storage
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 
+from custom_components.panel_assistant import entity_filter_document_schema as schema
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant.const import DOMAIN
 from tests.test_entity_filter_documents import _config, _save, _settle
@@ -384,11 +385,12 @@ async def test_finding_metadata_limits_refuse_without_replacing_live_or_disk(
 ) -> None:
     before, finding = await _broad(hass, service)
     with monkeypatch.context() as patch:
-        patch.setattr(
-            documents,
-            "MAX_MANUAL_METADATA_BYTES" if limit == "bytes" else "MAX_ENTITY_IDS",
-            256 if limit == "bytes" else 250,
-        )
+        # The stored-document shape check lives in the schema module.
+        if limit == "bytes":
+            patch.setattr(schema, "MAX_MANUAL_METADATA_BYTES", 256)
+        else:
+            patch.setattr(documents, "MAX_ENTITY_IDS", 250)
+            patch.setattr(schema, "MAX_ENTITY_IDS", 250)
         with pytest.raises(documents.ManualEditError, match="result_limit"):
             await _action(service, before, finding, "accept")
     assert await service.async_get_document("lovelace") == before == await _disk(hass)
@@ -480,8 +482,9 @@ async def test_corrupt_persisted_finding_intent_is_unavailable_after_actual_stor
     with monkeypatch.context() as patch:
         if fault == "ids":
             patch.setattr(documents, "MAX_ENTITY_IDS", 500)
+            patch.setattr(schema, "MAX_ENTITY_IDS", 500)
         elif fault == "bytes":
-            patch.setattr(documents, "MAX_MANUAL_METADATA_BYTES", 256)
+            patch.setattr(schema, "MAX_MANUAL_METADATA_BYTES", 256)
         replacement = await _replacement(hass, service)
         assert await replacement.async_get_document("lovelace") is None
         assert (

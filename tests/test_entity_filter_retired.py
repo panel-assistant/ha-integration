@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import storage
 from homeassistant.helpers.storage import Store
 
+from custom_components.panel_assistant import entity_filter_document_schema as schema
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant.const import DOMAIN
 from tests.test_entity_filter_documents import _dashboard
@@ -395,6 +396,7 @@ async def test_result_limit_refuses_whole_batch(
     with monkeypatch.context() as patch:
         # Both input documents fit; their combined effective set does not.
         patch.setattr(documents, "MAX_ENTITY_IDS", 5)
+        patch.setattr(schema, "MAX_ENTITY_IDS", 5)
         with pytest.raises(documents.ManualEditError, match="result_limit"):
             await retired.adopt()
     assert await retired.disk() == retired.current
