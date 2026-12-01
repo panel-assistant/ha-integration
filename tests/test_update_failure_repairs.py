@@ -77,6 +77,7 @@ from custom_components.panel_assistant.update_coordinator import (
 )
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 
+from .panel_client_double import PanelClientDouble
 from .test_update import _connection_refused
 
 
@@ -115,7 +116,7 @@ def _entity(
     recovered: bool = False,
     feed: bool = False,
 ) -> tuple[HaPaneldUpdateEntity, SimpleNamespace]:
-    client = SimpleNamespace(
+    client = PanelClientDouble(
         async_get_panel_install_status=AsyncMock(
             return_value=PanelInstallStatus(running=True, component="APK")
         ),
