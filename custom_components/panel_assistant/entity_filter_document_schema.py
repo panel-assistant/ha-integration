@@ -11,6 +11,7 @@ import copy
 import json
 import math
 import re
+from datetime import date
 from typing import Any
 
 from .entity_filter_analyzer import MAX_ENTITY_IDS, finding_id, is_entity_id
@@ -309,7 +310,7 @@ def _valid(doc: Any, key: str) -> bool:
     # Documents saved before report-days were counted omit the day last counted.
     if "report_date" in doc and (
         not isinstance(doc["report_date"], str)
-        or re.fullmatch(r"\d{4}-\d{2}-\d{2}", doc["report_date"]) is None
+        or not _calendar_date(doc["report_date"])
     ):
         return False
     # Documents saved before selector support omit this optional dependency flag.
@@ -349,3 +350,14 @@ def _valid(doc: Any, key: str) -> bool:
             or _valid_manual_conflict(doc["manual_conflict"])
         )
     )
+
+
+def _calendar_date(value: str) -> bool:
+    """Return whether value is a real calendar date written as YYYY-MM-DD."""
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) is None:
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True

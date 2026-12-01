@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_delivery_plan as planner
 from custom_components.panel_assistant import entity_filter_documents as documents
@@ -197,7 +198,9 @@ async def test_a_miss_in_the_same_report_takes_the_new_day(
     assert "sensor.computed_at_render" in after["effective"]
 
 
-@pytest.mark.parametrize("value", ["", "2026-12-01T00:00:00+00:00", 20261201])
+@pytest.mark.parametrize(
+    "value", ["", "2026-12-01T00:00:00+00:00", 20261201, "9999-99-99", "2026-02-30"]
+)
 async def test_a_malformed_report_date_is_an_invalid_document(value: Any) -> None:
     doc = documents._new("lovelace", {"identity": "x", "title": None})
     doc["effective"] = []
@@ -274,7 +277,12 @@ async def test_a_retiring_dashboard_is_left_alone(
     service._retired_contexts.add("lovelace")
     try:
         assert not await misses.async_record_filtered_reads(
-            service, hass_read_only_user, "lovelace", ["light.static"], lambda: True
+            service,
+            hass_read_only_user,
+            "lovelace",
+            before["incarnation"],
+            ["light.static"],
+            lambda: True,
         )
     finally:
         service._retired_contexts.discard("lovelace")
@@ -329,3 +337,71 @@ async def test_an_id_home_assistant_does_not_know_refreshes_nothing(
     assert after["report_day"] == 31
     assert "sensor.gone" not in after["observed"]
     assert after["observed"][_FRESH] == {"last_day": 31}
+
+
+async def test_a_report_admitted_for_a_replaced_dashboard_changes_nothing(
+    native: Native, freezer: FrozenDateTimeFactory, hass_read_only_user: Any
+) -> None:
+    freezer.move_to(START)
+    before = await _seed(
+        native,
+        report_day=30,
+        report_date="2026-11-30",
+        observed={_STALE: {"last_day": 0}},
+    )
+    service = native.core.service
+    # Admitted against an earlier incarnation, written after the replacement.
+    for incarnation in ("an-earlier-incarnation", None):
+        assert not await misses.async_record_filtered_reads(
+            service,
+            hass_read_only_user,
+            "lovelace",
+            incarnation,
+            ["light.static"],
+            lambda: True,
+        )
+        assert not await misses.async_add_reported_misses(
+            service,
+            hass_read_only_user,
+            "lovelace",
+            incarnation,
+            [_FRESH],
+            lambda: True,
+        )
+    assert await service.async_get_document("lovelace") == before
+
+
+@pytest.mark.parametrize("change", ["state_removed", "access_revoked"])
+async def test_access_lost_while_the_write_is_queued_writes_nothing(
+    native: Native,
+    freezer: FrozenDateTimeFactory,
+    hass_read_only_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    change: str,
+) -> None:
+    freezer.move_to(START)
+    before = await _seed(
+        native,
+        report_day=30,
+        report_date="2026-11-30",
+        observed={_FRESH: {"last_day": 0}},
+    )
+    hass = native.core.hass
+    hass.states.async_set("sensor.new_miss", "1")
+    original = Store.async_load
+
+    async def load_after_change(self: Any) -> Any:
+        # The writer re-reads the stored document after admission; change
+        # access in that window.
+        if change == "state_removed":
+            hass.states.async_remove(_FRESH)
+            hass.states.async_remove("sensor.new_miss")
+        else:
+            hass_read_only_user.mock_policy({"entities": {"entity_ids": {}}})
+        return await original(self)
+
+    monkeypatch.setattr(Store, "async_load", load_after_change)
+    after = await _send_report(native, [_FRESH], missing=["sensor.new_miss"])
+    monkeypatch.setattr(Store, "async_load", original)
+    assert after["report_day"] == 30 and after["observed"] == before["observed"]
+    assert "sensor.new_miss" not in after["effective"]

@@ -757,6 +757,8 @@ class EntityFilterObservations:
             is None
         ):
             return _result(0, reason, acknowledgement)
+        # A filtered report changes only the document it was admitted against.
+        incarnation = self.documents.documents.get(dashboard, {}).get("incarnation")
         self._expire()
         lease = self._leases.get(context) if context is not None else None
         provenance: dict[str, Any] = {
@@ -845,8 +847,6 @@ class EntityFilterObservations:
             and applied is not None
             and applied["stream"] == "filtered"
             and (read or missing)
-            and evidence.dashboard_metadata(self.documents, principal.user, dashboard)
-            is not None
         ):
             # Reads and misses are both use: they count the day first, so a miss
             # added below takes that day. A panel on its own filter reports ids
@@ -855,6 +855,7 @@ class EntityFilterObservations:
                 self.documents,
                 principal.user,
                 dashboard,
+                incarnation,
                 [*read, *missing],
                 lambda: self._active(principal),
             )
@@ -865,6 +866,7 @@ class EntityFilterObservations:
                     self.documents,
                     principal.user,
                     dashboard,
+                    incarnation,
                     [entity_id for entity_id in missing if entity_id not in set(read)],
                     lambda: self._active(principal),
                 )

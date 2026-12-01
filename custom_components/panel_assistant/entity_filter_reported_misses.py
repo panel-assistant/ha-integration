@@ -19,7 +19,7 @@ dashboard. Those stay evidence only, and neither count a day nor refresh.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.auth.permissions.const import POLICY_READ
@@ -39,34 +39,78 @@ _LOGGER = logging.getLogger(__name__)
 MAX_REPORTED_ADDITIONS = 250
 
 
+class _Admission:
+    """One filtered report's admission, held through every await of its write.
+
+    The report was admitted for one incarnation of the dashboard and one user;
+    the writer's recheck keeps both, and that each id is still known to Home
+    Assistant and readable by that user.
+    """
+
+    def __init__(
+        self,
+        documents: EntityFilterDocuments,
+        user: Any,
+        dashboard: str,
+        incarnation: str | None,
+        active: Callable[[], bool],
+    ) -> None:
+        self._documents, self._user, self._dashboard = documents, user, dashboard
+        self._incarnation, self._active = incarnation, active
+        self._registry = er.async_get(documents.hass)
+        self._metadata = dashboard_metadata(documents, user, dashboard)
+
+    def current(self) -> bool:
+        documents, dashboard = self._documents, self._dashboard
+        document = documents.documents.get(dashboard)
+        return (
+            self._active()
+            and self._incarnation is not None
+            and self._metadata is not None
+            and document is not None
+            and document["incarnation"] == self._incarnation
+            and document["identity"] == self._metadata["identity"]
+            and not document.get("diagnostic_only")
+            and dashboard not in documents.invalid
+            and dashboard not in documents._retired_contexts
+            and dashboard_metadata(documents, self._user, dashboard) == self._metadata
+        )
+
+    def readable(self, entity_id: str) -> bool:
+        hass = self._documents.hass
+        return (
+            hass.states.get(entity_id) is not None
+            or entity_id in self._registry.entities
+        ) and self._user.permissions.check_entity(entity_id, POLICY_READ)
+
+    def recheck(self, ids: Iterable[str]) -> Callable[[], bool]:
+        held = tuple(ids)
+        return lambda: self.current() and all(self.readable(i) for i in held)
+
+
 async def async_add_reported_misses(
     documents: EntityFilterDocuments,
     user: Any,
     dashboard: str,
+    incarnation: str | None,
     missing: list[str],
     active: Callable[[], bool],
 ) -> int:
     """Return how many reported misses joined the dashboard's observed set."""
     hass = documents.hass
-    wanted = sorted(
-        {
-            entity_id
-            for entity_id in missing
-            if hass.states.get(entity_id) is not None
-            and user.permissions.check_entity(entity_id, POLICY_READ)
-        }
-    )
-    if not wanted:
-        return 0
     async with documents.lock:
-        document = documents.documents.get(dashboard)
-        if (
-            document is None
-            or document.get("diagnostic_only")
-            or dashboard in documents.invalid
-            or not active()
-        ):
+        admission = _Admission(documents, user, dashboard, incarnation, active)
+        if not admission.current():
             return 0
+        wanted = sorted(
+            {
+                entity_id
+                for entity_id in missing
+                if hass.states.get(entity_id) is not None
+                and user.permissions.check_entity(entity_id, POLICY_READ)
+            }
+        )
+        document = documents.documents[dashboard]
         # An owner's exclusion wins: an excluded id stays out however often a
         # panel asks for it, and is neither recorded nor counted as added.
         held = set(document["effective"]) | set(document["exclusions"])
@@ -83,7 +127,7 @@ async def async_add_reported_misses(
             )
             return 0
         if not await documents.async_confirm_consumption(
-            dashboard, additions, active, reason="panel_report"
+            dashboard, additions, admission.recheck(additions), reason="panel_report"
         ):
             return 0
     _LOGGER.info(
@@ -99,36 +143,23 @@ async def async_record_filtered_reads(
     documents: EntityFilterDocuments,
     user: Any,
     dashboard: str,
+    incarnation: str | None,
     used: list[str],
     active: Callable[[], bool],
 ) -> bool:
     """Count the report-day and refresh what a filtered panel render used.
 
     Only ids the evidence owner would admit (known to Home Assistant and
-    readable by the panel's user) count, and only for the dashboard the report
-    was admitted for: a replaced or retiring dashboard is left alone.
+    readable by the panel's user) count, and only on the incarnation of the
+    dashboard the report was admitted for.
     """
-    hass = documents.hass
-    registry = er.async_get(hass)
-    admitted = [
-        entity_id
-        for entity_id in dict.fromkeys(used)
-        if (hass.states.get(entity_id) is not None or entity_id in registry.entities)
-        and user.permissions.check_entity(entity_id, POLICY_READ)
-    ]
-    if not admitted:
-        return False
     async with documents.lock:
-        document = documents.documents.get(dashboard)
-        metadata = dashboard_metadata(documents, user, dashboard)
-        if (
-            document is None
-            or metadata is None
-            or document["identity"] != metadata["identity"]
-            or document.get("diagnostic_only")
-            or dashboard in documents.invalid
-            or dashboard in documents._retired_contexts
-            or not active()
-        ):
+        admission = _Admission(documents, user, dashboard, incarnation, active)
+        if not admission.current():
             return False
-        return await documents.async_record_report_day(dashboard, admitted, active)
+        admitted = [i for i in dict.fromkeys(used) if admission.readable(i)]
+        if not admitted:
+            return False
+        return await documents.async_record_report_day(
+            dashboard, admitted, admission.recheck(admitted)
+        )
