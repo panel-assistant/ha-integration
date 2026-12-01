@@ -457,8 +457,11 @@ def _forget_tries(entry_id: str) -> None:
     _PASSES[entry_id] = _PASSES.get(entry_id, 0) + 1
 
 
-def _record_try(entry_id: str, reason: str) -> None:
+def _record_try(hass: HomeAssistant, entry_id: str, reason: str) -> None:
     """Keep a try that did not finish, with the trigger and route it reached."""
+    if hass.config_entries.async_get_entry(entry_id) is None:
+        # Removed while it ran: its Repair is gone, so nothing is kept.
+        return
     if _TRY_PASS.get() != _PASSES.get(entry_id, 0):
         # Its pass ended while it ran: the next pass's report starts clean.
         return
@@ -565,6 +568,18 @@ def _debt(entry: ConfigEntry) -> object | None:
     if CONF_DEVICE_SETUP_OWED not in entry.data:
         return None
     return _DEBT.setdefault(entry.entry_id, object())
+
+
+@callback
+def async_forget_entry(entry_id: str) -> None:
+    """A removed entry owes nothing: drop everything kept for its setup Repair.
+
+    Core takes the entry out of its registry before the removal callback
+    runs; a try still running sees that and records nothing when it returns.
+    """
+    _RECENT_TRIES.pop(entry_id, None)
+    _PASSES.pop(entry_id, None)
+    _debt_settled(entry_id)
 
 
 def _debt_settled(entry_id: str) -> None:
@@ -734,7 +749,7 @@ async def async_attempt(
                     **({"admin": dict(admin)} if admin is not None else {}),
                 },
             )
-        _record_try(entry_id, detail)
+        _record_try(hass, entry_id, detail)
         if key == "panel_adb_unauthorized" and approval:
             # A delayed refusal may belong to a request the owner dismissed,
             # or to an earlier entry or coordinator for this panel.
@@ -1050,7 +1065,9 @@ async def async_attempt(
             if not approval:
                 # Kept with the other tries: the Repair raised next reports it.
                 _record_try(
-                    entry_id, f"approval pending on the panel: {type(err).__name__}"
+                    hass,
+                    entry_id,
+                    f"approval pending on the panel: {type(err).__name__}",
                 )
                 raise SetupApprovalPending from err
             return blocked("panel_approval", detail, admin=refusal)

@@ -40,6 +40,7 @@ from .device import (
     panel_device_info,
     panel_reported_name,
 )
+from .device_setup import async_forget_entry as async_forget_device_setup
 from .device_setup import async_reconcile as async_reconcile_device_setup
 from .embed import (
     REASON_ENTRY_UNLOADED as EMBED_ENTRY_UNLOADED,
@@ -663,6 +664,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
 
     The panel is remembered so its next hello learns of the removal.
     """
+    # Before any await, so a failing step cannot leave the setup Repair's
+    # in-memory tries behind.
+    async_forget_device_setup(entry.entry_id)
     from .entity_filter_documents import DATA_DOCUMENTS
     from .entity_filter_runtime import async_get_filter_runtime
     from .local_account import async_local_accounts

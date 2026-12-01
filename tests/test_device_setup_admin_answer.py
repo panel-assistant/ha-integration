@@ -30,7 +30,7 @@ from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED, DOMA
 from custom_components.panel_assistant.repairs import async_create_fix_flow
 
 from .test_deferred_admin import PACKAGE, panel  # noqa: F401
-from .test_device_setup_trigger import _issue, _prepare
+from .test_device_setup_trigger import _issue, _prepare, _set_up
 
 
 async def _open_setup_repair(hass: HomeAssistant, entry: Any) -> Any:
@@ -571,3 +571,141 @@ async def test_a_pass_ending_while_the_claim_closes_keeps_and_logs_no_answer(
     assert (panel.directory / "calls").read_text().count("set-active-admin") == 1
     assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
     assert _admin_logged(caplog) == []
+
+
+def _kept(entry_id: str) -> dict[str, bool]:
+    """What the setup Repair holds in memory for one entry."""
+    return {
+        "owed_pass": entry_id in device_setup._DEBT,
+        "answer": entry_id in device_setup._LAST_ATTEMPT,
+        "tries": bool(device_setup.recent_tries(entry_id)),
+        "pass_count": entry_id in device_setup._PASSES,
+    }
+
+
+_NOTHING = dict.fromkeys(("owed_pass", "answer", "tries", "pass_count"), False)
+
+
+async def _loaded_and_refused(hass: HomeAssistant, panel: Any) -> Any:  # noqa: F811
+    """A loaded entry owing the pass, its Repair open, the claim refused."""
+    _prepare(panel, "no_record")
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+    hass.config_entries.async_update_entry(
+        panel.entry,
+        data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL},
+    )
+    await _set_up(hass, panel.entry)
+    panel.state.refused = True
+    panel.state.dpm_out, panel.state.dpm_status = _REFUSALS["refusing_android8"]
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    return flow
+
+
+async def test_removing_the_entry_forgets_its_tries_answer_and_owed_pass(
+    hass: HomeAssistant,
+    aioclient_mock: Any,
+    panel: Any,  # noqa: F811
+) -> None:
+    """Removed through Home Assistant: nothing of the setup Repair stays behind.
+
+    The Repair left open across the removal has nothing to copy or send.
+    """
+    flow = await _loaded_and_refused(hass, panel)
+    await flow.async_step_confirm_setup({})
+    entry_id = panel.entry.entry_id
+    kept = _kept(entry_id)
+    assert kept["owed_pass"] and kept["answer"] and kept["tries"]
+
+    await hass.config_entries.async_remove(entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _kept(entry_id) == _NOTHING
+
+    assert (await flow.async_step_support_report())["reason"] == "report_cleared"
+    assert (await flow.async_step_send_report())["reason"] == "report_cleared"
+    assert (await flow.async_step_send_report({}))["reason"] == "report_cleared"
+    assert aioclient_mock.call_count == 0
+    assert _kept(entry_id) == _NOTHING
+
+
+@pytest.mark.parametrize("history", ["untried", "finished_before"])
+async def test_removing_any_entry_leaves_no_setup_memory(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    history: str,
+) -> None:
+    """Never tried, or its last pass ended long before: nothing stays."""
+    _prepare(panel, "no_record")
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+    await _set_up(hass, panel.entry)
+    entry_id = panel.entry.entry_id
+    if history == "finished_before":
+        device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_INSTALL)
+        device_setup.async_withdraw_owed(hass, panel.entry, device_setup.OWED_INSTALL)
+        assert _kept(entry_id)["pass_count"]
+    await hass.config_entries.async_remove(entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _kept(entry_id) == _NOTHING
+
+
+async def test_a_try_returning_after_removal_leaves_nothing_behind(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Started before the removal, returning after it: recorded nowhere."""
+    flow = await _loaded_and_refused(hass, panel)
+    panel.state.pause_at = "connect"
+    running = hass.async_create_task(flow.async_step_confirm_setup({}))
+    async with asyncio.timeout(5):
+        await panel.state.paused.wait()
+    entry_id = panel.entry.entry_id
+    assert _kept(entry_id)["owed_pass"]
+    await hass.config_entries.async_remove(entry_id)
+    with caplog.at_level(logging.INFO, logger=device_setup.__name__):
+        panel.state.resume.set()
+        async with asyncio.timeout(10):
+            await running
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert _kept(entry_id) == _NOTHING
+    assert _admin_logged(caplog) == []
+
+
+async def test_a_reload_keeps_the_owed_pass_and_its_answer(
+    hass: HomeAssistant,
+    aioclient_mock: Any,
+    panel: Any,  # noqa: F811
+) -> None:
+    """Unload and setup again are not removal: the Repair still reports the try."""
+    from custom_components.panel_assistant.support_report import (
+        SUPPORT_REPORT_SEND_URL,
+    )
+
+    flow = await _loaded_and_refused(hass, panel)
+    await flow.async_step_confirm_setup({})
+    entry_id = panel.entry.entry_id
+    owed_pass = device_setup._DEBT[entry_id]
+    answer = device_setup.attempt_details(hass, entry_id)
+    tries = device_setup.recent_tries(entry_id)
+    assert answer is not None and tries
+
+    assert await hass.config_entries.async_unload(entry_id)
+    await _set_up(hass, panel.entry)
+    assert device_setup._DEBT[entry_id] is owed_pass
+    assert device_setup.attempt_details(hass, entry_id) == answer
+    assert device_setup.recent_tries(entry_id) == tries
+
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    aioclient_mock.post(
+        SUPPORT_REPORT_SEND_URL, status=201, json={"id": "PA-482913", "received": "x"}
+    )
+    await flow.async_step_send_report()
+    result = await flow.async_step_send_report({})
+    assert result["step_id"] == "report_sent", result.get("errors")
+    body = aioclient_mock.mock_calls[0][2].decode("utf-8")
+    assert (
+        f"device_setup.newest_attempt.admin.dpm_set_active_admin: exit 0: "
+        f"Error: {_UNKNOWN}" in body
+    )
+    await hass.config_entries.async_unload(entry_id)
