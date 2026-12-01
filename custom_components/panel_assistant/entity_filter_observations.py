@@ -848,9 +848,14 @@ class EntityFilterObservations:
             and evidence.dashboard_metadata(self.documents, principal.user, dashboard)
             is not None
         ):
-            # Reads count the day first, so a miss added below takes that day.
+            # Reads and misses are both use: they count the day first, so a miss
+            # added below takes that day. A panel on its own filter reports ids
+            # the served set holds as missing and never reads them.
             await async_record_filtered_reads(
-                self.documents, dashboard, read, lambda: self._active(principal)
+                self.documents,
+                dashboard,
+                [*read, *missing],
+                lambda: self._active(principal),
             )
             # An id read present in the same report is in the panel's stream
             # already; only ids that were never present are misses.

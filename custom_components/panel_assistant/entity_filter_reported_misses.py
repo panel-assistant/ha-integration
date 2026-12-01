@@ -7,8 +7,9 @@ needs at render time and the configuration read did not find (a template or
 card that computes the id), so it joins the dashboard's observed set.
 
 The same filtered reports keep the set current: the ids a filtered render
-read refresh their observed rows, and the first such report on a day counts a
-report-day, after which an observed entity unread for 30 report-days leaves.
+read or missed refresh their observed rows, and the first such report on a day
+counts a report-day, after which an observed entity unused for 30 report-days
+leaves.
 
 Reads from an unfiltered or held render are not used here: they include the
 frontend's own start-up reads of every state, which say nothing about the
@@ -94,11 +95,11 @@ async def async_add_reported_misses(
 async def async_record_filtered_reads(
     documents: EntityFilterDocuments,
     dashboard: str,
-    read: list[str],
+    used: list[str],
     active: Callable[[], bool],
 ) -> bool:
-    """Count the report-day and refresh what a filtered panel render read."""
-    if not read:
+    """Count the report-day and refresh what a filtered panel render used."""
+    if not used:
         return False
     async with documents.lock:
         document = documents.documents.get(dashboard)
@@ -109,4 +110,4 @@ async def async_record_filtered_reads(
             or not active()
         ):
             return False
-        return await documents.async_record_report_day(dashboard, read, active)
+        return await documents.async_record_report_day(dashboard, used, active)

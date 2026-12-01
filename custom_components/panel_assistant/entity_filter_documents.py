@@ -926,16 +926,17 @@ class EntityFilterDocuments:
     async def async_record_report_day(
         self,
         dashboard: str,
-        read: Iterable[str],
+        used: Iterable[str],
         authorized: Callable[[], bool],
     ) -> bool:
-        """Count a report-day, refresh what was read and age the unread.
+        """Count a report-day, refresh what was used and age the unused.
 
         The caller holds the owner lock and has admitted a panel report from a
-        filtered render with at least one read. The first such report on a UTC
-        day (the day on which the app resends what it still reads) advances
-        the dashboard's report-day; every read refreshes an observed row; a
-        row unread for more than RETENTION_REPORT_DAYS report-days leaves.
+        filtered render naming at least one id read or missing. The first such
+        report on a UTC day (the day on which the app resends what it still
+        reads) advances the dashboard's report-day; every id it names refreshes
+        its observed row; a row unused for more than RETENTION_REPORT_DAYS
+        report-days leaves.
         Static entities and pins are separate lists and never age.
         """
         current = self.documents[dashboard]
@@ -946,7 +947,7 @@ class EntityFilterDocuments:
             candidate["report_date"] = today
         day = candidate["report_day"]
         observed = candidate["observed"]
-        for entity_id in set(read) & set(observed):
+        for entity_id in set(used) & set(observed):
             observed[entity_id] = {**observed[entity_id], "last_day": day}
         for entity_id in [
             entity_id

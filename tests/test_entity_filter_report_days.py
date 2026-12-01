@@ -202,3 +202,22 @@ async def test_a_malformed_report_date_is_an_invalid_document(value: Any) -> Non
     doc["effective"] = []
     assert documents._valid({**doc, "report_date": "2026-12-01"}, "lovelace")
     assert not documents._valid({**doc, "report_date": value}, "lovelace")
+
+
+async def test_a_miss_on_an_observed_entity_keeps_it(
+    native: Native, freezer: FrozenDateTimeFactory
+) -> None:
+    # A panel on its own local filter reports ids that are in the served set as
+    # missing and never reads them; that is still use of the dashboard.
+    freezer.move_to(START)
+    before = await _seed(
+        native,
+        report_day=30,
+        report_date="2026-11-30",
+        observed={_STALE: {"last_day": 0, "reported": True}},
+    )
+    after = await _send_report(native, [], missing=[_STALE])
+    assert after["report_day"] == 31
+    assert after["observed"][_STALE] == {"last_day": 31, "reported": True}
+    assert after["effective"] == before["effective"]
+    assert after["revision"] == before["revision"]
