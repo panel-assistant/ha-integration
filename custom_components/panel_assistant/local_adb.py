@@ -388,6 +388,7 @@ async def _bootstrap(
     address: PanelAddress,
     prepared: local_adb_bootstrap.PreparedAsset | None,
     before_write: Callable[[], None] | None,
+    keep_rootless: Callable[[RootlessRoute], None] | None = None,
 ) -> local_adb_bootstrap.PreparedAsset | None:
     """Keep the original admitted network route until independent recovery works."""
     from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
@@ -415,24 +416,46 @@ async def _bootstrap(
         )
         if pinned is None:
             return None
-        probe = await async_probe_install_target(pinned.pinned, credential.signer)
-        target = probe.adb_target(pinned.pinned)
-        if target is None or probe.state is not InstallTargetState.INSTALLED:
-            return None
-        require_recovery_identity(hass, entry, target)
-        if prepared is None:
-            prepared = await _prepare(hass, entry, session, before_write)
-        await async_revalidate_install_target(hass, pinned)
-        launched = await local_adb_bootstrap.async_bootstrap(
-            target,
-            credential.signer,
-            prepared.path,
-            prepared.sha256,
-            before_mutation=before_mutation,
-        )
+        # The probe's connection is the bootstrap's: one network dial.
+        held: list[AdbDeviceAsync] = []
+        try:
+            probe = await async_probe_install_target(
+                pinned.pinned, credential.signer, keep_installed=held.append
+            )
+            target = probe.adb_target(pinned.pinned)
+            if target is None or probe.state is not InstallTargetState.INSTALLED:
+                return None
+            require_recovery_identity(hass, entry, target)
+            if prepared is None:
+                prepared = await _prepare(hass, entry, session, before_write)
+            await async_revalidate_install_target(hass, pinned)
+            launched = await local_adb_bootstrap.async_bootstrap(
+                target,
+                credential.signer,
+                prepared.path,
+                prepared.sha256,
+                before_mutation=before_mutation,
+                keep_rootless=(
+                    None
+                    if keep_rootless is None
+                    else lambda device: keep_rootless(RootlessRoute(target, device))
+                ),
+                device=held.pop() if held else None,
+            )
+        finally:
+            for device in held:
+                await adb._async_close(device)
         return prepared if launched else None
     except AdbCredentialError, InstallNetworkError:
         return None
+
+
+@dataclass(frozen=True, slots=True)
+class RootlessRoute:
+    """The pinned network ADB connection a bootstrap opened to a rootless panel."""
+
+    target: adb.AdbInstallTarget
+    device: AdbDeviceAsync
 
 
 async def _async_start_recovery(
@@ -443,9 +466,12 @@ async def _async_start_recovery(
     prepared: local_adb_bootstrap.PreparedAsset | None,
     legacy: bool,
     before_write: Callable[[], None] | None = None,
+    keep_rootless: Callable[[RootlessRoute], None] | None = None,
 ) -> bool:
     """Bootstrap over network ADB, then require the launched build to answer."""
-    prepared = await _bootstrap(hass, entry, session, address, prepared, before_write)
+    prepared = await _bootstrap(
+        hass, entry, session, address, prepared, before_write, keep_rootless
+    )
     if prepared is None:
         return False
     build = prepared.build_id
@@ -504,11 +530,14 @@ async def async_target(
     *,
     approval: bool = True,
     before_write: Callable[[], None] | None = None,
+    keep_rootless: Callable[[RootlessRoute], None] | None = None,
 ) -> adb.AdbInstallTarget | None:
     """Prove actual readiness and physical identity before selecting local I/O.
 
     ``approval`` applies to every shell the returned target carries.
     ``before_write`` can retire the attempt before recovery or any local command.
+    A bootstrap that finds a rootless panel returns None; ``keep_rootless``
+    then receives its open network connection, which the caller must close.
     """
     session = session_for(hass, entry)
     if session is None:
@@ -534,7 +563,14 @@ async def async_target(
             is_ready = False
     bootstrapped = not is_ready
     if bootstrapped and not await _async_start_recovery(
-        hass, entry, session, address, prepared, legacy, before_write
+        hass,
+        entry,
+        session,
+        address,
+        prepared,
+        legacy,
+        before_write,
+        keep_rootless,
     ):
         return None
     try:

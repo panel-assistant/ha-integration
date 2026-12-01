@@ -358,8 +358,13 @@ async def async_probe_install_target(
     authorize: bool = False,
     approval_seconds: float = _CONNECT_TIMEOUT_SECONDS,
     still_requested: Callable[[], bool] | None = None,
+    keep_installed: Callable[[AdbDeviceAsync], None] | None = None,
 ) -> InstallTargetProbe:
     """Probe package absence without claiming installation admission.
+
+    ``keep_installed`` takes the open connection when the probe identifies an
+    installed panel, so a caller can go on without dialing again; it must
+    close it. Otherwise the probe closes its connection.
 
     A signer authenticates existing trust without prompting. Only an explicit
     authorization step may set ``authorize`` to offer its public key for the
@@ -464,7 +469,14 @@ async def async_probe_install_target(
             else InstallTargetState.ADB_UNREACHABLE
         )
     finally:
-        await _async_close(device)
+        if (
+            keep_installed is not None
+            and state is InstallTargetState.INSTALLED
+            and facts is not None
+        ):
+            keep_installed(device)
+        else:
+            await _async_close(device)
 
     if facts is not None:
         return InstallTargetProbe(

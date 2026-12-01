@@ -77,6 +77,9 @@ async def panel(
         ),
         connections=0,
         closes=0,
+        # The probe stand-in dials like the real probe: one connection, kept
+        # by a caller that asks for it, otherwise closed.
+        probe_dials=False,
         refused=False,
         # What a refusing dpm prints (printf %b escapes) and its exit status.
         dpm_out="",
@@ -113,7 +116,16 @@ async def panel(
         AsyncMock(return_value=AdbCredential(object.__new__(PythonRSASigner), "key")),
     )
 
-    async def probe(*_args: Any) -> InstallTargetProbe:
+    async def probe(
+        *_args: Any, keep_installed: Any = None, **_kwargs: Any
+    ) -> InstallTargetProbe:
+        if state.probe_dials:
+            device = Device()
+            await device.connect()
+            if keep_installed is not None:
+                keep_installed(device)
+            else:
+                await device.close()
         if state.change_entry:
             hass.config_entries.async_update_entry(
                 entry, data={CONF_ADDRESS: "192.168.1.24"}

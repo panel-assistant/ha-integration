@@ -677,3 +677,284 @@ async def test_a_prompt_on_a_session_that_reconnected_mid_attempt_still_counts(
     assert not (panel.directory / "calls").exists()
     assert sent == []
     await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+def _needs_bootstrap(connected: Any) -> Any:
+    """A panel whose recovery owner is not running: Repair must bootstrap it."""
+
+    async def answer(event: dict[str, Any]) -> None:
+        if event["op"] == "adb.ready":
+            await connected.reply(
+                event,
+                "applied",
+                result={
+                    "ready": False,
+                    "managed": True,
+                    "recovery_hold": False,
+                    "build_id": None,
+                },
+            )
+            return
+        assert event["op"] == "adb.prepare"
+        if event["args"]:
+            await connected.reply(event, "refused", code="invalid_value")
+            return
+        sha = "a" * 64
+        await connected.reply(
+            event,
+            "applied",
+            result={
+                "path": f"/data/user/0/{PACKAGE_ID}/cache/adb-recovery/helper-{sha}",
+                "sha256": sha,
+                "build_id": "b" * 64,
+            },
+        )
+
+    return answer
+
+
+async def test_a_rootless_panel_finishes_on_the_bootstrap_connection(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """The bootstrap's network ADB found a rootless panel: the pass uses it.
+
+    The connection the local route's bootstrap opened is the one route the
+    pass was authorized to open; setup finishes on it without a second one.
+    """
+    panel.state.probe_dials = True
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+    ops: list[str] = []
+
+    result = await _confirm_with_session(
+        flow, connected, _needs_bootstrap(connected), ops
+    )
+    assert result["type"] == "create_entry"
+    assert [op for op in ops if op != "snapshot"] == [
+        "adb.ready",
+        "adb.prepare",
+        "adb.prepare",
+    ]
+    assert panel.state.connections == panel.state.closes == 1
+    assert (panel.directory / "calls").read_text().splitlines() == [
+        f"set-active-admin {PACKAGE}/{PACKAGE}.platform.PanelDeviceAdminReceiver"
+    ]
+    assert panel.entry.data[CONF_DEVICE_SETUP] == RECORDED
+    assert _owed(panel.entry) is None
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_the_rootless_bootstrap_route_keeps_the_proved_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """A reconnect forgot the panel a local route proved: the route stops."""
+    panel.state.probe_dials = True
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    session = async_get_sessions(hass).get(panel.entry.entry_id)
+    assert session is not None
+    local_adb.record_identity(
+        hass, panel.entry, session, ("OTHER-SERIAL", "Other", "arm64-v8a", 27)
+    )
+    connected = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, [*MANAGED, "local_adb"]
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+
+    result = await _confirm_with_session(
+        flow, connected, _needs_bootstrap(connected), []
+    )
+    assert result["type"] == "form"
+    assert result["errors"] == {"base": "panel_identity_changed"}
+    assert panel.state.connections == panel.state.closes
+    assert panel.state.connections <= 1
+    assert not (panel.directory / "calls").exists()
+    assert _owed(panel.entry) == device_setup.OWED_INSTALL
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_the_rootless_bootstrap_route_waits_for_a_running_install(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """An install holds the panel: the kept connection closes unused."""
+    panel.state.probe_dials = True
+    panel.state.active_install = True
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+
+    result = await _confirm_with_session(
+        flow, connected, _needs_bootstrap(connected), []
+    )
+    assert result["type"] == "form"
+    assert result["errors"] == {"base": "panel_installing"}
+    assert panel.state.connections == panel.state.closes == 1
+    assert not (panel.directory / "calls").exists()
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+_REAL_PROBE = provisioning.async_probe_install_target
+
+
+def _probe_through_real_provisioning(
+    monkeypatch: pytest.MonkeyPatch,
+    panel: Any,  # noqa: F811
+    *,
+    drop: str | None = None,
+) -> None:
+    """Run the production probe over the fake panel's in-memory ADB device.
+
+    The probe dials through ``provisioning.AdbDeviceAsync`` and reads package
+    presence and identity; ``drop`` names a command prefix whose shell loses
+    the connection.
+    """
+    import re
+
+    from .test_provisioning import (
+        _FIRST_NONCE,
+        _presence_output,
+        _target_facts_output,
+    )
+
+    stand_in = adb_protocol.AdbDeviceAsync
+
+    class Device(stand_in):  # type: ignore[misc, valid-type]
+        async def streaming_shell(self, command: str, **kwargs: Any) -> Any:
+            match = re.search(r"HAPANELD_(\w+?)_BEGIN:([a-f0-9]{32})", command)
+            assert match is not None
+            kind, nonce = match[1], match[2]
+            if drop is not None and kind == drop:
+                raise ConnectionResetError
+            if kind == "PKG":
+                yield _presence_output(successor_present=True).replace(
+                    _FIRST_NONCE.encode(), nonce.encode()
+                )
+                return
+            if kind == "ID":
+                yield _target_facts_output(
+                    model="Test Panel",
+                    serial=panel.state.serial,
+                    primary_abi="arm64-v8a",
+                    android_sdk="34",
+                    nonce=nonce,
+                )
+                return
+            async for chunk in super().streaming_shell(command, **kwargs):
+                yield chunk
+
+    monkeypatch.setattr(adb_protocol, "AdbDeviceAsync", Device)
+    monkeypatch.setattr(provisioning, "AdbDeviceAsync", Device)
+    monkeypatch.setattr(provisioning, "async_probe_install_target", _REAL_PROBE)
+
+
+async def test_the_real_probe_hands_its_one_connection_to_the_rootless_pass(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Production probe, bootstrap and pass share one dial, closed once."""
+    _probe_through_real_provisioning(monkeypatch, panel)
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+
+    result = await _confirm_with_session(
+        flow, connected, _needs_bootstrap(connected), []
+    )
+    assert result["type"] == "create_entry"
+    assert panel.state.connections == panel.state.closes == 1
+    assert (panel.directory / "calls").read_text().splitlines() == [
+        f"set-active-admin {PACKAGE}/{PACKAGE}.platform.PanelDeviceAdminReceiver"
+    ]
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+@pytest.mark.parametrize("drop", ["ID", "POSTURE"])
+async def test_a_disconnect_on_the_kept_connection_closes_it(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    drop: str,
+) -> None:
+    """The panel drops ADB in the probe or the bootstrap: closed, nothing written."""
+    _probe_through_real_provisioning(monkeypatch, panel, drop=drop)
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+
+    result = await _confirm_with_session(
+        flow, connected, _needs_bootstrap(connected), []
+    )
+    assert result["type"] == "form"
+    # Every dial is closed. A probe that fails before the bootstrap learns
+    # the posture leaves the pass to the network route, which dials again.
+    assert (
+        panel.state.connections == panel.state.closes == (1 if drop == "POSTURE" else 2)
+    )
+    assert not (panel.directory / "calls").exists()
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_cancelling_while_the_probe_connection_is_held_closes_it(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Repair is cancelled while the panel prepares recovery: the probe's
+    connection, held for the bootstrap, is closed."""
+    _probe_through_real_provisioning(monkeypatch, panel)
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+    preparing = asyncio.Event()
+    answer = _needs_bootstrap(connected)
+
+    async def hold_prepare(event: dict[str, Any]) -> None:
+        if event["op"] == "adb.prepare":
+            preparing.set()
+            return
+        await answer(event)
+
+    responder = asyncio.create_task(_answer_session(connected, hold_prepare, []))
+    confirm = asyncio.create_task(flow.async_step_confirm_setup({}))
+    try:
+        async with asyncio.timeout(20):
+            await preparing.wait()
+        assert panel.state.connections == 1
+        assert panel.state.closes == 0
+        confirm.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await confirm
+    finally:
+        responder.cancel()
+    assert panel.state.connections == panel.state.closes == 1
+    assert not (panel.directory / "calls").exists()
+    await hass.config_entries.async_unload(panel.entry.entry_id)
