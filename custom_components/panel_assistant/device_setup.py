@@ -549,6 +549,19 @@ def _debt_settled(entry_id: str) -> None:
     _LAST_ATTEMPT.pop(entry_id, None)
 
 
+@callback
+def async_forget_entry(entry_id: str) -> None:
+    """A removed entry owes nothing: drop its tries, kept answer and owed pass.
+
+    Core takes the entry out of its registry before the removal callback
+    runs, so nothing recreates them afterwards. The pass count goes up, not
+    away: a try still running records nothing when it returns.
+    """
+    _forget_tries(entry_id)
+    _debt_settled(entry_id)
+    _LAST_REASON.pop(entry_id, None)
+
+
 def _owes_this_try(entry: ConfigEntry) -> bool:
     """Whether the entry still owes the pass the running try started under."""
     attempt = _ATTEMPT_DEBT.get()
