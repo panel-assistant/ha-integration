@@ -194,6 +194,78 @@ async def test_a_long_or_binary_dpm_answer_stays_one_bounded_ascii_line(
     assert "HAPANELD_ADMIN_END:x:0" in dpm
 
 
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [
+        pytest.param(
+            {
+                "dpm_status": "0",
+                "dpm_output": f"Error: {_UNKNOWN}",
+                "readback_status": "0",
+            },
+            {
+                "dpm_set_active_admin": f"exit 0: Error: {_UNKNOWN}",
+                "readback": "admin not listed (dumpsys exit 0)",
+            },
+            id="refusing",
+        ),
+        pytest.param(
+            {"dpm_status": "127", "dpm_output": "", "readback_status": "0"},
+            {
+                "dpm_set_active_admin": "exit 127, no output",
+                "readback": "admin not listed (dumpsys exit 0)",
+            },
+            id="silent",
+        ),
+        pytest.param(
+            {"dpm_status": "timeout", "dpm_output": "", "readback_status": "1"},
+            {
+                "dpm_set_active_admin": "did not finish (timeout)",
+                "readback": "admin not listed (dumpsys exit 1)",
+            },
+            id="unfinished",
+        ),
+    ],
+)
+async def test_the_helper_route_keeps_dpm_s_answer_from_its_reply(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    reply: dict[str, str],
+    expected: dict[str, str],
+) -> None:
+    """A helper that runs dpm replies its exit, output and the readback's exit."""
+    _prepare(panel, "no_record")
+    hass.config_entries.async_update_entry(
+        panel.entry,
+        data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL},
+    )
+    panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
+    await panel.coordinator.async_refresh()
+    commands = _route(panel, "helper", monkeypatch)
+    commands.replies["PA_ADMIN"] = {
+        "admin": "unknown",
+        "home": f"{PACKAGE}/.Home",
+        **reply,
+    }
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    with caplog.at_level(logging.INFO, logger=device_setup.__name__):
+        result = await flow.async_step_confirm_setup({})
+
+    assert result["errors"] == {"base": "panel_not_ready"}
+    details = device_setup.attempt_details(hass, panel.entry.entry_id)
+    assert details is not None
+    assert details["admin"] == {"route": "panel helper (PA_ADMIN)", **expected}
+    assert any(
+        f"dpm set-active-admin: {expected['dpm_set_active_admin']}; "
+        f"readback: {expected['readback']}" in record.getMessage()
+        for record in caplog.records
+        if record.name == device_setup.__name__ and record.levelno == logging.INFO
+    )
+
+
 @pytest.mark.parametrize("refusal", [False, True], ids=["unknown", "refused"])
 async def test_the_helper_route_reports_what_its_reply_carries(
     hass: HomeAssistant,
@@ -202,7 +274,7 @@ async def test_the_helper_route_reports_what_its_reply_carries(
     caplog: pytest.LogCaptureFixture,
     refusal: bool,
 ) -> None:
-    """The helper runs dpm itself and replies with the readback only."""
+    """An older helper runs dpm itself and replies with the readback only."""
     _prepare(panel, "no_record")
     hass.config_entries.async_update_entry(
         panel.entry,

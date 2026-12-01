@@ -321,6 +321,38 @@ def _dpm_answer(line: str | None) -> str:
     return f"exit {status}: {output}" if output else f"exit {status}, no output"
 
 
+_HELPER_SILENT = "not reported by the panel app's helper"
+
+
+def _helper_admin_answer(fields: dict[str, str]) -> dict[str, str]:
+    """The claim's answer from the helper's PA_ADMIN reply.
+
+    An older helper replies with the readback only.
+    """
+    details = {
+        "route": _ROUTE_HELPER,
+        "readback": f"admin {fields.get('admin', 'not reported')}",
+        "dpm_set_active_admin": _HELPER_SILENT,
+    }
+    status = fields.get("dpm_status")
+    if status is not None:
+        output = fields.get("dpm_output", "")
+        details["dpm_set_active_admin"] = (
+            _dpm_answer(f"dpm:{status}:{output}")
+            if status == "listed" or status.isdigit()
+            # timeout, failed or signal N: dpm did not exit on its own.
+            else f"did not finish ({status})" + (f": {output}" if output else "")
+        )
+    readback = fields.get("readback_status")
+    if readback is not None:
+        details["readback"] = (
+            "admin listed"
+            if fields.get("admin") == "active"
+            else f"admin not listed (dumpsys exit {readback})"
+        )
+    return details
+
+
 async def async_admin_claim(
     device: AdbDeviceAsync, target: Any, package: str
 ) -> AdminClaim:
@@ -339,16 +371,7 @@ async def async_admin_claim(
     if target.local_commands is not None:
         fields = await _async_typed(target, typed.VERB_ADMIN)
         active, home = typed.admin_from_fields(fields)
-        return AdminClaim(
-            active,
-            home,
-            {
-                "route": _ROUTE_HELPER,
-                "readback": f"admin {fields.get('admin', 'not reported')}",
-                # The helper runs dpm itself and replies only with the readback.
-                "dpm_set_active_admin": "not reported by the panel app's helper",
-            },
-        )
+        return AdminClaim(active, home, _helper_admin_answer(fields))
     route = _ROUTE_LOCAL_SHELL if target.local_shell is not None else _ROUTE_NETWORK
     listed = f"{package}/{DEVICE_ADMIN_RECEIVER.removeprefix(package)}:"
 
@@ -561,7 +584,7 @@ def _helper_refusal(err: BaseException, claiming: bool) -> dict[str, str] | None
     return {
         "route": _ROUTE_HELPER,
         "readback": f"helper refused: {err.refusal}",
-        "dpm_set_active_admin": "not reported by the panel app's helper",
+        "dpm_set_active_admin": _HELPER_SILENT,
     }
 
 
