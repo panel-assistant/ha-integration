@@ -85,6 +85,8 @@ class Panel:
     def __init__(self, ws: Any, token: str, overrides: dict[str, str] | None) -> None:
         self.values_outcome = "applied"
         self.apply_outcome = "applied"
+        # Gestures sent straight after the next apply's answer, unawaited.
+        self.after_apply: list[tuple[str, str]] = []
         self.ws = ws
         self.token = token
         self.overrides = overrides
@@ -154,6 +156,20 @@ class Panel:
                     "result": result,
                 }
             )
+            if op == APPLY:
+                for trigger, action in self.after_apply:
+                    self.event_id += 1
+                    await self.ws.send_json_auto_id(
+                        {
+                            "type": "panel_assistant/report_event",
+                            "session": self.token,
+                            "channel": "gesture",
+                            "event_id": self.event_id,
+                            "event_type": trigger,
+                            "action": action,
+                        }
+                    )
+                self.after_apply = []
 
     async def request(self, message: dict[str, Any]) -> dict[str, Any]:
         await self.ws.send_json_auto_id(message)
@@ -531,6 +547,23 @@ async def test_a_panel_holding_an_older_map_still_runs_its_gestures(
     saved = hass_storage[STORAGE_KEY]["data"]
     assert saved["gesture_grants"] == {entry.entry_id: {"two_down": ["event"]}}
     assert "gesture_grants" not in saved["settings"]
+    panel.stop()
+
+
+async def test_the_first_gesture_after_a_map_is_taken_runs(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    fired = async_capture_events(hass, f"{DOMAIN}_gesture")
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
+    # The panel reports a gesture under the new map right after answering it.
+    panel.after_apply = [("two_down", "event")]
+    await _bind(hass, hass_ws_client, "two_down", "event")
+    await _settle(hass)
+
+    assert [e.data["gesture"] for e in fired] == ["two_down"]
     panel.stop()
 
 

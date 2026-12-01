@@ -42,6 +42,7 @@ from .transport_protocol import (
     OUTCOME_APPLIED,
 )
 from .transport_sessions import (
+    CommandOutcome,
     async_get_sessions,
     async_manage_outcome,
     session_manages,
@@ -299,22 +300,35 @@ class SharedSettings:
         args: dict[str, Any],
         reconnect_on_failure: bool,
     ) -> None:
+        def accepted(outcome: CommandOutcome) -> bool:
+            return (
+                outcome.outcome == OUTCOME_APPLIED
+                and isinstance(outcome.result, dict)
+                and outcome.result.get("id") == args["id"]
+                and outcome.result.get("revision") == args["revision"]
+            )
+
+        @callback
+        def answered(outcome: CommandOutcome) -> None:
+            # As the panel's answer arrives, before any gesture it sends next
+            # can be handled: the map it took is its grant from then on.
+            if accepted(outcome):
+                self._took(session.entry_id, args["settings"]["gestures"]["bindings"])
+
         applied = False
         try:
-            outcome = await async_manage_outcome(
-                self._hass, session, OP_APPLY, COMMAND_TIMEOUT, args=args
+            outcome: CommandOutcome | None = await async_manage_outcome(
+                self._hass,
+                session,
+                OP_APPLY,
+                COMMAND_TIMEOUT,
+                on_outcome=answered,
+                args=args,
             )
         except HomeAssistantError:
             outcome = None
-        if (
-            outcome is not None
-            and outcome.outcome == OUTCOME_APPLIED
-            and isinstance(outcome.result, dict)
-            and outcome.result.get("id") == args["id"]
-            and outcome.result.get("revision") == args["revision"]
-        ):
+        if outcome is not None and accepted(outcome):
             applied = True
-            self._took(session.entry_id, args["settings"]["gestures"]["bindings"])
             if args["revision"] > (session.shared_settings_applied or 0):
                 session.shared_settings_applied = args["revision"]
         if (
