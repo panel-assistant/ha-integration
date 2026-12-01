@@ -494,6 +494,66 @@ async def test_the_action_the_panel_reports_runs_when_set_for_it(
     panel.stop()
 
 
+async def test_a_panel_holding_an_older_map_still_runs_its_gestures(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_storage: dict[str, Any],
+) -> None:
+    await _scripts(hass)
+    fired = async_capture_events(hass, f"{DOMAIN}_gesture")
+    seen = async_capture_events(hass, SEEN)
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
+    await _bind(hass, hass_ws_client, "two_down", "event")
+    # The panel took that map, then refuses the next two; it still holds it.
+    panel.apply_outcome = "failed"
+    await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
+    await _bind(hass, hass_ws_client, "two_down", "script:script.bedtime")
+
+    for _ in range(3):
+        await panel.gesture("two_down", "event")
+    await panel.gesture("two_down", "script:script.goodnight")
+    await _settle(hass)
+
+    assert [e.data["gesture"] for e in fired] == ["two_down"] * 3
+    assert [e.data["ran"] for e in seen] == ["goodnight"]
+    # Panel Assistant keeps what it ever bound, so a restart does not refuse
+    # a panel still holding an older map; it is never sent to panels.
+    saved = hass_storage[STORAGE_KEY]["data"]
+    assert saved["gesture_grants"]["two_down"] == [
+        "event",
+        "script:script.bedtime",
+        "script:script.goodnight",
+    ]
+    assert "gesture_grants" not in saved["settings"]
+    panel.stop()
+
+
+@pytest.fixture
+def saved_with_grants(hass_storage: dict[str, Any]) -> None:
+    """A Store whose map binds the event, and that once bound a script and junk."""
+    seed_log_policy(hass_storage, POLICY)
+    data = hass_storage[STORAGE_KEY]["data"]
+    data["settings"]["gestures"] = {"bindings": {"two_down": "event"}}
+    data["gesture_grants"] = {
+        "two_down": ["script:script.goodnight", "fly", "reload"],
+        "three_up": ["event"],
+        "two_up": "event",
+    }
+
+
+async def test_saved_grants_are_read_back(
+    hass: HomeAssistant, saved_with_grants: None, entry: MockConfigEntry
+) -> None:
+    shared = async_get_shared_settings(hass)
+    assert shared.granted("two_down", "script:script.goodnight")
+    assert shared.granted("two_down", "event")
+    assert not shared.granted("two_down", "fly")
+    assert not shared.granted("two_up", "event")
+    assert not shared.granted("two_up", "script:script.goodnight")
+
+
 async def test_an_automation_is_triggered_with_the_panels_variables(
     hass: HomeAssistant,
     entry: MockConfigEntry,

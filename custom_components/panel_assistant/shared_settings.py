@@ -31,7 +31,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
-from .gestures import normalized_bindings
+from .gestures import normalized_bindings, runs_in_home_assistant, valid_action
 from .transport_protocol import (
     COMMAND_TIMEOUT,
     OUTCOME_APPLIED,
@@ -63,6 +63,28 @@ def _valid_logs(value: Any) -> dict[str, Any]:
     return validate_policy(value)
 
 
+def _grants(
+    saved: Any, bindings: dict[str, str], held: dict[str, set[str]] | None = None
+) -> dict[str, set[str]]:
+    """Per trigger, the Home Assistant actions it was ever bound to: those held
+    or saved, valid ones only, and those the map binds now."""
+    saved = saved if isinstance(saved, dict) else {}
+    held = held or {}
+    grants: dict[str, set[str]] = {}
+    for trigger, action in bindings.items():
+        found = saved.get(trigger)
+        grants[trigger] = {
+            choice
+            for choice in (
+                *held.get(trigger, ()),
+                *(found if isinstance(found, list) else ()),
+                action,
+            )
+            if valid_action(choice) and runs_in_home_assistant(choice)
+        }
+    return grants
+
+
 class SharedSettings:
     """The Store, its revision, and each live panel's convergence on it."""
 
@@ -74,9 +96,10 @@ class SharedSettings:
         self._revision = 0
         self._logs: dict[str, Any] = deepcopy(DEFAULT_LOGS)
         self._gestures: dict[str, str] = normalized_bindings(None)
-        # Per trigger, the fleet action it had before its last change: a panel
-        # may still report a gesture it took under that map.
-        self._replaced: dict[str, str] = {}
+        # Per trigger, every Home Assistant action the fleet map ever bound it
+        # to. A panel may hold any map it was given (a later one refused, or a
+        # gesture queued before the change), and reports what that map chose.
+        self._granted: dict[str, set[str]] = _grants(None, self._gestures)
 
     @property
     def revision(self) -> int:
@@ -108,9 +131,9 @@ class SharedSettings:
         """The fleet gesture map, every trigger bound, a copy."""
         return {"bindings": dict(self._gestures)}
 
-    def fleet_gave(self, trigger: str, action: str) -> bool:
-        """Return whether the fleet map binds, or last bound, a trigger to an action."""
-        return action in (self._gestures[trigger], self._replaced.get(trigger))
+    def granted(self, trigger: str, action: str) -> bool:
+        """Return whether the fleet map binds, or ever bound, a trigger to an action."""
+        return action in self._granted[trigger]
 
     def _settings(self) -> dict[str, Any]:
         return {"logs": self._logs, "gestures": {"bindings": self._gestures}}
@@ -158,6 +181,7 @@ class SharedSettings:
         self._gestures = normalized_bindings(
             gestures.get("bindings") if isinstance(gestures, dict) else None
         )
+        self._granted = _grants(raw.get("gesture_grants"), self._gestures)
         self._installation, self._revision, self._logs = installation, revision, logs
         return True
 
@@ -167,6 +191,11 @@ class SharedSettings:
                 "installation": self._installation,
                 "revision": self._revision,
                 "settings": deepcopy(self._settings()),
+                # Never delivered: only Panel Assistant checks a reported action.
+                "gesture_grants": {
+                    trigger: sorted(actions)
+                    for trigger, actions in self._granted.items()
+                },
             }
         )
 
@@ -186,8 +215,8 @@ class SharedSettings:
         bindings = normalized_bindings({**self._gestures, trigger: action})
         if bindings == self._gestures:
             return False
-        self._replaced[trigger] = self._gestures[trigger]
         self._gestures = bindings
+        self._granted = _grants(None, bindings, self._granted)
         self._revision += 1
         await self._async_save()
         self._deliver(logs_changed=False)

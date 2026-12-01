@@ -5,8 +5,8 @@ commands here. A panel tells Panel Assistant about a gesture whose action runs
 in Home Assistant through its ``gesture`` event channel, naming the action it
 resolved. Panel Assistant runs it, with the panel's name, device, area and the
 gesture, only when Home Assistant set that action for the trigger on that panel:
-the fleet map binds it (or did before its last change), or the panel's own
-choice is it. A failure is logged, never
+the fleet map binds it now or ever did (a panel holds whichever map it last
+took), or the panel's own choice is it. A failure is logged, never
 returned to the panel, whose event was already acknowledged.
 """
 
@@ -269,7 +269,7 @@ async def _async_perform(
             trigger,
         )
         return
-    if not async_get_shared_settings(hass).fleet_gave(trigger, chosen) and (
+    if not async_get_shared_settings(hass).granted(trigger, chosen) and (
         (await async_panel_overrides(hass, entry.entry_id) or {}).get(trigger) != chosen
     ):
         _LOGGER.warning(
