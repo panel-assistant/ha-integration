@@ -32,7 +32,10 @@ from .entity_filter_consumption import (
     saved_device_card,
 )
 from .entity_filter_documents import SCOPE_LIMIT, _new
-from .entity_filter_reported_misses import async_add_reported_misses
+from .entity_filter_reported_misses import (
+    async_add_reported_misses,
+    async_record_filtered_reads,
+)
 from .lovelace_adapter import AnalysisUnavailable, async_load_dashboard
 from .transport_sessions import async_get_sessions, session_manages
 
@@ -841,19 +844,24 @@ class EntityFilterObservations:
             principal.observer == "panel"
             and applied is not None
             and applied["stream"] == "filtered"
-            and missing
+            and (read or missing)
             and evidence.dashboard_metadata(self.documents, principal.user, dashboard)
             is not None
         ):
+            # Reads count the day first, so a miss added below takes that day.
+            await async_record_filtered_reads(
+                self.documents, dashboard, read, lambda: self._active(principal)
+            )
             # An id read present in the same report is in the panel's stream
             # already; only ids that were never present are misses.
-            await async_add_reported_misses(
-                self.documents,
-                principal.user,
-                dashboard,
-                [entity_id for entity_id in missing if entity_id not in set(read)],
-                lambda: self._active(principal),
-            )
+            if missing:
+                await async_add_reported_misses(
+                    self.documents,
+                    principal.user,
+                    dashboard,
+                    [entity_id for entity_id in missing if entity_id not in set(read)],
+                    lambda: self._active(principal),
+                )
         self._check(principal)
         if (
             lease is not None

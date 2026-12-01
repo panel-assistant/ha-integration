@@ -120,8 +120,12 @@ async def test_registered_native_report_uses_common_ingestion(
     row = saved["raw_observations"]["ids"]["light.static"]
     assert row["observer"] == "panel" and row["stream"] == stream
     assert native.session.filter_status["applied"] == applied
+    # A filtered render's read counts a report-day (test_entity_filter_report_days);
+    # nothing else that is promoted moves, and other streams move nothing.
+    counted = 1 if stream == "filtered" else 0
     assert {key: saved.get(key) for key in _PROMOTED} == {
-        key: before.get(key) for key in _PROMOTED
+        **{key: before.get(key) for key in _PROMOTED},
+        "report_day": before["report_day"] + counted,
     }
 
 

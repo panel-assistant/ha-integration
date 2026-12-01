@@ -6,9 +6,13 @@ Home Assistant and that the panel's user may read is something the dashboard
 needs at render time and the configuration read did not find (a template or
 card that computes the id), so it joins the dashboard's observed set.
 
+The same filtered reports keep the set current: the ids a filtered render
+read refresh their observed rows, and the first such report on a day counts a
+report-day, after which an observed entity unread for 30 report-days leaves.
+
 Reads from an unfiltered or held render are not used here: they include the
 frontend's own start-up reads of every state, which say nothing about the
-dashboard. Those stay evidence only.
+dashboard. Those stay evidence only, and neither count a day nor refresh.
 """
 
 from __future__ import annotations
@@ -85,3 +89,24 @@ async def async_add_reported_misses(
         ", ".join(additions),
     )
     return len(additions)
+
+
+async def async_record_filtered_reads(
+    documents: EntityFilterDocuments,
+    dashboard: str,
+    read: list[str],
+    active: Callable[[], bool],
+) -> bool:
+    """Count the report-day and refresh what a filtered panel render read."""
+    if not read:
+        return False
+    async with documents.lock:
+        document = documents.documents.get(dashboard)
+        if (
+            document is None
+            or document.get("diagnostic_only")
+            or dashboard in documents.invalid
+            or not active()
+        ):
+            return False
+        return await documents.async_record_report_day(dashboard, read, active)

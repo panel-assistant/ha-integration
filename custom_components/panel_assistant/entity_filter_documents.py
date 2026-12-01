@@ -76,6 +76,9 @@ _DATA_SEED_HANDLES = "entity_filter_seed_handles"
 INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
 SCOPE_LIMIT = 16
+# An observed entity leaves after this many report-days without a read
+# (control-plane design, sections 1 and 7; carried over from the panel's rule).
+RETENTION_REPORT_DAYS = 30
 MAX_INACTIVE_EXCLUSION_BYTES = 1_048_576
 # Retain two existing attributed rows even for accepted legacy timestamps.
 MAX_MANUAL_CONFLICT_BYTES = MAX_MANUAL_METADATA_BYTES + 2048
@@ -735,6 +738,12 @@ def _valid(doc: Any, key: str) -> bool:
         type(doc.get(name)) is not bool for name in ("structural", "analysis_available")
     ):
         return False
+    # Documents saved before report-days were counted omit the day last counted.
+    if "report_date" in doc and (
+        not isinstance(doc["report_date"], str)
+        or re.fullmatch(r"\d{4}-\d{2}-\d{2}", doc["report_date"]) is None
+    ):
+        return False
     # Documents saved before selector support omit this optional dependency flag.
     if "state_selectors" in doc and type(doc["state_selectors"]) is not bool:
         return False
@@ -1221,6 +1230,53 @@ class EntityFilterDocuments:
                 **mark,
                 **({"reported": True} if reason == "panel_report" else {}),
             }
+        return await self._async_commit_observed(
+            dashboard, current, candidate, reason, authorized
+        )
+
+    async def async_record_report_day(
+        self,
+        dashboard: str,
+        read: Iterable[str],
+        authorized: Callable[[], bool],
+    ) -> bool:
+        """Count a report-day, refresh what was read and age the unread.
+
+        The caller holds the owner lock and has admitted a panel report from a
+        filtered render with at least one read. The first such report on a UTC
+        day (the day on which the app resends what it still reads) advances
+        the dashboard's report-day; every read refreshes an observed row; a
+        row unread for more than RETENTION_REPORT_DAYS report-days leaves.
+        Static entities and pins are separate lists and never age.
+        """
+        current = self.documents[dashboard]
+        candidate = copy.deepcopy(current)
+        today = dt_util.utcnow().date().isoformat()
+        if current.get("report_date") != today:
+            candidate["report_day"] += 1
+            candidate["report_date"] = today
+        day = candidate["report_day"]
+        observed = candidate["observed"]
+        for entity_id in set(read) & set(observed):
+            observed[entity_id] = {**observed[entity_id], "last_day": day}
+        for entity_id in [
+            entity_id
+            for entity_id, row in observed.items()
+            if day - row["last_day"] > RETENTION_REPORT_DAYS
+        ]:
+            del observed[entity_id]
+        return await self._async_commit_observed(
+            dashboard, current, candidate, "retention", authorized
+        )
+
+    async def _async_commit_observed(
+        self,
+        dashboard: str,
+        current: dict[str, Any],
+        candidate: dict[str, Any],
+        reason: str,
+        authorized: Callable[[], bool],
+    ) -> bool:
         if candidate == current:
             return authorized()
         candidate["edit_revision"] = current.get("edit_revision", 0) + 1
