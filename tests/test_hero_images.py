@@ -62,6 +62,13 @@ GOOD = _model("tuya/tpa10", "Tuya TPA10", 8)
 IMAGE = GOOD["images"][0]
 
 
+# The same model with a second picture for dark backgrounds.
+DARK = GOOD | {
+    "images": [IMAGE, IMAGE | {"id": "img20", "thumb": _picture(20)}],
+    "heroDarkImageId": "img20",
+}
+
+
 def _snap(*models: Any) -> dict[str, Any]:
     return {"revision": "r", "models": list(models)}
 
@@ -108,6 +115,9 @@ def _with_image(**changes: Any) -> dict[str, Any]:
         _snap(_with_image(width=True)),
         _snap(GOOD | {"heroImageId": 3}),
         _snap(GOOD | {"heroImageId": "missing"}),
+        _snap(DARK | {"heroDarkImageId": 3}),
+        _snap(DARK | {"heroDarkImageId": "missing"}),
+        _snap(DARK | {"heroImageId": None}),
     ],
 )
 def test_anything_but_a_published_snapshot_is_a_failed_read(document: Any) -> None:
@@ -140,9 +150,15 @@ def test_a_model_gets_its_hero_only_when_the_match_is_certain() -> None:
     assert match_hero(heroes, None, "TPA10") is None
     assert parse_index(_snap()) == []
     assert parse_index(_snap(GOOD | {"heroImageId": None})) == [
-        {"vendor": {"tuya"}, "title": {"tuya", "tpa10"}, "url": None}
+        {"vendor": {"tuya"}, "title": {"tuya", "tpa10"}, "url": None, "dark": None}
     ]
     assert parse_index(_snap(_with_image(credit="")))
+    # A dark-background hero is the dark choice; the hero stays the default.
+    dark = parse_index(_snap(DARK))
+    assert match_hero(dark, "Tuya", "TPA10") == _picture(8)
+    assert match_hero(dark, "Tuya", "TPA10", "dark") == _picture(20)
+    assert match_hero(heroes, "Tuya", "TPA10", "dark") is None
+    assert parse_index(_snap(DARK | {"heroDarkImageId": None}))[0]["dark"] is None
     # Blank and length as JavaScript reads them: U+001C is not white space there,
     # and 150 astral characters are 300 UTF-16 units.
     assert parse_index(_snap(GOOD | {"title": "\x1c"}))

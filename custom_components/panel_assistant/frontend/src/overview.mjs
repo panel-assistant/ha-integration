@@ -186,6 +186,8 @@ export class PanelOverview {
   }
 
   get #messages() { return frontendMessages('overview', this.#host.hass()?.language); }
+  // Whether Home Assistant shows the dark theme, so a card can pick its model's dark-background hero.
+  get dark() { return this.#host.hass()?.themes?.darkMode === true; }
   get cards() { return this.#cards; }
 
   show() {
@@ -569,7 +571,8 @@ class CardView {
     setText(p.chip, messages[key]);
     setText(p.where, [card.area, card.model].filter(Boolean).join(' · '));
     setHidden(p.where, !card.area && !card.model);
-    const hero = typeof card.hero === 'string' && card.hero !== this.#heroFailed ? card.hero : null;
+    const dark = this.#owner.dark && typeof card.hero_dark === 'string' && card.hero_dark !== this.#heroFailed ? card.hero_dark : null;
+    const hero = dark ?? (typeof card.hero === 'string' && card.hero !== this.#heroFailed ? card.hero : null);
     setAttr(p.picture, 'src', hero ?? BRAND_ICON);
     setAttr(p.hero, 'class', hero ? 'ov-hero' : 'ov-hero icon');
     setHidden(p.band, !bandText);

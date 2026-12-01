@@ -7852,6 +7852,9 @@ var Ht = class {
 	get #d() {
 		return o("overview", this.#t.hass()?.language);
 	}
+	get dark() {
+		return this.#t.hass()?.themes?.darkMode === !0;
+	}
 	get cards() {
 		return this.#i;
 	}
@@ -8174,7 +8177,7 @@ var Ht = class {
 		j(r.name, e.title);
 		let [i, a] = Bt(e);
 		M(r.chip, "class", `pr-chip ${i}`), j(r.chip, t[a]), j(r.where, [e.area, e.model].filter(Boolean).join(" · ")), N(r.where, !e.area && !e.model);
-		let o = typeof e.hero == "string" && e.hero !== this.#f ? e.hero : null;
+		let o = (this.#e.dark && typeof e.hero_dark == "string" && e.hero_dark !== this.#f ? e.hero_dark : null) ?? (typeof e.hero == "string" && e.hero !== this.#f ? e.hero : null);
 		M(r.picture, "src", o ?? m), M(r.hero, "class", o ? "ov-hero" : "ov-hero icon"), N(r.band, !n), j(r.bandText, n), j(r.fix, t.fix), N(r.fix, !e.issues?.length);
 		let c = [e.version, e.version_code].filter((e) => e != null && e !== "").join(" · ");
 		j(r.rows.app.k, t.app), j(r.rows.app.v, c || "—");

@@ -622,20 +622,34 @@ async def test_a_panel_whose_profile_covers_several_models_shows_its_own(
     live: SessionPanel,
     hero_index: Any,
 ) -> None:
-    """The device card names the family; the stated variant picks the picture."""
+    """The device card names the family; the stated variant picks the picture,
+    and its dark-background picture."""
 
-    def model(model_id: str, title: str, n: str) -> dict[str, Any]:
-        picture = f"https://assets.panel-assistant.io/published-images/{n * 64}.png"
+    def picture(n: str) -> str:
+        return f"https://assets.panel-assistant.io/published-images/{n * 64}.png"
+
+    def model(
+        model_id: str, title: str, n: str, dark: str | None = None
+    ) -> dict[str, Any]:
         image = {
             "id": "h",
             "alt": title,
             "credit": "",
-            "thumb": picture,
-            "large": picture,
+            "thumb": picture(n),
+            "large": picture(n),
             "width": 800,
             "height": 600,
         }
-        return {"id": model_id, "title": title, "heroImageId": "h", "images": [image]}
+        published = {
+            "id": model_id,
+            "title": title,
+            "heroImageId": "h",
+            "images": [image],
+        }
+        if dark:
+            published["images"].append(image | {"id": "d", "thumb": picture(dark)})
+            published["heroDarkImageId"] = "d"
+        return published
 
     hero_index.clear_requests()
     hero_index.get(
@@ -644,7 +658,7 @@ async def test_a_panel_whose_profile_covers_several_models_shows_its_own(
             "revision": "r",
             "models": [
                 model("sonoff/nspanel-pro-86p", "Sonoff NSPanel Pro 86P", "8"),
-                model("sonoff/nspanel-pro-120p", "Sonoff NSPanel Pro 120P", "1"),
+                model("sonoff/nspanel-pro-120p", "Sonoff NSPanel Pro 120P", "1", "2"),
             ],
         },
     )
@@ -659,6 +673,7 @@ async def test_a_panel_whose_profile_covers_several_models_shows_its_own(
     # Without a stated variant the family name fits two models: no guess.
     [card] = overview_cards(hass)
     assert card["hero"] is None
+    assert card["hero_dark"] is None
     coordinator.data = replace(
         snapshot,
         status=replace(
@@ -667,7 +682,8 @@ async def test_a_panel_whose_profile_covers_several_models_shows_its_own(
         ),
     )
     [card] = overview_cards(hass)
-    assert card["hero"].endswith("1" * 64 + ".png")
+    assert card["hero"] == picture("1")
+    assert card["hero_dark"] == picture("2")
     # The stated variant is published without a hero: the icon, not the family's.
     hero_index.clear_requests()
     hero_index.get(

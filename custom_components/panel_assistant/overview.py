@@ -156,9 +156,11 @@ def _update(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None:
     }
 
 
-def _hero(heroes: HeroImages, device: Any, coordinator: Any) -> str | None:
+def _hero(
+    heroes: HeroImages, device: Any, coordinator: Any, role: str = "url"
+) -> str | None:
     """The exact model the panel states, where its profile covers several, else
-    the device card's model."""
+    the device card's model. ``role`` "dark" asks for its dark-background hero."""
     if device is None:
         return None
     status = getattr(getattr(coordinator, "data", None), "status", None)
@@ -166,10 +168,10 @@ def _hero(heroes: HeroImages, device: Any, coordinator: Any) -> str | None:
     variant = hardware.get("model_variant")
     if variant:
         # A matched exact model decides, even with no hero of its own.
-        matched, url = heroes.match(device.manufacturer, variant)
+        matched, url = heroes.match(device.manufacturer, variant, role)
         if matched:
             return url
-    return heroes.lookup(device.manufacturer, device.model)
+    return heroes.lookup(device.manufacturer, device.model, role)
 
 
 def _card(
@@ -220,6 +222,8 @@ def _card(
         "manufacturer": device.manufacturer if device is not None else None,
         # The model's product picture from the image CMS, or None for the icon.
         "hero": _hero(heroes, device, coordinator),
+        # Its picture for a dark theme, or None to keep the hero there too.
+        "hero_dark": _hero(heroes, device, coordinator, "dark"),
         "version": getattr(health, "version", None),
         "version_code": getattr(health, "version_code", None),
         "update": _update(hass, entry.entry_id),

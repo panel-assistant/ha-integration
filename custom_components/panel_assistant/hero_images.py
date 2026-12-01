@@ -106,7 +106,8 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
     ``vendor/model``, a non-blank title of at most 300 characters, at most 100
     images with unique ids, non-blank alt text, a credit, both renditions on the
     asset host, positive dimensions, and a hero that is one of the model's own
-    images or none); anything else makes the read a failure (ValueError), so a
+    images or none, likewise its optional dark-background hero, which needs a
+    hero); anything else makes the read a failure (ValueError), so a
     damaged reply never replaces a good snapshot. A snapshot with no models is a
     real, empty publication.
     """
@@ -120,8 +121,9 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
     for model in models:
         if not isinstance(model, dict):
             raise ValueError("a model is not an object")
-        hero_id, title, model_id, images = (
+        hero_id, dark_id, title, model_id, images = (
             model.get("heroImageId"),
+            model.get("heroDarkImageId"),
             model.get("title"),
             model.get("id"),
             model.get("images"),
@@ -141,23 +143,39 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
         if len(set(image_ids)) != len(image_ids):
             raise ValueError("an image id repeats")
         url: str | None = None
+        dark: str | None = None
         if hero_id is not None:
             if hero_id not in image_ids:
                 raise ValueError("the hero is not one of the model's images")
             url = images[image_ids.index(hero_id)]["thumb"]
+        if dark_id is not None:
+            if dark_id not in image_ids or hero_id is None:
+                raise ValueError("the dark hero is not a second choice of own image")
+            dark = images[image_ids.index(dark_id)]["thumb"]
         # A model without a hero stays listed, so it can still be the match
         # (and give no picture) rather than leave its name to a similar model.
         vendor, _, _ = model_id.partition("/")
         heroes.append(
-            {"vendor": _words(vendor), "title": _words(str(title)), "url": url}
+            {
+                "vendor": _words(vendor),
+                "title": _words(str(title)),
+                "url": url,
+                "dark": dark,
+            }
         )
     return heroes
 
 
 def match_model(
-    heroes: list[dict[str, Any]], manufacturer: str | None, model: str | None
+    heroes: list[dict[str, Any]],
+    manufacturer: str | None,
+    model: str | None,
+    role: str = "url",
 ) -> tuple[bool, str | None]:
-    """Whether one published model is certainly this one, and its hero (or None)."""
+    """Whether one published model is certainly this one, and its hero (or None).
+
+    ``role`` "dark" gives the model's dark-background hero instead, or None.
+    """
     if not manufacturer or not model:
         return False, None
     maker = _words(manufacturer)
@@ -171,16 +189,19 @@ def match_model(
     # without one may a single longer title that contains every word stand in.
     exact = [hero for hero in candidates if hero["title"] - maker == wanted]
     if exact:
-        return (True, exact[0]["url"]) if len(exact) == 1 else (False, None)
+        return (True, exact[0][role]) if len(exact) == 1 else (False, None)
     containing = [hero for hero in candidates if wanted <= hero["title"]]
-    return (True, containing[0]["url"]) if len(containing) == 1 else (False, None)
+    return (True, containing[0][role]) if len(containing) == 1 else (False, None)
 
 
 def match_hero(
-    heroes: list[dict[str, Any]], manufacturer: str | None, model: str | None
+    heroes: list[dict[str, Any]],
+    manufacturer: str | None,
+    model: str | None,
+    role: str = "url",
 ) -> str | None:
     """The picture for this manufacturer and model, or None when unsure."""
-    return match_model(heroes, manufacturer, model)[1]
+    return match_model(heroes, manufacturer, model, role)[1]
 
 
 class HeroImages:
@@ -195,13 +216,15 @@ class HeroImages:
         self._next_read = 0.0
         self._task: asyncio.Task[None] | None = None
 
-    def lookup(self, manufacturer: str | None, model: str | None) -> str | None:
-        return match_hero(self._heroes, manufacturer, model)
+    def lookup(
+        self, manufacturer: str | None, model: str | None, role: str = "url"
+    ) -> str | None:
+        return match_hero(self._heroes, manufacturer, model, role)
 
     def match(
-        self, manufacturer: str | None, model: str | None
+        self, manufacturer: str | None, model: str | None, role: str = "url"
     ) -> tuple[bool, str | None]:
-        return match_model(self._heroes, manufacturer, model)
+        return match_model(self._heroes, manufacturer, model, role)
 
     def refresh(self) -> None:
         """Read the snapshot in the background when it is due; signal a change."""
