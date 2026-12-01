@@ -9,6 +9,7 @@ from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_delivery_plan as planner
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_evidence as evidence
 from custom_components.panel_assistant import entity_filter_reported_misses as misses
 from custom_components.panel_assistant.entity_filter_admin import (
     async_setup_filter_admin,
@@ -405,3 +406,36 @@ async def test_access_lost_while_the_write_is_queued_writes_nothing(
     monkeypatch.setattr(Store, "async_load", original)
     assert after["report_day"] == 30 and after["observed"] == before["observed"]
     assert "sensor.new_miss" not in after["effective"]
+
+
+async def test_only_ids_the_evidence_owner_recorded_count(
+    native: Native,
+    freezer: FrozenDateTimeFactory,
+    hass_read_only_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    freezer.move_to(START)
+    hass_read_only_user.mock_policy({"entities": {"entity_ids": {}}})
+    before = await _seed(
+        native,
+        report_day=30,
+        report_date="2026-11-30",
+        observed={_STALE: {"last_day": 0}, _FRESH: {"last_day": 0}},
+    )
+    original = evidence._raw_update
+
+    def granted_after_admission(*args: Any) -> Any:
+        # The evidence owner has already refused the id; access then arrives
+        # while its record is being built.
+        result = original(*args)
+        hass_read_only_user.mock_policy({"entities": {"all": True}})
+        return result
+
+    monkeypatch.setattr(evidence, "_raw_update", granted_after_admission)
+    response = await _send(
+        native.client, _report(native.token, read=[_FRESH], applied=FILTERED)
+    )
+    assert response["success"] and response["result"]["accepted"] == 0
+    await native.core.hass.async_block_till_done()
+    after = await native.core.service.async_get_document("lovelace")
+    assert after["report_day"] == 30 and after["observed"] == before["observed"]

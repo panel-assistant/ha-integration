@@ -237,8 +237,13 @@ async def async_record_observation(
     *,
     active: Callable[[], bool] | None = None,
     expected_fence: tuple[Any, ...] | None = None,
+    admitted: list[str] | None = None,
 ) -> int:
-    """Admit raw diagnostics through the sole document owner, never promote."""
+    """Admit raw diagnostics through the sole document owner, never promote.
+
+    When given, ``admitted`` receives the ids this report recorded, the only
+    ids a caller may treat as admitted from it.
+    """
     from .entity_filter_documents import _new
 
     async with documents.lock:
@@ -301,7 +306,7 @@ async def async_record_observation(
             entries,
             {**provenance, "view": view},
             drops,
-            dt_util.utcnow().isoformat(),
+            stamp := dt_util.utcnow().isoformat(),
             min(
                 RAW_ID_LIMIT,
                 RAW_GLOBAL_ID_LIMIT - ids + len((previous or {}).get("ids", {})),
@@ -374,6 +379,12 @@ async def async_record_observation(
         doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
         documents._raw_dirty.add(dashboard)
         documents.schedule("raw_observation")
+        if admitted is not None:
+            admitted.extend(
+                entity_id
+                for entity_id, _ in entries
+                if raw["ids"].get(entity_id, {}).get("last_seen") == stamp
+            )
         return accepted
 
 
