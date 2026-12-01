@@ -125,16 +125,18 @@ async def async_bootstrap(
     *,
     before_mutation: Callable[[], bool],
     keep_rootless: Callable[[AdbDeviceAsync], None] | None = None,
+    device: AdbDeviceAsync | None = None,
 ) -> bool:
     """Use the same physical target and a freshly proven root dialect.
 
     A rootless panel cannot launch recovery. ``keep_rootless`` then takes the
     open connection, so its caller can finish on it instead of opening another.
+    ``device`` is the probe's connection to ``target``, which this then owns.
     """
-    device = None
     mutation_started = False
     try:
-        device = await adb._async_connect(target, signer, authorize=False)
+        if device is None:
+            device = await adb._async_connect(target, signer, authorize=False)
         nonce = token_hex(16)
         mode = adb._parse_identity_root(
             await adb._async_shell(

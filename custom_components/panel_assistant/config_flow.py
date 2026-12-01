@@ -2655,7 +2655,7 @@ async def async_wait_for_adb_allow(
         # The offer stays awaited here, so closing the dialog cancels it at once.
         async with asyncio.timeout(None) as ends_offer:
             watcher = asyncio.create_task(watch_fresh_connections())
-            consent = (
+            consent: dict[str, Any] = (
                 {"still_requested": still_requested}
                 if still_requested is not None
                 else {}

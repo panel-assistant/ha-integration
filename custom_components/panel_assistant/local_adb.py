@@ -416,26 +416,35 @@ async def _bootstrap(
         )
         if pinned is None:
             return None
-        probe = await async_probe_install_target(pinned.pinned, credential.signer)
-        target = probe.adb_target(pinned.pinned)
-        if target is None or probe.state is not InstallTargetState.INSTALLED:
-            return None
-        require_recovery_identity(hass, entry, target)
-        if prepared is None:
-            prepared = await _prepare(hass, entry, session, before_write)
-        await async_revalidate_install_target(hass, pinned)
-        launched = await local_adb_bootstrap.async_bootstrap(
-            target,
-            credential.signer,
-            prepared.path,
-            prepared.sha256,
-            before_mutation=before_mutation,
-            keep_rootless=(
-                None
-                if keep_rootless is None
-                else lambda device: keep_rootless(RootlessRoute(target, device))
-            ),
-        )
+        # The probe's connection is the bootstrap's: one network dial.
+        held: list[AdbDeviceAsync] = []
+        try:
+            probe = await async_probe_install_target(
+                pinned.pinned, credential.signer, keep_installed=held.append
+            )
+            target = probe.adb_target(pinned.pinned)
+            if target is None or probe.state is not InstallTargetState.INSTALLED:
+                return None
+            require_recovery_identity(hass, entry, target)
+            if prepared is None:
+                prepared = await _prepare(hass, entry, session, before_write)
+            await async_revalidate_install_target(hass, pinned)
+            launched = await local_adb_bootstrap.async_bootstrap(
+                target,
+                credential.signer,
+                prepared.path,
+                prepared.sha256,
+                before_mutation=before_mutation,
+                keep_rootless=(
+                    None
+                    if keep_rootless is None
+                    else lambda device: keep_rootless(RootlessRoute(target, device))
+                ),
+                device=held.pop() if held else None,
+            )
+        finally:
+            for device in held:
+                await adb._async_close(device)
         return prepared if launched else None
     except AdbCredentialError, InstallNetworkError:
         return None

@@ -725,6 +725,7 @@ async def test_a_rootless_panel_finishes_on_the_bootstrap_connection(
     The connection the local route's bootstrap opened is the one route the
     pass was authorized to open; setup finishes on it without a second one.
     """
+    panel.state.probe_dials = True
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
@@ -757,6 +758,7 @@ async def test_the_rootless_bootstrap_route_keeps_the_proved_panel(
     sent: list[str],  # noqa: F811
 ) -> None:
     """A reconnect forgot the panel a local route proved: the route stops."""
+    panel.state.probe_dials = True
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
@@ -779,4 +781,29 @@ async def test_the_rootless_bootstrap_route_keeps_the_proved_panel(
     assert panel.state.connections <= 1
     assert not (panel.directory / "calls").exists()
     assert _owed(panel.entry) == device_setup.OWED_INSTALL
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_the_rootless_bootstrap_route_waits_for_a_running_install(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """An install holds the panel: the kept connection closes unused."""
+    panel.state.probe_dials = True
+    panel.state.active_install = True
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+
+    result = await _confirm_with_session(
+        flow, connected, _needs_bootstrap(connected), []
+    )
+    assert result["type"] == "form"
+    assert result["errors"] == {"base": "panel_installing"}
+    assert panel.state.connections == panel.state.closes == 1
+    assert not (panel.directory / "calls").exists()
     await hass.config_entries.async_unload(panel.entry.entry_id)
