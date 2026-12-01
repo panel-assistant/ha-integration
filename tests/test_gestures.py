@@ -282,11 +282,10 @@ def _place(hass: HomeAssistant, entry: MockConfigEntry, area: str | None) -> str
 
 
 def test_the_defaults_are_todays_behaviour() -> None:
-    """Pull from the top reloads and a wave wakes; nothing else acts."""
+    """Pull from the top reloads; nothing else acts, a wave included."""
     assert TRIGGERS[0] == "edge_top" and TRIGGERS[-1] == "wave" and len(TRIGGERS) == 13
     assert {t: a for t, a in DEFAULTS.items() if a != "none"} == {
         "edge_top": "reload",
-        "wave": "wake",
     }
 
 
