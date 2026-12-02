@@ -199,6 +199,8 @@ async def test_panel_update_that_starts_while_the_route_is_chosen_is_not_repeate
     entity, _ = _entity(hass)
     failure = AsyncMock()
     monkeypatch.setattr(panel_update, "async_record_update_failure", failure)
+    bundle = AsyncMock()
+    monkeypatch.setattr(panel_update, "async_record_update_bundle", bundle)
     choose_route = entity._async_install_route
 
     async def route_while_the_panel_starts_updating() -> str:
@@ -214,6 +216,7 @@ async def test_panel_update_that_starts_while_the_route_is_chosen_is_not_repeate
         await entity.async_install(None, backup=False)
 
     failure.assert_not_awaited()
+    bundle.assert_not_awaited()
     assert entity.in_progress is True
 
 

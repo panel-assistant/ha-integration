@@ -263,7 +263,7 @@ def _assert_old_app_recovery_destination(destination: str) -> None:
         "panel-assistant.io",
         "/go/repair",
     )
-    assert parse_qs(url.query)["issue"] == ["old_app_needs_090"]
+    assert parse_qs(url.query).get("issue") == ["old_app_needs_090"]
 
 
 @OLD_APP_HEALTHS
