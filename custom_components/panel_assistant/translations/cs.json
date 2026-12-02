@@ -1031,7 +1031,6 @@
     },
     "panel_restore_interrupted": {
       "title": "{panel} nedokončil obnovení zálohy.",
-      "description": "Aplikace panelu na {panel} se zastavila uprostřed obnovy zálohy, takže některá nastavení nebo stav panelu ze zálohy mohou chybět.\n\nPostup opravy:\n1. Otevřete [kartu Instalace]({install_url}) na stránce panelu v postranním panelu Panel Assistant.\n2. Obnovte stejnou zálohu znovu.\n\n[Další informace]({learn_more_url})",
       "fix_flow": {
         "step": {
           "init": {
@@ -1077,7 +1076,6 @@
     },
     "voice_microphone_silent": {
       "title": "Hlasový asistent na panelu {panel} neposlouchá.",
-      "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu zaznamenala pouze ticho.\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zvukový zdroj]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1119,7 +1117,6 @@
     },
     "voice_microphone_no_audio": {
       "title": "Hlasový asistent na panelu {panel} neposlouchá.",
-      "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu neobdržela žádný zvuk.\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zvukový zdroj]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1161,7 +1158,6 @@
     },
     "voice_microphone_no_audio_detail": {
       "title": "Hlasový asistent na panelu {panel} neposlouchá.",
-      "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu neobdržela žádný zvuk ({detail}).\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zvukový zdroj]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1207,7 +1203,6 @@
     },
     "wake_word_refused": {
       "title": "{panel} nemohl nainstalovat aktivační slovo {wake_word}.",
-      "description": "Panel {panel} nemohl přidat sdílené aktivační slovo {wake_word}: {reason}.\n\nPostup opravy:\n1. [Otevřete aktivační slova]({configure_url}).\n2. Opravte nahlášený problém a poté importujte kompatibilní manifest .json a model .tflite pro microWakeWord; import zde nahradí sdílenou kopii a může aktualizovat i jiné panely.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1315,7 +1310,6 @@
     },
     "no_update_route": {
       "title": "Panel {panel} nemůže přijímat aktualizace aplikace",
-      "description": "Panel {panel} nemůže přijímat aktualizace aplikace, ale jeho ostatní funkce nadále fungují.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnovení aktualizací pro tento panel]({recovery_url}).\n2. Obnovte přístup k ladění nebo panel znovu připojte přes USB, pokud to pokyny vyžadují.\n3. Až tato oprava zmizí, vraťte se do Aktualizací v Home Assistant.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1357,7 +1351,6 @@
     },
     "merged_panel_identity": {
       "title": "Oddělit sloučené panely: {panels}",
-      "description": "Panely {panels} sdílejí jednu identitu zařízení, takže jejich nativní připojení jsou odmítána a žádné entity se nepřesouvají.\n\nPostup opravy:\n1. [Otevřete zařízení Panel Assistant]({integration_url}).\n2. Aktualizujte aplikaci na každém dotčeném panelu, aby měl každý vlastní identitu.\n3. Poté odstraňte sloučené zařízení a nechte panely, ať se znovu zaregistrují.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2376,7 +2369,6 @@
     },
     "panel_address_unreachable": {
       "title": "{panel} není dostupný na adrese {address}",
-      "description": "Panel {panel} je připojený, ale jeho uložená adresa {address} není dostupná pro operace, které ji vyžadují.\n\nPostup opravy:\n1. [Otevřete zařízení Panel Assistant]({integration_url}).\n2. Pokud se adresa panelu změnila, přidejte ho znovu pomocí jeho aktuální adresy.\n3. Jinak obnovte přístup k adrese {address}; tato oprava zmizí, až na ní odpoví tento panel.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2418,7 +2410,6 @@
     },
     "panel_address_unverified": {
       "title": "Panel {panel} není dostupný na adrese {address} ani {session_address}",
-      "description": "Panel {panel} je připojený, ale Home Assistant se k němu nemůže připojit na uložené adrese {address} ani na adrese {session_address}, kterou panel hlásí při připojení. Některé akce vyžadují přístup alespoň na jedné z těchto adres.\n\nPostup opravy:\n1. Obnovte přístup z Home Assistant k panelu na adrese {address}. Přístup může blokovat firewall. Oprava zmizí, jakmile panel odpoví. Jeho dostupnost uvidíte v seznamu [zařízení Panel Assistant]({integration_url}).\n2. Pokud panel změnil adresu, přidejte ho tam znovu s aktuální adresou.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2460,7 +2451,6 @@
     },
     "panel_identity_mismatch": {
       "title": "Zkontrolovat adresu panelu {panel}",
-      "description": "Adresa {address} neodpověděla jako panel {panel}, takže jeho ovládání je pozastaveno.\n\nPostup opravy:\n1. [Otevřete zařízení Panel Assistant]({integration_url}).\n2. Zkontrolujte aktuální adresu panelu.\n3. Pokud se panel přesunul, přidejte ho znovu na této adrese.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2502,7 +2492,6 @@
     },
     "panel_link_shared": {
       "title": "{panel} byl znovu nainstalován, ale sdílí propojení zařízení",
-      "description": "Panel {panel} byl přeinstalován na adrese {address}, ale sdílí propojení zařízení s {others}, takže jeho ovládání je pozastaveno.\n\nPostup opravy:\n1. [Otevřete zařízení Panel Assistant]({integration_url}).\n2. Odstraňte {others} pouze tehdy, pokud se již nepoužívají; panel {panel} se poté automaticky znovu připojí.\n3. Pokud se tyto panely stále používají, přidejte panel {panel} znovu.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2828,7 +2817,6 @@
     },
     "dashboard_unfiltered": {
       "title": "{panel} zobrazuje řídicí panel bez filtrování entit",
-      "description": "{panel} otevřel ovládací panel se všemi entitami, protože nestihl včas připravit filtr entit. Dál to zkouší a k filtrovanému ovládacímu panelu se vrátí sám.\n\nPostup opravy:\n1. Otevřete [nastavení entit]({entities_url}) pro {panel} a podívejte se, na co čeká.\n2. Pokud žádá rozhodnutí nebo nové přihlášení, postupujte tam podle uvedených kroků.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2968,7 +2956,6 @@
     },
     "not_signed_in": {
       "title": "{panel} se nepřipojil k Home Assistant",
-      "description": "{panel} odpovídá v síti, ale nepřipojil se k Home Assistant, proto chybí jeho ovládací prvky a stránka v postranním panelu.\n\nPostup opravy:\n1. [Otevřete stránku nastavení panelu]({panel_page}) a přihlaste se k tomuto Home Assistant.\n2. Počkejte, až se panel připojí; tato oprava pak zmizí.",
       "fix_flow": {
         "step": {
           "init": {
@@ -3010,7 +2997,6 @@
     },
     "cannot_reach_home_assistant": {
       "title": "{panel} nemůže kontaktovat Home Assistant",
-      "description": "{panel} je přihlášen a pokouší se připojit k Home Assistant na adrese {home_assistant}, ale žádné jeho připojení nedorazilo, proto chybí jeho ovládací prvky a stránka v postranním panelu. Opětovné přihlášení nepomůže.\n\nPostup opravy:\n1. Povolte panelu přístup k {host} na portu TCP {port}: firewall nebo izolovaná síť musí panelu umožňovat navazovat spojení s Home Assistant. [Stránka protokolů]({panel_logs}) panelu zobrazuje každý pokus.\n2. Pokud {home_assistant} není adresa tohoto Home Assistant, [změňte ji na panelu]({panel_connection}).\n3. Počkejte, až se panel připojí; tato oprava pak zmizí.",
       "fix_flow": {
         "step": {
           "init": {

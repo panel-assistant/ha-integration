@@ -1031,7 +1031,6 @@
     },
     "panel_restore_interrupted": {
       "title": "{panel} did not finish restoring a backup.",
-      "description": "The panel app on {panel} stopped part way through restoring a backup, so some settings or panel state from the backup may be missing.\n\nTo fix:\n1. Open the [Install tab]({install_url}) on the panel's page in the Panel Assistant sidebar.\n2. Restore the same backup again.\n\n[Learn more]({learn_more_url})",
       "fix_flow": {
         "step": {
           "init": {
@@ -1077,7 +1076,6 @@
     },
     "voice_microphone_silent": {
       "title": "The voice assistant on {panel} is not listening.",
-      "description": "The voice assistant on {panel} is not listening because its microphone check recorded only silence.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1119,7 +1117,6 @@
     },
     "voice_microphone_no_audio": {
       "title": "The voice assistant on {panel} is not listening.",
-      "description": "The voice assistant on {panel} is not listening because its microphone check received no audio.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1161,7 +1158,6 @@
     },
     "voice_microphone_no_audio_detail": {
       "title": "The voice assistant on {panel} is not listening.",
-      "description": "The voice assistant on {panel} is not listening because its microphone check received no audio ({detail}).\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1207,7 +1203,6 @@
     },
     "wake_word_refused": {
       "title": "{panel} could not install the wake word {wake_word}.",
-      "description": "{panel} could not add the shared wake word {wake_word}: {reason}.\n\nTo fix:\n1. [Open wake words]({configure_url}).\n2. Correct the reported problem, then import a compatible microWakeWord .json manifest and .tflite model; importing here replaces the shared copy and can update other panels.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1315,7 +1310,6 @@
     },
     "no_update_route": {
       "title": "{panel} cannot receive app updates",
-      "description": "{panel} cannot receive app updates, although its other features keep working.\n\nTo fix:\n1. Follow the [update recovery steps for this panel]({recovery_url}).\n2. Restore debugging access, or reconnect by USB if the steps require it.\n3. Return to Home Assistant Updates when this Repair clears.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1357,7 +1351,6 @@
     },
     "merged_panel_identity": {
       "title": "Separate the merged panels: {panels}",
-      "description": "{panels} share one device identity, so their native connections are refused and no entities are moved.\n\nTo fix:\n1. [Open Panel Assistant devices]({integration_url}).\n2. Update the app on every affected panel so each has its own identity.\n3. Then delete the merged device and let the panels register again.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2376,7 +2369,6 @@
     },
     "panel_address_unreachable": {
       "title": "Can't reach {panel} at {address}",
-      "description": "{panel} is connected, but its stored address {address} cannot be reached for operations that need it.\n\nTo fix:\n1. [Open Panel Assistant devices]({integration_url}).\n2. If the panel moved, add it again using its current address.\n3. Otherwise, restore access to {address}; this clears when it answers as this panel.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2418,7 +2410,6 @@
     },
     "panel_address_unverified": {
       "title": "Can't reach {panel} at {address} or {session_address}",
-      "description": "{panel} is connected, but Home Assistant cannot reach it at its stored address {address}, or at {session_address}, the address its connection reports. Some actions need one of them.\n\nTo fix:\n1. Let Home Assistant reach the panel at {address} again. A firewall may be blocking it. This clears when the panel answers, as shown in [Panel Assistant devices]({integration_url}).\n2. If the panel has moved, add it again there at its current address.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2460,7 +2451,6 @@
     },
     "panel_identity_mismatch": {
       "title": "Check the address for {panel}",
-      "description": "{address} did not answer as {panel}, so its controls are paused.\n\nTo fix:\n1. [Open Panel Assistant devices]({integration_url}).\n2. Check the panel’s current address.\n3. If it moved, add it again at that address.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2502,7 +2492,6 @@
     },
     "panel_link_shared": {
       "title": "{panel} was reinstalled but shares its device link",
-      "description": "{panel} was reinstalled at {address}, but it shares a device link with {others}, so its controls are paused.\n\nTo fix:\n1. [Open Panel Assistant devices]({integration_url}).\n2. Remove {others} only if no longer in use; {panel} then rejoins automatically.\n3. If those panels are still in use, add {panel} again.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2828,7 +2817,6 @@
     },
     "dashboard_unfiltered": {
       "title": "{panel} shows its dashboard without entity filtering",
-      "description": "{panel} opened its dashboard with all entities because it could not finish preparing its entity filter in time. It keeps trying and returns to the filtered dashboard on its own.\n\nTo fix:\n1. Open [entity settings]({entities_url}) for {panel} to see what it is waiting for.\n2. If it asks for a decision or a new sign-in, follow its steps there.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2968,7 +2956,6 @@
     },
     "not_signed_in": {
       "title": "{panel} has not connected to Home Assistant",
-      "description": "{panel} answers on the network but has not connected to Home Assistant, so its controls and its sidebar page are missing.\n\nTo fix:\n1. [Open the panel’s setup page]({panel_page}) and sign in to this Home Assistant.\n2. Wait for the panel to connect; this Repair then goes away.",
       "fix_flow": {
         "step": {
           "init": {
@@ -3010,7 +2997,6 @@
     },
     "cannot_reach_home_assistant": {
       "title": "{panel} cannot reach Home Assistant",
-      "description": "{panel} is signed in and is trying to connect to Home Assistant at {home_assistant}, but no connection from it has arrived, so its controls and its sidebar page are missing. Signing in again will not help.\n\nTo fix:\n1. Allow the panel to reach {host} on TCP port {port}: a firewall or an isolated network must let the panel open connections to Home Assistant. The panel’s [Logs page]({panel_logs}) shows each attempt.\n2. If {home_assistant} is not this Home Assistant’s address, [change it on the panel]({panel_connection}).\n3. Wait for the panel to connect; this Repair then goes away.",
       "fix_flow": {
         "step": {
           "init": {

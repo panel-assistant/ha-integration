@@ -678,6 +678,18 @@ def _menus(catalogue: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     ]
 
 
+def test_a_repair_with_a_fix_flow_has_no_issue_description() -> None:
+    """Home Assistant's validator refuses an issue with both a description and
+    a fix flow: a fixable Repair says everything in its flow's first step."""
+    for name, catalogue in _catalogues().items():
+        both = sorted(
+            issue
+            for issue, body in catalogue.get("issues", {}).items()
+            if "fix_flow" in body and "description" in body
+        )
+        assert both == [], (name, both)
+
+
 def test_menus_say_only_what_they_show() -> None:
     """Home Assistant fills no placeholder into a menu's title, and a menu's
     intro or an item's description that repeats or promises an item is noise."""

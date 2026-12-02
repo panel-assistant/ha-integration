@@ -1031,7 +1031,6 @@
     },
     "panel_restore_interrupted": {
       "title": "{panel} no terminó de restaurar una copia de seguridad.",
-      "description": "La app del panel en {panel} se detuvo a mitad de la restauración de una copia de seguridad, así que pueden faltar algunos ajustes o estado del panel de la copia.\n\nPara solucionarlo:\n1. Abre la [pestaña Instalar]({install_url}) en la página del panel en la barra lateral de Panel Assistant.\n2. Restaura de nuevo la misma copia de seguridad.\n\n[Más información]({learn_more_url})",
       "fix_flow": {
         "step": {
           "init": {
@@ -1077,7 +1076,6 @@
     },
     "voice_microphone_silent": {
       "title": "El asistente de voz de {panel} no está escuchando.",
-      "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono solo ha grabado silencio.\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1119,7 +1117,6 @@
     },
     "voice_microphone_no_audio": {
       "title": "El asistente de voz de {panel} no está escuchando.",
-      "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono no ha recibido audio.\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1161,7 +1158,6 @@
     },
     "voice_microphone_no_audio_detail": {
       "title": "El asistente de voz de {panel} no está escuchando.",
-      "description": "El asistente de voz de {panel} no está escuchando porque la comprobación del micrófono no ha recibido audio ({detail}).\n\nPara solucionarlo:\n1. Abre los [ajustes de voz]({configure_url}).\n2. Desactiva y vuelve a activar Asistente de voz para repetir la comprobación.\n3. Si sigue fallando, prueba otra [Fuente de audio]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1207,7 +1203,6 @@
     },
     "wake_word_refused": {
       "title": "{panel} no ha podido instalar la palabra de activación {wake_word}.",
-      "description": "{panel} no ha podido añadir la palabra de activación compartida {wake_word}: {reason}.\n\nPara solucionarlo:\n1. [Abre las palabras de activación]({configure_url}).\n2. Corrige el problema indicado e importa un manifiesto .json y un modelo .tflite compatibles con microWakeWord; al importarlos aquí se sustituye la copia compartida y se pueden actualizar otros paneles.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1315,7 +1310,6 @@
     },
     "no_update_route": {
       "title": "{panel} no puede recibir actualizaciones de la aplicación",
-      "description": "{panel} no puede recibir actualizaciones de la app, aunque sus demás funciones siguen funcionando.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación de actualizaciones de este panel]({recovery_url}).\n2. Restablece el acceso de depuración o vuelve a conectarlo por USB si los pasos lo requieren.\n3. Vuelve a Actualizaciones de Home Assistant cuando desaparezca esta reparación.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1357,7 +1351,6 @@
     },
     "merged_panel_identity": {
       "title": "Separa los paneles combinados: {panels}",
-      "description": "{panels} comparten una identidad de dispositivo, por lo que se rechazan sus conexiones nativas y no se trasladan entidades.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Actualiza la app en todos los paneles afectados para que cada uno tenga su propia identidad.\n3. Después elimina el dispositivo combinado y deja que los paneles vuelvan a registrarse.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2376,7 +2369,6 @@
     },
     "panel_address_unreachable": {
       "title": "No se puede acceder a {panel} en {address}",
-      "description": "{panel} está conectado, pero no se puede acceder a su dirección guardada {address} para las operaciones que la necesitan.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Si ha cambiado la dirección del panel, vuelve a añadirlo con su dirección actual.\n3. En caso contrario, restablece el acceso a {address}; esta reparación desaparece cuando responda con la identidad de este panel.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2418,7 +2410,6 @@
     },
     "panel_address_unverified": {
       "title": "No se puede acceder a {panel} en {address} ni en {session_address}",
-      "description": "{panel} está conectado, pero Home Assistant no puede acceder al panel en la dirección guardada {address} ni en {session_address}, la dirección que indica la conexión. Algunas acciones necesitan una de estas direcciones.\n\nPara solucionarlo:\n1. Permite que Home Assistant vuelva a acceder al panel en {address}. Puede que un cortafuegos esté bloqueando el acceso. El aviso desaparecerá cuando el panel responda. Puedes comprobarlo en [Dispositivos de Panel Assistant]({integration_url}).\n2. Si el panel ha cambiado de dirección, añádelo de nuevo allí con su dirección actual.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2460,7 +2451,6 @@
     },
     "panel_identity_mismatch": {
       "title": "Comprobar la dirección de {panel}",
-      "description": "{address} no ha respondido con la identidad de {panel}, por lo que sus controles están en pausa.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Comprueba la dirección actual del panel.\n3. Si ha cambiado, vuelve a añadirlo en esa dirección.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2502,7 +2492,6 @@
     },
     "panel_link_shared": {
       "title": "{panel} se reinstaló, pero comparte su vínculo de dispositivo",
-      "description": "{panel} se ha reinstalado en {address}, pero comparte un enlace de dispositivo con {others}, por lo que sus controles están en pausa.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant]({integration_url}).\n2. Elimina {others} solo si ya no se usan; {panel} volverá a unirse automáticamente.\n3. Si esos paneles siguen en uso, vuelve a añadir {panel}.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2828,7 +2817,6 @@
     },
     "dashboard_unfiltered": {
       "title": "{panel} muestra su panel de control sin filtrado de entidades",
-      "description": "{panel} abrió su panel de control con todas las entidades porque no pudo terminar a tiempo de preparar su filtro de entidades. Sigue intentándolo y vuelve por sí solo al panel de control filtrado.\n\nPara solucionarlo:\n1. Abre la [configuración de entidades]({entities_url}) de {panel} para ver qué está esperando.\n2. Si pide una decisión o un nuevo inicio de sesión, sigue los pasos que indica.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2968,7 +2956,6 @@
     },
     "not_signed_in": {
       "title": "{panel} no se ha conectado a Home Assistant",
-      "description": "{panel} responde en la red, pero no se ha conectado a Home Assistant, por lo que faltan sus controles y su página en la barra lateral.\n\nPara solucionarlo:\n1. [Abre la página de configuración del panel]({panel_page}) e inicia sesión en este Home Assistant.\n2. Espera a que el panel se conecte; esta reparación desaparecerá entonces.",
       "fix_flow": {
         "step": {
           "init": {
@@ -3010,7 +2997,6 @@
     },
     "cannot_reach_home_assistant": {
       "title": "{panel} no puede acceder a Home Assistant",
-      "description": "{panel} ha iniciado sesión e intenta conectarse a Home Assistant en {home_assistant}, pero no ha llegado ninguna conexión suya, por lo que faltan sus controles y su página en la barra lateral. Volver a iniciar sesión no ayudará.\n\nPara solucionarlo:\n1. Permite que el panel acceda a {host} en el puerto TCP {port}: el cortafuegos o la red aislada deben permitir que el panel abra conexiones a Home Assistant. La [página de registros]({panel_logs}) del panel muestra cada intento.\n2. Si {home_assistant} no es la dirección de este Home Assistant, [cámbiala en el panel]({panel_connection}).\n3. Espera a que el panel se conecte; esta reparación desaparecerá entonces.",
       "fix_flow": {
         "step": {
           "init": {

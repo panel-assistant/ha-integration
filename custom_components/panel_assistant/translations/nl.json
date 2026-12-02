@@ -1031,7 +1031,6 @@
     },
     "panel_restore_interrupted": {
       "title": "{panel} heeft het terugzetten van een back-up niet afgerond.",
-      "description": "De paneel-app op {panel} stopte halverwege het terugzetten van een back-up, dus sommige instellingen of paneelstatus uit de back-up kunnen ontbreken.\n\nOm dit op te lossen:\n1. Open het [tabblad Installeren]({install_url}) op de pagina van het paneel in de Panel Assistant-zijbalk.\n2. Zet dezelfde back-up opnieuw terug.\n\n[Meer informatie]({learn_more_url})",
       "fix_flow": {
         "step": {
           "init": {
@@ -1077,7 +1076,6 @@
     },
     "voice_microphone_silent": {
       "title": "De spraakassistent op {panel} luistert niet.",
-      "description": "De spraakassistent op {panel} luistert niet omdat bij de microfooncontrole alleen stilte is opgenomen.\n\nOm dit op te lossen:\n1. Open de [spraakinstellingen]({configure_url}).\n2. Schakel Spraakassistent uit en weer in om opnieuw te controleren.\n3. Probeer een andere [Audiobron]({audio_source_url}) als de controle nog steeds mislukt.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1119,7 +1117,6 @@
     },
     "voice_microphone_no_audio": {
       "title": "De spraakassistent op {panel} luistert niet.",
-      "description": "De spraakassistent op {panel} luistert niet omdat de microfooncontrole geen audio heeft ontvangen.\n\nOm dit op te lossen:\n1. Open de [spraakinstellingen]({configure_url}).\n2. Schakel Spraakassistent uit en weer in om opnieuw te controleren.\n3. Probeer een andere [Audiobron]({audio_source_url}) als de controle nog steeds mislukt.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1161,7 +1158,6 @@
     },
     "voice_microphone_no_audio_detail": {
       "title": "De spraakassistent op {panel} luistert niet.",
-      "description": "De spraakassistent op {panel} luistert niet omdat de microfooncontrole geen audio heeft ontvangen ({detail}).\n\nOm dit op te lossen:\n1. Open de [spraakinstellingen]({configure_url}).\n2. Schakel Spraakassistent uit en weer in om opnieuw te controleren.\n3. Probeer een andere [Audiobron]({audio_source_url}) als de controle nog steeds mislukt.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1207,7 +1203,6 @@
     },
     "wake_word_refused": {
       "title": "{panel} kon het activeringswoord {wake_word} niet installeren.",
-      "description": "{panel} kon het gedeelde activeringswoord {wake_word} niet toevoegen: {reason}.\n\nOm dit op te lossen:\n1. [Open de activeringswoorden]({configure_url}).\n2. Verhelp het gemelde probleem en importeer daarna een compatibel microWakeWord .json-manifest en .tflite-model; hier importeren vervangt de gedeelde kopie en kan andere panelen bijwerken.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1315,7 +1310,6 @@
     },
     "no_update_route": {
       "title": "{panel} kan geen app-updates ontvangen",
-      "description": "{panel} kan geen app-updates ontvangen, hoewel de andere functies blijven werken.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen voor updates voor dit paneel]({recovery_url}).\n2. Herstel de foutopsporingstoegang of maak opnieuw verbinding via USB als de stappen dat vereisen.\n3. Ga terug naar Updates in Home Assistant zodra deze reparatie verdwijnt.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1357,7 +1351,6 @@
     },
     "merged_panel_identity": {
       "title": "Maak de samengevoegde panelen weer apart: {panels}",
-      "description": "{panels} delen één apparaatidentiteit, dus hun native verbindingen worden geweigerd en er worden geen entiteiten verplaatst.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten]({integration_url}).\n2. Werk de app op elk betrokken paneel bij zodat elk paneel een eigen identiteit heeft.\n3. Verwijder daarna het samengevoegde apparaat en laat de panelen zich opnieuw registreren.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2376,7 +2369,6 @@
     },
     "panel_address_unreachable": {
       "title": "{panel} is niet bereikbaar op {address}",
-      "description": "{panel} is verbonden, maar het opgeslagen adres {address} is niet bereikbaar voor bewerkingen die dat adres nodig hebben.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten]({integration_url}).\n2. Als het paneel een ander adres heeft, voeg het dan opnieuw toe met het huidige adres.\n3. Herstel anders de toegang tot {address}; dit probleem verdwijnt zodra dat adres als dit paneel antwoordt.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2418,7 +2410,6 @@
     },
     "panel_address_unverified": {
       "title": "{panel} is onbereikbaar op {address} en {session_address}",
-      "description": "{panel} is verbonden, maar Home Assistant kan het paneel niet bereiken op het opgeslagen adres {address} of op {session_address}, het adres dat de verbinding meldt. Voor sommige acties moet het paneel op een van die adressen bereikbaar zijn.\n\nOm dit op te lossen:\n1. Zorg dat Home Assistant het paneel op {address} weer kan bereiken. Mogelijk blokkeert een firewall de toegang. Deze melding verdwijnt zodra het paneel antwoordt. Dat kun je zien bij [Panel Assistant-apparaten]({integration_url}).\n2. Als het paneel is verhuisd, voeg het daar dan opnieuw toe met het huidige adres.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2460,7 +2451,6 @@
     },
     "panel_identity_mismatch": {
       "title": "Controleer het adres van {panel}",
-      "description": "{address} antwoordde niet als {panel}, dus de bediening ervan is gepauzeerd.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten]({integration_url}).\n2. Controleer het huidige adres van het paneel.\n3. Als het adres is gewijzigd, voeg het paneel dan opnieuw toe met dat adres.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2502,7 +2492,6 @@
     },
     "panel_link_shared": {
       "title": "{panel} is opnieuw geïnstalleerd maar deelt zijn apparaatkoppeling",
-      "description": "{panel} is opnieuw geïnstalleerd op {address}, maar deelt een apparaatkoppeling met {others}, dus de bediening ervan is gepauzeerd.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten]({integration_url}).\n2. Verwijder {others} alleen als die niet meer in gebruik zijn; {panel} sluit zich daarna vanzelf weer aan.\n3. Als die panelen nog in gebruik zijn, voeg dan {panel} opnieuw toe.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2828,7 +2817,6 @@
     },
     "dashboard_unfiltered": {
       "title": "{panel} toont zijn dashboard zonder entiteitfilter",
-      "description": "{panel} heeft zijn dashboard met alle entiteiten geopend, omdat het entiteitsfilter niet op tijd klaar was. Het blijft het proberen en gaat vanzelf terug naar het gefilterde dashboard.\n\nOm dit op te lossen:\n1. Open de [entiteitsinstellingen]({entities_url}) van {panel} om te zien waarop het wacht.\n2. Als het om een beslissing of een nieuwe aanmelding vraagt, volg dan de stappen daar.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2968,7 +2956,6 @@
     },
     "not_signed_in": {
       "title": "{panel} heeft geen verbinding gemaakt met Home Assistant",
-      "description": "{panel} antwoordt op het netwerk maar heeft geen verbinding gemaakt met Home Assistant. Daardoor ontbreken de bediening en de pagina in de zijbalk.\n\nZo los je dit op:\n1. [Open de instellingenpagina van het paneel]({panel_page}) en meld je aan bij deze Home Assistant.\n2. Wacht tot het paneel verbinding maakt; deze melding in Reparaties verdwijnt dan.",
       "fix_flow": {
         "step": {
           "init": {
@@ -3010,7 +2997,6 @@
     },
     "cannot_reach_home_assistant": {
       "title": "{panel} kan Home Assistant niet bereiken",
-      "description": "{panel} is aangemeld en probeert verbinding te maken met Home Assistant op {home_assistant}, maar er is geen verbinding van het paneel binnengekomen. Daardoor ontbreken de bediening en de pagina in de zijbalk. Opnieuw aanmelden helpt niet.\n\nZo los je dit op:\n1. Geef het paneel toegang tot {host} op TCP-poort {port}: een firewall of een geïsoleerd netwerk moet toestaan dat het paneel verbindingen opent naar Home Assistant. De [logboekpagina]({panel_logs}) van het paneel toont elke poging.\n2. Als {home_assistant} niet het adres van deze Home Assistant is, [wijzig het dan op het paneel]({panel_connection}).\n3. Wacht tot het paneel verbinding maakt; deze melding in Reparaties verdwijnt dan.",
       "fix_flow": {
         "step": {
           "init": {

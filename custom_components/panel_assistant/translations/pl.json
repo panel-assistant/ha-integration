@@ -1031,7 +1031,6 @@
     },
     "panel_restore_interrupted": {
       "title": "{panel} nie dokończył przywracania kopii zapasowej.",
-      "description": "Aplikacja panelu na {panel} zatrzymała się w trakcie przywracania kopii zapasowej, więc może brakować części ustawień lub stanu panelu z kopii.\n\nAby rozwiązać problem:\n1. Otwórz [kartę Instalacja]({install_url}) na stronie panelu na pasku bocznym Panel Assistant.\n2. Przywróć ponownie tę samą kopię zapasową.\n\n[Dowiedz się więcej]({learn_more_url})",
       "fix_flow": {
         "step": {
           "init": {
@@ -1077,7 +1076,6 @@
     },
     "voice_microphone_silent": {
       "title": "Asystent głosowy na {panel} nie nasłuchuje.",
-      "description": "Asystent głosowy na panelu {panel} nie nasłuchuje, ponieważ podczas sprawdzania mikrofonu nagrano tylko ciszę.\n\nAby rozwiązać problem:\n1. Otwórz [ustawienia głosu]({configure_url}).\n2. Wyłącz i włącz Asystenta głosowego, aby sprawdzić ponownie.\n3. Jeśli problem się powtarza, wypróbuj inne [Źródło dźwięku]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1119,7 +1117,6 @@
     },
     "voice_microphone_no_audio": {
       "title": "Asystent głosowy na {panel} nie nasłuchuje.",
-      "description": "Asystent głosowy na panelu {panel} nie nasłuchuje, ponieważ podczas sprawdzania mikrofonu nie otrzymano dźwięku.\n\nAby rozwiązać problem:\n1. Otwórz [ustawienia głosu]({configure_url}).\n2. Wyłącz i włącz Asystenta głosowego, aby sprawdzić ponownie.\n3. Jeśli problem się powtarza, wypróbuj inne [Źródło dźwięku]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1161,7 +1158,6 @@
     },
     "voice_microphone_no_audio_detail": {
       "title": "Asystent głosowy na {panel} nie nasłuchuje.",
-      "description": "Asystent głosowy na panelu {panel} nie nasłuchuje, ponieważ podczas sprawdzania mikrofonu nie otrzymano dźwięku ({detail}).\n\nAby rozwiązać problem:\n1. Otwórz [ustawienia głosu]({configure_url}).\n2. Wyłącz i włącz Asystenta głosowego, aby sprawdzić ponownie.\n3. Jeśli problem się powtarza, wypróbuj inne [Źródło dźwięku]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1207,7 +1203,6 @@
     },
     "wake_word_refused": {
       "title": "{panel} nie mógł zainstalować słowa aktywującego {wake_word}.",
-      "description": "Panel {panel} nie mógł dodać współdzielonego słowa aktywującego {wake_word}: {reason}.\n\nAby rozwiązać problem:\n1. [Otwórz słowa aktywujące]({configure_url}).\n2. Rozwiąż zgłoszony problem, a następnie zaimportuj zgodny manifest .json i model .tflite microWakeWord; import w tym miejscu zastępuje współdzieloną kopię i może zaktualizować inne panele.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1315,7 +1310,6 @@
     },
     "no_update_route": {
       "title": "{panel} nie może otrzymywać aktualizacji aplikacji",
-      "description": "Panel {panel} nie może otrzymywać aktualizacji aplikacji, choć jego pozostałe funkcje nadal działają.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją przywracania aktualizacji dla tego panelu]({recovery_url}).\n2. Przywróć dostęp do debugowania lub połącz panel ponownie przez USB, jeśli wymaga tego instrukcja.\n3. Wróć do Aktualizacji w Home Assistant, gdy ten problem zniknie.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1357,7 +1351,6 @@
     },
     "merged_panel_identity": {
       "title": "Rozdziel scalone panele: {panels}",
-      "description": "Panele {panels} mają tę samą tożsamość urządzenia, więc ich połączenia natywne są odrzucane, a encje nie są przenoszone.\n\nAby rozwiązać problem:\n1. [Otwórz urządzenia Panel Assistant]({integration_url}).\n2. Zaktualizuj aplikację na każdym panelu objętym problemem, aby każdy miał własną tożsamość.\n3. Następnie usuń scalone urządzenie i pozwól panelom zarejestrować się ponownie.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2376,7 +2369,6 @@
     },
     "panel_address_unreachable": {
       "title": "Nie można połączyć się z panelem {panel} pod adresem {address}",
-      "description": "Panel {panel} jest połączony, ale jego zapisany adres {address} jest nieosiągalny dla operacji, które go wymagają.\n\nAby rozwiązać problem:\n1. [Otwórz urządzenia Panel Assistant]({integration_url}).\n2. Jeśli adres panelu się zmienił, dodaj go ponownie, używając aktualnego adresu.\n3. W przeciwnym razie przywróć dostęp do {address}; problem zniknie, gdy pod tym adresem odpowie ten panel.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2418,7 +2410,6 @@
     },
     "panel_address_unverified": {
       "title": "Brak dostępu do panelu {panel} pod adresami {address} i {session_address}",
-      "description": "Panel {panel} jest połączony, ale Home Assistant nie może uzyskać do niego dostępu ani pod zapisanym adresem {address}, ani pod adresem {session_address} zgłaszanym przez połączenie. Niektóre działania wymagają dostępu do jednego z tych adresów.\n\nAby rozwiązać problem:\n1. Przywróć dostęp Home Assistant do panelu pod adresem {address}. Dostęp może blokować zapora sieciowa. Komunikat zniknie, gdy panel odpowie. Możesz to sprawdzić na liście [urządzeń Panel Assistant]({integration_url}).\n2. Jeśli panel został przeniesiony, dodaj go tam ponownie, używając aktualnego adresu.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2460,7 +2451,6 @@
     },
     "panel_identity_mismatch": {
       "title": "Sprawdź adres panelu {panel}",
-      "description": "Pod adresem {address} nie odpowiedział panel {panel}, więc sterowanie nim jest wstrzymane.\n\nAby rozwiązać problem:\n1. [Otwórz urządzenia Panel Assistant]({integration_url}).\n2. Sprawdź aktualny adres panelu.\n3. Jeśli adres się zmienił, dodaj panel ponownie pod tym adresem.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2502,7 +2492,6 @@
     },
     "panel_link_shared": {
       "title": "{panel} został ponownie zainstalowany, ale współdzieli powiązanie urządzenia",
-      "description": "Panel {panel} został ponownie zainstalowany pod adresem {address}, ale współdzieli powiązanie urządzenia z {others}, więc sterowanie nim jest wstrzymane.\n\nAby rozwiązać problem:\n1. [Otwórz urządzenia Panel Assistant]({integration_url}).\n2. Usuń {others} tylko wtedy, gdy nie są już używane; panel {panel} połączy się wtedy ponownie automatycznie.\n3. Jeśli te panele nadal są używane, dodaj panel {panel} ponownie.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2828,7 +2817,6 @@
     },
     "dashboard_unfiltered": {
       "title": "{panel} pokazuje pulpit bez filtrowania encji",
-      "description": "{panel} otworzył pulpit ze wszystkimi encjami, ponieważ nie zdążył przygotować filtra encji. Nadal próbuje i sam wróci do przefiltrowanego pulpitu.\n\nAby rozwiązać problem:\n1. Otwórz [ustawienia encji]({entities_url}) dla {panel}, aby zobaczyć, na co czeka.\n2. Jeśli prosi o decyzję lub ponowne zalogowanie, wykonaj podane tam kroki.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2968,7 +2956,6 @@
     },
     "not_signed_in": {
       "title": "{panel} nie połączył się z Home Assistant",
-      "description": "{panel} odpowiada w sieci, ale nie połączył się z Home Assistant, więc brakuje jego elementów sterujących i strony na pasku bocznym.\n\nAby rozwiązać problem:\n1. [Otwórz stronę konfiguracji panelu]({panel_page}) i zaloguj się do tego Home Assistant.\n2. Poczekaj, aż panel się połączy; to zgłoszenie w Problemach wtedy zniknie.",
       "fix_flow": {
         "step": {
           "init": {
@@ -3010,7 +2997,6 @@
     },
     "cannot_reach_home_assistant": {
       "title": "{panel} nie może połączyć się z Home Assistant",
-      "description": "{panel} jest zalogowany i próbuje połączyć się z Home Assistant pod adresem {home_assistant}, ale nie odebrano od niego żadnego połączenia, więc brakuje jego elementów sterujących i strony na pasku bocznym. Ponowne logowanie nie pomoże.\n\nAby rozwiązać problem:\n1. Zezwól panelowi na dostęp do {host} na porcie TCP {port}: zapora lub odizolowana sieć musi pozwalać panelowi na otwieranie połączeń z Home Assistant. [Strona dzienników]({panel_logs}) panelu pokazuje każdą próbę.\n2. Jeśli {home_assistant} nie jest adresem tego Home Assistant, [zmień go na panelu]({panel_connection}).\n3. Poczekaj, aż panel się połączy; to zgłoszenie w Problemach wtedy zniknie.",
       "fix_flow": {
         "step": {
           "init": {

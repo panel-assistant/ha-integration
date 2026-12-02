@@ -1031,7 +1031,6 @@
     },
     "panel_restore_interrupted": {
       "title": "{panel} 未完成备份恢复。",
-      "description": "{panel} 上的面板应用在恢复备份的中途停止，因此备份中的部分设置或面板状态可能缺失。\n\n解决方法：\n1. 在 Panel Assistant 侧边栏中打开该面板页面的[安装选项卡]({install_url})。\n2. 再次恢复同一个备份。\n\n[了解更多]({learn_more_url})",
       "fix_flow": {
         "step": {
           "init": {
@@ -1077,7 +1076,6 @@
     },
     "voice_microphone_silent": {
       "title": "{panel} 上的语音助手未在聆听。",
-      "description": "{panel} 上的语音助手未在聆听，因为麦克风检查只录到了静音。\n\n解决方法：\n1. 打开[语音设置]({configure_url})。\n2. 关闭再打开“语音助手”，重新检查。\n3. 如果仍然失败，请尝试其他[音频源]({audio_source_url})。",
       "fix_flow": {
         "step": {
           "init": {
@@ -1119,7 +1117,6 @@
     },
     "voice_microphone_no_audio": {
       "title": "{panel} 上的语音助手未在聆听。",
-      "description": "{panel} 上的语音助手未在聆听，因为麦克风检查未收到任何音频。\n\n解决方法：\n1. 打开[语音设置]({configure_url})。\n2. 关闭再打开“语音助手”，重新检查。\n3. 如果仍然失败，请尝试其他[音频源]({audio_source_url})。",
       "fix_flow": {
         "step": {
           "init": {
@@ -1161,7 +1158,6 @@
     },
     "voice_microphone_no_audio_detail": {
       "title": "{panel} 上的语音助手未在聆听。",
-      "description": "{panel} 上的语音助手未在聆听，因为麦克风检查未收到任何音频（{detail}）。\n\n解决方法：\n1. 打开[语音设置]({configure_url})。\n2. 关闭再打开“语音助手”，重新检查。\n3. 如果仍然失败，请尝试其他[音频源]({audio_source_url})。",
       "fix_flow": {
         "step": {
           "init": {
@@ -1207,7 +1203,6 @@
     },
     "wake_word_refused": {
       "title": "{panel} 无法安装唤醒词 {wake_word}。",
-      "description": "{panel} 无法添加共享唤醒词 {wake_word}：{reason}。\n\n解决方法：\n1. [打开唤醒词设置]({configure_url})。\n2. 解决报告的问题后，导入兼容的 microWakeWord .json 清单和 .tflite 模型；在此处导入会替换共享副本，并可能更新其他面板。",
       "fix_flow": {
         "step": {
           "init": {
@@ -1315,7 +1310,6 @@
     },
     "no_update_route": {
       "title": "{panel} 无法接收应用更新",
-      "description": "{panel} 无法接收应用更新，但其他功能仍可使用。\n\n解决方法：\n1. 按照[此面板的更新恢复步骤]({recovery_url})操作。\n2. 恢复调试访问，或在步骤要求时通过 USB 重新连接。\n3. 此修复提示消失后，返回 Home Assistant 的“更新”页面。",
       "fix_flow": {
         "step": {
           "init": {
@@ -1357,7 +1351,6 @@
     },
     "merged_panel_identity": {
       "title": "分离已合并的面板：{panels}",
-      "description": "{panels} 共用同一设备身份，因此其原生连接被拒绝，也不会迁移任何实体。\n\n解决方法：\n1. [打开 Panel Assistant 设备页面]({integration_url})。\n2. 更新所有受影响面板上的应用，使每个面板拥有独立的身份。\n3. 然后删除合并的设备，让面板重新注册。",
       "fix_flow": {
         "step": {
           "init": {
@@ -2376,7 +2369,6 @@
     },
     "panel_address_unreachable": {
       "title": "无法通过 {address} 连接到 {panel}",
-      "description": "{panel} 已连接，但无法访问其已保存的地址 {address}，因此需要使用该地址的操作无法进行。\n\n解决方法：\n1. [打开 Panel Assistant 设备页面]({integration_url})。\n2. 如果面板地址已更改，请使用当前地址重新添加。\n3. 否则，请恢复对 {address} 的访问；该地址以此面板的身份响应后，此提示会消失。",
       "fix_flow": {
         "step": {
           "init": {
@@ -2418,7 +2410,6 @@
     },
     "panel_address_unverified": {
       "title": "无法通过 {address} 或 {session_address} 访问 {panel}",
-      "description": "{panel} 已连接，但 Home Assistant 无法通过保存的地址 {address} 或连接报告的地址 {session_address} 访问它。某些操作需要其中一个地址可用。\n\n解决方法：\n1. 恢复 Home Assistant 对 {address} 上面板的访问。防火墙可能阻止了访问。面板恢复响应后，此修复项将自动消失，可在[Panel Assistant 设备]({integration_url})中查看面板是否已响应。\n2. 如果面板的地址已更改，请在该页面使用当前地址重新添加面板。",
       "fix_flow": {
         "step": {
           "init": {
@@ -2460,7 +2451,6 @@
     },
     "panel_identity_mismatch": {
       "title": "检查 {panel} 的地址",
-      "description": "{address} 未以 {panel} 的身份响应，因此其控制功能已暂停。\n\n解决方法：\n1. [打开 Panel Assistant 设备页面]({integration_url})。\n2. 检查面板的当前地址。\n3. 如果地址已更改，请使用该地址重新添加。",
       "fix_flow": {
         "step": {
           "init": {
@@ -2502,7 +2492,6 @@
     },
     "panel_link_shared": {
       "title": "{panel} 已重新安装，但与其他设置共用设备关联",
-      "description": "{panel} 在 {address} 重新安装了应用，但它与 {others} 共用设备关联，因此其控制功能已暂停。\n\n解决方法：\n1. [打开 Panel Assistant 设备页面]({integration_url})。\n2. 只有在 {others} 已不再使用时，才将其移除；之后 {panel} 会自动重新加入。\n3. 如果那些面板仍在使用，请重新添加 {panel}。",
       "fix_flow": {
         "step": {
           "init": {
@@ -2828,7 +2817,6 @@
     },
     "dashboard_unfiltered": {
       "title": "{panel} 正在显示未经实体筛选的仪表盘",
-      "description": "{panel} 未能及时准备好实体筛选器，因此以全部实体打开了仪表盘。它会继续尝试，并自动回到筛选后的仪表盘。\n\n解决方法：\n1. 打开 {panel} 的[实体设置]({entities_url})，查看它在等待什么。\n2. 如果需要做出决定或重新登录，请按照其中的步骤操作。",
       "fix_flow": {
         "step": {
           "init": {
@@ -2968,7 +2956,6 @@
     },
     "not_signed_in": {
       "title": "{panel} 尚未连接到 Home Assistant",
-      "description": "{panel} 在网络上有响应，但尚未连接到 Home Assistant，因此其控件和侧边栏页面未显示。\n\n解决方法：\n1. [打开面板的设置页面]({panel_page})，登录此 Home Assistant。\n2. 等待面板连接；连接后，此修复项会自动消失。",
       "fix_flow": {
         "step": {
           "init": {
@@ -3010,7 +2997,6 @@
     },
     "cannot_reach_home_assistant": {
       "title": "{panel} 无法访问 Home Assistant",
-      "description": "{panel} 已登录，正在尝试连接到 {home_assistant} 上的 Home Assistant，但尚未收到它发起的连接，因此其控件和侧边栏页面未显示。重新登录无济于事。\n\n解决方法：\n1. 允许面板通过 TCP 端口 {port} 访问 {host}：防火墙或隔离网络必须允许面板向 Home Assistant 发起连接。面板的[日志页面]({panel_logs})会显示每次尝试。\n2. 如果 {home_assistant} 不是此 Home Assistant 的地址，请[在面板上更改它]({panel_connection})。\n3. 等待面板连接；连接后，此修复项会自动消失。",
       "fix_flow": {
         "step": {
           "init": {

@@ -1031,7 +1031,6 @@
     },
     "panel_restore_interrupted": {
       "title": "{panel} hat die Wiederherstellung eines Backups nicht abgeschlossen.",
-      "description": "Die Panel-App auf {panel} wurde mitten in der Wiederherstellung eines Backups beendet, daher fehlen möglicherweise einige Einstellungen oder Panel-Zustände aus dem Backup.\n\nSo behebst du das Problem:\n1. Öffne den [Tab Installation]({install_url}) auf der Seite des Panels in der Seitenleiste von Panel Assistant.\n2. Stelle dasselbe Backup erneut wieder her.\n\n[Mehr erfahren]({learn_more_url})",
       "fix_flow": {
         "step": {
           "init": {
@@ -1077,7 +1076,6 @@
     },
     "voice_microphone_silent": {
       "title": "Der Sprachassistent auf {panel} hört nicht zu.",
-      "description": "Der Sprachassistent auf {panel} hört nicht zu, weil seine Mikrofonprüfung nur Stille aufgenommen hat.\n\nSo behebst du das Problem:\n1. Öffne die [Spracheinstellungen]({configure_url}).\n2. Schalte „Sprachassistent“ aus und wieder ein, um erneut zu prüfen.\n3. Falls die Prüfung weiterhin fehlschlägt, versuche eine andere [Audioquelle]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1119,7 +1117,6 @@
     },
     "voice_microphone_no_audio": {
       "title": "Der Sprachassistent auf {panel} hört nicht zu.",
-      "description": "Der Sprachassistent auf {panel} hört nicht zu, weil seine Mikrofonprüfung kein Audiosignal empfangen hat.\n\nSo behebst du das Problem:\n1. Öffne die [Spracheinstellungen]({configure_url}).\n2. Schalte „Sprachassistent“ aus und wieder ein, um erneut zu prüfen.\n3. Falls die Prüfung weiterhin fehlschlägt, versuche eine andere [Audioquelle]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1161,7 +1158,6 @@
     },
     "voice_microphone_no_audio_detail": {
       "title": "Der Sprachassistent auf {panel} hört nicht zu.",
-      "description": "Der Sprachassistent auf {panel} hört nicht zu, weil seine Mikrofonprüfung kein Audiosignal empfangen hat ({detail}).\n\nSo behebst du das Problem:\n1. Öffne die [Spracheinstellungen]({configure_url}).\n2. Schalte „Sprachassistent“ aus und wieder ein, um erneut zu prüfen.\n3. Falls die Prüfung weiterhin fehlschlägt, versuche eine andere [Audioquelle]({audio_source_url}).",
       "fix_flow": {
         "step": {
           "init": {
@@ -1207,7 +1203,6 @@
     },
     "wake_word_refused": {
       "title": "{panel} konnte das Aktivierungswort {wake_word} nicht installieren.",
-      "description": "{panel} konnte das gemeinsame Aktivierungswort {wake_word} nicht hinzufügen: {reason}.\n\nSo behebst du das Problem:\n1. [Öffne die Aktivierungswörter]({configure_url}).\n2. Behebe das gemeldete Problem und importiere dann ein kompatibles microWakeWord-Manifest (.json) und Modell (.tflite); ein Import hier ersetzt die gemeinsame Kopie und kann andere Panels aktualisieren.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1315,7 +1310,6 @@
     },
     "no_update_route": {
       "title": "{panel} kann keine App-Updates empfangen",
-      "description": "{panel} kann keine App-Updates empfangen, seine anderen Funktionen arbeiten aber weiter.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung von Updates für dieses Panel]({recovery_url}).\n2. Stelle den Debugging-Zugriff wieder her oder verbinde es per USB neu, falls die Schritte dies erfordern.\n3. Kehre zu den Updates in Home Assistant zurück, sobald diese Reparatur verschwindet.",
       "fix_flow": {
         "step": {
           "init": {
@@ -1357,7 +1351,6 @@
     },
     "merged_panel_identity": {
       "title": "Zusammengeführte Panels trennen: {panels}",
-      "description": "{panels} teilen sich eine Geräteidentität. Daher werden ihre nativen Verbindungen abgelehnt und keine Entitäten verschoben.\n\nSo behebst du das Problem:\n1. [Öffne die Panel Assistant-Geräte]({integration_url}).\n2. Aktualisiere die App auf jedem betroffenen Panel, damit jedes eine eigene Identität hat.\n3. Lösche danach das zusammengeführte Gerät und lass die Panels sich erneut registrieren.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2376,7 +2369,6 @@
     },
     "panel_address_unreachable": {
       "title": "{panel} ist unter {address} nicht erreichbar",
-      "description": "{panel} ist verbunden, aber seine gespeicherte Adresse {address} ist für Vorgänge, die sie benötigen, nicht erreichbar.\n\nSo behebst du das Problem:\n1. [Öffne die Panel Assistant-Geräte]({integration_url}).\n2. Wenn sich die Adresse des Panels geändert hat, füge es mit seiner aktuellen Adresse erneut hinzu.\n3. Stelle andernfalls den Zugriff auf {address} wieder her; diese Reparatur verschwindet, sobald sich dort dieses Panel meldet.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2418,7 +2410,6 @@
     },
     "panel_address_unverified": {
       "title": "{panel} ist weder unter {address} noch unter {session_address} erreichbar",
-      "description": "{panel} ist verbunden, aber Home Assistant kann es weder unter der gespeicherten Adresse {address} noch unter {session_address} erreichen. Die zweite Adresse meldet das Panel beim Verbindungsaufbau. Einige Aktionen benötigen eine dieser Adressen.\n\nSo behebst du das Problem:\n1. Sorge dafür, dass Home Assistant das Panel unter {address} wieder erreichen kann. Möglicherweise blockiert eine Firewall den Zugriff. Sobald das Panel antwortet, verschwindet dieser Hinweis. Ob es antwortet, siehst du unter [Panel Assistant-Geräte]({integration_url}).\n2. Wenn das Panel die Adresse gewechselt hat, füge es dort mit seiner aktuellen Adresse erneut hinzu.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2460,7 +2451,6 @@
     },
     "panel_identity_mismatch": {
       "title": "Adresse für {panel} prüfen",
-      "description": "Unter {address} hat sich nicht {panel} gemeldet. Daher ist seine Steuerung ausgesetzt.\n\nSo behebst du das Problem:\n1. [Öffne die Panel Assistant-Geräte]({integration_url}).\n2. Prüfe die aktuelle Adresse des Panels.\n3. Wenn sie sich geändert hat, füge es unter dieser Adresse erneut hinzu.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2502,7 +2492,6 @@
     },
     "panel_link_shared": {
       "title": "{panel} wurde neu installiert, teilt aber seine Geräteverknüpfung",
-      "description": "{panel} wurde unter {address} neu installiert, teilt sich aber eine Geräteverknüpfung mit {others}. Daher ist seine Steuerung ausgesetzt.\n\nSo behebst du das Problem:\n1. [Öffne die Panel Assistant-Geräte]({integration_url}).\n2. Entferne {others} nur, wenn sie nicht mehr verwendet werden; {panel} verbindet sich dann automatisch wieder.\n3. Wenn diese Panels noch verwendet werden, füge {panel} erneut hinzu.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2828,7 +2817,6 @@
     },
     "dashboard_unfiltered": {
       "title": "{panel} zeigt sein Dashboard ohne Entitätsfilter",
-      "description": "{panel} hat sein Dashboard mit allen Entitäten geöffnet, weil der Entitätsfilter nicht rechtzeitig fertig wurde. Es versucht es weiter und wechselt von selbst zum gefilterten Dashboard zurück.\n\nSo behebst du das Problem:\n1. Öffne die [Entitätseinstellungen]({entities_url}) für {panel}, um zu sehen, worauf es wartet.\n2. Wenn dort eine Entscheidung oder eine neue Anmeldung verlangt wird, folge den Schritten dort.",
       "fix_flow": {
         "step": {
           "init": {
@@ -2968,7 +2956,6 @@
     },
     "not_signed_in": {
       "title": "{panel} hat sich nicht mit Home Assistant verbunden",
-      "description": "{panel} antwortet im Netzwerk, hat sich aber nicht mit Home Assistant verbunden. Daher fehlen seine Bedienelemente und seine Seite in der Seitenleiste.\n\nSo behebst du das Problem:\n1. [Öffne die Einrichtungsseite des Panels]({panel_page}) und melde dich bei diesem Home Assistant an.\n2. Warte, bis sich das Panel verbindet; diese Reparatur verschwindet dann.",
       "fix_flow": {
         "step": {
           "init": {
@@ -3010,7 +2997,6 @@
     },
     "cannot_reach_home_assistant": {
       "title": "{panel} kann Home Assistant nicht erreichen",
-      "description": "{panel} ist angemeldet und versucht, sich unter {home_assistant} mit Home Assistant zu verbinden, aber es ist keine Verbindung von ihm eingegangen. Daher fehlen seine Bedienelemente und seine Seite in der Seitenleiste. Eine erneute Anmeldung hilft nicht.\n\nSo behebst du das Problem:\n1. Erlaube dem Panel den Zugriff auf {host} auf TCP-Port {port}: Eine Firewall oder ein isoliertes Netzwerk muss dem Panel erlauben, Verbindungen zu Home Assistant aufzubauen. Die [Protokollseite]({panel_logs}) des Panels zeigt jeden Versuch.\n2. Falls {home_assistant} nicht die Adresse dieses Home Assistant ist, [ändere sie auf dem Panel]({panel_connection}).\n3. Warte, bis sich das Panel verbindet; diese Reparatur verschwindet dann.",
       "fix_flow": {
         "step": {
           "init": {
