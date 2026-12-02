@@ -107,7 +107,7 @@ async def test_the_issue_renders_localized_guidance_for_the_named_panel(hass, la
     strings = await async_get_translations(hass, language, "issues", {DOMAIN})
     prefix = f"component.{DOMAIN}.issues.{issue.translation_key}"
     title = strings[f"{prefix}.title"].format(**issue.translation_placeholders)
-    description = strings[f"{prefix}.description"].format(
+    description = strings[f"{prefix}.fix_flow.step.init.description"].format(
         **issue.translation_placeholders
     )
     assert "Study display" in title

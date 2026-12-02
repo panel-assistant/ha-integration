@@ -631,7 +631,7 @@ async def test_a_blocked_panel_is_not_told_it_moved(
     prefix = f"component.{DOMAIN}.issues.{issue.translation_key}"
     placeholders = issue.translation_placeholders or {}
     title = texts[f"{prefix}.title"].format(**placeholders)
-    steps = texts[f"{prefix}.description"].format(**placeholders).split("\n1. ")[1]
+    steps = texts[f"{prefix}.fix_flow.step.init.description"].format(**placeholders).split("\n1. ")[1]
     assert "moved" not in title
     assert STORED in title and MOVED in title
     first, second = steps.split("\n2. ")
