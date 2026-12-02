@@ -583,7 +583,7 @@ async def _panel(
 
 
 async def _answer_ready(panel: Any) -> None:
-    ready = (await _receive(panel.client))["event"]
+    ready = await _event(panel)
     assert ready["op"] == "adb.ready"
     await panel.answer(
         ready["command_id"],
@@ -592,8 +592,17 @@ async def _answer_ready(panel: Any) -> None:
     )
 
 
+async def _event(panel: Any) -> dict[str, Any]:
+    """The next event the panel is sent; one that never comes fails the test."""
+    try:
+        message = await _receive(panel.client)
+    except TimeoutError:
+        pytest.fail("the panel was never sent the expected event")
+    return message["event"]
+
+
 async def _answer_identity_cmd(panel: Any) -> None:
-    event = (await _receive(panel.client))["event"]
+    event = await _event(panel)
     assert event["op"] == "adb.cmd"
     assert event["args"] == {"verb": "PA_IDENTITY", "args": []}
     await panel.answer(
@@ -603,7 +612,7 @@ async def _answer_identity_cmd(panel: Any) -> None:
 
 async def _answer_identity_shells(panel: Any) -> None:
     for prefix in ("ID", "POSTURE"):
-        event = (await _receive(panel.client))["event"]
+        event = await _event(panel)
         assert event["op"] == "adb.shell"
         nonce = re.search(
             r"HAPANELD_\w+_BEGIN:([a-f0-9]{32})", event["args"]["command"]
@@ -652,7 +661,7 @@ async def test_granted_capability_routes_through_typed_commands(
     assert target.local_commands is not None
     assert target.serial == "SERIAL-1"
     restore = asyncio.create_task(install_adb.async_restore_vendor_setup(target, None))
-    event = (await _receive(panel.client))["event"]
+    event = await _event(panel)
     assert event["op"] == "adb.cmd"
     assert event["args"] == {"verb": "PA_RESTORE", "args": ["vendor"]}
     await panel.answer(
@@ -704,7 +713,7 @@ async def test_expired_neither_falls_back_nor_clears_the_capability(
         local_adb.async_target(hass, entry, normalize_address("panel.local"))
     )
     await _answer_ready(panel)
-    event = (await _receive(panel.client))["event"]
+    event = await _event(panel)
     assert event["op"] == "adb.cmd"
     await panel.answer(event["command_id"], "refused", code="expired")
     with pytest.raises(InstallAdbError):
@@ -741,7 +750,7 @@ async def test_unknown_command_disables_typed_commands_for_the_session(
         local_adb.async_target(hass, entry, normalize_address("panel.local"))
     )
     await _answer_ready(panel)
-    event = (await _receive(panel.client))["event"]
+    event = await _event(panel)
     assert event["op"] == "adb.cmd"
     await panel.answer(event["command_id"], "refused", code="unknown_command")
     with pytest.raises(InstallAdbError):
@@ -785,7 +794,7 @@ async def test_operation_after_unknown_command_reruns_over_shell_text(
     restore = asyncio.create_task(
         install_adb.async_restore_vendor_setup(typed_target, None)
     )
-    event = (await _receive(panel.client))["event"]
+    event = await _event(panel)
     assert event["op"] == "adb.cmd"
     await panel.answer(event["command_id"], "refused", code="unknown_command")
     with pytest.raises(InstallAdbError):
@@ -802,7 +811,7 @@ async def test_operation_after_unknown_command_reruns_over_shell_text(
         install_adb.async_restore_vendor_setup(shell_target, None)
     )
     for prefix in ("POSTURE", "VENDOR_RESTORE"):
-        event = (await _receive(panel.client))["event"]
+        event = await _event(panel)
         assert event["op"] == "adb.shell"
         nonce = re.search(
             rf"HAPANELD_{prefix}_BEGIN:([a-f0-9]{{32}})", event["args"]["command"]
@@ -844,7 +853,7 @@ async def test_app_busy_reply_reaches_the_busy_refusal(
     run = asyncio.create_task(
         local_adb.LocalAdbCommands(hass, entry, session).run("PA_HOME", (LAUNCH,))
     )
-    event = (await _receive(panel.client))["event"]
+    event = await _event(panel)
     assert event["op"] == "adb.cmd"
     # The wire code must be one of the contract's; the helper's reason rides
     # in the result, as the app already sends it.
@@ -895,7 +904,7 @@ async def test_helper_args_refusal_surfaces_as_a_failure_not_a_shell(
     await _answer_identity_cmd(panel)
     target = await task
     restore = asyncio.create_task(install_adb.async_restore_vendor_setup(target, None))
-    event = (await _receive(panel.client))["event"]
+    event = await _event(panel)
     await panel.answer(
         event["command_id"], "refused", code="failed", result={"code": "args"}
     )
@@ -988,7 +997,7 @@ async def test_typed_command_waits_for_legacy_approval_like_a_shell(
     session = async_get_sessions(hass).get(entry.entry_id)
     commands = local_adb.LocalAdbCommands(hass, entry, session)
     task = asyncio.create_task(commands.run("PA_OBSERVE", ("move",)))
-    event = (await _receive(panel.client))["event"]
+    event = await _event(panel)
     assert event["op"] == "adb.cmd"
     await panel.answer(event["command_id"], "pending_approval")
     await asyncio.sleep(0.05)
