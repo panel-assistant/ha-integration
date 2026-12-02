@@ -211,6 +211,7 @@ def _ha_archive_files(hass: HomeAssistant, path: Path) -> dict[str, bytes]:
         "newer-settings-blob-mismatch",
         "newer-settings-unrecognized-refusal",
         "newer-settings-unsupported-preview",
+        "newer-settings-unknown-preview",
         "newer-settings-preview-io-error",
         "newer-settings-sync-error",
         "newer-settings-staging-entity",
@@ -460,6 +461,10 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         ),
         "newer-settings-unsupported-preview": transport_sessions.CommandOutcome(
             "refused", "unsupported"
+        ),
+        # A panel app without the preview request answers it as unknown.
+        "newer-settings-unknown-preview": transport_sessions.CommandOutcome(
+            "refused", "unknown_command"
         ),
     }
     staging_codes = {
