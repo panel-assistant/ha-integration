@@ -84,8 +84,10 @@ async def _check_route_tcp_close(route, monkeypatch, close_failure):
         assert len(peers) == len(devices)
         # Waiting for EOF on the other side proves teardown, even when the
         # graceful device close never reached its own transport close call.
-        async with asyncio.timeout(1):
-            await asyncio.gather(*(asyncio.shield(peer) for peer in peers))
+        await asyncio.wait([asyncio.shield(peer) for peer in peers], timeout=1)
+        assert all(peer.done() for peer in peers), (
+            "the route check left a TCP peer open"
+        )
     finally:
         for writer in writers:
             writer.transport.abort()

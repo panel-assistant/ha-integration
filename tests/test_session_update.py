@@ -425,8 +425,13 @@ def _block_update_http(
 
 
 async def _install(entity: HaPaneldUpdateEntity) -> None:
-    async with asyncio.timeout(20):
-        await entity.async_install(None, backup=False)
+    try:
+        async with asyncio.timeout(20) as bound:
+            await entity.async_install(None, backup=False)
+    except TimeoutError:
+        if not bound.expired():
+            raise
+        pytest.fail("the update did not finish over the panel's session within 20 s")
 
 
 async def _refused(entity: HaPaneldUpdateEntity) -> HomeAssistantError:
