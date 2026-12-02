@@ -215,9 +215,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .gesture_actions import async_setup_gestures
 
     async_setup_gestures(hass)
-    from .entity_filter_review import async_setup_entity_filter
+    from .entity_filter_admin import async_setup_filter_admin
+    from .entity_filter_documents import async_setup_filter_documents
 
-    await async_setup_entity_filter(hass)
+    await async_setup_filter_documents(hass)
+    await async_setup_filter_admin(hass)
     from .entity_filter_runtime import async_setup_filter_runtime
 
     async_setup_filter_runtime(

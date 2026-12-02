@@ -22,10 +22,13 @@ from custom_components.panel_assistant import (
 from custom_components.panel_assistant import (
     entity_filter_documents as documents,
 )
-from custom_components.panel_assistant import (
-    entity_filter_review as review,
-)
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.entity_filter_admin import (
+    async_setup_filter_admin,
+)
+from custom_components.panel_assistant.entity_filter_documents import (
+    async_setup_filter_documents,
+)
 
 WsFactory = Callable[..., Awaitable[Any]]
 _PREFIX = "panel_assistant/entity_filter/document/"
@@ -88,7 +91,8 @@ async def admin(
     hass.states.async_set("light.first", "off")
     hass.states.async_set("sensor.second", "0")
     await hass.data[LOVELACE_DATA].dashboards[None].async_save(_config())
-    await review.async_setup_entity_filter(hass)
+    await async_setup_filter_documents(hass)
+    await async_setup_filter_admin(hass)
     service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
     await service.async_set_panel_scope("test-panel", "lovelace", None)
     await _wait_document(service)
@@ -123,11 +127,6 @@ async def test_authoritative_reads_leave_proposals_documents_and_storage_unchang
         "sensor.future",
     }
     assert current["findings"]["total"] > 0
-    await admin.send_json_auto_id(
-        {"type": "panel_assistant/entity_filter/get", "dashboard": "lovelace"}
-    )
-    proposal = (await admin.receive_json())["result"]
-    assert proposal["prototype"] is True and proposal["static"] == []
     assert await service.async_get_document("lovelace") == before
 
 
@@ -470,10 +469,6 @@ async def test_redundant_manual_pin_is_durable_without_claiming_panel_applicatio
     ]
     stale_retry = await _edit(admin, "light.first", "pinned", current=before)
     assert stale_retry["error"]["code"] == "conflict"
-    await admin.send_json_auto_id(
-        {"type": "panel_assistant/entity_filter/get", "dashboard": "lovelace"}
-    )
-    assert (await admin.receive_json())["result"]["pins"] == []
 
 
 async def test_same_edit_revision_cannot_commit_two_administrators_choices(

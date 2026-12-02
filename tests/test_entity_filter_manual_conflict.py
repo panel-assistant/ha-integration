@@ -12,8 +12,13 @@ from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant import entity_filter_documents as documents
-from custom_components.panel_assistant import entity_filter_review as review
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.entity_filter_admin import (
+    async_setup_filter_admin,
+)
+from custom_components.panel_assistant.entity_filter_documents import (
+    async_setup_filter_documents,
+)
 
 WsFactory = Callable[..., Awaitable[Any]]
 _PREFIX = "panel_assistant/entity_filter/document/"
@@ -95,7 +100,8 @@ async def _setup(
             }
         )
     )
-    await review.async_setup_entity_filter(hass)
+    await async_setup_filter_documents(hass)
+    await async_setup_filter_admin(hass)
     service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
     await service.async_set_panel_scope("test-panel", "lovelace", None)
     await _settle(hass)
