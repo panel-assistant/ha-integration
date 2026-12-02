@@ -61,9 +61,13 @@ class FakePanel:
         self.subscriptions: dict[Any, Any] = {}
         self.send_result = Mock()
         self.send_error = Mock()
+        entry = hass.config_entries.async_get_entry(entry_id)
+        assert entry is not None and entry.unique_id is not None
         self.session = PanelSession(
             entry_id,
-            f"did-{entry_id}",
+            # An admitted session carries its entry's saved identity; lines from
+            # any other installation are not kept.
+            entry.unique_id,
             token,
             self,
             1,
@@ -151,9 +155,12 @@ class FakePanel:
 async def entries(hass: HomeAssistant) -> list[MockConfigEntry]:
     assert await async_setup_component(hass, DOMAIN, {})
     result = []
-    for title in ("Kitchen", "Office"):
+    for title, did in (("Kitchen", "a" * 64), ("Office", "b" * 64)):
         entry = MockConfigEntry(
-            domain=DOMAIN, title=title, data={CONF_ADDRESS: f"{title}.local"}
+            domain=DOMAIN,
+            title=title,
+            data={CONF_ADDRESS: f"{title}.local"},
+            unique_id=did,
         )
         entry.add_to_hass(hass)
         result.append(entry)

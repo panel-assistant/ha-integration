@@ -3288,7 +3288,7 @@
           },
           "authorize_adb": {
             "title": "Android-Debugging zulassen",
-            "description": "Wähle „OK“, um Android auf {panel} zu fragen, ob Home Assistant Debugging verwenden darf."
+            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\n[Learn more]({learn_more_url})"
           },
           "send_report": {
             "title": "Send to the developer",
@@ -3350,7 +3350,7 @@
           "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "Setze auf {panel} das Häkchen bei **Immer von diesem Computer aus zulassen** und tippe dann auf **Zulassen**.\n\nBleib hier. Home Assistant schließt die Einrichtung nach der Freigabe automatisch ab."
+          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}) if needed.\n2. On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval.\n\n[Learn more]({learn_more_url})"
         }
       }
     },

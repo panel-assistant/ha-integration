@@ -3,6 +3,7 @@
 import json
 import re
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -97,6 +98,31 @@ def assert_repair_links(issue: IssueEntry) -> None:
     for key, value in placeholders.items():
         if key.endswith("_url"):
             assert value.startswith(("/", "https://")), (key, value)
+
+
+async def repair_text_as_read(
+    hass: HomeAssistant, issue_id: str, text: str, result: dict[str, Any]
+) -> str:
+    """One English text of the open Repair, filled in as the dialog fills it.
+
+    Home Assistant's Repairs dialog fills a step from the issue's placeholders,
+    then the step's own, so a name neither supplies reaches the owner unfilled.
+    """
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    english = strings[
+        f"component.{DOMAIN}.issues.{issue.translation_key}.fix_flow.{text}"
+    ]
+    filled = english.format_map(
+        {
+            **(issue.translation_placeholders or {}),
+            **(result.get("description_placeholders") or {}),
+        }
+    )
+    # A Repair text keeps the Repair's own help within reach.
+    assert f"]({issue.learn_more_url})" in filled
+    return filled
 
 
 async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:

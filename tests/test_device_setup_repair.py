@@ -77,6 +77,7 @@ from .test_provisioning import (
     _sent_adb_packets,
     adb_signer,  # noqa: F401
 )
+from .test_repair_links import repair_text_as_read
 from .test_transport import WsClientFactory, _receive
 
 
@@ -339,6 +340,10 @@ async def test_finish_setup_offers_adb_only_after_consent_in_the_same_repair(
     assert consent["type"] == "form"
     assert consent["step_id"] == "authorize_adb"
     assert not consent["errors"]
+    asked = await repair_text_as_read(
+        hass, issue_id, "step.authorize_adb.description", consent
+    )
+    assert "Select Submit to ask Android on Panel" in asked
     assert adb.passive_refusals > 0
     assert adb.key_offers == []
     assert panel.state.connections == 0
@@ -353,6 +358,10 @@ async def test_finish_setup_offers_adb_only_after_consent_in_the_same_repair(
     assert progress["type"] == "progress"
     assert progress["step_id"] == "authorize_adb"
     assert progress["progress_action"] == "authorize_adb"
+    waiting = await repair_text_as_read(
+        hass, issue_id, "progress.authorize_adb", progress
+    )
+    assert "On Panel, select **Always allow from this computer**" in waiting
     async with asyncio.timeout(5):
         await hass.async_block_till_done()
         response = await client.post(url, json={})
