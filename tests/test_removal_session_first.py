@@ -51,7 +51,10 @@ async def _hand_back_event(session: Any) -> dict[str, Any]:
     from .test_transport import _receive
 
     while True:
-        message = await _receive(session.client)
+        try:
+            message = await _receive(session.client)
+        except TimeoutError:
+            pytest.fail("the panel was never asked over its session to hand home back")
         if message.get("type") != "event":
             continue
         event: dict[str, Any] = message["event"]
