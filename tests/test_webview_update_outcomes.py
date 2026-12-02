@@ -234,10 +234,15 @@ async def test_unpublished_webview_download_leaves_the_app_update_complete(
     await _install(hass, entity, entry, manage)
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
     assert await async_failure_events(hass, issue_id) == []
-    assert any(
-        record.levelname == "WARNING" and "c" * 64 in record.getMessage()
+    warnings = [
+        record.getMessage()
         for record in caplog.records
-    )
+        if record.levelname == "WARNING" and "c" * 64 in record.getMessage()
+    ]
+    assert len(warnings) == 1
+    # No Repair follows, so the log says why and never sends the owner to one.
+    assert "the files are not published yet" in warnings[0]
+    assert "retry from the Repair" not in warnings[0]
 
 
 @pytest.mark.parametrize(
