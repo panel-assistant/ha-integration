@@ -139,7 +139,7 @@ async def test_a_signed_in_panel_that_cannot_connect_is_told_what_to_allow(
         prefix = f"component.{DOMAIN}.issues.cannot_reach_home_assistant."
         text = "\n".join(
             strings[prefix + part].format(**issue.translation_placeholders)
-            for part in ("title", "description")
+            for part in ("title", "fix_flow.step.init.description")
         )
         assert SAVED in text
         assert "192.0.2.50 on TCP port 8123" in text
