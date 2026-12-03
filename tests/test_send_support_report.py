@@ -27,8 +27,11 @@ REPORT = (
 )
 
 
-async def _granted(client: Any, *capabilities: str) -> str:
-    hello = await _send(client, _hello(capabilities=["state", *capabilities]))
+OFFER = {"support_report": {"version": 1}}
+
+
+async def _granted(client: Any, **offer: Any) -> str:
+    hello = await _send(client, _hello(**offer))
     assert hello["success"], hello
     token: str = hello["result"]["session"]
     return token
@@ -51,8 +54,9 @@ async def test_a_granted_session_uploads_its_report_unchanged(
 ) -> None:
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    hello = await _send(client, _hello(capabilities=["state", "support_report"]))
-    assert "support_report" in hello["result"]["capabilities"]
+    hello = await _send(client, _hello(**OFFER))
+    assert hello["result"]["support_report"] == {"version": 1}
+    assert "support_report" not in hello["result"]["capabilities"]
 
     answer = await _send(client, _report(hello["result"]["session"]))
 
@@ -80,7 +84,7 @@ async def test_an_intake_failure_answers_send_failed(
 ) -> None:
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, **answer)
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    token = await _granted(client, "support_report")
+    token = await _granted(client, **OFFER)
 
     response = await _send(client, _report(token))
 
@@ -98,7 +102,7 @@ async def test_an_unknown_session_is_refused_and_nothing_is_sent(
 ) -> None:
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    token = await _granted(client, "support_report")
+    token = await _granted(client, **OFFER)
     other = await hass_ws_client(hass, hass_read_only_access_token)
 
     response = await _send(other, _report(token))
@@ -107,16 +111,30 @@ async def test_an_unknown_session_is_refused_and_nothing_is_sent(
     assert aioclient_mock.call_count == 0
 
 
+@pytest.mark.parametrize(
+    "offer",
+    [
+        pytest.param({}, id="not_offered"),
+        pytest.param({"support_report": {"version": 2}}, id="unknown_version"),
+        # An old panel's capability is not the grant.
+        pytest.param({"capabilities": ["state", "support_report"]}, id="capability"),
+    ],
+)
 async def test_a_session_without_the_grant_is_refused_and_nothing_is_sent(
     aioclient_mock: AiohttpClientMocker,
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
+    offer: dict[str, Any],
 ) -> None:
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    token = await _granted(client)
+    hello = await _send(client, _hello(**offer))
+    assert hello["success"], hello
+    assert "support_report" not in hello["result"]
+    assert "support_report" not in hello["result"]["capabilities"]
+    token = hello["result"]["session"]
 
     response = await _send(client, _report(token))
 
@@ -150,7 +168,7 @@ async def test_a_malformed_report_is_rejected_and_nothing_is_sent(
 ) -> None:
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    token = await _granted(client, "support_report")
+    token = await _granted(client, **OFFER)
 
     response = await _send(client, _report(token, report))
 
@@ -167,7 +185,7 @@ async def test_a_report_at_the_bound_is_accepted(
 ) -> None:
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    token = await _granted(client, "support_report")
+    token = await _granted(client, **OFFER)
     report = SUPPORT_REPORT_MARKER + "x" * (
         MAX_SUPPORT_REPORT_BYTES - len(SUPPORT_REPORT_MARKER)
     )

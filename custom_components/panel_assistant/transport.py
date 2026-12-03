@@ -81,7 +81,6 @@ from .transport_binding import (
 from .transport_protocol import (
     _VALUE_VALIDATORS,
     CAPABILITY_LOCAL_ADB_COMMANDS,
-    CAPABILITY_SUPPORT_REPORT,
     CAPABILITY_VOICE_STREAM_SESSION,
     COMMAND_RESULT_SCHEMA,
     ERR_ENTRY_REMOVED,
@@ -104,6 +103,7 @@ from .transport_protocol import (
     RESTART_NOTICE_SCHEMA,
     SEND_SUPPORT_REPORT_SCHEMA,
     STATE_KNOWN,
+    SUPPORT_REPORT_VERSION,
     SYNC_FULL_BEGIN,
     SYNC_FULL_END,
     ValueRejected,
@@ -616,6 +616,9 @@ def _accept_hello(
         result["voice_stream_session"] = voice_stream.grant(
             stream_client_id, entry.entry_id
         )
+    if msg.get("support_report", {}).get("version") == SUPPORT_REPORT_VERSION:
+        session.support_report = True
+        result["support_report"] = {"version": SUPPORT_REPORT_VERSION}
     if "logs" in capabilities:
         from .panel_logs import async_get_log_router, validate_policy
 
@@ -679,7 +682,7 @@ async def ws_send_support_report(
     if session is None:
         connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
         return
-    if CAPABILITY_SUPPORT_REPORT not in session.capabilities:
+    if not session.support_report:
         connection.send_error(
             msg["id"],
             ERR_SUPPORT_REPORT_NOT_GRANTED,

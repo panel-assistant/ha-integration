@@ -52,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "502dc6575cdd214a3cc0890ea3594e60758c8b97"
-_ANDROID_PRODUCER_REVISION = "c0c8c146948667990b76d4ed4beff6e42d2ad08c"
+_ANDROID_PRODUCER_REVISION = "ee410bb55a56a028ffc007f1629d7764a0256b82"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "a56984d50ec94bf80d56168f175b16928a29a75c7e1bbe8f8f1c1d9da73fe19b"
+        == "a1108b62ef055fb6de28146b1cd94b054b5aa9a46e1602f5a2513075b4c5d625"
     )
 
 
@@ -125,6 +125,8 @@ def test_real_android_transport_messages_pass_ha_schemas(
         # The channels the producer states it cannot serve reach the handler.
         assert validated["unsupported"] == message.get("unsupported", [])
         assert validated.get("http_port") == message.get("http_port")
+        # The support report offer survives validation to reach the grant.
+        assert validated.get("support_report") == message.get("support_report")
 
 
 def _old_panel(channel: str, platform: str, **facts: Any) -> dict[str, Any]:

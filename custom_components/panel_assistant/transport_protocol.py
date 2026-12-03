@@ -65,9 +65,11 @@ CAPABILITY_UI_BUNDLE: Final = "ui_bundle"
 # A panel that offers this may send a sensor with no reading as state
 # ``unknown`` with a ``reason`` code; without the grant it sends ``unavailable``.
 CAPABILITY_UNKNOWN_STATE: Final = "unknown_state"
-# A panel that offers this hands its rendered support report to Panel Assistant,
-# which uploads it, so a panel without internet access can still send one.
-CAPABILITY_SUPPORT_REPORT: Final = "support_report"
+# The support report version a hello may offer in its ``support_report`` field.
+# Granted, the panel hands its rendered report to Panel Assistant, which uploads
+# it, so a panel without internet access can still send one. A field, not a
+# capability: released integrations accept at most 16 capabilities.
+SUPPORT_REPORT_VERSION: Final = 1
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
 KNOWN_CAPABILITIES: Final = frozenset(
@@ -86,7 +88,6 @@ KNOWN_CAPABILITIES: Final = frozenset(
         CAPABILITY_UI_SUBSCRIBE,
         CAPABILITY_UI_BUNDLE,
         CAPABILITY_UNKNOWN_STATE,
-        CAPABILITY_SUPPORT_REPORT,
     }
 )
 # Session end reasons sent in a ``session_closed`` event.
@@ -439,6 +440,11 @@ HELLO_SCHEMA: Final = vol.Schema(
         # panel, which states nothing.
         vol.Optional("unsupported", default=list): _bounded_list(
             MAX_UNSUPPORTED, _channel
+        ),
+        # The support report version the panel can hand to Panel Assistant.
+        vol.Optional("support_report"): vol.Schema(
+            {vol.Required("version"): _strict_int(0, MAX_ANDROID_INTEGER)},
+            extra=vol.REMOVE_EXTRA,
         ),
         # The panel's Sendspin public key, offered with ``voice_stream_session``.
         vol.Optional("voice_stream_session"): vol.Schema(

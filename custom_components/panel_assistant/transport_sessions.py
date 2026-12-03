@@ -154,6 +154,8 @@ class PanelSession:
     # The sidebar subscriptions relayed on this session, by the panel's
     # subscription ID (see ``ui_relay.py``). Each ends with the session.
     ui_relays: dict[str, list[Any]] = field(default_factory=dict)
+    # Whether this session may hand support reports to Panel Assistant.
+    support_report: bool = False
     # The panel's Sendspin client id, when ``voice_stream_session`` was granted.
     voice_stream_client_id: str | None = None
     # The log grant and saved offer belong to this accepted session only.
