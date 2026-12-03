@@ -50,22 +50,29 @@ def build(ref: str, out: Path) -> None:
     )
 
 
-def contents(path: Path) -> dict[str, str]:
-    """Map each file in a ZIP to the SHA-256 of its unpacked bytes, not directories.
+DIRECTORY = "directory"
 
-    Reading each member decompresses it and checks its CRC, so a damaged archive
-    raises zipfile.BadZipFile rather than passing on its headers alone. A name
-    that appears twice is refused too: extraction would write both, the last
-    one winning, so one digest per name cannot vouch for what lands on disk.
+
+def contents(path: Path) -> dict[str, str]:
+    """Map every entry in a ZIP to the SHA-256 of its unpacked bytes.
+
+    Directories map to DIRECTORY, so an asset matches a fresh build only with
+    exactly its entries: an extra directory named like a file (manifest.json/)
+    would stop extraction. Reading each member decompresses it and checks its
+    CRC, so a damaged archive raises zipfile.BadZipFile rather than passing on
+    its headers alone. A name that appears twice is refused too: extraction
+    writes both, so one digest per name cannot vouch for what lands on disk.
     """
     digests: dict[str, str] = {}
     with zipfile.ZipFile(path) as archive:
         for info in archive.infolist():
-            if info.is_dir():
-                continue
             if info.filename in digests:
                 raise zipfile.BadZipFile(f"{info.filename} appears twice")
-            digests[info.filename] = hashlib.sha256(archive.read(info)).hexdigest()
+            digests[info.filename] = (
+                DIRECTORY
+                if info.is_dir()
+                else hashlib.sha256(archive.read(info)).hexdigest()
+            )
     return digests
 
 
@@ -109,7 +116,8 @@ def main(argv: list[str]) -> int:
         ).stdout.split()
         if name not in listed:
             subprocess.run(["gh", "release", "upload", tag, str(fresh)], check=True)
-            print(f"{tag}: attached {name} ({len(contents(fresh))} files)")
+            files = [d for d in contents(fresh).values() if d != DIRECTORY]
+            print(f"{tag}: attached {name} ({len(files)} files)")
             return 0
         existing = Path(tmp, "existing", name)
         existing.parent.mkdir()
