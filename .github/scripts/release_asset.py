@@ -55,12 +55,15 @@ def contents(path: Path) -> dict[str, str]:
     Reading each member decompresses it and checks its CRC, so a damaged archive
     raises zipfile.BadZipFile rather than passing on its headers alone.
     """
+    files: dict[str, str] = {}
     with zipfile.ZipFile(path) as archive:
-        return {
-            i.filename: hashlib.sha256(archive.read(i)).hexdigest()
-            for i in archive.infolist()
-            if not i.is_dir()
-        }
+        for member in archive.infolist():
+            if member.is_dir():
+                continue
+            if member.filename in files:
+                raise zipfile.BadZipFile(f"duplicate file member {member.filename!r}")
+            files[member.filename] = hashlib.sha256(archive.read(member)).hexdigest()
+    return files
 
 
 def matches(existing: Path, fresh: Path) -> bool:
