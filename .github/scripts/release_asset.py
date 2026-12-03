@@ -19,13 +19,21 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
 from pathlib import Path
 
 INTEGRATION = "custom_components/panel_assistant"
 # A name, not a literal tuple: the workflow runs the runner's system Python
 # (3.12 on ubuntu-24.04), which needs parentheses that the formatter drops.
-# RuntimeError: an encrypted member; NotImplementedError: an unknown compression.
-UNREADABLE = (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError)
+# zlib.error: compressed data that cannot be inflated; RuntimeError: an encrypted
+# member; NotImplementedError: an unknown compression.
+UNREADABLE = (
+    zipfile.BadZipFile,
+    zlib.error,
+    OSError,
+    RuntimeError,
+    NotImplementedError,
+)
 
 
 def asset_name(ref: str) -> str | None:
