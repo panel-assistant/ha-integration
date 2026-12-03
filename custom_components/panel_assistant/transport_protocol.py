@@ -25,6 +25,7 @@ from .client import is_valid_discovery_id, is_valid_panel_version
 from .const import DOMAIN, MAX_ANDROID_INTEGER
 from .contract import CONTRACT
 from .presence_protocol import presence_offer
+from .support_report import SUPPORT_REPORT_MARKER
 
 COMMAND_HELLO: Final = f"{DOMAIN}/hello"
 COMMAND_REPORT_STATE: Final = f"{DOMAIN}/report_state"
@@ -32,6 +33,7 @@ COMMAND_REPORT_EVENT: Final = f"{DOMAIN}/report_event"
 COMMAND_COMMAND_RESULT: Final = f"{DOMAIN}/command_result"
 COMMAND_RESTART_NOTICE: Final = f"{DOMAIN}/restart_notice"
 COMMAND_UI_UPDATE: Final = f"{DOMAIN}/ui_update"
+COMMAND_SEND_SUPPORT_REPORT: Final = f"{DOMAIN}/send_support_report"
 COMMAND_NOTIFICATION_CALLBACK: Final = f"{DOMAIN}/notification_callback"
 
 CAPABILITY_STATE: Final = "state"
@@ -93,6 +95,11 @@ FEATURE_HA_FACTS_PANELS: Final = "ha_facts_panels_v1"
 # The one managed-profiles version this integration implements. A panel that
 # offers it is granted it in the hello result as ``managed_profiles``.
 MANAGED_PROFILES_VERSION: Final = 1
+# The support report version a hello may offer in its ``support_report`` field.
+# Granted, the panel hands its rendered report to Panel Assistant, which uploads
+# it, so a panel without internet access can still send one. A field, not a
+# capability: released integrations accept at most 16 capabilities.
+SUPPORT_REPORT_VERSION: Final = 1
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
 KNOWN_CAPABILITIES: Final = frozenset(
@@ -188,6 +195,12 @@ ERR_SESSION_UNKNOWN: Final = "session_unknown"
 ERR_UNKNOWN_CHANNEL: Final = "unknown_channel"
 ERR_INVALID_VALUE: Final = "invalid_value"
 ERR_BLUETOOTH_NOT_GRANTED: Final = "bluetooth_not_granted"
+# A support report sent on a session not granted ``support_report``.
+ERR_SUPPORT_REPORT_NOT_GRANTED: Final = "support_report_not_granted"
+# The intake refused or did not answer a support report with a reference.
+ERR_SEND_FAILED: Final = "send_failed"
+# The largest support report a panel may hand over, in UTF-8 bytes.
+MAX_SUPPORT_REPORT_BYTES: Final = 1024 * 1024
 
 # Bounds. Dynamic relays and button LEDs are capped at 64 each on the panel,
 # which with every other channel stays well under this.
@@ -488,6 +501,17 @@ def _managed_profiles_offer(value: Any) -> dict[str, int] | None:
     return None
 
 
+def _support_report_offer(value: Any) -> dict[str, int] | None:
+    """Keep only the support report version this build serves."""
+    if (
+        isinstance(value, dict)
+        and type(value.get("version")) is int
+        and value["version"] == SUPPORT_REPORT_VERSION
+    ):
+        return {"version": SUPPORT_REPORT_VERSION}
+    return None
+
+
 HELLO_SCHEMA: Final = vol.Schema(
     {
         vol.Required("type"): COMMAND_HELLO,
@@ -539,6 +563,8 @@ HELLO_SCHEMA: Final = vol.Schema(
         # its presence offers ``shared_settings.apply`` (protocol section 25).
         vol.Optional("shared_settings"): _shared_settings_offer,
         vol.Optional("managed_profiles"): _managed_profiles_offer,
+        # The support report version the panel can hand to Panel Assistant.
+        vol.Optional("support_report"): _support_report_offer,
         # Opt in to the audio extension when rich notifications are granted.
         vol.Optional("notification_audio"): _strict_bool,
         # The panel's Auto sleep inputs; its presence asks for a presence
@@ -1018,4 +1044,26 @@ REPORT_BLE_SCHEMA: Final = vol.Schema(
         vol.Required("dropped"): _strict_int(0, 2**31 - 1),
     },
     extra=vol.REMOVE_EXTRA,
+)
+
+
+def _support_report(value: Any) -> str:
+    if (
+        not isinstance(value, str)
+        or not value.startswith(SUPPORT_REPORT_MARKER)
+        or len(value.encode("utf-8")) > MAX_SUPPORT_REPORT_BYTES
+    ):
+        raise vol.Invalid("expected a bounded support report")
+    return value
+
+
+SEND_SUPPORT_REPORT_SCHEMA: Final = vol.All(
+    vol.Schema(
+        {
+            vol.Required("type"): COMMAND_SEND_SUPPORT_REPORT,
+            vol.Required("session"): _session_token,
+            vol.Required("report"): _support_report,
+        },
+        extra=vol.REMOVE_EXTRA,
+    )
 )

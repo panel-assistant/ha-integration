@@ -213,6 +213,8 @@ class PanelSession:
     shared_settings_offer: dict[str, Any] | None = None
     shared_settings_applied: int | None = None
     managed_profiles_offer: dict[str, int] | None = None
+    # Whether this session may hand support reports to Panel Assistant.
+    support_report: bool = False
     notification_audio: bool = False
     # The hello's screen_access offer ({"view", "control"}); None from an older app.
     screen_access: dict[str, bool] | None = None

@@ -108,7 +108,9 @@ from .transport_protocol import (
     ERR_PANEL_IDENTITY_UNAVAILABLE,
     ERR_PANEL_USER_MISMATCH,
     ERR_PROTOCOL_UNSUPPORTED,
+    ERR_SEND_FAILED,
     ERR_SESSION_UNKNOWN,
+    ERR_SUPPORT_REPORT_NOT_GRANTED,
     ERR_UNKNOWN_CHANNEL,
     ERR_UNKNOWN_PANEL,
     FEATURE_HA_TRUSTED_CERTIFICATES,
@@ -123,7 +125,9 @@ from .transport_protocol import (
     REPORT_LOG_SCHEMA,
     REPORT_STATE_SCHEMA,
     RESTART_NOTICE_SCHEMA,
+    SEND_SUPPORT_REPORT_SCHEMA,
     STATE_KNOWN,
+    SUPPORT_REPORT_VERSION,
     SYNC_FULL_BEGIN,
     SYNC_FULL_END,
     ValueRejected,
@@ -739,6 +743,7 @@ def _accept_hello(
         local_adb_deferred=not local_adb_allowed,
         shared_settings_offer=msg.get("shared_settings"),
         managed_profiles_offer=msg.get("managed_profiles"),
+        support_report=msg.get("support_report") is not None,
         features=frozenset(msg["features"]),
         notification_audio=(
             CAPABILITY_NOTIFICATION_RICH in capabilities
@@ -844,6 +849,9 @@ def _accept_hello(
     if session.managed_profiles_offer is not None:
         # The offer keeps only the version this integration implements.
         result["managed_profiles"] = {"version": MANAGED_PROFILES_VERSION}
+    if session.support_report:
+        # The offer keeps only the version this integration implements.
+        result["support_report"] = {"version": SUPPORT_REPORT_VERSION}
     connection.send_result(msg["id"], result)
     async_local_account_hello(hass, entry, session)
     from .shared_settings import async_get_shared_settings
@@ -880,6 +888,43 @@ def ws_report_log(
         connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
         return
     async_get_log_router(hass).accept(session, msg)
+
+
+@websocket_command(SEND_SUPPORT_REPORT_SCHEMA)
+@async_response
+async def ws_send_support_report(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Upload the support report a panel rendered, for a panel with no internet."""
+    from hashlib import sha256
+
+    from .support_report import async_send_support_report
+
+    session = async_get_sessions(hass).for_request(msg["session"], connection)
+    if session is None:
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    if not session.support_report:
+        connection.send_error(
+            msg["id"],
+            ERR_SUPPORT_REPORT_NOT_GRANTED,
+            "Support reports were not granted.",
+        )
+        return
+    body: str = msg["report"]
+
+    async def record(_reference: str) -> None:
+        """The panel shows the reference; nothing is kept here."""
+
+    # A repeated send of the same report shares one upload.
+    key = ("panel_report", session.entry_id, sha256(body.encode("utf-8")).hexdigest())
+    reference = await async_send_support_report(hass, key, body, record)
+    if reference is None:
+        connection.send_error(
+            msg["id"], ERR_SEND_FAILED, "The report could not be sent."
+        )
+        return
+    connection.send_result(msg["id"], {"id": reference})
 
 
 @websocket_command(vol.All(REPORT_BLE_SCHEMA))
@@ -1139,6 +1184,7 @@ def async_setup_transport(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_hello)
     websocket_api.async_register_command(hass, ws_report_state)
     websocket_api.async_register_command(hass, ws_report_log)
+    websocket_api.async_register_command(hass, ws_send_support_report)
     websocket_api.async_register_command(hass, ws_report_ble)
     websocket_api.async_register_command(hass, ws_restart_notice)
     websocket_api.async_register_command(hass, ws_report_event)
