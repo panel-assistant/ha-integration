@@ -23,6 +23,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant import wake_clips
+from custom_components.panel_assistant.blob import async_get_blobs
 from custom_components.panel_assistant.const import DOMAIN
 from tests.test_transport import WsClientFactory, _hello, _receive, _send
 from tests.test_transport import entry as entry
@@ -164,6 +165,7 @@ async def test_a_clip_is_stored_once_and_a_resend_is_a_duplicate(
     again = await panel.hand_over(wav=_wav(b"\x02\x00" * 10))
 
     assert again["result"] == {"clip": CLIP, "stored": True, "duplicate": True}
+    assert async_get_blobs(hass)._transfers == {}
     assert sorted(p.name for p in folder.iterdir()) == [f"{CLIP}.json", f"{CLIP}.wav"]
     assert (folder / f"{CLIP}.wav").read_bytes() == first
     assert json.loads((folder / f"{CLIP}.json").read_text()) == record
@@ -284,6 +286,20 @@ async def test_an_upload_that_is_not_the_reported_clip_is_invalid(
     assert again["error"]["code"] == "wake_clip_store_failed"
 
 
+async def test_a_clip_that_changed_between_its_reports_is_invalid(
+    hass: HomeAssistant, panel: Panel
+) -> None:
+    upload = (await panel.send(_report(panel.session)))["result"]["upload"]
+    assert (await panel.http.put(upload, data=_wav())).status == 200
+
+    answer = await panel.send(
+        _report(panel.session, upload=upload, sha256=sha256(b"other").hexdigest())
+    )
+
+    assert answer["error"]["code"] == "wake_clip_invalid"
+    assert not _root(hass).exists()
+
+
 async def test_a_report_without_its_upload_fails_and_keeps_nothing(
     hass: HomeAssistant, panel: Panel
 ) -> None:
@@ -302,6 +318,7 @@ async def test_a_report_without_its_upload_fails_and_keeps_nothing(
     assert stale["error"]["code"] == "wake_clip_store_failed"
     assert not _root(hass).exists()
     # A new report replaced the first slot; neither stale path spent the live one.
+    assert len(async_get_blobs(hass)._transfers) == 1
     assert (await panel.http.put(replaced, data=_wav())).status == 404
     assert (await panel.http.put(upload, data=_wav())).status == 200
     done = await panel.send(_report(panel.session, upload=upload))
