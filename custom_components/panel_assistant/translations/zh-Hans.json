@@ -991,41 +991,41 @@
             "description": "缺少 Android 权限，导致 {panel} 上的部分功能无法使用。\n\n解决方法：\n1. 在面板上按照 [Android 权限指南]({permissions_url})操作：在“设置 → 应用 → Panel Assistant”中，允许所列出的相机、麦克风和通知权限。\n2. 在“特殊应用权限”中，允许“修改系统设置”和“显示在其他应用的上层”；在“无障碍”中，启用 Panel Assistant。\n3. 返回此处并选择“提交”，重新检查。\n\n[了解更多]({learn_more_url})"
           },
           "init": {
-            "title": "Permissions need attention",
-            "description": "Missing Android permissions prevent some features on {panel} from working.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Check permissions** for the steps, or **Send to the developer** if they do not help.\n\n[Learn more]({learn_more_url})",
+            "title": "权限需要处理",
+            "description": "缺少 Android 权限，导致 {panel} 上的部分功能无法使用。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“**检查权限**”查看操作步骤。如果这些步骤没能解决问题，请选择“**发送给开发者**”。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "commission_permissions": "Check permissions",
-              "send_report": "Send to the developer",
-              "support_report": "Support report"
+              "commission_permissions": "检查权限",
+              "send_report": "发送给开发者",
+              "support_report": "支持报告"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
           "permissions_missing": "仍有权限缺失。请在面板上完成这些步骤，然后再次选择“提交”。",
           "permissions_unreadable": "Home Assistant 无法确认所有必需的权限。请检查面板是否已连接，然后再次选择“提交”。",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
           "entry_removed": "Home Assistant 中已不再配置此面板。\n\n解决方法：\n1. 如果希望重新添加，请[打开 Panel Assistant 设备页面](/config/integrations/integration/panel_assistant)。\n2. 否则，请关闭此对话框。\n\n[了解更多]({learn_more_url})",
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -1037,36 +1037,36 @@
             "title": "解决面板错误",
             "description": "{panel} 上的面板应用在恢复备份的中途停止，因此备份中的部分设置或面板状态可能缺失。\n\n解决方法：\n1. 在 Panel Assistant 侧边栏中打开该面板页面的[安装选项卡]({install_url})。\n2. 再次恢复同一个备份。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -1082,36 +1082,36 @@
             "title": "解决面板错误",
             "description": "{panel} 上的语音助手未在聆听，因为麦克风检查只录到了静音。\n\n解决方法：\n1. 打开[语音设置]({configure_url})。\n2. 关闭再打开“语音助手”，重新检查。\n3. 如果仍然失败，请尝试其他[音频源]({audio_source_url})。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -1123,36 +1123,36 @@
             "title": "解决面板错误",
             "description": "{panel} 上的语音助手未在聆听，因为麦克风检查未收到任何音频。\n\n解决方法：\n1. 打开[语音设置]({configure_url})。\n2. 关闭再打开“语音助手”，重新检查。\n3. 如果仍然失败，请尝试其他[音频源]({audio_source_url})。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -1164,36 +1164,36 @@
             "title": "解决面板错误",
             "description": "{panel} 上的语音助手未在聆听，因为麦克风检查未收到任何音频（{detail}）。\n\n解决方法：\n1. 打开[语音设置]({configure_url})。\n2. 关闭再打开“语音助手”，重新检查。\n3. 如果仍然失败，请尝试其他[音频源]({audio_source_url})。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -1209,36 +1209,36 @@
             "title": "解决面板错误",
             "description": "{panel} 无法添加共享唤醒词 {wake_word}：{reason}。\n\n解决方法：\n1. [打开唤醒词设置]({configure_url})。\n2. 解决报告的问题后，导入兼容的 microWakeWord .json 清单和 .tflite 模型；在此处导入会替换共享副本，并可能更新其他面板。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -1270,41 +1270,41 @@
             "description": "{user} 请求以 {panel} 的身份连接，而此面板目前接受的是 {bound_user}。\n\n解决方法：\n1. [检查面板的登录账户]({configure_url})。\n2. 只有在您将其账户改为 {user} 时，才选择“提交”；此操作会停止接受 {bound_user}。\n3. 否则，请关闭此对话框并忽略此问题：这可能是一次接管尝试。\n\n[了解更多]({learn_more_url})"
           },
           "init": {
-            "title": "Confirm the panel's user",
-            "description": "{panel} asked to connect to Home Assistant with an account that needs your confirmation.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Review and confirm** to check the request, or **Send to the developer** if something looks wrong.\n\n[Learn more]({learn_more_url})",
+            "title": "确认面板用户",
+            "description": "{panel} 请求使用一个需要你确认的账户连接到 Home Assistant。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“**查看并确认**”以核对请求。如果发现异常，请选择“**发送给开发者**”。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "confirm_bind": "Review and confirm",
-              "confirm_rebind": "Review and confirm",
-              "send_report": "Send to the developer",
-              "support_report": "Support report"
+              "confirm_bind": "查看并确认",
+              "confirm_rebind": "查看并确认",
+              "send_report": "发送给开发者",
+              "support_report": "支持报告"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "abort": {
           "entry_removed": "Home Assistant 中已不再配置此面板。\n\n解决方法：\n1. 如果希望重新添加，请[打开 Panel Assistant 设备页面](/config/integrations/integration/panel_assistant)。\n2. 否则，请关闭此对话框。\n\n[了解更多]({learn_more_url})",
           "user_unavailable": "发起请求的用户已不存在或已停用；未作任何更改。\n\n解决方法：\n1. [检查面板的登录账户]({configure_url})。\n2. 使用希望此面板使用的有效账户登录，然后仅确认您认识的请求。\n\n[了解更多]({learn_more_url})",
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         }
       }
     },
@@ -1316,36 +1316,36 @@
             "title": "解决面板错误",
             "description": "{panel} 无法接收应用更新，但其他功能仍可使用。\n\n解决方法：\n1. 按照[此面板的更新恢复步骤]({recovery_url})操作。\n2. 恢复调试访问，或在步骤要求时通过 USB 重新连接。\n3. 此修复提示消失后，返回 Home Assistant 的“更新”页面。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -1357,36 +1357,36 @@
             "title": "解决面板错误",
             "description": "{panels} 共用同一设备身份，因此其原生连接被拒绝，也不会迁移任何实体。\n\n解决方法：\n1. [打开 Panel Assistant 设备页面]({integration_url})。\n2. 更新所有受影响面板上的应用，使每个面板拥有独立的身份。\n3. 然后删除合并的设备，让面板重新注册。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -2375,36 +2375,36 @@
             "title": "解决面板错误",
             "description": "{panel} 已连接，但无法访问其已保存的地址 {address}，因此需要使用该地址的操作无法进行。\n\n解决方法：\n1. [打开 Panel Assistant 设备页面]({integration_url})。\n2. 如果面板地址已更改，请使用当前地址重新添加。\n3. 否则，请恢复对 {address} 的访问；该地址以此面板的身份响应后，此提示会消失。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -2416,36 +2416,36 @@
             "title": "解决面板错误",
             "description": "{panel} 已连接，但 Home Assistant 无法通过保存的地址 {address} 或连接报告的地址 {session_address} 访问它。某些操作需要其中一个地址可用。\n\n解决方法：\n1. 恢复 Home Assistant 对 {address} 上面板的访问。防火墙可能阻止了访问。面板恢复响应后，此修复项将自动消失，可在[Panel Assistant 设备]({integration_url})中查看面板是否已响应。\n2. 如果面板的地址已更改，请在该页面使用当前地址重新添加面板。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -2457,36 +2457,36 @@
             "title": "解决面板错误",
             "description": "{address} 未以 {panel} 的身份响应，因此其控制功能已暂停。\n\n解决方法：\n1. [打开 Panel Assistant 设备页面]({integration_url})。\n2. 检查面板的当前地址。\n3. 如果地址已更改，请使用该地址重新添加。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -2498,36 +2498,36 @@
             "title": "解决面板错误",
             "description": "{panel} 在 {address} 重新安装了应用，但它与 {others} 共用设备关联，因此其控制功能已暂停。\n\n解决方法：\n1. [打开 Panel Assistant 设备页面]({integration_url})。\n2. 只有在 {others} 已不再使用时，才将其移除；之后 {panel} 会自动重新加入。\n3. 如果那些面板仍在使用，请重新添加 {panel}。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -2540,41 +2540,41 @@
             "description": "列出的面板需要确认，才能以新的设备身份保留其现有设置。\n\n解决方法：\n1. 对照此列表[检查 Panel Assistant 设备]({integration_url})。\n2. 只有在每个面板都确实对应其现有设置时，才进行确认。\n3. 选择一次“提交”，保留列出的所有设置。\n\n{panels}\n\n[了解更多]({learn_more_url})"
           },
           "init": {
-            "title": "Keep the existing setups",
-            "description": "Panel Assistant needs your confirmation before it keeps the existing setups of the panels listed in the next step under their new device identities.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Review and confirm** to see the panels, or **Send to the developer** if something looks wrong.\n\n[Learn more]({learn_more_url})",
+            "title": "保留现有设置",
+            "description": "Panel Assistant 需要你确认，才能为下一步列出的面板在新的设备身份下保留现有设置。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“**查看并确认**”以查看面板列表。如果发现异常，请选择“**发送给开发者**”。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "confirm_identity": "Review and confirm",
-              "send_report": "Send to the developer",
-              "support_report": "Support report"
+              "confirm_identity": "查看并确认",
+              "send_report": "发送给开发者",
+              "support_report": "支持报告"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "abort": {
           "entry_removed": "Home Assistant 中已不再配置此面板。\n\n解决方法：\n1. 如果希望重新添加，请[打开 Panel Assistant 设备页面](/config/integrations/integration/panel_assistant)。\n2. 否则，请关闭此对话框。\n\n[了解更多]({learn_more_url})",
           "identity_changed": "此确认窗口打开期间，列表中的某个面板发生了变化。\n\n解决方法：\n1. [打开“修复”](/config/repairs)，然后打开最新的面板确认。\n2. 检查列出的每个面板后，再选择“提交”。\n\n[了解更多]({learn_more_url})",
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "cannot_connect": "无法连接列出的所有面板；请检查其连接并重试。",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         }
       }
     },
@@ -2672,30 +2672,30 @@
             "description": "允许 ADB 连接之前，Home Assistant 无法在 {panel} 上安装更新。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})，然后选择“提交”，发送授权请求。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n3. 在此处等待授权完成；Android 可能会将 Home Assistant 称为一台计算机。\n\n[了解更多]({learn_more_url})"
           },
           "init": {
-            "title": "Allow updates",
-            "description": "Home Assistant cannot install updates on {panel} until you allow its ADB connection.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Allow updates** to send the approval request, or **Send to the developer** if approval does not help.\n\n[Learn more]({learn_more_url})",
+            "title": "允许更新",
+            "description": "Home Assistant 需要你允许其 ADB 连接，才能在 {panel} 上安装更新。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“**允许更新**”以发送授权请求。如果授权后仍无法解决问题，请选择“**发送给开发者**”。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "authorize_adb": "Allow updates",
-              "send_report": "Send to the developer",
-              "support_report": "Support report"
+              "authorize_adb": "允许更新",
+              "send_report": "发送给开发者",
+              "support_report": "支持报告"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
@@ -2716,11 +2716,11 @@
           "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
           "unknown": "出现意外错误",
           "panel_identity_changed": "该地址上响应的已不再是此已配置的面板。请检查面板及其地址后重试。",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
           "entry_removed": "Home Assistant 中已不再配置此面板。\n\n解决方法：\n1. 如果希望重新添加，请[打开 Panel Assistant 设备页面](/config/integrations/integration/panel_assistant)。\n2. 否则，请关闭此对话框。\n\n[了解更多]({learn_more_url})",
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "Home Assistant 正在等待 {panel} 允许更新。\n\n解决方法：\n1. 在面板上按照 [ADB 授权步骤]({approval_url})操作。\n2. 勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n3. 在此处等待；获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
@@ -2740,8 +2740,8 @@
             "menu_options": {
               "confirm": "移除 Panel Assistant",
               "keep_app": "保留 Panel Assistant",
-              "send_report": "Send to the developer",
-              "support_report": "Support report"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告"
             }
           },
           "authorize_adb": {
@@ -2753,21 +2753,21 @@
             "description": "Panel Assistant 会恢复面板的主屏幕以及它改动过的厂商应用和设置，然后卸载自身，并从 Home Assistant 中移除此面板。应用在面板上的设置也将被删除。\n\n移除步骤：\n1. 阅读[移除可能对这台面板造成的影响]({risks_url})。部分面板可能会失去访问 Android 设置或使用网络调试的能力，这可能导致不拆开面板就无法重新安装应用。\n2. 选择“提交”确认移除。\n\n如果你不想再移除应用，请关闭此对话框并选择“保留 Panel Assistant”。这样不会更改面板上的任何内容。\n\n[了解更多]({learn_more_url})"
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo remove:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n移除步骤：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo remove:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n移除步骤：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo remove:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n移除步骤：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
@@ -2808,10 +2808,10 @@
           "removal_hand_back_unsupported": "此面板上的 Panel Assistant 应用版本过旧，无法交还主屏幕。未移除任何内容。请先更新应用，然后重试。",
           "removal_app_unreachable": "Panel Assistant 没有响应，而它仍是面板的主屏幕，现在移除会让面板没有主屏幕。未移除任何内容。请在面板上启动 Panel Assistant，然后重试。",
           "removal_remove_failed": "面板已经拿回主屏幕，但 Panel Assistant 未能完全移除。请重试：重试会完成剩余部分。",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo remove:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n移除步骤：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -2823,36 +2823,36 @@
             "title": "解决面板错误",
             "description": "{panel} 未能及时准备好实体筛选器，因此以全部实体打开了仪表盘。它会继续尝试，并自动回到筛选后的仪表盘。\n\n解决方法：\n1. 打开 {panel} 的[实体设置]({entities_url})，查看它在等待什么。\n2. 如果需要做出决定或重新登录，请按照其中的步骤操作。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -2865,30 +2865,30 @@
             "description": "{panel} 在本次开机后曾拥有 root 权限，但 root 已停止响应。重启面板可恢复此权限。\n\n修复方法:\n1. 阅读[重启指南]({learn_more_url})。\n2. 选择提交以立即重启面板。系统会先再次检查屏幕锁。\n\n[了解更多]({learn_more_url})"
           },
           "init": {
-            "title": "Root access lost",
-            "description": "{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Select **Restart the panel** to restore it, or **Send to the developer** if it keeps happening.\n\n[Learn more]({learn_more_url})",
+            "title": "已失去 root 权限",
+            "description": "{panel} 在本次开机后曾拥有 root 权限，但 root 已停止响应。\n\n解决方法：\n1. 阅读[重启指南]({learn_more_url})。\n2. 选择“**重启面板**”以恢复此权限。如果问题反复出现，请选择“**发送给开发者**”。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "confirm_restart": "Restart the panel",
-              "send_report": "Send to the developer",
-              "support_report": "Support report"
+              "confirm_restart": "重启面板",
+              "send_report": "发送给开发者",
+              "support_report": "支持报告"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
@@ -2899,10 +2899,10 @@
           "restart_failed": "无法确认重启结果。请检查 {panel} 后再试。\n\n修复方法:\n1. 阅读[重启指南]({learn_more_url})。\n2. 仅在有人能按需解锁面板时重启。\n\n[了解更多]({learn_more_url})",
           "entry_removed": "此面板已不再配置于 Home Assistant 中。\n\n修复方法:\n1. 阅读[重启指南]({learn_more_url})。\n2. 面板可用后，请再次尝试此修复。\n\n[了解更多]({learn_more_url})",
           "restart_started": "重启命令已被接受。当 {panel} 报告 root 权限已恢复时，此警告将消失。\n\n修复方法:\n1. 阅读[重启指南]({learn_more_url})。\n2. 面板可用后，请再次尝试此修复。\n\n[了解更多]({learn_more_url})",
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         }
       }
     },
@@ -2916,8 +2916,8 @@
             "menu_options": {
               "confirm_setup": "立即完成设置",
               "stop_asking": "不再询问",
-              "send_report": "Send to the developer",
-              "support_report": "Support report"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告"
             }
           },
           "confirm_setup": {
@@ -2925,32 +2925,32 @@
             "description": "此操作会立即在 {panel} 上执行安装或更新的最后一步。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 确保 {panel} 已开机并保持连接。\n3. 选择“提交”立即执行此步骤。如果 {panel} 的屏幕上出现允许 Home Assistant 的请求，请在面板上选择允许。\n\n[了解更多]({learn_more_url})"
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
           "panel_not_ready": "{panel} 尚未就绪：面板没有响应、面板自身的设置尚未完成，或设为主屏幕的请求尚未处理完毕。请确认面板已开机且已完成设置，然后再次选择“提交”。\n\n检查结果：{reason}",
           "panel_busy": "另一项操作正在使用 {panel}。请等待该操作完成，然后再次选择“提交”。",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
           "entry_removed": "此面板已从 Home Assistant 的配置中移除。未向面板发送任何内容。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 如果你仍在使用此面板，请重新添加它。\n\n[了解更多]({learn_more_url})",
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -2962,36 +2962,36 @@
             "title": "解决面板错误",
             "description": "{panel} 在网络上有响应，但尚未连接到 Home Assistant，因此其控件和侧边栏页面未显示。\n\n解决方法：\n1. [打开面板的设置页面]({panel_page})，登录此 Home Assistant。\n2. 等待面板连接；连接后，此修复项会自动消失。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -3003,36 +3003,36 @@
             "title": "解决面板错误",
             "description": "{panel} 已登录，正在尝试连接到 {home_assistant} 上的 Home Assistant，但尚未收到它发起的连接，因此其控件和侧边栏页面未显示。重新登录无济于事。\n\n解决方法：\n1. 允许面板通过 TCP 端口 {port} 访问 {host}：防火墙或隔离网络必须允许面板向 Home Assistant 发起连接。面板的[日志页面]({panel_logs})会显示每次尝试。\n2. 如果 {home_assistant} 不是此 Home Assistant 的地址，请[在面板上更改它]({panel_connection})。\n3. 等待面板连接；连接后，此修复项会自动消失。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
-              "send_report": "Send to the developer",
-              "support_report": "Support report",
-              "ignore": "Ignore"
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
           },
           "support_report": {
-            "title": "Support report",
-            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "报告"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
             }
           }
         },
         "error": {
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
-          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
-          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
     },
@@ -3053,8 +3053,8 @@
           "remove_app": "从此面板移除",
           "panel_logs": "面板日志（所有面板）",
           "owner_report": "设备所有者硬件报告",
-          "send_report": "Send a report about this panel",
-          "support_report": "Support report"
+          "send_report": "发送此面板的报告",
+          "support_report": "支持报告"
         },
         "menu_option_descriptions": {
           "remove_app": "把主屏幕交还给面板原先的启动器，然后卸载该应用。"
@@ -3109,21 +3109,21 @@
         "submit": "完成"
       },
       "send_report": {
-        "title": "Send a report about this panel",
-        "description": "Use this for a problem no Repair names, such as a sensor reading unknown, voice or the display. This sends a report to the Panel Assistant developer: the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, the panel's own diagnostics and its recent log lines. Only the Panel Assistant developer can read it. Nothing is read from the panel until you select **Submit**.\n\nRead [how support reports are used]({guide_url}). **Support report** stays available if you would rather copy a shorter report yourself."
+        "title": "发送此面板的报告",
+        "description": "如果“修复”中没有列出你的问题，请使用此选项。例如，传感器读数为未知，或语音功能、显示屏出现问题。报告将发送给 Panel Assistant 的开发者。报告包含面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本、面板自身的诊断信息及近期的日志条目。只有 Panel Assistant 的开发者可以查看这份报告。选择“**提交**”之前，不会从面板读取任何数据。\n\n了解[支持报告的使用方式]({guide_url})。如需自行复制一份较短的报告，仍可选择“**支持报告**”。"
       },
       "report_sent": {
-        "title": "Report sent",
-        "description": "The report was sent. Your reference is **{reference}**.\n\n[Open a GitHub issue with this reference filled in]({issue_url}) and describe the problem. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too."
+        "title": "报告已发送",
+        "description": "报告已发送。参考编号为 **{reference}**。\n\n[在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并描述问题。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。"
       },
       "support_report": {
-        "title": "Support report",
-        "description": "This report describes what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out, and so are the panel's own diagnostics and log lines, which only Send a report about this panel includes.\n\nRead [how to use this support report]({guide_url}), review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).",
+        "title": "支持报告",
+        "description": "此报告列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符，也不包含面板自身的诊断信息或日志条目。只有通过“发送此面板的报告”发送的报告才包含这些诊断信息和日志条目。\n\n阅读[如何使用此支持报告]({guide_url})，检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。",
         "data": {
-          "report": "Report"
+          "report": "报告"
         },
         "data_description": {
-          "report": "Click inside the report, use Select All, then Copy."
+          "report": "点击报告框，先选择“全选”，再选择“复制”。"
         }
       }
     },
@@ -3166,7 +3166,7 @@
       "log_host_required": "请输入目标主机或 HTTP URL。",
       "log_sink_unavailable": "此已保存的目标不再可用。请选择其他目标。",
       "log_destination_invalid": "请检查目标主机、URL 和端口。",
-      "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+      "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
     },
     "abort": {
       "removed_entry_deleted": "已移除 Panel Assistant，并已从 Home Assistant 删除该面板。",
