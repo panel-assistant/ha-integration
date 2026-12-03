@@ -940,8 +940,12 @@ async def ws_send_support_report(
 async def ws_report_wake_clip(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Keep one wake clip a panel recorded, answering only once it is on disk."""
-    from .wake_clips import async_get_wake_clips
+    """Take one wake clip a panel recorded, answering stored only once on disk.
+
+    The first report opens an upload slot; the second, naming it after the
+    panel's upload, stores the clip.
+    """
+    from .wake_clips import WakeClipUploadFailed, async_get_wake_clips
 
     session = async_get_sessions(hass).for_request(msg["session"], connection)
     if session is None:
@@ -953,17 +957,29 @@ async def ws_report_wake_clip(
         )
         return
     try:
-        metadata, wav = validate_wake_clip(msg)
+        metadata, size, upload = validate_wake_clip(msg)
     except vol.Invalid as err:
         connection.send_error(msg["id"], ERR_WAKE_CLIP_INVALID, str(err))
         return
+    clips = async_get_wake_clips(hass)
     try:
-        duplicate = await async_get_wake_clips(hass).async_store(
-            session.entry_id, metadata, wav
-        )
+        if upload is None:
+            result = await clips.async_offer(session.entry_id, metadata, size)
+        else:
+            result = {"clip": metadata["clip"], "stored": True}
+            if await clips.async_finish(session.entry_id, metadata, size, upload):
+                result["duplicate"] = True
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], ERR_WAKE_CLIP_INVALID, str(err))
+        return
     except LookupError:
         # The panel was removed while this socket stayed open.
         connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    except WakeClipUploadFailed:
+        connection.send_error(
+            msg["id"], ERR_WAKE_CLIP_STORE_FAILED, "No upload is waiting for the clip."
+        )
         return
     except OSError as err:
         _LOGGER.warning("A wake clip could not be stored: %r", err)
@@ -971,9 +987,6 @@ async def ws_report_wake_clip(
             msg["id"], ERR_WAKE_CLIP_STORE_FAILED, "The clip could not be stored."
         )
         return
-    result: dict[str, Any] = {"clip": metadata["clip"], "stored": True}
-    if duplicate:
-        result["duplicate"] = True
     connection.send_result(msg["id"], result)
 
 

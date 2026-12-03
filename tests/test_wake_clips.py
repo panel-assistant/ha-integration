@@ -6,6 +6,7 @@ import os
 import struct
 import zipfile
 from base64 import b64encode
+from dataclasses import dataclass, field
 from datetime import timedelta
 from hashlib import sha256
 from pathlib import Path
@@ -54,6 +55,7 @@ def _wav(data: bytes = b"\x01\x00" * 1600, **fields: int) -> bytes:
 
 
 def _report(token: str, clip: str = CLIP, wav: bytes | None = None, **changes: Any):
+    """A report's frame: the clip's metadata, never its audio."""
     wav = _wav() if wav is None else wav
     message = {
         "type": "panel_assistant/report_wake_clip",
@@ -67,7 +69,7 @@ def _report(token: str, clip: str = CLIP, wav: bytes | None = None, **changes: A
         "command_followed": True,
         "version_code": 2930,
         "sha256": sha256(wav).hexdigest(),
-        "wav": b64encode(wav).decode(),
+        "bytes": len(wav),
     }
     message.update(changes)
     return message
@@ -77,24 +79,77 @@ def _root(hass: HomeAssistant) -> Path:
     return Path(hass.config.path(".cache", DOMAIN, "wake_clips"))
 
 
-async def _granted(hass: HomeAssistant, hass_ws_client: WsClientFactory, token: str):
-    client = await hass_ws_client(hass, token)
-    hello = await _send(client, _hello(wake_clips=1))
-    assert hello["success"], hello
-    assert hello["result"]["wake_clips"] == 1
-    return client, hello["result"]["session"]
+@dataclass
+class Panel:
+    """A panel granted wake clips: its socket, its HTTP client and its session."""
+
+    ws: Any
+    http: Any
+    session: str
+    # Every frame the panel sent or received, to check none carries audio.
+    frames: list[dict[str, Any]] = field(default_factory=list)
+
+    async def send(self, message: dict[str, Any]) -> dict[str, Any]:
+        self.frames.append(message)
+        answer = await _send(self.ws, message)
+        while answer["type"] != "result":  # the session's own events come first
+            self.frames.append(answer)
+            answer = await _receive(self.ws)
+        self.frames.append(answer)
+        return answer
+
+    async def hand_over(
+        self,
+        clip: str = CLIP,
+        wav: bytes | None = None,
+        *,
+        body: bytes | None = None,
+        put: bool = True,
+        **changes: Any,
+    ) -> dict[str, Any]:
+        """Report, upload and report again as a panel does; an early answer ends it.
+
+        ``body`` uploads other bytes than the report describes.
+        """
+        wav = _wav() if wav is None else wav
+        offer = await self.send(_report(self.session, clip, wav, **changes))
+        if not offer["success"] or "upload" not in offer["result"]:
+            return offer
+        upload = offer["result"]["upload"]
+        assert upload.startswith("/api/panel_assistant/blob/"), offer
+        if put:
+            answer = await self.http.put(upload, data=wav if body is None else body)
+            assert answer.status == 200, answer
+        return await self.send(
+            _report(self.session, clip, wav, upload=upload, **changes)
+        )
 
 
-async def test_a_clip_is_stored_once_and_a_resend_is_a_duplicate(
+@pytest.fixture
+async def panel(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
+    hass_client: Any,
     hass_read_only_access_token: str,
+) -> Panel:
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = await _send(client, _hello(wake_clips=1))
+    assert hello["success"], hello
+    assert hello["result"]["wake_clips"] == 1
+    return Panel(
+        client,
+        await hass_client(hass_read_only_access_token),
+        hello["result"]["session"],
+    )
+
+
+async def test_a_clip_is_stored_once_and_a_resend_is_a_duplicate(
+    hass: HomeAssistant, entry: MockConfigEntry, panel: Panel
 ) -> None:
-    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
     first = _wav()
 
-    stored = await _send(client, _report(session, wav=first))
+    stored = await panel.hand_over(wav=first)
 
     assert stored["result"] == {"clip": CLIP, "stored": True}
     folder = _root(hass) / entry.entry_id
@@ -102,9 +157,11 @@ async def test_a_clip_is_stored_once_and_a_resend_is_a_duplicate(
     assert record["wake_word"] == "okay_nabu"
     assert record["command_followed"] is True
     assert "wav" not in record
+    assert "upload" not in record
 
-    # A resend, even with other bytes, keeps what was first stored.
-    again = await _send(client, _report(session, wav=_wav(b"\x02\x00" * 10)))
+    # A resend, even with other bytes, keeps what was first stored and is
+    # answered at once: no upload slot is opened for a clip already held.
+    again = await panel.hand_over(wav=_wav(b"\x02\x00" * 10))
 
     assert again["result"] == {"clip": CLIP, "stored": True, "duplicate": True}
     assert sorted(p.name for p in folder.iterdir()) == [f"{CLIP}.json", f"{CLIP}.wav"]
@@ -112,6 +169,20 @@ async def test_a_clip_is_stored_once_and_a_resend_is_a_duplicate(
     assert json.loads((folder / f"{CLIP}.json").read_text()) == record
     assert (folder / f"{CLIP}.wav").stat().st_mode & 0o777 == 0o600
     assert folder.stat().st_mode & 0o777 == 0o700
+
+
+async def test_no_frame_carries_the_clip_audio(
+    hass: HomeAssistant, entry: MockConfigEntry, panel: Panel
+) -> None:
+    wav = _wav(bytes(range(256)) * 12)
+
+    stored = await panel.hand_over(wav=wav)
+
+    assert stored["result"] == {"clip": CLIP, "stored": True}
+    assert (_root(hass) / entry.entry_id / f"{CLIP}.wav").read_bytes() == wav
+    frames = json.dumps(panel.frames)
+    assert b64encode(wav).decode() not in frames
+    assert b64encode(wav[300:600]).decode() not in frames
 
 
 @pytest.mark.parametrize(
@@ -142,14 +213,13 @@ async def test_a_session_without_the_grant_is_refused_and_nothing_is_kept(
 
 async def test_another_connection_cannot_use_the_session(
     hass: HomeAssistant,
-    entry: MockConfigEntry,
+    panel: Panel,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    _, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
     other = await hass_ws_client(hass, hass_read_only_access_token)
 
-    answer = await _send(other, _report(session))
+    answer = await _send(other, _report(panel.session))
 
     assert answer["error"]["code"] == "session_unknown"
     assert not _root(hass).exists()
@@ -158,13 +228,13 @@ async def test_another_connection_cannot_use_the_session(
 @pytest.mark.parametrize(
     "changes",
     [
-        pytest.param({"sha256": "0" * 64}, id="sha_mismatch"),
-        pytest.param({"wav": _wav(channels=2)}, id="stereo"),
-        pytest.param({"wav": _wav(rate=8_000)}, id="8_khz"),
-        pytest.param({"wav": _wav(b"\x00" * 96_002)}, id="over_3_seconds"),
-        pytest.param({"wav": b"RIFF" + _wav()[4:-2]}, id="truncated"),
-        pytest.param({"wav": b"not a wav"}, id="not_wav"),
-        pytest.param({"wav": "!!!not base64"}, id="not_base64"),
+        pytest.param({"wav": b64encode(_wav()).decode()}, id="audio_in_the_frame"),
+        pytest.param({"bytes": 44}, id="header_only"),
+        pytest.param({"bytes": 96_045}, id="over_3_seconds"),
+        pytest.param({"bytes": True}, id="bytes_boolean"),
+        pytest.param({"bytes": None}, id="no_bytes"),
+        pytest.param({"upload": 5}, id="upload_not_a_string"),
+        pytest.param({"sha256": "0" * 63}, id="short_sha256"),
         pytest.param({"clip": "9F0C3E5A1B7D4C2E8A6F0B1C2D3E4F5A"}, id="clip_upper"),
         pytest.param({"clip": "../" + CLIP[3:]}, id="clip_path"),
         pytest.param({"recorded_at": "2026-12-03T15:05:12+01:00"}, id="not_utc"),
@@ -175,50 +245,87 @@ async def test_another_connection_cannot_use_the_session(
         pytest.param({"command_followed": None}, id="no_command_followed"),
     ],
 )
-async def test_a_malformed_clip_is_invalid_and_nothing_is_written(
-    hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
-    changes: dict[str, Any],
+async def test_a_malformed_report_is_invalid_and_opens_no_upload(
+    hass: HomeAssistant, panel: Panel, changes: dict[str, Any]
 ) -> None:
-    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
-    if isinstance(wav := changes.get("wav"), bytes):
-        changes = {**changes, "wav": b64encode(wav).decode()}
-        changes.setdefault("sha256", sha256(wav).hexdigest())
-
-    answer = await _send(client, {**_report(session), **changes})
+    answer = await panel.send({**_report(panel.session), **changes})
 
     assert answer["error"]["code"] == "wake_clip_invalid"
     assert not _root(hass).exists()
 
 
-async def test_the_largest_clip_and_integer_scores_are_accepted(
+@pytest.mark.parametrize(
+    ("wav", "changes", "body"),
+    [
+        pytest.param(_wav(), {}, _wav(b"\x02\x00" * 1600), id="other_bytes"),
+        pytest.param(_wav(), {"sha256": "0" * 64}, None, id="sha_mismatch"),
+        pytest.param(_wav(), {"bytes": len(_wav()) + 2}, None, id="size_mismatch"),
+        pytest.param(_wav(channels=2), {}, None, id="stereo"),
+        pytest.param(_wav(rate=8_000), {}, None, id="8_khz"),
+        pytest.param(b"RIFF" + _wav()[4:-2], {}, None, id="truncated"),
+        pytest.param(b"not a wav" + b"\x00" * 40, {}, None, id="not_wav"),
+    ],
+)
+async def test_an_upload_that_is_not_the_reported_clip_is_invalid(
     hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    panel: Panel,
+    wav: bytes,
+    changes: dict[str, Any],
+    body: bytes | None,
 ) -> None:
-    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
+    answer = await panel.hand_over(wav=wav, body=body, **changes)
+
+    assert answer["error"]["code"] == "wake_clip_invalid"
+    assert not _root(hass).exists()
+    # The slot went with the answer: the panel starts over.
+    again = await panel.send(
+        _report(panel.session, wav=wav, upload=panel.frames[-2]["upload"], **changes)
+    )
+    assert again["error"]["code"] == "wake_clip_store_failed"
+
+
+async def test_a_report_without_its_upload_fails_and_keeps_nothing(
+    hass: HomeAssistant, panel: Panel
+) -> None:
+    replaced = (await panel.send(_report(panel.session)))["result"]["upload"]
+    unsent = (await panel.send(_report(panel.session)))["result"]["upload"]
+    with patch.object(wake_clips, "UPLOAD_WAIT_SECONDS", 0):
+        no_put = await panel.send(_report(panel.session, upload=unsent))
+    upload = (await panel.send(_report(panel.session)))["result"]["upload"]
+    elsewhere = await panel.send(
+        _report(panel.session, upload="/api/panel_assistant/blob/" + "A" * 43)
+    )
+    stale = await panel.send(_report(panel.session, upload=replaced))
+
+    assert no_put["error"]["code"] == "wake_clip_store_failed"
+    assert elsewhere["error"]["code"] == "wake_clip_store_failed"
+    assert stale["error"]["code"] == "wake_clip_store_failed"
+    assert not _root(hass).exists()
+    # A new report replaced the first slot; neither stale path spent the live one.
+    assert (await panel.http.put(replaced, data=_wav())).status == 404
+    assert (await panel.http.put(upload, data=_wav())).status == 200
+    done = await panel.send(_report(panel.session, upload=upload))
+    assert done["result"] == {"clip": CLIP, "stored": True}
+
+
+async def test_the_largest_clip_and_integer_scores_are_accepted(
+    panel: Panel,
+) -> None:
     wav = _wav(b"\x00" * 96_000)
 
-    answer = await _send(client, _report(session, wav=wav, score=1, cutoff=0))
+    answer = await panel.hand_over(wav=wav, score=1, cutoff=0)
 
     assert answer["result"] == {"clip": CLIP, "stored": True}
     assert len(wav) == 96_044
 
 
 async def test_a_write_failure_answers_store_failed(
-    hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    hass: HomeAssistant, panel: Panel
 ) -> None:
-    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
     _root(hass).parent.mkdir(parents=True)
     _root(hass).write_text("a file where the folder belongs")
 
-    answer = await _send(client, _report(session))
+    answer = await panel.hand_over()
 
     assert answer["error"]["code"] == "wake_clip_store_failed"
 
@@ -226,16 +333,14 @@ async def test_a_write_failure_answers_store_failed(
 async def test_the_oldest_clips_beyond_the_cap_are_deleted(
     hass: HomeAssistant,
     entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    panel: Panel,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
     clips = [f"{n:032x}" for n in range(5)]
     with patch.object(wake_clips, "MAX_CLIPS_PER_PANEL", 3):
         for clip in clips:
             freezer.tick(timedelta(seconds=1))
-            answer = await _send(client, _report(session, clip))
+            answer = await panel.hand_over(clip)
             assert answer["success"], answer
 
     folder = _root(hass) / entry.entry_id
@@ -252,14 +357,15 @@ async def _daily_pass(hass: HomeAssistant) -> None:
 async def test_the_daily_pass_deletes_clips_after_thirty_days(
     hass: HomeAssistant,
     entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    panel: Panel,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
-    await _send(client, _report(session, CLIP))
+    await panel.hand_over(CLIP)
     freezer.tick(timedelta(days=29))
-    await _send(client, _report(session, OTHER))
+    # Directly: the panel's HTTP access token has long expired by now.
+    await wake_clips.async_get_wake_clips(hass).async_store(
+        entry.entry_id, {"clip": OTHER}, _wav()
+    )
     freezer.tick(timedelta(days=1, seconds=1))
 
     await _daily_pass(hass)
@@ -269,13 +375,9 @@ async def test_the_daily_pass_deletes_clips_after_thirty_days(
 
 
 async def test_the_daily_pass_deletes_leftovers_of_an_interrupted_store(
-    hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    hass: HomeAssistant, entry: MockConfigEntry, panel: Panel
 ) -> None:
-    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
-    await _send(client, _report(session, CLIP))
+    await panel.hand_over(CLIP)
     folder = _root(hass) / entry.entry_id
     old = (dt_util.utcnow() - timedelta(hours=2)).timestamp()
     fresh = (dt_util.utcnow() - timedelta(minutes=5)).timestamp()
@@ -301,11 +403,9 @@ async def test_the_daily_pass_deletes_leftovers_of_an_interrupted_store(
 async def test_a_resend_after_a_failed_directory_sync_finishes_the_store(
     hass: HomeAssistant,
     entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    panel: Panel,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
     real_sync = wake_clips._fsync_directory
     failures = [OSError("sync")]
 
@@ -315,11 +415,11 @@ async def test_a_resend_after_a_failed_directory_sync_finishes_the_store(
         real_sync(folder)
 
     with patch.object(wake_clips, "MAX_CLIPS_PER_PANEL", 1):
-        await _send(client, _report(session, CLIP))
+        await panel.hand_over(CLIP)
         freezer.tick(timedelta(seconds=1))
         with patch.object(wake_clips, "_fsync_directory", sync):
-            failed = await _send(client, _report(session, OTHER))
-            resent = await _send(client, _report(session, OTHER))
+            failed = await panel.hand_over(OTHER)
+            resent = await panel.hand_over(OTHER)
 
     assert failed["error"]["code"] == "wake_clip_store_failed"
     assert resent["result"] == {"clip": OTHER, "stored": True, "duplicate": True}
@@ -328,13 +428,9 @@ async def test_a_resend_after_a_failed_directory_sync_finishes_the_store(
 
 
 async def test_the_daily_pass_deletes_a_folder_no_panel_owns(
-    hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    hass: HomeAssistant, entry: MockConfigEntry, panel: Panel
 ) -> None:
-    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
-    await _send(client, _report(session))
+    await panel.hand_over()
     orphan = _root(hass) / "0123456789abcdef0123456789abcdef"
     orphan.mkdir()
     (orphan / f"{CLIP}.wav").write_bytes(_wav())
@@ -357,13 +453,9 @@ async def test_a_store_for_a_removed_panel_recreates_nothing(
 
 
 async def test_removing_a_panel_deletes_its_clips_and_the_last_deletes_all(
-    hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    hass: HomeAssistant, entry: MockConfigEntry, panel: Panel
 ) -> None:
-    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
-    await _send(client, _report(session))
+    await panel.hand_over()
     other = MockConfigEntry(domain=DOMAIN, title="beta", data={})
     other.add_to_hass(hass)
     await wake_clips.async_get_wake_clips(hass).async_store(
@@ -375,9 +467,7 @@ async def test_removing_a_panel_deletes_its_clips_and_the_last_deletes_all(
 
     assert [p.name for p in _root(hass).iterdir()] == [other.entry_id]
     # A clip still in flight on the removed panel's session is not kept.
-    late = await _send(client, _report(session, "a" * 32))
-    while late["type"] != "result":  # the session's own events come first
-        late = await _receive(client)
+    late = await panel.send(_report(panel.session, "a" * 32))
     assert late["error"]["code"] == "session_unknown"
     assert [p.name for p in _root(hass).iterdir()] == [other.entry_id]
 
@@ -408,14 +498,13 @@ async def test_the_sidebar_reads_and_deletes_clips_without_asking_the_panel(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    panel: Panel,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    panel, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
     clips = [f"{n:032x}" for n in range(3)]
     for clip in clips:
         freezer.tick(timedelta(seconds=1))
-        await _send(panel, _report(session, clip, wav=_wav(clip[-1].encode() * 2)))
+        await panel.hand_over(clip, wav=_wav(clip[-1].encode() * 2))
     admin = await hass_ws_client(hass)
     manage = AsyncMock()
 
@@ -471,9 +560,9 @@ async def test_a_clip_plays_from_a_signed_link_for_an_administrator_only(
     hass_read_only_access_token: str,
     hass_client: Any,
     hass_client_no_auth: Any,
+    panel: Panel,
 ) -> None:
-    panel, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
-    await _send(panel, _report(session))
+    await panel.hand_over()
     admin = await hass_ws_client(hass)
     got = await _ui(admin, entry.entry_id, "voice.wake_clips.get", clip=CLIP)
 
@@ -492,10 +581,9 @@ async def test_delete_all_also_removes_audio_an_interrupted_store_left(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    panel: Panel,
 ) -> None:
-    panel, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
-    await _send(panel, _report(session))
+    await panel.hand_over()
     folder = _root(hass) / entry.entry_id
     (folder / f"{OTHER}.wav").write_bytes(_wav())
     (folder / f".{'a' * 32}.wav.partial").write_bytes(b"x")
@@ -514,9 +602,9 @@ async def test_the_download_is_a_zip_for_an_administrator_only(
     hass_read_only_access_token: str,
     hass_client: Any,
     hass_client_no_auth: Any,
+    panel: Panel,
 ) -> None:
-    panel, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
-    await _send(panel, _report(session))
+    await panel.hand_over()
     admin = await hass_ws_client(hass)
     link = await _ui(admin, entry.entry_id, "voice.wake_clips.download")
 

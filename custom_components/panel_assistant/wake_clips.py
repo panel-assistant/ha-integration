@@ -16,8 +16,10 @@ import logging
 import os
 import shutil
 import tempfile
+import time
 import zipfile
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import IO, Any, Final
@@ -31,8 +33,15 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 from homeassistant.util import dt as dt_util
 
+from .blob import BLOB_LIFETIME_SECONDS, BLOB_PATH, async_get_blobs
 from .const import DOMAIN
-from .transport_protocol import WAKE_CLIP_ID, _pattern, _strict_int
+from .transport_protocol import (
+    MAX_WAKE_CLIP_BYTES,
+    WAKE_CLIP_ID,
+    _pattern,
+    _strict_int,
+    verify_wake_clip,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,15 +79,89 @@ _LISTED: Final = (
 )
 _CSV_COLUMNS: Final = (*_LISTED, "version_code", "sha256")
 _CHUNK: Final = 1024 * 1024
+# How long the second report waits for an upload still arriving; the panel
+# sends it after its upload was answered, so this only covers a race.
+UPLOAD_WAIT_SECONDS: Final = 5.0
+
+
+class WakeClipUploadFailed(Exception):
+    """No whole upload is waiting for the clip; the panel starts over."""
+
+
+@dataclass(slots=True)
+class _PendingUpload:
+    token: str
+    received: asyncio.Future[bytes]
+    sha256: str
+    size: int
+    expires: float
 
 
 class WakeClipStore:
-    """Every panel's clips, written one at a time per panel."""
+    """Every panel's clips, written one at a time per panel.
+
+    A clip arrives in three steps, so its audio never rides a WebSocket frame
+    Home Assistant could log: the panel reports it, uploads the WAV to the
+    one-use blob slot the answer names, then reports it again with that path.
+    """
 
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
         self.root = Path(hass.config.path(".cache", DOMAIN, "wake_clips"))
         self._locks: dict[str, asyncio.Lock] = {}
+        self._pending: dict[tuple[str, str], _PendingUpload] = {}
+
+    async def async_offer(
+        self, entry_id: str, metadata: dict[str, Any], size: int
+    ) -> dict[str, Any]:
+        """Answer a held clip as a duplicate, or open one upload slot for it."""
+        clip = metadata["clip"]
+        if await self.async_store(entry_id, metadata, None):
+            return {"clip": clip, "stored": True, "duplicate": True}
+        blobs = async_get_blobs(self._hass)
+        now = time.monotonic()
+        for key, pending in list(self._pending.items()):
+            if key == (entry_id, clip) or pending.expires <= now:
+                del self._pending[key]
+                blobs.discard(pending.token)
+        token, received = blobs.upload(entry_id, MAX_WAKE_CLIP_BYTES)
+        self._pending[(entry_id, clip)] = _PendingUpload(
+            token, received, metadata["sha256"], size, now + BLOB_LIFETIME_SECONDS
+        )
+        return {"clip": clip, "upload": f"{BLOB_PATH}{token}"}
+
+    async def async_finish(
+        self, entry_id: str, metadata: dict[str, Any], size: int, upload: str
+    ) -> bool:
+        """Keep the clip uploaded to ``upload``; True when it was already held.
+
+        Raises ``WakeClipUploadFailed`` when no whole upload waits there and
+        ``vol.Invalid`` when the upload is not the clip reported.
+        """
+        key = (entry_id, metadata["clip"])
+        pending = self._pending.get(key)
+        if pending is None or f"{BLOB_PATH}{pending.token}" != upload:
+            raise WakeClipUploadFailed
+        del self._pending[key]
+        received = pending.received
+        try:
+            if pending.expires <= time.monotonic():
+                raise WakeClipUploadFailed
+            await asyncio.wait((received,), timeout=UPLOAD_WAIT_SECONDS)
+            if (
+                not received.done()
+                or received.cancelled()
+                or received.exception() is not None
+            ):
+                raise WakeClipUploadFailed
+            wav = received.result()
+        finally:
+            async_get_blobs(self._hass).discard(pending.token)
+        if (metadata["sha256"], size) != (pending.sha256, pending.size):
+            raise vol.Invalid("the clip changed between its reports")
+        return await self.async_store(
+            entry_id, metadata, verify_wake_clip(wav, pending.sha256, pending.size)
+        )
 
     def _lock(self, entry_id: str) -> asyncio.Lock:
         return self._locks.setdefault(entry_id, asyncio.Lock())
@@ -87,9 +170,13 @@ class WakeClipStore:
         return self.root / entry_id
 
     async def async_store(
-        self, entry_id: str, metadata: dict[str, Any], wav: bytes
+        self, entry_id: str, metadata: dict[str, Any], wav: bytes | None
     ) -> bool:
-        """Keep one clip durably; True when it was already held."""
+        """Keep one clip durably; True when it was already held.
+
+        Without ``wav`` only a clip already held is finished; nothing is written
+        for one that is not.
+        """
         record = {**metadata, "received_at": dt_util.utcnow().isoformat()}
         async with self._lock(entry_id):
             # Removal runs after Core forgets the entry and takes this lock, so a
@@ -199,12 +286,14 @@ def _fsync_directory(folder: Path) -> None:
         os.close(descriptor)
 
 
-def _store(root: Path, folder: Path, record: dict[str, Any], wav: bytes) -> bool:
+def _store(root: Path, folder: Path, record: dict[str, Any], wav: bytes | None) -> bool:
     clip = record["clip"]
     # A resend after a store that failed past its JSON (directory sync, rotation)
     # finishes that store: the sync and the cap run again before the answer.
     duplicate = (folder / f"{clip}.json").exists()
     if not duplicate:
+        if wav is None:
+            return False
         # wake_clips/ and the panel's folder: owner-only, whatever the umask.
         for directory in (root, folder):
             directory.mkdir(parents=True, exist_ok=True)

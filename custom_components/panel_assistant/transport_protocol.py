@@ -215,6 +215,7 @@ ERR_WAKE_CLIP_STORE_FAILED: Final = "wake_clip_store_failed"
 WAKE_CLIP_RATE: Final = 16_000
 MAX_WAKE_CLIP_DATA_BYTES: Final = 96_000
 WAKE_CLIP_HEADER_BYTES: Final = 44
+MAX_WAKE_CLIP_BYTES: Final = WAKE_CLIP_HEADER_BYTES + MAX_WAKE_CLIP_DATA_BYTES
 # Bounds on a wake clip's names (protocol section 29).
 MAX_WAKE_WORD_LENGTH: Final = 64
 MAX_WAKE_PHRASE_LENGTH: Final = 128
@@ -1121,12 +1122,13 @@ _WAKE_CLIP_BODY: Final = vol.Schema(
         vol.Required("command_followed"): _strict_bool,
         vol.Required("version_code"): _strict_int(0, MAX_ANDROID_INTEGER),
         vol.Required("sha256"): _digest,
-        vol.Required("wav"): str,
+        vol.Required("bytes"): _strict_int(
+            WAKE_CLIP_HEADER_BYTES + 1, MAX_WAKE_CLIP_BYTES
+        ),
+        # Present on the second report, after the panel uploaded the audio.
+        vol.Optional("upload"): _plain_string(256),
     },
     extra=vol.REMOVE_EXTRA,
-)
-_MAX_WAKE_CLIP_BASE64: Final = 4 * -(
-    -(WAKE_CLIP_HEADER_BYTES + MAX_WAKE_CLIP_DATA_BYTES) // 3
 )
 
 
@@ -1151,16 +1153,22 @@ def _wake_clip_wav(data: bytes) -> bytes:
     return data
 
 
-def validate_wake_clip(msg: dict[str, Any]) -> tuple[dict[str, Any], bytes]:
-    """Return a reported clip's metadata and WAV bytes, or raise ``vol.Invalid``."""
+def validate_wake_clip(msg: dict[str, Any]) -> tuple[dict[str, Any], int, str | None]:
+    """Return a reported clip's metadata, its WAV size and upload path.
+
+    The audio itself never rides the frame, which Home Assistant may log: a
+    frame that carries it is invalid.
+    """
+    if "wav" in msg:
+        raise vol.Invalid("WAV bytes are uploaded, not sent in the frame")
     body: dict[str, Any] = _WAKE_CLIP_BODY(msg)
-    encoded = body.pop("wav")
-    if len(encoded) > _MAX_WAKE_CLIP_BASE64:
-        raise vol.Invalid("WAV too large")
-    try:
-        wav = b64decode(encoded, validate=True)
-    except (binascii.Error, ValueError) as err:
-        raise vol.Invalid("WAV is not base64") from err
-    if hashlib.sha256(wav).hexdigest() != body["sha256"]:
-        raise vol.Invalid("sha256 does not match")
-    return body, _wake_clip_wav(wav)
+    size: int = body.pop("bytes")
+    upload: str | None = body.pop("upload", None)
+    return body, size, upload
+
+
+def verify_wake_clip(data: bytes, digest: str, size: int) -> bytes:
+    """Return uploaded clip bytes that match their report, or raise ``vol.Invalid``."""
+    if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+        raise vol.Invalid("upload does not match its size or sha256")
+    return _wake_clip_wav(data)
