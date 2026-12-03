@@ -310,6 +310,31 @@ def test_an_attached_asset_damaged_inside_does_not_match(tmp_path: Path) -> None
     assert not module.matches(damaged, fresh)
 
 
+def test_an_attached_asset_with_a_file_twice_does_not_match(tmp_path: Path) -> None:
+    """A ZIP naming a file twice is refused, whichever copy comes last."""
+    spec = importlib.util.spec_from_file_location(
+        "release_asset", ROOT / ".github" / "scripts" / "release_asset.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    fresh = tmp_path / "fresh.zip"
+    module.build("HEAD", fresh)
+    doubled = tmp_path / "doubled.zip"
+    with zipfile.ZipFile(fresh) as source, zipfile.ZipFile(doubled, "w") as out:
+        genuine = source.read("manifest.json")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            out.writestr("manifest.json", b"{}")
+            for info in source.infolist():
+                out.writestr(info, source.read(info))
+
+    assert genuine
+    assert not module.matches(doubled, fresh)
+
+
 def test_release_version_guard_accepts_current_and_prerelease_versions(
     tmp_path: Path,
 ) -> None:

@@ -24,7 +24,8 @@ from pathlib import Path
 INTEGRATION = "custom_components/panel_assistant"
 # A name, not a literal tuple: the workflow runs the runner's system Python
 # (3.12 on ubuntu-24.04), which needs parentheses that the formatter drops.
-UNREADABLE = (zipfile.BadZipFile, OSError)
+# RuntimeError: an encrypted member; NotImplementedError: an unknown compression.
+UNREADABLE = (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError)
 
 
 def asset_name(ref: str) -> str | None:
@@ -53,17 +54,19 @@ def contents(path: Path) -> dict[str, str]:
     """Map each file in a ZIP to the SHA-256 of its unpacked bytes, not directories.
 
     Reading each member decompresses it and checks its CRC, so a damaged archive
-    raises zipfile.BadZipFile rather than passing on its headers alone.
+    raises zipfile.BadZipFile rather than passing on its headers alone. A name
+    that appears twice is refused too: extraction would write both, the last
+    one winning, so one digest per name cannot vouch for what lands on disk.
     """
-    files: dict[str, str] = {}
+    digests: dict[str, str] = {}
     with zipfile.ZipFile(path) as archive:
-        for member in archive.infolist():
-            if member.is_dir():
+        for info in archive.infolist():
+            if info.is_dir():
                 continue
-            if member.filename in files:
-                raise zipfile.BadZipFile(f"duplicate file member {member.filename!r}")
-            files[member.filename] = hashlib.sha256(archive.read(member)).hexdigest()
-    return files
+            if info.filename in digests:
+                raise zipfile.BadZipFile(f"{info.filename} appears twice")
+            digests[info.filename] = hashlib.sha256(archive.read(info)).hexdigest()
+    return digests
 
 
 def matches(existing: Path, fresh: Path) -> bool:
