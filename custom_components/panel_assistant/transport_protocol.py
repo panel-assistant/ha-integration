@@ -10,8 +10,10 @@ Pure: nothing here reads or writes Home Assistant state.
 from __future__ import annotations
 
 import binascii
+import hashlib
 import math
 import re
+import struct
 from base64 import b64decode
 from collections.abc import Callable, Mapping
 from typing import Any, Final
@@ -35,6 +37,7 @@ COMMAND_RESTART_NOTICE: Final = f"{DOMAIN}/restart_notice"
 COMMAND_UI_UPDATE: Final = f"{DOMAIN}/ui_update"
 COMMAND_SEND_SUPPORT_REPORT: Final = f"{DOMAIN}/send_support_report"
 COMMAND_NOTIFICATION_CALLBACK: Final = f"{DOMAIN}/notification_callback"
+COMMAND_REPORT_WAKE_CLIP: Final = f"{DOMAIN}/report_wake_clip"
 
 CAPABILITY_STATE: Final = "state"
 CAPABILITY_EVENTS: Final = "events"
@@ -201,6 +204,20 @@ ERR_SUPPORT_REPORT_NOT_GRANTED: Final = "support_report_not_granted"
 ERR_SEND_FAILED: Final = "send_failed"
 # The largest support report a panel may hand over, in UTF-8 bytes.
 MAX_SUPPORT_REPORT_BYTES: Final = 1024 * 1024
+# Wake clips (protocol section 29). A clip on a session not granted
+# ``wake_clips``; one whose body can never be stored (the panel drops it); and
+# one that could not be written now (the panel keeps it and sends it again).
+ERR_WAKE_CLIPS_NOT_GRANTED: Final = "wake_clips_not_granted"
+ERR_WAKE_CLIP_INVALID: Final = "wake_clip_invalid"
+ERR_WAKE_CLIP_STORE_FAILED: Final = "wake_clip_store_failed"
+# A wake clip's audio: at most 3.0 s of 16 kHz mono 16-bit PCM after the
+# canonical 44-byte RIFF/WAVE header (protocol section 29).
+WAKE_CLIP_RATE: Final = 16_000
+MAX_WAKE_CLIP_DATA_BYTES: Final = 96_000
+WAKE_CLIP_HEADER_BYTES: Final = 44
+# Bounds on a wake clip's names (protocol section 29).
+MAX_WAKE_WORD_LENGTH: Final = 64
+MAX_WAKE_PHRASE_LENGTH: Final = 128
 
 # Bounds. Dynamic relays and button LEDs are capped at 64 each on the panel,
 # which with every other channel stays well under this.
@@ -565,6 +582,9 @@ HELLO_SCHEMA: Final = vol.Schema(
         vol.Optional("managed_profiles"): _managed_profiles_offer,
         # The support report version the panel can hand to Panel Assistant.
         vol.Optional("support_report"): _support_report_offer,
+        # Granted only for exactly 1 (protocol section 29); kept as sent, so
+        # another value is no grant rather than a refused hello.
+        vol.Optional("wake_clips"): object,
         # Opt in to the audio extension when rich notifications are granted.
         vol.Optional("notification_audio"): _strict_bool,
         # The panel's Auto sleep inputs; its presence asks for a presence
@@ -1067,3 +1087,80 @@ SEND_SUPPORT_REPORT_SCHEMA: Final = vol.All(
         extra=vol.REMOVE_EXTRA,
     )
 )
+
+
+# ``wake_clip_invalid`` answers a malformed body, so the schema reads only the
+# envelope; ``validate_wake_clip`` checks the rest.
+REPORT_WAKE_CLIP_SCHEMA: Final = vol.All(
+    vol.Schema(
+        {
+            vol.Required("type"): COMMAND_REPORT_WAKE_CLIP,
+            vol.Required("session"): _session_token,
+        },
+        extra=vol.ALLOW_EXTRA,
+    )
+)
+
+WAKE_CLIP_ID: Final = re.compile(r"[0-9a-f]{32}")
+
+
+def _unit_interval(value: Any) -> float | int:
+    if not _is_finite_number(value) or not 0 <= value <= 1:
+        raise vol.Invalid("expected a number from 0 to 1")
+    return value  # type: ignore[no-any-return]
+
+
+_WAKE_CLIP_BODY: Final = vol.Schema(
+    {
+        vol.Required("clip"): _pattern(WAKE_CLIP_ID),
+        vol.Required("recorded_at"): _log_timestamp,
+        vol.Required("wake_word"): _plain_string(MAX_WAKE_WORD_LENGTH),
+        vol.Required("phrase"): _plain_string(MAX_WAKE_PHRASE_LENGTH),
+        vol.Required("score"): _unit_interval,
+        vol.Required("cutoff"): _unit_interval,
+        vol.Required("command_followed"): _strict_bool,
+        vol.Required("version_code"): _strict_int(0, MAX_ANDROID_INTEGER),
+        vol.Required("sha256"): _digest,
+        vol.Required("wav"): str,
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+_MAX_WAKE_CLIP_BASE64: Final = 4 * -(
+    -(WAKE_CLIP_HEADER_BYTES + MAX_WAKE_CLIP_DATA_BYTES) // 3
+)
+
+
+def _wake_clip_wav(data: bytes) -> bytes:
+    """Return ``data`` if it is the one WAV layout a panel records."""
+    if len(data) < WAKE_CLIP_HEADER_BYTES:
+        raise vol.Invalid("short WAV")
+    (riff, riff_size, wave, fmt, fmt_size, audio_format, channels, rate,
+     byte_rate, block_align, bits, data_id, data_size) = struct.unpack(
+        "<4sI4s4sIHHIIHH4sI", data[:WAKE_CLIP_HEADER_BYTES]
+    )  # fmt: skip
+    if (
+        (riff, wave, fmt, data_id) != (b"RIFF", b"WAVE", b"fmt ", b"data")
+        or (fmt_size, audio_format, channels, bits) != (16, 1, 1, 16)
+        or (rate, byte_rate, block_align) != (WAKE_CLIP_RATE, WAKE_CLIP_RATE * 2, 2)
+        or data_size > MAX_WAKE_CLIP_DATA_BYTES
+        or data_size % 2
+        or data_size != len(data) - WAKE_CLIP_HEADER_BYTES
+        or riff_size != len(data) - 8
+    ):
+        raise vol.Invalid("unexpected WAV layout")
+    return data
+
+
+def validate_wake_clip(msg: dict[str, Any]) -> tuple[dict[str, Any], bytes]:
+    """Return a reported clip's metadata and WAV bytes, or raise ``vol.Invalid``."""
+    body: dict[str, Any] = _WAKE_CLIP_BODY(msg)
+    encoded = body.pop("wav")
+    if len(encoded) > _MAX_WAKE_CLIP_BASE64:
+        raise vol.Invalid("WAV too large")
+    try:
+        wav = b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError) as err:
+        raise vol.Invalid("WAV is not base64") from err
+    if hashlib.sha256(wav).hexdigest() != body["sha256"]:
+        raise vol.Invalid("sha256 does not match")
+    return body, _wake_clip_wav(wav)

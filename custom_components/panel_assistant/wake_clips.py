@@ -1,0 +1,312 @@
+"""Wake clips a panel hands over, kept in Home Assistant (protocol section 29).
+
+Each clip is ``<clip>.wav`` and ``<clip>.json`` (its metadata and
+``received_at``) in the panel's folder under ``.cache``, which no Home
+Assistant backup includes. The JSON is written last: a clip exists once its
+JSON does. Only the sidebar reads clips, through ``ui_relay``.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import csv
+import io
+import json
+import os
+import shutil
+import tempfile
+import zipfile
+from collections.abc import Iterable
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import IO, Any, Final
+
+from aiohttp import web
+from homeassistant.components.http.decorators import require_admin
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
+from homeassistant.util import dt as dt_util
+
+from .const import DOMAIN
+
+DATA_WAKE_CLIPS: Final = "wake_clips"
+# Clips kept per panel: 7 days x 296, the busiest panel-day of wakes in 60 days
+# of production history (protocol section 29, 2026-12-03). The oldest by
+# ``received_at`` go after each store.
+MAX_CLIPS_PER_PANEL: Final = 7 * 296
+# How long a clip is kept after Panel Assistant received it: a starting value,
+# to change if it proves wrong (protocol section 29, 2026-12-03).
+RETENTION: Final = timedelta(days=30)
+# The most clips one sidebar list page carries.
+MAX_LIST_PAGE: Final = 50
+# How long a download link the sidebar asked for stays valid.
+DOWNLOAD_LINK: Final = timedelta(seconds=60)
+DOWNLOAD_URL: Final = "/api/panel_assistant/wake_clips/{entry_id}"
+_LISTED: Final = (
+    "clip",
+    "recorded_at",
+    "received_at",
+    "wake_word",
+    "phrase",
+    "score",
+    "cutoff",
+    "command_followed",
+)
+_CSV_COLUMNS: Final = (*_LISTED, "version_code", "sha256")
+_CHUNK: Final = 1024 * 1024
+
+
+class WakeClipStore:
+    """Every panel's clips, written one at a time per panel."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self._hass = hass
+        self.root = Path(hass.config.path(".cache", DOMAIN, "wake_clips"))
+        self._locks: dict[str, asyncio.Lock] = {}
+
+    def _lock(self, entry_id: str) -> asyncio.Lock:
+        return self._locks.setdefault(entry_id, asyncio.Lock())
+
+    def _folder(self, entry_id: str) -> Path:
+        return self.root / entry_id
+
+    async def async_store(
+        self, entry_id: str, metadata: dict[str, Any], wav: bytes
+    ) -> bool:
+        """Keep one clip durably; True when it was already held."""
+        record = {**metadata, "received_at": dt_util.utcnow().isoformat()}
+        async with self._lock(entry_id):
+            return await self._hass.async_add_executor_job(
+                _store, self.root, self._folder(entry_id), record, wav
+            )
+
+    async def async_expire(self) -> None:
+        """Delete every panel's clips received longer ago than ``RETENTION``."""
+        cutoff = dt_util.utcnow() - RETENTION
+        folders = await self._hass.async_add_executor_job(_folders, self.root)
+        for folder in folders:
+            async with self._lock(folder.name):
+                await self._hass.async_add_executor_job(_expire, folder, cutoff)
+
+    async def async_remove(self, entry_id: str, *, everything: bool) -> None:
+        """Delete a removed panel's clips, or every panel's with the last one."""
+        async with self._lock(entry_id):
+            await self._hass.async_add_executor_job(
+                shutil.rmtree,
+                self.root if everything else self._folder(entry_id),
+                True,
+            )
+
+    async def async_list(
+        self, entry_id: str, offset: int, limit: int
+    ) -> dict[str, Any]:
+        """Count, size and one page of the panel's clips, newest first."""
+        records, size = await self._hass.async_add_executor_job(
+            _records, self._folder(entry_id)
+        )
+        records.reverse()
+        return {
+            "count": len(records),
+            "bytes": size,
+            "clips": [
+                {key: record.get(key) for key in _LISTED}
+                for record in records[offset : offset + limit]
+            ],
+        }
+
+    async def async_get(self, entry_id: str, clip: str) -> bytes | None:
+        """One clip's WAV, or None when the panel holds no such clip."""
+        return await self._hass.async_add_executor_job(
+            _read_clip, self._folder(entry_id), clip
+        )
+
+    async def async_delete(self, entry_id: str, clips: Iterable[str] | None) -> int:
+        """Delete the listed clips, or all of them for None; return how many."""
+        async with self._lock(entry_id):
+            return await self._hass.async_add_executor_job(
+                _delete, self._folder(entry_id), clips
+            )
+
+    async def async_zip(self, entry_id: str) -> IO[bytes]:
+        """An unnamed temporary file holding the panel's clips as a ZIP."""
+        async with self._lock(entry_id):
+            return await self._hass.async_add_executor_job(
+                _zip, self.root, self._folder(entry_id)
+            )
+
+
+# --- on disk, in the executor ---------------------------------------------------
+
+
+def _write(path: Path, data: bytes) -> None:
+    partial = path.with_name(f".{path.name}.partial")
+    descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "wb") as handle:
+        handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(partial, path)
+
+
+def _fsync_directory(folder: Path) -> None:
+    descriptor = os.open(folder, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def _store(root: Path, folder: Path, record: dict[str, Any], wav: bytes) -> bool:
+    clip = record["clip"]
+    if (folder / f"{clip}.json").exists():
+        return True
+    # wake_clips/ and the panel's folder: owner-only, whatever the umask.
+    for directory in (root, folder):
+        directory.mkdir(parents=True, exist_ok=True)
+        directory.chmod(0o700)
+    _write(folder / f"{clip}.wav", wav)
+    _write(folder / f"{clip}.json", json.dumps(record).encode())
+    _fsync_directory(folder)
+    records, _ = _records(folder)
+    if len(records) > MAX_CLIPS_PER_PANEL:
+        _remove(folder, (r["clip"] for r in records[:-MAX_CLIPS_PER_PANEL]))
+    return False
+
+
+def _records(folder: Path) -> tuple[list[dict[str, Any]], int]:
+    """A panel's readable clip records, oldest first, and their size on disk."""
+    records: list[dict[str, Any]] = []
+    size = 0
+    for path in folder.glob("*.json") if folder.is_dir() else ():
+        try:
+            record = json.loads(path.read_bytes())
+            wav_size = path.with_suffix(".wav").stat().st_size
+            size += path.stat().st_size + wav_size
+        except OSError, ValueError:
+            continue
+        if isinstance(record, dict) and record.get("clip") == path.stem:
+            records.append(record)
+    records.sort(key=lambda r: (str(r.get("received_at")), r["clip"]))
+    return records, size
+
+
+def _remove(folder: Path, clips: Iterable[str]) -> int:
+    removed = 0
+    for clip in clips:
+        json_path = folder / f"{clip}.json"
+        if json_path.exists():
+            removed += 1
+        # The JSON first: a clip whose WAV is left behind no longer exists.
+        json_path.unlink(missing_ok=True)
+        (folder / f"{clip}.wav").unlink(missing_ok=True)
+    return removed
+
+
+def _folders(root: Path) -> list[Path]:
+    return [path for path in root.iterdir() if path.is_dir()] if root.is_dir() else []
+
+
+def _expire(folder: Path, cutoff: datetime) -> None:
+    expired = []
+    for path in folder.glob("*.json"):
+        try:
+            received = dt_util.parse_datetime(
+                json.loads(path.read_bytes())["received_at"]
+            )
+        except OSError, ValueError, KeyError, TypeError:
+            received = None
+        if received is None or received < cutoff:
+            expired.append(path.stem)
+    _remove(folder, expired)
+
+
+def _read_clip(folder: Path, clip: str) -> bytes | None:
+    if not (folder / f"{clip}.json").exists():
+        return None
+    try:
+        return (folder / f"{clip}.wav").read_bytes()
+    except OSError:
+        return None
+
+
+def _delete(folder: Path, clips: Iterable[str] | None) -> int:
+    if clips is None:
+        clips = [path.stem for path in folder.glob("*.json")] if folder.is_dir() else []
+    return _remove(folder, clips)
+
+
+def _zip(root: Path, folder: Path) -> IO[bytes]:
+    records, _ = _records(folder)
+    root.mkdir(parents=True, exist_ok=True)
+    # Unnamed, so nothing is left behind however the download ends.
+    handle = tempfile.TemporaryFile(dir=root)  # noqa: SIM115
+    try:
+        with zipfile.ZipFile(handle, "w", zipfile.ZIP_STORED) as archive:
+            table = io.StringIO()
+            writer = csv.writer(table)
+            writer.writerow(_CSV_COLUMNS)
+            for record in records:
+                wav = folder / f"{record['clip']}.wav"
+                if not wav.is_file():
+                    continue
+                archive.write(wav, wav.name)
+                writer.writerow([record.get(key) for key in _CSV_COLUMNS])
+            archive.writestr("metadata.csv", table.getvalue())
+        handle.seek(0)
+    except BaseException:
+        handle.close()
+        raise
+    return handle
+
+
+# --- the integration's one store ------------------------------------------------
+
+
+def async_get_wake_clips(hass: HomeAssistant) -> WakeClipStore:
+    domain_data: dict[str, Any] = hass.data.setdefault(DOMAIN, {})
+    store: WakeClipStore = domain_data.setdefault(DATA_WAKE_CLIPS, WakeClipStore(hass))
+    return store
+
+
+def async_setup_wake_clips(hass: HomeAssistant) -> None:
+    """Create the store, serve its downloads and expire old clips once now."""
+    store = async_get_wake_clips(hass)
+    if getattr(hass, "http", None) is not None:
+        hass.http.register_view(WakeClipDownloadView(store))
+    hass.async_create_background_task(
+        store.async_expire(), f"{DOMAIN} expire wake clips"
+    )
+
+
+class WakeClipDownloadView(HomeAssistantView):
+    """Give an administrator a panel's clips as a ZIP with a metadata CSV."""
+
+    url = DOWNLOAD_URL
+    name = "api:panel_assistant:wake_clips"
+    requires_auth = True
+
+    def __init__(self, store: WakeClipStore) -> None:
+        self._store = store
+
+    @require_admin
+    async def get(self, request: web.Request, entry_id: str) -> web.StreamResponse:
+        hass: HomeAssistant = request.app[KEY_HASS]
+        entry = hass.config_entries.async_get_entry(entry_id)
+        if entry is None or entry.domain != DOMAIN:
+            return web.Response(status=404)
+        handle = await self._store.async_zip(entry_id)
+        try:
+            response = web.StreamResponse(
+                headers={
+                    "Content-Type": "application/zip",
+                    "Content-Disposition": 'attachment; filename="wake-clips.zip"',
+                    "Cache-Control": "no-store",
+                }
+            )
+            await response.prepare(request)
+            while chunk := await hass.async_add_executor_job(handle.read, _CHUNK):
+                await response.write(chunk)
+            await response.write_eof()
+            return response
+        finally:
+            await hass.async_add_executor_job(handle.close)

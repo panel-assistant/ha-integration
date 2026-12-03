@@ -21,6 +21,7 @@ build, so two panels on two builds are each shown their own.
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import io
 import json
@@ -36,6 +37,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
+from homeassistant.components.http.auth import async_sign_path
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import (
     async_response,
@@ -60,6 +62,7 @@ from .transport_protocol import (
     OUTCOME_FAILED,
     OUTCOME_REFUSED,
     UI_UPDATE_SCHEMA,
+    WAKE_CLIP_ID,
     _strict_int,
 )
 from .transport_sessions import (
@@ -68,6 +71,13 @@ from .transport_sessions import (
     async_deliver,
     async_get_sessions,
     writes_catalog,
+)
+from .wake_clips import (
+    DOWNLOAD_LINK,
+    DOWNLOAD_URL,
+    MAX_CLIPS_PER_PANEL,
+    MAX_LIST_PAGE,
+    async_get_wake_clips,
 )
 from .wake_words import OP_RELAYED_IMPORT, async_get_shared_wake_words
 
@@ -1097,6 +1107,74 @@ async def _async_relay(
     return frame
 
 
+_clip_id = _matching(WAKE_CLIP_ID)
+# The sidebar's wake clip ops (protocol section 29): answered here, from the
+# clips Panel Assistant keeps, and never sent to the panel.
+_WAKE_CLIP_ARGS: Final[dict[str, Callable[[Any], Any]]] = {
+    "voice.wake_clips.list": vol.Schema(
+        {
+            vol.Optional("offset", default=0): _strict_int(0, MAX_CLIPS_PER_PANEL),
+            vol.Optional("limit", default=MAX_LIST_PAGE): _strict_int(1, MAX_LIST_PAGE),
+        },
+        extra=vol.REMOVE_EXTRA,
+    ),
+    "voice.wake_clips.get": vol.Schema(
+        {vol.Required("clip"): _clip_id}, extra=vol.REMOVE_EXTRA
+    ),
+    "voice.wake_clips.delete": vol.Any(
+        vol.Schema(
+            {
+                vol.Required("clips"): vol.All(
+                    [_clip_id], vol.Length(max=MAX_CLIPS_PER_PANEL)
+                )
+            },
+            extra=vol.REMOVE_EXTRA,
+        ),
+        vol.Schema({vol.Required("all"): True}, extra=vol.REMOVE_EXTRA),
+    ),
+    "voice.wake_clips.download": vol.Schema({}, extra=vol.REMOVE_EXTRA),
+}
+
+
+async def _async_wake_clips(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    entry_id: str,
+    request: dict[str, Any],
+) -> dict[str, Any]:
+    """Answer one wake clip op as the page reads a panel's answer."""
+    op = request["op"]
+    try:
+        args = _WAKE_CLIP_ARGS[op](request["args"])
+    except vol.Invalid:
+        return _refused(request["command_id"])
+    clips = async_get_wake_clips(hass)
+    result: dict[str, Any]
+    if op == "voice.wake_clips.list":
+        result = await clips.async_list(entry_id, args["offset"], args["limit"])
+    elif op == "voice.wake_clips.get":
+        if (wav := await clips.async_get(entry_id, args["clip"])) is None:
+            return _refused(request["command_id"])
+        result = {"clip": args["clip"], "wav": base64.b64encode(wav).decode()}
+    elif op == "voice.wake_clips.delete":
+        deleted = await clips.async_delete(entry_id, args.get("clips"))
+        result = {"deleted": deleted}
+    else:
+        result = {
+            "url": async_sign_path(
+                hass,
+                DOWNLOAD_URL.format(entry_id=entry_id),
+                DOWNLOAD_LINK,
+                refresh_token_id=connection.refresh_token_id,
+            )
+        }
+    return {
+        "command_id": request["command_id"],
+        "outcome": OUTCOME_APPLIED,
+        "result": result,
+    }
+
+
 def _blob_upload(
     hass: HomeAssistant, entry_id: str, user_id: str, request: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1183,6 +1261,12 @@ async def ws_ui(
         connection.send_error(msg["id"], ERR_NOT_LOADED, "The panel is not loaded.")
         return
     request: dict[str, Any] = msg["request"]
+    if request.get("op") in _WAKE_CLIP_ARGS:
+        connection.send_result(
+            msg["id"],
+            await _async_wake_clips(hass, connection, entry.entry_id, request),
+        )
+        return
     session = live_ui_session(hass, entry.entry_id)
     if session is None or (
         request.get("op") == OP_SUBSCRIBE
