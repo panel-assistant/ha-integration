@@ -22,6 +22,9 @@ import zipfile
 from pathlib import Path
 
 INTEGRATION = "custom_components/panel_assistant"
+# A name, not a literal tuple: the workflow runs the runner's system Python
+# (3.12 on ubuntu-24.04), which needs parentheses that the formatter drops.
+UNREADABLE = (zipfile.BadZipFile, OSError)
 
 
 def asset_name(ref: str) -> str | None:
@@ -64,7 +67,7 @@ def matches(existing: Path, fresh: Path) -> bool:
     """Return whether an attached asset unpacks to exactly the fresh build's files."""
     try:
         return contents(existing) == contents(fresh)
-    except zipfile.BadZipFile, OSError:
+    except UNREADABLE:
         return False
 
 

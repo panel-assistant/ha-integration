@@ -5,6 +5,7 @@ wiring are shipped artifacts. Their public schemas, copy and distribution wiring
 are the contracts under test; executable client behavior is exercised separately.
 """
 
+import ast
 import importlib.util
 import json
 import re
@@ -262,6 +263,19 @@ def test_release_asset_is_the_integration_at_the_root_of_the_zip_hacs_json_names
         path.removeprefix("custom_components/panel_assistant/") for path in tracked
     }
     assert "manifest.json" in files
+
+
+def test_release_asset_script_runs_on_the_runners_system_python() -> None:
+    """The workflow runs the script with ubuntu-24.04's system Python, 3.12."""
+    source = (ROOT / ".github" / "scripts" / "release_asset.py").read_text(
+        encoding="utf-8"
+    )
+    ast.parse(source, feature_version=(3, 12))
+    workflow = (ROOT / ".github" / "workflows" / "release-asset.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "runs-on: ubuntu-24.04" in workflow
+    assert "python3 .github/scripts/release_asset.py" in workflow
 
 
 def test_an_attached_asset_damaged_inside_does_not_match(tmp_path: Path) -> None:
