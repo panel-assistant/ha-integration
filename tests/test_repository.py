@@ -241,7 +241,11 @@ def test_release_asset_is_the_integration_at_the_root_of_the_zip_hacs_json_names
         cwd=ROOT,
         check=True,
     )
-    files = set(module.contents(out))
+    files = {
+        name
+        for name, digest in module.contents(out).items()
+        if digest != module.DIRECTORY
+    }
     tracked = set(
         subprocess.run(
             [
@@ -333,6 +337,30 @@ def test_an_attached_asset_with_a_file_twice_does_not_match(tmp_path: Path) -> N
 
     assert genuine
     assert not module.matches(doubled, fresh)
+
+
+def test_an_attached_asset_with_an_extra_directory_does_not_match(
+    tmp_path: Path,
+) -> None:
+    """A directory named like a file stops extraction, so it is refused."""
+    spec = importlib.util.spec_from_file_location(
+        "release_asset", ROOT / ".github" / "scripts" / "release_asset.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    fresh = tmp_path / "fresh.zip"
+    module.build("HEAD", fresh)
+    colliding = tmp_path / "colliding.zip"
+    with zipfile.ZipFile(fresh) as source, zipfile.ZipFile(colliding, "w") as out:
+        for info in source.infolist():
+            out.writestr(info, source.read(info))
+        out.writestr("manifest.json/", b"")
+
+    assert module.matches(fresh, fresh)
+    assert not module.matches(colliding, fresh)
 
 
 def test_release_version_guard_accepts_current_and_prerelease_versions(
