@@ -286,15 +286,24 @@ async def test_an_upload_that_is_not_the_reported_clip_is_invalid(
     assert again["error"]["code"] == "wake_clip_store_failed"
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"sha256": sha256(b"other").hexdigest()},
+        {"phrase": "Replacement"},
+        {"wake_word": "hey_jarvis"},
+        {"score": 0.5},
+        {"command_followed": False},
+    ],
+    ids=["sha256", "phrase", "wake_word", "score", "command_followed"],
+)
 async def test_a_clip_that_changed_between_its_reports_is_invalid(
-    hass: HomeAssistant, panel: Panel
+    hass: HomeAssistant, panel: Panel, change: dict[str, Any]
 ) -> None:
     upload = (await panel.send(_report(panel.session)))["result"]["upload"]
     assert (await panel.http.put(upload, data=_wav())).status == 200
 
-    answer = await panel.send(
-        _report(panel.session, upload=upload, sha256=sha256(b"other").hexdigest())
-    )
+    answer = await panel.send(_report(panel.session, upload=upload, **change))
 
     assert answer["error"]["code"] == "wake_clip_invalid"
     assert not _root(hass).exists()
@@ -389,6 +398,37 @@ async def test_the_daily_pass_deletes_clips_after_thirty_days(
 
     folder = _root(hass) / entry.entry_id
     assert sorted(p.name for p in folder.iterdir()) == [f"{OTHER}.json", f"{OTHER}.wav"]
+
+
+async def test_one_folder_that_cannot_be_cleared_does_not_stop_the_others(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    panel: Panel,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await panel.hand_over()
+    other = MockConfigEntry(domain=DOMAIN, title="beta", data={})
+    other.add_to_hass(hass)
+    await wake_clips.async_get_wake_clips(hass).async_store(
+        other.entry_id, {"clip": OTHER}, _wav()
+    )
+    freezer.tick(timedelta(days=31))
+    broken, healthy = _root(hass) / entry.entry_id, _root(hass) / other.entry_id
+    expire = wake_clips._expire
+
+    def fail_on_broken(folder: Path, cutoff: Any) -> None:
+        if folder == broken:
+            raise PermissionError("unreadable folder")
+        expire(folder, cutoff)
+
+    with (
+        patch.object(wake_clips, "_folders", return_value=[broken, healthy]),
+        patch.object(wake_clips, "_expire", fail_on_broken),
+    ):
+        await _daily_pass(hass)
+
+    assert (broken / f"{CLIP}.wav").exists()
+    assert not (healthy / f"{OTHER}.wav").exists()
 
 
 async def test_the_daily_pass_deletes_leftovers_of_an_interrupted_store(
@@ -491,7 +531,38 @@ async def test_removing_a_panel_deletes_its_clips_and_the_last_deletes_all(
     await hass.config_entries.async_remove(other.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert not _root(hass).exists()
+    assert not list(_root(hass).iterdir())
+
+
+async def test_removing_the_last_panel_keeps_what_a_new_panel_stored_meanwhile(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    panel: Panel,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    await panel.hand_over()
+    store = wake_clips.async_get_wake_clips(hass)
+    # The removal's background deletion waits on the removed panel's lock while a
+    # replacement panel is set up and hands over a clip.
+    async with store._lock(entry.entry_id):
+        await hass.config_entries.async_remove(entry.entry_id)
+        replacement = MockConfigEntry(
+            domain=DOMAIN, title=entry.title, data=dict(entry.data)
+        )
+        replacement.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(replacement.entry_id)
+        ws = await hass_ws_client(hass, hass_read_only_access_token)
+        hello = await _send(ws, _hello(wake_clips=1))
+        assert hello["success"], hello
+        stored = await Panel(ws, panel.http, hello["result"]["session"]).hand_over(
+            OTHER
+        )
+        assert stored["result"]["stored"]
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert [p.name for p in _root(hass).iterdir()] == [replacement.entry_id]
+    assert (_root(hass) / replacement.entry_id / f"{OTHER}.wav").exists()
 
 
 # --- the sidebar ------------------------------------------------------------------

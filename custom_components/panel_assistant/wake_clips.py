@@ -92,7 +92,7 @@ class WakeClipUploadFailed(Exception):
 class _PendingUpload:
     token: str
     received: asyncio.Future[bytes]
-    sha256: str
+    metadata: dict[str, Any]
     size: int
     expires: float
 
@@ -126,7 +126,7 @@ class WakeClipStore:
                 blobs.discard(pending.token)
         token, received = blobs.upload(entry_id, MAX_WAKE_CLIP_BYTES)
         self._pending[(entry_id, clip)] = _PendingUpload(
-            token, received, metadata["sha256"], size, now + BLOB_LIFETIME_SECONDS
+            token, received, metadata, size, now + BLOB_LIFETIME_SECONDS
         )
         return {"clip": clip, "upload": f"{BLOB_PATH}{token}"}
 
@@ -157,10 +157,11 @@ class WakeClipStore:
             wav = received.result()
         finally:
             async_get_blobs(self._hass).discard(pending.token)
-        if (metadata["sha256"], size) != (pending.sha256, pending.size):
+        # The first report is the record: a repeat may not change any of it.
+        if (metadata, size) != (pending.metadata, pending.size):
             raise vol.Invalid("the clip changed between its reports")
         return await self.async_store(
-            entry_id, metadata, verify_wake_clip(wav, pending.sha256, pending.size)
+            entry_id, metadata, verify_wake_clip(wav, metadata["sha256"], size)
         )
 
     def _lock(self, entry_id: str) -> asyncio.Lock:
@@ -193,21 +194,37 @@ class WakeClipStore:
 
     async def async_expire(self) -> None:
         """Delete old clips, leftovers, and folders of removed panels."""
-        cutoff = dt_util.utcnow() - RETENTION
+        await self._async_each_folder(dt_util.utcnow() - RETENTION)
+
+    async def _async_each_folder(self, cutoff: datetime | None) -> None:
+        """Expire each panel's folder (with a cutoff) and delete unowned ones.
+
+        Each folder is judged under its own lock when its turn comes, so a panel
+        added meanwhile keeps what it stored; one folder's failure is logged and
+        the rest still run.
+        """
         folders = await self._hass.async_add_executor_job(_folders, self.root)
         for folder in folders:
             async with self._lock(folder.name):
-                if self._known(folder.name):
-                    await self._hass.async_add_executor_job(_expire, folder, cutoff)
-                else:
-                    await self._hass.async_add_executor_job(_remove_folder, folder)
+                known = self._known(folder.name)
+                try:
+                    if not known:
+                        await self._hass.async_add_executor_job(_remove_folder, folder)
+                    elif cutoff is not None:
+                        await self._hass.async_add_executor_job(_expire, folder, cutoff)
+                except OSError as err:
+                    _LOGGER.warning(
+                        "Wake clips in %s could not be cleared: %r", folder, err
+                    )
 
     async def async_remove(self, entry_id: str, *, everything: bool) -> None:
-        """Delete a removed panel's clips, or every panel's with the last one."""
+        """Delete a removed panel's clips, and with the last one any unowned."""
         async with self._lock(entry_id):
             await self._hass.async_add_executor_job(
-                _remove_folder, self.root if everything else self._folder(entry_id)
+                _remove_folder, self._folder(entry_id)
             )
+        if everything:
+            await self._async_each_folder(None)
 
     @callback
     def async_remove_later(self, entry_id: str, *, everything: bool) -> None:
