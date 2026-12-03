@@ -203,7 +203,64 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
             {"type": "_shelly._tcp.local.", "name": "shellywalldisplay-*"},
         ],
     }
-    assert hacs == {"homeassistant": "2026.8.3", "name": "Panel Assistant"}
+    assert hacs == {
+        "filename": "panel_assistant.zip",
+        "homeassistant": "2026.8.3",
+        "name": "Panel Assistant",
+        "zip_release": True,
+    }
+
+
+def test_release_asset_is_the_integration_at_the_root_of_the_zip_hacs_json_names(
+    tmp_path: Path,
+) -> None:
+    """The Marketplace extracts the asset into custom_components/panel_assistant.
+
+    It counts downloads only of the asset hacs.json names, so the asset must be
+    that name and hold the integration's files at its root, exactly as tracked.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "release_asset", ROOT / ".github" / "scripts" / "release_asset.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    assert module.asset_name("HEAD") == "panel_assistant.zip"
+    out = tmp_path / "panel_assistant.zip"
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / ".github" / "scripts" / "release_asset.py"),
+            "--build",
+            str(out),
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+    files = set(module.contents(out))
+    tracked = set(
+        subprocess.run(
+            [
+                "git",
+                "ls-tree",
+                "-r",
+                "--name-only",
+                "HEAD",
+                "--",
+                "custom_components/panel_assistant",
+            ],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.split()
+    )
+    assert files == {
+        path.removeprefix("custom_components/panel_assistant/") for path in tracked
+    }
+    assert "manifest.json" in files
 
 
 def test_release_version_guard_accepts_current_and_prerelease_versions(
