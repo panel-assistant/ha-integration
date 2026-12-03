@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Build the ZIP asset hacs.json names and attach it to a release.
+
+The Marketplace installs a release from this asset and shows its download count;
+without it the Marketplace takes the source archive, which GitHub does not count.
+
+    release_asset.py TAG            build from TAG and attach it (draft or published)
+    release_asset.py --build OUT    build from HEAD into OUT, attach nothing
+
+An asset already on the release is kept, so its count is never reset, and is
+checked against a fresh build: the same files with the same contents, or this fails.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+INTEGRATION = "custom_components/panel_assistant"
+
+
+def asset_name(ref: str) -> str | None:
+    """Return the asset hacs.json at ref names, or None when it has no ZIP release."""
+    manifest = json.loads(
+        subprocess.run(
+            ["git", "show", f"{ref}:hacs.json"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    )
+    name = manifest.get("filename") or ""
+    return name if manifest.get("zip_release") and name.endswith(".zip") else None
+
+
+def build(ref: str, out: Path) -> None:
+    """Write the integration directory at ref as a ZIP with its files at the root."""
+    subprocess.run(
+        ["git", "archive", "--format=zip", "-o", str(out), f"{ref}:{INTEGRATION}"],
+        check=True,
+    )
+
+
+def contents(path: Path) -> dict[str, int]:
+    """Map each file in a ZIP to its CRC, directories left out."""
+    with zipfile.ZipFile(path) as archive:
+        return {i.filename: i.CRC for i in archive.infolist() if not i.is_dir()}
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) == 3 and argv[1] == "--build":
+        build("HEAD", Path(argv[2]))
+        return 0
+    if len(argv) != 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    tag = argv[1]
+    name = asset_name(tag)
+    if name is None:
+        print(f"{tag}: hacs.json names no ZIP release, nothing to attach")
+        return 0
+    with tempfile.TemporaryDirectory() as tmp:
+        fresh = Path(tmp, name)
+        build(tag, fresh)
+        listed = subprocess.run(
+            [
+                "gh",
+                "release",
+                "view",
+                tag,
+                "--json",
+                "assets",
+                "--jq",
+                ".assets[].name",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.split()
+        if name not in listed:
+            subprocess.run(["gh", "release", "upload", tag, str(fresh)], check=True)
+            print(f"{tag}: attached {name} ({len(contents(fresh))} files)")
+            return 0
+        existing = Path(tmp, "existing", name)
+        existing.parent.mkdir()
+        subprocess.run(
+            ["gh", "release", "download", tag, "-p", name, "-D", str(existing.parent)],
+            check=True,
+        )
+        if contents(existing) != contents(fresh):
+            print(
+                f"{tag}: the attached {name} differs from the tag's files",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"{tag}: {name} already attached and matches the tag")
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
