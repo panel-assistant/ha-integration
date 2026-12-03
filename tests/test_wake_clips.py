@@ -371,6 +371,7 @@ async def test_removing_a_panel_deletes_its_clips_and_the_last_deletes_all(
     )
 
     await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert [p.name for p in _root(hass).iterdir()] == [other.entry_id]
     # A clip still in flight on the removed panel's session is not kept.
@@ -381,6 +382,7 @@ async def test_removing_a_panel_deletes_its_clips_and_the_last_deletes_all(
     assert [p.name for p in _root(hass).iterdir()] == [other.entry_id]
 
     await hass.config_entries.async_remove(other.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert not _root(hass).exists()
 

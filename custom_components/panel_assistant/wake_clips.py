@@ -122,6 +122,18 @@ class WakeClipStore:
                 _remove_folder, self.root if everything else self._folder(entry_id)
             )
 
+    @callback
+    def async_remove_later(self, entry_id: str, *, everything: bool) -> None:
+        """Delete a removed panel's clips in the background."""
+
+        async def remove() -> None:
+            try:
+                await self.async_remove(entry_id, everything=everything)
+            except OSError:
+                _LOGGER.warning("The removed panel's wake clips could not be deleted")
+
+        self._hass.async_create_background_task(remove(), f"{DOMAIN} remove wake clips")
+
     async def async_list(
         self, entry_id: str, offset: int, limit: int
     ) -> dict[str, Any]:

@@ -672,15 +672,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # Before any await, so a failing step cannot leave the setup Repair's
     # in-memory tries behind.
     async_forget_device_setup(entry.entry_id)
-    from .wake_clips import async_get_wake_clips
-
-    # Its wake clips go now; with the last panel, the whole folder goes.
-    try:
-        await async_get_wake_clips(hass).async_remove(
-            entry.entry_id, everything=not hass.config_entries.async_entries(DOMAIN)
-        )
-    except OSError:
-        _LOGGER.warning("The removed panel's wake clips could not be deleted")
     from .entity_filter_documents import DATA_DOCUMENTS
     from .entity_filter_runtime import async_get_filter_runtime
     from .local_account import async_local_accounts
@@ -720,6 +711,14 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
             _LOGGER.warning(
                 "The removed panel's backups could not be marked", exc_info=True
             )
+    from .wake_clips import async_get_wake_clips
+
+    # Its wake clips go in the background, and with the last panel the whole
+    # folder; removal does not wait on the disk. A failure is logged there, and
+    # the daily pass deletes any folder no panel owns.
+    async_get_wake_clips(hass).async_remove_later(
+        entry.entry_id, everything=not hass.config_entries.async_entries(DOMAIN)
+    )
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> None:
