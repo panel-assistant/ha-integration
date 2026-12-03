@@ -346,6 +346,25 @@ test('on a dark theme a card shows its model\'s dark-background hero, else its h
   assert.match(picture('one').getAttribute('src'), /^data:image\/svg\+xml,/, 'with neither retried on a push');
 });
 
+test('the square prefers the model\'s icon to its hero, and on a dark theme its dark icon', async () => {
+  const { $, sub, panel, hass } = await open();
+  const pic = letter => 'https://assets.panel-assistant.io/published-images/' + letter.repeat(64) + '.png';
+  const panels = () => [
+    card('one', { hero: pic('a'), hero_dark: pic('b'), icon: pic('c'), icon_dark: pic('d') }),
+    card('two', { hero: pic('e'), hero_dark: pic('f'), icon: pic('1'), icon_dark: null }),
+  ];
+  sub.callback({ panels: panels() });
+  const picture = c => all(cardFor($, c)).find(element => element.tagName === 'img');
+  assert.equal(picture('one').getAttribute('src'), pic('c'), 'the light theme shows the icon');
+  panel.hass = { ...hass, themes: { darkMode: true } }; await tick();
+  assert.equal(picture('one').getAttribute('src'), pic('d'), 'the dark theme shows the dark icon');
+  assert.equal(picture('two').getAttribute('src'), pic('1'), 'one icon serves both themes');
+  picture('one').fire('error');
+  assert.equal(picture('one').getAttribute('src'), pic('c'), 'a dark icon that fails falls back to the icon');
+  picture('one').fire('error');
+  assert.equal(picture('one').getAttribute('src'), pic('b'), 'then to the dark hero');
+});
+
 test('with an update due, the app line opens Home Assistant\'s update dialog instead of the panel', async () => {
   const { $, sub } = await open();
   const update = { available: true, installed: '1.1.0-rc1', latest: '1.1.0-rc2', entity_id: 'update.kitchen_panel_app' };

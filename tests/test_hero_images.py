@@ -150,7 +150,14 @@ def test_a_model_gets_its_hero_only_when_the_match_is_certain() -> None:
     assert match_hero(heroes, None, "TPA10") is None
     assert parse_index(_snap()) == []
     assert parse_index(_snap(GOOD | {"heroImageId": None})) == [
-        {"vendor": {"tuya"}, "title": {"tuya", "tpa10"}, "url": None, "dark": None}
+        {
+            "vendor": {"tuya"},
+            "title": {"tuya", "tpa10"},
+            "url": None,
+            "dark": None,
+            "icon": None,
+            "icon_dark": None,
+        }
     ]
     assert parse_index(_snap(_with_image(credit="")))
     # A dark-background hero is the dark choice; the hero stays the default.
@@ -204,3 +211,41 @@ async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
     holder.refresh()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert aioclient_mock.call_count == 1, "a failed read waits an hour"
+
+
+# The same model with square icons: its own image on light backgrounds, another on dark.
+ICONS = GOOD | {
+    "images": [
+        IMAGE | {"icon": _picture(30)},
+        IMAGE | {"id": "img21", "thumb": _picture(21), "icon": _picture(31)},
+    ],
+    "iconImageId": "img8",
+    "iconDarkImageId": "img21",
+}
+
+
+def test_icons_are_parsed_and_checked_like_heroes() -> None:
+    icons = parse_index(_snap(ICONS))
+    assert match_hero(icons, "Tuya", "TPA10") == _picture(8)
+    assert match_hero(icons, "Tuya", "TPA10", "icon") == _picture(30)
+    assert match_hero(icons, "Tuya", "TPA10", "icon_dark") == _picture(31)
+    single = parse_index(_snap(ICONS | {"iconDarkImageId": None}))
+    assert match_hero(single, "Tuya", "TPA10", "icon_dark") is None
+    # An older snapshot has no icons; an image may carry an icon it is not using.
+    assert match_hero(parse_index(SNAPSHOT), "Tuya", "TPA10", "icon") is None
+    assert parse_index(_snap(ICONS | {"iconImageId": None, "iconDarkImageId": None}))
+    for broken in (
+        ICONS | {"iconImageId": "missing"},
+        ICONS | {"iconImageId": None},
+        ICONS | {"images": [IMAGE, ICONS["images"][1]]},
+        ICONS
+        | {
+            "images": [
+                IMAGE | {"icon": "https://example.com/x.png"},
+                ICONS["images"][1],
+            ]
+        },
+        ICONS | {"images": [IMAGE | {"icon": None}, ICONS["images"][1]]},
+    ):
+        with pytest.raises(ValueError):
+            parse_index(_snap(broken))

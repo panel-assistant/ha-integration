@@ -9057,18 +9057,18 @@ var Wt = class {
 		j(r.name, e.title);
 		let [i, a] = Ht(e);
 		M(r.chip, "class", `pr-chip ${i}`), j(r.chip, t[a]), j(r.where, [e.area, e.model].filter(Boolean).join(" · ")), N(r.where, !e.area && !e.model);
-		let o = (this.#e.dark && typeof e.hero_dark == "string" && !this.#f.has(e.hero_dark) ? e.hero_dark : null) ?? (typeof e.hero == "string" && !this.#f.has(e.hero) ? e.hero : null);
-		M(r.picture, "src", o ?? m), M(r.hero, "class", o ? "ov-hero" : "ov-hero icon"), N(r.band, !n), j(r.bandText, n), j(r.fix, t.fix), N(r.fix, !e.issues?.length);
-		let c = [e.version, e.version_code].filter((e) => e != null && e !== "").join(" · ");
-		j(r.rows.app.k, t.app), j(r.rows.app.v, c || "—");
-		let l = e.update?.available && e.update.latest ? s(t.update, { version: e.update.latest }) : "";
-		j(r.rows.app.note, l), M(r.rows.app.row, "title", l && e.update.entity_id ? t.updateOpen : null), N(r.rows.app.note, !l);
+		let o = (e) => typeof e == "string" && !this.#f.has(e) ? e : null, c = this.#e.dark, l = (c ? o(e.icon_dark) : null) ?? o(e.icon) ?? (c ? o(e.hero_dark) : null) ?? o(e.hero);
+		M(r.picture, "src", l ?? m), M(r.hero, "class", l ? "ov-hero" : "ov-hero icon"), N(r.band, !n), j(r.bandText, n), j(r.fix, t.fix), N(r.fix, !e.issues?.length);
+		let u = [e.version, e.version_code].filter((e) => e != null && e !== "").join(" · ");
+		j(r.rows.app.k, t.app), j(r.rows.app.v, u || "—");
+		let d = e.update?.available && e.update.latest ? s(t.update, { version: e.update.latest }) : "";
+		j(r.rows.app.note, d), M(r.rows.app.row, "title", d && e.update.entity_id ? t.updateOpen : null), N(r.rows.app.note, !d);
 		for (let e of ["address", "up"]) N(r.rows[e].note, !0);
 		j(r.rows.address.k, t.address), j(r.rows.address.v, e.address ?? "—");
-		let u = e.state === "offline" || e.state === "not_loaded", d = e.readings?.diag_boot?.value;
-		j(r.rows.up.k, u ? t.lastSeen : t.up), j(r.rows.up.v, u ? e.last_seen ? s(t.ago, { time: Bt(e.last_seen) }) : "—" : d ? Bt(d) : "—");
+		let f = e.state === "offline" || e.state === "not_loaded", p = e.readings?.diag_boot?.value;
+		j(r.rows.up.k, f ? t.lastSeen : t.up), j(r.rows.up.v, f ? e.last_seen ? s(t.ago, { time: Bt(e.last_seen) }) : "—" : p ? Bt(p) : "—");
 		for (let [n, i] of At) {
-			let a = u ? null : e.readings?.[n], o = Vt(a), s = o === null || !a.unit || a.unit === "%" ? "" : a.unit;
+			let a = f ? null : e.readings?.[n], o = Vt(a), s = o === null || !a.unit || a.unit === "%" ? "" : a.unit;
 			j(r.cells[n].k, t[i]), j(r.cells[n].number, o === null ? "—" : o.slice(0, o.length - (s ? s.length + 1 : 0))), j(r.cells[n].unit, s), N(r.cells[n].unit, !s), M(r.cells[n].v, "class", o === null ? "ov-v none" : "ov-v");
 		}
 		this.#g(e, t);

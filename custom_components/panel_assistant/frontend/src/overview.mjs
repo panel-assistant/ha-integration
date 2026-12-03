@@ -571,8 +571,10 @@ class CardView {
     setText(p.chip, messages[key]);
     setText(p.where, [card.area, card.model].filter(Boolean).join(' · '));
     setHidden(p.where, !card.area && !card.model);
-    const dark = this.#owner.dark && typeof card.hero_dark === 'string' && !this.#heroFailed.has(card.hero_dark) ? card.hero_dark : null;
-    const hero = dark ?? (typeof card.hero === 'string' && !this.#heroFailed.has(card.hero) ? card.hero : null);
+    // The square shows the model's icon before its hero, and on a dark theme the dark one of each.
+    const usable = (url) => (typeof url === 'string' && !this.#heroFailed.has(url) ? url : null);
+    const dark = this.#owner.dark;
+    const hero = (dark ? usable(card.icon_dark) : null) ?? usable(card.icon) ?? (dark ? usable(card.hero_dark) : null) ?? usable(card.hero);
     setAttr(p.picture, 'src', hero ?? BRAND_ICON);
     setAttr(p.hero, 'class', hero ? 'ov-hero' : 'ov-hero icon');
     setHidden(p.band, !bandText);

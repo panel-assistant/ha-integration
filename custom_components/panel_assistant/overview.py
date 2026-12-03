@@ -160,7 +160,8 @@ def _hero(
     heroes: HeroImages, device: Any, coordinator: Any, role: str = "url"
 ) -> str | None:
     """The exact model the panel states, where its profile covers several, else
-    the device card's model. ``role`` "dark" asks for its dark-background hero."""
+    the device card's model. ``role`` "dark" asks for its dark-background hero,
+    "icon" and "icon_dark" for its square icons."""
     if device is None:
         return None
     status = getattr(getattr(coordinator, "data", None), "status", None)
@@ -224,6 +225,9 @@ def _card(
         "hero": _hero(heroes, device, coordinator),
         # Its picture for a dark theme, or None to keep the hero there too.
         "hero_dark": _hero(heroes, device, coordinator, "dark"),
+        # Its square icons, which the card's square prefers to the hero.
+        "icon": _hero(heroes, device, coordinator, "icon"),
+        "icon_dark": _hero(heroes, device, coordinator, "icon_dark"),
         "version": getattr(health, "version", None),
         "version_code": getattr(health, "version_code", None),
         "update": _update(hass, entry.entry_id),
