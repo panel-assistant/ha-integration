@@ -9,6 +9,7 @@ JSON does. Only the sidebar reads clips, through ``ui_relay``.
 from __future__ import annotations
 
 import asyncio
+import base64
 import csv
 import io
 import json
@@ -16,18 +17,21 @@ import os
 import shutil
 import tempfile
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import IO, Any, Final
 
+import voluptuous as vol
 from aiohttp import web
+from homeassistant.components.http.auth import async_sign_path
 from homeassistant.components.http.decorators import require_admin
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .transport_protocol import WAKE_CLIP_ID, _pattern, _strict_int
 
 DATA_WAKE_CLIPS: Final = "wake_clips"
 # Clips kept per panel: 7 days x 296 (2,072), the busiest panel-day of wakes in
@@ -325,3 +329,62 @@ class WakeClipDownloadView(HomeAssistantView):
             return response
         finally:
             await hass.async_add_executor_job(handle.close)
+
+
+_clip_id = _pattern(WAKE_CLIP_ID)
+# The sidebar's wake clip ops and their arguments (protocol section 29).
+WAKE_CLIP_OPS: Final[dict[str, Callable[[Any], Any]]] = {
+    "voice.wake_clips.list": vol.Schema(
+        {
+            vol.Optional("offset", default=0): _strict_int(0, MAX_CLIPS_PER_PANEL),
+            vol.Optional("limit", default=MAX_LIST_PAGE): _strict_int(1, MAX_LIST_PAGE),
+        },
+        extra=vol.REMOVE_EXTRA,
+    ),
+    "voice.wake_clips.get": vol.Schema(
+        {vol.Required("clip"): _clip_id}, extra=vol.REMOVE_EXTRA
+    ),
+    "voice.wake_clips.delete": vol.Any(
+        vol.Schema(
+            {
+                vol.Required("clips"): vol.All(
+                    [_clip_id], vol.Length(max=MAX_CLIPS_PER_PANEL)
+                )
+            },
+            extra=vol.REMOVE_EXTRA,
+        ),
+        vol.Schema({vol.Required("all"): True}, extra=vol.REMOVE_EXTRA),
+    ),
+    "voice.wake_clips.download": vol.Schema({}, extra=vol.REMOVE_EXTRA),
+}
+
+
+async def async_answer_wake_clip_op(
+    hass: HomeAssistant,
+    refresh_token_id: str | None,
+    entry_id: str,
+    request: dict[str, Any],
+) -> dict[str, Any] | None:
+    """One sidebar wake clip op's result, or None to refuse it."""
+    op = request["op"]
+    try:
+        args = WAKE_CLIP_OPS[op](request["args"])
+    except vol.Invalid:
+        return None
+    clips = async_get_wake_clips(hass)
+    if op == "voice.wake_clips.list":
+        return await clips.async_list(entry_id, args["offset"], args["limit"])
+    if op == "voice.wake_clips.get":
+        if (wav := await clips.async_get(entry_id, args["clip"])) is None:
+            return None
+        return {"clip": args["clip"], "wav": base64.b64encode(wav).decode()}
+    if op == "voice.wake_clips.delete":
+        return {"deleted": await clips.async_delete(entry_id, args.get("clips"))}
+    return {
+        "url": async_sign_path(
+            hass,
+            DOWNLOAD_URL.format(entry_id=entry_id),
+            DOWNLOAD_LINK,
+            refresh_token_id=refresh_token_id,
+        )
+    }
