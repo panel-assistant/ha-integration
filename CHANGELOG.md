@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 Each section is what Home Assistant shows in its update dialog: a short, friendly summary, a few highlights and a link to the full notes on [panel-assistant.io](https://panel-assistant.io/go/release-notes). The full notes, including every pre-release, are kept on the website. From 1.0.0 onward; earlier sections are the full notes as they were released.
 
+## 1.0.7 - 2026-12-03
+
+Panel Assistant 1.0.7 lets every Repair that reports a failure send its report straight to the developer, and finishes setup in more cases.
+
+- **Send a report from any failing Repair.** Repairs that report a failure, and each panel's Configure menu, offer Send to the developer and a copyable report with the panel's status at the top. Quote the reference it gives you on an issue, discussion or Discord post, or open a GitHub issue with it already filled in. Panels updated to 1.0.7 send their own reports through Panel Assistant too.
+- **Setup finishes over network debugging.** When the panel's local setup route cannot open, the Finish setting up Repair completes over network debugging instead of waiting for an approval prompt that never appears (#38).
+- **Android's own answer when device administrator setup fails.** The Repair shows what Android said instead of a general failure.
+- **Removing a panel leaves nothing behind.** Its setup Repair and the tries it remembered go with it.
+- **Download counts on the Marketplace.** Each release now carries the package the Home Assistant Marketplace counts.
+- **Clearer messages in every language.** Setup, installer and Repair messages are corrected in all eleven languages.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.7)
+
 ## 1.0.6 - 2026-11-26
 
 Panel Assistant 1.0.6 makes its Repairs say what to check when setup or an update stops, and makes moving a panel over from the Companion app work first time.
