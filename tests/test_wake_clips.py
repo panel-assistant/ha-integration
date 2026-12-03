@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import struct
 import zipfile
 from base64 import b64decode, b64encode
@@ -14,6 +15,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import wake_clips
@@ -258,6 +260,36 @@ async def test_the_daily_sweep_deletes_clips_after_thirty_days(
 
     folder = _root(hass) / entry.entry_id
     assert sorted(p.name for p in folder.iterdir()) == [f"{OTHER}.json", f"{OTHER}.wav"]
+
+
+async def test_the_daily_sweep_deletes_leftovers_of_an_interrupted_store(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
+    await _send(client, _report(session, CLIP))
+    folder = _root(hass) / entry.entry_id
+    old = (dt_util.utcnow() - timedelta(hours=2)).timestamp()
+    fresh = (dt_util.utcnow() - timedelta(minutes=5)).timestamp()
+    leftovers = {
+        f"{OTHER}.wav": old,
+        f".{OTHER}.json.partial": old,
+        f".{'0' * 32}.wav.partial": fresh,
+    }
+    for name, mtime in leftovers.items():
+        (folder / name).write_bytes(b"x")
+        os.utime(folder / name, (mtime, mtime))
+    # The kept clip is older than the leftovers: only an unpaired file goes.
+    for name in (f"{CLIP}.json", f"{CLIP}.wav"):
+        os.utime(folder / name, (old, old))
+
+    await async_sweep_panel_backups(hass)
+
+    assert sorted(p.name for p in folder.iterdir()) == sorted(
+        [f"{CLIP}.json", f"{CLIP}.wav", f".{'0' * 32}.wav.partial"]
+    )
 
 
 async def test_removing_a_panel_deletes_its_clips_and_the_last_deletes_all(

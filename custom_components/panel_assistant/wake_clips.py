@@ -30,13 +30,17 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 
 DATA_WAKE_CLIPS: Final = "wake_clips"
-# Clips kept per panel: 7 days x 296, the busiest panel-day of wakes in 60 days
-# of production history (protocol section 29, 2026-12-03). The oldest by
-# ``received_at`` go after each store.
-MAX_CLIPS_PER_PANEL: Final = 7 * 296
+# Clips kept per panel: 7 days x 296 (2,072), the busiest panel-day of wakes in
+# 60 days of production history, rounded up (protocol section 29, 2026-12-03).
+# The oldest by ``received_at`` go after each store.
+MAX_CLIPS_PER_PANEL: Final = 2_100
 # How long a clip is kept after Panel Assistant received it: a starting value,
 # to change if it proves wrong (protocol section 29, 2026-12-03).
 RETENTION: Final = timedelta(days=30)
+# A write cut short leaves a ``.partial`` file or a WAV without its JSON: no
+# clip, but space. The daily sweep deletes such files once they are this old,
+# well past any store still in progress.
+LEFTOVER_AGE: Final = timedelta(hours=1)
 # The most clips one sidebar list page carries.
 MAX_LIST_PAGE: Final = 50
 # How long a download link the sidebar asked for stays valid.
@@ -218,6 +222,17 @@ def _expire(folder: Path, cutoff: datetime) -> None:
         if received is None or received < cutoff:
             expired.append(path.stem)
     _remove(folder, expired)
+    stale = (dt_util.utcnow() - LEFTOVER_AGE).timestamp()
+    for path in folder.iterdir():
+        if path.suffix == ".json" or (
+            path.suffix == ".wav" and path.with_suffix(".json").exists()
+        ):
+            continue
+        try:
+            if path.is_file() and path.stat().st_mtime < stale:
+                path.unlink()
+        except OSError:
+            continue
 
 
 def _read_clip(folder: Path, clip: str) -> bytes | None:
