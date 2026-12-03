@@ -21,7 +21,7 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
 )
-from tests.test_transport import WsClientFactory, _hello, _send
+from tests.test_transport import WsClientFactory, _hello, _receive, _send
 from tests.test_transport import entry as entry
 
 CLIP = "9f0c3e5a1b7d4c2e8a6f0b1c2d3e4f5a"
@@ -276,6 +276,12 @@ async def test_removing_a_panel_deletes_its_clips_and_the_last_deletes_all(
 
     await hass.config_entries.async_remove(entry.entry_id)
 
+    assert [p.name for p in _root(hass).iterdir()] == [other.entry_id]
+    # A clip still in flight on the removed panel's session is not kept.
+    late = await _send(client, _report(session, "a" * 32))
+    while late["type"] != "result":  # the session's own events come first
+        late = await _receive(client)
+    assert late["error"]["code"] == "session_unknown"
     assert [p.name for p in _root(hass).iterdir()] == [other.entry_id]
 
     await hass.config_entries.async_remove(other.entry_id)
