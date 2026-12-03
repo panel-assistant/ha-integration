@@ -41,6 +41,9 @@ SCHEMAS = {
     transport_protocol.COMMAND_REPORT_EVENT: transport_protocol.REPORT_EVENT_SCHEMA,
     transport_protocol.COMMAND_COMMAND_RESULT: transport_protocol.COMMAND_RESULT_SCHEMA,
     transport_protocol.COMMAND_RESTART_NOTICE: transport_protocol.RESTART_NOTICE_SCHEMA,
+    transport_protocol.COMMAND_SEND_SUPPORT_REPORT: (
+        transport_protocol.SEND_SUPPORT_REPORT_SCHEMA
+    ),
 }
 # Requests outside the panel-owned v1 catalogue that the vectors also cover.
 VOICE_SCHEMAS = {
@@ -49,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "502dc6575cdd214a3cc0890ea3594e60758c8b97"
-_ANDROID_PRODUCER_REVISION = "41aebe13c3b8f77323b75941d50186f640d12c73"
+_ANDROID_PRODUCER_REVISION = "c0c8c146948667990b76d4ed4beff6e42d2ad08c"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -79,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "fcddd42ad18913235636f93ed4828921f195e03e9f27a0820c3fb13ff7f60a2c"
+        == "a56984d50ec94bf80d56168f175b16928a29a75c7e1bbe8f8f1c1d9da73fe19b"
     )
 
 
