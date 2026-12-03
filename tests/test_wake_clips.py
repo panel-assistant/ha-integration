@@ -23,7 +23,10 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant import wake_clips
-from custom_components.panel_assistant.blob import async_get_blobs
+from custom_components.panel_assistant.blob import (
+    BLOB_LIFETIME_SECONDS,
+    async_get_blobs,
+)
 from custom_components.panel_assistant.const import DOMAIN
 from tests.test_transport import WsClientFactory, _hello, _receive, _send
 from tests.test_transport import entry as entry
@@ -372,6 +375,81 @@ async def test_the_oldest_clips_beyond_the_cap_are_deleted(
     folder = _root(hass) / entry.entry_id
     assert sorted(p.stem for p in folder.glob("*.json")) == clips[2:]
     assert sorted(p.stem for p in folder.glob("*.wav")) == clips[2:]
+
+
+async def test_the_clip_a_store_acknowledges_is_never_the_one_the_cap_deletes(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    panel: Panel,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    # Equal and then earlier received_at values: the clock stood still, then went back.
+    clips = ["f" * 32, "e" * 32, "d" * 32, "0" * 32]
+    with patch.object(wake_clips, "MAX_CLIPS_PER_PANEL", 3):
+        for n, clip in enumerate(clips):
+            if n == 3:
+                freezer.tick(timedelta(seconds=-5))
+            answer = await panel.hand_over(clip)
+            assert answer["result"]["stored"], answer
+            assert (_root(hass) / entry.entry_id / f"{clip}.wav").exists(), clip
+
+    assert len(list((_root(hass) / entry.entry_id).glob("*.json"))) == 3
+
+
+async def test_an_upload_left_without_its_final_report_lets_go_of_its_audio(
+    hass: HomeAssistant, entry: MockConfigEntry, panel: Panel
+) -> None:
+    store = wake_clips.async_get_wake_clips(hass)
+    upload = (await panel.send(_report(panel.session)))["result"]["upload"]
+    assert (await panel.http.put(upload, data=_wav())).status == 200
+    assert store._pending
+
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + timedelta(seconds=BLOB_LIFETIME_SECONDS + 1)
+    )
+    await hass.async_block_till_done()
+
+    assert not store._pending, "the slot and the bytes put there are gone"
+    assert not async_get_blobs(hass)._transfers
+    assert not _root(hass).exists()
+
+
+async def test_removing_a_panel_lets_go_of_its_open_upload(
+    hass: HomeAssistant, entry: MockConfigEntry, panel: Panel
+) -> None:
+    store = wake_clips.async_get_wake_clips(hass)
+    upload = (await panel.send(_report(panel.session)))["result"]["upload"]
+    assert (await panel.http.put(upload, data=_wav())).status == 200
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert not store._pending
+
+
+async def test_one_clip_that_cannot_be_deleted_does_not_keep_the_rest(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    panel: Panel,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    for clip in (CLIP, OTHER):
+        await panel.hand_over(clip)
+    freezer.tick(timedelta(days=31))
+    unlink = Path.unlink
+
+    def refuse_one(path: Path, missing_ok: bool = False) -> None:
+        if path.name == f"{CLIP}.json":
+            raise PermissionError("held open")
+        unlink(path, missing_ok=missing_ok)
+
+    with patch.object(Path, "unlink", refuse_one):
+        await _daily_pass(hass)
+
+    folder = _root(hass) / entry.entry_id
+    assert (folder / f"{CLIP}.json").exists()
+    assert not (folder / f"{OTHER}.json").exists()
+    assert not (folder / f"{OTHER}.wav").exists()
 
 
 async def _daily_pass(hass: HomeAssistant) -> None:

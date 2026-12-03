@@ -28,8 +28,9 @@ import voluptuous as vol
 from aiohttp import web
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.components.http.decorators import require_admin
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 from homeassistant.util import dt as dt_util
 
@@ -95,6 +96,7 @@ class _PendingUpload:
     metadata: dict[str, Any]
     size: int
     expires: float
+    release: CALLBACK_TYPE | None = None
 
 
 class WakeClipStore:
@@ -118,17 +120,43 @@ class WakeClipStore:
         clip = metadata["clip"]
         if await self.async_store(entry_id, metadata, None):
             return {"clip": clip, "stored": True, "duplicate": True}
-        blobs = async_get_blobs(self._hass)
         now = time.monotonic()
-        for key, pending in list(self._pending.items()):
-            if key == (entry_id, clip) or pending.expires <= now:
-                del self._pending[key]
-                blobs.discard(pending.token)
-        token, received = blobs.upload(entry_id, MAX_WAKE_CLIP_BYTES)
-        self._pending[(entry_id, clip)] = _PendingUpload(
+        key = (entry_id, clip)
+        for held, pending in list(self._pending.items()):
+            if held == key or pending.expires <= now:
+                self._drop(held)
+        token, received = async_get_blobs(self._hass).upload(
+            entry_id, MAX_WAKE_CLIP_BYTES
+        )
+        slot = _PendingUpload(
             token, received, metadata, size, now + BLOB_LIFETIME_SECONDS
         )
+        self._pending[key] = slot
+
+        @callback
+        def release(_now: datetime) -> None:
+            # An upload whose final report never comes: its bytes go with the slot.
+            if self._pending.get(key) is slot:
+                self._drop(key)
+
+        slot.release = async_call_later(self._hass, BLOB_LIFETIME_SECONDS, release)
         return {"clip": clip, "upload": f"{BLOB_PATH}{token}"}
+
+    @callback
+    def _drop(self, key: tuple[str, str]) -> None:
+        """Forget an upload slot, its timer and any bytes put there."""
+        pending = self._pending.pop(key, None)
+        if pending is None:
+            return
+        if pending.release is not None:
+            pending.release()
+        async_get_blobs(self._hass).discard(pending.token)
+
+    @callback
+    def async_release_uploads(self, entry_id: str | None = None) -> None:
+        """Drop the open upload slots of one panel, or of every panel."""
+        for key in [k for k in self._pending if entry_id in (None, k[0])]:
+            self._drop(key)
 
     async def async_finish(
         self, entry_id: str, metadata: dict[str, Any], size: int, upload: str
@@ -142,7 +170,7 @@ class WakeClipStore:
         pending = self._pending.get(key)
         if pending is None or f"{BLOB_PATH}{pending.token}" != upload:
             raise WakeClipUploadFailed
-        del self._pending[key]
+        self._drop(key)
         received = pending.received
         try:
             if pending.expires <= time.monotonic():
@@ -219,6 +247,7 @@ class WakeClipStore:
 
     async def async_remove(self, entry_id: str, *, everything: bool) -> None:
         """Delete a removed panel's clips, and with the last one any unowned."""
+        self.async_release_uploads(entry_id)
         async with self._lock(entry_id):
             await self._hass.async_add_executor_job(
                 _remove_folder, self._folder(entry_id)
@@ -319,8 +348,12 @@ def _store(root: Path, folder: Path, record: dict[str, Any], wav: bytes | None) 
         _write(folder / f"{clip}.json", json.dumps(record).encode())
     _fsync_directory(folder)
     records, _ = _records(folder)
-    if len(records) > MAX_CLIPS_PER_PANEL:
-        _remove(folder, (r["clip"] for r in records[:-MAX_CLIPS_PER_PANEL]))
+    excess = len(records) - MAX_CLIPS_PER_PANEL
+    if excess > 0:
+        # Never the clip this store acknowledges, whatever the clock said: equal or
+        # earlier received_at values would otherwise sort it among the oldest.
+        older = [r["clip"] for r in records if r["clip"] != clip]
+        _remove(folder, older[:excess])
     return duplicate
 
 
@@ -345,11 +378,16 @@ def _remove(folder: Path, clips: Iterable[str]) -> int:
     removed = 0
     for clip in clips:
         json_path = folder / f"{clip}.json"
-        if json_path.exists():
-            removed += 1
-        # The JSON first: a clip whose WAV is left behind no longer exists.
-        json_path.unlink(missing_ok=True)
-        (folder / f"{clip}.wav").unlink(missing_ok=True)
+        # The JSON first: a clip whose WAV is left behind no longer exists. One
+        # clip that cannot be removed leaves the rest to go; the next pass retries.
+        try:
+            held = json_path.exists()
+            json_path.unlink(missing_ok=True)
+            (folder / f"{clip}.wav").unlink(missing_ok=True)
+        except OSError as err:
+            _LOGGER.warning("Wake clip %s could not be deleted: %r", clip, err)
+            continue
+        removed += held
     return removed
 
 
@@ -463,6 +501,12 @@ def async_setup_wake_clips(hass: HomeAssistant) -> None:
 
     expire()
     async_track_time_interval(hass, expire, EXPIRY_INTERVAL, cancel_on_shutdown=True)
+
+    @callback
+    def release(_event: Event) -> None:
+        store.async_release_uploads()
+
+    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, release)
 
 
 async def _async_expire_logged(store: WakeClipStore) -> None:
