@@ -40,7 +40,10 @@ from homeassistant.auth import EVENT_USER_REMOVED
 from homeassistant.components import websocket_api
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.const import ERR_INVALID_FORMAT
-from homeassistant.components.websocket_api.decorators import websocket_command
+from homeassistant.components.websocket_api.decorators import (
+    async_response,
+    websocket_command,
+)
 from homeassistant.components.websocket_api.messages import event_message
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
@@ -78,6 +81,7 @@ from .transport_binding import (
 from .transport_protocol import (
     _VALUE_VALIDATORS,
     CAPABILITY_LOCAL_ADB_COMMANDS,
+    CAPABILITY_SUPPORT_REPORT,
     CAPABILITY_VOICE_STREAM_SESSION,
     COMMAND_RESULT_SCHEMA,
     ERR_ENTRY_REMOVED,
@@ -85,7 +89,9 @@ from .transport_protocol import (
     ERR_PANEL_IDENTITY_UNAVAILABLE,
     ERR_PANEL_USER_MISMATCH,
     ERR_PROTOCOL_UNSUPPORTED,
+    ERR_SEND_FAILED,
     ERR_SESSION_UNKNOWN,
+    ERR_SUPPORT_REPORT_NOT_GRANTED,
     ERR_UNKNOWN_CHANNEL,
     ERR_UNKNOWN_PANEL,
     HELLO_SCHEMA,
@@ -96,6 +102,7 @@ from .transport_protocol import (
     REPORT_LOG_SCHEMA,
     REPORT_STATE_SCHEMA,
     RESTART_NOTICE_SCHEMA,
+    SEND_SUPPORT_REPORT_SCHEMA,
     STATE_KNOWN,
     SYNC_FULL_BEGIN,
     SYNC_FULL_END,
@@ -658,6 +665,43 @@ def ws_report_log(
     async_get_log_router(hass).accept(session, msg)
 
 
+@websocket_command(SEND_SUPPORT_REPORT_SCHEMA)
+@async_response
+async def ws_send_support_report(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Upload the support report a panel rendered, for a panel with no internet."""
+    from hashlib import sha256
+
+    from .support_report import async_send_support_report
+
+    session = async_get_sessions(hass).for_request(msg["session"], connection)
+    if session is None:
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    if CAPABILITY_SUPPORT_REPORT not in session.capabilities:
+        connection.send_error(
+            msg["id"],
+            ERR_SUPPORT_REPORT_NOT_GRANTED,
+            "Support reports were not granted.",
+        )
+        return
+    body: str = msg["report"]
+
+    async def record(_reference: str) -> None:
+        """The panel shows the reference; nothing is kept here."""
+
+    # A repeated send of the same report shares one upload.
+    key = ("panel_report", session.entry_id, sha256(body.encode("utf-8")).hexdigest())
+    reference = await async_send_support_report(hass, key, body, record)
+    if reference is None:
+        connection.send_error(
+            msg["id"], ERR_SEND_FAILED, "The report could not be sent."
+        )
+        return
+    connection.send_result(msg["id"], {"id": reference})
+
+
 @callback
 @websocket_command(vol.All(REPORT_STATE_SCHEMA))
 def ws_report_state(
@@ -869,6 +913,7 @@ def async_setup_transport(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_hello)
     websocket_api.async_register_command(hass, ws_report_state)
     websocket_api.async_register_command(hass, ws_report_log)
+    websocket_api.async_register_command(hass, ws_send_support_report)
     websocket_api.async_register_command(hass, ws_restart_notice)
     websocket_api.async_register_command(hass, ws_report_event)
     websocket_api.async_register_command(hass, ws_command_result)

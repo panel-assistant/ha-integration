@@ -22,6 +22,7 @@ from yarl import URL
 from .client import is_valid_discovery_id, is_valid_panel_version
 from .const import DOMAIN, MAX_ANDROID_INTEGER
 from .contract import CONTRACT
+from .support_report import SUPPORT_REPORT_MARKER
 
 COMMAND_HELLO: Final = f"{DOMAIN}/hello"
 COMMAND_REPORT_STATE: Final = f"{DOMAIN}/report_state"
@@ -29,6 +30,7 @@ COMMAND_REPORT_EVENT: Final = f"{DOMAIN}/report_event"
 COMMAND_COMMAND_RESULT: Final = f"{DOMAIN}/command_result"
 COMMAND_RESTART_NOTICE: Final = f"{DOMAIN}/restart_notice"
 COMMAND_UI_UPDATE: Final = f"{DOMAIN}/ui_update"
+COMMAND_SEND_SUPPORT_REPORT: Final = f"{DOMAIN}/send_support_report"
 
 CAPABILITY_STATE: Final = "state"
 CAPABILITY_EVENTS: Final = "events"
@@ -63,6 +65,9 @@ CAPABILITY_UI_BUNDLE: Final = "ui_bundle"
 # A panel that offers this may send a sensor with no reading as state
 # ``unknown`` with a ``reason`` code; without the grant it sends ``unavailable``.
 CAPABILITY_UNKNOWN_STATE: Final = "unknown_state"
+# A panel that offers this hands its rendered support report to Panel Assistant,
+# which uploads it, so a panel without internet access can still send one.
+CAPABILITY_SUPPORT_REPORT: Final = "support_report"
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
 KNOWN_CAPABILITIES: Final = frozenset(
@@ -81,6 +86,7 @@ KNOWN_CAPABILITIES: Final = frozenset(
         CAPABILITY_UI_SUBSCRIBE,
         CAPABILITY_UI_BUNDLE,
         CAPABILITY_UNKNOWN_STATE,
+        CAPABILITY_SUPPORT_REPORT,
     }
 )
 # Session end reasons sent in a ``session_closed`` event.
@@ -148,6 +154,12 @@ ERR_ENTRY_REMOVED: Final = "entry_removed"
 ERR_SESSION_UNKNOWN: Final = "session_unknown"
 ERR_UNKNOWN_CHANNEL: Final = "unknown_channel"
 ERR_INVALID_VALUE: Final = "invalid_value"
+# A support report sent on a session not granted ``support_report``.
+ERR_SUPPORT_REPORT_NOT_GRANTED: Final = "support_report_not_granted"
+# The intake refused or did not answer a support report with a reference.
+ERR_SEND_FAILED: Final = "send_failed"
+# The largest support report a panel may hand over, in UTF-8 bytes.
+MAX_SUPPORT_REPORT_BYTES: Final = 1024 * 1024
 
 # Bounds. Dynamic relays and button LEDs are capped at 64 each on the panel,
 # which with every other channel stays well under this.
@@ -824,4 +836,26 @@ REPORT_LOG_SCHEMA: Final = vol.All(
         extra=vol.REMOVE_EXTRA,
     ),
     _log_batch,
+)
+
+
+def _support_report(value: Any) -> str:
+    if (
+        not isinstance(value, str)
+        or not value.startswith(SUPPORT_REPORT_MARKER)
+        or len(value.encode("utf-8")) > MAX_SUPPORT_REPORT_BYTES
+    ):
+        raise vol.Invalid("expected a bounded support report")
+    return value
+
+
+SEND_SUPPORT_REPORT_SCHEMA: Final = vol.All(
+    vol.Schema(
+        {
+            vol.Required("type"): COMMAND_SEND_SUPPORT_REPORT,
+            vol.Required("session"): _session_token,
+            vol.Required("report"): _support_report,
+        },
+        extra=vol.REMOVE_EXTRA,
+    )
 )
