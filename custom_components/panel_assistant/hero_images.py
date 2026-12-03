@@ -95,6 +95,13 @@ def _image(image: Any) -> bool:
             type(image.get(name)) is int and image[name] > 0
             for name in ("width", "height")
         )
+        and (
+            "icon" not in image
+            or (
+                isinstance(image["icon"], str)
+                and _PICTURE.fullmatch(image["icon"]) is not None
+            )
+        )
     )
 
 
@@ -107,9 +114,10 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
     images with unique ids, non-blank alt text, a credit, both renditions on the
     asset host, positive dimensions, and a hero that is one of the model's own
     images or none, likewise its optional dark-background hero, which needs a
-    hero); anything else makes the read a failure (ValueError), so a
-    damaged reply never replaces a good snapshot. A snapshot with no models is a
-    real, empty publication.
+    hero, and the same pair of square icons, each an image with an ``icon``
+    rendition on the asset host); anything else makes the read a failure
+    (ValueError), so a damaged reply never replaces a good snapshot. A snapshot
+    with no models is a real, empty publication.
     """
     if not isinstance(document, dict) or not isinstance(document.get("revision"), str):
         raise ValueError("not a published-images snapshot")
@@ -152,6 +160,19 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
             if dark_id not in image_ids or hero_id is None:
                 raise ValueError("the dark hero is not a second choice of own image")
             dark = images[image_ids.index(dark_id)]["thumb"]
+        icons: list[str | None] = []
+        for role in ("iconImageId", "iconDarkImageId"):
+            icon_id = model.get(role)
+            if icon_id is None:
+                icons.append(None)
+                continue
+            if (
+                icon_id not in image_ids
+                or "icon" not in images[image_ids.index(icon_id)]
+                or (role == "iconDarkImageId" and icons[0] is None)
+            ):
+                raise ValueError("an icon is not an own image with a square icon")
+            icons.append(images[image_ids.index(icon_id)]["icon"])
         # A model without a hero stays listed, so it can still be the match
         # (and give no picture) rather than leave its name to a similar model.
         vendor, _, _ = model_id.partition("/")
@@ -161,6 +182,8 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
                 "title": _words(str(title)),
                 "url": url,
                 "dark": dark,
+                "icon": icons[0],
+                "icon_dark": icons[1],
             }
         )
     return heroes
@@ -174,7 +197,8 @@ def match_model(
 ) -> tuple[bool, str | None]:
     """Whether one published model is certainly this one, and its hero (or None).
 
-    ``role`` "dark" gives the model's dark-background hero instead, or None.
+    ``role`` "dark" gives the model's dark-background hero instead, "icon" and
+    "icon_dark" its square icons, or None.
     """
     if not manufacturer or not model:
         return False, None
