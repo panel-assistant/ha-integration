@@ -23,7 +23,7 @@ ANDROID_FIXTURE = (
 )
 # Android commit whose export was copied, not the export's older
 # sourceRevision (which identifies the producer implementation).
-ANDROID_INTEGRATION_REVISION = "df2fae34e230fb66bd3bef35e1ad19578843578e"
+ANDROID_INTEGRATION_REVISION = "fec0c9dd3f163a533889d668325560dc004400d0"
 
 
 def check_android_producer_parity(repository: Path, ref: str) -> str:
@@ -70,6 +70,7 @@ async def test_recorded_android_hello_grants_authenticated_local_shell(
     assert "local_adb" in panel.result["capabilities"]
     # Granted for the app's offer, never for its version name.
     assert panel.result["managed_profiles"] == {"version": 1}
+    assert panel.result["support_report"] == {"version": 1}
     task = asyncio.create_task(local_adb.async_shell(hass, entry, "id", 1000))
     event = (await _receive(client))["event"]
     assert event["kind"] == "manage"

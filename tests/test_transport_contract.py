@@ -41,6 +41,9 @@ SCHEMAS = {
     transport_protocol.COMMAND_REPORT_EVENT: transport_protocol.REPORT_EVENT_SCHEMA,
     transport_protocol.COMMAND_COMMAND_RESULT: transport_protocol.COMMAND_RESULT_SCHEMA,
     transport_protocol.COMMAND_RESTART_NOTICE: transport_protocol.RESTART_NOTICE_SCHEMA,
+    transport_protocol.COMMAND_SEND_SUPPORT_REPORT: (
+        transport_protocol.SEND_SUPPORT_REPORT_SCHEMA
+    ),
 }
 # Requests outside the panel-owned v1 catalogue that the vectors also cover.
 VOICE_SCHEMAS = {
@@ -49,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "502dc6575cdd214a3cc0890ea3594e60758c8b97"
-_ANDROID_PRODUCER_REVISION = "40064b65d0795b94ebfaebfe9a32396346646709"
+_ANDROID_PRODUCER_REVISION = "ad5acf3ec3b29197e70654f2e8bdf2d54c9f7259"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -79,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "6bcfa3a4ea268199edb5395144f8cbae61672a67a1fdf642bde5cddc632a08c6"
+        == "55b41b7eba488f7963f2d6f639fe189d5d819bcbd53ead164847f823f664c6e8"
     )
 
 
@@ -122,6 +125,8 @@ def test_real_android_transport_messages_pass_ha_schemas(
         # The channels the producer states it cannot serve reach the handler.
         assert validated["unsupported"] == message.get("unsupported", [])
         assert validated.get("http_port") == message.get("http_port")
+        # The support report offer survives validation to reach the grant.
+        assert validated.get("support_report") == message.get("support_report")
 
 
 def _old_panel(channel: str, platform: str, **facts: Any) -> dict[str, Any]:
@@ -240,10 +245,6 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         "companion_auto_update",
         "companion_update_channel",
         "webview_auto_update",
-        # New with the All panels overview; the pinned Android export predates it.
-        "identify",
-        # New with central gestures; the pinned Android export predates it.
-        "gesture",
     }
 
 
