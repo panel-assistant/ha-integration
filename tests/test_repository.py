@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import warnings
+import zipfile
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -261,6 +262,38 @@ def test_release_asset_is_the_integration_at_the_root_of_the_zip_hacs_json_names
         path.removeprefix("custom_components/panel_assistant/") for path in tracked
     }
     assert "manifest.json" in files
+
+
+def test_an_attached_asset_damaged_inside_does_not_match(tmp_path: Path) -> None:
+    """A damaged attached asset is refused, even when its headers still look right."""
+    spec = importlib.util.spec_from_file_location(
+        "release_asset", ROOT / ".github" / "scripts" / "release_asset.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    fresh = tmp_path / "fresh.zip"
+    module.build("HEAD", fresh)
+    assert module.matches(fresh, fresh)
+
+    damaged = tmp_path / "damaged.zip"
+    data = bytearray(fresh.read_bytes())
+    with zipfile.ZipFile(fresh) as archive:
+        info = archive.getinfo("manifest.json")
+    # The member's data starts after its local header: 30 bytes plus name and extra.
+    name_length = int.from_bytes(
+        data[info.header_offset + 26 : info.header_offset + 28], "little"
+    )
+    extra_length = int.from_bytes(
+        data[info.header_offset + 28 : info.header_offset + 30], "little"
+    )
+    start = info.header_offset + 30 + name_length + extra_length
+    data[start + info.compress_size // 2] ^= 0x01
+    damaged.write_bytes(bytes(data))
+
+    assert not module.matches(damaged, fresh)
 
 
 def test_release_version_guard_accepts_current_and_prerelease_versions(

@@ -13,6 +13,7 @@ checked against a fresh build: the same files with the same contents, or this fa
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -45,10 +46,26 @@ def build(ref: str, out: Path) -> None:
     )
 
 
-def contents(path: Path) -> dict[str, int]:
-    """Map each file in a ZIP to its CRC, directories left out."""
+def contents(path: Path) -> dict[str, str]:
+    """Map each file in a ZIP to the SHA-256 of its unpacked bytes, not directories.
+
+    Reading each member decompresses it and checks its CRC, so a damaged archive
+    raises zipfile.BadZipFile rather than passing on its headers alone.
+    """
     with zipfile.ZipFile(path) as archive:
-        return {i.filename: i.CRC for i in archive.infolist() if not i.is_dir()}
+        return {
+            i.filename: hashlib.sha256(archive.read(i)).hexdigest()
+            for i in archive.infolist()
+            if not i.is_dir()
+        }
+
+
+def matches(existing: Path, fresh: Path) -> bool:
+    """Return whether an attached asset unpacks to exactly the fresh build's files."""
+    try:
+        return contents(existing) == contents(fresh)
+    except zipfile.BadZipFile, OSError:
+        return False
 
 
 def main(argv: list[str]) -> int:
@@ -91,7 +108,7 @@ def main(argv: list[str]) -> int:
             ["gh", "release", "download", tag, "-p", name, "-D", str(existing.parent)],
             check=True,
         )
-        if contents(existing) != contents(fresh):
+        if not matches(existing, fresh):
             print(
                 f"{tag}: the attached {name} differs from the tag's files",
                 file=sys.stderr,
