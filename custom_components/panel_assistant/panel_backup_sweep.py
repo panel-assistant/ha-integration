@@ -114,12 +114,6 @@ def _sweep_targets(hass: HomeAssistant) -> list[_Target]:
 
 async def async_sweep_panel_backups(hass: HomeAssistant) -> None:
     """Back up eligible panels in turn and log failures independently."""
-    from .wake_clips import async_get_wake_clips
-
-    try:
-        await async_get_wake_clips(hass).async_expire()
-    except OSError as err:
-        _LOGGER.warning("Old wake clips could not be deleted: %r", err)
     if (store := async_get_panel_backups(hass)) is None:
         return
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):

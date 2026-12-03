@@ -9,10 +9,10 @@ JSON does. Only the sidebar reads clips, through ``ui_relay``.
 from __future__ import annotations
 
 import asyncio
-import base64
 import csv
 import io
 import json
+import logging
 import os
 import shutil
 import tempfile
@@ -26,12 +26,15 @@ import voluptuous as vol
 from aiohttp import web
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.components.http.decorators import require_admin
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .transport_protocol import WAKE_CLIP_ID, _pattern, _strict_int
+
+_LOGGER = logging.getLogger(__name__)
 
 DATA_WAKE_CLIPS: Final = "wake_clips"
 # Clips kept per panel: 7 days x 296 (2,072), the busiest panel-day of wakes in
@@ -50,6 +53,11 @@ MAX_LIST_PAGE: Final = 50
 # How long a download link the sidebar asked for stays valid.
 DOWNLOAD_LINK: Final = timedelta(seconds=60)
 DOWNLOAD_URL: Final = "/api/panel_assistant/wake_clips/{entry_id}"
+# One clip's audio, for the sidebar to play through a signed link: clip bytes
+# never ride a WebSocket frame Home Assistant could log.
+CLIP_URL: Final = "/api/panel_assistant/wake_clips/{entry_id}/{clip}"
+# How often expiry runs, on its own timer rather than the panel backup slot.
+EXPIRY_INTERVAL: Final = timedelta(days=1)
 _LISTED: Final = (
     "clip",
     "recorded_at",
@@ -84,25 +92,34 @@ class WakeClipStore:
         """Keep one clip durably; True when it was already held."""
         record = {**metadata, "received_at": dt_util.utcnow().isoformat()}
         async with self._lock(entry_id):
+            # Removal runs after Core forgets the entry and takes this lock, so a
+            # session that outlived its panel cannot recreate the folder.
+            if not self._known(entry_id):
+                raise LookupError(entry_id)
             return await self._hass.async_add_executor_job(
                 _store, self.root, self._folder(entry_id), record, wav
             )
 
+    def _known(self, entry_id: str) -> bool:
+        entry = self._hass.config_entries.async_get_entry(entry_id)
+        return entry is not None and entry.domain == DOMAIN
+
     async def async_expire(self) -> None:
-        """Delete every panel's clips received longer ago than ``RETENTION``."""
+        """Delete old clips, leftovers, and folders of removed panels."""
         cutoff = dt_util.utcnow() - RETENTION
         folders = await self._hass.async_add_executor_job(_folders, self.root)
         for folder in folders:
             async with self._lock(folder.name):
-                await self._hass.async_add_executor_job(_expire, folder, cutoff)
+                if self._known(folder.name):
+                    await self._hass.async_add_executor_job(_expire, folder, cutoff)
+                else:
+                    await self._hass.async_add_executor_job(_remove_folder, folder)
 
     async def async_remove(self, entry_id: str, *, everything: bool) -> None:
         """Delete a removed panel's clips, or every panel's with the last one."""
         async with self._lock(entry_id):
             await self._hass.async_add_executor_job(
-                shutil.rmtree,
-                self.root if everything else self._folder(entry_id),
-                True,
+                _remove_folder, self.root if everything else self._folder(entry_id)
             )
 
     async def async_list(
@@ -121,6 +138,12 @@ class WakeClipStore:
                 for record in records[offset : offset + limit]
             ],
         }
+
+    async def async_has(self, entry_id: str, clip: str) -> bool:
+        """Whether the panel holds this clip."""
+        return await self._hass.async_add_executor_job(
+            _has_clip, self._folder(entry_id), clip
+        )
 
     async def async_get(self, entry_id: str, clip: str) -> bytes | None:
         """One clip's WAV, or None when the panel holds no such clip."""
@@ -166,19 +189,21 @@ def _fsync_directory(folder: Path) -> None:
 
 def _store(root: Path, folder: Path, record: dict[str, Any], wav: bytes) -> bool:
     clip = record["clip"]
-    if (folder / f"{clip}.json").exists():
-        return True
-    # wake_clips/ and the panel's folder: owner-only, whatever the umask.
-    for directory in (root, folder):
-        directory.mkdir(parents=True, exist_ok=True)
-        directory.chmod(0o700)
-    _write(folder / f"{clip}.wav", wav)
-    _write(folder / f"{clip}.json", json.dumps(record).encode())
+    # A resend after a store that failed past its JSON (directory sync, rotation)
+    # finishes that store: the sync and the cap run again before the answer.
+    duplicate = (folder / f"{clip}.json").exists()
+    if not duplicate:
+        # wake_clips/ and the panel's folder: owner-only, whatever the umask.
+        for directory in (root, folder):
+            directory.mkdir(parents=True, exist_ok=True)
+            directory.chmod(0o700)
+        _write(folder / f"{clip}.wav", wav)
+        _write(folder / f"{clip}.json", json.dumps(record).encode())
     _fsync_directory(folder)
     records, _ = _records(folder)
     if len(records) > MAX_CLIPS_PER_PANEL:
         _remove(folder, (r["clip"] for r in records[:-MAX_CLIPS_PER_PANEL]))
-    return False
+    return duplicate
 
 
 def _records(folder: Path) -> tuple[list[dict[str, Any]], int]:
@@ -210,6 +235,13 @@ def _remove(folder: Path, clips: Iterable[str]) -> int:
     return removed
 
 
+def _remove_folder(folder: Path) -> None:
+    # Errors propagate: the caller logs them and the next expiry pass retries a
+    # folder no panel owns.
+    if folder.exists():
+        shutil.rmtree(folder)
+
+
 def _folders(root: Path) -> list[Path]:
     return [path for path in root.iterdir() if path.is_dir()] if root.is_dir() else []
 
@@ -239,6 +271,10 @@ def _expire(folder: Path, cutoff: datetime) -> None:
             continue
 
 
+def _has_clip(folder: Path, clip: str) -> bool:
+    return (folder / f"{clip}.json").is_file() and (folder / f"{clip}.wav").is_file()
+
+
 def _read_clip(folder: Path, clip: str) -> bytes | None:
     if not (folder / f"{clip}.json").exists():
         return None
@@ -249,9 +285,16 @@ def _read_clip(folder: Path, clip: str) -> bytes | None:
 
 
 def _delete(folder: Path, clips: Iterable[str] | None) -> int:
-    if clips is None:
-        clips = [path.stem for path in folder.glob("*.json")] if folder.is_dir() else []
-    return _remove(folder, clips)
+    if clips is not None:
+        return _remove(folder, clips)
+    if not folder.is_dir():
+        return 0
+    # Everything: the clips, and any audio an interrupted store left behind.
+    removed = _remove(folder, [path.stem for path in folder.glob("*.json")])
+    for path in folder.iterdir():
+        if path.is_file():
+            path.unlink(missing_ok=True)
+    return removed
 
 
 def _zip(root: Path, folder: Path) -> IO[bytes]:
@@ -288,13 +331,49 @@ def async_get_wake_clips(hass: HomeAssistant) -> WakeClipStore:
 
 
 def async_setup_wake_clips(hass: HomeAssistant) -> None:
-    """Create the store, serve its downloads and expire old clips once now."""
+    """Create the store, serve its audio, and expire old clips now and daily."""
     store = async_get_wake_clips(hass)
     if getattr(hass, "http", None) is not None:
         hass.http.register_view(WakeClipDownloadView(store))
-    hass.async_create_background_task(
-        store.async_expire(), f"{DOMAIN} expire wake clips"
-    )
+        hass.http.register_view(WakeClipAudioView(store))
+
+    @callback
+    def expire(_now: datetime | None = None) -> None:
+        hass.async_create_background_task(
+            _async_expire_logged(store), f"{DOMAIN} expire wake clips"
+        )
+
+    expire()
+    async_track_time_interval(hass, expire, EXPIRY_INTERVAL, cancel_on_shutdown=True)
+
+
+async def _async_expire_logged(store: WakeClipStore) -> None:
+    try:
+        await store.async_expire()
+    except OSError as err:
+        _LOGGER.warning("Old wake clips could not be deleted: %r", err)
+
+
+class WakeClipAudioView(HomeAssistantView):
+    """Give an administrator one clip's WAV, for the sidebar to play."""
+
+    url = CLIP_URL
+    name = "api:panel_assistant:wake_clip"
+    requires_auth = True
+
+    def __init__(self, store: WakeClipStore) -> None:
+        self._store = store
+
+    @require_admin
+    async def get(self, request: web.Request, entry_id: str, clip: str) -> web.Response:
+        if WAKE_CLIP_ID.fullmatch(clip) is None:
+            return web.Response(status=404)
+        wav = await self._store.async_get(entry_id, clip)
+        if wav is None:
+            return web.Response(status=404)
+        return web.Response(
+            body=wav, content_type="audio/wav", headers={"Cache-Control": "no-store"}
+        )
 
 
 class WakeClipDownloadView(HomeAssistantView):
@@ -375,16 +454,16 @@ async def async_answer_wake_clip_op(
     if op == "voice.wake_clips.list":
         return await clips.async_list(entry_id, args["offset"], args["limit"])
     if op == "voice.wake_clips.get":
-        if (wav := await clips.async_get(entry_id, args["clip"])) is None:
+        if not await clips.async_has(entry_id, args["clip"]):
             return None
-        return {"clip": args["clip"], "wav": base64.b64encode(wav).decode()}
+        path = CLIP_URL.format(entry_id=entry_id, clip=args["clip"])
+        return {"clip": args["clip"], "url": _sign(hass, path, refresh_token_id)}
     if op == "voice.wake_clips.delete":
         return {"deleted": await clips.async_delete(entry_id, args.get("clips"))}
     return {
-        "url": async_sign_path(
-            hass,
-            DOWNLOAD_URL.format(entry_id=entry_id),
-            DOWNLOAD_LINK,
-            refresh_token_id=refresh_token_id,
-        )
+        "url": _sign(hass, DOWNLOAD_URL.format(entry_id=entry_id), refresh_token_id)
     }
+
+
+def _sign(hass: HomeAssistant, path: str, refresh_token_id: str | None) -> str:
+    return async_sign_path(hass, path, DOWNLOAD_LINK, refresh_token_id=refresh_token_id)

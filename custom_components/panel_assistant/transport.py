@@ -961,6 +961,10 @@ async def ws_report_wake_clip(
         duplicate = await async_get_wake_clips(hass).async_store(
             session.entry_id, metadata, wav
         )
+    except LookupError:
+        # The panel was removed while this socket stayed open.
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
     except OSError as err:
         _LOGGER.warning("A wake clip could not be stored: %r", err)
         connection.send_error(

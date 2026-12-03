@@ -5,7 +5,7 @@ import json
 import os
 import struct
 import zipfile
-from base64 import b64decode, b64encode
+from base64 import b64encode
 from datetime import timedelta
 from hashlib import sha256
 from pathlib import Path
@@ -16,13 +16,13 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.panel_assistant import wake_clips
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.panel_backup_sweep import (
-    async_sweep_panel_backups,
-)
 from tests.test_transport import WsClientFactory, _hello, _receive, _send
 from tests.test_transport import entry as entry
 
@@ -243,7 +243,13 @@ async def test_the_oldest_clips_beyond_the_cap_are_deleted(
     assert sorted(p.stem for p in folder.glob("*.wav")) == clips[2:]
 
 
-async def test_the_daily_sweep_deletes_clips_after_thirty_days(
+async def _daily_pass(hass: HomeAssistant) -> None:
+    """Let a day go by on expiry's own timer; no panel backup slot is involved."""
+    async_fire_time_changed(hass, dt_util.utcnow() + wake_clips.EXPIRY_INTERVAL)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_the_daily_pass_deletes_clips_after_thirty_days(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
@@ -256,13 +262,13 @@ async def test_the_daily_sweep_deletes_clips_after_thirty_days(
     await _send(client, _report(session, OTHER))
     freezer.tick(timedelta(days=1, seconds=1))
 
-    await async_sweep_panel_backups(hass)
+    await _daily_pass(hass)
 
     folder = _root(hass) / entry.entry_id
     assert sorted(p.name for p in folder.iterdir()) == [f"{OTHER}.json", f"{OTHER}.wav"]
 
 
-async def test_the_daily_sweep_deletes_leftovers_of_an_interrupted_store(
+async def test_the_daily_pass_deletes_leftovers_of_an_interrupted_store(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
@@ -285,11 +291,69 @@ async def test_the_daily_sweep_deletes_leftovers_of_an_interrupted_store(
     for name in (f"{CLIP}.json", f"{CLIP}.wav"):
         os.utime(folder / name, (old, old))
 
-    await async_sweep_panel_backups(hass)
+    await _daily_pass(hass)
 
     assert sorted(p.name for p in folder.iterdir()) == sorted(
         [f"{CLIP}.json", f"{CLIP}.wav", f".{'0' * 32}.wav.partial"]
     )
+
+
+async def test_a_resend_after_a_failed_directory_sync_finishes_the_store(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
+    real_sync = wake_clips._fsync_directory
+    failures = [OSError("sync")]
+
+    def sync(folder: Path) -> None:
+        if failures:
+            raise failures.pop()
+        real_sync(folder)
+
+    with patch.object(wake_clips, "MAX_CLIPS_PER_PANEL", 1):
+        await _send(client, _report(session, CLIP))
+        freezer.tick(timedelta(seconds=1))
+        with patch.object(wake_clips, "_fsync_directory", sync):
+            failed = await _send(client, _report(session, OTHER))
+            resent = await _send(client, _report(session, OTHER))
+
+    assert failed["error"]["code"] == "wake_clip_store_failed"
+    assert resent["result"] == {"clip": OTHER, "stored": True, "duplicate": True}
+    folder = _root(hass) / entry.entry_id
+    assert sorted(p.name for p in folder.iterdir()) == [f"{OTHER}.json", f"{OTHER}.wav"]
+
+
+async def test_the_daily_pass_deletes_a_folder_no_panel_owns(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    client, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
+    await _send(client, _report(session))
+    orphan = _root(hass) / "0123456789abcdef0123456789abcdef"
+    orphan.mkdir()
+    (orphan / f"{CLIP}.wav").write_bytes(_wav())
+
+    await _daily_pass(hass)
+
+    assert [p.name for p in _root(hass).iterdir()] == [entry.entry_id]
+
+
+async def test_a_store_for_a_removed_panel_recreates_nothing(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    store = wake_clips.async_get_wake_clips(hass)
+    await hass.config_entries.async_remove(entry.entry_id)
+
+    with pytest.raises(LookupError):
+        await store.async_store(entry.entry_id, {"clip": CLIP}, _wav())
+
+    assert not (_root(hass) / entry.entry_id).exists()
 
 
 async def test_removing_a_panel_deletes_its_clips_and_the_last_deletes_all(
@@ -385,7 +449,9 @@ async def test_the_sidebar_reads_and_deletes_clips_without_asking_the_panel(
     }
     assert [c["clip"] for c in rest["result"]["clips"]] == [clips[0]]
     assert got["result"]["clip"] == clips[1]
-    assert b64decode(got["result"]["wav"]) == _wav(b"11")
+    assert "wav" not in got["result"], "clip bytes never ride a logged frame"
+    clip_path = f"/api/panel_assistant/wake_clips/{entry.entry_id}/{clips[1]}"
+    assert got["result"]["url"].startswith(f"{clip_path}?authSig=")
     assert missing["outcome"] == "refused"
     assert too_many["outcome"] == "refused"
     assert deleted["result"] == {"deleted": 1}
@@ -394,6 +460,49 @@ async def test_the_sidebar_reads_and_deletes_clips_without_asking_the_panel(
     assert link["result"]["url"].startswith(
         f"/api/panel_assistant/wake_clips/{entry.entry_id}?authSig="
     )
+
+
+async def test_a_clip_plays_from_a_signed_link_for_an_administrator_only(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_client: Any,
+    hass_client_no_auth: Any,
+) -> None:
+    panel, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
+    await _send(panel, _report(session))
+    admin = await hass_ws_client(hass)
+    got = await _ui(admin, entry.entry_id, "voice.wake_clips.get", clip=CLIP)
+
+    response = await (await hass_client_no_auth()).get(got["result"]["url"])
+
+    assert response.status == 200
+    assert response.content_type == "audio/wav"
+    assert await response.read() == _wav()
+    path = f"/api/panel_assistant/wake_clips/{entry.entry_id}/{CLIP}"
+    reader = await hass_client(hass_read_only_access_token)
+    assert (await reader.get(path)).status == 401
+    assert (await (await hass_client_no_auth()).get(path)).status == 401
+
+
+async def test_delete_all_also_removes_audio_an_interrupted_store_left(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    panel, session = await _granted(hass, hass_ws_client, hass_read_only_access_token)
+    await _send(panel, _report(session))
+    folder = _root(hass) / entry.entry_id
+    (folder / f"{OTHER}.wav").write_bytes(_wav())
+    (folder / f".{'a' * 32}.wav.partial").write_bytes(b"x")
+    admin = await hass_ws_client(hass)
+
+    everything = await _ui(admin, entry.entry_id, "voice.wake_clips.delete", all=True)
+
+    assert everything["result"] == {"deleted": 1}
+    assert list(folder.iterdir()) == []
 
 
 async def test_the_download_is_a_zip_for_an_administrator_only(
