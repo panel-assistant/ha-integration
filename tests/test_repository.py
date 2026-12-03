@@ -282,6 +282,39 @@ def test_release_asset_script_runs_on_the_runners_system_python() -> None:
     assert "python3 .github/scripts/release_asset.py" in workflow
 
 
+def test_an_attached_asset_whose_compressed_data_is_garbage_does_not_match(
+    tmp_path: Path,
+) -> None:
+    """Compressed data zlib cannot inflate is refused like any other damage."""
+    spec = importlib.util.spec_from_file_location(
+        "release_asset", ROOT / ".github" / "scripts" / "release_asset.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    fresh = tmp_path / "fresh.zip"
+    with zipfile.ZipFile(fresh, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("manifest.json", '{"domain": "panel_assistant"}\n' * 200)
+    data = bytearray(fresh.read_bytes())
+    with zipfile.ZipFile(fresh) as archive:
+        info = archive.getinfo("manifest.json")
+    name_length = int.from_bytes(
+        data[info.header_offset + 26 : info.header_offset + 28], "little"
+    )
+    extra_length = int.from_bytes(
+        data[info.header_offset + 28 : info.header_offset + 30], "little"
+    )
+    start = info.header_offset + 30 + name_length + extra_length
+    # 0xff bytes open a deflate block of the reserved type, which zlib rejects.
+    data[start : start + info.compress_size] = b"\xff" * info.compress_size
+    damaged = tmp_path / "damaged.zip"
+    damaged.write_bytes(bytes(data))
+
+    assert not module.matches(damaged, fresh)
+
+
 def test_an_attached_asset_damaged_inside_does_not_match(tmp_path: Path) -> None:
     """A damaged attached asset is refused, even when its headers still look right."""
     spec = importlib.util.spec_from_file_location(
