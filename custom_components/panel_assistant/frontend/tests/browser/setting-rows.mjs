@@ -53,6 +53,13 @@ throw Error('Unexpected profile action '+m.action);};
 const snapshot=(id,day,trigger)=>({id,taken_at:'2026-11-'+day+'T03:30:00Z',trigger,archive_size:48213,version_code:2894});
 const backups={panels:panels.map((p,i)=>({entry_id:p.entry_id,name:p.title,stored_bytes:96426,profile:'shelly-wall-display',snapshots:i===1?[]:[snapshot(p.entry_id+'-a','28','scheduled'),snapshot(p.entry_id+'-b','29','change')],log:[{event:'stored',at:'2026-11-29T03:30:00Z'}]}))};
 const records=panels.slice(0,2).flatMap((p,j)=>[4,5,6].map((priority,i)=>({entry_id:p.entry_id,panel:p.title,timestamp:new Date(Date.UTC(2026,10,11,12,j,i)).toISOString(),source:'app',priority,tag:'Dashboard',pid:1200,message:'Line '+i+' from '+p.title,sequence:j*3+i+1})));
+const opts=a=>a.map(action=>({action}));
+const gestures={triggers:['edge_top','edge_left','edge_right','two_left','two_right','two_up','two_down','two_double_tap','hold_top_left','hold_top_right','hold_bottom_left','hold_bottom_right','wave'],
+bindings:{edge_top:'reload',two_left:'next_view',two_right:'previous_view',two_double_tap:'area:lights_off'},
+menu:[{group:'navigation',options:opts(['back','next_view','previous_view','default_dashboard','reload','search'])},{group:'dashboards',options:[{action:'dashboard:lovelace',name:'Overview'}]},
+{group:'screen',options:opts(['wake','screen_off','screensaver','brightness_up','brightness_down'])},{group:'panel',options:opts(['navbar','settings','launcher','lock','guide'])},
+{group:'area',options:[{action:'area:lights_off',ha:true},{action:'area:lights_on',ha:true}]}],
+differs:{two_left:[{entry_id:panels[1].entry_id,panel:panels[1].title,action:'back'}]}};
 window.hass={user:{id:'u',is_admin:true},language:'en',themes:{darkMode:false},states,
 callWS:async m=>{
 if(m.type==='panel_assistant/embed_panels')return {panels};
@@ -61,6 +68,7 @@ if(m.type==='panel_assistant/fleet_log_policy')return policy;
 if(m.type.startsWith(EF))return ef(m);
 if(m.type==='panel_assistant/profiles')return profiles(m);
 if(m.type==='panel_assistant/panel_backups')return backups;
+if(m.type==='panel_assistant/gestures')return gestures;
 throw Object.assign(Error('Unexpected command '+m.type),{code:'unknown_command'});},
 connection:{addEventListener(){},removeEventListener(){},subscribeMessage:async(cb,m)=>{
 if(m.type==='panel_assistant/sidebar_updates')setTimeout(()=>cb({kind:'panels',panels}),0);
@@ -83,7 +91,8 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const sr = 'document.querySelector("panel-assistant-sidebar")?.shadowRoot';
 const TABS = [
   ['overview', `!!${sr}?.querySelector('#tab-overview[aria-current]')`, false],
-  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp'`, true],
+  // Settings: the log destination and the gestures card, with an assigned gesture's menu and the Add menu shown.
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility()`, true],
   ['entities', `${sr}?.querySelectorAll('#ef-entities tr').length >= 6`, true],
   ['profiles', `!!${sr}?.querySelector('#pr-library')?.value && ${sr}.querySelectorAll('#pr-panels .pr-prow').length >= 3`, true],
   ['backups', `${sr}?.querySelectorAll('#pb-panels .frow').length >= 2`, true],
@@ -119,6 +128,18 @@ try {
         const cell = `${engine} ${tab} ${view} ${width}`;
         if (hasRows && !result.rows) failures.push(`${cell}: no setting rows found to check`);
         for (const split of result.splits) failures.push(`${cell}: ${split.key}: ${split.text}`);
+        // Negative control on the gestures card at laptop width, where both fit on one line (on a phone they need
+        // the full row): an assigned row and the Add row, stacked, must each fail.
+        if (tab === 'settings' && view === 'laptop') for (const id of ['gesture-edge_top', 'gesture-add']) {
+          const stacked = await page.evaluate(([rowId, check]) => {
+            const row = document.querySelector('panel-assistant-sidebar').shadowRoot.getElementById(rowId);
+            row.style.flexDirection = 'column';
+            const found = (0, eval)(`(${check})`)().splits.some(split => split.key.startsWith(`#${rowId}`));
+            row.style.removeProperty('flex-direction');
+            return found;
+          }, [id, unnecessarySplits.toString()]);
+          if (!stacked) failures.push(`${cell}: stacking #${id} was not reported as an unnecessary split`);
+        }
         assert.deepEqual(errors, [], cell);
         cells++; rows += result.rows; await page.close();
       }
