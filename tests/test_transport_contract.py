@@ -52,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "502dc6575cdd214a3cc0890ea3594e60758c8b97"
-_ANDROID_PRODUCER_REVISION = "3cd3dd3b0e72908fd0aafd66bc5388bf26b431a1"
+_ANDROID_PRODUCER_REVISION = "675b2acb34e7112288326a46559dc33f7a73f412"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "ee39febf80683c4822a54a5871d341c99f627e4d3c01e726375be406d9754295"
+        == "fadab3e71fea7e20c599cb05989f4e9fcb3ff4e41cf8d5c2ded536afda1e5c2b"
     )
 
 
@@ -291,6 +291,7 @@ _SENSOR_KINDS = {
             "illuminance",
             "proximity_level",
             "room_humidity",
+            "room_noise_level",
             "room_temp",
             "temperature",
         ),
