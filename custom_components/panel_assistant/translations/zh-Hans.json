@@ -3581,6 +3581,7 @@
     "abort": {
       "store_prerelease_on": "商店已启用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "store_prerelease_off": "商店已禁用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
+      "store_prerelease_off_running_prerelease": "Pre-releases are disabled in the store. This pre-release of Panel Assistant can still offer pre-release panel builds until you install a stable version of Panel Assistant.\n\n[Open Panel Assistant in the store]({store_url})",
       "store_prerelease_disabled": "在 HACS 设备页面展开已禁用的实体列表，然后打开“Pre-release”。在其设置中打开“已启用”，然后选择“更新”。出现“Pre-release”开关后，将其打开。\n\n[打开 HACS 设备]({store_url})",
       "store_prerelease_unknown": "无法读取商店的预发布设置。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "removed_entry_deleted": "已移除 Panel Assistant，并已从 Home Assistant 删除该面板。",

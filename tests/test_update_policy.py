@@ -6,8 +6,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant import update_policy
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.update_policy import (
     build_allowed,
@@ -72,11 +74,24 @@ def test_only_bounded_ordered_native_ranges_are_admitted(
     assert build_allowed("1.0.0", low, high, allow_prerelease=True) is expected
 
 
-@pytest.mark.parametrize("state", ["on", "off", "unknown", "disabled"])
+@pytest.mark.parametrize(
+    ("state", "integration_version"),
+    [
+        ("on", "1.1.0-rc1"),
+        ("off", "1.1.0"),
+        ("off", "1.1.0-rc1"),
+        ("unknown", "1.1.0"),
+        ("disabled", "1.1.0"),
+    ],
+)
 async def test_offline_panel_updates_shows_store_state_without_saving(
-    hass: HomeAssistant, state: str
+    hass: HomeAssistant,
+    state: str,
+    integration_version: str,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The OptionsFlow displays the store's state and leaves entry options alone."""
+    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", integration_version)
     options = {"prerelease_panel_builds": True, "duck_players": False}
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -118,8 +133,19 @@ async def test_offline_panel_updates_shows_store_state_without_saving(
         menu["flow_id"], {"next_step_id": "updates"}
     )
     assert shown["type"] is FlowResultType.ABORT
-    assert shown["reason"] == f"store_prerelease_{state}"
-    assert shown["description_placeholders"] == {"store_url": url}
+    placeholders = shown["description_placeholders"]
+    assert placeholders == {"store_url": url}
+    reason = shown["reason"]
+    if state == "off":
+        strings = await async_get_translations(hass, "en", "options", {DOMAIN})
+        key = f"component.{DOMAIN}.options.abort.{reason}"
+        description = strings[key].format(**placeholders)
+        assert description.startswith("Pre-releases are disabled in the store.")
+        assert f"[Open Panel Assistant in the store]({url})" in description
+        reminder = "pre-release panel builds until you install a stable version"
+        assert (reminder in description) is (integration_version == "1.1.0-rc1")
+    else:
+        assert reason == f"store_prerelease_{state}"
     assert entry.options == options
     assert entry.data == {CONF_ADDRESS: "panel.local"}
     assert entry.unique_id == "a" * 64

@@ -3581,6 +3581,7 @@
     "abort": {
       "store_prerelease_on": "Voorlopige versies zijn ingeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
       "store_prerelease_off": "Voorlopige versies zijn uitgeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
+      "store_prerelease_off_running_prerelease": "Pre-releases are disabled in the store. This pre-release of Panel Assistant can still offer pre-release panel builds until you install a stable version of Panel Assistant.\n\n[Open Panel Assistant in the store]({store_url})",
       "store_prerelease_disabled": "Open op de HACS-apparaatpagina de lijst met uitgeschakelde entiteiten en kies ‘Pre-release’. Zet in de entiteitsinstellingen ‘Ingeschakeld’ aan en kies ‘Bijwerken’. Zet vervolgens de schakelaar ‘Pre-release’ aan zodra die verschijnt.\n\n[HACS-apparaat openen]({store_url})",
       "store_prerelease_unknown": "De winkelinstelling voor voorlopige versies is niet beschikbaar.\n\n[Panel Assistant openen in de winkel]({store_url})",
       "removed_entry_deleted": "Panel Assistant is weggehaald en het paneel is uit Home Assistant gewist.",

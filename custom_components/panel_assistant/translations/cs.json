@@ -3581,6 +3581,7 @@
     "abort": {
       "store_prerelease_on": "Předběžné verze jsou v obchodě povolené.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
       "store_prerelease_off": "Předběžné verze jsou v obchodě vypnuté.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
+      "store_prerelease_off_running_prerelease": "Pre-releases are disabled in the store. This pre-release of Panel Assistant can still offer pre-release panel builds until you install a stable version of Panel Assistant.\n\n[Open Panel Assistant in the store]({store_url})",
       "store_prerelease_disabled": "Na stránce zařízení HACS rozbalte seznam zakázaných entit a otevřete položku Pre-release. V jejím nastavení zapněte volbu Povoleno a vyberte Aktualizovat. Až se přepínač Pre-release zobrazí, zapněte ho.\n\n[Otevřít zařízení HACS]({store_url})",
       "store_prerelease_unknown": "Nastavení předběžných verzí v obchodě není dostupné.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
       "removed_entry_deleted": "Panel Assistant byl odebrán a panel byl smazán z Home Assistant.",
