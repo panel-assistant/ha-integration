@@ -1162,7 +1162,8 @@ export class EntityFilter {
           const first = card.findings[0];
           if (first && typeof first.id === 'string') row.setAttribute('data-finding', first.id);
           const about = node('div', undefined, 'flabel');
-          about.append(node('span', this.#text('findingWhere', { view: card.view, where: this.#cardPlace(card.card, messages) })));
+          about.append(node('span', /^views\[/.test(card.card.replace(/^dashboard\./, ''))
+            ? this.#text('findingWhere', { view: card.view, where: this.#cardPlace(card.card, messages) }) : messages.findingWholeDashboard));
           const facts = [...new Set(card.findings.map(finding => set.set === 'broad' && integer(finding.size)
             ? this.#text('findingMatches', { size: finding.size }) : messages[FINDING_REASON[finding.reason]] ?? finding.reason))];
           for (const finding of card.findings) {

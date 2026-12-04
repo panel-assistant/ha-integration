@@ -156,6 +156,7 @@ test('dashboard problems cannot be dismissed', async () => {
   assert.ok(set($, 'dashboard'), 'an acknowledged problem is still shown');
   assert.equal(dismiss($, 'dashboard'), undefined);
   assert.match(text(set($, 'dashboard')), /Whole dashboard/);
+  assert.doesNotMatch(text(set($, 'dashboard')), /View dashboard/, 'a whole-dashboard finding names no view');
 });
 
 test('malformed IDs, missing owner state, invalid tokens and unavailable analysis cannot expose Include all', async () => {

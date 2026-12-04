@@ -8620,10 +8620,10 @@ var Ue = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				let c = U("div", void 0, "frow frow-action"), l = a.findings[0];
 				l && typeof l.id == "string" && c.setAttribute("data-finding", l.id);
 				let u = U("div", void 0, "flabel");
-				u.append(U("span", this.#k("findingWhere", {
+				u.append(U("span", /^views\[/.test(a.card.replace(/^dashboard\./, "")) ? this.#k("findingWhere", {
 					view: a.view,
 					where: this.#se(a.card, e)
-				})));
+				}) : e.findingWholeDashboard));
 				let d = [...new Set(a.findings.map((t) => n.set === "broad" && W(t.size) ? this.#k("findingMatches", { size: t.size }) : e[pt[t.reason]] ?? t.reason))];
 				for (let t of a.findings) t.accepted && d.push(e.findingAccepted), t.acceptance_stale && d.push(e.findingStale);
 				u.append(lt(d.join(" · "))), c.append(u);
@@ -9324,11 +9324,13 @@ var q = Object.freeze([
   .all #pb-panels{columns:300px}
   /* Findings: a set's explanation reads like the card's own notes, not the dimmer disclosure text. */
   .all .finding-set>p.note{color:var(--ok-dim);font-size:.82rem;line-height:normal}
-  /* Check, Send, Panel tools and Recovery: one row of four when four fit, else two by two, else one column. */
+  /* Check, Send, Panel tools and Recovery: one row of four when four fit, else two by two, else one column.
+     Four fit from 1610 px: the Check card's panel menu and button need 389 px on one line (355 px measured in
+     WebKit, plus 34 px of card padding and border), and four cards take three 18 px gaps. */
   .all #all-profiles{container:prtab/inline-size}
   .all .pr-steps{grid-template-columns:minmax(0,1fr)}
   @container prtab (min-width:618px){.all .pr-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @container prtab (min-width:1254px){.all .pr-steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @container prtab (min-width:1610px){.all .pr-steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
   /* Profiles tab (2026-11 redesign): the order of work runs down the page. A numbered step sits before
      its card title; the four cards after the editor share rows as width allows and stack on a phone. */
   .all #all-profiles>.card,.all #all-profiles>.pr-warning{margin:0 0 18px}
