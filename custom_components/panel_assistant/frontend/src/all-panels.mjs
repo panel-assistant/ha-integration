@@ -190,7 +190,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
       <div class="frow frow-compact adv" id="renderer-row-dashboard_fullscreen"><div class="flabel"><span><label for="renderer-bars"><span><span id="label-renderer-bars"></span><span class="flabel-tail"><span id="tail-renderer-bars"></span><span class="adv-mark" id="mark-renderer-bars" role="img"></span></span></span></label></span><small id="desc-renderer-bars" class="fsum"></small><small id="renderer-bars-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_fullscreen" class="rc-differs"></div></div><label class="fctl"><input id="renderer-bars" type="checkbox"><span class="toggle"></span></label></div>
       <div class="frow frow-compact adv" id="renderer-row-dashboard_native_kiosk"><div class="flabel"><span><label for="renderer-nav"><span><span id="label-renderer-nav"></span><span class="flabel-tail"><span id="tail-renderer-nav"></span><span class="adv-mark" id="mark-renderer-nav" role="img"></span></span></span></label></span><small id="desc-renderer-nav" class="fsum"></small><div id="renderer-differs-dashboard_native_kiosk" class="rc-differs"></div></div><label class="fctl"><input id="renderer-nav" type="checkbox"><span class="toggle"></span></label></div>
       <div id="row-renderer-result" class="frow" hidden><p id="renderer-result" class="flabel muted" role="status" aria-live="polite"></p></div>
-      <p id="renderer-status" class="vw-status" role="status" aria-live="polite"><span id="renderer-following" class="ok"></span><span id="renderer-older"></span></p>
+      <p id="renderer-status" class="vw-status" role="status" aria-live="polite"><span id="renderer-following" class="ok"></span><span id="renderer-pending"></span><span id="renderer-older"></span></p>
       <button class="cfg-more" id="renderer-more" type="button" aria-expanded="false"></button>
     </section>
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
@@ -272,7 +272,7 @@ function element(tag, attributes = {}, text = null) {
 function validRenderer(view) {
   return Boolean(view?.values) && typeof view.values === 'object' && RENDERER_KEYS.every(key => Object.hasOwn(view.values, key))
     && Boolean(view.differs) && typeof view.differs === 'object' && Array.isArray(view.ambient_off) && Array.isArray(view.older)
-    && Number.isInteger(view.following) && Number.isInteger(view.bars) && Number.isInteger(view.panels);
+    && Array.isArray(view.pending) && Number.isInteger(view.read) && Number.isInteger(view.following) && Number.isInteger(view.bars) && Number.isInteger(view.panels);
 }
 
 function validGestures(view) {
@@ -531,19 +531,19 @@ export class AllPanels {
   // their saved destinations, and which panels the Profiles tab can read.
   panels(rows) {
     this.#profiles.panels(rows);
+    // A panel connecting, leaving or renamed changes which panels can say they differ, and the names they
+    // are listed by. The list is remembered while the tab is closed too: the list that opens the tab
+    // arrives first, and opening the tab has just asked, so only a later change reads again.
+    const connected = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.state, row?.title]));
+    const moved = this.#gestureRoster !== null && connected !== this.#gestureRoster;
+    this.#gestureRoster = connected;
     if (!this.#active) return;
     // A panel added, renamed or removed changes the Backups list (a removed panel's backups stay, marked removed).
     const roster = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.title]));
     // The first list only seeds the comparison: opening the tab has just read the backups.
     if (roster !== this.#roster) { const first = this.#roster === null; this.#roster = roster; if (!first && this.#tab === 'backups') this.#backups.load(); }
     if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
-    // A panel connecting or leaving changes which panels can say they differ; opening the tab has just asked.
-    const connected = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.state]));
-    if (this.#tab === 'settings' && connected !== this.#gestureRoster) {
-      const first = this.#gestureRoster === null;
-      this.#gestureRoster = connected;
-      if (!first) { this.#loadGestures(); this.#loadRenderer(); }
-    }
+    if (this.#tab === 'settings' && moved) { this.#loadGestures(); this.#loadRenderer(); }
   }
 
   // Home Assistant says what one tab shows has changed: `logs` (the fleet log policy), `search`
@@ -699,9 +699,9 @@ export class AllPanels {
     const ambient = this.#$('renderer-ambient-note');
     setHidden(ambient, this.#rendererValue('dashboard_theme') !== 'Ambient' || ambientOff.length === 0);
     setText(ambient, formatFrontendMessage(ambientOff.length === 1 ? messages.rendererAmbientNoteOne : messages.rendererAmbientNoteMany, { panels: names(ambientOff) }));
-    // Only worth saying when some following panel has no Android bars to hide.
+    // Only worth saying when some panel that answered has no Android bars to hide.
     const bars = this.#$('renderer-bars-note');
-    setHidden(bars, view.bars >= view.following);
+    setHidden(bars, view.bars >= view.read);
     setText(bars, formatFrontendMessage(view.bars === 1 ? messages.rendererBarsNoteOne : messages.rendererBarsNoteMany, { count: view.bars }));
     for (const key of RENDERER_KEYS) {
       const label = messages[RENDERER_LABELS[key]] ?? key;
@@ -728,7 +728,12 @@ export class AllPanels {
     setText(this.#$('renderer-older'), older.length
       ? formatFrontendMessage(older.length === 1 ? messages.rendererOlderOne : messages.rendererOlderMany, { panels: names(older) }) : '');
     setHidden(this.#$('renderer-older'), older.length === 0);
-    setHidden(this.#$('renderer-status'), !view.following && older.length === 0);
+    // Panels that follow these settings but have not reported applying these values are never counted as using them.
+    const pending = view.pending.filter(name => typeof name === 'string');
+    setText(this.#$('renderer-pending'), pending.length
+      ? formatFrontendMessage(pending.length === 1 ? messages.rendererPendingOne : messages.rendererPendingMany, { panels: names(pending) }) : '');
+    setHidden(this.#$('renderer-pending'), pending.length === 0);
+    setHidden(this.#$('renderer-status'), !view.following && pending.length === 0 && older.length === 0);
   }
 
   #showGestures(asked, view) {

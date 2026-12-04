@@ -139,6 +139,8 @@ class RendererPanel:
     unavailable: frozenset[str]
     # None when the panel did not say.
     ambient: bool | None
+    # The All panels values the panel has applied; None when none, or unusable.
+    fleet: dict[str, Any] | None = None
 
 
 def seed_renderer(panels: Iterable[RendererPanel]) -> dict[str, Any] | None:
@@ -203,6 +205,10 @@ async def async_panel_status(
         )
 
     ambient = status.get("ambient")
+    try:
+        fleet: dict[str, Any] | None = valid_renderer(status.get("fleet"))
+    except vol.Invalid:
+        fleet = None
     return RendererPanel(
         entry_id,
         panel,
@@ -210,11 +216,17 @@ async def async_panel_status(
         keys(status.get("own")),
         keys(status.get("unavailable")),
         ambient if type(ambient) is bool else None,
+        fleet,
     )
 
 
 async def async_read_panels(hass: HomeAssistant) -> list[RendererPanel]:
     """Every connected panel that follows these settings, as it reports itself."""
+    return (await _async_read(hass))[0]
+
+
+async def _async_read(hass: HomeAssistant) -> tuple[list[RendererPanel], list[str]]:
+    """The panels that follow these settings: those read, and the names of the rest."""
     from .device import panel_display_name
 
     sessions = async_get_sessions(hass)
@@ -230,7 +242,14 @@ async def async_read_panels(hass: HomeAssistant) -> list[RendererPanel]:
             if session is not None
         )
     )
-    return [panel for panel in read if panel is not None]
+    return (
+        [panel for panel in read if panel is not None],
+        [
+            name
+            for (_, name, _), panel in zip(found, read, strict=True)
+            if panel is None
+        ],
+    )
 
 
 def _older(hass: HomeAssistant) -> list[str]:
@@ -259,10 +278,14 @@ async def async_view(hass: HomeAssistant) -> dict[str, Any]:
         await shared.async_seed_renderer()
     values = shared.renderer
     current = values if values is not None else dict(DEFAULTS)
-    panels = sorted(
-        await async_read_panels(hass),
-        key=lambda each: (each.panel.casefold(), each.entry_id),
-    )
+    read, unread = await _async_read(hass)
+    panels = sorted(read, key=lambda each: (each.panel.casefold(), each.entry_id))
+    # A panel uses these settings only once it reports it has applied these very
+    # values; until then (an older revision, a refused apply, or no answer) it
+    # has not applied them yet.
+    pending = [
+        panel.panel for panel in panels if values is None or panel.fleet != values
+    ]
     differs: dict[str, list[dict[str, Any]]] = {}
     for panel in panels:
         for key in KEYS:
@@ -285,7 +308,10 @@ async def async_view(hass: HomeAssistant) -> dict[str, Any]:
         "values": current,
         "defaults": dict(DEFAULTS),
         "differs": differs,
-        "following": len(panels),
+        "following": len(panels) - len(pending),
+        "pending": sorted(pending + unread, key=str.casefold),
+        # The panels that answered: what "bars" is counted among.
+        "read": len(panels),
         "ambient_off": [panel.panel for panel in panels if panel.ambient is False],
         "bars": sum(1 for panel in panels if FULLSCREEN not in panel.unavailable),
         "older": _older(hass),

@@ -63,6 +63,8 @@ class Panel:
 
     ``values`` are its four renderer values as it stores them (strings, as
     ``config.values`` reports); ``status`` is its ``renderer_central`` block.
+    An apply records its renderer section as the block's ``fleet``, as the app
+    does, unless ``applies_renderer`` is off (a panel that has not applied it).
     """
 
     def __init__(
@@ -77,6 +79,8 @@ class Panel:
         self.values = values
         self.status = status
         self.settings_outcome = "applied"
+        self.applies_renderer = True
+        self.values_outcome = "applied"
         self.events: list[dict[str, Any]] = []
         self.results: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
         self.task = asyncio.get_running_loop().create_task(self._run())
@@ -114,6 +118,8 @@ class Panel:
             self.events.append(event)
             op = event.get("op")
             if op == APPLY:
+                if self.applies_renderer and self.status is not None:
+                    self.status["fleet"] = event["args"]["settings"].get("renderer")
                 await self._answer(
                     event, "applied", {k: event["args"][k] for k in ("id", "revision")}
                 )
@@ -121,7 +127,7 @@ class Panel:
                 result: dict[str, Any] = {"settings": dict(self.values)}
                 if self.status is not None:
                     result["renderer_central"] = self.status
-                await self._answer(event, "applied", result)
+                await self._answer(event, self.values_outcome, result)
             elif op == "settings":
                 await self._answer(
                     event, self.settings_outcome, {"ok": True, "status": "saved"}
@@ -545,11 +551,63 @@ async def test_the_view_names_who_differs_and_what_a_panel_cannot_do(
             {"entry_id": other.entry_id, "panel": EVIL, "value": 2}
         ],
     }
+    # Both have applied the values the set sent them.
+    assert one.status["fleet"] == two.status["fleet"] == view["values"]
     assert view["following"] == 2
+    assert view["pending"] == []
     assert view["ambient_off"] == ["alpha"]
     assert view["bars"] == 1
+    assert view["read"] == 2
     assert view["older"] == []
     assert view["keys"] == list(KEYS)
+    one.stop()
+    two.stop()
+
+
+async def test_only_panels_that_applied_these_values_use_them(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+) -> None:
+    _rename(hass, await _second_entry(hass, hass_read_only_user.id), "beta")
+    one = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    two = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID
+    )
+    # beta has applied nothing yet: its fleet record stays empty.
+    two.applies_renderer = False
+    reply = await _admin(
+        hass, hass_ws_client, {"type": SET, "key": "dashboard_theme", "value": "Dark"}
+    )
+    view = reply["result"]
+    assert one.status["fleet"] == view["values"]
+    assert two.status["fleet"] is None
+    assert view["following"] == 1
+    assert view["pending"] == ["beta"]
+
+    # beta applies that revision, then stays on it while a newer one is set.
+    two.status["fleet"] = dict(view["values"])
+    assert (await _admin(hass, hass_ws_client, {"type": GET}))["result"][
+        "following"
+    ] == 2
+    reply = await _admin(
+        hass,
+        hass_ws_client,
+        {"type": SET, "key": "dashboard_idle_return_min", "value": 15},
+    )
+    view = reply["result"]
+    assert two.status["fleet"] != view["values"]
+    assert view["following"] == 1
+    assert view["pending"] == ["beta"]
+
+    # A panel whose settings cannot be read has not confirmed either.
+    one.values_outcome = "refused"
+    view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+    assert view["following"] == 0
+    assert view["pending"] == ["alpha", "beta"]
+    assert view["read"] == 1
     one.stop()
     two.stop()
 

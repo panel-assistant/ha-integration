@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, tick, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
+import { markup, tick, fakeHass, mount, row } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 
 const M = frontendMessages('allPanels', 'en');
@@ -12,12 +12,12 @@ const VALUES = { dashboard_theme: 'Follow Home Assistant', dashboard_idle_return
 function renderer(overrides = {}) {
   return {
     seeded: true, keys: Object.keys(VALUES), values: { ...VALUES }, defaults: { ...VALUES, dashboard_idle_return_min: 0 },
-    differs: {}, following: 3, ambient_off: [], bars: 3, older: [], panels: 3, ...overrides,
+    differs: {}, following: 3, pending: [], read: 3, ambient_off: [], bars: 3, older: [], panels: 3, ...overrides,
   };
 }
 
-function settingsHass(view) {
-  const hass = fakeHass();
+function settingsHass(view, panels) {
+  const hass = fakeHass(panels ? { panels } : {});
   hass.handlers['panel_assistant/fleet_log_policy'] = () => ({
     policy: { destination: 'none', host: '', port: 514, app_level: 5, system_level: 0, also_home_assistant: false }, saved: [], panels: [],
   });
@@ -95,6 +95,53 @@ test('the notes say nothing when there is nothing to say', async () => {
     assert.equal($('#renderer-ambient-note').hidden, true);
     assert.equal($('#renderer-bars-note').hidden, true);
     assert.equal($('#renderer-older').hidden, true);
+    assert.equal($('#renderer-pending').hidden, true);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test('only panels that applied these values count as using them; the rest are named as not yet', async () => {
+  remember(false);
+  try {
+    const hass = settingsHass(renderer({ following: 1, pending: [HALL, EVIL] }));
+    const { $ } = await mount(hass, false, '/all/settings');
+    await tick();
+    assert.equal($('#renderer-following').textContent, '✓ 1 panel uses these settings.');
+    assert.equal($('#renderer-pending').hidden, false);
+    assert.equal($('#renderer-pending').textContent, `${HALL}, ${EVIL} have not applied these settings yet.`);
+
+    // None has applied them yet: no tick line, only the panels still to apply them.
+    hass.state = renderer({ following: 0, pending: [HALL] });
+    await hass.notice('renderer');
+    await tick();
+    assert.equal($('#renderer-status').hidden, false);
+    assert.equal($('#renderer-following').hidden, true);
+    assert.equal($('#renderer-pending').textContent, `${HALL} has not applied these settings yet.`);
+    assert.ok(!markup.some(html => html.includes(EVIL) || html.includes(HALL)), 'panel names never reach markup');
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test('a panel renamed in Home Assistant is shown by its new name', async () => {
+  remember(false);
+  try {
+    const differs = name => ({ dashboard_theme: [{ entry_id: 'one', panel: name, value: 'Dark' }] });
+    const hass = settingsHass(renderer({ differs: differs('Kitchen') }), [row('one', 'reachable', 'Kitchen'), row('two')]);
+    const { $ } = await mount(hass, false, '/all/settings');
+    await tick();
+    assert.deepEqual(texts(lines($, 'dashboard_theme')[0]), ['Differs', 'Kitchen: Dark. ', 'Reset']);
+    // Renamed, nothing else changed: the card reads the names again.
+    hass.state = renderer({ differs: differs('New kitchen') });
+    const reads = sent(hass, 'panel_assistant/renderer').length;
+    await hass.push([row('one', 'reachable', 'New kitchen'), row('two')]);
+    await tick();
+    await tick();
+    assert.equal(sent(hass, 'panel_assistant/renderer').length, reads + 1);
+    const [line] = lines($, 'dashboard_theme');
+    assert.deepEqual(texts(line), ['Differs', 'New kitchen: Dark. ', 'Reset']);
+    assert.equal(line.children[2].getAttribute('aria-label'), 'Reset Dashboard theme on New kitchen to the All panels value');
   } finally {
     delete globalThis.localStorage;
   }

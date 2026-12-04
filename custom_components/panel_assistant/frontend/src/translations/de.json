@@ -330,6 +330,8 @@
     "rendererErrorRefused": "The panel did not reset its own value. Try again.",
     "rendererFollowingOne": "✓ {count} panel uses these settings.",
     "rendererFollowingMany": "✓ {count} panels use these settings.",
+    "rendererPendingOne": "{panels} has not applied these settings yet.",
+    "rendererPendingMany": "{panels} have not applied these settings yet.",
     "rendererOlderOne": "{panels} runs an app that cannot follow these yet.",
     "rendererOlderMany": "{panels} run an app that cannot follow these yet.",
     "rendererShowAdvanced": "Show {count} advanced settings",
