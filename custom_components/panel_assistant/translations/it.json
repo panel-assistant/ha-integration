@@ -838,24 +838,24 @@
         "name": "Pulsante"
       },
       "gesture": {
-        "name": "Gesture",
+        "name": "Gesto",
         "state_attributes": {
           "event_type": {
-            "name": "Gesture",
+            "name": "Gesto",
             "state": {
-              "edge_top": "Top edge, pull down",
-              "edge_left": "Left edge, swipe in",
-              "edge_right": "Right edge, swipe in",
-              "two_left": "Two fingers, swipe left",
-              "two_right": "Two fingers, swipe right",
-              "two_up": "Two fingers, swipe up",
-              "two_down": "Two fingers, swipe down",
-              "two_double_tap": "Two fingers, double tap",
-              "hold_top_left": "Hold top-left corner",
-              "hold_top_right": "Hold top-right corner",
-              "hold_bottom_left": "Hold bottom-left corner",
-              "hold_bottom_right": "Hold bottom-right corner",
-              "wave": "Wave while dark"
+              "edge_top": "Scorri verso il basso dal bordo superiore",
+              "edge_left": "Scorri verso l’interno dal bordo sinistro",
+              "edge_right": "Scorri verso l’interno dal bordo destro",
+              "two_left": "Scorri a sinistra con due dita",
+              "two_right": "Scorri a destra con due dita",
+              "two_up": "Scorri verso l’alto con due dita",
+              "two_down": "Scorri verso il basso con due dita",
+              "two_double_tap": "Doppio tocco con due dita",
+              "hold_top_left": "Tieni premuto l’angolo in alto a sinistra",
+              "hold_top_right": "Tieni premuto l’angolo in alto a destra",
+              "hold_bottom_left": "Tieni premuto l’angolo in basso a sinistra",
+              "hold_bottom_right": "Tieni premuto l’angolo in basso a destra",
+              "wave": "Passa la mano a schermo spento"
             }
           }
         }
@@ -898,7 +898,7 @@
         "name": "Timeout dello schermo"
       },
       "auto_sleep_touch_delay": {
-        "name": "Touch inactivity delay"
+        "name": "Ritardo per inattività del tocco"
       },
       "volume": {
         "name": "Volume"
@@ -967,7 +967,7 @@
         "name": "Sospensione automatica"
       },
       "dashboard_fullscreen": {
-        "name": "Hide Android system bars"
+        "name": "Nascondi barre di sistema Android"
       },
       "companion_auto_update": {
         "name": "Aggiornamento automatico di Companion"
@@ -3282,7 +3282,7 @@
           },
           "authorize_adb": {
             "title": "Consenti il debug di Android",
-            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\n[Learn more]({learn_more_url})"
+            "description": "Home Assistant ha bisogno dell’autorizzazione di Android su {panel} per completare la configurazione.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Seleziona «Invia» per chiedere ad Android su {panel} di consentire a Home Assistant di usare il debug.\n\n[Scopri di più]({learn_more_url})"
           },
           "send_report": {
             "title": "Invia allo sviluppatore",
@@ -3344,7 +3344,7 @@
           "report_cleared": "Il problema è rientrato, quindi non c’è più nulla da inviare.\n\nPer risolvere:\n1. Leggi [come vengono usati i rapporti di assistenza]({guide_url}).\n2. Se il problema si ripresenta, apri di nuovo la pagina Riparazioni.\n\n[Scopri di più]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}) if needed.\n2. On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval.\n\n[Learn more]({learn_more_url})"
+          "authorize_adb": "Serve ancora l’autorizzazione di Android su {panel}.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}) se necessario.\n2. Su {panel}, spunta **Consenti sempre da questo computer**, poi tocca **Consenti**.\n\nResta qui. Home Assistant completerà automaticamente la configurazione dopo l’autorizzazione.\n\n[Scopri di più]({learn_more_url})"
         }
       }
     },

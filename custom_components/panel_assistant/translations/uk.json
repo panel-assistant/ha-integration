@@ -838,24 +838,24 @@
         "name": "Кнопка"
       },
       "gesture": {
-        "name": "Gesture",
+        "name": "Жест",
         "state_attributes": {
           "event_type": {
-            "name": "Gesture",
+            "name": "Жест",
             "state": {
-              "edge_top": "Top edge, pull down",
-              "edge_left": "Left edge, swipe in",
-              "edge_right": "Right edge, swipe in",
-              "two_left": "Two fingers, swipe left",
-              "two_right": "Two fingers, swipe right",
-              "two_up": "Two fingers, swipe up",
-              "two_down": "Two fingers, swipe down",
-              "two_double_tap": "Two fingers, double tap",
-              "hold_top_left": "Hold top-left corner",
-              "hold_top_right": "Hold top-right corner",
-              "hold_bottom_left": "Hold bottom-left corner",
-              "hold_bottom_right": "Hold bottom-right corner",
-              "wave": "Wave while dark"
+              "edge_top": "Провести вниз від верхнього краю",
+              "edge_left": "Провести всередину від лівого краю",
+              "edge_right": "Провести всередину від правого краю",
+              "two_left": "Провести двома пальцями ліворуч",
+              "two_right": "Провести двома пальцями праворуч",
+              "two_up": "Провести двома пальцями вгору",
+              "two_down": "Провести двома пальцями вниз",
+              "two_double_tap": "Двічі торкнутися двома пальцями",
+              "hold_top_left": "Утримувати верхній лівий кут",
+              "hold_top_right": "Утримувати верхній правий кут",
+              "hold_bottom_left": "Утримувати нижній лівий кут",
+              "hold_bottom_right": "Утримувати нижній правий кут",
+              "wave": "Змах рукою, коли екран вимкнено"
             }
           }
         }
@@ -898,7 +898,7 @@
         "name": "Час вимкнення екрана"
       },
       "auto_sleep_touch_delay": {
-        "name": "Touch inactivity delay"
+        "name": "Затримка без дотиків"
       },
       "volume": {
         "name": "Гучність"
@@ -964,7 +964,7 @@
         "name": "Автосон"
       },
       "dashboard_fullscreen": {
-        "name": "Hide Android system bars"
+        "name": "Приховати системні панелі Android"
       },
       "camera_enabled": {
         "name": "Камера"
@@ -3282,7 +3282,7 @@
           },
           "authorize_adb": {
             "title": "Дозволити налагодження Android",
-            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\n[Learn more]({learn_more_url})"
+            "description": "Щоб завершити налаштування, системі Home Assistant потрібен дозвіл від Android на панелі {panel}.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Виберіть «Надіслати», щоб попросити Android на панелі {panel} дозволити Home Assistant використовувати налагодження.\n\n[Докладніше]({learn_more_url})"
           },
           "send_report": {
             "title": "Надіслати розробнику",
@@ -3344,7 +3344,7 @@
           "report_cleared": "Ця проблема зникла, тому надсилати вже нічого.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Якщо проблема повториться, знову відкрийте розділ «Виправлення проблем».\n\n[Докладніше]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}) if needed.\n2. On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval.\n\n[Learn more]({learn_more_url})"
+          "authorize_adb": "Досі потрібен дозвіл від Android на панелі {panel}.\n\nЩоб виправити:\n1. За потреби прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. На панелі {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім торкніться **Дозволити**.\n\nЗалишайтеся на цьому екрані. Home Assistant автоматично завершить налаштування після надання дозволу.\n\n[Докладніше]({learn_more_url})"
         }
       }
     },

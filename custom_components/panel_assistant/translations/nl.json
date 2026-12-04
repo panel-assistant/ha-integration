@@ -838,24 +838,24 @@
         "name": "Knop"
       },
       "gesture": {
-        "name": "Gesture",
+        "name": "Gebaar",
         "state_attributes": {
           "event_type": {
-            "name": "Gesture",
+            "name": "Gebaar",
             "state": {
-              "edge_top": "Top edge, pull down",
-              "edge_left": "Left edge, swipe in",
-              "edge_right": "Right edge, swipe in",
-              "two_left": "Two fingers, swipe left",
-              "two_right": "Two fingers, swipe right",
-              "two_up": "Two fingers, swipe up",
-              "two_down": "Two fingers, swipe down",
-              "two_double_tap": "Two fingers, double tap",
-              "hold_top_left": "Hold top-left corner",
-              "hold_top_right": "Hold top-right corner",
-              "hold_bottom_left": "Hold bottom-left corner",
-              "hold_bottom_right": "Hold bottom-right corner",
-              "wave": "Wave while dark"
+              "edge_top": "Vanaf de bovenrand omlaag trekken",
+              "edge_left": "Vanaf de linkerrand naar binnen vegen",
+              "edge_right": "Vanaf de rechterrand naar binnen vegen",
+              "two_left": "Met twee vingers naar links vegen",
+              "two_right": "Met twee vingers naar rechts vegen",
+              "two_up": "Met twee vingers omhoog vegen",
+              "two_down": "Met twee vingers omlaag vegen",
+              "two_double_tap": "Met twee vingers dubbel tikken",
+              "hold_top_left": "Linkerbovenhoek ingedrukt houden",
+              "hold_top_right": "Rechterbovenhoek ingedrukt houden",
+              "hold_bottom_left": "Linkeronderhoek ingedrukt houden",
+              "hold_bottom_right": "Rechteronderhoek ingedrukt houden",
+              "wave": "Zwaaien met het scherm uit"
             }
           }
         }
@@ -898,7 +898,7 @@
         "name": "Time-out voor scherm"
       },
       "auto_sleep_touch_delay": {
-        "name": "Touch inactivity delay"
+        "name": "Wachttijd zonder aanraking"
       },
       "volume": {
         "name": "Volume"
@@ -964,7 +964,7 @@
         "name": "Automatische slaapstand"
       },
       "dashboard_fullscreen": {
-        "name": "Hide Android system bars"
+        "name": "Android-systeembalken verbergen"
       },
       "camera_enabled": {
         "name": "Camera"
@@ -3282,7 +3282,7 @@
           },
           "authorize_adb": {
             "title": "Android-foutopsporing toestaan",
-            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\n[Learn more]({learn_more_url})"
+            "description": "Home Assistant heeft toestemming van Android op {panel} nodig om de configuratie af te ronden.\n\nOm dit op te lossen:\n1. Lees [de hulp bij Reparaties]({learn_more_url}).\n2. Selecteer Verzenden om Android op {panel} te vragen of Home Assistant foutopsporing mag gebruiken.\n\n[Meer informatie]({learn_more_url})"
           },
           "send_report": {
             "title": "Naar de ontwikkelaar sturen",
@@ -3344,7 +3344,7 @@
           "report_cleared": "Het probleem is verdwenen, dus er is niets meer om te versturen.\n\nOm dit op te lossen:\n1. Lees [hoe ondersteuningsrapporten worden gebruikt]({guide_url}).\n2. Open Reparaties opnieuw als het probleem terugkomt.\n\n[Meer informatie]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}) if needed.\n2. On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval.\n\n[Learn more]({learn_more_url})"
+          "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees zo nodig [de hulp bij Reparaties]({learn_more_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nBlijf op dit scherm. Home Assistant rondt de configuratie automatisch af nadat je toestemming hebt gegeven.\n\n[Meer informatie]({learn_more_url})"
         }
       }
     },

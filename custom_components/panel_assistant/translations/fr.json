@@ -838,24 +838,24 @@
         "name": "Bouton"
       },
       "gesture": {
-        "name": "Gesture",
+        "name": "Geste",
         "state_attributes": {
           "event_type": {
-            "name": "Gesture",
+            "name": "Geste",
             "state": {
-              "edge_top": "Top edge, pull down",
-              "edge_left": "Left edge, swipe in",
-              "edge_right": "Right edge, swipe in",
-              "two_left": "Two fingers, swipe left",
-              "two_right": "Two fingers, swipe right",
-              "two_up": "Two fingers, swipe up",
-              "two_down": "Two fingers, swipe down",
-              "two_double_tap": "Two fingers, double tap",
-              "hold_top_left": "Hold top-left corner",
-              "hold_top_right": "Hold top-right corner",
-              "hold_bottom_left": "Hold bottom-left corner",
-              "hold_bottom_right": "Hold bottom-right corner",
-              "wave": "Wave while dark"
+              "edge_top": "Glissement vers le bas depuis le bord supérieur",
+              "edge_left": "Glissement vers l’intérieur depuis le bord gauche",
+              "edge_right": "Glissement vers l’intérieur depuis le bord droit",
+              "two_left": "Glissement à deux doigts vers la gauche",
+              "two_right": "Glissement à deux doigts vers la droite",
+              "two_up": "Glissement à deux doigts vers le haut",
+              "two_down": "Glissement à deux doigts vers le bas",
+              "two_double_tap": "Double appui à deux doigts",
+              "hold_top_left": "Appui long dans le coin supérieur gauche",
+              "hold_top_right": "Appui long dans le coin supérieur droit",
+              "hold_bottom_left": "Appui long dans le coin inférieur gauche",
+              "hold_bottom_right": "Appui long dans le coin inférieur droit",
+              "wave": "Passage de la main, écran éteint"
             }
           }
         }
@@ -898,7 +898,7 @@
         "name": "Délai de mise en veille de l’écran"
       },
       "auto_sleep_touch_delay": {
-        "name": "Touch inactivity delay"
+        "name": "Délai d’inactivité tactile"
       },
       "volume": {
         "name": "Volume"
@@ -967,7 +967,7 @@
         "name": "Mise en veille automatique"
       },
       "dashboard_fullscreen": {
-        "name": "Hide Android system bars"
+        "name": "Masquer les barres système Android"
       },
       "companion_auto_update": {
         "name": "Mise à jour automatique de Companion"
@@ -3282,7 +3282,7 @@
           },
           "authorize_adb": {
             "title": "Autoriser le débogage Android",
-            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\n[Learn more]({learn_more_url})"
+            "description": "Home Assistant a besoin d’une autorisation d’Android sur {panel} pour terminer la configuration.\n\nPour corriger le problème :\n1. Lisez [l’aide sur les réparations]({learn_more_url}).\n2. Sélectionnez « Valider » pour demander à Android sur {panel} d’autoriser Home Assistant à utiliser le débogage.\n\n[En savoir plus]({learn_more_url})"
           },
           "send_report": {
             "title": "Envoyer au développeur",
@@ -3344,7 +3344,7 @@
           "report_cleared": "Le problème a disparu. Il n’y a donc plus rien à envoyer.\n\nPour corriger le problème :\n1. Lisez [comment les rapports d’assistance sont utilisés]({guide_url}).\n2. Ouvrez à nouveau la page Corrections si le problème réapparaît.\n\n[En savoir plus]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}) if needed.\n2. On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval.\n\n[Learn more]({learn_more_url})"
+          "authorize_adb": "L’autorisation d’Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez [l’aide sur les réparations]({learn_more_url}) si nécessaire.\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nRestez ici. Home Assistant terminera automatiquement la configuration une fois l’autorisation accordée.\n\n[En savoir plus]({learn_more_url})"
         }
       }
     },
