@@ -139,7 +139,9 @@ class Panel:
 def _rename(hass: HomeAssistant, entry: MockConfigEntry, name: str) -> None:
     """Rename the panel's device as its owner would in Home Assistant."""
     registry = dr.async_get(hass)
-    device = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = registry.async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
     assert device is not None
     registry.async_update_device(device.id, name_by_user=name)
 
