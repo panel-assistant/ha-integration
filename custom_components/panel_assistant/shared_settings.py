@@ -275,8 +275,9 @@ class SharedSettings:
         # None while unseeded: then no panel is sent voice settings.
         self._voice: dict[str, Any] | None = None
         self._seed_lock = asyncio.Lock()
-        # Each voice change reads the settings it changes and writes them under
-        # this, so two changes made at once both apply.
+        # Every change to the voice settings (a choice, a pipeline, the stop
+        # word, seeding, dismissing who differed) reads what it changes and
+        # writes it under this, so changes made at once all apply.
         self._voice_lock = asyncio.Lock()
         # Set once the delay after start has passed: a panel reporting its
         # voice from then on seeds unseeded settings.
@@ -514,6 +515,10 @@ class SharedSettings:
             if changed["wake_words"] == [disable]:
                 raise LastWakeWord("Every panel needs at least one wake word.")
             changed["wake_words"].remove(disable)
+        elif disable is not None and changed == current:
+            # Dropping a word that is not chosen changes nothing, and seeds
+            # nothing while unseeded.
+            return False
         if pipeline is not None:
             word, pipeline_id = pipeline
             if word not in changed["wake_words"]:
@@ -548,11 +553,12 @@ class SharedSettings:
 
     async def async_dismiss_voice_differed(self) -> bool:
         """Stop showing which panels listened for other words before seeding."""
-        if self._voice is None or not self.voice_differed:
-            return False
-        for row in self._voice["differed"].values():
-            row["dismissed"] = True
-        await self._async_save()
+        async with self._voice_lock:
+            if self._voice is None or not self.voice_differed:
+                return False
+            for row in self._voice["differed"].values():
+                row["dismissed"] = True
+            await self._async_save()
         async_sidebar_changed(self._hass, VOICE_TOPIC)
         return True
 
@@ -698,7 +704,10 @@ class SharedSettings:
 
         False when already seeded, or when no such panel listens for anything.
         """
-        async with self._seed_lock:
+        # The voice lock is held while the panels are read, so a choice made
+        # meanwhile waits and applies to the seeded words rather than seeding
+        # alone in their place.
+        async with self._seed_lock, self._voice_lock:
             if self._voice is not None:
                 return False
             from .device import panel_display_name

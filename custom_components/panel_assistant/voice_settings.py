@@ -107,7 +107,9 @@ async def _async_view(hass: HomeAssistant, *, seed: bool = True) -> dict[str, An
     shared = async_get_shared_settings(hass)
     if seed and shared.voice is None:
         await shared.async_seed_voice()
-    voice = shared.voice
+    # Read together, before anything is awaited: the revision names exactly
+    # the settings shown.
+    voice, revision = shared.voice, shared.revision
     kept = await async_get_shared_wake_words(hass).async_words()
     words: list[dict[str, Any]] = [
         {"id": word_id, "phrase": phrase, "source": "bundled"}
@@ -161,7 +163,7 @@ async def _async_view(hass: HomeAssistant, *, seed: bool = True) -> dict[str, An
     return {
         # Rises with every change to the shared settings: the card shows no
         # view older than one it has shown.
-        "revision": shared.revision,
+        "revision": revision,
         "seeded": voice is not None,
         "wake_words": voice["wake_words"] if voice is not None else [],
         "pipelines": voice["pipelines"] if voice is not None else {},
@@ -322,17 +324,13 @@ async def ws_voice_remove(
             msg["id"], ERR_REFUSED, "Panel Assistant keeps no such wake word."
         )
         return
-    shared = async_get_shared_settings(hass)
-    voice = shared.voice
-    if voice is not None and voice["wake_words"] == [word_id]:
-        connection.send_error(
-            msg["id"], ERR_LAST_WORD, "Every panel needs at least one wake word."
-        )
+    # Dropped from the chosen words as they are when the change is made, so
+    # a choice made meanwhile stays.
+    try:
+        await async_get_shared_settings(hass).async_set_voice(disable=word_id)
+    except LastWakeWord as err:
+        connection.send_error(msg["id"], ERR_LAST_WORD, str(err))
         return
-    if voice is not None and word_id in voice["wake_words"]:
-        await shared.async_set_voice(
-            wake_words=[word for word in voice["wake_words"] if word != word_id]
-        )
     await store.async_remove(word_id)
     async_sidebar_changed(hass, VOICE_TOPIC)
     connection.send_result(msg["id"], await _async_view(hass, seed=False))
