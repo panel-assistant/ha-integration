@@ -50,6 +50,12 @@ const texts = node => [node.textContent, ...node.children.flatMap(texts)].filter
 const sent = (hass, type) => hass.ws.filter(message => message.type === type);
 // The panels that differ: a list under the row, beside the label and the menu rather than inside the label.
 const exceptions = row => row.children.find(node => node.getAttribute('class') === 'gesture-exceptions');
+// Add: choosing a gesture shows its drawing and an Add button under the menu; Add shows the gesture's row.
+const preview = $ => rowOf($, 'add').children.find(node => node.getAttribute('class') === 'gesture-preview');
+function addGesture($, trigger) {
+  control(rowOf($, 'add')).fire('change', { target: { value: trigger } });
+  preview($).children.at(-1).children.at(-1).fire('click');
+}
 
 test('the Gestures card lists the gestures that act, their menus, full names and the panels that differ', async () => {
   markup.length = 0;
@@ -63,7 +69,11 @@ test('the Gestures card lists the gestures that act, their menus, full names and
   assert.equal($('#gesture-card-title').textContent, M.gesturesCard);
   // Set gestures and those a panel differs on, even where All panels does nothing, in trigger order, then Add.
   assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-edge_right', 'gesture-two_down', 'gesture-wave', 'gesture-add']);
-  assert.equal(control(rowOf($, 'edge_right')).value, 'none');
+  // No action of All panels' own: the menu asks for one, and Nothing is offered.
+  const edgeRight = control(rowOf($, 'edge_right'));
+  assert.equal(edgeRight.value, 'none');
+  assert.deepEqual(edgeRight.children.slice(0, 2).map(choice => [choice.value, choice.textContent, Boolean(choice.disabled)]),
+    [['none', M.gestureChoose, true], ['ignore', M.gestureNothing, false]]);
   // All panels does nothing there, so the row has nothing to remove; it is listed for the panel that differs.
   assert.ok(!label(rowOf($, 'edge_right')).children.some(node => node.getAttribute('class') === 'cfg-row-message gesture-remove'));
   assert.deepEqual(texts(exceptions(rowOf($, 'edge_right')).children[0]), ['Differs', 'Office: Open Overview. ', 'Reset']);
@@ -72,7 +82,7 @@ test('the Gestures card lists the gestures that act, their menus, full names and
   const menu = control(two);
   assert.equal(menu.getAttribute('class'), 'pkgsel');
   assert.equal(menu.value, 'script:script.goodnight');
-  assert.equal(menu.children[0].value, 'none');
+  assert.deepEqual([menu.children[0].value, menu.children[0].textContent], ['ignore', M.gestureNothing]);
   // Empty groups are left out; Now playing is never offered.
   assert.deepEqual(menu.children.slice(1).map(group => group.getAttribute('label')),
     ['Navigation', 'Dashboards', 'Screen', 'Panel', 'Assist', 'Scripts', "This panel's area", 'Home Assistant', 'Media']);
@@ -99,9 +109,11 @@ test('the Gestures card lists the gestures that act, their menus, full names and
   assert.ok(!label(wave).children.some(node => node.getAttribute('class') === 'cfg-row-message'));
   const differs = exceptions(wave).children[0];
   assert.equal(differs.getAttribute('class'), 'cfg-row-message');
-  assert.deepEqual(texts(differs), ['Differs', `${PANEL}: Nothing. `, 'Reset']);
+  assert.deepEqual(texts(differs), ['Differs', `${PANEL}: Off. `, 'Reset']);
   assert.equal(differs.children[0].getAttribute('class'), 'pill dot');
   assert.equal(control(rowOf($, 'wave')).value, 'wake');
+  // A wave offers no Nothing: catching it to ignore it would be the same as leaving it.
+  assert.equal(control(rowOf($, 'wave')).children[0].tagName, 'optgroup');
   assert.ok(!markup.some(html => html.includes(EVIL) || html.includes(PANEL)), 'Home Assistant and panel names never reach markup');
 
   // Add lists only the gestures not shown.
@@ -109,7 +121,7 @@ test('the Gestures card lists the gestures that act, their menus, full names and
   assert.deepEqual(add.children.map(option => option.value), ['', ...TRIGGERS.filter(t => !['edge_top', 'edge_right', 'two_down', 'wave'].includes(t))]);
 });
 
-test('a choice saves on change, one request at a time, and Nothing removes the row', async () => {
+test('a choice saves on change, one request at a time, and Nothing keeps the row', async () => {
   const hass = settingsHass(gestures());
   const { $ } = await mount(hass, false, '/all/settings');
   await tick();
@@ -119,29 +131,31 @@ test('a choice saves on change, one request at a time, and Nothing removes the r
     resolve(structuredClone(hass.state));
   }));
 
-  // Adding a gesture shows its row with Nothing chosen, and saves nothing yet.
-  control(rowOf($, 'add')).fire('change', { target: { value: 'hold_top_left' } });
+  // Adding a gesture shows its row asking for an action, and saves nothing yet.
+  addGesture($, 'hold_top_left');
   assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-hold_top_left', 'gesture-wave', 'gesture-add']);
   assert.equal(control(rowOf($, 'hold_top_left')).value, 'none');
   assert.equal(sent(hass, 'panel_assistant/gestures/set').length, 0);
 
   control(rowOf($, 'hold_top_left')).fire('change', { target: { value: 'area:lights_off' } });
-  control(rowOf($, 'edge_top')).fire('change', { target: { value: 'none' } });
+  control(rowOf($, 'edge_top')).fire('change', { target: { value: 'ignore' } });
   await tick();
   // The second change waits for the first answer.
   assert.deepEqual(sent(hass, 'panel_assistant/gestures/set'), [{ type: 'panel_assistant/gestures/set', trigger: 'hold_top_left', action: 'area:lights_off' }]);
   assert.equal($('#gesture-result').textContent, M.saving);
-  // Nothing removed the top edge row at once.
-  assert.deepEqual(rowIds($), ['gesture-hold_top_left', 'gesture-wave', 'gesture-add']);
+  // Nothing catches the top edge and does nothing there: its row stays, with a note saying so.
+  assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-hold_top_left', 'gesture-wave', 'gesture-add']);
   answers.shift()();
   await tick();
   assert.deepEqual(sent(hass, 'panel_assistant/gestures/set').map(message => [message.trigger, message.action]),
-    [['hold_top_left', 'area:lights_off'], ['edge_top', 'none']]);
+    [['hold_top_left', 'area:lights_off'], ['edge_top', 'ignore']]);
   answers.shift()();
   await tick();
   assert.equal($('#gesture-result').textContent, M.gestureSaved);
-  assert.deepEqual(rowIds($), ['gesture-hold_top_left', 'gesture-wave', 'gesture-add']);
+  assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-hold_top_left', 'gesture-wave', 'gesture-add']);
   assert.equal(control(rowOf($, 'hold_top_left')).value, 'area:lights_off');
+  assert.equal(control(rowOf($, 'edge_top')).value, 'ignore');
+  assert.ok(label(rowOf($, 'edge_top')).children.some(node => node.textContent === M.gestureIgnoreNote));
 
   // Panel Assistant says the map changed elsewhere: the card reads it again.
   const reads = sent(hass, 'panel_assistant/gestures').length;
@@ -214,10 +228,52 @@ test('Remove hands a gesture back to the dashboard on every panel and takes its 
   assert.ok(control(rowOf($, 'add')).children.some(option => option.value === 'two_down'));
 
   // A row just added and not yet given an action goes without a request that changes anything.
-  control(rowOf($, 'add')).fire('change', { target: { value: 'hold_top_left' } });
+  addGesture($, 'hold_top_left');
   label(rowOf($, 'hold_top_left')).children.at(-1).children[0].fire('click');
   await tick();
   assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-wave', 'gesture-add']);
+});
+
+test('choosing a gesture to add shows how it is done and an Add button, and saves nothing', async () => {
+  const hass = settingsHass(gestures());
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  assert.equal(preview($), undefined);
+  control(rowOf($, 'add')).fire('change', { target: { value: 'two_up' } });
+  const shown = preview($);
+  const [drawing, text] = shown.children;
+  assert.equal(drawing.tagName, 'svg');
+  assert.equal(drawing.getAttribute('aria-label'), M[gestureKey('Trigger', 'two_up')]);
+  // Two fingers, each moving up the screen.
+  const fingers = drawing.children.filter(node => node.getAttribute('class') === 'gx-m-two_up');
+  assert.equal(fingers.length, 2);
+  assert.deepEqual(text.children.map(node => [node.tagName, node.textContent]),
+    [['p', M[gestureKey('Desc', 'two_up')]], ['button', M.gestureAddButton]]);
+  assert.equal(control(rowOf($, 'add')).value, 'two_up');
+  assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-wave', 'gesture-add']);
+
+  // Choose… takes the preview away; nothing was sent either way.
+  control(rowOf($, 'add')).fire('change', { target: { value: '' } });
+  assert.equal(preview($), undefined);
+  addGesture($, 'two_up');
+  assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-two_up', 'gesture-wave', 'gesture-add']);
+  assert.equal(preview($), undefined);
+  assert.equal(control(rowOf($, 'add')).value, '');
+  await tick();
+  assert.equal(sent(hass, 'panel_assistant/gestures/set').length, 0);
+});
+
+test("a gesture's help shows how it is done above its description", async () => {
+  const hass = settingsHass(gestures());
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  const [head] = label(rowOf($, 'edge_top')).children;
+  head.children.at(-1).children[0].fire('click');
+  const [drawing] = $('#gesture-help-drawing').children;
+  assert.equal(drawing.tagName, 'svg');
+  assert.equal(drawing.getAttribute('aria-label'), M[gestureKey('Trigger', 'edge_top')]);
+  assert.ok(drawing.children.some(node => node.getAttribute('class') === 'gx-band'), 'the top edge is marked');
+  assert.equal($('#gesture-help-text').textContent, M[gestureKey('Desc', 'edge_top')]);
 });
 
 test('the Descriptions switch hides every description on the Settings tab and is remembered', async () => {

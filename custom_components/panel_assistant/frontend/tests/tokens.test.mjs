@@ -36,3 +36,16 @@ test('the setting-row split assertion is the app file it names, unedited', async
   assert.equal(createHash('sha256').update(body.join('\n'), 'utf8').digest('hex'), named[2],
     'tests/browser/unnecessary-splits.mjs differs from the app file it names; run sync-tokens.mjs instead of editing it');
 });
+
+// Source-text reason: the gesture drawings are the app's own script, copied unedited.
+test('the gesture drawings are the app file they name, unedited, with one export added', async () => {
+  const [header, ...rest] = (await readFile(new URL('../src/gesture-animation.mjs', import.meta.url), 'utf8')).split('\n');
+  const named = header.match(/^\/\/ Synced by sync-tokens\.mjs from panel-assistant\/android at ([0-9a-f]{40}): \S+ sha256 ([0-9a-f]{64}); do not edit\.$/);
+  assert.ok(named, 'src/gesture-animation.mjs has no sync header; run sync-tokens.mjs instead of editing it');
+  assert.equal(named[1], TOKENS_SOURCE.commit, 'the drawings and the tokens come from one app commit');
+  const body = rest.join('\n');
+  const exported = 'export default PaneldGestureAnimation;\n';
+  assert.ok(body.endsWith(exported), 'the drawings end with their one export');
+  assert.equal(createHash('sha256').update(body.slice(0, -exported.length), 'utf8').digest('hex'), named[2],
+    'src/gesture-animation.mjs differs from the app file it names; run sync-tokens.mjs instead of editing it');
+});

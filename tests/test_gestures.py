@@ -371,6 +371,21 @@ async def test_a_binding_is_saved_and_delivered_without_a_reconnect(
     older.stop()
 
 
+async def test_nothing_is_saved_apart_from_leaving_the_gesture_to_the_dashboard(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    # Nothing (ignore) is caught and ignored on the panel; none leaves the touch to
+    # the dashboard. Both are actions of their own, kept apart in the saved map.
+    view = await _bind(hass, hass_ws_client, "two_down", "ignore")
+    view = await _bind(hass, hass_ws_client, "edge_top", "none")
+    assert view["bindings"] == {**DEFAULTS, "two_down": "ignore", "edge_top": "none"}
+    saved = hass_storage[STORAGE_KEY]["data"]["settings"]["gestures"]["bindings"]
+    assert (saved["two_down"], saved["edge_top"]) == ("ignore", "none")
+
+
 @pytest.fixture
 def saved_before_gestures(hass_storage: dict[str, Any]) -> None:
     """A Store saved before the gesture map existed."""
