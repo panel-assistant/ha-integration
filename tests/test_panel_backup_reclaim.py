@@ -1011,11 +1011,14 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         assert requests.count("backup_reclaim_read") == 1
         assert previews == [*previews_before_retry, previous_snapshot, snapshot_id]
     elif newer_settings:
-        assert previews == [
-            previous_snapshot,
-            previous_snapshot,
-            store.snapshots(entry.entry_id)[0].id,
-        ]
+        # The old point is refused at least twice (first pass, then its retry), and
+        # the replacement is previewed once, last. A pass that ends after discovery
+        # advanced wakes another pass, which retries the old point once more; whether
+        # that happens depends on scheduling, so the count of old previews is a floor.
+        *refused, replacement = previews
+        assert replacement == store.snapshots(entry.entry_id)[0].id
+        assert len(refused) >= 2
+        assert set(refused) == {previous_snapshot}
     assert requests.count("backup_reclaim_commit") == 2 * candidates
     if during_ha_backup:
         assert "home_assistant_backup" in [
