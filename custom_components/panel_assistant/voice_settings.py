@@ -118,6 +118,9 @@ async def _async_view(hass: HomeAssistant, *, seed: bool = True) -> dict[str, An
         if word.id not in BUNDLED
     ]
     listed = {word["id"] for word in words}
+    # A chosen community word Panel Assistant keeps no copy of stays on offer,
+    # so adding it can still reach the panels that lack it.
+    retained = set(listed)
     # A chosen word Panel Assistant does not keep: a panel's own model, named
     # as a panel reports it.
     reported: dict[str, str] = {}
@@ -146,7 +149,7 @@ async def _async_view(hass: HomeAssistant, *, seed: bool = True) -> dict[str, An
             "license_url": entry.license_url,
         }
         for entry in community_catalogue().values()
-        if entry.id not in listed
+        if entry.id not in retained
     ]
     phrases = {word["id"]: word["phrase"] for word in words}
     status = _status(hass, phrases)

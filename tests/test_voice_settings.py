@@ -296,6 +296,9 @@ async def test_the_cards_first_read_seeds_and_every_following_panel_takes_it(
     view = (await _card(hass, hass_ws_client))["result"]
     assert view["status"]["following"] == ["alpha", "beta"]
     assert view["status"]["installing"] == [{"panel": "beta", "words": ["Nocturna"]}]
+    # Panel Assistant keeps no copy of the seeded community word, so the card
+    # still offers it: adding it is how the panel missing it gets one.
+    assert "nocturna" in [row["id"] for row in view["community"]]
     # The satellite lists only the words the panel can listen for now.
     beta_voice = (
         async_get_sessions(hass)
