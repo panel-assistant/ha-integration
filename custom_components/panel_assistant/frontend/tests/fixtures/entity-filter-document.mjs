@@ -67,6 +67,8 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
   const read = message => {
     schema(message, ['type', 'dashboard', 'incarnation', 'snapshot', 'offset', 'limit', 'findings_offset', 'findings_limit', 'finding_sets', 'finding_cards', 'volume', 'sort', 'descending']);
     const doc = held.get(message.dashboard); if (!doc) return fail('not_found');
+    // A server not yet restarted on this version: Core refuses keys its schema does not name.
+    if (doc.noSets && ('finding_sets' in message || 'finding_cards' in message)) return fail('invalid_format');
     if (message.incarnation !== undefined && message.incarnation !== doc.incarnation) return fail('stale_incarnation');
     if (message.snapshot !== undefined && message.snapshot !== fingerprint(doc)) return fail('snapshot_changed');
     // Recorder traffic rides beside the document facts and is not part of the snapshot.
@@ -76,7 +78,7 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
     const ordered = [...doc.entities].sort((a, b) => (metric ? weight(a) - weight(b) : 0) || a.entity_id.localeCompare(b.entity_id));
     if (message.descending) ordered.reverse();
     const rows = ordered.map(row => (message.volume && figures?.[row.entity_id] ? { ...row, volume: figures[row.entity_id] } : row));
-    return structuredClone({ read_only: true, serving: false, snapshot: fingerprint(doc), document: metadata(doc), entities: page(rows, message.offset ?? 0, message.limit ?? 50), findings: page(doc.findings, message.findings_offset ?? 0, message.findings_limit ?? 50), ...(doc.noSets || !message.finding_sets ? {} : { finding_sets: findingSets(doc.findings, message.finding_cards) }), ...(message.volume ? { volume: { available: figures !== null, generated_at: figures ? '2026-11-16T10:00:00+00:00' : null } } : {}) });
+    return structuredClone({ read_only: true, serving: false, snapshot: fingerprint(doc), document: metadata(doc), entities: page(rows, message.offset ?? 0, message.limit ?? 50), findings: page(doc.findings, message.findings_offset ?? 0, message.findings_limit ?? 50), ...(!message.finding_sets ? {} : { finding_sets: findingSets(doc.findings, message.finding_cards) }), ...(message.volume ? { volume: { available: figures !== null, generated_at: figures ? '2026-11-16T10:00:00+00:00' : null } } : {}) });
   };
   const write = message => {
     schema(message, ['type', 'dashboard', 'incarnation', 'edit_revision', 'entity_id', 'mode', 'exclusion_confirmation']);

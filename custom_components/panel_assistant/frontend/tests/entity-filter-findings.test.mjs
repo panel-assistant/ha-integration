@@ -155,9 +155,15 @@ test('a dashboard with only learned findings says nothing needs the owner; an un
   assert.equal($('#ef-no-findings').hidden, false);
   assert.equal($('#ef-no-findings').textContent, 'Nothing here needs you.');
   assert.equal($('#ef-findings-count').hidden, true);
+  // Core refuses the set keys on a server not yet restarted; the page is read again without them.
   const old = host({ noSets: true }); const view = await mount(old);
   assert.equal(view.$('#ef-no-findings').textContent, 'Findings show after Home Assistant restarts.');
   assert.equal(view.$('#ef-findings-learned').hidden, true);
+  assert.equal(view.$('#ef-entities').children.length, 3, 'the entities still load');
+  assert.notEqual(view.$('#ef-status').getAttribute('data-kind'), 'error');
+  const reads = commands(old.hass, 'get');
+  assert.equal(reads[0].finding_sets, true);
+  assert.ok(reads.slice(1).length > 0 && reads.slice(1).every(message => !('finding_sets' in message) && !('finding_cards' in message)));
 });
 
 test('dashboard problems are dismissed like any other set and name no view', async () => {
@@ -357,4 +363,24 @@ test('a closed set reads no cards; an open set reads one page and every card sta
   assert.deepEqual(reads().at(-1).finding_cards, { broad: 0 });
   set($).open = false; set($).fire('toggle'); await settle();
   assert.equal(rows().length, 50, 'closing keeps the shown page until the next read');
+});
+
+test('a set holding only Include all choices whose rules left offers Undo and no Dismiss', async () => {
+  const current = host({ findings: [finding({ id: ABSENT, present: false, accepted: true, acceptance_confirmation: undefined })] });
+  const { $ } = await mount(current);
+  assert.match(text(row($, ABSENT)), /Included · No longer on the dashboard/);
+  assert.ok(action($, 'restore', ABSENT));
+  assert.equal(dismiss($), undefined, 'nothing present to dismiss');
+  assert.equal(dismissedLine($), undefined);
+});
+
+test('an open set whose page empties shows its last page', async () => {
+  const many = Array.from({ length: 60 }, (_, n) => finding({ id: n.toString(16).padStart(64, 'a'), source: `views[0].cards[${n}]` }));
+  const current = host({ findings: many }); const view = await mount(current); const { $ } = view;
+  descendants(set($)).find(element => element.getAttribute('data-action') === 'next').fire('click', {}); await settle();
+  assert.deepEqual(commands(current.hass, 'get').at(-1).finding_cards, { broad: 50 });
+  current.get('lovelace').findings = many.slice(0, 30); current.get('lovelace').edit_revision++;
+  view.hint(); await settle();
+  assert.deepEqual(commands(current.hass, 'get').at(-1).finding_cards, { broad: 0 });
+  assert.equal(descendants(set($)).filter(element => element.getAttribute('data-finding')).length, 30);
 });

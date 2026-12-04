@@ -358,3 +358,13 @@ test('a live refresh whose document read fails removes the document shown before
   assert.equal($('#ef-entities-card').hidden, true);
   assert.equal($('#ef-add').disabled, true);
 });
+
+test('another dashboard opens with its finding sets closed', async () => {
+  const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  await openSets($, settle);
+  assert.deepEqual(reads(hass).at(-1).finding_cards, { other: 0 });
+  selectDashboard($, 'rooms'); await settle();
+  assert.equal(reads(hass).at(-1).dashboard, 'rooms');
+  assert.deepEqual(reads(hass).at(-1).finding_cards, {});
+  assert.equal($('#ef-findings').children[0].open, false);
+});

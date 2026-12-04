@@ -199,6 +199,8 @@ export class EntityFilter {
   #retired = null; #archive = null; #retiredOffset = 0; #pinsOffset = 0; #retiredResult = null;
   // Open sets and the offset of the page of cards each shows.
   #setPages = new Map();
+  // A server not yet restarted on this version refuses the set keys; it is read without them.
+  #setsRefused = false;
   #$ = id => this.#root.querySelector(`#${id}`);
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
   #text(key, values = {}) { return formatFrontendMessage(this.#messages[key], values); }
@@ -431,6 +433,7 @@ export class EntityFilter {
     this.#dashboard = dashboard;
     this.#doc = null;
     this.#selected.clear();
+    this.#setPages.clear();
     this.#needsReload = false;
     this.#query = '';
     this.#$('ef-search').value = '';
@@ -445,11 +448,19 @@ export class EntityFilter {
   }
 
   async #read(generation, dashboard, offset, findingsOffset, fence = {}, clamp = false) {
-    const reply = await this.#call('get', {
-      dashboard, offset, limit: PAGE_SIZE, findings_offset: findingsOffset, findings_limit: FINDINGS_SIZE,
-      finding_sets: true, finding_cards: Object.fromEntries(this.#setPages),
-      volume: true, sort: this.#sort, descending: this.#descending, ...fence,
-    });
+    const refused = this.#setsRefused;
+    let reply;
+    try {
+      reply = await this.#call('get', {
+        dashboard, offset, limit: PAGE_SIZE, findings_offset: findingsOffset, findings_limit: FINDINGS_SIZE,
+        ...(refused ? {} : { finding_sets: true, finding_cards: Object.fromEntries(this.#setPages) }),
+        volume: true, sort: this.#sort, descending: this.#descending, ...fence,
+      });
+    } catch (error) {
+      if (refused || error?.code !== 'invalid_format') throw error;
+      this.#setsRefused = true;
+      return this.#read(generation, dashboard, offset, findingsOffset, fence, clamp);
+    }
     if (!this.#current(generation, dashboard)) return;
     const doc = reply?.document;
     if (reply?.read_only !== true || reply.serving !== false || !PROOF.test(reply.snapshot)
@@ -472,6 +483,21 @@ export class EntityFilter {
           { incarnation: doc.incarnation, snapshot: reply.snapshot });
         return;
       }
+    }
+    // An open set whose page emptied (a smaller set after a refresh or a decision) shows its last page.
+    const sets = findingSetsOf(reply);
+    let moved = false;
+    for (const [key, setOffset] of this.#setPages) {
+      const set = sets?.sets.find(item => item.set === key);
+      if (!set) { this.#setPages.delete(key); continue; }
+      if (set.cards && setOffset > 0 && setOffset >= set.cards.total) {
+        this.#setPages.set(key, set.cards.total ? Math.floor((set.cards.total - 1) / FINDING_CARDS) * FINDING_CARDS : 0);
+        moved = true;
+      }
+    }
+    if (moved) {
+      await this.#read(generation, dashboard, offset, findingsOffset, { incarnation: doc.incarnation, snapshot: reply.snapshot }, clamp);
+      return;
     }
     this.#doc = reply;
     // A selected entity on this page takes the page's current facts and review token.
@@ -1196,7 +1222,8 @@ export class EntityFilter {
               ? this.#text('findingMatches', { size: finding.size }) : messages[FINDING_REASON[finding.reason]] ?? finding.reason))];
             for (const finding of findings) {
               if (finding.accepted) facts.push(messages.findingAccepted);
-              if (finding.acceptance_stale) facts.push(finding.present ? messages.findingStale : messages.findingAbsent);
+              if (finding.present !== true) facts.push(messages.findingAbsent);
+              else if (finding.acceptance_stale) facts.push(messages.findingStale);
             }
             about.append(factLine(facts.join(' · ')));
             row.append(about);
@@ -1227,11 +1254,13 @@ export class EntityFilter {
           pager.append(previous, next);
           element.controls.push(previous, next);
         }
-        const dismiss = button(messages.findingDismiss, 'dismiss_set', () => this.#setFindingSet(current(), 'dismiss_set', element));
-        pager.append(dismiss);
-        footer.append(pager);
-        element.append(footer);
-        element.controls.push(dismiss);
+        // A set holding only Include all choices whose rules left the dashboard has nothing to dismiss.
+        if (set.findings > 0) {
+          const dismiss = button(messages.findingDismiss, 'dismiss_set', () => this.#setFindingSet(current(), 'dismiss_set', element));
+          pager.append(dismiss);
+          element.controls.push(dismiss);
+        }
+        if (pager.children.length) { footer.append(pager); element.append(footer); }
         return element;
       });
     for (const element of elements) controls.push(...element.controls);
