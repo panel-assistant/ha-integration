@@ -179,3 +179,26 @@ test('Home Assistant saying the voice settings changed reads them again', async 
   await hass.notice('voice');
   assert.equal(sent(hass, 'panel_assistant/voice').length, reads + 1);
 });
+
+test('words ticked while earlier saves are still on their way are all kept', async () => {
+  const { $, hass } = await open(voice({ wake_words: ['okay_nabu'], pipelines: {} }));
+  const held = [];
+  hass.handlers['panel_assistant/voice/set'] = message => new Promise(resolve => held.push(() => {
+    hass.state.wake_words = message.wake_words;
+    resolve(structuredClone(hass.state));
+  }));
+  const tick_ = index => { const box = $('#voice-chips').children[index].children[0]; box.checked = true; box.fire('change'); };
+  tick_(1); // Hey Jarvis
+  tick_(2); // Hey Home Assistant
+  await tick();
+  held.shift()(); // the first reply arrives while the second save waits
+  await tick(); await tick();
+  tick_(3); // Hey Pantry
+  while (held.length) { held.shift()(); await tick(); await tick(); }
+  assert.deepEqual(sent(hass, 'panel_assistant/voice/set').map(message => message.wake_words), [
+    ['okay_nabu', 'hey_jarvis'],
+    ['okay_nabu', 'hey_jarvis', 'hey_home_assistant'],
+    ['okay_nabu', 'hey_jarvis', 'hey_home_assistant', 'hey_pantry'],
+  ]);
+  assert.deepEqual($('#voice-chips').children.map(chip => chip.children[0].checked), [true, true, true, true]);
+});

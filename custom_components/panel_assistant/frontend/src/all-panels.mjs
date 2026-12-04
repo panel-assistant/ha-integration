@@ -394,6 +394,8 @@ export class AllPanels {
   #gestureSaving = false; #gestureResult = null; #gestureHelp = null; #gestureFocus = null; #gestureRoster = null;
   // The Voice card: what Panel Assistant sent, the request order, its own reveal and its status line.
   #voice = null; #voiceAsked = 0; #voiceShown = 0; #voiceRevealed = false; #voiceSaving = false; #voiceResult = null; #voiceQueue = [];
+  // The ticks chosen while their save is still on its way, and that save: earlier replies do not redraw them.
+  #voiceWanted = null;
   // The gesture chosen under Add, shown with its drawing and an Add button until added.
   #gestureAdding = null;
   #$ = id => this.#root.querySelector(`#${id}`);
@@ -630,7 +632,7 @@ export class AllPanels {
   #showVoice(asked, view) {
     if (asked < this.#voiceShown || !validVoice(view)) return;
     this.#voiceShown = asked;
-    this.#voice = view;
+    this.#voice = this.#voiceWanted ? { ...view, wake_words: this.#voiceWanted.wake_words } : view;
   }
 
   #queueVoice(message, busy = 'saving') {
@@ -649,12 +651,16 @@ export class AllPanels {
       this.render();
       try {
         const asked = ++this.#voiceAsked;
-        this.#showVoice(asked, await hass.callWS(message));
+        const reply = await hass.callWS(message);
+        // The reply to the latest choice is what Home Assistant now keeps.
+        if (this.#voiceWanted?.message === message) this.#voiceWanted = null;
+        this.#showVoice(asked, reply);
         this.#voiceResult = message.type.endsWith('/dismiss') ? null : { kind: 'ok', key: 'voiceSaved' };
       } catch (error) {
         this.#voiceResult = { kind: 'error', key: VOICE_ERRORS[error?.code] ?? 'errorFailed', reason: String(error?.message ?? '') };
         // A refused change leaves the boxes as Home Assistant kept them.
         const result = this.#voiceResult;
+        this.#voiceWanted = null;
         await this.#loadVoice();
         this.#voiceResult = result;
       }
@@ -689,7 +695,9 @@ export class AllPanels {
     const order = this.#voice.words.map(item => item.id);
     chosen.sort((a, b) => order.indexOf(a) - order.indexOf(b));
     this.#voice = { ...this.#voice, wake_words: chosen };
-    this.#queueVoice({ type: 'panel_assistant/voice/set', wake_words: chosen });
+    const message = { type: 'panel_assistant/voice/set', wake_words: chosen };
+    this.#voiceWanted = { wake_words: chosen, message };
+    this.#queueVoice(message);
   }
 
   // The card follows the Configure page's remembered view, plus its own reveal, as the app's cards do.
