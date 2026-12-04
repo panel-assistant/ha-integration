@@ -304,6 +304,8 @@ async def test_entry_writes_keep_the_session(
         ("select", "dashboard_theme", "select_option", {"option": "dark"}, "dark"),
         ("number", "dashboard_idle_return", "set_value", {"value": 15}, 15),
         ("number", "screen_off_timeout", "set_value", {"value": 300}, 300),
+        ("number", "auto_sleep_touch_delay", "set_value", {"value": 120}, 120),
+        ("switch", "dashboard_fullscreen", "turn_off", {}, False),
         ("text", "navigate", "set_value", {"value": "/x"}, "/x"),
         ("button", "reboot", "press", {}, None),
         ("button", "dashboard", "press", {}, None),

@@ -243,7 +243,7 @@
       }
     }
   ],
-  "sourceRevision": "ad5acf3ec3b29197e70654f2e8bdf2d54c9f7259",
+  "sourceRevision": "4c0cd356517b1653bda0f3e4b4b0803eda3687ca",
   "channelDescriptors": [
     {
       "entity_category": null,
@@ -312,6 +312,24 @@
       "device_class": null,
       "translation_key": "auto_sleep_activity",
       "step": null,
+      "enabled_default": false,
+      "state_class": null,
+      "family": null,
+      "force_update": false
+    },
+    {
+      "entity_category": "config",
+      "unique_suffix": "auto_sleep_touch_delay",
+      "max": 86400,
+      "channel": "auto_sleep_touch_delay",
+      "index": null,
+      "platform": "number",
+      "unit": "s",
+      "min": 5,
+      "options": null,
+      "device_class": null,
+      "translation_key": "auto_sleep_touch_delay",
+      "step": 1,
       "enabled_default": false,
       "state_class": null,
       "family": null,
@@ -474,6 +492,24 @@
       "translation_key": "dashboard",
       "step": null,
       "enabled_default": true,
+      "state_class": null,
+      "family": null,
+      "force_update": false
+    },
+    {
+      "entity_category": "config",
+      "unique_suffix": "dashboard_fullscreen",
+      "max": null,
+      "channel": "dashboard_fullscreen",
+      "index": null,
+      "platform": "switch",
+      "unit": null,
+      "min": null,
+      "options": null,
+      "device_class": null,
+      "translation_key": "dashboard_fullscreen",
+      "step": null,
+      "enabled_default": false,
       "state_class": null,
       "family": null,
       "force_update": false

@@ -897,6 +897,9 @@
       "screen_off_timeout": {
         "name": "Wygaszanie ekranu"
       },
+      "auto_sleep_touch_delay": {
+        "name": "Touch inactivity delay"
+      },
       "volume": {
         "name": "Głośność"
       }
@@ -959,6 +962,9 @@
       },
       "auto_sleep": {
         "name": "Automatyczne usypianie"
+      },
+      "dashboard_fullscreen": {
+        "name": "Hide Android system bars"
       },
       "camera_enabled": {
         "name": "Kamera"

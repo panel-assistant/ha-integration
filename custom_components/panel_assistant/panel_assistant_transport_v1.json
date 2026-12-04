@@ -197,6 +197,15 @@
       "mode": "box"
     },
     {
+      "channel": "auto_sleep_touch_delay",
+      "family": null,
+      "platform": "number",
+      "translation_key": "auto_sleep_touch_delay",
+      "unique_suffix": "auto_sleep_touch_delay",
+      "attributes": [],
+      "mode": "box"
+    },
+    {
       "channel": "volume",
       "family": null,
       "platform": "number",
@@ -434,6 +443,14 @@
       "platform": "switch",
       "translation_key": "auto_sleep",
       "unique_suffix": "auto_sleep",
+      "attributes": []
+    },
+    {
+      "channel": "dashboard_fullscreen",
+      "family": null,
+      "platform": "switch",
+      "translation_key": "dashboard_fullscreen",
+      "unique_suffix": "dashboard_fullscreen",
       "attributes": []
     },
     {

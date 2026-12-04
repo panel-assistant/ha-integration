@@ -897,6 +897,9 @@
       "screen_off_timeout": {
         "name": "Час вимкнення екрана"
       },
+      "auto_sleep_touch_delay": {
+        "name": "Touch inactivity delay"
+      },
       "volume": {
         "name": "Гучність"
       }
@@ -959,6 +962,9 @@
       },
       "auto_sleep": {
         "name": "Автосон"
+      },
+      "dashboard_fullscreen": {
+        "name": "Hide Android system bars"
       },
       "camera_enabled": {
         "name": "Камера"

@@ -391,6 +391,9 @@
       "screen_off_timeout": {
         "name": "Časový limit obrazovky"
       },
+      "auto_sleep_touch_delay": {
+        "name": "Touch inactivity delay"
+      },
       "volume": {
         "name": "Hlasitost"
       }
@@ -954,6 +957,9 @@
       },
       "auto_sleep": {
         "name": "Automatické uspávání"
+      },
+      "dashboard_fullscreen": {
+        "name": "Hide Android system bars"
       },
       "companion_auto_update": {
         "name": "Automatické aktualizace Companion"
