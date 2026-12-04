@@ -67,6 +67,13 @@ values:{dashboard_theme:'Ambient',dashboard_idle_return_min:10,dashboard_fullscr
 defaults:{dashboard_theme:'Follow Home Assistant',dashboard_idle_return_min:0,dashboard_fullscreen:true,dashboard_native_kiosk:false},
 differs:{dashboard_theme:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:'Dark'}],dashboard_native_kiosk:[{entry_id:panels[1].entry_id,panel:panels[1].title,value:true}]},
 following:1,pending:[panels[1].title],read:2,ambient_off:[panels[1].title],bars:1,older:[panels[2].title],panels:3};
+// The System card with a panel that differs on Keep ADB off since Network ADB went on, and the languages the panels report.
+const system={seeded:true,keys:['ui_language','notifications_enabled','dashboard_network_warning','adb_keep_off'],
+values:{ui_language:'auto',notifications_enabled:true,dashboard_network_warning:true,adb_keep_off:true},
+defaults:{ui_language:'auto',notifications_enabled:false,dashboard_network_warning:true,adb_keep_off:false},
+differs:{notifications_enabled:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:false}],adb_keep_off:[{entry_id:panels[1].entry_id,panel:panels[1].title,value:false,network_adb:true}]},
+following:2,pending:[],read:2,older:[panels[2].title],panels:3,adb_capable:2,
+options:{ui_language:['auto','en','de','fr','it','es','zh-Hans','nl','pl','uk','cs','pt-BR']}};
 localStorage.setItem('ha-paneld.configure.view.v1',JSON.stringify({advanced:q.get('view')!=='basic',descriptions:true,revealed:[],filter:''}));
 window.hass={user:{id:'u',is_admin:true},language:'en',themes:{darkMode:false},states,
 callWS:async m=>{
@@ -78,6 +85,7 @@ if(m.type==='panel_assistant/profiles')return profiles(m);
 if(m.type==='panel_assistant/panel_backups')return backups;
 if(m.type==='panel_assistant/gestures')return gestures;
 if(m.type==='panel_assistant/renderer')return renderer;
+if(m.type==='panel_assistant/system')return system;
 throw Object.assign(Error('Unexpected command '+m.type),{code:'unknown_command'});},
 connection:{addEventListener(){},removeEventListener(){},subscribeMessage:async(cb,m)=>{
 if(m.type==='panel_assistant/sidebar_updates')setTimeout(()=>cb({kind:'panels',panels}),0);
@@ -101,9 +109,9 @@ const sr = 'document.querySelector("panel-assistant-sidebar")?.shadowRoot';
 const TABS = [
   ['overview', `!!${sr}?.querySelector('#tab-overview[aria-current]')`, false],
   // Settings: the log destination and the gestures card, with an assigned gesture's menu and the Add menu shown.
-  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility() && !!${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility()`, true],
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility() && !!${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#system-adb')?.closest('.frow')?.checkVisibility()`, true],
   // Settings in the Basic view: the renderer card's advanced rows hidden behind its reveal.
-  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#renderer-more')?.checkVisibility() && !${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility()`, true, '&view=basic'],
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#renderer-more')?.checkVisibility() && !${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#system-more')?.checkVisibility() && !${sr}.querySelector('#system-adb')?.closest('.frow')?.checkVisibility()`, true, '&view=basic'],
   ['entities', `${sr}?.querySelectorAll('#ef-entities tr').length >= 6`, true],
   ['profiles', `!!${sr}?.querySelector('#pr-library')?.value && ${sr}.querySelectorAll('#pr-panels .pr-prow').length >= 3`, true],
   ['backups', `${sr}?.querySelectorAll('#pb-panels .frow').length >= 2`, true],
@@ -141,7 +149,7 @@ try {
         for (const split of result.splits) failures.push(`${cell}: ${split.key}: ${split.text}`);
         // Negative control on the gestures and renderer cards at laptop width, where both fit on one line (on a phone they need
         // the full row): an assigned row and the Add row, stacked, must each fail.
-        if (tab === 'settings' && !query && view === 'laptop') for (const id of ['gesture-edge_top', 'gesture-add', 'renderer-row-dashboard_theme', 'renderer-row-dashboard_fullscreen']) {
+        if (tab === 'settings' && !query && view === 'laptop') for (const id of ['gesture-edge_top', 'gesture-add', 'renderer-row-dashboard_theme', 'renderer-row-dashboard_fullscreen', 'system-row-ui_language', 'system-row-adb_keep_off']) {
           const stacked = await page.evaluate(([rowId, check]) => {
             const row = document.querySelector('panel-assistant-sidebar').shadowRoot.getElementById(rowId);
             row.style.flexDirection = 'column';

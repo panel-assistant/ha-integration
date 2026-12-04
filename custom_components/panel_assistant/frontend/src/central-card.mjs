@@ -1,0 +1,315 @@
+// An All panels Settings card for one group of central settings (central_settings.py): its values for every
+// panel, the panels that keep their own value with a Reset each, and who uses them. The Built-in renderer and
+// System cards are two declarations of this one card (the approved designs, draft 1 of each).
+import { formatFrontendMessage } from './frontend-localization.mjs';
+import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
+
+function element(tag, attributes = {}, text = null) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  if (text !== null) node.textContent = text;
+  return node;
+}
+
+function option(value, text) {
+  const node = document.createElement('option');
+  node.value = value;
+  node.textContent = text;
+  return node;
+}
+
+const names = list => list.filter(name => typeof name === 'string').join(', ');
+
+// group: name (the commands, the sidebar topic and the ids' prefix); keys (card order); controls, by key, as
+// { id, kind: 'menu' | 'number' | 'switch', max }; labels, by key, the catalogue key of the setting's label;
+// advanced (the keys behind the reveal); errors (an error code's catalogue key); valid(view), what else the
+// view must carry; menu(view, messages, language), by key, the [value, text] choices of a menu and what
+// decides them; text(key, value, messages), a value as a Differs line names it; notes(view, value, messages,
+// $), the card's own notes; differs(key, row, messages), a Differs line's text; own (whether the status says
+// how many panels keep their own value).
+export class CentralCard {
+  #root; #host; #group;
+  // The view Panel Assistant sent, values on their way by key, requests waiting their turn (one per setting
+  // or reset), and whether the card's own reveal is open.
+  #view = null; #asked = 0; #shown = 0; #chosen = new Map(); #queue = new Map();
+  #saving = false; #result = null; #revealed = false;
+  #$ = id => this.#root.querySelector(`#${id}`);
+
+  // host: hass(), advanced() (the Configure page's remembered view), active() and render() (the whole page).
+  constructor(root, host, group) {
+    this.#root = root;
+    this.#host = host;
+    this.#group = group;
+    // A setting applies when it is committed: a menu or switch on change, a number on change.
+    for (const key of group.keys) {
+      const { id, kind } = group.controls[key];
+      const control = this.#$(id);
+      if (kind === 'menu') control.addEventListener('change', event => this.#choose(key, event?.target?.value ?? control.value));
+      else if (kind === 'number') control.addEventListener('change', () => this.#chooseNumber(key));
+      else control.addEventListener('change', () => this.#choose(key, control.checked === true));
+    }
+    this.#$(`${group.name}-more`).addEventListener('click', () => { this.#revealed = !this.#revealed; this.#host.render(); });
+  }
+
+  // A view answers the request that fetched it; one asked earlier than the view on show is stale (a slow
+  // load overtaken by a save) and is dropped.
+  async load() {
+    try {
+      const asked = ++this.#asked;
+      const view = await this.#host.hass().callWS({ type: `panel_assistant/${this.#group.name}` });
+      if (this.#host.active()) this.#show(asked, view);
+    } catch { /* An older Panel Assistant keeps no such settings; the card stays hidden. */ }
+    this.#host.render();
+  }
+
+  #valid(view) {
+    return Boolean(view?.values) && typeof view.values === 'object' && this.#group.keys.every(key => Object.hasOwn(view.values, key))
+      && Boolean(view.differs) && typeof view.differs === 'object' && Array.isArray(view.older)
+      && Array.isArray(view.pending) && Number.isInteger(view.read) && Number.isInteger(view.following) && Number.isInteger(view.panels)
+      && this.#group.valid(view);
+  }
+
+  // An answer older than the one shown is dropped.
+  #show(asked, view) {
+    if (asked < this.#shown || !this.#valid(view)) return;
+    this.#shown = asked;
+    this.#view = view;
+  }
+
+  #chooseNumber(key) {
+    const { id, max } = this.#group.controls[key];
+    const input = this.#$(id);
+    const text = String(input.value ?? '').trim();
+    const number = /^\d+$/.test(text) ? Number(text) : NaN;
+    if (!Number.isInteger(number) || number > max) {
+      this.#result = { kind: 'error', key: this.#group.controls[key].invalid };
+      input.value = String(this.#value(key));
+      this.#host.render();
+      return;
+    }
+    this.#choose(key, number);
+  }
+
+  #choose(key, value) {
+    if (value === this.#value(key)) return;
+    this.#chosen.set(key, value);
+    this.#enqueue(`set:${key}`, { type: `panel_assistant/${this.#group.name}/set`, key, value });
+  }
+
+  #value(key) {
+    return this.#chosen.has(key) ? this.#chosen.get(key) : this.#view?.values?.[key];
+  }
+
+  #enqueue(key, message) {
+    this.#queue.delete(key);
+    this.#queue.set(key, message);
+    this.#host.render();
+    this.#send();
+  }
+
+  // One request at a time, in the order chosen; a later choice for the same setting replaces a waiting one.
+  async #send() {
+    const hass = this.#host.hass();
+    if (this.#saving || !hass?.callWS) return;
+    this.#saving = true;
+    while (this.#queue.size) {
+      const [key, message] = this.#queue.entries().next().value;
+      this.#queue.delete(key);
+      this.#result = { kind: 'busy', key: 'saving' };
+      this.#host.render();
+      try {
+        const asked = ++this.#asked;
+        this.#show(asked, await hass.callWS(message));
+        this.#result = { kind: 'ok', key: message.entry_id ? 'rendererResetDone' : 'rendererSaved' };
+      } catch (error) {
+        this.#result = { kind: 'error', key: this.#group.errors[error?.code] ?? 'errorFailed' };
+      }
+      if (message.value !== undefined && !this.#queue.has(key)) this.#chosen.delete(message.key);
+      this.#host.render();
+    }
+    this.#saving = false;
+  }
+
+  // The card follows the Configure page's remembered view, plus its own reveal, as the app's cards do.
+  // Panel names reach the page only as text.
+  render(messages) {
+    const group = this.#group;
+    const name = group.name;
+    const view = this.#view;
+    const card = this.#$(`${name}-card`);
+    setHidden(card, !view || view.panels === 0);
+    const result = this.#$(`${name}-result`);
+    setText(result, this.#result ? messages[this.#result.key] : '');
+    setHidden(this.#$(`row-${name}-result`), !this.#result);
+    setAttr(result, 'data-kind', this.#result ? this.#result.kind : null);
+    if (!view) return;
+    const advanced = this.#host.advanced?.() === true;
+    const open = advanced || this.#revealed;
+    setAttr(card, 'class', open ? 'card vcard rc show-adv' : 'card vcard rc');
+    const more = this.#$(`${name}-more`);
+    setHidden(more, advanced);
+    setAttr(more, 'aria-expanded', String(open));
+    setText(more, open ? messages.rendererHideAdvanced : formatFrontendMessage(messages.rendererShowAdvanced, { count: group.advanced.length }));
+    // An advanced setting's label keeps its last word and the advanced mark together.
+    for (const key of group.advanced) {
+      const id = group.controls[key].id;
+      const words = String(messages[group.labels[key]] ?? '').split(' ');
+      const last = words.pop();
+      setText(this.#$(`label-${id}`), words.length ? `${words.join(' ')} ` : '');
+      setText(this.#$(`tail-${id}`), last);
+      setAttr(this.#$(`mark-${id}`), 'aria-label', messages.rendererAdvancedMark);
+      setText(this.#$(`mark-${id}`), '◆');
+    }
+    const language = this.#host.hass()?.language;
+    for (const key of group.keys) {
+      const { id, kind } = group.controls[key];
+      const control = this.#$(id);
+      if (kind === 'menu') {
+        const [choices, decides] = group.menu[key](view, messages, language);
+        if (control.centralChoices !== decides) {
+          control.replaceChildren(...choices.map(([value, text]) => option(value, text)));
+          control.centralChoices = decides;
+        }
+        control.value = this.#value(key);
+      } else if (kind === 'number') {
+        // The number being typed is left alone until it is committed.
+        if (this.#root.activeElement !== control) control.value = String(this.#value(key));
+      } else {
+        control.checked = this.#value(key) === true;
+      }
+    }
+    group.notes(view, key => this.#value(key), messages, this.#$);
+    const owners = new Set();
+    for (const key of group.keys) {
+      const label = messages[group.labels[key]] ?? key;
+      const differs = (Array.isArray(view.differs[key]) ? view.differs[key] : [])
+        .filter(row => typeof row?.entry_id === 'string' && typeof row.panel === 'string' && row.value !== undefined);
+      for (const row of differs) owners.add(row.entry_id);
+      keyedRows(this.#$(`${name}-differs-${key}`), differs, row => row.entry_id, row => JSON.stringify([row, language]), row => {
+        const line = element('small', { class: 'cfg-row-message' });
+        const reset = element('button', {
+          class: 'linkbtn', type: 'button', id: `${name}-reset-${key}-${row.entry_id}`,
+          'aria-label': formatFrontendMessage(messages.rendererResetLabel, { setting: label, panel: row.panel }),
+        }, messages.gestureReset);
+        reset.addEventListener('click', () => this.#enqueue(`reset:${row.entry_id}:${key}`,
+          { type: `panel_assistant/${name}/reset`, entry_id: row.entry_id, key }));
+        line.append(element('span', { class: 'pill dot' }, messages.gestureDiffers),
+          element('span', {}, `${group.differs(key, row, messages)} `),
+          reset);
+        return line;
+      });
+    }
+    const older = view.older.filter(each => typeof each === 'string');
+    setText(this.#$(`${name}-following`), view.following
+      ? formatFrontendMessage(view.following === 1 ? messages.rendererFollowingOne : messages.rendererFollowingMany, { count: view.following }) : '');
+    setHidden(this.#$(`${name}-following`), !view.following);
+    // How many panels keep their own value for some setting, where the card says so.
+    if (group.own) {
+      const ownLine = this.#$(`${name}-own`);
+      setText(ownLine, owners.size ? formatFrontendMessage(owners.size === 1 ? messages.systemOwnOne : messages.systemOwnMany, { count: owners.size }) : '');
+      setHidden(ownLine, owners.size === 0);
+    }
+    setText(this.#$(`${name}-older`), older.length
+      ? formatFrontendMessage(older.length === 1 ? messages.rendererOlderOne : messages.rendererOlderMany, { panels: names(older) }) : '');
+    setHidden(this.#$(`${name}-older`), older.length === 0);
+    // Panels that follow these settings but have not reported applying these values are never counted as using them.
+    const pending = view.pending.filter(each => typeof each === 'string');
+    setText(this.#$(`${name}-pending`), pending.length
+      ? formatFrontendMessage(pending.length === 1 ? messages.rendererPendingOne : messages.rendererPendingMany, { panels: names(pending) }) : '');
+    setHidden(this.#$(`${name}-pending`), pending.length === 0);
+    setHidden(this.#$(`${name}-status`), !view.following && pending.length === 0 && older.length === 0);
+  }
+}
+
+// The Built-in renderer card (renderer_settings.py).
+const RENDERER_THEMES = { 'Follow Home Assistant': 'rendererThemeFollow', Dark: 'rendererThemeDark', Light: 'rendererThemeLight', Ambient: 'rendererThemeAmbient' };
+
+function onOff(value, messages) {
+  return typeof value === 'boolean' ? (value ? messages.rendererOn : messages.rendererOff) : String(value);
+}
+
+export const RENDERER_GROUP = Object.freeze({
+  name: 'renderer',
+  keys: ['dashboard_theme', 'dashboard_idle_return_min', 'dashboard_fullscreen', 'dashboard_native_kiosk'],
+  controls: {
+    dashboard_theme: { id: 'renderer-theme', kind: 'menu' },
+    dashboard_idle_return_min: { id: 'renderer-idle', kind: 'number', max: 1440, invalid: 'rendererIdleInvalid' },
+    dashboard_fullscreen: { id: 'renderer-bars', kind: 'switch' },
+    dashboard_native_kiosk: { id: 'renderer-nav', kind: 'switch' },
+  },
+  labels: {
+    dashboard_theme: 'rendererTheme', dashboard_idle_return_min: 'rendererIdle',
+    dashboard_fullscreen: 'rendererBars', dashboard_native_kiosk: 'rendererNav',
+  },
+  advanced: ['dashboard_fullscreen', 'dashboard_native_kiosk'],
+  errors: { panel_unavailable: 'rendererErrorPanel', renderer_reset_refused: 'rendererErrorRefused' },
+  valid: view => Array.isArray(view.ambient_off) && Number.isInteger(view.bars),
+  menu: {
+    dashboard_theme: (_view, messages, language) => [
+      Object.entries(RENDERER_THEMES).map(([value, key]) => [value, messages[key]]),
+      JSON.stringify([Object.keys(RENDERER_THEMES), language]),
+    ],
+  },
+  notes(view, value, messages, $) {
+    const ambientOff = view.ambient_off.filter(each => typeof each === 'string');
+    const ambient = $('renderer-ambient-note');
+    setHidden(ambient, value('dashboard_theme') !== 'Ambient' || ambientOff.length === 0);
+    setText(ambient, formatFrontendMessage(ambientOff.length === 1 ? messages.rendererAmbientNoteOne : messages.rendererAmbientNoteMany, { panels: names(ambientOff) }));
+    // Only worth saying when some panel that answered has no Android bars to hide.
+    const bars = $('renderer-bars-note');
+    setHidden(bars, view.bars >= view.read);
+    setText(bars, formatFrontendMessage(view.bars === 1 ? messages.rendererBarsNoteOne : messages.rendererBarsNoteMany, { count: view.bars }));
+  },
+  differs(key, row, messages) {
+    const value = key === 'dashboard_theme' ? messages[RENDERER_THEMES[row.value]] ?? String(row.value) : onOff(row.value, messages);
+    return formatFrontendMessage(messages.rendererDiffersLine, { panel: row.panel, value });
+  },
+  own: false,
+});
+
+// An interface language's own name for itself, as a language menu shows it; Automatic is the catalogue's.
+// Which languages there are comes from the panels (system_settings.py), never from a list here.
+export function languageName(tag, messages) {
+  if (tag === 'auto') return messages.systemLanguageAuto;
+  try {
+    const name = new Intl.DisplayNames([tag], { type: 'language' }).of(tag);
+    if (typeof name === 'string' && name) return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
+  } catch { /* Not a tag this browser knows: shown as it is. */ }
+  return String(tag);
+}
+
+// The System card (system_settings.py).
+export const SYSTEM_GROUP = Object.freeze({
+  name: 'system',
+  keys: ['ui_language', 'notifications_enabled', 'dashboard_network_warning', 'adb_keep_off'],
+  controls: {
+    ui_language: { id: 'system-language', kind: 'menu' },
+    notifications_enabled: { id: 'system-notifications', kind: 'switch' },
+    dashboard_network_warning: { id: 'system-warning', kind: 'switch' },
+    adb_keep_off: { id: 'system-adb', kind: 'switch' },
+  },
+  labels: {
+    ui_language: 'systemLanguage', notifications_enabled: 'systemNotifications',
+    dashboard_network_warning: 'systemWarning', adb_keep_off: 'systemAdb',
+  },
+  advanced: ['notifications_enabled', 'dashboard_network_warning', 'adb_keep_off'],
+  errors: { panel_unavailable: 'rendererErrorPanel', system_reset_refused: 'rendererErrorRefused' },
+  valid: view => Number.isInteger(view.adb_capable) && Array.isArray(view.options?.ui_language),
+  menu: {
+    ui_language: (view, messages, language) => {
+      const tags = view.options.ui_language.filter(tag => typeof tag === 'string');
+      return [tags.map(tag => [tag, languageName(tag, messages)]), JSON.stringify([tags, language])];
+    },
+  },
+  notes(view, _value, messages, $) {
+    const adb = $('system-adb-note');
+    setHidden(adb, view.read === 0);
+    setText(adb, formatFrontendMessage(view.adb_capable === 1 ? messages.systemAdbNoteOne : messages.systemAdbNoteMany, { count: view.adb_capable }));
+  },
+  differs(key, row, messages) {
+    const value = key === 'ui_language' ? languageName(row.value, messages) : onOff(row.value, messages);
+    const line = key === 'adb_keep_off' && row.network_adb === true ? messages.systemDiffersNetworkAdb : messages.rendererDiffersLine;
+    return formatFrontendMessage(line, { panel: row.panel, value });
+  },
+  own: true,
+});
