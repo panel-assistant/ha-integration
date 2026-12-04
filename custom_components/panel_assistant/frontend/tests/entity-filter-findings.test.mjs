@@ -424,3 +424,16 @@ test('a mounted Findings view asks a replacement connection for sets again', asy
   assert.ok(set(view.$), 'the set is back without a remount');
   assert.equal(view.$('#ef-no-findings').hidden, true);
 });
+
+test('a sidebar reattached after Home Assistant restarted while it was detached asks for sets again', async () => {
+  const old = host({ noSets: true });
+  const view = await mount(old, 'en', { open: false });
+  assert.equal(view.$('#ef-no-findings').textContent, 'Findings show after Home Assistant restarts.');
+  view.panel.isConnected = false; view.panel.disconnectedCallback();
+  old.get('lovelace').noSets = false;
+  const before = commands(old.hass, 'get').length;
+  view.panel.isConnected = true; view.panel.connectedCallback(); await settle();
+  assert.deepEqual(commands(old.hass, 'get').slice(before).map(read => read.finding_sets), [true]);
+  assert.ok(set(view.$));
+  assert.equal(view.$('#ef-no-findings').hidden, true);
+});

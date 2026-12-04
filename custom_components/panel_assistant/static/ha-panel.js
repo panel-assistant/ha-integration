@@ -7929,7 +7929,7 @@ var Ue = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		this.#n = !1, this.#P(!0), this.#_ = !1, this.#p++, this.#a = null, this.#o = !1, this.#v.clear(), this.#$(), this.#O("all-entities").hidden = !0;
 	}
 	reconnected() {
-		this.#g++, this.#D = null, this.#P(!1), this.#p++, this.#o = !1, this.#a = null, this.#h = this.#t.hass()?.connection, this.#$(), this.#n && !this.#c && this.#R(), this.#N(), this.render();
+		this.#g++, this.#P(!1), this.#p++, this.#o = !1, this.#a = null, this.#h = this.#t.hass()?.connection, this.#$(), this.#n && !this.#c && this.#R(), this.#N(), this.render();
 	}
 	#N() {
 		if (!this.#n || this.#t.hass()?.user?.is_admin === !1) return;
@@ -8031,15 +8031,15 @@ var Ue = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 	}
 	async #B(e, t, n, r, i = {}, a = !1) {
-		let o = this.#h, s = this.#D !== null && this.#D === o, c;
+		let o = this.#D === e, s;
 		try {
-			c = await this.#I("get", {
+			s = await this.#I("get", {
 				dashboard: t,
 				offset: n,
 				limit: B,
 				findings_offset: r,
 				findings_limit: Ke,
-				...s ? {} : {
+				...o ? {} : {
 					finding_sets: !0,
 					finding_cards: Object.fromEntries(this.#E)
 				},
@@ -8048,41 +8048,41 @@ var Ue = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				descending: this.#b,
 				...i
 			});
-		} catch (c) {
-			if (s || c?.code !== "invalid_format") throw c;
-			return this.#M(e, t) ? (this.#D = o, this.#B(e, t, n, r, i, a)) : void 0;
+		} catch (s) {
+			if (o || s?.code !== "invalid_format") throw s;
+			return this.#M(e, t) ? (this.#D = e, this.#B(e, t, n, r, i, a)) : void 0;
 		}
 		if (!this.#M(e, t)) return;
-		let l = c?.document;
-		if (c?.read_only !== !0 || c.serving !== !1 || !U.test(c.snapshot) || l?.dashboard !== t || typeof l.incarnation != "string" || !l.incarnation || !G(l.edit_revision) || !G(l.revision) || !ut(c.entities, n, B) || !ut(c.findings, r, Ke) || !c.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && Xe.test(e.entity_id) && [
+		let c = s?.document;
+		if (s?.read_only !== !0 || s.serving !== !1 || !U.test(s.snapshot) || c?.dashboard !== t || typeof c.incarnation != "string" || !c.incarnation || !G(c.edit_revision) || !G(c.revision) || !ut(s.entities, n, B) || !ut(s.findings, r, Ke) || !s.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && Xe.test(e.entity_id) && [
 			"static",
 			"candidate",
 			"pinned",
 			"excluded",
 			"observed"
-		].every((t) => typeof e[t] == "boolean") && at(e.volume)) || c.volume !== void 0 && typeof c.volume?.available != "boolean" || i.incarnation && l.incarnation !== i.incarnation || i.snapshot && c.snapshot !== i.snapshot) throw Error("invalid document page");
+		].every((t) => typeof e[t] == "boolean") && at(e.volume)) || s.volume !== void 0 && typeof s.volume?.available != "boolean" || i.incarnation && c.incarnation !== i.incarnation || i.snapshot && s.snapshot !== i.snapshot) throw Error("invalid document page");
 		if (a) {
-			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(c.entities.total, B)), o = Math.min(r, i(c.findings.total, Ke));
+			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(s.entities.total, B)), o = Math.min(r, i(s.findings.total, Ke));
 			if (a !== n || o !== r) {
 				await this.#B(e, t, a, o, {
-					incarnation: l.incarnation,
-					snapshot: c.snapshot
+					incarnation: c.incarnation,
+					snapshot: s.snapshot
 				});
 				return;
 			}
 		}
-		let u = gt(c), d = !1;
+		let l = gt(s), u = !1;
 		for (let [e, t] of this.#E) {
-			let n = u?.sets.find((t) => t.set === e);
-			!n || n.dismissed && !n.decided ? this.#E.delete(e) : n.cards && t > 0 && t >= n.cards.total && (this.#E.set(e, n.cards.total ? Math.floor((n.cards.total - 1) / qe) * qe : 0), d = !0);
+			let n = l?.sets.find((t) => t.set === e);
+			!n || n.dismissed && !n.decided ? this.#E.delete(e) : n.cards && t > 0 && t >= n.cards.total && (this.#E.set(e, n.cards.total ? Math.floor((n.cards.total - 1) / qe) * qe : 0), u = !0);
 		}
-		if (d) await this.#B(e, t, n, r, {
-			incarnation: l.incarnation,
-			snapshot: c.snapshot
+		if (u) await this.#B(e, t, n, r, {
+			incarnation: c.incarnation,
+			snapshot: s.snapshot
 		}, a);
 		else {
-			this.#a = c;
-			for (let e of c.entities.items) this.#v.has(e.entity_id) && this.#v.set(e.entity_id, e);
+			this.#a = s;
+			for (let e of s.entities.items) this.#v.has(e.entity_id) && this.#v.set(e.entity_id, e);
 			this.#d = n, this.#f = r;
 		}
 	}

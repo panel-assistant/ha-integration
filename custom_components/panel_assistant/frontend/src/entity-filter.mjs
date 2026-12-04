@@ -200,8 +200,8 @@ export class EntityFilter {
   #retired = null; #archive = null; #retiredOffset = 0; #pinsOffset = 0; #retiredResult = null;
   // Open sets and the offset of the page of cards each shows.
   #setPages = new Map();
-  // The connection to a server not yet restarted on this version, which refused the set keys; it is read
-  // without them. Another connection, or a reconnect of this one, may reach a restarted server and is asked again.
+  // The read generation in which a server not yet restarted on this version refused the set keys; it is read
+  // without them until a new generation (shown again, reconnected, another connection) asks again.
   #setsRefusedBy = null;
   #$ = id => this.#root.querySelector(`#${id}`);
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
@@ -319,7 +319,6 @@ export class EntityFilter {
 
   reconnected() {
     this.#socketEpoch++;
-    this.#setsRefusedBy = null;
     this.#endSubscription(false);
     this.#generation++;
     this.#busy = false;
@@ -451,8 +450,7 @@ export class EntityFilter {
   }
 
   async #read(generation, dashboard, offset, findingsOffset, fence = {}, clamp = false) {
-    const connection = this.#connection;
-    const refused = this.#setsRefusedBy !== null && this.#setsRefusedBy === connection;
+    const refused = this.#setsRefusedBy === generation;
     let reply;
     try {
       reply = await this.#call('get', {
@@ -464,7 +462,7 @@ export class EntityFilter {
       if (refused || error?.code !== 'invalid_format') throw error;
       // A refusal from a connection since replaced says nothing about the server now answering.
       if (!this.#current(generation, dashboard)) return;
-      this.#setsRefusedBy = connection;
+      this.#setsRefusedBy = generation;
       return this.#read(generation, dashboard, offset, findingsOffset, fence, clamp);
     }
     if (!this.#current(generation, dashboard)) return;
