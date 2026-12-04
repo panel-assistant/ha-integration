@@ -37,7 +37,7 @@ test.afterEach(() => { for (const panel of mounted.splice(0)) { panel.isConnecte
 // Frozen retired API wire overlay. Core snapshot construction, authorization and
 // Store conservation are qualified separately; this host exercises mounted callers.
 function host({ archives = [archive()], documents = [document({ incarnation: CURRENT,
-  findings: [{ id: FINDING, type: 'template_error', present: true, acknowledged: false, accepted: false,
+  findings: [{ id: FINDING, type: 'template_error', view: 'Kitchen', present: true, acknowledged: false, accepted: false,
     acceptance_stale: false, reason: EVIL, source: 'views[0]' }] })] } = {}) {
   const current = server({ documents });
   const held = structuredClone(archives);
@@ -95,6 +95,15 @@ function host({ archives = [archive()], documents = [document({ incarnation: CUR
   current.hass.handlers[RETIRED + 'get'] = readArchive;
   current.hass.handlers[RETIRED + 'adopt_pins'] = adopt;
   current.hass.handlers[DOCUMENT + 'set_finding'] = findingWrite;
+  current.hass.handlers[DOCUMENT + 'set_finding_set'] = message => {
+    const doc = current.get(message.dashboard);
+    if (message.incarnation !== doc.incarnation) return fail('stale_incarnation');
+    if (message.edit_revision !== doc.edit_revision) return fail('conflict');
+    for (const item of doc.findings) item.acknowledged = true;
+    doc.edit_revision++;
+    return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision,
+      revision: doc.revision, finding_set: message.finding_set, action: message.action, changed: true, stored: true, serving: false };
+  };
   return { ...current, archives: held, readList, readArchive, adopt };
 }
 
@@ -228,14 +237,14 @@ test('an unresolved adoption serializes current edits and live hints until its a
   const current = host(); const view = await mount(current), { $ } = view; await preview(current, view);
   const blocked = deferred(); let finish;
   current.hass.handlers[RETIRED + 'adopt_pins'] = message => { finish = () => blocked.resolve(current.adopt(message)); return blocked.promise; };
-  const oldMode = mode($, 'sensor.future'), oldFinding = findingAction($, 'acknowledge');
+  const oldMode = mode($, 'sensor.future'), oldFinding = findingAction($, 'dismiss_set');
   const before = writes(current, 'get').length;
   click($('#ef-retired-adopt')); click($('#ef-retired-adopt'));
   oldMode.value = 'pinned'; oldMode.fire('change', { target: oldMode }); click(oldFinding);
   for (let n = 0; n < 20; n++) view.hint();
   await settle();
   assert.equal(calls(current, 'adopt_pins').length, 1);
-  assert.equal(writes(current, 'set_mode').length, 0); assert.equal(writes(current, 'set_finding').length, 0);
+  assert.equal(writes(current, 'set_mode').length, 0); assert.equal(writes(current, 'set_finding_set').length, 0);
   assert.equal(writes(current, 'get').length, before);
   finish(); await settle();
   assert.equal(calls(current, 'adopt_pins').length, 1);
@@ -246,11 +255,11 @@ test('an unresolved adoption serializes current edits and live hints until its a
 test('mode and finding decisions share their latest edit counter with adoption', async () => {
   const current = host(); const view = await mount(current), { $ } = view; await preview(current, view);
   const select = mode($, 'sensor.future'); select.value = 'pinned'; select.fire('change', { target: select }); await settle();
-  click(findingAction($, 'acknowledge')); await settle();
+  click(findingAction($, 'dismiss_set')); await settle();
   if (!canAdopt($)) await preview(current, view);
   click($('#ef-retired-adopt')); await settle();
   assert.equal(writes(current, 'set_mode')[0].edit_revision, 4);
-  assert.equal(writes(current, 'set_finding')[0].edit_revision, 5);
+  assert.equal(writes(current, 'set_finding_set')[0].edit_revision, 5);
   assert.equal(calls(current, 'adopt_pins')[0].edit_revision, 6);
 });
 

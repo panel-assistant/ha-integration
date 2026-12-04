@@ -47,8 +47,20 @@ export const ALL_PANELS_CSS = `
   .all select{min-height:0;flex:initial}
 
   .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
+  /* Backups: a backup card reads well from about 300 px, so the wall uses narrower columns than the shared
+     400 px card wall and a laptop shows three across (four on a wide window). */
+  .all #pb-panels{columns:300px}
+  /* Findings: a set's explanation reads like the card's own notes, not the dimmer disclosure text. */
+  .all .finding-set>p.note{color:var(--ok-dim);font-size:.82rem;line-height:normal}
+  /* Check, Send, Panel tools and Recovery: one row of four when four fit, else two by two, else one column.
+     Four fit from 1610 px: the Check card's panel menu and button need 389 px on one line (355 px measured in
+     WebKit, plus 34 px of card padding and border), and four cards take three 18 px gaps. */
+  .all #all-profiles{container:prtab/inline-size}
+  .all .pr-steps{grid-template-columns:minmax(0,1fr)}
+  @container prtab (min-width:618px){.all .pr-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @container prtab (min-width:1610px){.all .pr-steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
   /* Profiles tab (2026-11 redesign): the order of work runs down the page. A numbered step sits before
-     its card title; Check and Send share a row on a laptop and stack on a phone. */
+     its card title; the four cards after the editor share rows as width allows and stack on a phone. */
   .all #all-profiles>.card,.all #all-profiles>.pr-warning{margin:0 0 18px}
   .all .pr-step::before{content:attr(data-step)}
   .all .pr-step{display:inline-grid;place-items:center;width:1.35em;height:1.35em;margin-right:6px;border-radius:50%;background:var(--primary);color:var(--primary-text);font-size:.78em;letter-spacing:0;vertical-align:.1em}

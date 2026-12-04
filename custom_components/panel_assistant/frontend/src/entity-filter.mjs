@@ -4,6 +4,8 @@ import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-updat
 const PREFIX = 'panel_assistant/entity_filter/document/';
 const PAGE_SIZE = 100;
 const FINDINGS_SIZE = 50;
+// The cards an open finding set shows at once; the server's CARDS_PAGE.
+const FINDING_CARDS = 50;
 const RETIRED_SIZE = 50;
 const MODES = ['automatic', 'pinned', 'excluded'];
 const REGISTRATION = { registered: 'registrationRegistered', missing: 'registrationMissing', replaced: 'registrationReplaced', unavailable: 'statusUnavailable' };
@@ -49,9 +51,10 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
   </details>
   <details class="card" id="ef-findings-card"><summary><span id="ef-findings-title"></span><span class="pill" id="ef-findings-count"></span></summary>
     <p id="ef-findings-help" class="note note-measure"></p>
-    <div id="ef-findings" class="row-grid"></div>
-    <p id="ef-no-findings" class="muted"></p>
-    <div class="frow frow-action"><p id="ef-findings-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-findings-previous" type="button"></button><button class="pbtn" id="ef-findings-next" type="button"></button></div></div>
+    <p id="ef-findings-learned" class="note note-measure"></p>
+    <div id="ef-findings" class="finding-sets"></div>
+    <p id="ef-no-findings" class="note note-measure"></p>
+    <div id="ef-findings-dismissed" class="row-grid"></div>
   </details>
   <details class="card" id="ef-retired-card"><summary id="ef-retired-title"></summary>
     <div class="frow frow-action"><p class="flabel note" id="ef-retired-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-load" type="button"></button></div></div>
@@ -81,14 +84,14 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
 
 // Storage is a convenience: when it throws, the defaults apply to this view.
 const OPEN_KEY = 'panel_assistant.entity_filter.open';
-const OPEN_DEFAULTS = { 'ef-about': false, 'ef-entities-card': true, 'ef-discovery': true, 'ef-findings-card': false, 'ef-retired-card': false, 'ef-detail': false };
+const OPEN_DEFAULTS = { 'ef-about': false, 'ef-entities-card': true, 'ef-discovery': true, 'ef-findings-card': true, 'ef-retired-card': false, 'ef-detail': false };
 const TEXT = {
   'ef-preview-label': 'prototype', 'ef-notice': 'notice', 'ef-title': 'title', 'ef-dashboard-label': 'dashboard',
   'ef-reload': 'reload', 'ef-findings-title': 'findings', 'ef-findings-help': 'findingsHelp',
   'ef-no-findings': 'noFindings', 'ef-entities-title': 'entities', 'ef-search-label': 'search',
   'ef-add-label': 'entityId', 'ef-add': 'addPin', 'ef-entities-help': 'entitiesHelp',
   'ef-no-entities': 'noEntities', 'ef-previous': 'previous', 'ef-next': 'next', 'ef-about-label': 'about',
-  'ef-findings-previous': 'previous', 'ef-findings-next': 'next', 'ef-detail-title': 'details',
+  'ef-detail-title': 'details',
   'ef-discovery-title': 'discoveryTitle', 'ef-discovery-help': 'discoveryHelp',
   'ef-retired-title': 'retiredTitle', 'ef-retired-help': 'retiredHelp', 'ef-retired-load': 'retiredLoad',
   'ef-retired-empty': 'retiredEmpty', 'ef-retired-previous': 'previous', 'ef-retired-next': 'next',
@@ -137,6 +140,30 @@ const validPage = (page, offset, limit) => page && Array.isArray(page.items) && 
 const modeOf = row => row.excluded ? 'excluded' : row.pinned ? 'pinned' : 'automatic';
 const findingIdentity = finding => typeof finding.id === 'string' && PROOF.test(finding.id)
   && ['present', 'acknowledged', 'accepted', 'acceptance_stale'].every(key => typeof finding[key] === 'boolean');
+// Set keys from entity_filter_finding_sets.py and their title message; each has a "...Help" sentence.
+const FINDING_SET_TEXT = { dashboard: 'findingSetDashboard', area_rule: 'findingSetAreaRule', broad: 'findingSetBroad',
+  expression: 'findingSetExpression', template: 'findingSetTemplate', other: 'findingSetOther' };
+// Analyzer reasons with a plain wording; any other reason shows as the analyzer wrote it.
+const FINDING_REASON = {
+  'area has no static id': 'findingReasonArea', 'exclusion cannot be proven exact': 'findingReasonExclusion',
+  'no structural bound': 'findingReasonNoBound', 'dynamic target': 'findingReasonTarget',
+  'missing include': 'findingReasonNoInclude', 'invalid entity-list template': 'findingReasonInvalidList',
+  'runtime expression': 'findingReasonExpression', 'entity-list template exceeded render budget': 'findingReasonTimeout',
+  'template reads all states': 'findingReasonAllStates', 'entity-list template could not render': 'findingReasonTemplateError',
+};
+// A server not yet restarted on this version sends no sets: the card says so rather than guessing. A set
+// carries a page of its cards only when this view asked for it (an open set).
+const validCards = cards => cards === null || (cards && Array.isArray(cards.items) && integer(cards.total)
+  && (cards.next_offset === null || integer(cards.next_offset)) && cards.items.every(card => card
+    && typeof card.view === 'string' && typeof card.card === 'string' && Array.isArray(card.findings) && card.findings.length > 0));
+const findingSetsOf = reply => {
+  const value = reply?.finding_sets;
+  return value && integer(value.learned) && Array.isArray(value.sets) && value.sets.every(set => set
+    && typeof set.set === 'string' && typeof set.dismissed === 'boolean' && integer(set.cards_total) && integer(set.decided)
+    && validCards(set.cards))
+    ? value : null;
+};
+const cardsOf = set => set.cards?.items ?? [];
 const canAccept = (finding, doc) => finding.present && finding.type === 'broad_selector'
   && integer(finding.size) && !finding.accepted && doc.analysis_available === true && !doc.unavailable
   && typeof finding.acceptance_confirmation === 'string' && PROOF.test(finding.acceptance_confirmation);
@@ -171,6 +198,11 @@ export class EntityFilter {
   #subscription = null; #connection; #socketEpoch = 0; #dirty = false;
   #selected = new Map(); #sort = 'entity_id'; #descending = false;
   #retired = null; #archive = null; #retiredOffset = 0; #pinsOffset = 0; #retiredResult = null;
+  // Open sets and the offset of the page of cards each shows.
+  #setPages = new Map();
+  // The read generation in which a server not yet restarted on this version refused the set keys; it is read
+  // without them until a new generation (shown again, reconnected, another connection) asks again.
+  #setsRefusedBy = null;
   #$ = id => this.#root.querySelector(`#${id}`);
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
   #text(key, values = {}) { return formatFrontendMessage(this.#messages[key], values); }
@@ -230,10 +262,6 @@ export class EntityFilter {
     this.#$('ef-previous').addEventListener('click', () => this.#page(Math.max(0, this.#offset - PAGE_SIZE), this.#findingsOffset));
     this.#$('ef-next').addEventListener('click', () => {
       if (this.#doc?.entities.next_offset !== null) this.#page(this.#doc?.entities.next_offset, this.#findingsOffset);
-    });
-    this.#$('ef-findings-previous').addEventListener('click', () => this.#page(this.#offset, Math.max(0, this.#findingsOffset - FINDINGS_SIZE)));
-    this.#$('ef-findings-next').addEventListener('click', () => {
-      if (this.#doc?.findings.next_offset !== null) this.#page(this.#offset, this.#doc?.findings.next_offset);
     });
     this.#$('ef-retired-load').addEventListener('click', () => this.#readRetired(null, 0, true));
     this.#$('ef-retired-previous').addEventListener('click', () => this.#readRetired(null, Math.max(0, this.#retiredOffset - RETIRED_SIZE)));
@@ -407,6 +435,7 @@ export class EntityFilter {
     this.#dashboard = dashboard;
     this.#doc = null;
     this.#selected.clear();
+    this.#setPages.clear();
     this.#needsReload = false;
     this.#query = '';
     this.#$('ef-search').value = '';
@@ -421,10 +450,21 @@ export class EntityFilter {
   }
 
   async #read(generation, dashboard, offset, findingsOffset, fence = {}, clamp = false) {
-    const reply = await this.#call('get', {
-      dashboard, offset, limit: PAGE_SIZE, findings_offset: findingsOffset, findings_limit: FINDINGS_SIZE,
-      volume: true, sort: this.#sort, descending: this.#descending, ...fence,
-    });
+    const refused = this.#setsRefusedBy === generation;
+    let reply;
+    try {
+      reply = await this.#call('get', {
+        dashboard, offset, limit: PAGE_SIZE, findings_offset: findingsOffset, findings_limit: FINDINGS_SIZE,
+        ...(refused ? {} : { finding_sets: true, finding_cards: Object.fromEntries(this.#setPages) }),
+        volume: true, sort: this.#sort, descending: this.#descending, ...fence,
+      });
+    } catch (error) {
+      if (refused || error?.code !== 'invalid_format') throw error;
+      // A refusal from a connection since replaced says nothing about the server now answering.
+      if (!this.#current(generation, dashboard)) return;
+      this.#setsRefusedBy = generation;
+      return this.#read(generation, dashboard, offset, findingsOffset, fence, clamp);
+    }
     if (!this.#current(generation, dashboard)) return;
     const doc = reply?.document;
     if (reply?.read_only !== true || reply.serving !== false || !PROOF.test(reply.snapshot)
@@ -447,6 +487,21 @@ export class EntityFilter {
           { incarnation: doc.incarnation, snapshot: reply.snapshot });
         return;
       }
+    }
+    // An open set whose page emptied (a smaller set after a refresh or a decision) shows its last page.
+    const sets = findingSetsOf(reply);
+    let moved = false;
+    for (const [key, setOffset] of this.#setPages) {
+      const set = sets?.sets.find(item => item.set === key);
+      if (!set || (set.dismissed && !set.decided)) { this.#setPages.delete(key); continue; }
+      if (set.cards && setOffset > 0 && setOffset >= set.cards.total) {
+        this.#setPages.set(key, set.cards.total ? Math.floor((set.cards.total - 1) / FINDING_CARDS) * FINDING_CARDS : 0);
+        moved = true;
+      }
+    }
+    if (moved) {
+      await this.#read(generation, dashboard, offset, findingsOffset, { incarnation: doc.incarnation, snapshot: reply.snapshot }, clamp);
+      return;
     }
     this.#doc = reply;
     // A selected entity on this page takes the page's current facts and review token.
@@ -578,19 +633,42 @@ export class EntityFilter {
     await this.#store('clear_observed', { observed_snapshot: snapshot }, 'observedCleared', true);
   }
 
-  async #setFinding(finding, action, row) {
+  // A shown set: the element is still in the list and its set is the one this snapshot sent.
+  #shownSet(set, element) {
+    return Boolean(this.#doc) && ['ef-findings', 'ef-findings-dismissed'].some(id => Array.from(this.#$(id).children).includes(element))
+      && findingSetsOf(this.#doc)?.sets.includes(set);
+  }
+
+  async #setFinding(finding, action, set, element) {
     if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !this.#doc
-      || !Array.from(this.#$('ef-findings').children).includes(row)
-      || !this.#doc.findings.items.includes(finding) || !findingIdentity(finding)) return;
-    if (action === 'acknowledge' && (!finding.present || finding.acknowledged)) return;
-    if (action === 'restore' && !(finding.acknowledged || finding.accepted || finding.acceptance_stale || !finding.present)) return;
-    if (!['acknowledge', 'accept', 'restore'].includes(action)) return;
+      || !finding || !this.#shownSet(set, element) || !cardsOf(set).some(card => card.findings.includes(finding))
+      || !findingIdentity(finding)) return;
+    if (action === 'restore' && !(finding.accepted || finding.acceptance_stale)) return;
+    if (!['accept', 'restore'].includes(action)) return;
     if (action === 'accept' && (!canAccept(finding, this.#doc.document)
       || !window.confirm(this.#text('findingAcceptConfirm', { size: finding.size, source: finding.source })))) return;
     await this.#store('set_finding', {
       finding_id: finding.id, action,
       ...(action === 'accept' ? { acceptance_confirmation: finding.acceptance_confirmation } : {}),
     }, 'findingSaved', true);
+  }
+
+  // Opening a set, or turning its page, reads the document again with that set's cards.
+  #showSetPage(key, offset) {
+    if (offset === null) this.#setPages.delete(key); else this.#setPages.set(key, offset);
+    if (offset === null || !this.#active) return;
+    // The same snapshot fence as the entity pager; a read already running is followed by a reload.
+    if (this.#doc && !this.#busy && !this.#writeRequest && !this.#needsReload) this.#page(this.#offset, this.#findingsOffset);
+    else { this.#dirty = true; this.#drain(); }
+  }
+
+  async #setFindingSet(set, action, element) {
+    if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !this.#doc) return;
+    if (!this.#shownSet(set, element)) return;
+    if ((action === 'dismiss_set') === set.dismissed) return;
+    // A dismissed set starts closed, so it asks for no cards until it is opened again.
+    this.#setPages.delete(set.set);
+    await this.#store('set_finding_set', { finding_set: set.set, action }, 'findingSaved', true);
   }
 
   #clearRetired() {
@@ -762,7 +840,8 @@ export class EntityFilter {
       finally { if (this.#writeRequest === request) this.#writeRequest = null; }
       if (!this.#current(generation, dashboard)) return false;
       const identity = command === 'set_mode' ? ['entity_id', 'mode'] : bulk ? ['mode']
-        : activating ? ['entity_id'] : adopting ? ['retired_incarnation'] : clearing ? [] : ['finding_id', 'action'];
+        : activating ? ['entity_id'] : adopting ? ['retired_incarnation'] : clearing ? []
+        : command === 'set_finding_set' ? ['finding_set', 'action'] : ['finding_id', 'action'];
       if (reply?.stored !== true || reply.serving !== false || reply.dashboard !== dashboard
         || reply.incarnation !== doc.incarnation || !identity.every(key => reply[key] === values[key])
         || (bulk ? !integer(reply.changed) || !integer(reply.requested) || reply.changed > reply.requested
@@ -1086,53 +1165,137 @@ export class EntityFilter {
         'ef-analyzed': doc.analyzed_at
           ? this.#text('analyzedAt', { time: new Date(doc.analyzed_at).toLocaleString(), revision: doc.revision }) : messages.notAnalyzed,
         ...this.#discoveryFacts(doc.discovery, messages),
-        'ef-findings-count': String(this.#doc.findings.total),
-        'ef-findings-page': this.#text('page', { first: this.#doc.findings.items.length ? this.#findingsOffset + 1 : 0,
-          last: this.#findingsOffset + this.#doc.findings.items.length, total: this.#doc.findings.total }),
       });
     }
     for (const id of ['ef-dashboard-title', 'ef-document-key', 'ef-registration', 'ef-observed-count', 'ef-report-day',
-      'ef-last-change', 'ef-coverage', 'ef-panel-convergence', 'ef-summary', 'ef-analyzed', 'ef-findings-count',
+      'ef-last-change', 'ef-coverage', 'ef-panel-convergence', 'ef-summary', 'ef-analyzed',
       'ef-discovery-server', 'ef-discovery-panel', 'ef-discovery-browser',
-      'ef-findings-page']) setText(this.#$(id), facts[id] ?? '');
-    setHidden(this.#$('ef-no-findings'), !doc || this.#doc.findings.items.length !== 0);
-    setDisabled(this.#$('ef-findings-previous'), !doc || this.#busy || this.#findingsOffset === 0);
-    setDisabled(this.#$('ef-findings-next'), !doc || this.#busy || this.#doc.findings.next_offset === null);
-    this.#pager('ef-findings', this.#findingsOffset, doc ? this.#doc.findings.next_offset : null);
+      ]) setText(this.#$(id), facts[id] ?? '');
+    this.#renderFindings(messages);
+  }
+  // Findings the panel learns as it runs are one line; every other present finding is listed once, one row
+  // per dashboard card, in a set that explains itself and can be dismissed as a whole.
+  #renderFindings(messages) {
+    const doc = this.#doc?.document;
+    const sets = doc ? findingSetsOf(this.#doc) : null;
+    const shown = sets ? sets.sets.filter(set => !set.dismissed) : [];
+    const dismissed = sets ? sets.sets.filter(set => set.dismissed) : [];
+    const count = shown.reduce((total, set) => total + set.cards_total, 0);
+    setText(this.#$('ef-findings-count'), count ? String(count) : '');
+    setHidden(this.#$('ef-findings-count'), !count);
+    setText(this.#$('ef-findings-learned'), sets?.learned ? this.#text('findingsLearned', { count: sets.learned }) : '');
+    setHidden(this.#$('ef-findings-learned'), !sets?.learned);
+    setText(this.#$('ef-no-findings'), doc && !sets ? messages.findingsUnavailable : messages.noFindings);
+    setHidden(this.#$('ef-no-findings'), !doc || (sets !== null && shown.length !== 0));
     const language = this.#host.hass()?.language;
-    const rows = keyedRows(this.#$('ef-findings'), this.#doc?.findings.items ?? [],
-      finding => typeof finding.id === 'string' ? finding.id : JSON.stringify(finding),
-      finding => JSON.stringify([finding, canAccept(finding, doc), language]), (finding, current) => {
-        const row = node('div', undefined, 'frow frow-compact');
-        row.controls = [];
-        const about = node('div', undefined, 'flabel');
-        about.append(node('span', String(finding.type ?? '').replaceAll('_', ' ')), node('small', finding.reason));
-        about.append((factLine(this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source }))));
-        if (finding.size !== null && finding.size !== undefined) about.append((factLine(finding.limit == null
-          ? this.#text('findingSize', { size: finding.size }) : this.#text('findingLimit', { size: finding.size, limit: finding.limit }))));
-        row.append(about);
-        if (findingIdentity(finding)) {
-          row.setAttribute('data-finding', finding.id);
-          row.setAttribute('class', 'frow frow-action');
-          const states = [finding.acknowledged ? messages.findingAcknowledged : null,
-            finding.accepted ? messages.findingAccepted : null, finding.acceptance_stale ? messages.findingStale : null,
-            !finding.present ? messages.findingAbsent : null].filter(Boolean);
-          about.append((factLine(states.length ? states.join(' · ') : messages.findingPending)));
-          const controls = node('div', undefined, 'fctl');
-          const actions = [finding.present && !finding.acknowledged ? 'acknowledge' : null,
-            canAccept(finding, doc) ? 'accept' : null,
-            finding.acknowledged || finding.accepted || finding.acceptance_stale || !finding.present ? 'restore' : null].filter(Boolean);
-          for (const action of actions) {
-            const button = node('button', messages[{ acknowledge: 'findingAcknowledge', accept: 'findingAccept', restore: 'findingRestore' }[action]], 'pbtn');
-            button.setAttribute('type', 'button'); button.setAttribute('data-action', action);
-            button.addEventListener('click', () => this.#setFinding(current(), action, row));
-            controls.append(button);
-            row.controls.push(button);
-          }
-          row.append(controls);
+    const busy = this.#busy || this.#needsReload;
+    const controls = [];
+    const title = set => messages[FINDING_SET_TEXT[set.set] ?? FINDING_SET_TEXT.other];
+    const button = (label, action, onClick) => {
+      const element = node('button', label, 'pbtn');
+      element.setAttribute('type', 'button'); element.setAttribute('data-action', action);
+      element.addEventListener('click', onClick);
+      return element;
+    };
+    const signature = set => JSON.stringify([set, cardsOf(set).map(card => card.findings.map(finding => canAccept(finding, doc))), language]);
+    // A dismissed set that holds an Include all stays a disclosure listing only those rules, so each stays undoable.
+    const disclosure = (set, current) => {
+        const element = node('details', undefined, 'disclosure finding-set');
+        element.setAttribute('data-finding-set', set.set);
+        element.open = this.#setPages.has(set.set);
+        // Building with the stored state fires toggle too; only a change of state reads again.
+        element.addEventListener('toggle', () => {
+          if (element.open !== this.#setPages.has(set.set)) this.#showSetPage(set.set, element.open ? 0 : null);
+        });
+        element.controls = [];
+        if (set.dismissed) element.append(node('summary', this.#text('findingDismissed', { title: title(set), count: set.cards_total })),
+          node('p', messages.findingDismissedDecided, 'note note-measure'));
+        else element.append(node('summary', `${title(set)} · ${set.cards_total}`),
+          node('p', messages[(FINDING_SET_TEXT[set.set] ?? FINDING_SET_TEXT.other) + 'Help'], 'note note-measure'));
+        const list = node('div', undefined, 'row-grid');
+        cardsOf(set).forEach((card, cardIndex) => {
+          const where = /^views\[/.test(card.card.replace(/^dashboard\./, ''))
+            ? this.#text('findingWhere', { view: card.view, where: this.#cardPlace(card.card, messages) }) : messages.findingWholeDashboard;
+          // A rule an owner decides on (Include all, Undo) is a row of its own, numbered when its card has several.
+          const decided = set.set === 'broad';
+          const groups = decided ? card.findings.map(finding => [finding]) : [card.findings];
+          groups.forEach((findings, ruleIndex) => {
+            const row = node('div', undefined, 'frow frow-action');
+            if (typeof findings[0].id === 'string') row.setAttribute('data-finding', findings[0].id);
+            const about = node('div', undefined, 'flabel');
+            about.append(node('span', decided && groups.length > 1
+              ? `${where} · ${this.#text('findingRule', { n: ruleIndex + 1 })}` : where));
+            const facts = [...new Set(findings.map(finding => decided && integer(finding.size)
+              ? this.#text('findingMatches', { size: finding.size }) : messages[FINDING_REASON[finding.reason]] ?? finding.reason))];
+            for (const finding of findings) {
+              if (finding.accepted) facts.push(messages.findingAccepted);
+              if (finding.present !== true) facts.push(messages.findingAbsent);
+              else if (finding.acceptance_stale) facts.push(messages.findingStale);
+            }
+            about.append(factLine(facts.join(' · ')));
+            row.append(about);
+            const buttons = node('div', undefined, 'fctl');
+            if (decided) {
+              const finding = findings[0], findingIndex = ruleIndex;
+              for (const action of findingIdentity(finding) ? [canAccept(finding, doc) ? 'accept' : null,
+                finding.accepted || finding.acceptance_stale ? 'restore' : null].filter(Boolean) : []) {
+                const control = button(messages[{ accept: 'findingAccept', restore: 'findingRestore' }[action]], action,
+                  () => this.#setFinding(cardsOf(current())[cardIndex]?.findings[findingIndex], action, current(), element));
+                buttons.append(control);
+                element.controls.push(control);
+              }
+            }
+            if (buttons.children.length) row.append(buttons);
+            list.append(row);
+          });
+        });
+        element.append(list);
+        const footer = node('div', undefined, 'frow frow-action');
+        const pager = node('div', undefined, 'fctl');
+        if (set.cards && (set.cards.next_offset !== null || this.#setPages.get(set.set) > 0)) {
+          const offset = this.#setPages.get(set.set) ?? 0;
+          footer.append(node('p', this.#text('page', { first: offset + 1, last: offset + set.cards.items.length, total: set.cards.total }), 'flabel muted'));
+          const previous = button(messages.previous, 'previous', () => this.#showSetPage(set.set, Math.max(0, offset - FINDING_CARDS)));
+          const next = button(messages.next, 'next', () => { if (set.cards.next_offset !== null) this.#showSetPage(set.set, set.cards.next_offset); });
+          previous.atEdge = offset === 0; next.atEdge = set.cards.next_offset === null;
+          pager.append(previous, next);
+          element.controls.push(previous, next);
         }
+        // A set holding only Include all choices whose rules left the dashboard has nothing to dismiss.
+        if (set.dismissed) {
+          const again = button(messages.findingShowAgain, 'show_set', () => this.#setFindingSet(current(), 'show_set', element));
+          pager.append(again);
+          element.controls.push(again);
+        } else if (set.findings > 0) {
+          const dismiss = button(messages.findingDismiss, 'dismiss_set', () => this.#setFindingSet(current(), 'dismiss_set', element));
+          pager.append(dismiss);
+          element.controls.push(dismiss);
+        }
+        if (pager.children.length) { footer.append(pager); element.append(footer); }
+        return element;
+    };
+    const elements = keyedRows(this.#$('ef-findings'), shown, set => set.set, signature, disclosure);
+    for (const element of elements) controls.push(...element.controls);
+    const lines = keyedRows(this.#$('ef-findings-dismissed'), dismissed, set => set.set,
+      set => set.decided ? signature(set) : JSON.stringify([set.set, set.cards_total, language]), (set, current) => {
+        if (set.decided) return disclosure(set, current);
+        const row = node('div', undefined, 'frow frow-action');
+        row.setAttribute('data-finding-set', set.set);
+        row.append(node('p', this.#text('findingDismissed', { title: title(set), count: set.cards_total }), 'flabel note'));
+        const again = button(messages.findingShowAgain, 'show_set', () => this.#setFindingSet(current(), 'show_set', row));
+        const buttons = node('div', undefined, 'fctl'); buttons.append(again); row.append(buttons);
+        row.controls = [again];
         return row;
       });
-    for (const row of rows) for (const button of row.controls) setDisabled(button, this.#busy || this.#needsReload);
+    for (const line of lines) controls.push(...line.controls);
+    for (const control of controls) setDisabled(control, busy || control.atEdge === true);
+  }
+
+  // views[0].sections[6].cards[0].cards[0] -> "section 7 › card 1 › card 1"; a view itself is "Whole view".
+  #cardPlace(card, messages) {
+    const steps = [...String(card).matchAll(/(sections|cards)\[(\d+)\]/g)]
+      .map(([, kind, index]) => this.#text(kind === 'cards' ? 'findingCard' : 'findingSection', { n: Number(index) + 1 }));
+    if (steps.length) return steps.join(' › ');
+    return /views\[\d+\]$/.test(String(card)) ? messages.findingWholeView : messages.findingWholeDashboard;
   }
 }

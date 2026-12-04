@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tick, mount as mountSidebar, UPDATES_TYPE } from './fixtures/sidebar-harness.mjs';
-import { DOCUMENT, PROOF, fail, entity, document, server } from './fixtures/entity-filter-document.mjs';
+import { DOCUMENT, PROOF, fail, entity, document, server, openSets } from './fixtures/entity-filter-document.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from '../src/entity-filter.mjs';
 
 const SUBSCRIBE = DOCUMENT + 'subscribe';
@@ -97,12 +97,15 @@ test('live invalidation bursts during a blocked read coalesce into one serial fo
   assert.equal(calls(current, 'set_mode').length, 0);
 });
 
-test('live refresh preserves selected dashboard, query and both page offsets on a new whole snapshot', async () => {
+test('live refresh preserves selected dashboard, query, entity page and findings on a new whole snapshot', async () => {
   const rows = Array.from({ length: 205 }, (_, n) => entity(`sensor.item_${String(n).padStart(3, '0')}`, { static: true, exclusion_confirmation: PROOF }));
-  const findings = Array.from({ length: 105 }, (_, n) => ({ type: 'diagnostic', reason: `finding ${n}`, source: 'card', view: null }));
+  const findings = Array.from({ length: 105 }, (_, n) => ({ type: 'diagnostic', reason: `finding ${n}`, source: `views[0].cards[${n}]`, view: 'v', present: true }));
   const current = live({ documents: [document(), document({ dashboard: 'rooms', incarnation: 'rooms-incarnation', entities: rows, findings })], present: rows.map(row => row.entity_id) });
   const { $ } = current; current.view.show(); await settle();
-  choose($, 'rooms'); await settle(); click($('#ef-next')); await settle(); click($('#ef-findings-next')); await settle();
+  choose($, 'rooms'); await settle(); click($('#ef-next')); await settle();
+  await openSets($, settle);
+  const setPage = name => descendants($('#ef-findings')).find(node => node.getAttribute('data-action') === name);
+  setPage('next').fire('click', {}); await settle();
   search($, 'item_1');
   const old = mode($, 'sensor.item_100'); assert.ok(old);
   const oldSnapshot = calls(current, 'get').at(-1).snapshot;
@@ -114,9 +117,8 @@ test('live refresh preserves selected dashboard, query and both page offsets on 
   assert.equal($('#ef-dashboard').value, 'rooms');
   assert.equal($('#ef-search').value, 'item_1');
   assert.equal($('#ef-page').textContent, '101–200 of 205');
-  assert.equal($('#ef-findings-page').textContent, '51–100 of 105');
   assert.equal(mode($, 'sensor.item_100').value, 'pinned');
-  assert.match(descendants($('#ef-findings')).map(node => node.textContent).join(' '), /fresh finding/);
+  assert.match(descendants($('#ef-findings')).map(node => node.textContent).join(' '), /fresh finding/, 'the open set keeps its page');
   assert.notEqual(calls(current, 'get').at(-1).snapshot, oldSnapshot, 'refresh cannot reuse the old snapshot fence');
   old.value = 'excluded'; old.fire('change', { target: old }); await settle();
   assert.equal(calls(current, 'set_mode').length, 0, 'detached controls cannot reuse old exclusion proof');
@@ -125,23 +127,20 @@ test('live refresh preserves selected dashboard, query and both page offsets on 
   assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
 });
 
-test('live refresh clamps shrinking entity and findings pages with freshly bounded reads', async () => {
+test('live refresh clamps a shrinking entity page and lists the shrunk findings with freshly bounded reads', async () => {
   const rows = Array.from({ length: 205 }, (_, n) => entity(`sensor.item_${String(n).padStart(3, '0')}`, { candidate: true }));
-  const findings = Array.from({ length: 105 }, (_, n) => ({ type: 'diagnostic', reason: `finding ${n}`, source: 'card', view: null }));
+  const findings = Array.from({ length: 105 }, (_, n) => ({ type: 'diagnostic', reason: `finding ${n}`, source: `views[0].cards[${n}]`, view: 'v', present: true }));
   const current = live({ documents: [document({ entities: rows, findings })] });
   const { $ } = current; current.view.show(); await settle();
   click($('#ef-next')); await settle(); click($('#ef-next')); await settle();
-  click($('#ef-findings-next')); await settle(); click($('#ef-findings-next')); await settle();
   assert.equal($('#ef-page').textContent, '201–205 of 205');
   current.get('lovelace').entities.splice(103);
   current.get('lovelace').findings.splice(52);
   current.feeds[0].hint(); await settle();
   assert.equal($('#ef-page').textContent, '101–103 of 103');
-  assert.equal($('#ef-findings-page').textContent, '51–52 of 52');
+  assert.equal($('#ef-findings-count').textContent, '52');
   assert.equal($('#ef-entities').children.length, 3);
-  assert.equal($('#ef-findings').children.length, 2);
   assert.equal($('#ef-next').disabled, true);
-  assert.equal($('#ef-findings-next').disabled, true);
   assert.ok(calls(current, 'get').every(message => message.limit <= 100 && message.findings_limit <= 100));
 });
 

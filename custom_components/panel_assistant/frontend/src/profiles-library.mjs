@@ -26,7 +26,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <div id="pr-grip" class="pr-grip" role="separator" aria-orientation="horizontal" aria-controls="pr-editor-frame" tabindex="0"><span class="pr-grip-bar"></span><span id="pr-grip-label"></span></div>
   <div class="pr-edit-foot"><div class="fctl"><button id="pr-discard" class="pbtn" type="button"></button><button id="pr-delete" class="pbtn danger" type="button"></button></div><span id="pr-library-size" class="note" hidden></span></div>
 </section>
-<div class="card-grid pr-pair">
+<div class="card-grid pr-steps">
 <section id="pr-check-section" class="card">
   <h2><span class="pr-step" data-step="2"></span><span id="pr-check-title"></span></h2>
   <div class="frow frow-field"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select><button id="pr-validate" class="pbtn primary" type="button"></button></div></div>
@@ -43,8 +43,6 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     <div class="pr-send-row"><div><button id="pr-assign-type" class="pbtn" type="button"></button></div><p id="pr-assign-type-help"></p><div id="pr-type-pick" class="pr-type-pick" hidden><select id="pr-type" hidden></select></div></div>
   </div>
 </section>
-</div>
-<div class="card-grid pr-pair">
 <details id="pr-delivery-section" class="card" open>
   <summary><span id="pr-deliver-title"></span> <small id="pr-deliver-sub"></small></summary>
   <div class="frow frow-field"><label id="pr-tools-label" class="flabel" for="pr-tools-target"></label><div class="fctl"><select id="pr-tools-target"></select><button id="pr-inspect" class="pbtn" type="button"></button></div></div>

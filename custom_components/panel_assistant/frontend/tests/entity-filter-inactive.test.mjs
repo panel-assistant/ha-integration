@@ -33,7 +33,7 @@ function host({ entities, analysis_available = true, unavailable = null } = {}) 
   const current = server({ documents: [document({ incarnation: CURRENT, analysis_available, unavailable,
     entities: entities ?? [entity('light.kitchen', { static: true, exclusion_confirmation: PROOF }),
       entity('sensor.future', { candidate: true, inactive_exclusion: intent() })],
-    findings: [{ id: FINDING, type: 'template_error', present: true, acknowledged: false,
+    findings: [{ id: FINDING, type: 'template_error', view: 'Kitchen', present: true, acknowledged: false,
       accepted: false, acceptance_stale: false, source: 'views[0]', reason: EVIL }],
   })] });
   const schema = (message, keys) => assert.deepEqual(Object.keys(message).filter(key => !keys.includes(key)), [], 'only selected activation API fields');
@@ -83,6 +83,13 @@ function host({ entities, analysis_available = true, unavailable = null } = {}) 
   current.hass.handlers[DOCUMENT + 'set_mode'] = ordinary;
   current.hass.handlers[DOCUMENT + 'activate_exclusion'] = activation;
   current.hass.handlers[DOCUMENT + 'set_finding'] = finding;
+  current.hass.handlers[DOCUMENT + 'set_finding_set'] = message => {
+    const doc = owner(message);
+    for (const item of doc.findings) item.acknowledged = true;
+    doc.edit_revision++;
+    return { dashboard: doc.dashboard, incarnation: doc.incarnation, finding_set: message.finding_set, action: message.action,
+      edit_revision: doc.edit_revision, revision: doc.revision, changed: true, stored: true, serving: false };
+  };
   return { ...current, readCurrent: read, ordinary, activation };
 }
 
@@ -214,11 +221,11 @@ test('inactive mode choices omit Excluded and a forged ordinary change cannot co
 test('activation shares the latest manual and finding counter and advances subsequent manual custody', async () => {
   const current = host(); const { $ } = await mount(current);
   choose(mode($), 'pinned'); await settle();
-  const acknowledge = descendants($('#ef-findings')).find(item => item.getAttribute('data-action') === 'acknowledge');
-  click(acknowledge); await settle();
+  const dismiss = descendants($('#ef-findings')).find(item => item.getAttribute('data-action') === 'dismiss_set');
+  click(dismiss); await settle();
   click(activate($)); await settle();
   assert.equal(calls(current, 'set_mode')[0].edit_revision, 4);
-  assert.equal(calls(current, 'set_finding')[0].edit_revision, 5);
+  assert.equal(calls(current, 'set_finding_set')[0].edit_revision, 5);
   assert.equal(calls(current, 'activate_exclusion')[0].edit_revision, 6);
   choose(mode($), 'automatic'); await settle();
   assert.equal(calls(current, 'set_mode')[1].edit_revision, 7);

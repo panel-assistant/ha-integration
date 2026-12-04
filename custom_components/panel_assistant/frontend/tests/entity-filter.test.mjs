@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, tick, fakeHass, mount as mountSidebar, store } from './fixtures/sidebar-harness.mjs';
-import { DOCUMENT, PREFIX, EVIL, PROOF, fail, entity, document, server } from './fixtures/entity-filter-document.mjs';
+import { DOCUMENT, PREFIX, EVIL, PROOF, fail, entity, document, server, openSets } from './fixtures/entity-filter-document.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 
 const M = frontendMessages('entityFilter', 'en');
@@ -36,9 +36,11 @@ test('All panels opens authoritative documents, safely renders diagnostics and k
   assert.equal($('#ef-entities').children.length, 3);
   assert.equal(mode($, 'light.kitchen').value, 'automatic');
   assert.ok(textOf($('#ef-entities')).includes(EVIL));
+  await openSets($, settle);
   assert.ok(textOf($('#ef-findings')).includes(EVIL));
-  assert.ok(textOf($('#ef-findings')).includes('Size: 501 · limit: 250'));
-  assert.equal(descendants($('#ef-findings')).filter(element => ['input', 'button', 'select'].includes(element.tagName)).length, 0);
+  assert.ok(textOf($('#ef-findings')).includes('View Kitchen · card 3'));
+  assert.deepEqual(descendants($('#ef-findings')).filter(element => ['input', 'button', 'select'].includes(element.tagName))
+    .map(element => element.getAttribute('data-action')), ['dismiss_set'], 'a set offers only its own Dismiss');
   assert.ok(!markup.some(html => html.includes(EVIL)), 'names and findings are text, never markup');
   assert.equal(writes(hass).length, 0);
 });
@@ -174,50 +176,22 @@ test('bounded list and entity pages use incarnation and snapshot for next and pr
   assert.equal(writes(hass).length, 0);
 });
 
-test('findings page independently while retaining entity offset and the same read snapshot', async () => {
+test('every present finding is counted in its set, an open set pages its cards, and reading performs no decision', async () => {
   const entities = Array.from({ length: 101 }, (_, n) => entity(`sensor.item_${String(n).padStart(3, '0')}`, { candidate: true }));
-  const findings = Array.from({ length: 105 }, (_, n) => ({ type: 'diagnostic', view: null, source: `card ${n}`, reason: `finding ${n}`, size: null, limit: null }));
+  const findings = Array.from({ length: 105 }, (_, n) => ({ type: 'diagnostic', view: 'v', source: `views[0].cards[${n}]`, reason: `finding ${n}`, size: null, limit: null, present: true }));
   const { hass } = server({ documents: [document({ entities, findings })] }); const { $ } = await mount(hass, false, '/all/entities'); await settle();
   assert.equal($('#ef-findings-count').textContent, '105');
-  assert.equal($('#ef-findings').children.length, 50);
+  assert.equal(descendants($('#ef-findings')).filter(element => element.getAttribute('data-finding') !== null).length, 0, 'rows without an owner ID carry no action identity');
+  await openSets($, settle);
+  assert.ok(textOf($('#ef-findings')).includes('finding 49'));
+  assert.ok(!textOf($('#ef-findings')).includes('finding 50'), 'an open set reads one page of cards');
+  assert.throws(() => $('#ef-findings-next'), /missing/, 'findings have no pager');
   click($('#ef-next')); await settle();
-  const snapshot = reads(hass).at(-1).snapshot;
-  click($('#ef-findings-next')); await settle();
   assert.equal($('#ef-page').textContent, '101–101 of 101');
-  assert.equal($('#ef-findings-page').textContent, '51–100 of 105');
-  assert.ok(textOf($('#ef-findings')).includes('finding 50'));
-  assert.equal(reads(hass).at(-1).offset, 100);
-  assert.equal(reads(hass).at(-1).findings_offset, 50);
-  assert.equal(reads(hass).at(-1).snapshot, snapshot);
-  click($('#ef-findings-next')); await settle();
-  assert.equal($('#ef-findings').children.length, 5);
-  assert.equal($('#ef-findings-next').disabled, true);
-  click($('#ef-findings-previous')); await settle();
-  assert.equal($('#ef-findings-page').textContent, '51–100 of 105');
+  assert.ok(reads(hass).every(message => message.findings_offset === 0));
   assert.equal(writes(hass).length, 0);
   assert.ok(calls(hass).every(message => [DOCUMENT + 'list', DOCUMENT + 'get'].includes(message.type)), 'reading findings performs no analysis, update or acknowledgement');
 });
-
-for (const error of ['snapshot_changed', 'stale_incarnation']) {
-  test(`${error} while paging invalidates old rows and proofs until explicit reload`, async () => {
-    const entities = Array.from({ length: 101 }, (_, n) => entity(`sensor.item_${String(n).padStart(3, '0')}`, { static: true, exclusion_confirmation: PROOF }));
-    const current = server({ documents: [document({ entities })], present: entities.map(row => row.entity_id) });
-    const { hass } = current; const { $ } = await mount(hass, false, '/all/entities'); await settle();
-    const old = mode($, 'sensor.item_000');
-    if (error === 'snapshot_changed') current.get('lovelace').edit_revision++;
-    else current.get('lovelace').incarnation = 'replacement-incarnation';
-    click($('#ef-next')); await settle();
-    assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
-    assert.equal($('#ef-add').disabled, true);
-    assert.equal($('#ef-entities').children.length, 0);
-    window.confirm = () => true;
-    old.value = 'excluded'; old.fire('change', { target: old }); await settle();
-    assert.equal(writes(hass).length, 0, 'a detached row cannot reuse old proof');
-    click($('#ef-reload')); await settle();
-    assert.equal($('#ef-entities').children.length, 100);
-    assert.equal($('#ef-add').disabled, false);
-  });
-}
 
 test('page-local search is honest and keeps matching later-page results reachable', async () => {
   const entities = Array.from({ length: 101 }, (_, n) => entity(`sensor.item_${String(n).padStart(3, '0')}`, { candidate: true }));
@@ -234,6 +208,7 @@ test('page-local search is honest and keeps matching later-page results reachabl
 test('unavailable analysis stays explicit, findings readable and exclusion cannot claim success', async () => {
   const { hass } = server({ documents: [document({ analysis_available: false, unavailable: 'unsupported layout', last_good: true })] });
   const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  await openSets($, settle);
   assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
   assert.ok(textOf($('#ef-findings')).includes(EVIL));
   window.confirm = () => true;
@@ -302,21 +277,22 @@ test('invalid IDs do not write and read failures do not claim success', async ()
   assert.equal(failed.$('#ef-entities').children.length, 0);
 });
 
-test('entities open first; diagnostic sections start closed and remember viewer choices', async () => {
+test('entities and findings open first; other diagnostic sections start closed and remember viewer choices', async () => {
   store.clear();
   const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
   assert.equal($('#ef-entities-card').open, true);
-  assert.equal($('#ef-findings-card').open, false);
+  assert.equal($('#ef-findings-card').open, true);
   assert.equal($('#ef-detail').open, false);
   assert.equal($('#ef-about').open, false);
   assert.equal($('#ef-findings-count').textContent, '1');
   assert.equal($('#ef-about-label').textContent, M.about);
   assert.equal($('#ef-entities').children[0].children[6].getAttribute('class'), 'col-override');
-  assert.equal($('#ef-findings').children[0].children[0].getAttribute('class'), 'flabel');
-  $('#ef-findings-card').open = true; $('#ef-findings-card').fire('toggle');
+  assert.equal($('#ef-findings').children[0].getAttribute('class'), 'disclosure finding-set');
+  assert.equal($('#ef-findings').children[0].open, false, 'a set starts closed');
+  $('#ef-findings-card').open = false; $('#ef-findings-card').fire('toggle');
   $('#ef-entities-card').open = false; $('#ef-entities-card').fire('toggle');
   const again = await mount(server().hass, false, '/all/entities'); await settle();
-  assert.equal(again.$('#ef-findings-card').open, true);
+  assert.equal(again.$('#ef-findings-card').open, false);
   assert.equal(again.$('#ef-entities-card').open, false);
   assert.equal(again.$('#ef-detail').open, false);
   store.clear();
@@ -328,7 +304,7 @@ test('default sections and editing remain usable when preference storage throws'
   try {
     const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
     assert.equal($('#ef-entities-card').open, true);
-    assert.equal($('#ef-findings-card').open, false);
+    assert.equal($('#ef-findings-card').open, true);
     $('#ef-detail').open = true; $('#ef-detail').fire('toggle');
     changeMode($, 'sensor.future', 'pinned'); await settle();
     assert.equal(writes(hass).length, 1);
@@ -381,4 +357,14 @@ test('a live refresh whose document read fails removes the document shown before
   assert.equal($('#ef-entities').children.length, 0);
   assert.equal($('#ef-entities-card').hidden, true);
   assert.equal($('#ef-add').disabled, true);
+});
+
+test('another dashboard opens with its finding sets closed', async () => {
+  const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  await openSets($, settle);
+  assert.deepEqual(reads(hass).at(-1).finding_cards, { other: 0 });
+  selectDashboard($, 'rooms'); await settle();
+  assert.equal(reads(hass).at(-1).dashboard, 'rooms');
+  assert.deepEqual(reads(hass).at(-1).finding_cards, {});
+  assert.equal($('#ef-findings').children[0].open, false);
 });
