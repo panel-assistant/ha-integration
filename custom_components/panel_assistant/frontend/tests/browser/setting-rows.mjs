@@ -60,13 +60,13 @@ menu:[{group:'navigation',options:opts(['back','next_view','previous_view','defa
 {group:'screen',options:opts(['wake','screen_off','screensaver','brightness_up','brightness_down'])},{group:'panel',options:opts(['navbar','settings','launcher','lock','guide'])},
 {group:'area',options:[{action:'area:lights_off',ha:true},{action:'area:lights_on',ha:true}]}],
 differs:{two_left:[{entry_id:panels[1].entry_id,panel:panels[1].title,action:'back'}]}};
-// The Built-in renderer card with Ambient chosen, a panel that differs and one that cannot follow yet; the
+// The Built-in renderer card with Ambient chosen, a panel that differs, one that has not applied the values and one that cannot follow yet; the
 // Configure page's remembered view (Advanced, or Basic with ?view=basic) decides whether its advanced rows show.
 const renderer={seeded:true,keys:['dashboard_theme','dashboard_idle_return_min','dashboard_fullscreen','dashboard_native_kiosk'],
 values:{dashboard_theme:'Ambient',dashboard_idle_return_min:10,dashboard_fullscreen:true,dashboard_native_kiosk:false},
 defaults:{dashboard_theme:'Follow Home Assistant',dashboard_idle_return_min:0,dashboard_fullscreen:true,dashboard_native_kiosk:false},
 differs:{dashboard_theme:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:'Dark'}],dashboard_native_kiosk:[{entry_id:panels[1].entry_id,panel:panels[1].title,value:true}]},
-following:2,ambient_off:[panels[1].title],bars:1,older:[panels[2].title],panels:3};
+following:1,pending:[panels[1].title],read:2,ambient_off:[panels[1].title],bars:1,older:[panels[2].title],panels:3};
 localStorage.setItem('ha-paneld.configure.view.v1',JSON.stringify({advanced:q.get('view')!=='basic',descriptions:true,revealed:[],filter:''}));
 window.hass={user:{id:'u',is_admin:true},language:'en',themes:{darkMode:false},states,
 callWS:async m=>{
