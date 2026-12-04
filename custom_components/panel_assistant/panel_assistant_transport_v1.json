@@ -206,6 +206,15 @@
       "mode": "box"
     },
     {
+      "channel": "adaptive_volume_quiet",
+      "family": null,
+      "platform": "number",
+      "translation_key": "adaptive_volume_quiet",
+      "unique_suffix": "adaptive_volume_quiet",
+      "attributes": [],
+      "mode": "slider"
+    },
+    {
       "channel": "volume",
       "family": null,
       "platform": "number",
@@ -344,6 +353,14 @@
       "attributes": []
     },
     {
+      "channel": "room_noise_level",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "room_noise_level",
+      "unique_suffix": "room_noise_level",
+      "attributes": []
+    },
+    {
       "channel": "illuminance",
       "family": null,
       "platform": "sensor",
@@ -428,6 +445,22 @@
         "restart_count_10m",
         "role"
       ]
+    },
+    {
+      "channel": "room_noise_sensor",
+      "family": null,
+      "platform": "switch",
+      "translation_key": "room_noise_sensor",
+      "unique_suffix": "room_noise_sensor",
+      "attributes": []
+    },
+    {
+      "channel": "adaptive_volume",
+      "family": null,
+      "platform": "switch",
+      "translation_key": "adaptive_volume",
+      "unique_suffix": "adaptive_volume",
+      "attributes": []
     },
     {
       "channel": "auto_brightness",

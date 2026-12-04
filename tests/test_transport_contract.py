@@ -245,6 +245,12 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         "companion_auto_update",
         "companion_update_channel",
         "webview_auto_update",
+        # Room noise and adaptive volume: temporary until the pinned Android
+        # export is refreshed with these channels.
+        "room_noise_level",
+        "room_noise_sensor",
+        "adaptive_volume",
+        "adaptive_volume_quiet",
     }
 
 
@@ -291,6 +297,7 @@ _SENSOR_KINDS = {
             "illuminance",
             "proximity_level",
             "room_humidity",
+            "room_noise_level",
             "room_temp",
             "temperature",
         ),
