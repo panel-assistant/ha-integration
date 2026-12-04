@@ -315,6 +315,39 @@ var n = Object.freeze({
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
 			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
+			rendererCard: "Built-in renderer",
+			rendererTheme: "Dashboard theme",
+			rendererThemeDesc: "Who picks light or dark: Home Assistant, the panel or the room.",
+			rendererThemeFollow: "Follow Home Assistant",
+			rendererThemeDark: "Dark",
+			rendererThemeLight: "Light",
+			rendererThemeAmbient: "Ambient",
+			rendererAmbientNoteOne: "Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.",
+			rendererAmbientNoteMany: "Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.",
+			rendererIdle: "Idle return to home (min)",
+			rendererIdleDesc: "Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.",
+			rendererIdleInvalid: "Enter whole minutes from 0 to 1440.",
+			rendererBars: "Hide Android system bars",
+			rendererBarsDesc: "Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.",
+			rendererBarsNoteOne: "Applies to {count} panel with Android bars; the others have none to hide.",
+			rendererBarsNoteMany: "Applies to {count} panels with Android bars; the others have none to hide.",
+			rendererNav: "Hide Home Assistant navigation",
+			rendererNavDesc: "Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.",
+			rendererOn: "On",
+			rendererOff: "Off",
+			rendererDiffersLine: "{panel}: {value}.",
+			rendererResetLabel: "Reset {setting} on {panel} to the All panels value",
+			rendererSaved: "Saved. Connected panels take it now; others when they next connect.",
+			rendererResetDone: "Reset. That panel follows All panels again.",
+			rendererErrorPanel: "That panel is not connected, so its own value cannot be reset now.",
+			rendererErrorRefused: "The panel did not reset its own value. Try again.",
+			rendererFollowingOne: "✓ {count} panel uses these settings.",
+			rendererFollowingMany: "✓ {count} panels use these settings.",
+			rendererOlderOne: "{panels} runs an app that cannot follow these yet.",
+			rendererOlderMany: "{panels} run an app that cannot follow these yet.",
+			rendererShowAdvanced: "Show {count} advanced settings",
+			rendererHideAdvanced: "Hide advanced settings",
+			rendererAdvancedMark: "Advanced setting",
 			gestureTriggerEdgeTop: "Top edge, pull down",
 			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
 			gestureTriggerEdgeLeft: "Left edge, swipe in",
@@ -841,6 +874,39 @@ var n = Object.freeze({
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
 			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
+			rendererCard: "Built-in renderer",
+			rendererTheme: "Dashboard theme",
+			rendererThemeDesc: "Who picks light or dark: Home Assistant, the panel or the room.",
+			rendererThemeFollow: "Follow Home Assistant",
+			rendererThemeDark: "Dark",
+			rendererThemeLight: "Light",
+			rendererThemeAmbient: "Ambient",
+			rendererAmbientNoteOne: "Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.",
+			rendererAmbientNoteMany: "Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.",
+			rendererIdle: "Idle return to home (min)",
+			rendererIdleDesc: "Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.",
+			rendererIdleInvalid: "Enter whole minutes from 0 to 1440.",
+			rendererBars: "Hide Android system bars",
+			rendererBarsDesc: "Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.",
+			rendererBarsNoteOne: "Applies to {count} panel with Android bars; the others have none to hide.",
+			rendererBarsNoteMany: "Applies to {count} panels with Android bars; the others have none to hide.",
+			rendererNav: "Hide Home Assistant navigation",
+			rendererNavDesc: "Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.",
+			rendererOn: "On",
+			rendererOff: "Off",
+			rendererDiffersLine: "{panel}: {value}.",
+			rendererResetLabel: "Reset {setting} on {panel} to the All panels value",
+			rendererSaved: "Saved. Connected panels take it now; others when they next connect.",
+			rendererResetDone: "Reset. That panel follows All panels again.",
+			rendererErrorPanel: "That panel is not connected, so its own value cannot be reset now.",
+			rendererErrorRefused: "The panel did not reset its own value. Try again.",
+			rendererFollowingOne: "✓ {count} panel uses these settings.",
+			rendererFollowingMany: "✓ {count} panels use these settings.",
+			rendererOlderOne: "{panels} runs an app that cannot follow these yet.",
+			rendererOlderMany: "{panels} run an app that cannot follow these yet.",
+			rendererShowAdvanced: "Show {count} advanced settings",
+			rendererHideAdvanced: "Hide advanced settings",
+			rendererAdvancedMark: "Advanced setting",
 			gestureTriggerEdgeTop: "Top edge, pull down",
 			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
 			gestureTriggerEdgeLeft: "Left edge, swipe in",
@@ -1367,6 +1433,39 @@ var n = Object.freeze({
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
 			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
+			rendererCard: "Built-in renderer",
+			rendererTheme: "Dashboard theme",
+			rendererThemeDesc: "Who picks light or dark: Home Assistant, the panel or the room.",
+			rendererThemeFollow: "Follow Home Assistant",
+			rendererThemeDark: "Dark",
+			rendererThemeLight: "Light",
+			rendererThemeAmbient: "Ambient",
+			rendererAmbientNoteOne: "Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.",
+			rendererAmbientNoteMany: "Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.",
+			rendererIdle: "Idle return to home (min)",
+			rendererIdleDesc: "Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.",
+			rendererIdleInvalid: "Enter whole minutes from 0 to 1440.",
+			rendererBars: "Hide Android system bars",
+			rendererBarsDesc: "Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.",
+			rendererBarsNoteOne: "Applies to {count} panel with Android bars; the others have none to hide.",
+			rendererBarsNoteMany: "Applies to {count} panels with Android bars; the others have none to hide.",
+			rendererNav: "Hide Home Assistant navigation",
+			rendererNavDesc: "Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.",
+			rendererOn: "On",
+			rendererOff: "Off",
+			rendererDiffersLine: "{panel}: {value}.",
+			rendererResetLabel: "Reset {setting} on {panel} to the All panels value",
+			rendererSaved: "Saved. Connected panels take it now; others when they next connect.",
+			rendererResetDone: "Reset. That panel follows All panels again.",
+			rendererErrorPanel: "That panel is not connected, so its own value cannot be reset now.",
+			rendererErrorRefused: "The panel did not reset its own value. Try again.",
+			rendererFollowingOne: "✓ {count} panel uses these settings.",
+			rendererFollowingMany: "✓ {count} panels use these settings.",
+			rendererOlderOne: "{panels} runs an app that cannot follow these yet.",
+			rendererOlderMany: "{panels} run an app that cannot follow these yet.",
+			rendererShowAdvanced: "Show {count} advanced settings",
+			rendererHideAdvanced: "Hide advanced settings",
+			rendererAdvancedMark: "Advanced setting",
 			gestureTriggerEdgeTop: "Top edge, pull down",
 			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
 			gestureTriggerEdgeLeft: "Left edge, swipe in",
@@ -1893,6 +1992,39 @@ var n = Object.freeze({
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
 			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
+			rendererCard: "Built-in renderer",
+			rendererTheme: "Dashboard theme",
+			rendererThemeDesc: "Who picks light or dark: Home Assistant, the panel or the room.",
+			rendererThemeFollow: "Follow Home Assistant",
+			rendererThemeDark: "Dark",
+			rendererThemeLight: "Light",
+			rendererThemeAmbient: "Ambient",
+			rendererAmbientNoteOne: "Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.",
+			rendererAmbientNoteMany: "Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.",
+			rendererIdle: "Idle return to home (min)",
+			rendererIdleDesc: "Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.",
+			rendererIdleInvalid: "Enter whole minutes from 0 to 1440.",
+			rendererBars: "Hide Android system bars",
+			rendererBarsDesc: "Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.",
+			rendererBarsNoteOne: "Applies to {count} panel with Android bars; the others have none to hide.",
+			rendererBarsNoteMany: "Applies to {count} panels with Android bars; the others have none to hide.",
+			rendererNav: "Hide Home Assistant navigation",
+			rendererNavDesc: "Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.",
+			rendererOn: "On",
+			rendererOff: "Off",
+			rendererDiffersLine: "{panel}: {value}.",
+			rendererResetLabel: "Reset {setting} on {panel} to the All panels value",
+			rendererSaved: "Saved. Connected panels take it now; others when they next connect.",
+			rendererResetDone: "Reset. That panel follows All panels again.",
+			rendererErrorPanel: "That panel is not connected, so its own value cannot be reset now.",
+			rendererErrorRefused: "The panel did not reset its own value. Try again.",
+			rendererFollowingOne: "✓ {count} panel uses these settings.",
+			rendererFollowingMany: "✓ {count} panels use these settings.",
+			rendererOlderOne: "{panels} runs an app that cannot follow these yet.",
+			rendererOlderMany: "{panels} run an app that cannot follow these yet.",
+			rendererShowAdvanced: "Show {count} advanced settings",
+			rendererHideAdvanced: "Hide advanced settings",
+			rendererAdvancedMark: "Advanced setting",
 			gestureTriggerEdgeTop: "Top edge, pull down",
 			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
 			gestureTriggerEdgeLeft: "Left edge, swipe in",
@@ -2335,154 +2467,7 @@ var n = Object.freeze({
 			setupMissing: "introuvable ; la configuration continue sur le panneau",
 			webview: "WebView"
 		},
-		allPanels: {
-			menu: "Menu",
-			allPanels: "Tous les panneaux",
-			panelsGroup: "Panneaux",
-			tabOverview: "Vue d’ensemble",
-			tabSettings: "Paramètres",
-			tabLogs: "Journaux",
-			logsCard: "Journaux des panneaux",
-			logsCardHelp: "Une destination et un niveau de journalisation communs à tous les panneaux, y compris ceux ajoutés par la suite. Quand la destination est réglée sur « Désactivé », l’onglet Journaux affiche les nouvelles lignes en direct uniquement tant qu’il est ouvert.",
-			logsHelp: "À propos des journaux des panneaux",
-			close: "Fermer",
-			descDestination: "Destination des journaux de chaque panneau.",
-			descHost: "Nom ou adresse du serveur Syslog, ou URL HTTP complète.",
-			descPort: "Port Syslog sur ce serveur.",
-			descAlso: "Conserver aussi une copie dans Home Assistant.",
-			descAppLevel: "Niveau minimal de gravité des messages de l’application envoyés.",
-			descSystemLevel: "Niveau minimal de gravité des messages Android envoyés.",
-			destination: "Destination",
-			destinationOff: "Désactivé",
-			destinationHomeAssistant: "Journal de Home Assistant",
-			destinationUdp: "Syslog (UDP)",
-			destinationTcp: "Syslog (TCP)",
-			destinationHttp: "HTTP",
-			destinationSaved: "{endpoint} ({protocol}), enregistré sur {panel}",
-			host: "Hôte ou URL HTTP",
-			port: "Port",
-			alsoHomeAssistant: "Écrire aussi dans le journal de Home Assistant",
-			appLevel: "Niveau de journalisation de l’application",
-			systemLevel: "Niveau de journalisation du système",
-			levelOff: "Désactivé",
-			levelVerbose: "Détaillé",
-			levelDebug: "Débogage",
-			levelInfo: "Information",
-			levelWarning: "Avertissement",
-			levelError: "Erreur",
-			levelFatal: "Fatal",
-			saving: "Enregistrement…",
-			saved: "Enregistré. Les panneaux qui envoient des journaux se reconnectent pour appliquer le nouveau paramètre.",
-			errorHost: "Saisissez un hôte ou une URL HTTP.",
-			errorSaved: "Cette destination enregistrée n’est plus disponible. Choisissez-en une autre.",
-			errorInvalid: "Vérifiez l’hôte, l’URL et le port.",
-			errorFailed: "Panel Assistant n’a pas enregistré le paramètre. Réessayez.",
-			filterPanel: "Panneau",
-			filterSource: "Source",
-			filterPriority: "Niveau minimum",
-			sourceAll: "Toutes les sources",
-			sourceApp: "Application",
-			sourceSystem: "Système",
-			sourceConsole: "Console du navigateur",
-			logsOff: "Quand la destination des journaux est réglée sur « Désactivé », cet onglet affiche les nouvelles lignes en direct uniquement tant qu’il est ouvert. Choisissez une destination dans les Paramètres pour les conserver.",
-			logsNotConnected: "{panel} n’est pas connecté et n’envoie donc aucun journal pour le moment.",
-			logsNotOffered: "{panel} exécute une application qui n’envoie pas ses journaux à Panel Assistant.",
-			openSettings: "Modifier dans les Paramètres",
-			logsHint: "Lignes reçues par Panel Assistant de chaque panneau depuis le démarrage de Home Assistant, les plus récentes en premier, jusqu’à 500 par panneau. Elles ne sont pas enregistrées.",
-			logsEmpty: "Aucune ligne de journal pour le moment. Les nouvelles lignes apparaissent ici à mesure que les panneaux les envoient.",
-			tabEntities: "Filtre d’entités",
-			tabProfiles: "Profils",
-			tabBackups: "Sauvegardes",
-			pause: "Mettre en pause",
-			resume: "Reprendre",
-			clear: "Effacer",
-			follow: "Suivre les nouvelles lignes",
-			filterText: "Filtrer les lignes",
-			searchCard: "Panneaux connus des autres applications",
-			searchLabel: "Les rechercher après le démarrage de Home Assistant",
-			descSearch: "Une seule fois, 15 minutes après le démarrage de Home Assistant et uniquement pendant son inactivité, Panel Assistant examine les appareils connus de Fully Kiosk, Shelly, ESPHome et de l’application Home Assistant Companion, puis propose les panneaux qu’il y trouve dans Découverts. Les adresses déjà ajoutées ne sont pas contactées. L’ouverture d’Ajouter une intégration lance toujours cette recherche.",
-			searchSaved: "Enregistré.",
-			descriptions: "Descriptions",
-			gesturesCard: "Gestures",
-			gestureAbout: "About {gesture}",
-			gestureNothing: "Nothing",
-			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
-			gestureChoose: "Choose…",
-			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
-			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
-			gestureDiffers: "Differs",
-			gestureDiffersLine: "{panel}: {action}.",
-			gestureReset: "Reset",
-			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
-			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
-			gestureResetDone: "Reset. That panel follows All panels again.",
-			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
-			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
-			gestureTriggerEdgeTop: "Top edge, pull down",
-			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
-			gestureTriggerEdgeLeft: "Left edge, swipe in",
-			gestureDescEdgeLeft: "One finger from the left edge.",
-			gestureTriggerEdgeRight: "Right edge, swipe in",
-			gestureDescEdgeRight: "One finger from the right edge.",
-			gestureTriggerTwoLeft: "Two fingers, swipe left",
-			gestureDescTwoLeft: "Anywhere on the dashboard.",
-			gestureTriggerTwoRight: "Two fingers, swipe right",
-			gestureDescTwoRight: "Anywhere on the dashboard.",
-			gestureTriggerTwoUp: "Two fingers, swipe up",
-			gestureDescTwoUp: "Anywhere on the dashboard.",
-			gestureTriggerTwoDown: "Two fingers, swipe down",
-			gestureDescTwoDown: "Anywhere on the dashboard.",
-			gestureTriggerTwoDoubleTap: "Two fingers, double tap",
-			gestureDescTwoDoubleTap: "Anywhere on the dashboard.",
-			gestureTriggerHoldTopLeft: "Hold top-left corner",
-			gestureDescHoldTopLeft: "About one second. Seven quick taps here still unlock the dashboard lock.",
-			gestureTriggerHoldTopRight: "Hold top-right corner",
-			gestureDescHoldTopRight: "About one second.",
-			gestureTriggerHoldBottomLeft: "Hold bottom-left corner",
-			gestureDescHoldBottomLeft: "About one second.",
-			gestureTriggerHoldBottomRight: "Hold bottom-right corner",
-			gestureDescHoldBottomRight: "About one second.",
-			gestureTriggerWave: "Wave while dark",
-			gestureDescWave: "A hand passed over the panel while the screen is off. Panels with a proximity sensor only.",
-			gestureGroupNavigation: "Navigation",
-			gestureGroupDashboards: "Dashboards",
-			gestureGroupScreen: "Screen",
-			gestureGroupPanel: "Panel",
-			gestureGroupCameras: "Cameras",
-			gestureGroupAssist: "Assist",
-			gestureGroupScripts: "Scripts",
-			gestureGroupAutomations: "Automations",
-			gestureGroupArea: "This panel's area",
-			gestureGroupHomeAssistant: "Home Assistant",
-			gestureGroupMedia: "Media",
-			gestureTargetDashboards: "Open {name}",
-			gestureTargetCameras: "Show {name}",
-			gestureTargetScripts: "Run {name}",
-			gestureTargetAutomations: "Trigger {name}",
-			gestureActionBack: "Back",
-			gestureActionNextView: "Next view",
-			gestureActionPreviousView: "Previous view",
-			gestureActionDefaultDashboard: "Default dashboard",
-			gestureActionReload: "Reload the page",
-			gestureActionSearch: "Quick search",
-			gestureActionWake: "Wake the screen",
-			gestureActionScreenOff: "Turn the screen off",
-			gestureActionScreensaver: "Start or stop the screensaver",
-			gestureActionBrightnessUp: "Brightness up",
-			gestureActionBrightnessDown: "Brightness down",
-			gestureActionNavbar: "Show navigation bar",
-			gestureActionSettings: "Open panel settings",
-			gestureActionLauncher: "App launcher",
-			gestureActionLock: "Lock or unlock the dashboard",
-			gestureActionGuide: "Show the gesture guide",
-			gestureActionAssist: "Start Assist",
-			gestureActionAssistStop: "Stop Assist",
-			gestureActionAreaLightsOff: "Lights off in this area",
-			gestureActionAreaLightsOn: "Lights on in this area",
-			gestureActionEvent: "Send a gesture event",
-			gestureActionPlayPause: "Play or pause this panel's media"
-		},
+		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Menu\",\"allPanels\":\"Tous les panneaux\",\"panelsGroup\":\"Panneaux\",\"tabOverview\":\"Vue d’ensemble\",\"tabSettings\":\"Paramètres\",\"tabLogs\":\"Journaux\",\"logsCard\":\"Journaux des panneaux\",\"logsCardHelp\":\"Une destination et un niveau de journalisation communs à tous les panneaux, y compris ceux ajoutés par la suite. Quand la destination est réglée sur « Désactivé », l’onglet Journaux affiche les nouvelles lignes en direct uniquement tant qu’il est ouvert.\",\"logsHelp\":\"À propos des journaux des panneaux\",\"close\":\"Fermer\",\"descDestination\":\"Destination des journaux de chaque panneau.\",\"descHost\":\"Nom ou adresse du serveur Syslog, ou URL HTTP complète.\",\"descPort\":\"Port Syslog sur ce serveur.\",\"descAlso\":\"Conserver aussi une copie dans Home Assistant.\",\"descAppLevel\":\"Niveau minimal de gravité des messages de l’application envoyés.\",\"descSystemLevel\":\"Niveau minimal de gravité des messages Android envoyés.\",\"destination\":\"Destination\",\"destinationOff\":\"Désactivé\",\"destinationHomeAssistant\":\"Journal de Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), enregistré sur {panel}\",\"host\":\"Hôte ou URL HTTP\",\"port\":\"Port\",\"alsoHomeAssistant\":\"Écrire aussi dans le journal de Home Assistant\",\"appLevel\":\"Niveau de journalisation de l’application\",\"systemLevel\":\"Niveau de journalisation du système\",\"levelOff\":\"Désactivé\",\"levelVerbose\":\"Détaillé\",\"levelDebug\":\"Débogage\",\"levelInfo\":\"Information\",\"levelWarning\":\"Avertissement\",\"levelError\":\"Erreur\",\"levelFatal\":\"Fatal\",\"saving\":\"Enregistrement…\",\"saved\":\"Enregistré. Les panneaux qui envoient des journaux se reconnectent pour appliquer le nouveau paramètre.\",\"errorHost\":\"Saisissez un hôte ou une URL HTTP.\",\"errorSaved\":\"Cette destination enregistrée n’est plus disponible. Choisissez-en une autre.\",\"errorInvalid\":\"Vérifiez l’hôte, l’URL et le port.\",\"errorFailed\":\"Panel Assistant n’a pas enregistré le paramètre. Réessayez.\",\"filterPanel\":\"Panneau\",\"filterSource\":\"Source\",\"filterPriority\":\"Niveau minimum\",\"sourceAll\":\"Toutes les sources\",\"sourceApp\":\"Application\",\"sourceSystem\":\"Système\",\"sourceConsole\":\"Console du navigateur\",\"logsOff\":\"Quand la destination des journaux est réglée sur « Désactivé », cet onglet affiche les nouvelles lignes en direct uniquement tant qu’il est ouvert. Choisissez une destination dans les Paramètres pour les conserver.\",\"logsNotConnected\":\"{panel} n’est pas connecté et n’envoie donc aucun journal pour le moment.\",\"logsNotOffered\":\"{panel} exécute une application qui n’envoie pas ses journaux à Panel Assistant.\",\"openSettings\":\"Modifier dans les Paramètres\",\"logsHint\":\"Lignes reçues par Panel Assistant de chaque panneau depuis le démarrage de Home Assistant, les plus récentes en premier, jusqu’à 500 par panneau. Elles ne sont pas enregistrées.\",\"logsEmpty\":\"Aucune ligne de journal pour le moment. Les nouvelles lignes apparaissent ici à mesure que les panneaux les envoient.\",\"tabEntities\":\"Filtre d’entités\",\"tabProfiles\":\"Profils\",\"tabBackups\":\"Sauvegardes\",\"pause\":\"Mettre en pause\",\"resume\":\"Reprendre\",\"clear\":\"Effacer\",\"follow\":\"Suivre les nouvelles lignes\",\"filterText\":\"Filtrer les lignes\",\"searchCard\":\"Panneaux connus des autres applications\",\"searchLabel\":\"Les rechercher après le démarrage de Home Assistant\",\"descSearch\":\"Une seule fois, 15 minutes après le démarrage de Home Assistant et uniquement pendant son inactivité, Panel Assistant examine les appareils connus de Fully Kiosk, Shelly, ESPHome et de l’application Home Assistant Companion, puis propose les panneaux qu’il y trouve dans Découverts. Les adresses déjà ajoutées ne sont pas contactées. L’ouverture d’Ajouter une intégration lance toujours cette recherche.\",\"searchSaved\":\"Enregistré.\",\"descriptions\":\"Descriptions\",\"gesturesCard\":\"Gestures\",\"gestureAbout\":\"About {gesture}\",\"gestureNothing\":\"Nothing\",\"gestureAdd\":\"Add a gesture\",\"gestureAddDesc\":\"Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.\",\"gestureChoose\":\"Choose…\",\"gestureRunsInHa\":\"Runs in Home Assistant with this panel's name and area.\",\"gestureHelpHa\":\"Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.\",\"gestureDiffers\":\"Differs\",\"gestureDiffersLine\":\"{panel}: {action}.\",\"gestureReset\":\"Reset\",\"gestureResetLabel\":\"Reset {gesture} on {panel} to the All panels value\",\"gestureSaved\":\"Saved. Connected panels take it now; others when they next connect.\",\"gestureResetDone\":\"Reset. That panel follows All panels again.\",\"gestureErrorPanel\":\"That panel is not connected, so its own choice cannot be reset now.\",\"gestureErrorRefused\":\"The panel did not reset its own choice. Try again.\",\"rendererCard\":\"Built-in renderer\",\"rendererTheme\":\"Dashboard theme\",\"rendererThemeDesc\":\"Who picks light or dark: Home Assistant, the panel or the room.\",\"rendererThemeFollow\":\"Follow Home Assistant\",\"rendererThemeDark\":\"Dark\",\"rendererThemeLight\":\"Light\",\"rendererThemeAmbient\":\"Ambient\",\"rendererAmbientNoteOne\":\"Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.\",\"rendererAmbientNoteMany\":\"Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.\",\"rendererIdle\":\"Idle return to home (min)\",\"rendererIdleDesc\":\"Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.\",\"rendererIdleInvalid\":\"Enter whole minutes from 0 to 1440.\",\"rendererBars\":\"Hide Android system bars\",\"rendererBarsDesc\":\"Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.\",\"rendererBarsNoteOne\":\"Applies to {count} panel with Android bars; the others have none to hide.\",\"rendererBarsNoteMany\":\"Applies to {count} panels with Android bars; the others have none to hide.\",\"rendererNav\":\"Hide Home Assistant navigation\",\"rendererNavDesc\":\"Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.\",\"rendererOn\":\"On\",\"rendererOff\":\"Off\",\"rendererDiffersLine\":\"{panel}: {value}.\",\"rendererResetLabel\":\"Reset {setting} on {panel} to the All panels value\",\"rendererSaved\":\"Saved. Connected panels take it now; others when they next connect.\",\"rendererResetDone\":\"Reset. That panel follows All panels again.\",\"rendererErrorPanel\":\"That panel is not connected, so its own value cannot be reset now.\",\"rendererErrorRefused\":\"The panel did not reset its own value. Try again.\",\"rendererFollowingOne\":\"✓ {count} panel uses these settings.\",\"rendererFollowingMany\":\"✓ {count} panels use these settings.\",\"rendererOlderOne\":\"{panels} runs an app that cannot follow these yet.\",\"rendererOlderMany\":\"{panels} run an app that cannot follow these yet.\",\"rendererShowAdvanced\":\"Show {count} advanced settings\",\"rendererHideAdvanced\":\"Hide advanced settings\",\"rendererAdvancedMark\":\"Advanced setting\",\"gestureTriggerEdgeTop\":\"Top edge, pull down\",\"gestureDescEdgeTop\":\"Start within 24 dp of the top edge and pull down.\",\"gestureTriggerEdgeLeft\":\"Left edge, swipe in\",\"gestureDescEdgeLeft\":\"One finger from the left edge.\",\"gestureTriggerEdgeRight\":\"Right edge, swipe in\",\"gestureDescEdgeRight\":\"One finger from the right edge.\",\"gestureTriggerTwoLeft\":\"Two fingers, swipe left\",\"gestureDescTwoLeft\":\"Anywhere on the dashboard.\",\"gestureTriggerTwoRight\":\"Two fingers, swipe right\",\"gestureDescTwoRight\":\"Anywhere on the dashboard.\",\"gestureTriggerTwoUp\":\"Two fingers, swipe up\",\"gestureDescTwoUp\":\"Anywhere on the dashboard.\",\"gestureTriggerTwoDown\":\"Two fingers, swipe down\",\"gestureDescTwoDown\":\"Anywhere on the dashboard.\",\"gestureTriggerTwoDoubleTap\":\"Two fingers, double tap\",\"gestureDescTwoDoubleTap\":\"Anywhere on the dashboard.\",\"gestureTriggerHoldTopLeft\":\"Hold top-left corner\",\"gestureDescHoldTopLeft\":\"About one second. Seven quick taps here still unlock the dashboard lock.\",\"gestureTriggerHoldTopRight\":\"Hold top-right corner\",\"gestureDescHoldTopRight\":\"About one second.\",\"gestureTriggerHoldBottomLeft\":\"Hold bottom-left corner\",\"gestureDescHoldBottomLeft\":\"About one second.\",\"gestureTriggerHoldBottomRight\":\"Hold bottom-right corner\",\"gestureDescHoldBottomRight\":\"About one second.\",\"gestureTriggerWave\":\"Wave while dark\",\"gestureDescWave\":\"A hand passed over the panel while the screen is off. Panels with a proximity sensor only.\",\"gestureGroupNavigation\":\"Navigation\",\"gestureGroupDashboards\":\"Dashboards\",\"gestureGroupScreen\":\"Screen\",\"gestureGroupPanel\":\"Panel\",\"gestureGroupCameras\":\"Cameras\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Scripts\",\"gestureGroupAutomations\":\"Automations\",\"gestureGroupArea\":\"This panel's area\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Media\",\"gestureTargetDashboards\":\"Open {name}\",\"gestureTargetCameras\":\"Show {name}\",\"gestureTargetScripts\":\"Run {name}\",\"gestureTargetAutomations\":\"Trigger {name}\",\"gestureActionBack\":\"Back\",\"gestureActionNextView\":\"Next view\",\"gestureActionPreviousView\":\"Previous view\",\"gestureActionDefaultDashboard\":\"Default dashboard\",\"gestureActionReload\":\"Reload the page\",\"gestureActionSearch\":\"Quick search\",\"gestureActionWake\":\"Wake the screen\",\"gestureActionScreenOff\":\"Turn the screen off\",\"gestureActionScreensaver\":\"Start or stop the screensaver\",\"gestureActionBrightnessUp\":\"Brightness up\",\"gestureActionBrightnessDown\":\"Brightness down\",\"gestureActionNavbar\":\"Show navigation bar\",\"gestureActionSettings\":\"Open panel settings\",\"gestureActionLauncher\":\"App launcher\",\"gestureActionLock\":\"Lock or unlock the dashboard\",\"gestureActionGuide\":\"Show the gesture guide\",\"gestureActionAssist\":\"Start Assist\",\"gestureActionAssistStop\":\"Stop Assist\",\"gestureActionAreaLightsOff\":\"Lights off in this area\",\"gestureActionAreaLightsOn\":\"Lights on in this area\",\"gestureActionEvent\":\"Send a gesture event\",\"gestureActionPlayPause\":\"Play or pause this panel's media\"}"),
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Les mises à jour en direct sont indisponibles. Les données affichées peuvent être obsolètes. Rechargez pour vous reconnecter.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"À propos des choix enregistrés\",\"details\":\"Détails du tableau de bord\",\"title\":\"Filtre d’entités côté serveur\",\"dashboard\":\"Tableau de bord\",\"findings\":\"Constats\",\"findingsHelp\":\"« Marquer comme examiné » enregistre l’examen de ce type de constat pour cette vue. « Approuver » enregistre la liste finie des entités correspondant au sélecteur dans les données du tableau de bord. « Réinitialiser » efface l’enregistrement de l’examen et l’approbation de ce sélecteur. Les filtres d’entités des panneaux restent inchangés.\",\"noFindings\":\"Cette analyse n’a produit aucun constat. Cela ne prouve pas que toutes les entités qu’un tableau de bord pourrait consulter sont couvertes.\",\"entities\":\"Entités\",\"search\":\"Rechercher sur cette page\",\"entityId\":\"Identifiant d’entité\",\"addPin\":\"Épingler une entité\",\"entitiesHelp\":\"Chaque changement de mode est enregistré immédiatement. «\xA0Automatique\xA0» retire une inclusion ou une exclusion manuelle. «\xA0Épinglée\xA0» enregistre une inclusion et «\xA0Exclue\xA0» enregistre une exclusion. Cochez plusieurs entités pour les modifier en une seule opération. La sélection est conservée d’une page à l’autre. Vous pouvez épingler un identifiant d’entité connu de Home Assistant, même si cette entité n’a pas d’état actuel. La recherche filtre uniquement cette page.\",\"noEntities\":\"Aucune entité correspondante.\",\"previous\":\"Précédent\",\"next\":\"Suivant\",\"automatic\":\"Automatique\",\"pinned\":\"Épinglée\",\"excluded\":\"Exclue\",\"invalidEntity\":\"Saisissez un identifiant d’entité en minuscules, par exemple light.kitchen, de 255 caractères au maximum.\",\"conflict\":\"Les choix enregistrés ont changé ailleurs. Rechargez le tableau de bord avant de choisir à nouveau une action.\",\"unknownDashboard\":\"Ce tableau de bord n’est plus disponible. Rechargez la liste des tableaux de bord.\",\"confirmationRequired\":\"L’exclusion exige une analyse à jour du tableau de bord. Si celui-ci référence l’entité, une confirmation à jour de son exclusion est aussi nécessaire. Rechargez les données avant de réessayer.\",\"unavailable\":\"L’analyse actuelle du tableau de bord est indisponible. Les exclusions et les approbations de sélecteurs ne peuvent pas être enregistrées. Rechargez les données pour actualiser les informations disponibles.\",\"invalidEdit\":\"Panel Assistant a refusé d’enregistrer ce choix. Vérifiez-le et réessayez.\",\"failed\":\"Panel Assistant n’a pas pu mener cette demande à bien. Rechargez les données avant de réessayer.\",\"excludeConfirm\":\"Le tableau de bord enregistré fait référence à {entity}. Enregistrer une exclusion pour cette entité ? Les filtres d’entités des panneaux restent inchangés.\",\"loading\":\"Chargement des données enregistrées du tableau de bord…\",\"noDashboards\":\"Aucun tableau de bord disponible.\",\"saving\":\"Enregistrement du choix…\",\"saved\":\"Choix manuel enregistré. Les filtres d’entités des panneaux restent inchangés.\",\"configReference\":\"Référence dans le tableau de bord\",\"candidate\":\"Entité candidate\",\"manual\":\"Choix manuel enregistré\",\"modeFor\":\"Mode de {entity}\",\"page\":\"{first}–{last} sur {total}\",\"summary\":\"Références dans le tableau de bord : {static} · candidates : {candidates} · épinglages enregistrés : {pins} · exclusions enregistrées : {exclusions}\",\"analyzedAt\":\"Analyse : {time} · révision {revision}\",\"notAnalyzed\":\"Ce tableau de bord n’a pas encore été analysé.\",\"findingSource\":\"Vue : {view} · {source}\",\"findingSize\":\"Taille : {size}\",\"findingLimit\":\"Taille : {size} · limite : {limit}\",\"reload\":\"Recharger\",\"snapshotChanged\":\"Les données du tableau de bord ont changé pendant la navigation entre les pages. Rechargez-les avant de continuer.\",\"staleIncarnation\":\"Ce tableau de bord a été remplacé. Rechargez les données avant de choisir à nouveau une action.\",\"unknownEntity\":\"Home Assistant ne connaît pas cet identifiant d’entité. Les modes « Épinglée » et « Exclue » exigent un état actuel de l’entité ou une entrée dans le registre des entités.\",\"storageError\":\"Panel Assistant n’a pas pu confirmer l’enregistrement. Rechargez les données pour vérifier les choix enregistrés.\",\"unauthorized\":\"Un accès administrateur est nécessaire. Rechargez les données après avoir récupéré l’accès.\",\"observed\":\"Observée\",\"refreshed\":\"Les données enregistrées du tableau de bord ont été rechargées. Les filtres d’entités des panneaux restent inchangés.\",\"findingAcknowledge\":\"Marquer comme examiné\",\"findingAccept\":\"Approuver\",\"findingRestore\":\"Réinitialiser\",\"findingAcknowledged\":\"Examiné\",\"findingAccepted\":\"Approuvé\",\"findingStale\":\"Approbation obsolète\",\"findingAbsent\":\"N’est plus présent\",\"findingPending\":\"Aucune décision enregistrée\",\"findingAcceptConfirm\":\"Enregistrer l’approbation des entités correspondant à ce sélecteur ({size} au total, {source}) ? Cette action modifie les données enregistrées du tableau de bord. Les filtres d’entités des panneaux restent inchangés.\",\"findingSaved\":\"Décision relative au constat enregistrée. Les filtres d’entités des panneaux restent inchangés.\",\"findingChanged\":\"Ce constat a changé ou n’est plus disponible. Rechargez les données avant de choisir à nouveau une action.\",\"findingNotAcceptable\":\"Ce constat ne peut pas être approuvé. Rechargez les données pour consulter l’analyse actuelle.\",\"findingConfirmationRequired\":\"L’approbation exige une analyse à jour du tableau de bord et une confirmation correspondant à cette analyse. Rechargez les données avant de réessayer.\",\"retiredTitle\":\"Tableaux de bord archivés\",\"retiredLoad\":\"Charger le catalogue des documents archivés\",\"retiredHelp\":\"Consultez les anciens épinglages d’entités. Si vous les reprenez, ils sont ajoutés au document actuel du même tableau de bord. Les exclusions actuelles restent prioritaires. Les exclusions archivées et les décisions relatives aux constats ne sont pas copiées. Les filtres d’entités des panneaux restent inchangés.\",\"retiredEmpty\":\"Aucun document archivé.\",\"retiredInspect\":\"Consulter les épinglages\",\"retiredAt\":\"Archivé : {time} · instance {incarnation}\",\"retiredCounts\":\"Épinglages archivés : {pins} · exclusions archivées : {exclusions}\",\"retiredNoPins\":\"Ce document archivé ne contient aucun épinglage d’entité.\",\"retiredAdopt\":\"Reprendre les épinglages archivés\",\"retiredTargetRequired\":\"Sélectionnez le document actuel de ce tableau de bord pour reprendre ses épinglages archivés.\",\"retiredConfirm\":\"Reprendre tous les épinglages archivés de {dashboard} (instance {incarnation}) dans son document actuel ({pins} au total) ? Les exclusions actuelles restent prioritaires. Les exclusions archivées et les décisions relatives aux constats ne sont pas copiées. Les filtres d’entités des panneaux restent inchangés.\",\"retiredSaved\":\"Épinglages enregistrés : {added} · entités déjà épinglées : {already} · entités ignorées en raison d’une exclusion actuelle : {skipped}. Les filtres d’entités des panneaux restent inchangés.\",\"retiredNotFound\":\"Ce document archivé n’est plus disponible. Rechargez les documents archivés.\",\"retirementPending\":\"L’archivage n’est pas terminé. Les épinglages ne peuvent pas encore être repris. Rechargez les données une fois l’archivage terminé.\",\"retiredInvalid\":\"Ce document archivé n’a pas pu être validé. Ses épinglages ne peuvent pas être repris.\",\"retiredAttribution\":\"Ancien choix « {mode} » · {actor} · {time}\",\"activateExclusion\":\"Activer l’exclusion\",\"inactiveLabel\":\"Exclusion inactive · {reason} · {time}\",\"inactiveUnknown\":\"Exclusion inactive · détails indisponibles\",\"inactivePanelConflict\":\"Conflit avec un panneau\",\"inactivePreviouslyServed\":\"Ce panneau a déjà été pris en charge par le serveur\",\"inactiveUnverifiedImport\":\"Exclusion importée à vérifier\",\"inactiveConfirm\":\"Activer l’exclusion inactive de {entity} dans {dashboard} ? Motif historique : {reason} · {time}. {impact} L’activation supprime tout épinglage actuel de cette entité. Une exclusion active sera enregistrée. Les filtres d’entités des panneaux restent inchangés.\",\"inactiveStaticImpact\":\"La configuration actuelle du tableau de bord fait référence à cette entité. L’activation exclut cette référence des données enregistrées du tableau de bord.\",\"inactiveSaved\":\"Exclusion activée et enregistrée. Les filtres d’entités des panneaux restent inchangés.\",\"inactiveChanged\":\"Cette exclusion inactive a changé ou n’est plus disponible. Rechargez les données avant de l’activer.\",\"inactiveConfirmationRequired\":\"L’activation exige le choix d’exclusion inactive actuel et une confirmation pour le tableau de bord. Rechargez les données avant de réessayer.\",\"inactiveCount\":\"Exclusions inactives : {count}\",\"retiredRemove\":\"Supprimer l’enregistrement archivé\",\"retiredRemoveHelp\":\"Supprime définitivement cet enregistrement archivé. Le tableau de bord actuel et les filtres d’entités des panneaux restent inchangés.\",\"retiredRemoveConfirm\":\"Supprimer définitivement l’enregistrement archivé de {dashboard} (instance {incarnation}) ? Les données de cet enregistrement sur les entités épinglées, les exclusions et les décisions relatives aux constats seront supprimées. Cette action est irréversible. Le tableau de bord actuel et les filtres d’entités des panneaux restent inchangés.\",\"retiredRemoved\":\"Enregistrement archivé supprimé.\",\"retiredRemovalMarker\":\"Suppression en attente · {actor} · {time}\",\"retiredRemoveRetry\":\"Réessayer la suppression\",\"retiredRemovalPending\":\"La suppression de cet enregistrement archivé est en attente. Rechargez la vue, chargez le catalogue, puis sélectionnez « Réessayer la suppression ». Pour le moment, il est impossible de consulter l’enregistrement ou de reprendre ses entités épinglées.\",\"statusUnavailable\":\"Indisponible\",\"documentTitle\":\"Titre du tableau de bord : {title}\",\"documentKey\":\"Clé du tableau de bord : {key}\",\"registrationStatus\":\"Inscription : {status}\",\"registrationRegistered\":\"Inscrit\",\"registrationMissing\":\"Absent\",\"registrationReplaced\":\"Remplacé\",\"observedCount\":\"Observations conservées : {count}\",\"clearObserved\":\"Effacer les observations issues de l’apprentissage\",\"clearObservedConfirm\":\"Effacer toutes les observations issues de l’apprentissage pour {dashboard} ({count} au total) ? Les données de diagnostic brutes et les choix manuels sont conservés. Cette action est irréversible. Les filtres d’entités des panneaux restent inchangés.\",\"observedCleared\":\"Les observations issues de l’apprentissage ont été effacées. Les données de diagnostic brutes et les choix manuels ont été conservés. Les filtres d’entités des panneaux restent inchangés.\",\"reportDay\":\"Jour de rapport {day}\",\"lastChange\":\"Dernière modification de l’ensemble d’entités du document : {time} · ajouts : {added} · retraits : {removed} · {reasons}\",\"discoveryTitle\":\"Comment les entités sont trouvées\",\"discoveryHelp\":\"Panel Assistant trouve à trois endroits les entités utilisées par ce tableau de bord. Chaque ligne indique quand quelque chose a été trouvé pour la dernière fois à l’endroit correspondant.\",\"discoveryServer\":\"Configuration du tableau de bord · Dernière lecture le {time}. Entités trouvées : {count}. La configuration est lue à l’enregistrement du tableau de bord et au moins une fois par heure.\",\"discoveryServerNever\":\"Configuration du tableau de bord · Pas encore lue.\",\"discoveryPanel\":\"Rapports des panneaux · Entités signalées : {count}. Dernier rapport le {time}. Entités ajoutées automatiquement au filtre parce qu’un panneau en avait besoin : {added}. Entités hors du filtre : {outside}.\",\"discoveryPanelNone\":\"Rapports des panneaux · Aucun panneau n’a envoyé de rapport pour ce tableau de bord au cours des 30 derniers jours.\",\"discoveryBrowser\":\"Éditeur de tableaux de bord et navigateurs · Entités observées : {count}. Dernière observation le {time}. Parmi elles, entités hors du filtre : {outside}.\",\"discoveryBrowserNone\":\"Éditeur de tableaux de bord et navigateurs · Aucune surveillance. Panel Assistant n’ajoute aucun script aux pages de Home Assistant et ne détecte donc aucune entité pendant la modification d’un tableau de bord. L’enregistrement du tableau de bord déclenche la lecture de la configuration décrite ci-dessus.\",\"lastChangeUnavailable\":\"Dernière modification de l’ensemble d’entités du document : {status}\",\"coverageStatus\":\"Couverture : {status}\",\"coverageUnqualified\":\"Non confirmée\",\"panelConvergence\":\"Convergence sur les panneaux : {status}\",\"bulkPin\":\"Épingler la sélection\",\"bulkAutomatic\":\"Passer la sélection en mode automatique\",\"bulkExclude\":\"Exclure la sélection\",\"bulkSelectFirst\":\"Sélectionnez d’abord au moins une entité.\",\"bulkInactive\":\"Entités sélectionnées avec une exclusion à activer\xA0: {count}. Activez chaque exclusion sur la ligne correspondante ou décochez l’entité.\",\"bulkExcludeConfirmOne\":\"Enregistrer une exclusion pour {count} entité sélectionnée\xA0? Les filtres d’entités des panneaux restent inchangés.\",\"bulkExcludeConfirmOther\":\"Enregistrer des exclusions pour {count} entités sélectionnées\xA0? Les filtres d’entités des panneaux restent inchangés.\",\"bulkExcludeReferenced\":\"Le tableau de bord enregistré fait référence à {count} d’entre elles.\",\"bulkSaved\":\"{changed} choix manuels sur {requested} ont été modifiés et enregistrés en une seule opération. Les filtres d’entités des panneaux restent inchangés.\",\"bulkSavedSkippedOne\":\"{changed} choix manuels sur {requested} ont été modifiés et enregistrés en une seule opération. 1 ligne est restée telle quelle, car Home Assistant ne connaît aucune entité portant ce nom. Les filtres d’entités des panneaux restent inchangés.\",\"bulkSavedSkippedOther\":\"{changed} choix manuels sur {requested} ont été modifiés et enregistrés en une seule opération. {skipped} lignes sont restées telles quelles, car Home Assistant ne connaît aucune entité portant ces noms. Les filtres d’entités des panneaux restent inchangés.\",\"selectedNone\":\"Aucune entité sélectionnée\",\"selectedOne\":\"{count} entité sélectionnée\",\"selectedOther\":\"{count} entités sélectionnées\",\"selectPage\":\"Sélectionner toutes les entités affichées\",\"selectEntity\":\"Sélectionner {entity}\",\"columnEntity\":\"Entité\",\"columnChanges\":\"Changements\",\"columnBytes\":\"Données\",\"columnPeriod\":\"Dernière heure / dernières 24 h\",\"columnReason\":\"Motif\",\"columnLastRead\":\"Dernière lecture\",\"columnMode\":\"Mode\",\"notRecorded\":\"Non enregistré\",\"volumeNote\":\"Les colonnes «\xA0Changements\xA0» et «\xA0Données\xA0» s’appuient sur l’enregistreur de Home Assistant. Elles indiquent les changements d’état de l’entité enregistrés au cours de la dernière heure et des dernières 24 heures, ainsi que la taille de l’état et des attributs contenus dans ces changements. Ces chiffres donnent une estimation de ce que reçoit un panneau abonné à l’entité. Le vert, l’orange et le rouge distinguent les tiers inférieur, moyen et supérieur des entités de ce tableau de bord. Rechargez pour consulter des chiffres plus récents. Home Assistant les calcule au plus une fois toutes les cinq minutes.\",\"volumeUnavailable\":\"Les valeurs «\xA0Changements\xA0» et «\xA0Données\xA0» ne sont pas affichées, car l’enregistreur de Home Assistant est à l’arrêt.\",\"lastReadReportDay\":\"Dernière lecture : {day}\"}"),
 		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Profils matériels\",\"note\":\"Les profils partagés mettent automatiquement à jour les panneaux affectés lors de leur enregistrement. Les panneaux hors ligne sont mis à jour à leur reconnexion. Les profils fournis restent inchangés ; modifiez une copie pour les personnaliser. Pour rétablir un panneau, utilisez la section « Migration et récupération » ci-dessous.\",\"about\":\"À propos des profils matériels\",\"library\":\"Profils et historique des révisions\",\"librarySize\":\"YAML stocké : {size}\",\"delete\":\"Supprimer la révision\",\"deleteConfirm\":\"Supprimer définitivement cette révision de « {profile} » de la bibliothèque de Home Assistant ? Les copies présentes sur les panneaux sont conservées. Un panneau pourrait encore avoir besoin de la copie de la bibliothèque pour sa récupération.\",\"deleted\":\"Révision supprimée de la bibliothèque.\",\"new\":\"Nouveau profil\",\"fork\":\"Modifier une copie\",\"discard\":\"Abandonner les modifications\",\"yaml\":\"YAML du profil (collez du YAML pour importer)\",\"save\":\"Enregistrer le profil\",\"target\":\"Panneau cible\",\"inspect\":\"Actualiser l’état du panneau\",\"preview\":\"Valider pour le panneau\",\"deliver\":\"Envoyer au panneau\",\"panelProfiles\":\"Profils sur ce panneau\",\"capture\":\"Copier la révision du panneau dans la bibliothèque\",\"activate\":\"Activer la révision de la bibliothèque (redémarrer l’application)\",\"chooseProfile\":\"Choisir un profil ou une révision\",\"choosePanel\":\"Choisissez un panneau\",\"stock\":\"Fourni\",\"custom\":\"Personnalisé\",\"offline\":\"hors ligne\",\"stockHelp\":\"Les révisions fournies restent inchangées. Leur modification enregistre une révision personnalisée.\",\"customHelp\":\"Modifier la dernière révision met à jour tous les panneaux qui la suivent. L’enregistrement conserve les révisions précédentes dont un panneau peut avoir besoin.\",\"unsaved\":\"Modifications non enregistrées. Le bouton « Vérifier » les teste sans les enregistrer. L’enregistrement d’un profil partagé met à jour les panneaux qui l’utilisent.\",\"keepDraft\":\"Enregistrez ou abandonnez vos modifications avant de choisir un autre profil.\",\"forkHelp\":\"Modifiez et enregistrez un profil personnalisé indépendant. Les panneaux suivant l’original conservent leur profil actuel.\",\"failed\":\"L’opération a échoué. Actualisez et réessayez.\",\"working\":\"En cours…\",\"saved\":\"Profil enregistré dans la bibliothèque.\",\"refreshed\":\"État du panneau actualisé.\",\"validated\":\"Le résultat de la validation a été reçu. Examinez les détails avant l’envoi.\",\"delivered\":\"Révision envoyée. Le profil actuel du panneau a été conservé.\",\"activationRequested\":\"Activation demandée. Actualisez l’état après le redémarrage de l’application pour vérifier la révision active.\",\"refused\":\"Le panneau n’a pas terminé cette opération. Examinez les détails.\",\"activationState\":\"État d’activation\",\"active\":\"Profil actif\",\"reportedProfile\":\"Profil signalé\",\"reload\":\"Recharger la bibliothèque et les affectations\",\"profileType\":\"Type de panneau fourni\",\"chooseType\":\"Quel type de panneau ?\",\"assignType\":\"Utiliser le profil comme valeur partagée par défaut du type\",\"clearType\":\"Effacer la valeur par défaut commune au type\",\"assignPanel\":\"Utiliser le profil pour ce panneau\",\"clearPanel\":\"Effacer l’exception du panneau\",\"storedAssignments\":\"Affectations enregistrées (l’exception du panneau est prioritaire)\",\"desired\":\"Profil souhaité\",\"assignmentSaved\":\"Affectation enregistrée. Les panneaux affectés seront mis à jour automatiquement.\",\"offlineDesired\":\"Panneau hors ligne. Son affectation enregistrée est conservée et sera appliquée à sa reconnexion. Le profil en cours d’exécution n’est pas encore confirmé.\",\"reconcile\":\"Transférer la révision affectée à ce panneau\",\"reconcileResult\":\"Résultats du transfert reçus. Les panneaux affectés se mettent aussi à jour automatiquement ; vérifiez ci-dessous l’état d’exécution confirmé.\",\"migrate\":\"Copier l’inventaire du panneau dans la bibliothèque\",\"migration\":\"Actualiser le compte rendu de copie\",\"migrationComplete\":\"Copie complète de l’inventaire exporté.\",\"migrationIncomplete\":\"Copie incomplète. Les révisions locales conservées et les références de récupération sont indiquées ci-dessous.\",\"migrationBound\":\"La capture conserve les révisions d’origine et les références de récupération. Des réglages effectifs identiques peuvent partager un profil géré. Ce reçu n’est pas une sauvegarde complète et n’autorise pas la suppression des originaux sur le panneau.\",\"noMigration\":\"Aucun compte rendu de copie d’inventaire pour ce panneau.\",\"recovery\":\"Octets de récupération conservés\",\"chooseRecovery\":\"Choisir une version\",\"recoveryHelp\":\"Les octets de récupération sont conservés séparément des profils utilisables de la bibliothèque. L’export préserve exactement le YAML conservé ; il ne le valide, ne l’affecte ni ne l’active.\",\"export\":\"Exporter le YAML de récupération exact\",\"exported\":\"YAML de récupération exact exporté.\",\"storageLoading\":\"Chargement du stockage des profils…\",\"storageReady\":\"Le stockage des profils est accessible en écriture.\",\"storageReadOnly\":\"Le stockage des profils est en lecture seule. L’enregistrement et l’affectation sont désactivés. Les profils restent consultables et vérifiables.\",\"storageUnreadable\":\"Impossible de lire le stockage des profils. Les modifications centrales sont désactivées. Les profils fournis affichés ne représentent pas une bibliothèque vide et fonctionnelle. Rechargez après avoir restauré le stockage.\",\"conflict\":\"La bibliothèque a changé. Votre brouillon a été conservé et les affectations actualisées. Vérifiez l’état actuel, puis relancez explicitement l’action souhaitée.\",\"selection\":\"Choix du panneau\",\"stateAssigned\":\"Révision affectée\",\"stateUnassigned\":\"Aucune affectation\",\"stateAmbiguous\":\"L’affectation est ambiguë : plusieurs types de panneau ou valeurs par défaut correspondent. Vérifiez les types correspondants et les valeurs par défaut communes ; définissez une exception explicite pour le panneau si nécessaire.\",\"statePending\":\"En attente de mise à jour automatique du profil\",\"stateDelivered\":\"Révision transférée ; activation inchangée\",\"stateRefused\":\"Transfert refusé\",\"assignmentChanged\":\"Les affectations ont changé pendant le transfert. Les transferts terminés sont conservés ci-dessous. Les affectations actuelles ont été actualisées ; vérifiez-les avant de réessayer explicitement.\",\"validate\":\"Valider\",\"validating\":\"Validation du YAML…\",\"validationNeedsPanel\":\"La vérification nécessite un panneau connecté. Choisissez-en un sous « Vérifier sur ».\",\"valid\":\"Profil valide.\",\"incompatible\":\"Le profil n’est pas compatible ; corrigez les problèmes signalés.\",\"invalidProfile\":\"Profil non valide\",\"noIssues\":\"Aucun problème de validation.\",\"notValidated\":\"Pas encore vérifié. Le bouton « Vérifier » teste ce YAML sur le panneau sans l’enregistrer.\",\"yamlChanged\":\"Le YAML a changé. Vérifiez-le avant de l’enregistrer.\",\"yamlChangedIssue\":\"Le YAML a changé. Vérifiez-le à nouveau pour actualiser la liste des problèmes.\",\"lineColumn\":\"ligne {line}:{column}\",\"deliverSection\":\"Outils du panneau\",\"assignSection\":\"Valeur par défaut commune au type\",\"assignHelp\":\"Utilisez un profil partagé pour les panneaux correspondant au même type fourni. Enregistrer les modifications met automatiquement à jour tous les panneaux qui suivent ce profil.\",\"panelOverrideSection\":\"Utiliser un autre profil pour un seul panneau\",\"panelOverrideHelp\":\"Chaque panneau peut utiliser un autre profil complet. Choisissez la cible dans Outils du panneau, puis définissez son exception. La supprimer rétablit le profil partagé par défaut du type.\",\"effectiveTypeDefault\":\"Source effective : valeur par défaut commune au type\",\"effectivePanelOverride\":\"Source effective : exception du panneau\",\"effectiveUnassigned\":\"Source effective : aucune affectation\",\"effectiveAmbiguous\":\"Source effective : types correspondants non résolus\",\"effectiveUnavailable\":\"Source effective : non déterminée récemment\",\"selectAuto\":\"Utiliser la sélection automatique\",\"rollback\":\"Rétablir le profil\",\"selectAutoConfirm\":\"Utiliser la sélection automatique du profil sur {panel} ? L’application du panneau peut redémarrer.\",\"rollbackConfirm\":\"Rétablir le dernier profil fonctionnel de {panel} ? L’application du panneau peut redémarrer.\",\"automaticRecoveryUncertain\":\"Ce panneau n’indique pas quel profil sera utilisé par la sélection automatique. Le profil par défaut de Panel Assistant peut remplacer celui choisi par le panneau.\",\"centralRecoveryManaged\":\"Une affectation centrale ou la politique de profil par défaut peut prendre le pas sur cette action de récupération.\",\"recoverySection\":\"Migration et récupération\",\"validationTitle\":\"Validation\",\"comparedActive\":\"Comparaison avec le profil actif\",\"comparePending\":\"Vérifiez le YAML actuel pour le comparer au profil actif.\",\"compareNoChanges\":\"Aucun changement sémantique par rapport au profil actif.\",\"compareUnset\":\"(non défini)\",\"saveFollowers\":\"L’enregistrement met automatiquement à jour {count} panneaux suivant ce profil. Les panneaux hors ligne sont mis à jour à leur reconnexion.\",\"saveProfile\":\"L’enregistrement crée la révision suivante de ce profil partagé. Les panneaux qui l’utilisent se mettent à jour automatiquement.\",\"copyHelp\":\"Il s’agit d’une copie indépendante. Les panneaux suivant l’original conservent leur profil actuel.\",\"openProfileFirst\":\"Le profil n’est pas ouvert dans l’éditeur. Sélectionnez-le à nouveau pour l’envoyer.\",\"saveNew\":\"L’enregistrement ajoute un nouveau profil personnalisé.\",\"sharedReplaced\":\"Quelqu’un a modifié ou supprimé ce profil depuis son ouverture. Utilisez « Modifier une copie » pour conserver vos changements dans un nouveau profil, ou « Abandonner les modifications » pour charger la version actuelle.\",\"copyNeedsChange\":\"Ce YAML existe déjà comme profil personnalisé. Modifiez la copie avant de l’enregistrer ; les profils existants et les panneaux qui les suivent restent inchangés.\",\"revisionHistory\":\"Révision précédente (lecture seule) ; modifiez une copie pour l’utiliser séparément.\",\"followingSection\":\"Mises à jour automatiques des profils\",\"followingHelp\":\"Les profils fournis suivent automatiquement les mises à jour de la distribution. Les profils partagés suivent les modifications enregistrées. Seuls les panneaux en attente ou nécessitant une intervention sont affichés ici.\",\"desiredRevision\":\"Révision souhaitée\",\"appliedRevision\":\"Révision en cours d’exécution confirmée\",\"stateOffline\":\"En attente de reconnexion du panneau\",\"stateApplying\":\"Application du profil\",\"stateApplied\":\"Appliqué\",\"stateRejected\":\"Profil refusé ; dernier profil fonctionnel conservé\",\"stateRolledBack\":\"Profil rétabli ; dernier profil fonctionnel conservé\",\"stateUnsupported\":\"Une mise à jour de l’application du panneau est requise pour les profils automatiques\",\"stateError\":\"Échec de la mise à jour du profil\",\"stateUnknown\":\"Non confirmé\",\"noFollowers\":\"Aucun panneau disponible.\",\"discoveryActive\":\"Les règles de découverte des profils sont actives.\",\"discoveryPending\":\"Les règles de découverte des profils attendent leur démarrage.\",\"discoveryFailed\":\"Certaines règles de découverte des profils n’ont pas pu démarrer.\",\"discoverySection\":\"Découverte\",\"migrationGroups\":\"Des réglages effectifs identiques partagent un profil. Les révisions et libellés d’origine restent dans le reçu.\",\"sourceRevisions\":\"Révisions d’origine\",\"savedFollowing\":\"Profil enregistré. Les panneaux qui le suivent se mettent à jour automatiquement.\",\"historical\":\"Révision précédente\",\"editingShared\":\"Modification du profil partagé\",\"fleetHelp\":\"Commencez par les profils signalés par vos panneaux et leurs affectations enregistrées. Désactivez l’interrupteur pour parcourir le reste de la bibliothèque.\",\"fleetReading\":\"Lecture des profils de vos panneaux…\",\"fleetUnknown\":\"Certains panneaux n’ont pas pu être lus. Leur utilisation actuelle des profils est inconnue.\",\"fleetEmpty\":\"Aucun profil correspondant de la bibliothèque n’est signalé ou affecté. Désactivez l’interrupteur pour parcourir tous les profils ou copiez une révision du panneau dans la bibliothèque avec les outils du panneau.\",\"fleetOnlyOnPanel\":\"Cette révision exacte se trouve uniquement sur le panneau. Utilisez les outils du panneau pour la copier dans la bibliothèque.\",\"fleetCount\":\"Panneaux signalant ce profil : {count}\",\"usageSection\":\"Où ce profil est utilisé\",\"usageHelp\":\"Les profils signalés par les panneaux et les affectations enregistrées sont affichés séparément. La seule correspondance du matériel ne signifie pas qu’un profil est utilisé.\",\"usageNone\":\"Aucun panneau n’a signalé ce profil.\",\"usageFollowing\":\"Suivent ce profil\",\"usageLastObserved\":\"Dernier profil observé ; utilisation actuelle non confirmée\",\"updatesSummary\":\"Panneaux inscrits : {enrolled} sur {total} · à jour : {current} · en attente : {waiting} · nécessitant une intervention : {attention}\",\"updateSource\":\"Source de mise à jour\",\"sourceSupplied\":\"Profil fourni automatiquement\",\"sourceType\":\"Valeur partagée par défaut du type\",\"sourcePanel\":\"Dérogation par panneau\",\"sourceAssigned\":\"Affectation enregistrée\",\"sourceNotEnrolled\":\"Non inscrit\",\"stateCurrent\":\"À jour\",\"runningUnknown\":\"Profil en cours d’exécution non confirmé\",\"updateTarget\":\"Cible de mise à jour\",\"stateNotEnrolled\":\"Non inscrit\",\"effectiveSupplied\":\"Source effective : profil fourni par défaut automatiquement\",\"viewFleetOnly\":\"Uniquement les profils utilisés par vos panneaux\",\"panelsSection\":\"Vos panneaux\",\"panelsHelp\":\"Chaque panneau utilise automatiquement le profil adapté à son matériel, sauf si vous en choisissez un autre ici.\",\"panelsCount\":\"Panneaux\xA0: {count}\",\"panelsAttention\":\"Attention requise\xA0: {count}\",\"panelsOffline\":\"Hors ligne\xA0: {count}\",\"columnPanel\":\"Panneau\",\"columnProfile\":\"Profil\",\"columnState\":\"État\",\"profileFor\":\"Profil de {panel}\",\"automatic\":\"Automatique\",\"automaticNamed\":\"Automatique · {profile}\",\"everyType\":\"{profile} · tous les panneaux de type {type}\",\"stateUpToDate\":\"À jour\",\"stateRunning\":\"Actif\",\"offlineShort\":\"Hors ligne\",\"updatesOnReconnect\":\"Mise à jour à la reconnexion\",\"keptLastWorking\":\"Dernier profil fonctionnel conservé\",\"sendAgain\":\"Renvoyer\",\"editSection\":\"Modifier un profil\",\"profileMenu\":\"Profil\",\"groupUsed\":\"Utilisés par vos panneaux\",\"groupEarlier\":\"Versions précédentes de {profile}\",\"groupCustom\":\"Autres profils personnalisés\",\"groupSupplied\":\"Autres profils fournis\",\"readOnlyVersion\":\"Version {label} (lecture seule)\",\"usedBy\":\"Utilisé par {panels}.\",\"yamlLines\":\"YAML du profil · lignes\xA0: {count}\",\"openFull\":\"Ouvrir en plein écran\",\"closeFull\":\"Fermer le plein écran\",\"grip\":\"Faites glisser pour afficher plus de lignes\",\"deleteVersion\":\"Supprimer cette version…\",\"checkSection\":\"Vérifier sur un panneau\",\"checkOn\":\"Vérifier sur\",\"check\":\"Vérifier\",\"checkHelp\":\"Le panneau teste le profil sans l’enregistrer ni l’utiliser.\",\"sendSection\":\"Envoyer\",\"saveNothing\":\"Rien à enregistrer pour le moment.\",\"tryOn\":\"Essayer sur {panel}\",\"tryOnHelp\":\"Fait passer {panel} à ce profil. Les autres panneaux conservent le leur. Annulez ce changement sous « Vos panneaux ».\",\"tryNeedsSave\":\"Enregistrez d’abord le profil.\",\"useForType\":\"Utiliser pour tous les panneaux de type {type}\",\"useForTypeHelp\":\"Les panneaux dotés de ce matériel qui utilisent leur profil automatique passent à ce profil. Ceux pour lesquels vous avez choisi un profil conservent le leur.\",\"stopForType\":\"Ne plus utiliser pour tous les panneaux de type {type}\",\"stopForTypeHelp\":\"Ces panneaux reviennent à leur profil automatique.\",\"noType\":\"Ouvrez un profil pour l’utiliser sur tous les panneaux dont le matériel correspond.\",\"toolsSub\":\"· profils installés sur un panneau\",\"toolsPanel\":\"Panneau\",\"refresh\":\"Actualiser\",\"installedNone\":\"Aucun profil n’est actif ni ne correspond au matériel de ce panneau.\",\"installedOffline\":\"{panel} est hors ligne.\",\"installedReading\":\"Lecture des données de {panel}…\",\"chipRunning\":\"Actif\",\"chipSwitching\":\"Activation en cours\",\"chipLastRunning\":\"Actif au dernier relevé\",\"chipLastSwitching\":\"Activation en cours au dernier relevé\",\"rowAuto\":\"choisi automatiquement pour ce matériel\",\"rowPinned\":\"choisi pour ce panneau\",\"rowMatches\":\"correspond à ce matériel\",\"copyToLibrary\":\"Copier dans la bibliothèque\",\"useThis\":\"Utiliser ce profil\",\"matchedOn\":\"Critères remplis\xA0: {predicates}\",\"matchPredicate\":\"{field}, {actual} (règle\xA0: {operator} «\xA0{value}\xA0»)\",\"matchProductName\":\"nom du produit\",\"matchModel\":\"modèle\",\"matchDevice\":\"appareil\",\"matchEquals\":\"est égal à\",\"matchStartsWith\":\"commence par\",\"matchContains\":\"contient\",\"panelFacts\":\"Ce panneau indique le nom de produit {product}, le modèle {model} et l’appareil {device}. Ces données servent à trouver les profils fournis qui correspondent.\",\"lastReply\":\"Dernière réponse du panneau\",\"recoveryTitle\":\"Récupération\",\"recoverySub\":\"· en cas de problème avec le profil d’un panneau\",\"recoveryFor\":\"Pour {panel} (sélectionné sous « Vérifier sur » et « Outils du panneau »). Chacune de ces actions peut redémarrer l’application du panneau.\",\"goAutomatic\":\"Revenir à la sélection automatique\",\"rollBackLast\":\"Rétablir le dernier profil fonctionnel\",\"previousVersions\":\"Versions précédentes\",\"openInEditor\":\"Ouvrir dans l’éditeur\",\"previousHelp\":\"Ouvre la version sous « Modifier un profil » comme un nouveau profil non enregistré. Rien ne change tant que vous ne l’enregistrez pas.\",\"openedCopy\":\"Ouvert comme un nouveau profil non enregistré. Rien ne change tant que vous ne l’enregistrez pas.\",\"runsProfile\":\"Utilise {profile}\",\"lastRanProfile\":\"Profil actif au dernier relevé\xA0: {profile}\",\"rowSelected\":\"choisi pour ce panneau, pas encore actif\",\"chooseTypeHelp\":\"Choisissez le matériel auquel ce profil personnalisé est destiné.\"}"),
 		backups: {
@@ -2945,6 +2930,39 @@ var n = Object.freeze({
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
 			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
+			rendererCard: "Built-in renderer",
+			rendererTheme: "Dashboard theme",
+			rendererThemeDesc: "Who picks light or dark: Home Assistant, the panel or the room.",
+			rendererThemeFollow: "Follow Home Assistant",
+			rendererThemeDark: "Dark",
+			rendererThemeLight: "Light",
+			rendererThemeAmbient: "Ambient",
+			rendererAmbientNoteOne: "Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.",
+			rendererAmbientNoteMany: "Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.",
+			rendererIdle: "Idle return to home (min)",
+			rendererIdleDesc: "Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.",
+			rendererIdleInvalid: "Enter whole minutes from 0 to 1440.",
+			rendererBars: "Hide Android system bars",
+			rendererBarsDesc: "Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.",
+			rendererBarsNoteOne: "Applies to {count} panel with Android bars; the others have none to hide.",
+			rendererBarsNoteMany: "Applies to {count} panels with Android bars; the others have none to hide.",
+			rendererNav: "Hide Home Assistant navigation",
+			rendererNavDesc: "Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.",
+			rendererOn: "On",
+			rendererOff: "Off",
+			rendererDiffersLine: "{panel}: {value}.",
+			rendererResetLabel: "Reset {setting} on {panel} to the All panels value",
+			rendererSaved: "Saved. Connected panels take it now; others when they next connect.",
+			rendererResetDone: "Reset. That panel follows All panels again.",
+			rendererErrorPanel: "That panel is not connected, so its own value cannot be reset now.",
+			rendererErrorRefused: "The panel did not reset its own value. Try again.",
+			rendererFollowingOne: "✓ {count} panel uses these settings.",
+			rendererFollowingMany: "✓ {count} panels use these settings.",
+			rendererOlderOne: "{panels} runs an app that cannot follow these yet.",
+			rendererOlderMany: "{panels} run an app that cannot follow these yet.",
+			rendererShowAdvanced: "Show {count} advanced settings",
+			rendererHideAdvanced: "Hide advanced settings",
+			rendererAdvancedMark: "Advanced setting",
 			gestureTriggerEdgeTop: "Top edge, pull down",
 			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
 			gestureTriggerEdgeLeft: "Left edge, swipe in",
@@ -3471,6 +3489,39 @@ var n = Object.freeze({
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
 			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
+			rendererCard: "Built-in renderer",
+			rendererTheme: "Dashboard theme",
+			rendererThemeDesc: "Who picks light or dark: Home Assistant, the panel or the room.",
+			rendererThemeFollow: "Follow Home Assistant",
+			rendererThemeDark: "Dark",
+			rendererThemeLight: "Light",
+			rendererThemeAmbient: "Ambient",
+			rendererAmbientNoteOne: "Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.",
+			rendererAmbientNoteMany: "Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.",
+			rendererIdle: "Idle return to home (min)",
+			rendererIdleDesc: "Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.",
+			rendererIdleInvalid: "Enter whole minutes from 0 to 1440.",
+			rendererBars: "Hide Android system bars",
+			rendererBarsDesc: "Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.",
+			rendererBarsNoteOne: "Applies to {count} panel with Android bars; the others have none to hide.",
+			rendererBarsNoteMany: "Applies to {count} panels with Android bars; the others have none to hide.",
+			rendererNav: "Hide Home Assistant navigation",
+			rendererNavDesc: "Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.",
+			rendererOn: "On",
+			rendererOff: "Off",
+			rendererDiffersLine: "{panel}: {value}.",
+			rendererResetLabel: "Reset {setting} on {panel} to the All panels value",
+			rendererSaved: "Saved. Connected panels take it now; others when they next connect.",
+			rendererResetDone: "Reset. That panel follows All panels again.",
+			rendererErrorPanel: "That panel is not connected, so its own value cannot be reset now.",
+			rendererErrorRefused: "The panel did not reset its own value. Try again.",
+			rendererFollowingOne: "✓ {count} panel uses these settings.",
+			rendererFollowingMany: "✓ {count} panels use these settings.",
+			rendererOlderOne: "{panels} runs an app that cannot follow these yet.",
+			rendererOlderMany: "{panels} run an app that cannot follow these yet.",
+			rendererShowAdvanced: "Show {count} advanced settings",
+			rendererHideAdvanced: "Hide advanced settings",
+			rendererAdvancedMark: "Advanced setting",
 			gestureTriggerEdgeTop: "Top edge, pull down",
 			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
 			gestureTriggerEdgeLeft: "Left edge, swipe in",
@@ -3997,6 +4048,39 @@ var n = Object.freeze({
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
 			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
+			rendererCard: "Built-in renderer",
+			rendererTheme: "Dashboard theme",
+			rendererThemeDesc: "Who picks light or dark: Home Assistant, the panel or the room.",
+			rendererThemeFollow: "Follow Home Assistant",
+			rendererThemeDark: "Dark",
+			rendererThemeLight: "Light",
+			rendererThemeAmbient: "Ambient",
+			rendererAmbientNoteOne: "Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.",
+			rendererAmbientNoteMany: "Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.",
+			rendererIdle: "Idle return to home (min)",
+			rendererIdleDesc: "Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.",
+			rendererIdleInvalid: "Enter whole minutes from 0 to 1440.",
+			rendererBars: "Hide Android system bars",
+			rendererBarsDesc: "Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.",
+			rendererBarsNoteOne: "Applies to {count} panel with Android bars; the others have none to hide.",
+			rendererBarsNoteMany: "Applies to {count} panels with Android bars; the others have none to hide.",
+			rendererNav: "Hide Home Assistant navigation",
+			rendererNavDesc: "Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.",
+			rendererOn: "On",
+			rendererOff: "Off",
+			rendererDiffersLine: "{panel}: {value}.",
+			rendererResetLabel: "Reset {setting} on {panel} to the All panels value",
+			rendererSaved: "Saved. Connected panels take it now; others when they next connect.",
+			rendererResetDone: "Reset. That panel follows All panels again.",
+			rendererErrorPanel: "That panel is not connected, so its own value cannot be reset now.",
+			rendererErrorRefused: "The panel did not reset its own value. Try again.",
+			rendererFollowingOne: "✓ {count} panel uses these settings.",
+			rendererFollowingMany: "✓ {count} panels use these settings.",
+			rendererOlderOne: "{panels} runs an app that cannot follow these yet.",
+			rendererOlderMany: "{panels} run an app that cannot follow these yet.",
+			rendererShowAdvanced: "Show {count} advanced settings",
+			rendererHideAdvanced: "Hide advanced settings",
+			rendererAdvancedMark: "Advanced setting",
 			gestureTriggerEdgeTop: "Top edge, pull down",
 			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
 			gestureTriggerEdgeLeft: "Left edge, swipe in",
@@ -4523,6 +4607,39 @@ var n = Object.freeze({
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
 			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
+			rendererCard: "Built-in renderer",
+			rendererTheme: "Dashboard theme",
+			rendererThemeDesc: "Who picks light or dark: Home Assistant, the panel or the room.",
+			rendererThemeFollow: "Follow Home Assistant",
+			rendererThemeDark: "Dark",
+			rendererThemeLight: "Light",
+			rendererThemeAmbient: "Ambient",
+			rendererAmbientNoteOne: "Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.",
+			rendererAmbientNoteMany: "Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.",
+			rendererIdle: "Idle return to home (min)",
+			rendererIdleDesc: "Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.",
+			rendererIdleInvalid: "Enter whole minutes from 0 to 1440.",
+			rendererBars: "Hide Android system bars",
+			rendererBarsDesc: "Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.",
+			rendererBarsNoteOne: "Applies to {count} panel with Android bars; the others have none to hide.",
+			rendererBarsNoteMany: "Applies to {count} panels with Android bars; the others have none to hide.",
+			rendererNav: "Hide Home Assistant navigation",
+			rendererNavDesc: "Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.",
+			rendererOn: "On",
+			rendererOff: "Off",
+			rendererDiffersLine: "{panel}: {value}.",
+			rendererResetLabel: "Reset {setting} on {panel} to the All panels value",
+			rendererSaved: "Saved. Connected panels take it now; others when they next connect.",
+			rendererResetDone: "Reset. That panel follows All panels again.",
+			rendererErrorPanel: "That panel is not connected, so its own value cannot be reset now.",
+			rendererErrorRefused: "The panel did not reset its own value. Try again.",
+			rendererFollowingOne: "✓ {count} panel uses these settings.",
+			rendererFollowingMany: "✓ {count} panels use these settings.",
+			rendererOlderOne: "{panels} runs an app that cannot follow these yet.",
+			rendererOlderMany: "{panels} run an app that cannot follow these yet.",
+			rendererShowAdvanced: "Show {count} advanced settings",
+			rendererHideAdvanced: "Hide advanced settings",
+			rendererAdvancedMark: "Advanced setting",
 			gestureTriggerEdgeTop: "Top edge, pull down",
 			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
 			gestureTriggerEdgeLeft: "Left edge, swipe in",
@@ -4965,154 +5082,7 @@ var n = Object.freeze({
 			setupMissing: "Не знайдено; налаштування триває на панелі",
 			webview: "WebView"
 		},
-		allPanels: {
-			menu: "Меню",
-			allPanels: "Усі панелі",
-			panelsGroup: "Панелі",
-			tabOverview: "Огляд",
-			tabSettings: "Налаштування",
-			tabLogs: "Журнали",
-			logsCard: "Журнали панелей",
-			logsCardHelp: "Для всіх панелей, зокрема доданих пізніше, діють одне місце призначення й один рівень журналу. Якщо для місця призначення вибрано «Вимкнено», вкладка «Журнали» показує рядки в реальному часі лише доти, доки вона відкрита.",
-			logsHelp: "Про журнали панелей",
-			close: "Закрити",
-			descDestination: "Куди кожна панель надсилає свої журнали.",
-			descHost: "Ім’я або адреса сервера Syslog чи повна HTTP URL-адреса.",
-			descPort: "Порт Syslog на цьому сервері.",
-			descAlso: "Також зберігати копію в Home Assistant.",
-			descAppLevel: "Найнижчий рівень важливості повідомлень програми, які надсилаються.",
-			descSystemLevel: "Найнижчий рівень важливості повідомлень Android, які надсилаються.",
-			destination: "Місце призначення",
-			destinationOff: "Вимкнено",
-			destinationHomeAssistant: "Журнал Home Assistant",
-			destinationUdp: "Syslog (UDP)",
-			destinationTcp: "Syslog (TCP)",
-			destinationHttp: "HTTP",
-			destinationSaved: "{endpoint} ({protocol}), збережено на панелі «{panel}»",
-			host: "Хост або HTTP URL",
-			port: "Порт",
-			alsoHomeAssistant: "Також записувати в журнал Home Assistant",
-			appLevel: "Рівень журналу програми",
-			systemLevel: "Рівень журналу системи",
-			levelOff: "Вимкнено",
-			levelVerbose: "Докладний",
-			levelDebug: "Налагодження",
-			levelInfo: "Інформація",
-			levelWarning: "Попередження",
-			levelError: "Помилка",
-			levelFatal: "Критичний",
-			saving: "Збереження…",
-			saved: "Збережено. Панелі, що надсилають журнали, повторно підключаються, щоб застосувати нове налаштування.",
-			errorHost: "Введіть хост або HTTP URL.",
-			errorSaved: "Це збережене місце призначення більше недоступне. Виберіть інше.",
-			errorInvalid: "Перевірте хост, URL і порт.",
-			errorFailed: "Panel Assistant не зберіг налаштування. Спробуйте ще раз.",
-			filterPanel: "Панель",
-			filterSource: "Джерело",
-			filterPriority: "Мінімальний рівень",
-			sourceAll: "Усі джерела",
-			sourceApp: "Програма",
-			sourceSystem: "Система",
-			sourceConsole: "Консоль браузера",
-			logsOff: "Якщо для місця призначення журналів вибрано «Вимкнено», ця вкладка показує рядки в реальному часі лише доти, доки вона відкрита. Щоб зберігати ці рядки, виберіть місце призначення в розділі «Налаштування».",
-			logsNotConnected: "Панель «{panel}» не підключена й тому зараз не надсилає журнали.",
-			logsNotOffered: "На панелі «{panel}» працює програма, яка не надсилає свої журнали до Panel Assistant.",
-			openSettings: "Змінити в Налаштуваннях",
-			logsHint: "Рядки, які Panel Assistant отримав від кожної панелі з моменту запуску Home Assistant: спочатку найновіші, до 500 на панель. Вони не зберігаються.",
-			logsEmpty: "Рядків журналу ще немає. Нові рядки з’являтимуться тут, коли панелі їх надсилатимуть.",
-			tabEntities: "Фільтр сутностей",
-			tabProfiles: "Профілі",
-			tabBackups: "Резервні копії",
-			pause: "Призупинити",
-			resume: "Відновити",
-			clear: "Очистити",
-			follow: "Стежити за новими рядками",
-			filterText: "Фільтрувати рядки",
-			searchCard: "Панелі, відомі іншим програмам",
-			searchLabel: "Шукати їх після запуску Home Assistant",
-			descSearch: "Один раз, через 15 хвилин після запуску Home Assistant і лише за відсутності активних завдань, Panel Assistant перевіряє пристрої, відомі Fully Kiosk, Shelly, ESPHome та застосунку Home Assistant Companion, і пропонує знайдені серед них панелі в розділі «Виявлено». За вже доданими адресами запити не надсилаються. Відкриття пункту «Додати інтеграцію» завжди запускає цей пошук.",
-			searchSaved: "Збережено.",
-			descriptions: "Descriptions",
-			gesturesCard: "Gestures",
-			gestureAbout: "About {gesture}",
-			gestureNothing: "Nothing",
-			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
-			gestureChoose: "Choose…",
-			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
-			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
-			gestureDiffers: "Differs",
-			gestureDiffersLine: "{panel}: {action}.",
-			gestureReset: "Reset",
-			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
-			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
-			gestureResetDone: "Reset. That panel follows All panels again.",
-			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
-			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
-			gestureTriggerEdgeTop: "Top edge, pull down",
-			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
-			gestureTriggerEdgeLeft: "Left edge, swipe in",
-			gestureDescEdgeLeft: "One finger from the left edge.",
-			gestureTriggerEdgeRight: "Right edge, swipe in",
-			gestureDescEdgeRight: "One finger from the right edge.",
-			gestureTriggerTwoLeft: "Two fingers, swipe left",
-			gestureDescTwoLeft: "Anywhere on the dashboard.",
-			gestureTriggerTwoRight: "Two fingers, swipe right",
-			gestureDescTwoRight: "Anywhere on the dashboard.",
-			gestureTriggerTwoUp: "Two fingers, swipe up",
-			gestureDescTwoUp: "Anywhere on the dashboard.",
-			gestureTriggerTwoDown: "Two fingers, swipe down",
-			gestureDescTwoDown: "Anywhere on the dashboard.",
-			gestureTriggerTwoDoubleTap: "Two fingers, double tap",
-			gestureDescTwoDoubleTap: "Anywhere on the dashboard.",
-			gestureTriggerHoldTopLeft: "Hold top-left corner",
-			gestureDescHoldTopLeft: "About one second. Seven quick taps here still unlock the dashboard lock.",
-			gestureTriggerHoldTopRight: "Hold top-right corner",
-			gestureDescHoldTopRight: "About one second.",
-			gestureTriggerHoldBottomLeft: "Hold bottom-left corner",
-			gestureDescHoldBottomLeft: "About one second.",
-			gestureTriggerHoldBottomRight: "Hold bottom-right corner",
-			gestureDescHoldBottomRight: "About one second.",
-			gestureTriggerWave: "Wave while dark",
-			gestureDescWave: "A hand passed over the panel while the screen is off. Panels with a proximity sensor only.",
-			gestureGroupNavigation: "Navigation",
-			gestureGroupDashboards: "Dashboards",
-			gestureGroupScreen: "Screen",
-			gestureGroupPanel: "Panel",
-			gestureGroupCameras: "Cameras",
-			gestureGroupAssist: "Assist",
-			gestureGroupScripts: "Scripts",
-			gestureGroupAutomations: "Automations",
-			gestureGroupArea: "This panel's area",
-			gestureGroupHomeAssistant: "Home Assistant",
-			gestureGroupMedia: "Media",
-			gestureTargetDashboards: "Open {name}",
-			gestureTargetCameras: "Show {name}",
-			gestureTargetScripts: "Run {name}",
-			gestureTargetAutomations: "Trigger {name}",
-			gestureActionBack: "Back",
-			gestureActionNextView: "Next view",
-			gestureActionPreviousView: "Previous view",
-			gestureActionDefaultDashboard: "Default dashboard",
-			gestureActionReload: "Reload the page",
-			gestureActionSearch: "Quick search",
-			gestureActionWake: "Wake the screen",
-			gestureActionScreenOff: "Turn the screen off",
-			gestureActionScreensaver: "Start or stop the screensaver",
-			gestureActionBrightnessUp: "Brightness up",
-			gestureActionBrightnessDown: "Brightness down",
-			gestureActionNavbar: "Show navigation bar",
-			gestureActionSettings: "Open panel settings",
-			gestureActionLauncher: "App launcher",
-			gestureActionLock: "Lock or unlock the dashboard",
-			gestureActionGuide: "Show the gesture guide",
-			gestureActionAssist: "Start Assist",
-			gestureActionAssistStop: "Stop Assist",
-			gestureActionAreaLightsOff: "Lights off in this area",
-			gestureActionAreaLightsOn: "Lights on in this area",
-			gestureActionEvent: "Send a gesture event",
-			gestureActionPlayPause: "Play or pause this panel's media"
-		},
+		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Меню\",\"allPanels\":\"Усі панелі\",\"panelsGroup\":\"Панелі\",\"tabOverview\":\"Огляд\",\"tabSettings\":\"Налаштування\",\"tabLogs\":\"Журнали\",\"logsCard\":\"Журнали панелей\",\"logsCardHelp\":\"Для всіх панелей, зокрема доданих пізніше, діють одне місце призначення й один рівень журналу. Якщо для місця призначення вибрано «Вимкнено», вкладка «Журнали» показує рядки в реальному часі лише доти, доки вона відкрита.\",\"logsHelp\":\"Про журнали панелей\",\"close\":\"Закрити\",\"descDestination\":\"Куди кожна панель надсилає свої журнали.\",\"descHost\":\"Ім’я або адреса сервера Syslog чи повна HTTP URL-адреса.\",\"descPort\":\"Порт Syslog на цьому сервері.\",\"descAlso\":\"Також зберігати копію в Home Assistant.\",\"descAppLevel\":\"Найнижчий рівень важливості повідомлень програми, які надсилаються.\",\"descSystemLevel\":\"Найнижчий рівень важливості повідомлень Android, які надсилаються.\",\"destination\":\"Місце призначення\",\"destinationOff\":\"Вимкнено\",\"destinationHomeAssistant\":\"Журнал Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), збережено на панелі «{panel}»\",\"host\":\"Хост або HTTP URL\",\"port\":\"Порт\",\"alsoHomeAssistant\":\"Також записувати в журнал Home Assistant\",\"appLevel\":\"Рівень журналу програми\",\"systemLevel\":\"Рівень журналу системи\",\"levelOff\":\"Вимкнено\",\"levelVerbose\":\"Докладний\",\"levelDebug\":\"Налагодження\",\"levelInfo\":\"Інформація\",\"levelWarning\":\"Попередження\",\"levelError\":\"Помилка\",\"levelFatal\":\"Критичний\",\"saving\":\"Збереження…\",\"saved\":\"Збережено. Панелі, що надсилають журнали, повторно підключаються, щоб застосувати нове налаштування.\",\"errorHost\":\"Введіть хост або HTTP URL.\",\"errorSaved\":\"Це збережене місце призначення більше недоступне. Виберіть інше.\",\"errorInvalid\":\"Перевірте хост, URL і порт.\",\"errorFailed\":\"Panel Assistant не зберіг налаштування. Спробуйте ще раз.\",\"filterPanel\":\"Панель\",\"filterSource\":\"Джерело\",\"filterPriority\":\"Мінімальний рівень\",\"sourceAll\":\"Усі джерела\",\"sourceApp\":\"Програма\",\"sourceSystem\":\"Система\",\"sourceConsole\":\"Консоль браузера\",\"logsOff\":\"Якщо для місця призначення журналів вибрано «Вимкнено», ця вкладка показує рядки в реальному часі лише доти, доки вона відкрита. Щоб зберігати ці рядки, виберіть місце призначення в розділі «Налаштування».\",\"logsNotConnected\":\"Панель «{panel}» не підключена й тому зараз не надсилає журнали.\",\"logsNotOffered\":\"На панелі «{panel}» працює програма, яка не надсилає свої журнали до Panel Assistant.\",\"openSettings\":\"Змінити в Налаштуваннях\",\"logsHint\":\"Рядки, які Panel Assistant отримав від кожної панелі з моменту запуску Home Assistant: спочатку найновіші, до 500 на панель. Вони не зберігаються.\",\"logsEmpty\":\"Рядків журналу ще немає. Нові рядки з’являтимуться тут, коли панелі їх надсилатимуть.\",\"tabEntities\":\"Фільтр сутностей\",\"tabProfiles\":\"Профілі\",\"tabBackups\":\"Резервні копії\",\"pause\":\"Призупинити\",\"resume\":\"Відновити\",\"clear\":\"Очистити\",\"follow\":\"Стежити за новими рядками\",\"filterText\":\"Фільтрувати рядки\",\"searchCard\":\"Панелі, відомі іншим програмам\",\"searchLabel\":\"Шукати їх після запуску Home Assistant\",\"descSearch\":\"Один раз, через 15 хвилин після запуску Home Assistant і лише за відсутності активних завдань, Panel Assistant перевіряє пристрої, відомі Fully Kiosk, Shelly, ESPHome та застосунку Home Assistant Companion, і пропонує знайдені серед них панелі в розділі «Виявлено». За вже доданими адресами запити не надсилаються. Відкриття пункту «Додати інтеграцію» завжди запускає цей пошук.\",\"searchSaved\":\"Збережено.\",\"descriptions\":\"Descriptions\",\"gesturesCard\":\"Gestures\",\"gestureAbout\":\"About {gesture}\",\"gestureNothing\":\"Nothing\",\"gestureAdd\":\"Add a gesture\",\"gestureAddDesc\":\"Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.\",\"gestureChoose\":\"Choose…\",\"gestureRunsInHa\":\"Runs in Home Assistant with this panel's name and area.\",\"gestureHelpHa\":\"Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.\",\"gestureDiffers\":\"Differs\",\"gestureDiffersLine\":\"{panel}: {action}.\",\"gestureReset\":\"Reset\",\"gestureResetLabel\":\"Reset {gesture} on {panel} to the All panels value\",\"gestureSaved\":\"Saved. Connected panels take it now; others when they next connect.\",\"gestureResetDone\":\"Reset. That panel follows All panels again.\",\"gestureErrorPanel\":\"That panel is not connected, so its own choice cannot be reset now.\",\"gestureErrorRefused\":\"The panel did not reset its own choice. Try again.\",\"rendererCard\":\"Built-in renderer\",\"rendererTheme\":\"Dashboard theme\",\"rendererThemeDesc\":\"Who picks light or dark: Home Assistant, the panel or the room.\",\"rendererThemeFollow\":\"Follow Home Assistant\",\"rendererThemeDark\":\"Dark\",\"rendererThemeLight\":\"Light\",\"rendererThemeAmbient\":\"Ambient\",\"rendererAmbientNoteOne\":\"Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.\",\"rendererAmbientNoteMany\":\"Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.\",\"rendererIdle\":\"Idle return to home (min)\",\"rendererIdleDesc\":\"Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.\",\"rendererIdleInvalid\":\"Enter whole minutes from 0 to 1440.\",\"rendererBars\":\"Hide Android system bars\",\"rendererBarsDesc\":\"Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.\",\"rendererBarsNoteOne\":\"Applies to {count} panel with Android bars; the others have none to hide.\",\"rendererBarsNoteMany\":\"Applies to {count} panels with Android bars; the others have none to hide.\",\"rendererNav\":\"Hide Home Assistant navigation\",\"rendererNavDesc\":\"Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.\",\"rendererOn\":\"On\",\"rendererOff\":\"Off\",\"rendererDiffersLine\":\"{panel}: {value}.\",\"rendererResetLabel\":\"Reset {setting} on {panel} to the All panels value\",\"rendererSaved\":\"Saved. Connected panels take it now; others when they next connect.\",\"rendererResetDone\":\"Reset. That panel follows All panels again.\",\"rendererErrorPanel\":\"That panel is not connected, so its own value cannot be reset now.\",\"rendererErrorRefused\":\"The panel did not reset its own value. Try again.\",\"rendererFollowingOne\":\"✓ {count} panel uses these settings.\",\"rendererFollowingMany\":\"✓ {count} panels use these settings.\",\"rendererOlderOne\":\"{panels} runs an app that cannot follow these yet.\",\"rendererOlderMany\":\"{panels} run an app that cannot follow these yet.\",\"rendererShowAdvanced\":\"Show {count} advanced settings\",\"rendererHideAdvanced\":\"Hide advanced settings\",\"rendererAdvancedMark\":\"Advanced setting\",\"gestureTriggerEdgeTop\":\"Top edge, pull down\",\"gestureDescEdgeTop\":\"Start within 24 dp of the top edge and pull down.\",\"gestureTriggerEdgeLeft\":\"Left edge, swipe in\",\"gestureDescEdgeLeft\":\"One finger from the left edge.\",\"gestureTriggerEdgeRight\":\"Right edge, swipe in\",\"gestureDescEdgeRight\":\"One finger from the right edge.\",\"gestureTriggerTwoLeft\":\"Two fingers, swipe left\",\"gestureDescTwoLeft\":\"Anywhere on the dashboard.\",\"gestureTriggerTwoRight\":\"Two fingers, swipe right\",\"gestureDescTwoRight\":\"Anywhere on the dashboard.\",\"gestureTriggerTwoUp\":\"Two fingers, swipe up\",\"gestureDescTwoUp\":\"Anywhere on the dashboard.\",\"gestureTriggerTwoDown\":\"Two fingers, swipe down\",\"gestureDescTwoDown\":\"Anywhere on the dashboard.\",\"gestureTriggerTwoDoubleTap\":\"Two fingers, double tap\",\"gestureDescTwoDoubleTap\":\"Anywhere on the dashboard.\",\"gestureTriggerHoldTopLeft\":\"Hold top-left corner\",\"gestureDescHoldTopLeft\":\"About one second. Seven quick taps here still unlock the dashboard lock.\",\"gestureTriggerHoldTopRight\":\"Hold top-right corner\",\"gestureDescHoldTopRight\":\"About one second.\",\"gestureTriggerHoldBottomLeft\":\"Hold bottom-left corner\",\"gestureDescHoldBottomLeft\":\"About one second.\",\"gestureTriggerHoldBottomRight\":\"Hold bottom-right corner\",\"gestureDescHoldBottomRight\":\"About one second.\",\"gestureTriggerWave\":\"Wave while dark\",\"gestureDescWave\":\"A hand passed over the panel while the screen is off. Panels with a proximity sensor only.\",\"gestureGroupNavigation\":\"Navigation\",\"gestureGroupDashboards\":\"Dashboards\",\"gestureGroupScreen\":\"Screen\",\"gestureGroupPanel\":\"Panel\",\"gestureGroupCameras\":\"Cameras\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Scripts\",\"gestureGroupAutomations\":\"Automations\",\"gestureGroupArea\":\"This panel's area\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Media\",\"gestureTargetDashboards\":\"Open {name}\",\"gestureTargetCameras\":\"Show {name}\",\"gestureTargetScripts\":\"Run {name}\",\"gestureTargetAutomations\":\"Trigger {name}\",\"gestureActionBack\":\"Back\",\"gestureActionNextView\":\"Next view\",\"gestureActionPreviousView\":\"Previous view\",\"gestureActionDefaultDashboard\":\"Default dashboard\",\"gestureActionReload\":\"Reload the page\",\"gestureActionSearch\":\"Quick search\",\"gestureActionWake\":\"Wake the screen\",\"gestureActionScreenOff\":\"Turn the screen off\",\"gestureActionScreensaver\":\"Start or stop the screensaver\",\"gestureActionBrightnessUp\":\"Brightness up\",\"gestureActionBrightnessDown\":\"Brightness down\",\"gestureActionNavbar\":\"Show navigation bar\",\"gestureActionSettings\":\"Open panel settings\",\"gestureActionLauncher\":\"App launcher\",\"gestureActionLock\":\"Lock or unlock the dashboard\",\"gestureActionGuide\":\"Show the gesture guide\",\"gestureActionAssist\":\"Start Assist\",\"gestureActionAssistStop\":\"Stop Assist\",\"gestureActionAreaLightsOff\":\"Lights off in this area\",\"gestureActionAreaLightsOn\":\"Lights on in this area\",\"gestureActionEvent\":\"Send a gesture event\",\"gestureActionPlayPause\":\"Play or pause this panel's media\"}"),
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Оновлення в реальному часі недоступні. Показані дані можуть бути застарілими. Перезавантажте, щоб відновити з’єднання.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"Про збережені рішення\",\"details\":\"Відомості про інформаційну панель\",\"title\":\"Серверний фільтр сутностей\",\"dashboard\":\"Інформаційна панель\",\"findings\":\"Результати аналізу\",\"findingsHelp\":\"«Позначити як розглянутий» фіксує факт розгляду результату цього типу в цьому поданні. «Схвалити» зберігає в даних інформаційної панелі скінченний список сутностей, визначених селектором. «Відновити» прибирає позначку про розгляд і скасовує схвалення цього селектора. Фільтри сутностей на панелях залишаться без змін.\",\"noFindings\":\"Під час цього аналізу нічого не виявлено. Це не доводить, що враховано всі сутності, які може зчитувати інформаційна панель.\",\"entities\":\"Сутності\",\"search\":\"Пошук на цій сторінці\",\"entityId\":\"Ідентифікатор сутності\",\"addPin\":\"Закріпити сутність\",\"entitiesHelp\":\"Кожна зміна режиму зберігається одразу. «Автоматично» скасовує закріплення або виключення. «Закріплено» зберігає рішення включити сутність, а «Виключено» — рішення виключити її. Позначте сутності, щоб змінити їх однією правкою. Позначки зберігаються під час переходу між сторінками. Можна закріпити ідентифікатор відомої Home Assistant сутності, навіть якщо вона не має поточного стану. Пошук фільтрує лише цю сторінку.\",\"noEntities\":\"Немає відповідних сутностей.\",\"previous\":\"Попередня\",\"next\":\"Наступна\",\"automatic\":\"Автоматично\",\"pinned\":\"Закріплено\",\"excluded\":\"Виключено\",\"invalidEntity\":\"Введіть ідентифікатор сутності малими літерами, наприклад light.kitchen, довжиною до 255 символів.\",\"conflict\":\"Збережені рішення змінено в іншому місці. Перезавантажте інформаційну панель, перш ніж знову вибрати дію.\",\"unknownDashboard\":\"Ця інформаційна панель більше недоступна. Перезавантажте список інформаційних панелей.\",\"confirmationRequired\":\"Для виключення потрібен актуальний аналіз інформаційної панелі. Якщо вона посилається на сутність, потрібне також актуальне підтвердження виключення. Перезавантажте дані перед повторною спробою.\",\"unavailable\":\"Актуальний аналіз інформаційної панелі недоступний. Зберегти виключення та схвалення селекторів неможливо. Перезавантажте дані, щоб оновити доступні відомості.\",\"invalidEdit\":\"Panel Assistant відхилив спробу зберегти це рішення. Перевірте його й спробуйте ще раз.\",\"failed\":\"Panel Assistant не вдалося виконати цей запит. Перезавантажте дані перед повторною спробою.\",\"excludeConfirm\":\"Збережена інформаційна панель посилається на {entity}. Зберегти виключення для цієї сутності? Фільтри сутностей на панелях залишаться без змін.\",\"loading\":\"Завантаження збережених даних інформаційної панелі…\",\"noDashboards\":\"Немає доступних інформаційних панелей.\",\"saving\":\"Збереження рішення…\",\"saved\":\"Рішення, прийняте вручну, збережено. Фільтри сутностей на панелях залишилися без змін.\",\"configReference\":\"Посилання з інформаційної панелі\",\"candidate\":\"Кандидат\",\"manual\":\"Збережене рішення, прийняте вручну\",\"modeFor\":\"Режим для {entity}\",\"page\":\"{first}–{last} з {total}\",\"summary\":\"Посилання з інформаційної панелі: {static} · Кандидати: {candidates} · Збережені закріплення: {pins} · Збережені виключення: {exclusions}\",\"analyzedAt\":\"Проаналізовано {time} · ревізія {revision}\",\"notAnalyzed\":\"Цю інформаційну панель ще не проаналізовано.\",\"findingSource\":\"Подання: {view} · {source}\",\"findingSize\":\"Кількість: {size}\",\"findingLimit\":\"Кількість: {size} · межа: {limit}\",\"reload\":\"Перезавантажити\",\"snapshotChanged\":\"Дані інформаційної панелі змінилися під час переходу між сторінками. Перезавантажте дані перед тим, як продовжити.\",\"staleIncarnation\":\"Цю інформаційну панель замінили. Перезавантажте дані, перш ніж знову вибрати дію.\",\"unknownEntity\":\"Home Assistant не знає цього ідентифікатора сутності. Для режимів «Закріплено» й «Виключено» потрібен поточний стан сутності або запис у реєстрі сутностей.\",\"storageError\":\"Panel Assistant не вдалося підтвердити збереження. Перезавантажте дані, щоб перевірити збережені рішення.\",\"unauthorized\":\"Потрібен доступ адміністратора. Перезавантажте дані після відновлення доступу.\",\"observed\":\"Спостережено\",\"refreshed\":\"Збережені дані інформаційної панелі перезавантажено. Фільтри сутностей на панелях залишилися без змін.\",\"findingAcknowledge\":\"Позначити як розглянутий\",\"findingAccept\":\"Схвалити\",\"findingRestore\":\"Відновити\",\"findingAcknowledged\":\"Розглянуто\",\"findingAccepted\":\"Схвалено\",\"findingStale\":\"Схвалення застаріло\",\"findingAbsent\":\"Більше немає\",\"findingPending\":\"Немає збереженого рішення\",\"findingAcceptConfirm\":\"Зберегти схвалення сутностей цього селектора ({size}, {source})? Збережені дані інформаційної панелі зміняться. Фільтри сутностей на панелях залишаться без змін.\",\"findingSaved\":\"Рішення щодо результату аналізу збережено. Фільтри сутностей на панелях залишилися без змін.\",\"findingChanged\":\"Цей результат аналізу змінився або більше недоступний. Перезавантажте дані, перш ніж знову вибрати дію.\",\"findingNotAcceptable\":\"Цей результат аналізу неможливо схвалити. Перезавантажте дані, щоб переглянути актуальний аналіз.\",\"findingConfirmationRequired\":\"Для схвалення потрібні актуальний аналіз інформаційної панелі та відповідне актуальне підтвердження. Перезавантажте дані перед повторною спробою.\",\"retiredTitle\":\"Архівні інформаційні панелі\",\"retiredLoad\":\"Завантажити каталог архівних документів\",\"retiredHelp\":\"Перегляньте попередні закріплення. Архівні закріплення можна скопіювати до поточного документа тієї самої інформаційної панелі. Поточні виключення матимуть пріоритет. Архівні виключення й рішення щодо результатів аналізу не копіюються. Фільтри сутностей на панелях залишаться без змін.\",\"retiredEmpty\":\"Немає архівних документів.\",\"retiredInspect\":\"Переглянути закріплення\",\"retiredAt\":\"Архівовано {time} · екземпляр {incarnation}\",\"retiredCounts\":\"Архівні закріплення: {pins} · Архівні виключення: {exclusions}\",\"retiredNoPins\":\"Цей архівний документ не містить закріплень.\",\"retiredAdopt\":\"Скопіювати архівні закріплення\",\"retiredTargetRequired\":\"Виберіть поточний документ цієї інформаційної панелі, щоб скопіювати до нього її архівні закріплення.\",\"retiredConfirm\":\"Скопіювати всі архівні закріплення ({pins}) з інформаційної панелі {dashboard} ({incarnation}) до її поточного документа? Поточні виключення матимуть пріоритет. Архівні виключення й рішення щодо результатів аналізу не копіюються. Фільтри сутностей на панелях залишаться без змін.\",\"retiredSaved\":\"Збережені закріплення: {added}. Уже закріплено: {already}. Пропущено через поточні виключення: {skipped}. Фільтри сутностей на панелях залишилися без змін.\",\"retiredNotFound\":\"Цей архівний документ більше недоступний. Завантажте каталог архівних документів знову.\",\"retirementPending\":\"Архівування не завершено. Закріплення поки не можна скопіювати. Перезавантажте дані після завершення архівування.\",\"retiredInvalid\":\"Не вдалося перевірити цей архівний документ. Скопіювати його закріплення неможливо.\",\"retiredAttribution\":\"Попередній вибір: {mode} · {actor} · {time}\",\"activateExclusion\":\"Активувати виключення\",\"inactiveLabel\":\"Неактивне виключення · {reason} · {time}\",\"inactiveUnknown\":\"Неактивне виключення · відомості недоступні\",\"inactivePanelConflict\":\"Конфлікт із панеллю\",\"inactivePreviouslyServed\":\"Панель раніше обслуговував сервер\",\"inactiveUnverifiedImport\":\"Імпортоване виключення потребує перевірки\",\"inactiveConfirm\":\"Активувати неактивне виключення для {entity} на інформаційній панелі {dashboard}? Попередня причина: {reason} · {time}. {impact} Активація прибере наявне закріплення цієї сутності, якщо воно є. Виключення буде збережено як активне. Фільтри сутностей на панелях залишаться без змін.\",\"inactiveStaticImpact\":\"Поточна конфігурація інформаційної панелі посилається на цю сутність. Активація виключає це посилання зі збережених даних інформаційної панелі.\",\"inactiveSaved\":\"Виключення активовано й збережено. Фільтри сутностей на панелях залишилися без змін.\",\"inactiveChanged\":\"Це неактивне виключення змінилося або більше недоступне. Перезавантажте дані, перш ніж активувати його.\",\"inactiveConfirmationRequired\":\"Для активації потрібні поточне рішення про неактивне виключення та підтвердження для інформаційної панелі. Перезавантажте дані перед повторною спробою.\",\"inactiveCount\":\"Неактивні виключення: {count}\",\"retiredRemove\":\"Видалити архівний запис\",\"retiredRemoveHelp\":\"Видаліть цей архівний запис назавжди. Поточна інформаційна панель і фільтри сутностей на панелях залишаться без змін.\",\"retiredRemoveConfirm\":\"Назавжди видалити архівний запис інформаційної панелі {dashboard} (екземпляр {incarnation})? Збережені в ньому закріплення, виключення й рішення щодо результатів аналізу буде видалено. Цю дію неможливо скасувати. Поточна інформаційна панель і фільтри сутностей на панелях залишаться без змін.\",\"retiredRemoved\":\"Архівний запис видалено.\",\"retiredRemovalMarker\":\"Видалення не завершено · {actor} · {time}\",\"retiredRemoveRetry\":\"Повторити видалення\",\"retiredRemovalPending\":\"Видалення цього архівного запису не завершено. Перезавантажте дані, завантажте каталог і виберіть «Повторити видалення». Перегляд і перенесення закріплень недоступні.\",\"statusUnavailable\":\"Недоступно\",\"documentTitle\":\"Назва інформаційної панелі: {title}\",\"documentKey\":\"Ключ інформаційної панелі: {key}\",\"registrationStatus\":\"Реєстрація: {status}\",\"registrationRegistered\":\"Зареєстровано\",\"registrationMissing\":\"Відсутня\",\"registrationReplaced\":\"Замінено\",\"observedCount\":\"Збережені спостереження: {count}\",\"clearObserved\":\"Очистити спостереження, отримані під час навчання\",\"clearObservedConfirm\":\"Очистити всі спостереження, отримані під час навчання для інформаційної панелі {dashboard} ({count})? Необроблені діагностичні дані та рішення, прийняті вручну, буде збережено. Цю дію неможливо скасувати. Фільтри сутностей на панелях залишаться без змін.\",\"observedCleared\":\"Спостереження, отримані під час навчання, очищено. Необроблені діагностичні дані та рішення, прийняті вручну, збережено. Фільтри сутностей на панелях залишилися без змін.\",\"reportDay\":\"Звітний день {day}\",\"lastChange\":\"Остання зміна набору сутностей у документі: {time} · додано: {added} · вилучено: {removed} · {reasons}\",\"discoveryTitle\":\"Як виявляють сутності\",\"discoveryHelp\":\"Panel Assistant виявляє сутності, які використовує ця інформаційна панель, за даними з трьох джерел. У кожному рядку вказано, коли востаннє виявлено сутності з відповідного джерела.\",\"discoveryServer\":\"Останнє зчитування конфігурації інформаційної панелі: {time}. Кількість знайдених сутностей: {count}. Конфігурацію зчитують під час збереження інформаційної панелі та щонайменше раз на годину.\",\"discoveryServerNever\":\"Конфігурацію інформаційної панелі ще не зчитано.\",\"discoveryPanel\":\"Звіти від панелей: кількість сутностей у звітах — {count}, час останнього звіту — {time}. Автоматично додано до фільтра, бо ці сутності були потрібні одній із панелей: {added}. Поза фільтром: {outside}.\",\"discoveryPanelNone\":\"Звіти від панелей: за останні 30 днів жодна панель не надіслала звіту щодо цієї інформаційної панелі.\",\"discoveryBrowser\":\"Редактор інформаційної панелі та браузери: кількість зафіксованих сутностей — {count}, час останнього спостереження — {time}. Із них поза фільтром: {outside}.\",\"discoveryBrowserNone\":\"Редактор інформаційної панелі та браузери: відстеження не ведеться. Panel Assistant не додає скрипт на сторінки Home Assistant, тому під час редагування інформаційної панелі сутності не фіксуються. Збереження інформаційної панелі запускає описане вище зчитування конфігурації.\",\"lastChangeUnavailable\":\"Остання зміна набору сутностей у документі: {status}\",\"coverageStatus\":\"Охоплення: {status}\",\"coverageUnqualified\":\"Не підтверджено\",\"panelConvergence\":\"Узгодженість стану панелей: {status}\",\"bulkPin\":\"Закріпити вибрані\",\"bulkAutomatic\":\"Автоматичний режим для вибраних\",\"bulkExclude\":\"Виключити вибрані\",\"bulkSelectFirst\":\"Спочатку виберіть хоча б одну сутність.\",\"bulkInactive\":\"У {count} із вибраних сутностей виключення очікує на активацію. Активуйте кожне виключення у відповідному рядку або зніміть позначку з цієї сутності.\",\"bulkExcludeConfirmOne\":\"Зберегти виключення для {count} вибраної сутності? Фільтри сутностей на панелях залишаться без змін.\",\"bulkExcludeConfirmOther\":\"Зберегти виключення для вибраних сутностей ({count})? Фільтри сутностей на панелях залишаться без змін.\",\"bulkExcludeReferenced\":\"Збережена інформаційна панель посилається на {count} із них.\",\"bulkSaved\":\"За одну правку змінено й збережено {changed} із {requested} режимів, вибраних вручну. Фільтри сутностей на панелях залишилися без змін.\",\"bulkSavedSkippedOne\":\"За одну правку змінено й збережено {changed} із {requested} режимів, вибраних вручну. Один рядок залишено без змін, бо в Home Assistant немає сутності з такою назвою. Фільтри сутностей на панелях залишилися без змін.\",\"bulkSavedSkippedOther\":\"За одну правку змінено й збережено {changed} із {requested} режимів, вибраних вручну. Без змін залишено {skipped} із цих рядків, бо в Home Assistant немає сутностей із такими назвами. Фільтри сутностей на панелях залишилися без змін.\",\"selectedNone\":\"Нічого не вибрано\",\"selectedOne\":\"Вибрано: {count}\",\"selectedOther\":\"Вибрано: {count}\",\"selectPage\":\"Вибрати всі відображені сутності\",\"selectEntity\":\"Вибрати {entity}\",\"columnEntity\":\"Сутність\",\"columnChanges\":\"Зміни\",\"columnBytes\":\"Дані\",\"columnPeriod\":\"остання година / остання доба\",\"columnReason\":\"Причина появи в списку\",\"columnLastRead\":\"Останнє зчитування\",\"columnMode\":\"Режим\",\"notRecorded\":\"Без запису\",\"volumeNote\":\"Значення у стовпцях «Зміни» й «Дані» надходять із реєстратора Home Assistant. Вони відображають зміни стану сутності, записані за останню годину та за останню добу, і розмір даних про стан та атрибути, пов’язаних із цими змінами. За цими значеннями можна приблизно оцінити, що отримує панель, підписана на сутність. Зелений, бурштиновий і червоний кольори позначають нижню, середню й верхню третини сутностей цієї інформаційної панелі. Повторне завантаження показує новіші значення. Home Assistant обчислює їх не частіше ніж раз на п’ять хвилин.\",\"volumeUnavailable\":\"Значення у стовпцях «Зміни» й «Дані» не відображаються, оскільки реєстратор Home Assistant не працює.\",\"lastReadReportDay\":\"Останнє зчитування: {day}\"}"),
 		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Апаратні профілі\",\"note\":\"Спільні профілі після збереження автоматично оновлюють призначені панелі. Панелі поза мережею оновлюються після повторного підключення. Надані профілі залишаються незмінними; для налаштування редагуйте копію. Щоб відновити панель, скористайтеся розділом «Міграція та відновлення» нижче.\",\"about\":\"Про апаратні профілі\",\"library\":\"Профілі та історія редакцій\",\"librarySize\":\"Збережені дані YAML: {size}\",\"delete\":\"Видалити редакцію\",\"deleteConfirm\":\"Назавжди видалити цю редакцію профілю «{profile}» з бібліотеки Home Assistant? Копії на панелях залишаться. Панелі все ще може знадобитися копія з бібліотеки для відновлення.\",\"deleted\":\"Редакцію видалено з бібліотеки.\",\"new\":\"Новий профіль\",\"fork\":\"Редагувати копію\",\"discard\":\"Відкинути зміни\",\"yaml\":\"YAML профілю (вставте YAML для імпорту)\",\"save\":\"Зберегти профіль\",\"target\":\"Цільова панель\",\"inspect\":\"Оновити стан панелі\",\"preview\":\"Перевірити для панелі\",\"deliver\":\"Передати на панель\",\"panelProfiles\":\"Профілі на цій панелі\",\"capture\":\"Скопіювати версію з панелі до бібліотеки\",\"activate\":\"Активувати версію з бібліотеки (перезапуск програми)\",\"chooseProfile\":\"Виберіть профіль або редакцію\",\"choosePanel\":\"Виберіть панель\",\"stock\":\"Вбудовані\",\"custom\":\"Власні\",\"offline\":\"офлайн\",\"stockHelp\":\"Вбудовані версії залишаються незмінними. Редагування зберігає власну версію.\",\"customHelp\":\"Редагування найновішої редакції оновлює всі панелі, які її використовують. Під час збереження залишаються попередні редакції, які можуть знадобитися панелі.\",\"unsaved\":\"Є незбережені зміни. Натисніть «Перевірити», щоб протестувати їх без збереження. Збереження спільного профілю оновлює панелі, які його використовують.\",\"keepDraft\":\"Збережіть або відкиньте зміни, перш ніж вибрати інший профіль.\",\"forkHelp\":\"Відредагуйте й збережіть незалежний власний профіль. Панелі, що використовують оригінал, збережуть поточний профіль.\",\"failed\":\"Не вдалося виконати операцію. Оновіть і спробуйте знову.\",\"working\":\"Виконується…\",\"saved\":\"Профіль збережено в бібліотеці.\",\"refreshed\":\"Стан панелі оновлено.\",\"validated\":\"Отримано результати перевірки. Перегляньте подробиці перед передаванням.\",\"delivered\":\"Версію передано. Поточний профіль панелі збережено без змін.\",\"activationRequested\":\"Запит на активацію надіслано. Оновіть стан після перезапуску програми, щоб перевірити активну версію.\",\"refused\":\"Панель не завершила цю операцію. Перегляньте подробиці.\",\"activationState\":\"Стан активації\",\"active\":\"Активний профіль\",\"reportedProfile\":\"Профіль, про який повідомила панель\",\"reload\":\"Перезавантажити бібліотеку та призначення\",\"profileType\":\"Наданий тип панелі\",\"chooseType\":\"Виберіть тип панелі\",\"assignType\":\"Використати профіль як спільний типовий для типу\",\"clearType\":\"Очистити спільну типову редакцію для типу\",\"assignPanel\":\"Використати профіль для цієї панелі\",\"clearPanel\":\"Очистити виняток панелі\",\"storedAssignments\":\"Збережені призначення (виняток панелі має пріоритет)\",\"desired\":\"Бажаний профіль\",\"assignmentSaved\":\"Призначення збережено. Призначені панелі оновляться автоматично.\",\"offlineDesired\":\"Панель поза мережею. Збережене призначення залишається й буде застосоване після повторного підключення. Профіль у роботі ще не підтверджено.\",\"reconcile\":\"Передати призначену редакцію на цю панель\",\"reconcileResult\":\"Отримано результати передавання. Призначені панелі також оновлюються автоматично; перевірте підтверджений стан роботи нижче.\",\"migrate\":\"Скопіювати інвентар панелі до бібліотеки\",\"migration\":\"Оновити підтвердження копіювання\",\"migrationComplete\":\"Копіювання експортованого інвентарю завершено.\",\"migrationIncomplete\":\"Копіювання неповне. Збережені локальні редакції та посилання для відновлення наведені нижче.\",\"migrationBound\":\"Копіювання зберігає оригінальні редакції та посилання для відновлення. Однакові чинні налаштування можуть використовувати спільний керований профіль. Це підтвердження не є повною резервною копією й не дозволяє видаляти оригінали з панелі.\",\"noMigration\":\"Для цієї панелі немає підтвердження копіювання інвентарю.\",\"recovery\":\"Збережені байти для відновлення\",\"chooseRecovery\":\"Виберіть версію\",\"recoveryHelp\":\"Байти для відновлення зберігаються окремо від придатних до використання профілів бібліотеки. Експорт точно зберігає наявний YAML; він не перевіряє, не призначає й не активує його.\",\"export\":\"Експортувати точний YAML для відновлення\",\"exported\":\"Точний YAML для відновлення експортовано.\",\"storageLoading\":\"Завантаження сховища профілів…\",\"storageReady\":\"Сховище профілів доступне для запису.\",\"storageReadOnly\":\"Сховище профілів доступне лише для читання. Збереження та призначення вимкнено. Профілі все ще можна переглядати й перевіряти.\",\"storageUnreadable\":\"Не вдалося прочитати сховище профілів. Центральні зміни вимкнено. Показані надані профілі не означають, що бібліотека порожня та справна. Перезавантажте після відновлення сховища.\",\"conflict\":\"Бібліотека змінилася. Чернетку збережено, а призначення оновлено. Перевірте поточний стан, а потім явно повторіть бажану дію.\",\"selection\":\"Вибір профілю на панелі\",\"stateAssigned\":\"Редакцію призначено\",\"stateUnassigned\":\"Немає призначення\",\"stateAmbiguous\":\"Призначення неоднозначне: відповідають кілька типів панелі або типових редакцій. Перегляньте відповідні типи та спільні типові редакції; за потреби явно задайте виняток для панелі.\",\"statePending\":\"Очікування автоматичного оновлення профілю\",\"stateDelivered\":\"Редакцію передано; активація без змін\",\"stateRefused\":\"Передавання відхилено\",\"assignmentChanged\":\"Призначення змінилися під час передавання. Завершені передавання збережено нижче. Поточні призначення оновлено; перевірте їх перед явною повторною спробою.\",\"validate\":\"Перевірити\",\"validating\":\"Перевірка YAML…\",\"validationNeedsPanel\":\"Для перевірки потрібна підключена панель. Виберіть її в полі «Перевірити на».\",\"valid\":\"Коректний профіль.\",\"incompatible\":\"Профіль несумісний; виправте зазначені проблеми.\",\"invalidProfile\":\"Некоректний профіль\",\"noIssues\":\"Проблем під час перевірки не виявлено.\",\"notValidated\":\"Ще не перевірено. Натисніть «Перевірити», щоб протестувати цей YAML на панелі без збереження.\",\"yamlChanged\":\"YAML змінено. Перевірте його перед збереженням.\",\"yamlChangedIssue\":\"YAML змінено. Перевірте його, щоб оновити список проблем.\",\"lineColumn\":\"рядок {line}:{column}\",\"deliverSection\":\"Інструменти панелі\",\"assignSection\":\"Спільна типова редакція для типу\",\"assignHelp\":\"Використовуйте один спільний профіль для панелей, що відповідають тому самому наданому типу. Збереження змін автоматично оновлює всі панелі, які використовують цей профіль.\",\"panelOverrideSection\":\"Використати інший профіль для окремої панелі\",\"panelOverrideHelp\":\"Будь-яка панель може використовувати інший повний профіль. Виберіть ціль у розділі Інструменти панелі та задайте виняток. Його видалення повертає спільний типовий профіль для типу.\",\"effectiveTypeDefault\":\"Чинне джерело: спільна типова редакція для типу\",\"effectivePanelOverride\":\"Чинне джерело: виняток для панелі\",\"effectiveUnassigned\":\"Чинне джерело: немає призначення\",\"effectiveAmbiguous\":\"Чинне джерело: відповідні типи не визначено однозначно\",\"effectiveUnavailable\":\"Чинне джерело: не визначено заново\",\"selectAuto\":\"Вибирати автоматично\",\"rollback\":\"Відновити профіль\",\"selectAutoConfirm\":\"Вибирати профіль автоматично на панелі {panel}? Застосунок панелі може перезапуститися.\",\"rollbackConfirm\":\"Відновити останній робочий профіль панелі {panel}? Застосунок панелі може перезапуститися.\",\"automaticRecoveryUncertain\":\"Ця панель не повідомляє, який профіль буде вибрано автоматично. Стандартний профіль Panel Assistant може замінити профіль, вибраний панеллю.\",\"centralRecoveryManaged\":\"Централізоване призначення або політика застосування профілю за замовчуванням можуть мати пріоритет над цією дією відновлення.\",\"recoverySection\":\"Міграція та відновлення\",\"validationTitle\":\"Перевірка\",\"comparedActive\":\"Порівняння з активним профілем\",\"comparePending\":\"Перевірте поточний YAML, щоб порівняти його з активним профілем.\",\"compareNoChanges\":\"Семантичних змін порівняно з активним профілем немає.\",\"compareUnset\":\"(не задано)\",\"saveFollowers\":\"Збереження автоматично оновлює {count} панелей, які використовують цей профіль. Панелі поза мережею оновлюються після повторного підключення.\",\"saveProfile\":\"Збереження створює наступну редакцію цього спільного профілю. Панелі, які його використовують, оновлюються автоматично.\",\"copyHelp\":\"Це незалежна копія. Панелі, що використовують оригінал, збережуть поточний профіль.\",\"openProfileFirst\":\"Профіль не відкрито в редакторі. Виберіть його ще раз, щоб надіслати.\",\"saveNew\":\"Під час збереження буде додано новий власний профіль.\",\"sharedReplaced\":\"Хтось змінив або видалив цей профіль після того, як ви його відкрили. Виберіть «Редагувати копію», щоб зберегти свої зміни в новому профілі, або «Відкинути зміни», щоб завантажити поточну версію.\",\"copyNeedsChange\":\"Цей YAML уже існує як власний профіль. Змініть копію перед збереженням; наявні профілі та панелі, які їх використовують, залишаться без змін.\",\"revisionHistory\":\"Попередня редакція (лише читання); відредагуйте копію, щоб використовувати її окремо.\",\"followingSection\":\"Автоматичні оновлення профілів\",\"followingHelp\":\"Надані профілі автоматично отримують оновлення дистрибутива. Спільні профілі отримують збережені зміни. Тут наведено лише панелі, які очікують або потребують уваги.\",\"desiredRevision\":\"Бажана редакція\",\"appliedRevision\":\"Підтверджена редакція в роботі\",\"stateOffline\":\"Очікування повторного підключення панелі\",\"stateApplying\":\"Застосування профілю\",\"stateApplied\":\"Застосовано\",\"stateRejected\":\"Профіль відхилено; збережено останній справний профіль\",\"stateRolledBack\":\"Профіль відкочено; збережено останній справний профіль\",\"stateUnsupported\":\"Автоматичні профілі потребують оновлення застосунку панелі\",\"stateError\":\"Помилка оновлення профілю\",\"stateUnknown\":\"Не підтверджено\",\"noFollowers\":\"Немає доступних панелей.\",\"discoveryActive\":\"Правила виявлення з профілів активні.\",\"discoveryPending\":\"Правила виявлення з профілів очікують запуску.\",\"discoveryFailed\":\"Не вдалося запустити деякі правила виявлення з профілів.\",\"discoverySection\":\"Виявлення пристроїв\",\"migrationGroups\":\"Однакові чинні налаштування використовують спільний профіль. Оригінальні редакції та назви залишаються в підтвердженні.\",\"sourceRevisions\":\"Оригінальні редакції\",\"savedFollowing\":\"Профіль збережено. Панелі, які його використовують, оновлюються автоматично.\",\"historical\":\"Попередня редакція\",\"editingShared\":\"Редагування спільного профілю\",\"fleetHelp\":\"Почніть із профілів, про які повідомляють ваші панелі, та їхніх збережених призначень. Вимкніть перемикач, щоб переглянути решту бібліотеки.\",\"fleetReading\":\"Зчитування профілів із ваших панелей…\",\"fleetUnknown\":\"Не вдалося зчитати деякі панелі. Невідомо, які профілі вони зараз використовують.\",\"fleetEmpty\":\"Жодного відповідного профілю з бібліотеки не повідомлено й не призначено. Вимкніть перемикач, щоб переглянути всі профілі, або скопіюйте ревізію панелі до бібліотеки за допомогою інструментів панелі.\",\"fleetOnlyOnPanel\":\"Ця конкретна ревізія є лише на панелі. Скористайтеся інструментами панелі, щоб скопіювати її до бібліотеки.\",\"fleetCount\":\"Кількість панелей, що повідомляють про цей профіль: {count}\",\"usageSection\":\"Де використовується цей профіль\",\"usageHelp\":\"Профілі, про які повідомляють панелі, та збережені призначення відображаються окремо. Сам збіг обладнання не означає, що профіль використовується.\",\"usageNone\":\"Жодна панель не повідомила про цей профіль.\",\"usageFollowing\":\"Дотримуються цього профілю\",\"usageLastObserved\":\"Останній спостережений профіль; поточне використання не підтверджено\",\"updatesSummary\":\"Зареєстровані панелі: {enrolled} із {total} · актуальні: {current} · очікують: {waiting} · потребують уваги: {attention}\",\"updateSource\":\"Джерело оновлення\",\"sourceSupplied\":\"Наданий профіль автоматично\",\"sourceType\":\"Спільний профіль типу за замовчуванням\",\"sourcePanel\":\"Перевизначення для панелі\",\"sourceAssigned\":\"Збережене призначення\",\"sourceNotEnrolled\":\"Не підключено\",\"stateCurrent\":\"Актуальний\",\"runningUnknown\":\"Активний профіль не підтверджено\",\"updateTarget\":\"Ціль оновлення\",\"stateNotEnrolled\":\"Не підключено\",\"effectiveSupplied\":\"Фактичне джерело: наданий автоматичний профіль за замовчуванням\",\"viewFleetOnly\":\"Лише профілі, які використовують ваші панелі\",\"panelsSection\":\"Ваші панелі\",\"panelsHelp\":\"Панель автоматично використовує профіль для свого обладнання, якщо ви не вибрали тут інший профіль.\",\"panelsCount\":\"Панелей: {count}\",\"panelsAttention\":\"Потребують уваги: {count}\",\"panelsOffline\":\"Поза мережею: {count}\",\"columnPanel\":\"Панель\",\"columnProfile\":\"Профіль\",\"columnState\":\"Стан\",\"profileFor\":\"Профіль для панелі {panel}\",\"automatic\":\"Автоматично\",\"automaticNamed\":\"Автоматично · {profile}\",\"everyType\":\"{profile} · усі панелі типу {type}\",\"stateUpToDate\":\"Актуальний\",\"stateRunning\":\"Активний\",\"offlineShort\":\"Поза мережею\",\"updatesOnReconnect\":\"Профіль оновиться після повторного підключення панелі\",\"keptLastWorking\":\"Залишено останній робочий профіль\",\"sendAgain\":\"Надіслати повторно\",\"editSection\":\"Редагувати профіль\",\"profileMenu\":\"Профіль\",\"groupUsed\":\"На ваших панелях\",\"groupEarlier\":\"Попередні версії профілю {profile}\",\"groupCustom\":\"Інші власні профілі\",\"groupSupplied\":\"Інші вбудовані профілі\",\"readOnlyVersion\":\"Версія {label} (лише читання)\",\"usedBy\":\"Використовують панелі: {panels}.\",\"yamlLines\":\"YAML профілю · рядків: {count}\",\"openFull\":\"Відкрити на все вікно\",\"closeFull\":\"Закрити повнорозмірне вікно\",\"grip\":\"Перетягніть, щоб показати більше рядків\",\"deleteVersion\":\"Видалити цю версію…\",\"checkSection\":\"Перевірити на панелі\",\"checkOn\":\"Перевірити на\",\"check\":\"Перевірити\",\"checkHelp\":\"Панель протестує профіль без збереження чи застосування.\",\"sendSection\":\"Надіслати\",\"saveNothing\":\"Поки що нічого зберігати.\",\"tryOn\":\"Випробувати на панелі {panel}\",\"tryOnHelp\":\"Перемикає панель {panel} на цей профіль. Інші панелі збережуть свої профілі. Попередній профіль можна повернути в розділі «Ваші панелі».\",\"tryNeedsSave\":\"Спочатку збережіть профіль.\",\"useForType\":\"Використовувати на всіх панелях типу {type}\",\"useForTypeHelp\":\"Панелі з цим обладнанням, які використовують автоматично підібраний профіль, перейдуть на цей профіль. Панелі, для яких ви вибрали профіль, збережуть свій профіль.\",\"stopForType\":\"Припинити використання для типу {type}\",\"stopForTypeHelp\":\"Ці панелі повернуться до автоматично підібраного профілю.\",\"noType\":\"Відкрийте профіль, щоб використовувати його на всіх панелях із відповідним обладнанням.\",\"toolsSub\":\"· що встановлено на вибраній панелі\",\"toolsPanel\":\"Панель\",\"refresh\":\"Оновити\",\"installedNone\":\"На цій панелі немає активних профілів або профілів, що відповідають її обладнанню.\",\"installedOffline\":\"Панель {panel} поза мережею.\",\"installedReading\":\"Зчитування даних панелі {panel}…\",\"chipRunning\":\"Активний\",\"chipSwitching\":\"Триває перемикання\",\"chipLastRunning\":\"Активний за останніми даними\",\"chipLastSwitching\":\"Тривало перемикання за останніми даними\",\"rowAuto\":\"вибрано автоматично для цього обладнання\",\"rowPinned\":\"вибрано для цієї панелі\",\"rowMatches\":\"відповідає цьому обладнанню\",\"copyToLibrary\":\"Копіювати до бібліотеки\",\"useThis\":\"Використовувати цей профіль\",\"matchedOn\":\"Збіг за такими ознаками: {predicates}\",\"matchPredicate\":\"{field}: {actual} (правило: {operator} «{value}»)\",\"matchProductName\":\"назва продукту\",\"matchModel\":\"модель\",\"matchDevice\":\"пристрій\",\"matchEquals\":\"дорівнює\",\"matchStartsWith\":\"починається з\",\"matchContains\":\"містить\",\"panelFacts\":\"Панель повідомляє назву продукту {product}, модель {model} і пристрій {device}. За цими даними визначаються відповідні вбудовані профілі.\",\"lastReply\":\"Остання відповідь панелі\",\"recoveryTitle\":\"Відновлення\",\"recoverySub\":\"· якщо виникла проблема з профілем панелі\",\"recoveryFor\":\"Для панелі {panel}, вибраної в полі «Перевірити на» й у розділі «Інструменти панелі». Кожна дія може перезапустити застосунок панелі.\",\"goAutomatic\":\"Повернутися до автоматичного вибору\",\"rollBackLast\":\"Відновити останній робочий профіль\",\"previousVersions\":\"Попередні версії\",\"openInEditor\":\"Відкрити в редакторі\",\"previousHelp\":\"Відкриває версію в розділі «Редагувати профіль» як новий незбережений профіль. Поки ви його не збережете, нічого не зміниться.\",\"openedCopy\":\"Відкрито як новий незбережений профіль. Поки ви його не збережете, нічого не зміниться.\",\"runsProfile\":\"Активний профіль: {profile}\",\"lastRanProfile\":\"Активний за останніми даними: {profile}\",\"rowSelected\":\"вибрано для цієї панелі, ще не активний\",\"chooseTypeHelp\":\"Виберіть обладнання, для якого призначено цей власний профіль.\"}"),
 		backups: {
@@ -5575,6 +5545,39 @@ var n = Object.freeze({
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
 			gestureErrorRefused: "The panel did not reset its own choice. Try again.",
+			rendererCard: "Built-in renderer",
+			rendererTheme: "Dashboard theme",
+			rendererThemeDesc: "Who picks light or dark: Home Assistant, the panel or the room.",
+			rendererThemeFollow: "Follow Home Assistant",
+			rendererThemeDark: "Dark",
+			rendererThemeLight: "Light",
+			rendererThemeAmbient: "Ambient",
+			rendererAmbientNoteOne: "Ambient needs Auto-brightness. {panels} has it off, so it follows Home Assistant.",
+			rendererAmbientNoteMany: "Ambient needs Auto-brightness. {panels} have it off, so they follow Home Assistant.",
+			rendererIdle: "Idle return to home (min)",
+			rendererIdleDesc: "Minutes idle before a panel goes back to its own home dashboard. 0 turns it off.",
+			rendererIdleInvalid: "Enter whole minutes from 0 to 1440.",
+			rendererBars: "Hide Android system bars",
+			rendererBarsDesc: "Hides the status and navigation bars behind the dashboard. Swipe from an edge to see them.",
+			rendererBarsNoteOne: "Applies to {count} panel with Android bars; the others have none to hide.",
+			rendererBarsNoteMany: "Applies to {count} panels with Android bars; the others have none to hide.",
+			rendererNav: "Hide Home Assistant navigation",
+			rendererNavDesc: "Asks Home Assistant 2026.4.2 or later to hide its sidebar and header on the dashboard.",
+			rendererOn: "On",
+			rendererOff: "Off",
+			rendererDiffersLine: "{panel}: {value}.",
+			rendererResetLabel: "Reset {setting} on {panel} to the All panels value",
+			rendererSaved: "Saved. Connected panels take it now; others when they next connect.",
+			rendererResetDone: "Reset. That panel follows All panels again.",
+			rendererErrorPanel: "That panel is not connected, so its own value cannot be reset now.",
+			rendererErrorRefused: "The panel did not reset its own value. Try again.",
+			rendererFollowingOne: "✓ {count} panel uses these settings.",
+			rendererFollowingMany: "✓ {count} panels use these settings.",
+			rendererOlderOne: "{panels} runs an app that cannot follow these yet.",
+			rendererOlderMany: "{panels} run an app that cannot follow these yet.",
+			rendererShowAdvanced: "Show {count} advanced settings",
+			rendererHideAdvanced: "Hide advanced settings",
+			rendererAdvancedMark: "Advanced setting",
 			gestureTriggerEdgeTop: "Top edge, pull down",
 			gestureDescEdgeTop: "Start within 24 dp of the top edge and pull down.",
 			gestureTriggerEdgeLeft: "Left edge, swipe in",
@@ -9267,7 +9270,30 @@ var Qt = Object.freeze([
 }, ln = {
 	panel_unavailable: "gestureErrorPanel",
 	gesture_reset_refused: "gestureErrorRefused"
-}, un = 20, dn = (e) => `/panel-assistant/all/${e}`, fn = `
+}, un = Object.freeze([
+	"dashboard_theme",
+	"dashboard_idle_return_min",
+	"dashboard_fullscreen",
+	"dashboard_native_kiosk"
+]), dn = {
+	dashboard_theme: "renderer-theme",
+	dashboard_idle_return_min: "renderer-idle",
+	dashboard_fullscreen: "renderer-bars",
+	dashboard_native_kiosk: "renderer-nav"
+}, fn = {
+	dashboard_theme: "rendererTheme",
+	dashboard_idle_return_min: "rendererIdle",
+	dashboard_fullscreen: "rendererBars",
+	dashboard_native_kiosk: "rendererNav"
+}, pn = {
+	"Follow Home Assistant": "rendererThemeFollow",
+	Dark: "rendererThemeDark",
+	Light: "rendererThemeLight",
+	Ambient: "rendererThemeAmbient"
+}, mn = ["dashboard_fullscreen", "dashboard_native_kiosk"], hn = 1440, gn = {
+	panel_unavailable: "rendererErrorPanel",
+	renderer_reset_refused: "rendererErrorRefused"
+}, _n = 20, vn = (e) => `/panel-assistant/all/${e}`, yn = `
   .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${p}}
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
@@ -9372,7 +9398,19 @@ var Qt = Object.freeze([
   .all .gesture-full{color:var(--text-soft)}
   .all .cfg-row-message .pill{margin-right:6px;vertical-align:baseline}
   .all .linkbtn{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-${Lt}`, pn = `<section id="all" class="all" hidden>
+  /* Basic and Advanced: a card shows its .adv rows in the Configure page's Advanced view, or once its own
+     reveal is open. The reveal link and the advanced mark are the app's .cfg-more and .adv-mark (info.css). */
+  .all .vcard:not(.show-adv) .adv{display:none!important}
+  .all .cfg-more[hidden]{display:none}
+  .all .cfg-more{display:block;width:100%;margin:8px 0 0;padding:8px 0 0;border:0;border-top:1px solid var(--config-divider);background:none;color:var(--accent2);font:inherit;font-size:.8rem;text-align:left;cursor:pointer}
+  .all .vw-status{margin:4px 0 0;padding:9px 0 0;border-top:1px solid var(--config-divider);font-size:13.5px;color:var(--text-soft);display:flex;flex-direction:column;gap:3px}
+  .all .vw-status .ok{color:var(--fg-ok)}
+  /* Built-in renderer (the approved card design, draft 1): a note under a setting, and the panels that
+     differ in the Gestures card's status lines. */
+  .all .rc-note{display:block;color:var(--text-soft);font-size:.8rem;margin-top:2px}
+  .all .rc-differs{display:contents}
+  .all .rc .fctl input[type=number]{width:6em;min-width:0;flex:none}
+${Lt}`, bn = `<section id="all" class="all" hidden>
   <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-overview"></a><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-backups"></a><a id="tab-logs"></a></div></div>
   ${Rt}
   <div id="all-settings" hidden>
@@ -9386,6 +9424,15 @@ ${Lt}`, pn = `<section id="all" class="all" hidden>
     <section class="card" id="gesture-card" hidden><h2 id="gesture-card-title"></h2>
       <div id="gesture-rows"></div>
       <div id="row-gesture-result" class="frow" hidden><p id="gesture-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+    </section>
+    <section class="card vcard rc" id="renderer-card" hidden><h2 id="renderer-card-title"></h2>
+      <div class="frow" id="renderer-row-dashboard_theme"><div class="flabel"><span><label for="renderer-theme" id="label-renderer-theme"></label></span><small id="desc-renderer-theme" class="fsum"></small><small id="renderer-ambient-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_theme" class="rc-differs"></div></div><div class="fctl"><select id="renderer-theme"></select></div></div>
+      <div class="frow" id="renderer-row-dashboard_idle_return_min"><div class="flabel"><span><label for="renderer-idle" id="label-renderer-idle"></label></span><small id="desc-renderer-idle" class="fsum"></small><div id="renderer-differs-dashboard_idle_return_min" class="rc-differs"></div></div><div class="fctl"><input id="renderer-idle" type="number" min="0" max="1440" step="1"></div></div>
+      <div class="frow frow-compact adv" id="renderer-row-dashboard_fullscreen"><div class="flabel"><span><label for="renderer-bars"><span><span id="label-renderer-bars"></span><span class="flabel-tail"><span id="tail-renderer-bars"></span><span class="adv-mark" id="mark-renderer-bars" role="img"></span></span></span></label></span><small id="desc-renderer-bars" class="fsum"></small><small id="renderer-bars-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_fullscreen" class="rc-differs"></div></div><label class="fctl"><input id="renderer-bars" type="checkbox"><span class="toggle"></span></label></div>
+      <div class="frow frow-compact adv" id="renderer-row-dashboard_native_kiosk"><div class="flabel"><span><label for="renderer-nav"><span><span id="label-renderer-nav"></span><span class="flabel-tail"><span id="tail-renderer-nav"></span><span class="adv-mark" id="mark-renderer-nav" role="img"></span></span></span></label></span><small id="desc-renderer-nav" class="fsum"></small><div id="renderer-differs-dashboard_native_kiosk" class="rc-differs"></div></div><label class="fctl"><input id="renderer-nav" type="checkbox"><span class="toggle"></span></label></div>
+      <div id="row-renderer-result" class="frow" hidden><p id="renderer-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+      <p id="renderer-status" class="vw-status" role="status" aria-live="polite"><span id="renderer-following" class="ok"></span><span id="renderer-older"></span></p>
+      <button class="cfg-more" id="renderer-more" type="button" aria-expanded="false"></button>
     </section>
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
       <div class="frow"><div class="flabel"><span><span class="flabel-tail"><span id="label-destination"></span><button class="info-btn" id="log-help-button" type="button" aria-expanded="false" aria-controls="log-help"></button></span></span><small id="desc-destination" class="fsum"></small></div><div class="fctl"><select id="log-destination" aria-labelledby="label-destination"></select></div></div>
@@ -9418,7 +9465,7 @@ ${Lt}`, pn = `<section id="all" class="all" hidden>
     </section>
   </div>
   ${$e}
-</section>`, mn = {
+</section>`, xn = {
 	"tab-overview": "tabOverview",
 	"tab-settings": "tabSettings",
 	"tab-entities": "tabEntities",
@@ -9454,16 +9501,23 @@ ${Lt}`, pn = `<section id="all" class="all" hidden>
 	"desc-search": "descSearch",
 	"label-all-desc": "descriptions",
 	"gesture-card-title": "gesturesCard",
-	"gesture-help-ha": "gestureHelpHa"
+	"gesture-help-ha": "gestureHelpHa",
+	"renderer-card-title": "rendererCard",
+	"label-renderer-theme": "rendererTheme",
+	"desc-renderer-theme": "rendererThemeDesc",
+	"label-renderer-idle": "rendererIdle",
+	"desc-renderer-idle": "rendererIdleDesc",
+	"desc-renderer-bars": "rendererBarsDesc",
+	"desc-renderer-nav": "rendererNavDesc"
 };
-function hn(e, t) {
+function Sn(e, t) {
 	let n = document.createElement("option");
 	return n.value = e, n.textContent = t, n;
 }
-function gn(e, t) {
+function Cn(e, t) {
 	let n = e.value;
 	e.replaceChildren();
-	for (let [n, r] of t) e.append(hn(n, r));
+	for (let [n, r] of t) e.append(Sn(n, r));
 	e.value = n;
 }
 function q(e, t) {
@@ -9475,47 +9529,50 @@ function J(e, t = {}, n = null) {
 	for (let [e, n] of Object.entries(t)) r.setAttribute(e, n);
 	return n !== null && (r.textContent = n), r;
 }
-function _n(e) {
+function wn(e) {
+	return !!e?.values && typeof e.values == "object" && un.every((t) => Object.hasOwn(e.values, t)) && !!e.differs && typeof e.differs == "object" && Array.isArray(e.ambient_off) && Array.isArray(e.older) && Number.isInteger(e.following) && Number.isInteger(e.bars) && Number.isInteger(e.panels);
+}
+function Tn(e) {
 	return Array.isArray(e?.triggers) && !!e.bindings && typeof e.bindings == "object" && Array.isArray(e.menu) && !!e.differs && typeof e.differs == "object";
 }
-function vn(e, t, n) {
+function En(e, t, n) {
 	if (M(e, "class", n ? "cfg-help open" : "cfg-help"), t?.setAttribute("aria-expanded", String(n)), !n || !t || (globalThis.innerWidth ?? 0) <= 600 || typeof t.getBoundingClientRect != "function") return;
 	let r = t.getBoundingClientRect();
 	e.style.left = `${Math.max(16, Math.min(r.left, (globalThis.innerWidth ?? 0) - e.offsetWidth - 16))}px`, e.style.top = `${r.bottom + 6}px`;
 }
-function yn(e, t = 2) {
+function Dn(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
-function bn(e) {
+function On(e) {
 	let t = new Date(e);
-	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${yn(t.getMonth() + 1)}-${yn(t.getDate())} ${yn(t.getHours())}:${yn(t.getMinutes())}:${yn(t.getSeconds())}.${yn(t.getMilliseconds(), 3)}`;
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${Dn(t.getMonth() + 1)}-${Dn(t.getDate())} ${Dn(t.getHours())}:${Dn(t.getMinutes())}:${Dn(t.getSeconds())}.${Dn(t.getMilliseconds(), 3)}`;
 }
-function xn(e) {
+function kn(e) {
 	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && rn.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
 }
-function Sn(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(xn).map((e) => ({
+function An(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(kn).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
 	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, en);
 }
-function Cn(e) {
+function jn(e) {
 	return e.source === "app" && (e.tag === "webview/console" || e.tag === "chromium" && e.message.startsWith("[INFO:CONSOLE"));
 }
-function wn(e, t) {
-	return t ? t === "console" ? Cn(e) : e.source === t && !(t === "app" && Cn(e)) : !0;
+function Mn(e, t) {
+	return t ? t === "console" ? jn(e) : e.source === t && !(t === "app" && jn(e)) : !0;
 }
-function Tn(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+function Nn(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
 	let a = i.trim().toLowerCase();
-	return e.filter((e) => (!t || e.entry_id === t) && wn(e, n) && e.priority >= r && (!a || [
+	return e.filter((e) => (!t || e.entry_id === t) && Mn(e, n) && e.priority >= r && (!a || [
 		e.panel,
 		e.tag,
 		e.message
 	].some((e) => e.toLowerCase().includes(a))));
 }
-var En = class {
+var Pn = class {
 	#e;
 	#t;
 	#n;
@@ -9563,7 +9620,15 @@ var En = class {
 	#z = null;
 	#B = null;
 	#V = null;
-	#H = (e) => this.#t.querySelector(`#${e}`);
+	#H = null;
+	#U = 0;
+	#W = 0;
+	#G = /* @__PURE__ */ new Map();
+	#K = /* @__PURE__ */ new Map();
+	#q = !1;
+	#J = null;
+	#Y = !1;
+	#X = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
 		this.#t = e, this.#n = t, this.#a = new Wt(e, {
 			hass: () => t.hass(),
@@ -9571,13 +9636,13 @@ var En = class {
 		}), this.#C = new bt(e, t), this.#e = new We(e, t), this.#w = new De(e, t);
 		for (let t of e.querySelectorAll?.(".cards") ?? []) Xt(t);
 		for (let e of Qt) {
-			let t = this.#H(`tab-${e}`);
-			t.setAttribute("href", dn(e)), t.addEventListener("click", (t) => this.#W(t, e));
+			let t = this.#X(`tab-${e}`);
+			t.setAttribute("href", vn(e)), t.addEventListener("click", (t) => this.#Q(t, e));
 		}
 		this.#E = Zt({
-			bar: this.#H("all-topbar"),
-			nav: this.#H("all-tabs"),
-			burger: this.#H("all-menu"),
+			bar: this.#X("all-topbar"),
+			nav: this.#X("all-tabs"),
+			burger: this.#X("all-menu"),
 			doc: document
 		});
 		let n;
@@ -9586,15 +9651,22 @@ var En = class {
 				this.#i && this.#E.fit();
 			}, 120);
 		});
-		let r = this.#H("logs-note-link");
-		r.setAttribute("href", dn("settings")), r.addEventListener("click", (e) => this.#W(e, "settings"));
-		let i = this.#H("log-help"), a = this.#H("log-help-button");
-		a.addEventListener("click", () => vn(i, a, a.getAttribute("aria-expanded") !== "true")), this.#H("log-help-close").addEventListener("click", () => vn(i, a, !1)), i.addEventListener("keydown", (e) => {
-			e?.key === "Escape" && vn(i, a, !1);
-		}), this.#H("gesture-help-close").addEventListener("click", () => this.#Z(null)), this.#H("gesture-help").addEventListener("keydown", (e) => {
-			e?.key === "Escape" && this.#Z(null);
+		let r = this.#X("logs-note-link");
+		r.setAttribute("href", vn("settings")), r.addEventListener("click", (e) => this.#Q(e, "settings"));
+		let i = this.#X("log-help"), a = this.#X("log-help-button");
+		a.addEventListener("click", () => En(i, a, a.getAttribute("aria-expanded") !== "true")), this.#X("log-help-close").addEventListener("click", () => En(i, a, !1)), i.addEventListener("keydown", (e) => {
+			e?.key === "Escape" && En(i, a, !1);
+		}), this.#X("gesture-help-close").addEventListener("click", () => this.#me(null)), this.#X("gesture-help").addEventListener("keydown", (e) => {
+			e?.key === "Escape" && this.#me(null);
+		}), this.#X("renderer-theme").addEventListener("change", (e) => this.#ie("dashboard_theme", e?.target?.value ?? this.#X("renderer-theme").value)), this.#X("renderer-idle").addEventListener("change", () => this.#re());
+		for (let e of mn) {
+			let t = this.#X(dn[e]);
+			t.addEventListener("change", () => this.#ie(e, t.checked === !0));
+		}
+		this.#X("renderer-more").addEventListener("click", () => {
+			this.#Y = !this.#Y, this.render();
 		});
-		let o = this.#H("all-desc");
+		let o = this.#X("all-desc");
 		o.checked = t.descriptions?.() !== !1, o.addEventListener("change", () => {
 			t.setDescriptions?.(o.checked === !0), this.render();
 		});
@@ -9606,43 +9678,43 @@ var En = class {
 			"log-app-level",
 			"log-system-level"
 		]) {
-			let t = this.#H(e);
+			let t = this.#X(e);
 			t.addEventListener("input", () => {
 				this.#s = !0, this.#S++;
 			}), t.addEventListener("change", () => {
-				this.#s = !0, this.#S++, this.#oe();
+				this.#s = !0, this.#S++, this.#Ce();
 			});
 		}
-		this.#H("search-on").addEventListener("change", () => this.#se()), this.#H("log-filter").addEventListener("input", (e) => {
-			this.#p.text = String(e?.target?.value ?? this.#H("log-filter").value ?? ""), this.render();
+		this.#X("search-on").addEventListener("change", () => this.#we()), this.#X("log-filter").addEventListener("input", (e) => {
+			this.#p.text = String(e?.target?.value ?? this.#X("log-filter").value ?? ""), this.render();
 		});
-		let s = this.#H("log-follow");
+		let s = this.#X("log-follow");
 		s.checked = !0, s.addEventListener("change", () => {
-			this.#m = s.checked === !0, this.#m && this.#le(0);
-		}), this.#H("log-list").addEventListener("scroll", () => {
-			let e = this.#H("log-list").scrollTop, t = this.#h;
+			this.#m = s.checked === !0, this.#m && this.#Ee(0);
+		}), this.#X("log-list").addEventListener("scroll", () => {
+			let e = this.#X("log-list").scrollTop, t = this.#h;
 			if (this.#h = null, e === t) return;
 			let n = e < nn;
 			n !== this.#m && (this.#m = n, s.checked = n);
-		}), this.#H("log-pause").addEventListener("click", () => {
+		}), this.#X("log-pause").addEventListener("click", () => {
 			this.#_ = this.#_ ? null : this.#d, this.render();
-		}), this.#H("log-clear").addEventListener("click", () => {
+		}), this.#X("log-clear").addEventListener("click", () => {
 			this.#b = this.#y, this.#d = [], this.#_ &&= [], this.render();
 		});
 		for (let [e, t] of [
 			["log-panel", "panel"],
 			["log-source", "source"],
 			["log-priority", "priority"]
-		]) this.#H(e).addEventListener("change", (n) => {
-			let r = n?.target?.value ?? this.#H(e).value;
+		]) this.#X(e).addEventListener("change", (n) => {
+			let r = n?.target?.value ?? this.#X(e).value;
 			this.#p[t] = t === "priority" ? Number(r) || 2 : r, this.render();
 		});
 	}
-	get #U() {
+	get #Z() {
 		return o("allPanels", this.#n.hass()?.language);
 	}
 	choosePanel(e) {
-		this.#p.panel = e, this.#g = e, this.#x = "", this.#i && this.#te();
+		this.#p.panel = e, this.#g = e, this.#x = "", this.#i && this.#ve();
 	}
 	get tab() {
 		return this.#r;
@@ -9653,23 +9725,23 @@ var En = class {
 	get records() {
 		return this.#d;
 	}
-	#W(e, t) {
+	#Q(e, t) {
 		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#n.choose(t));
 	}
 	show(e) {
 		let t = this.#r;
 		this.#r = Qt.includes(e) ? e : $t;
 		let n = !this.#i;
-		this.#i = !0, this.#H("all-desc").checked = this.#n.descriptions?.() !== !1, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#ne(), this.render();
+		this.#i = !0, this.#X("all-desc").checked = this.#n.descriptions?.() !== !1, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#ye(), this.render();
 	}
 	hide() {
-		this.#i = !1, this.#D = null, this.#C.hide(), this.#e.hide(), this.#w.hide(), this.#a.hide(), this.#re(!0), this.render();
+		this.#i = !1, this.#D = null, this.#C.hide(), this.#e.hide(), this.#w.hide(), this.#a.hide(), this.#be(!0), this.render();
 	}
 	reconnected() {
-		this.#re(!1), this.#C.reconnected(), this.#a.reconnected(), this.#ne(), this.#i && this.load();
+		this.#be(!1), this.#C.reconnected(), this.#a.reconnected(), this.#ye(), this.#i && this.load();
 	}
 	async load() {
-		this.#i && this.#n.hass()?.callWS && (this.#r === "profiles" ? await this.#e.load() : this.#r === "backups" ? await this.#w.load() : (this.#r === "settings" && (this.#K(), await this.#G()), await this.#te()));
+		this.#i && this.#n.hass()?.callWS && (this.#r === "profiles" ? await this.#e.load() : this.#r === "backups" ? await this.#w.load() : (this.#r === "settings" && (this.#ee(), this.#te(), await this.#$()), await this.#ve()));
 	}
 	panels(e) {
 		if (this.#e.panels(e), !this.#i) return;
@@ -9678,44 +9750,150 @@ var En = class {
 			let e = this.#T === null;
 			this.#T = t, !e && this.#r === "backups" && this.#w.load();
 		}
-		(this.#r === "settings" || this.#r === "logs") && this.#te();
+		(this.#r === "settings" || this.#r === "logs") && this.#ve();
 		let n = JSON.stringify((Array.isArray(e) ? e : []).map((e) => [e?.entry_id, e?.state]));
 		if (this.#r === "settings" && n !== this.#V) {
 			let e = this.#V === null;
-			this.#V = n, e || this.#K();
+			this.#V = n, e || (this.#ee(), this.#te());
 		}
 	}
 	changed(e) {
-		this.#i && (e === "logs" && (this.#r === "settings" || this.#r === "logs") ? this.#te() : e === "search" && this.#r === "settings" ? this.#G() : e === "gestures" && this.#r === "settings" ? this.#K() : e === "profiles" && this.#r === "profiles" ? this.#e.changed() : e === "backups" && this.#r === "backups" && this.#w.load());
+		this.#i && (e === "logs" && (this.#r === "settings" || this.#r === "logs") ? this.#ve() : e === "search" && this.#r === "settings" ? this.#$() : e === "gestures" && this.#r === "settings" ? this.#ee() : e === "renderer" && this.#r === "settings" ? this.#te() : e === "profiles" && this.#r === "profiles" ? this.#e.changed() : e === "backups" && this.#r === "backups" && this.#w.load());
 	}
-	async #G() {
+	async #$() {
 		try {
 			let e = await this.#n.hass().callWS({ type: "panel_assistant/known_panel_search" });
-			this.#i && typeof e?.enabled == "boolean" && (this.#O = e, this.#k || (this.#H("search-on").checked = e.enabled));
+			this.#i && typeof e?.enabled == "boolean" && (this.#O = e, this.#k || (this.#X("search-on").checked = e.enabled));
 		} catch {}
 		this.render();
 	}
-	async #K() {
+	async #ee() {
 		try {
 			let e = ++this.#M, t = await this.#n.hass().callWS({ type: "panel_assistant/gestures" });
-			this.#i && this.#q(e, t);
+			this.#i && this.#ue(e, t);
 		} catch {}
 		this.render();
 	}
-	#q(e, t) {
-		e < this.#N || !_n(t) || (this.#N = e, this.#j = t);
+	async #te() {
+		try {
+			let e = ++this.#U, t = await this.#n.hass().callWS({ type: "panel_assistant/renderer" });
+			this.#i && this.#ne(e, t);
+		} catch {}
+		this.render();
 	}
-	#J(e, t) {
-		t === "none" && this.#P.delete(e), this.#F.set(e, t), this.#B = t === "none" ? "add" : e, this.#Y(`set:${e}`, {
+	#ne(e, t) {
+		e < this.#W || !wn(t) || (this.#W = e, this.#H = t);
+	}
+	#re() {
+		let e = this.#X("renderer-idle"), t = String(e.value ?? "").trim(), n = /^\d+$/.test(t) ? Number(t) : NaN;
+		!Number.isInteger(n) || n > hn ? (this.#J = {
+			kind: "error",
+			key: "rendererIdleInvalid"
+		}, e.value = String(this.#ae("dashboard_idle_return_min")), this.render()) : this.#ie("dashboard_idle_return_min", n);
+	}
+	#ie(e, t) {
+		t !== this.#ae(e) && (this.#G.set(e, t), this.#oe(`set:${e}`, {
+			type: "panel_assistant/renderer/set",
+			key: e,
+			value: t
+		}));
+	}
+	#ae(e) {
+		return this.#G.has(e) ? this.#G.get(e) : this.#H?.values?.[e];
+	}
+	#oe(e, t) {
+		this.#K.delete(e), this.#K.set(e, t), this.render(), this.#se();
+	}
+	async #se() {
+		let e = this.#n.hass();
+		if (!(this.#q || !e?.callWS)) {
+			for (this.#q = !0; this.#K.size;) {
+				let [t, n] = this.#K.entries().next().value;
+				this.#K.delete(t), this.#J = {
+					kind: "busy",
+					key: "saving"
+				}, this.render();
+				try {
+					let t = ++this.#U;
+					this.#ne(t, await e.callWS(n)), this.#J = {
+						kind: "ok",
+						key: n.entry_id ? "rendererResetDone" : "rendererSaved"
+					};
+				} catch (e) {
+					this.#J = {
+						kind: "error",
+						key: gn[e?.code] ?? "errorFailed"
+					};
+				}
+				n.value !== void 0 && !this.#K.has(t) && this.#G.delete(n.key), this.render();
+			}
+			this.#q = !1;
+		}
+	}
+	#ce(e, t, n) {
+		return e === "dashboard_theme" ? n[pn[t]] ?? String(t) : typeof t == "boolean" ? t ? n.rendererOn : n.rendererOff : String(t);
+	}
+	#le(e) {
+		let t = this.#H, n = this.#X("renderer-card");
+		N(n, !t || t.panels === 0);
+		let r = this.#X("renderer-result");
+		if (j(r, this.#J ? e[this.#J.key] : ""), N(this.#X("row-renderer-result"), !this.#J), M(r, "data-kind", this.#J ? this.#J.kind : null), !t) return;
+		let i = this.#n.advanced?.() === !0, a = i || this.#Y;
+		M(n, "class", a ? "card vcard rc show-adv" : "card vcard rc");
+		let o = this.#X("renderer-more");
+		N(o, i), M(o, "aria-expanded", String(a)), j(o, a ? e.rendererHideAdvanced : s(e.rendererShowAdvanced, { count: mn.length }));
+		for (let t of mn) {
+			let n = dn[t], r = String(e[fn[t]] ?? "").split(" "), i = r.pop();
+			j(this.#X(`label-${n}`), r.length ? `${r.join(" ")} ` : ""), j(this.#X(`tail-${n}`), i), M(this.#X(`mark-${n}`), "aria-label", e.rendererAdvancedMark), j(this.#X(`mark-${n}`), "◆");
+		}
+		let c = this.#X("renderer-theme"), l = JSON.stringify([Object.keys(pn), this.#n.hass()?.language]);
+		c.rendererThemes !== l && (c.replaceChildren(...Object.entries(pn).map(([t, n]) => Sn(t, e[n]))), c.rendererThemes = l), c.value = this.#ae("dashboard_theme");
+		let u = this.#X("renderer-idle");
+		this.#t.activeElement !== u && (u.value = String(this.#ae("dashboard_idle_return_min")));
+		for (let e of mn) this.#X(dn[e]).checked = this.#ae(e) === !0;
+		let d = (e) => e.filter((e) => typeof e == "string").join(", "), f = t.ambient_off.filter((e) => typeof e == "string"), p = this.#X("renderer-ambient-note");
+		N(p, this.#ae("dashboard_theme") !== "Ambient" || f.length === 0), j(p, s(f.length === 1 ? e.rendererAmbientNoteOne : e.rendererAmbientNoteMany, { panels: d(f) }));
+		let m = this.#X("renderer-bars-note");
+		N(m, t.bars >= t.following), j(m, s(t.bars === 1 ? e.rendererBarsNoteOne : e.rendererBarsNoteMany, { count: t.bars }));
+		for (let n of un) {
+			let r = e[fn[n]] ?? n, i = (Array.isArray(t.differs[n]) ? t.differs[n] : []).filter((e) => typeof e?.entry_id == "string" && typeof e.panel == "string" && e.value !== void 0);
+			F(this.#X(`renderer-differs-${n}`), i, (e) => e.entry_id, (e) => JSON.stringify([e, this.#n.hass()?.language]), (t) => {
+				let i = J("small", { class: "cfg-row-message" }), a = J("button", {
+					class: "linkbtn",
+					type: "button",
+					id: `renderer-reset-${n}-${t.entry_id}`,
+					"aria-label": s(e.rendererResetLabel, {
+						setting: r,
+						panel: t.panel
+					})
+				}, e.gestureReset);
+				return a.addEventListener("click", () => this.#oe(`reset:${t.entry_id}:${n}`, {
+					type: "panel_assistant/renderer/reset",
+					entry_id: t.entry_id,
+					key: n
+				})), i.append(J("span", { class: "pill dot" }, e.gestureDiffers), J("span", {}, `${s(e.rendererDiffersLine, {
+					panel: t.panel,
+					value: this.#ce(n, t.value, e)
+				})} `), a), i;
+			});
+		}
+		let h = t.older.filter((e) => typeof e == "string");
+		j(this.#X("renderer-following"), t.following ? s(t.following === 1 ? e.rendererFollowingOne : e.rendererFollowingMany, { count: t.following }) : ""), N(this.#X("renderer-following"), !t.following), j(this.#X("renderer-older"), h.length ? s(h.length === 1 ? e.rendererOlderOne : e.rendererOlderMany, { panels: d(h) }) : ""), N(this.#X("renderer-older"), h.length === 0), N(this.#X("renderer-status"), !t.following && h.length === 0);
+	}
+	#ue(e, t) {
+		e < this.#N || !Tn(t) || (this.#N = e, this.#j = t);
+	}
+	#de(e, t) {
+		t === "none" && this.#P.delete(e), this.#F.set(e, t), this.#B = t === "none" ? "add" : e, this.#fe(`set:${e}`, {
 			type: "panel_assistant/gestures/set",
 			trigger: e,
 			action: t
 		});
 	}
-	#Y(e, t) {
-		this.#I.delete(e), this.#I.set(e, t), this.render(), this.#X();
+	#fe(e, t) {
+		this.#I.delete(e), this.#I.set(e, t), this.render(), this.#pe();
 	}
-	async #X() {
+	async #pe() {
 		let e = this.#n.hass();
 		if (!(this.#L || !e?.callWS)) {
 			for (this.#L = !0; this.#I.size;) {
@@ -9726,7 +9904,7 @@ var En = class {
 				}, this.render();
 				try {
 					let t = ++this.#M;
-					this.#q(t, await e.callWS(n)), this.#R = {
+					this.#ue(t, await e.callWS(n)), this.#R = {
 						kind: "ok",
 						key: n.entry_id ? "gestureResetDone" : "gestureSaved"
 					};
@@ -9741,16 +9919,16 @@ var En = class {
 			this.#L = !1, this.render();
 		}
 	}
-	#Z(e, t = null) {
+	#me(e, t = null) {
 		this.#z = e;
-		let n = this.#U;
-		e !== null && (j(this.#H("gesture-help-title"), n[q("Trigger", e)] ?? e), j(this.#H("gesture-help-text"), n[q("Desc", e)] ?? "")), vn(this.#H("gesture-help"), t, e !== null), this.render();
+		let n = this.#Z;
+		e !== null && (j(this.#X("gesture-help-title"), n[q("Trigger", e)] ?? e), j(this.#X("gesture-help-text"), n[q("Desc", e)] ?? "")), En(this.#X("gesture-help"), t, e !== null), this.render();
 	}
-	#Q(e) {
+	#he(e) {
 		let t = this.#j;
-		N(this.#H("gesture-card"), !t);
-		let n = this.#H("gesture-result");
-		if (j(n, this.#R ? e[this.#R.key] : ""), N(this.#H("row-gesture-result"), !this.#R), M(n, "data-kind", this.#R ? this.#R.kind : null), M(this.#H("gesture-help-close"), "aria-label", e.close), j(this.#H("gesture-help-close"), "×"), !t) return;
+		N(this.#X("gesture-card"), !t);
+		let n = this.#X("gesture-result");
+		if (j(n, this.#R ? e[this.#R.key] : ""), N(this.#X("row-gesture-result"), !this.#R), M(n, "data-kind", this.#R ? this.#R.kind : null), M(this.#X("gesture-help-close"), "aria-label", e.close), j(this.#X("gesture-help-close"), "×"), !t) return;
 		let r = /* @__PURE__ */ new Map([["none", e.gestureNothing]]), i = /* @__PURE__ */ new Set(), a = [];
 		for (let { group: n, options: o } of t.menu) {
 			let t = (Array.isArray(o) ? o : []).filter((e) => typeof e?.action == "string").map((t) => {
@@ -9766,15 +9944,15 @@ var En = class {
 		})), {
 			trigger: null,
 			free: u
-		}], m = F(this.#H("gesture-rows"), p, (e) => e.trigger ?? "add", (e) => JSON.stringify([
+		}], m = F(this.#X("gesture-rows"), p, (e) => e.trigger ?? "add", (e) => JSON.stringify([
 			e,
 			d,
 			e.trigger !== null && this.#z === e.trigger
-		]), (t) => t.trigger === null ? this.#ee(t.free, e) : this.#$(t, e, a, r, i));
+		]), (t) => t.trigger === null ? this.#_e(t.free, e) : this.#ge(t, e, a, r, i));
 		for (let e of m) f.set(e.rowKey, e.gestureSelect);
 		this.#B !== null && (f.get(this.#B)?.focus?.(), this.#B = null);
 	}
-	#$({ trigger: e, current: t, differs: n }, r, i, a, o) {
+	#ge({ trigger: e, current: t, differs: n }, r, i, a, o) {
 		let c = r[q("Trigger", e)] ?? e, l = c.split(" "), u = l.pop(), d = J("span");
 		l.length && d.append(J("span", {}, `${l.join(" ")} `));
 		let f = J("span", { class: "flabel-tail" }, u), p = J("button", {
@@ -9785,11 +9963,11 @@ var En = class {
 			"aria-expanded": String(this.#z === e),
 			"aria-label": s(r.gestureAbout, { gesture: c })
 		});
-		p.addEventListener("click", () => this.#Z(this.#z === e ? null : e, p)), f.append(p), d.append(f);
+		p.addEventListener("click", () => this.#me(this.#z === e ? null : e, p)), f.append(p), d.append(f);
 		let m = J("div", { class: "flabel" });
 		m.append(d, J("small", { class: "fsum" }, r[q("Desc", e)] ?? ""));
 		let h = a.get(t) ?? t;
-		h.length > un && m.append(J("small", { class: "gesture-full" }, h)), o.has(t) && m.append(J("small", { class: "fsum" }, r.gestureRunsInHa));
+		h.length > _n && m.append(J("small", { class: "gesture-full" }, h)), o.has(t) && m.append(J("small", { class: "fsum" }, r.gestureRunsInHa));
 		for (let t of n) {
 			let n = J("small", { class: "cfg-row-message" }), i = J("button", {
 				class: "linkbtn",
@@ -9800,7 +9978,7 @@ var En = class {
 					panel: t.panel
 				})
 			}, r.gestureReset);
-			i.addEventListener("click", () => this.#Y(`reset:${t.entry_id}:${e}`, {
+			i.addEventListener("click", () => this.#fe(`reset:${t.entry_id}:${e}`, {
 				type: "panel_assistant/gestures/reset",
 				entry_id: t.entry_id,
 				trigger: e
@@ -9814,14 +9992,14 @@ var En = class {
 			id: `gesture-select-${e}`,
 			"aria-label": c
 		});
-		g.append(hn("none", r.gestureNothing));
+		g.append(Sn("none", r.gestureNothing));
 		for (let [e, t] of i) {
 			let n = J("optgroup", { label: e });
-			n.append(...t.map(([e, t]) => hn(e, t))), g.append(n);
+			n.append(...t.map(([e, t]) => Sn(e, t))), g.append(n);
 		}
 		g.value = t, g.addEventListener("change", (n) => {
 			let r = n?.target?.value ?? g.value;
-			r !== t && this.#J(e, r);
+			r !== t && this.#de(e, r);
 		});
 		let _ = J("div", { class: "fctl" });
 		_.append(g);
@@ -9831,12 +10009,12 @@ var En = class {
 		});
 		return v.append(m, _), v.gestureSelect = g, v;
 	}
-	#ee(e, t) {
+	#_e(e, t) {
 		let n = J("select", {
 			id: "gesture-add-select",
 			"aria-label": t.gestureAdd
 		});
-		n.append(hn("", t.gestureChoose), ...e.map((e) => hn(e, t[q("Trigger", e)] ?? e))), n.value = "", n.addEventListener("change", (t) => {
+		n.append(Sn("", t.gestureChoose), ...e.map((e) => Sn(e, t[q("Trigger", e)] ?? e))), n.value = "", n.addEventListener("change", (t) => {
 			let r = t?.target?.value ?? n.value;
 			e.includes(r) && (this.#P.add(r), this.#B = r, this.render());
 		});
@@ -9850,23 +10028,23 @@ var En = class {
 		});
 		return a.append(r, i), a.hidden = e.length === 0, a.gestureSelect = n, a;
 	}
-	async #te() {
+	async #ve() {
 		let e = this.#g;
 		try {
 			let t = await this.#n.hass().callWS({ type: "panel_assistant/fleet_log_policy" });
 			if (!this.#i || !t?.policy || !Array.isArray(t.panels)) return;
-			this.#o = t, e !== null && e === this.#g && (this.#g = null, this.#x = ""), !this.#s && !this.#c && this.#ie(t.policy);
+			this.#o = t, e !== null && e === this.#g && (this.#g = null, this.#x = ""), !this.#s && !this.#c && this.#xe(t.policy);
 		} catch {}
 		this.render();
 	}
-	#ne() {
+	#ye() {
 		let e = this.#n.hass();
 		if (!(this.#i && this.#r === "logs" && e?.connection?.subscribeMessage)) {
-			this.#re(!0);
+			this.#be(!0);
 			return;
 		}
 		if (this.#f?.connection === e.connection) return;
-		this.#re(!0);
+		this.#be(!0);
 		let t = {
 			connection: e.connection,
 			unsubscribe: null
@@ -9875,24 +10053,24 @@ var En = class {
 			if (this.#f !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
 			let n = typeof e.epoch == "string" ? e.epoch : null;
 			n !== this.#v && (this.#v = n, this.#y = 0, this.#b = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(xn).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#y = Math.max(this.#y, e.sequence), this.#b === null || e.sequence > this.#b));
-			if (e.kind === "backlog") this.#d = Sn([], r, !0);
-			else if (e.kind === "records") this.#d = Sn(this.#d, r);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(kn).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#y = Math.max(this.#y, e.sequence), this.#b === null || e.sequence > this.#b));
+			if (e.kind === "backlog") this.#d = An([], r, !0);
+			else if (e.kind === "records") this.#d = An(this.#d, r);
 			else return;
 			this.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
 			this.#f === t && (this.#f = null);
 		});
 	}
-	#re(e) {
+	#be(e) {
 		let t = this.#f;
 		this.#f = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#ie(e) {
-		this.#ae(), this.#H("log-destination").value = e.destination, this.#H("log-host").value = e.host ?? "", this.#H("log-port").value = String(e.port ?? 514), this.#H("log-also").checked = e.also_home_assistant === !0, this.#H("log-app-level").value = String(e.app_level), this.#H("log-system-level").value = String(e.system_level);
+	#xe(e) {
+		this.#Se(), this.#X("log-destination").value = e.destination, this.#X("log-host").value = e.host ?? "", this.#X("log-port").value = String(e.port ?? 514), this.#X("log-also").checked = e.also_home_assistant === !0, this.#X("log-app-level").value = String(e.app_level), this.#X("log-system-level").value = String(e.system_level);
 	}
-	#ae() {
-		let e = this.#U, t = JSON.stringify([
+	#Se() {
+		let e = this.#Z, t = JSON.stringify([
 			e,
 			this.#o?.saved ?? [],
 			this.#o?.panels?.map((e) => [e.entry_id, e.title]) ?? []
@@ -9900,7 +10078,7 @@ var En = class {
 		if (t === this.#x) return;
 		this.#x = t;
 		let n = rn.map((t) => [String(t), e[on[t]]]);
-		gn(this.#H("log-destination"), [
+		Cn(this.#X("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -9911,24 +10089,24 @@ var En = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), gn(this.#H("log-app-level"), n), gn(this.#H("log-system-level"), [["0", e.levelOff], ...n]), gn(this.#H("log-source"), [
+		]), Cn(this.#X("log-app-level"), n), Cn(this.#X("log-system-level"), [["0", e.levelOff], ...n]), Cn(this.#X("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem],
 			["console", e.sourceConsole]
-		]), gn(this.#H("log-priority"), n), this.#H("log-priority").value = String(this.#p.priority);
+		]), Cn(this.#X("log-priority"), n), this.#X("log-priority").value = String(this.#p.priority);
 		let r = this.#o?.panels ?? [];
-		this.#o && this.#p.panel && this.#p.panel !== this.#g && !r.some((e) => e.entry_id === this.#p.panel) && (this.#p.panel = ""), gn(this.#H("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#H("log-panel").value = this.#p.panel;
+		this.#o && this.#p.panel && this.#p.panel !== this.#g && !r.some((e) => e.entry_id === this.#p.panel) && (this.#p.panel = ""), Cn(this.#X("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#X("log-panel").value = this.#p.panel;
 	}
-	async #oe() {
+	async #Ce() {
 		let e = this.#n.hass();
 		if (!e?.callWS) return;
 		if (this.#c) {
 			this.#l = !0;
 			return;
 		}
-		let t = this.#H("log-destination").value;
-		if (sn.has(t) && !this.#H("log-host").value.trim()) {
+		let t = this.#X("log-destination").value;
+		if (sn.has(t) && !this.#X("log-host").value.trim()) {
 			this.#u = {
 				kind: "error",
 				key: "errorHost"
@@ -9944,14 +10122,14 @@ var En = class {
 		let r = {
 			type: "panel_assistant/fleet_log_policy/set",
 			destination: t,
-			app_level: Number(this.#H("log-app-level").value),
-			system_level: Number(this.#H("log-system-level").value),
-			also_home_assistant: this.#H("log-also").checked === !0
+			app_level: Number(this.#X("log-app-level").value),
+			system_level: Number(this.#X("log-system-level").value),
+			also_home_assistant: this.#X("log-also").checked === !0
 		};
-		sn.has(t) && (r.host = this.#H("log-host").value, r.port = Number(this.#H("log-port").value) || 514);
+		sn.has(t) && (r.host = this.#X("log-host").value, r.port = Number(this.#X("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
-			this.#o = t, this.#S === n && (this.#s = !1, this.#ie(t.policy)), this.#u = {
+			this.#o = t, this.#S === n && (this.#s = !1, this.#xe(t.policy)), this.#u = {
 				kind: "ok",
 				key: "saved"
 			};
@@ -9963,9 +10141,9 @@ var En = class {
 		} finally {
 			this.#c = !1;
 		}
-		this.#l ? (this.#l = !1, this.#oe()) : this.render();
+		this.#l ? (this.#l = !1, this.#Ce()) : this.render();
 	}
-	async #se() {
+	async #we() {
 		let e = this.#n.hass();
 		if (!(!e?.callWS || this.#k)) {
 			this.#k = !0, this.#A = {
@@ -9975,7 +10153,7 @@ var En = class {
 			try {
 				this.#O = await e.callWS({
 					type: "panel_assistant/known_panel_search/set",
-					enabled: this.#H("search-on").checked === !0
+					enabled: this.#X("search-on").checked === !0
 				}), this.#A = {
 					kind: "ok",
 					key: "searchSaved"
@@ -9988,10 +10166,10 @@ var En = class {
 			} finally {
 				this.#k = !1;
 			}
-			this.#O && (this.#H("search-on").checked = this.#O.enabled === !0), this.render();
+			this.#O && (this.#X("search-on").checked = this.#O.enabled === !0), this.render();
 		}
 	}
-	#ce() {
+	#Te() {
 		let e = this.#o?.panels;
 		if (!e) return null;
 		if (this.#o.policy?.destination === "none") return {
@@ -10011,33 +10189,33 @@ var En = class {
 		} : null;
 	}
 	render() {
-		let e = this.#t, t = this.#U;
+		let e = this.#t, t = this.#Z;
 		N(e.querySelector("#all"), !this.#i);
-		for (let [e, n] of Object.entries(mn)) j(this.#H(e), t[n]);
-		M(this.#H("log-help-button"), "aria-label", t.logsHelp), M(this.#H("log-help-close"), "aria-label", t.close), M(this.#H("all-menu"), "aria-label", t.menu), j(this.#H("all-menu"), "☰"), j(this.#H("log-help-close"), "×");
+		for (let [e, n] of Object.entries(xn)) j(this.#X(e), t[n]);
+		M(this.#X("log-help-button"), "aria-label", t.logsHelp), M(this.#X("log-help-close"), "aria-label", t.close), M(this.#X("all-menu"), "aria-label", t.menu), j(this.#X("all-menu"), "☰"), j(this.#X("log-help-close"), "×");
 		for (let e of Qt) {
-			let t = this.#H(`tab-${e}`);
+			let t = this.#X(`tab-${e}`);
 			M(t, "class", e === this.#r ? "active" : null), M(t, "aria-current", e === this.#r ? "page" : null);
 		}
-		let n = Qt.map((e) => t[mn[`tab-${e}`]]).join("\n");
-		if (this.#i && n !== this.#D && this.#E.fit() && (this.#D = n), N(this.#H("all-settings"), this.#r !== "settings"), N(this.#H("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#C.show() : this.#C.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#w.show() : this.#w.hide(), this.#i && this.#r === "overview" ? this.#a.show() : this.#a.hide(), !this.#i) return;
-		this.#ae();
-		let r = this.#H("log-destination").value;
-		N(this.#H("row-host"), !sn.has(r)), N(this.#H("row-port"), !sn.has(r)), N(this.#H("row-also"), !sn.has(r) && !r.startsWith("saved:"));
-		let i = this.#H("log-result");
-		j(i, this.#u ? t[this.#u.key] : ""), N(this.#H("row-result"), !this.#u), M(i, "data-kind", this.#u ? this.#u.kind : null), N(this.#H("search-card"), !this.#O), M(this.#H("all-settings-cards"), "class", this.#H("all-desc").checked === !1 ? "cards cfg-nosum" : "cards"), this.#Q(t);
-		let a = this.#H("search-result");
-		j(a, this.#A ? t[this.#A.key] : ""), N(this.#H("row-search-result"), !this.#A), M(a, "data-kind", this.#A ? this.#A.kind : null);
-		let o = this.#ce();
-		N(this.#H("logs-note"), !o), j(this.#H("logs-note-text"), o ? s(t[o.key], { panel: o.panel ?? "" }) : ""), N(this.#H("logs-note-link"), !o?.settings);
-		let c = this.#H("log-pause");
-		j(c, this.#_ ? t.resume : t.pause), M(c, "class", this.#_ ? "pbtn on" : "pbtn"), M(c, "aria-pressed", String(!!this.#_)), M(this.#H("log-filter"), "placeholder", t.filterText), M(this.#H("log-filter"), "aria-label", t.filterText);
-		let l = Tn(this.#_ ?? this.#d, this.#p).slice(0, tn), u = this.#H("log-list"), d = this.#m ? null : Dn(u);
+		let n = Qt.map((e) => t[xn[`tab-${e}`]]).join("\n");
+		if (this.#i && n !== this.#D && this.#E.fit() && (this.#D = n), N(this.#X("all-settings"), this.#r !== "settings"), N(this.#X("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#C.show() : this.#C.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#w.show() : this.#w.hide(), this.#i && this.#r === "overview" ? this.#a.show() : this.#a.hide(), !this.#i) return;
+		this.#Se();
+		let r = this.#X("log-destination").value;
+		N(this.#X("row-host"), !sn.has(r)), N(this.#X("row-port"), !sn.has(r)), N(this.#X("row-also"), !sn.has(r) && !r.startsWith("saved:"));
+		let i = this.#X("log-result");
+		j(i, this.#u ? t[this.#u.key] : ""), N(this.#X("row-result"), !this.#u), M(i, "data-kind", this.#u ? this.#u.kind : null), N(this.#X("search-card"), !this.#O), M(this.#X("all-settings-cards"), "class", this.#X("all-desc").checked === !1 ? "cards cfg-nosum" : "cards"), this.#he(t), this.#le(t);
+		let a = this.#X("search-result");
+		j(a, this.#A ? t[this.#A.key] : ""), N(this.#X("row-search-result"), !this.#A), M(a, "data-kind", this.#A ? this.#A.kind : null);
+		let o = this.#Te();
+		N(this.#X("logs-note"), !o), j(this.#X("logs-note-text"), o ? s(t[o.key], { panel: o.panel ?? "" }) : ""), N(this.#X("logs-note-link"), !o?.settings);
+		let c = this.#X("log-pause");
+		j(c, this.#_ ? t.resume : t.pause), M(c, "class", this.#_ ? "pbtn on" : "pbtn"), M(c, "aria-pressed", String(!!this.#_)), M(this.#X("log-filter"), "placeholder", t.filterText), M(this.#X("log-filter"), "aria-label", t.filterText);
+		let l = Nn(this.#_ ?? this.#d, this.#p).slice(0, tn), u = this.#X("log-list"), d = this.#m ? null : Fn(u);
 		F(u, l, (e) => e, () => "", (e) => {
 			let t = document.createElement("div");
 			t.setAttribute("class", `lg-line lg-${an[e.priority]}`);
 			let n = [
-				["lg-meta", bn(e.timestamp)],
+				["lg-meta", On(e.timestamp)],
 				["lg-panel", e.panel],
 				["lg-meta", `${e.source} ${an[e.priority]}/${e.tag}(${e.pid})`],
 				["lg-msg", e.message]
@@ -10047,14 +10225,14 @@ var En = class {
 				n.setAttribute("class", e), n.textContent = r, t.append(n);
 			}
 			return t;
-		}), N(u, l.length === 0), N(this.#H("logs-empty"), l.length !== 0), this.#m ? this.#le(0) : d && Array.from(u.children).includes(d.row) && this.#le(d.row.offsetTop - d.offset);
+		}), N(u, l.length === 0), N(this.#X("logs-empty"), l.length !== 0), this.#m ? this.#Ee(0) : d && Array.from(u.children).includes(d.row) && this.#Ee(d.row.offsetTop - d.offset);
 	}
-	#le(e) {
-		let t = this.#H("log-list");
+	#Ee(e) {
+		let t = this.#X("log-list");
 		t.scrollTop !== e && (this.#h = e, t.scrollTop = e, this.#h !== null && (this.#h = t.scrollTop));
 	}
 };
-function Dn(e) {
+function Fn(e) {
 	let t = e.scrollTop;
 	for (let n of e.children) if (n.offsetTop + n.offsetHeight > t) return {
 		row: n,
@@ -10063,8 +10241,8 @@ function Dn(e) {
 	return null;
 }
 // src/sidebar-panel.mjs
-var On = "https://github.com/panel-assistant/ha-integration", kn = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", An = "panel-assistant-ui", jn = "panel-assistant-config-view", Mn = "ha-paneld.configure.view.v1";
-function Nn(e) {
+var In = "https://github.com/panel-assistant/ha-integration", Ln = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", Rn = "panel-assistant-ui", zn = "panel-assistant-config-view", Bn = "ha-paneld.configure.view.v1";
+function Vn(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -10072,22 +10250,22 @@ function Nn(e) {
 		filter: e.filter ?? ""
 	};
 }
-var Pn = "panel-assistant-wait", Fn = "panel-assistant-ready", In = "panel-assistant-move", Ln = "panel-assistant-moves", Rn = /^[A-Za-z0-9_-]{1,64}$/, zn = 2e3, Bn = 15e4, Vn = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Hn = "/config/integrations/dashboard/add?domain=panel_assistant", Un = "/config/integrations/integration/panel_assistant", Wn = /* @__PURE__ */ new Set([
+var Hn = "panel-assistant-wait", Un = "panel-assistant-ready", Wn = "panel-assistant-move", Gn = "panel-assistant-moves", Kn = /^[A-Za-z0-9_-]{1,64}$/, qn = 2e3, Jn = 15e4, Yn = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Xn = "/config/integrations/dashboard/add?domain=panel_assistant", Zn = "/config/integrations/integration/panel_assistant", Qn = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), Gn = /* @__PURE__ */ new Set([
+]), $n = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), Kn = "panel_assistant/sidebar_updates", qn = 5e3, Jn = /* @__PURE__ */ new Set([
+]), er = "panel_assistant/sidebar_updates", tr = 5e3, nr = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
-]), Yn = /* @__PURE__ */ new Map([
+]), rr = /* @__PURE__ */ new Map([
 	["timeout", "connectionTimeout"],
 	["refused", "connectionRefused"],
 	["tls", "connectionTls"],
@@ -10097,21 +10275,21 @@ var Pn = "panel-assistant-wait", Fn = "panel-assistant-ready", In = "panel-assis
 	["failed", "connectionFailed"],
 	["answered", "connectionAnswered"]
 ]);
-function Xn(e) {
-	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && Yn.has(e.outcome) ? {
+function ir(e) {
+	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && rr.has(e.outcome) ? {
 		address: e.address,
 		outcome: e.outcome
 	} : null;
 }
-function Zn(e) {
+function ar(e) {
 	if (typeof e?.live_session == "boolean") return {
 		live_session: e.live_session,
 		last_success: typeof e.last_success == "string" && Number.isFinite(Date.parse(e.last_success)) ? e.last_success : null,
-		attempt: Xn(e.attempt),
-		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(Xn).filter(Boolean) : []
+		attempt: ir(e.attempt),
+		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(ir).filter(Boolean) : []
 	};
 }
-function Qn(e, t, n) {
+function or(e, t, n) {
 	let r = Math.max(0, Math.floor((Date.now() - e) / 1e3)), [i, o] = [
 		[86400, "connectionDays"],
 		[3600, "connectionHours"],
@@ -10120,13 +10298,13 @@ function Qn(e, t, n) {
 	].find(([e]) => r >= e) ?? [1, "connectionSeconds"], c = new Intl.NumberFormat(a(n)).format(Math.floor(r / i));
 	return s(t[o], { count: c });
 }
-function $n(e) {
+function sr(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Wn.has(e.state) || e.state === "restarting" && !Gn.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Qn.has(e.state) || e.state === "restarting" && !$n.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
 		t.add(e.entry_id);
-		let n = Zn(e.connection);
+		let n = ar(e.connection);
 		return {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -10138,16 +10316,16 @@ function $n(e) {
 		};
 	});
 }
-function er(e) {
+function cr(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var tr = /* @__PURE__ */ new Set([
+var lr = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"install",
 	"entities"
 ]);
-function nr(e) {
+function ur(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
@@ -10161,7 +10339,7 @@ function nr(e) {
 		suffix: n,
 		replace: !0,
 		panel: t
-	} : tr.has(n) ? {
+	} : lr.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -10169,14 +10347,14 @@ function nr(e) {
 		suffix: ""
 	};
 }
-function rr(e, t = "en") {
+function dr(e, t = "en") {
 	return s(o("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-var ir = 0, ar = () => `panel-assistant-${++ir}`, or = (e, t, n) => `${It(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
+var fr = 0, pr = () => `panel-assistant-${++fr}`, mr = (e, t, n) => `${It(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
 function Y(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var sr = class extends HTMLElement {
+var hr = class extends HTMLElement {
 	get #e() {
 		return o("sidebar", this.#t?.language);
 	}
@@ -10208,7 +10386,7 @@ var sr = class extends HTMLElement {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#A;
-		this.#$(() => this.#j >= n, zn);
+		this.#$(() => this.#j >= n, qn);
 	};
 	#E = /* @__PURE__ */ new Map();
 	#D = 0;
@@ -10218,38 +10396,38 @@ var sr = class extends HTMLElement {
 	#j = 0;
 	#M() {
 		try {
-			return Nn(JSON.parse(localStorage.getItem(Mn))) ?? this.#k;
+			return Vn(JSON.parse(localStorage.getItem(Bn))) ?? this.#k;
 		} catch {
 			return this.#k;
 		}
 	}
 	#N = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === jn && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === zn && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#k = Nn(JSON.parse(localStorage.getItem(Mn))) ?? this.#k;
+					this.#k = Vn(JSON.parse(localStorage.getItem(Bn))) ?? this.#k;
 				} catch {}
 				this.#re({
-					type: jn,
+					type: zn,
 					value: this.#k
 				});
 			} else {
-				let t = Nn(e.data.value);
+				let t = Vn(e.data.value);
 				if (!t) return;
 				this.#k = t;
 				try {
-					localStorage.setItem(Mn, JSON.stringify(t));
+					localStorage.setItem(Bn, JSON.stringify(t));
 				} catch {}
 			}
-		} else if (n === In && e.source && e.source === t.contentWindow) {
-			let t = this.#p, n = e.data.page, r = tr.has(n) && Rn.test(e.data.anchor ?? "") ? e.data.anchor : "";
-			if (t?.state !== "open" || !(n === "" || tr.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
-			t.page = this.#b = n, t.anchor = r, Y(or(t.entryId, n, r));
-		} else (n === Pn || n === Fn) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Fn), this.#j++, n === Pn ? this.#ee() : (this.#Q(e.data.page), this.#re({ type: Ln }))), this.#fe()) : this.#ae(e);
+		} else if (n === Wn && e.source && e.source === t.contentWindow) {
+			let t = this.#p, n = e.data.page, r = lr.has(n) && Kn.test(e.data.anchor ?? "") ? e.data.anchor : "";
+			if (t?.state !== "open" || !(n === "" || lr.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
+			t.page = this.#b = n, t.anchor = r, Y(mr(t.entryId, n, r));
+		} else (n === Hn || n === Un) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Un), this.#j++, n === Hn ? this.#ee() : (this.#Q(e.data.page), this.#re({ type: Gn }))), this.#fe()) : this.#ae(e);
 	};
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${f(c + l + fn)}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${f(c + l + yn)}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -10335,12 +10513,12 @@ var sr = class extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
-      <a id="github" href="${On}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${kn}"/></svg><span class="item-label" data-message="github"></span></a>
+      <a id="github" href="${In}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Ln}"/></svg><span class="item-label" data-message="github"></span></a>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${dn("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${pn}<iframe id="frame" sandbox="${Vn}"></iframe></div>
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${vn("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${bn}<iframe id="frame" sandbox="${Yn}"></iframe></div>
       <dialog id="report-dialog" aria-labelledby="report-title" aria-describedby="report-disclosure">
         <h2 id="report-title" data-message="reportOpen"></h2>
         <p id="report-disclosure" data-message="reportDisclosure"></p>
@@ -10367,11 +10545,12 @@ var sr = class extends HTMLElement {
 			hass: () => this.#t,
 			running: () => this.#n?.config?.version,
 			navigate: Y
-		}), this.#S = new En(e, {
+		}), this.#S = new Pn(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#K(e),
 			openPanel: (e) => Y(It(e)),
 			descriptions: () => this.#M()?.descriptions ?? !0,
+			advanced: () => this.#M()?.advanced === !0,
 			setDescriptions: (e) => {
 				let t = {
 					...this.#M() ?? {
@@ -10383,7 +10562,7 @@ var sr = class extends HTMLElement {
 				};
 				this.#k = t;
 				try {
-					localStorage.setItem(Mn, JSON.stringify(t));
+					localStorage.setItem(Bn, JSON.stringify(t));
 				} catch {}
 			}
 		});
@@ -10399,7 +10578,7 @@ var sr = class extends HTMLElement {
 		let n = e.querySelector("#overflow");
 		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#F(!this.#P())), e.querySelector("#backdrop").addEventListener("click", () => this.#F(!1)), e.querySelector("#root").addEventListener("keydown", (e) => {
 			e.key === "Escape" && this.#P() && (this.#F(!1), n.focus?.());
-		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", ar()), e.querySelector("#frame").addEventListener("load", this.#T);
+		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", pr()), e.querySelector("#frame").addEventListener("load", this.#T);
 		let r = e.querySelector("#settings");
 		r.setAttribute("aria-label", this.#e.integrationSettings), r.setAttribute("title", this.#e.integrationSettings);
 		let i = e.querySelector("#github");
@@ -10407,9 +10586,9 @@ var sr = class extends HTMLElement {
 		let a = e.querySelector("#device");
 		a.setAttribute("aria-label", this.#e.device), a.setAttribute("title", this.#e.device), a.addEventListener("click", (e) => {
 			let t = a.getAttribute("href");
-			this.#F(!1), !(!t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", or(this.#u, this.#b)), Y(t));
+			this.#F(!1), !(!t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", mr(this.#u, this.#b)), Y(t));
 		});
-		for (let [t, n] of [["add", Hn], ["settings", Un]]) {
+		for (let [t, n] of [["add", Xn], ["settings", Zn]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
 				this.#F(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), Y(n));
@@ -10429,7 +10608,7 @@ var sr = class extends HTMLElement {
 				suffix: n
 			} : null;
 			let r = this.#u;
-			this.#G(t), this.#u !== r && Y(or(t, n));
+			this.#G(t), this.#u !== r && Y(mr(t, n));
 		}), this.#fe();
 	}
 	get hass() {
@@ -10454,11 +10633,11 @@ var sr = class extends HTMLElement {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
 		this.#ue();
-		let n = nr(e?.path);
+		let n = ur(e?.path);
 		if (n.entryId === "all" || !n.entryId) {
 			this.#d = null, n.panel && this.#S.choosePanel(n.panel);
 			let e = n.suffix || this.#x, t = n.replace || !n.suffix ? "replace" : null;
-			this.#u !== "all" || e !== this.#x ? this.#K(e, t) : t && history.replaceState(history.state, "", dn(e));
+			this.#u !== "all" || e !== this.#x ? this.#K(e, t) : t && history.replaceState(history.state, "", vn(e));
 			return;
 		}
 		let r = this.#p;
@@ -10506,7 +10685,7 @@ var sr = class extends HTMLElement {
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#L(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
 	#L(e, t) {
-		if (this.#h === e && Jn.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+		if (this.#h === e && nr.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -10542,7 +10721,7 @@ var sr = class extends HTMLElement {
 			connection: t,
 			unsubscribe: null
 		};
-		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#U(n, e), { type: Kn }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
+		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#U(n, e), { type: er }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
 			this.#g === n && e === this.#c && (this.#g = null, this.#o || (this.#s = "failed", this.#Z(), this.#fe()), this.#W());
 		});
 	}
@@ -10563,33 +10742,33 @@ var sr = class extends HTMLElement {
 		if (t.kind !== "panels") return;
 		let n;
 		try {
-			n = $n(t);
+			n = sr(t);
 		} catch {
 			this.#o = null, this.#s = "failed", this.#Z(), this.#fe();
 			return;
 		}
 		if (this.#o = n, this.#s = n.length ? "ready" : "empty", this.#u !== "all" && !n.some((e) => e.entry_id === this.#u)) {
-			let e = nr(this.#r?.path).entryId;
+			let e = ur(this.#r?.path).entryId;
 			this.#u = n.some((t) => t.entry_id === e) ? e : "all";
 		}
 		this.#S.panels(n), this.#q();
 		let r = this.#p;
 		this.#O && r?.state === "open" && n.some((e) => e.entry_id === r.entryId && e.state === "reachable") && (this.#O = !1, this.#re({
-			type: An,
+			type: Rn,
 			open: !0
 		}));
 	}
 	#W() {
 		this.#m === null && this.isConnected && (this.#m = setTimeout(() => {
 			this.#m = null, this.isConnected && (this.#g ? ["failed", "closed"].includes(this.#p?.state) && this.#q() : this.#V());
-		}, qn));
+		}, tr));
 	}
 	#G(e) {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#Z(), this.#q());
 	}
 	#K(e, t = "push") {
 		let n = this.#u === "all" ? this.#x : null;
-		this.#x = Qt.includes(e) ? e : $t, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", dn(this.#x)) : t === "push" && n !== this.#x && Y(dn(this.#x)), this.#Z(), this.#q();
+		this.#x = Qt.includes(e) ? e : $t, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", vn(this.#x)) : t === "push" && n !== this.#x && Y(vn(this.#x)), this.#Z(), this.#q();
 	}
 	#q() {
 		if (this.#u === "all") {
@@ -10625,7 +10804,7 @@ var sr = class extends HTMLElement {
 	#Y(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = er(t.url);
+				let n = cr(t.url);
 				if (!n) {
 					this.#Z(), this.#p = {
 						entryId: e.entryId,
@@ -10641,12 +10820,12 @@ var sr = class extends HTMLElement {
 					let t = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					t && (this.#d = null), this.#f && this.#ne(), this.#te(e, t);
 				} else e.reopen && this.#re({
-					type: An,
+					type: Rn,
 					open: !0
 				}), r.dataset.ready !== "true" && this.#ee();
 				e.reopen = !1, this.#fe();
 			} else t.kind === "closed" && (this.#re({
-				type: An,
+				type: Rn,
 				closed: !0
 			}), this.#Z(), this.#p = {
 				entryId: e.entryId,
@@ -10660,7 +10839,7 @@ var sr = class extends HTMLElement {
 		this.isConnected && (this.#H(!1), this.#V(), this.#S.reconnected());
 		let e = this.#p;
 		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#ie(!1), this.#re({
-			type: An,
+			type: Rn,
 			closed: !0
 		}), this.#J(e.entryId, e.token, e.url), this.#fe());
 	}
@@ -10671,7 +10850,7 @@ var sr = class extends HTMLElement {
 	}
 	#Q(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || tr.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#b = t.page = e, history.replaceState(history.state, "", or(t.entryId, e, t.anchor)));
+		t?.state === "open" && (e === "" || lr.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#b = t.page = e, history.replaceState(history.state, "", mr(t.entryId, e, t.anchor)));
 	}
 	#$(e, t) {
 		let n = this.#p, r = this.shadowRoot.querySelector("#frame");
@@ -10681,19 +10860,19 @@ var sr = class extends HTMLElement {
 	}
 	#ee() {
 		let e = this.#j;
-		this.#$(() => this.#j > e, Bn);
+		this.#$(() => this.#j > e, Jn);
 	}
 	#te(e, t) {
 		let n = this.shadowRoot.querySelector("#frame");
 		delete n.dataset.ready, this.#f = e.url, this.#ee();
 		let [r, i = ""] = t.split("#");
-		e.page = r, e.anchor = Rn.test(i) ? i : "", n.setAttribute("src", e.url + t);
+		e.page = r, e.anchor = Kn.test(i) ? i : "", n.setAttribute("src", e.url + t);
 	}
 	#ne() {
 		let e = this.shadowRoot.querySelector("#frame");
 		delete e.dataset.ready, this.#f = null, this.#A = this.#j = 0, e.removeAttribute("src");
 		let t = e.cloneNode();
-		t.setAttribute("name", ar()), t.addEventListener("load", this.#T), e.replaceWith(t);
+		t.setAttribute("name", pr()), t.addEventListener("load", this.#T), e.replaceWith(t);
 	}
 	#re(e) {
 		this.shadowRoot.querySelector("#frame").contentWindow?.postMessage(e, "*");
@@ -10710,7 +10889,7 @@ var sr = class extends HTMLElement {
 		if (e.source !== t && !i) return;
 		let a = this.#D, o = (e) => {
 			!i && a === this.#D && this.#re({
-				type: An,
+				type: Rn,
 				frame: e
 			});
 		}, s = () => o({
@@ -10738,7 +10917,7 @@ var sr = class extends HTMLElement {
 				if (e?.closed === !0) {
 					if (this.#E.delete(n.command_id), a !== this.#D) return;
 					this.#O = !0, this.#re({
-						type: An,
+						type: Rn,
 						closed: !0
 					});
 				} else o(e);
@@ -10779,7 +10958,7 @@ var sr = class extends HTMLElement {
 			}).format(e), o = () => {
 				u.textContent = s(t.connectionPoll, {
 					time: r,
-					age: Qn(e, t, n)
+					age: or(e, t, n)
 				}), this.isConnected && (this.#_ = setTimeout(o, 1e3));
 			};
 			o();
@@ -10787,7 +10966,7 @@ var sr = class extends HTMLElement {
 		r.querySelector("#connection-session").textContent = o ? t.connectionSessionUp : t.connectionSessionDown;
 		let d = ({ address: e, outcome: n }) => s(t.connectionAttempt, {
 			address: e,
-			outcome: t[Yn.get(n)]
+			outcome: t[rr.get(n)]
 		}), f = r.querySelector("#connection-attempt");
 		f.textContent = c ? d(c) : t.connectionNoAttempt;
 		for (let e of r.querySelectorAll(".connection-alternate")) e.remove();
@@ -10931,12 +11110,12 @@ var sr = class extends HTMLElement {
 		let x = e.querySelector("#loading"), S = m === "restarting";
 		x.hidden = !g && !S;
 		let C = e.querySelector("#loading-text");
-		C.hidden = !l, (g || S) && (C.textContent = S ? v.textContent : l ? rr(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (g || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = _ || !!m || g || f.dataset.ready !== "true";
+		C.hidden = !l, (g || S) && (C.textContent = S ? v.textContent : l ? dr(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (g || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = _ || !!m || g || f.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", sr);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", hr);
 // src/display-provisioning.mjs
-function cr(e) {
+function gr(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -10945,31 +11124,31 @@ function cr(e) {
 	});
 }
 // src/app-identity.mjs
-var lr = "io.panelassistant.android";
+var _r = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var ur = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", X = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [lr]: Object.freeze([ur, X]) }), Object.freeze({
-	[ur]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[X]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var X = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", vr = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [_r]: Object.freeze([X, vr]) }), Object.freeze({
+	[X]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[vr]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[ur]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[X]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[X]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[vr]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var dr = Object.freeze({
-	[ur]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[X]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var yr = Object.freeze({
+	[X]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[vr]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[ur]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[X]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [X]: Object.freeze([dr[ur]]) });
-var fr = 262144, pr = 2147483647, mr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, hr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, gr = /^build-([1-9][0-9]{0,9})(-successor)?$/, _r = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, vr = (e) => _r(mr, e), yr = (e) => _r(hr, e), br = (e) => vr(e) || yr(e);
-function xr(e) {
-	if (!_r(gr, e)) return null;
-	let t = Number(gr.exec(e)[1]);
-	return t <= pr ? t : null;
+	[X]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[vr]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [vr]: Object.freeze([yr[X]]) });
+var br = 262144, xr = 2147483647, Sr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, Cr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, wr = /^build-([1-9][0-9]{0,9})(-successor)?$/, Tr = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, Er = (e) => Tr(Sr, e), Dr = (e) => Tr(Cr, e), Or = (e) => Er(e) || Dr(e);
+function kr(e) {
+	if (!Tr(wr, e)) return null;
+	let t = Number(wr.exec(e)[1]);
+	return t <= xr ? t : null;
 }
-var Sr = (e) => xr(e) !== null, Cr = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), wr = (e = crypto) => Cr(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), Z = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Q = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), Tr = "/api/panel_assistant/usb/release", Er = "/api/panel_assistant/usb/handover", Dr = "/api/panel_assistant/usb/adb_key", Or = 35e3, kr = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Ar = /[a-z_]{1,48}/, jr = 67108864, Mr = 18e5, Nr = [
+var Ar = (e) => kr(e) !== null, jr = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), Mr = (e = crypto) => jr(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), Z = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Q = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), Nr = "/api/panel_assistant/usb/release", Pr = "/api/panel_assistant/usb/handover", Fr = "/api/panel_assistant/usb/adb_key", Ir = 35e3, Lr = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Rr = /[a-z_]{1,48}/, zr = 67108864, Br = 18e5, Vr = [
 	"id",
 	"tag",
 	"checksum",
@@ -10978,27 +11157,27 @@ var Sr = (e) => xr(e) !== null, Cr = (e) => Array.from(new Uint8Array(e), (e) =>
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], Pr = [
+], Hr = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], Fr = 8192, Ir = Math.ceil(fr / 3) * 4 + Fr, Lr = class extends Error {
+], Ur = 8192, Wr = Math.ceil(br / 3) * 4 + Ur, Gr = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
 };
 function $(e, t = "invalid_response") {
-	if (!e) throw new Lr(t);
+	if (!e) throw new Gr(t);
 }
-function Rr(e, t, n = !1) {
+function Kr(e, t, n = !1) {
 	$(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && Z(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return $(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
-async function zr(e, t, n, r = null) {
+async function qr(e, t, n, r = null) {
 	$(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
@@ -11023,7 +11202,7 @@ async function zr(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Jr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = () => {
@@ -11033,14 +11212,14 @@ function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			i(e);
 		} catch {}
 	}, E = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new Lr(e))) : (x = setInterval(() => {
+		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new Gr(e))) : (x = setInterval(() => {
 			p.closed && w();
-		}, 2e3), S = setTimeout(w, Mr), c()));
+		}, 2e3), S = setTimeout(w, Br), c()));
 	};
 	async function D() {
 		try {
 			T("preparing"), $(!f, "cancelled");
-			let t = await e.fetchWithAuth(Tr, {
+			let t = await e.fetchWithAuth(Nr, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -11048,33 +11227,33 @@ function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			$(!f, "cancelled"), $(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await zr(t, Ir, d.signal), i;
+			let r = await qr(t, Wr, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
-				throw new Lr("invalid_response");
+				throw new Gr("invalid_response");
 			}
-			let a = Sr(i?.tag);
-			$(a || r.size <= Fr), $(!f, "cancelled"), $(Q(i, a ? Pr : Nr) && Z(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? br(i.tag) || Sr(i.tag) : i.tag === n) && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= jr);
+			let a = Ar(i?.tag);
+			$(a || r.size <= Ur), $(!f, "cancelled"), $(Q(i, a ? Hr : Vr) && Z(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? Or(i.tag) || Ar(i.tag) : i.tag === n) && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= zr);
 			let o = a ? {
 				tag: i.tag,
-				feed: Rr(i.feed, fr),
-				feedSignature: Rr(i.feed_signature, 256, !0)
+				feed: Kr(i.feed, br),
+				feedSignature: Kr(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
-				checksum: Rr(i.checksum, 512),
-				checksumSignature: Rr(i.checksum_signature, 256, !0),
-				descriptor: Rr(i.descriptor, 4096),
-				descriptorSignature: Rr(i.descriptor_signature, 256, !0)
+				checksum: Kr(i.checksum, 512),
+				checksumSignature: Kr(i.checksum_signature, 256, !0),
+				descriptor: Kr(i.descriptor, 4096),
+				descriptorSignature: Kr(i.descriptor_signature, 256, !0)
 			};
 			T("downloading"), $(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${Tr}/${i.id}/apk`, {
+			let s = await e.fetchWithAuth(`${Nr}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			$(!f, "cancelled");
-			let c = await zr(s, jr, d.signal, i.apk_size);
+			let c = await qr(s, zr, d.signal, i.apk_size);
 			$(!f && !p.closed, "window_closed"), v = !0, b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -11082,7 +11261,7 @@ function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				apk: c
 			}, p.postMessage(y, h), T("verifying");
 		} catch (e) {
-			E(e instanceof Lr ? e.code : "delivery_failed");
+			E(e instanceof Gr ? e.code : "delivery_failed");
 		}
 	}
 	async function O(t) {
@@ -11096,7 +11275,7 @@ function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		let r = !1;
 		try {
 			$(t.tag === y.bundle.tag && t.apkSha256 === b);
-			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(Tr, {
+			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(Nr, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -11104,8 +11283,8 @@ function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: i
 			});
 			$(a.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let o = JSON.parse(await (await zr(a, Sr(t.tag) ? Ir : Fr, i)).text());
-			$(Q(o, Sr(t.tag) ? Pr : Nr) && Z(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
+			let o = JSON.parse(await (await qr(a, Ar(t.tag) ? Wr : Ur, i)).text());
+			$(Q(o, Ar(t.tag) ? Hr : Vr) && Z(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -11123,7 +11302,7 @@ function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"type",
 			"nonce",
 			"address"
-		]) || !Z(kr, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !Z(Lr, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		C = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -11137,14 +11316,14 @@ function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(Er, {
+			let n = await e.fetchWithAuth(Pr, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(Or)
+				signal: AbortSignal.timeout(Ir)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = Z(Ar, s) ? s : `http_${n.status}`, n.status === 200 && (i = cr(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = Z(Rr, s) ? s : `http_${n.status}`, n.status === 200 && (i = gr(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -11162,7 +11341,7 @@ function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	async function A() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(Dr, {
+			let n = await e.fetchWithAuth(Fr, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -11181,19 +11360,19 @@ function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Q(e.data, ["type", "nonce"]) ? f && A() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? O(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? k(e.data) : Q(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
 	}
 	try {
-		$(e && typeof e.fetchWithAuth == "function" && (n === null || br(n) || Sr(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		$(e && typeof e.fetchWithAuth == "function" && (n === null || Or(n) || Ar(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		$(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = wr(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = Mr(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
 		}).toString(), o.addEventListener("message", ee), p = o.open(i.href, "_blank"), $(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
 	} catch (e) {
-		E(e instanceof Lr ? e.code : "invalid_request");
+		E(e instanceof Gr ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
@@ -11203,28 +11382,28 @@ function Br(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var Vr = 30, Hr = 500, Ur = 131072;
-function Wr(e) {
+var Yr = 30, Xr = 500, Zr = 131072;
+function Qr(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Gr = 128, Kr = (e) => Sr(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Gr;
-function qr(e) {
-	Wr(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var $r = 128, ei = (e) => Ar(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= $r;
+function ti(e) {
+	Qr(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Q(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? (Wr(Kr(e) && !t.has(e.tag) && ++r <= Hr), t.add(e.tag), Object.freeze({
+	]) ? (Qr(ei(e) && !t.has(e.tag) && ++r <= Xr), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : (Wr(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? yr(e.tag) : vr(e.tag)) && !t.has(e.tag) && ++n <= Vr), t.add(e.tag), Object.freeze({
+	})) : (Qr(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? Dr(e.tag) : Er(e.tag)) && !t.has(e.tag) && ++n <= Yr), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function Jr(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function ni(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -11232,22 +11411,22 @@ async function Jr(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	});
 	r.signal.addEventListener("abort", o, { once: !0 });
 	try {
-		return Wr(!r.signal.aborted), await Promise.race([s, (async () => {
+		return Qr(!r.signal.aborted), await Promise.race([s, (async () => {
 			let t = await e.fetchWithAuth("/api/panel_assistant/usb/releases", {
 				method: "GET",
 				redirect: "error",
 				signal: r.signal
 			});
-			Wr(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await zr(t, Ur, r.signal);
-			return qr(JSON.parse(await n.text()));
+			Qr(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
+			let n = await qr(t, Zr, r.signal);
+			return ti(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var Yr = class extends HTMLElement {
+var ri = class extends HTMLElement {
 	#e;
 	get #t() {
 		return o("haInstall", this.#e?.language);
@@ -11314,7 +11493,7 @@ var Yr = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await Jr(this.#e, { signal: n.signal });
+			let e = await ni(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -11357,7 +11536,7 @@ var Yr = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = Br(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Jr(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -11370,4 +11549,4 @@ var Yr = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Yr);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", ri);

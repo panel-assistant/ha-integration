@@ -60,6 +60,14 @@ menu:[{group:'navigation',options:opts(['back','next_view','previous_view','defa
 {group:'screen',options:opts(['wake','screen_off','screensaver','brightness_up','brightness_down'])},{group:'panel',options:opts(['navbar','settings','launcher','lock','guide'])},
 {group:'area',options:[{action:'area:lights_off',ha:true},{action:'area:lights_on',ha:true}]}],
 differs:{two_left:[{entry_id:panels[1].entry_id,panel:panels[1].title,action:'back'}]}};
+// The Built-in renderer card with Ambient chosen, a panel that differs and one that cannot follow yet; the
+// Configure page's remembered Advanced view shows its advanced rows.
+const renderer={seeded:true,keys:['dashboard_theme','dashboard_idle_return_min','dashboard_fullscreen','dashboard_native_kiosk'],
+values:{dashboard_theme:'Ambient',dashboard_idle_return_min:10,dashboard_fullscreen:true,dashboard_native_kiosk:false},
+defaults:{dashboard_theme:'Follow Home Assistant',dashboard_idle_return_min:0,dashboard_fullscreen:true,dashboard_native_kiosk:false},
+differs:{dashboard_theme:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:'Dark'}],dashboard_native_kiosk:[{entry_id:panels[1].entry_id,panel:panels[1].title,value:true}]},
+following:2,ambient_off:[panels[1].title],bars:1,older:[panels[2].title],panels:3};
+localStorage.setItem('ha-paneld.configure.view.v1',JSON.stringify({advanced:true,descriptions:true,revealed:[],filter:''}));
 window.hass={user:{id:'u',is_admin:true},language:'en',themes:{darkMode:false},states,
 callWS:async m=>{
 if(m.type==='panel_assistant/embed_panels')return {panels};
@@ -69,6 +77,7 @@ if(m.type.startsWith(EF))return ef(m);
 if(m.type==='panel_assistant/profiles')return profiles(m);
 if(m.type==='panel_assistant/panel_backups')return backups;
 if(m.type==='panel_assistant/gestures')return gestures;
+if(m.type==='panel_assistant/renderer')return renderer;
 throw Object.assign(Error('Unexpected command '+m.type),{code:'unknown_command'});},
 connection:{addEventListener(){},removeEventListener(){},subscribeMessage:async(cb,m)=>{
 if(m.type==='panel_assistant/sidebar_updates')setTimeout(()=>cb({kind:'panels',panels}),0);
@@ -92,7 +101,7 @@ const sr = 'document.querySelector("panel-assistant-sidebar")?.shadowRoot';
 const TABS = [
   ['overview', `!!${sr}?.querySelector('#tab-overview[aria-current]')`, false],
   // Settings: the log destination and the gestures card, with an assigned gesture's menu and the Add menu shown.
-  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility()`, true],
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility() && !!${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility()`, true],
   ['entities', `${sr}?.querySelectorAll('#ef-entities tr').length >= 6`, true],
   ['profiles', `!!${sr}?.querySelector('#pr-library')?.value && ${sr}.querySelectorAll('#pr-panels .pr-prow').length >= 3`, true],
   ['backups', `${sr}?.querySelectorAll('#pb-panels .frow').length >= 2`, true],
@@ -128,9 +137,9 @@ try {
         const cell = `${engine} ${tab} ${view} ${width}`;
         if (hasRows && !result.rows) failures.push(`${cell}: no setting rows found to check`);
         for (const split of result.splits) failures.push(`${cell}: ${split.key}: ${split.text}`);
-        // Negative control on the gestures card at laptop width, where both fit on one line (on a phone they need
+        // Negative control on the gestures and renderer cards at laptop width, where both fit on one line (on a phone they need
         // the full row): an assigned row and the Add row, stacked, must each fail.
-        if (tab === 'settings' && view === 'laptop') for (const id of ['gesture-edge_top', 'gesture-add']) {
+        if (tab === 'settings' && view === 'laptop') for (const id of ['gesture-edge_top', 'gesture-add', 'renderer-row-dashboard_theme', 'renderer-row-dashboard_fullscreen']) {
           const stacked = await page.evaluate(([rowId, check]) => {
             const row = document.querySelector('panel-assistant-sidebar').shadowRoot.getElementById(rowId);
             row.style.flexDirection = 'column';
