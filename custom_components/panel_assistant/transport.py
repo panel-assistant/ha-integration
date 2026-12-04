@@ -756,6 +756,11 @@ def _accept_hello(
             and msg.get("notification_audio") is True
         ),
         screen_access=msg.get("screen_access"),
+        renderer_central=(
+            CAPABILITY_MANAGEMENT in capabilities
+            and type(msg.get("renderer_central")) is int
+            and msg["renderer_central"] == 1
+        ),
     )
     if (bluetooth := msg.get("bluetooth")) is not None:
         from .bluetooth_proxy import hello_grant
