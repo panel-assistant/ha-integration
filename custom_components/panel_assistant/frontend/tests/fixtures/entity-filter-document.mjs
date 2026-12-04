@@ -16,8 +16,40 @@ export function document(values = {}) {
     source_binding: { version: 1, hash: 'b'.repeat(64), revision: 3 }, unavailable: null,
     last_change: null, raw_diagnostics: { ids: 0, bytes: 0, dropped: {} },
     entities: [entity('light.kitchen', { static: true, exclusion_confirmation: PROOF }), entity('sensor.future', { candidate: true }), entity('sensor.indoor', { static: true, exclusion_confirmation: 'c'.repeat(64) })],
-    findings: [{ type: 'selector_over_budget', view: 'Kitchen', source: 'views[0].cards[2]', reason: EVIL, size: 501, limit: 250 }], ...values,
+    findings: [{ type: 'selector_over_budget', view: 'Kitchen', source: 'views[0].cards[2]', reason: EVIL, size: 501, limit: 250, present: true }], ...values,
   };
+}
+
+// The finding sets entity_filter_finding_sets.py sends: learned count, then present rows by set and card.
+const SET_ORDER = ['dashboard', 'area_rule', 'broad', 'expression', 'template', 'other'];
+const setOf = kind => kind === 'runtime_coverage' ? 'learned' : kind === 'unbounded_selector' ? 'area_rule'
+  : kind.startsWith('broad_') ? 'broad' : kind === 'opaque_expression' ? 'expression' : kind.startsWith('template_') ? 'template'
+    : ['analysis_unavailable', 'result_limit'].includes(kind) ? 'dashboard' : 'other';
+const cardOf = source => { const all = [...source.matchAll(/(?:views|sections|cards)\[\d+\]/g)]; const last = all.at(-1); return last ? source.slice(0, last.index + last[0].length) : source.split('.')[0]; };
+export const FINDING_CARDS = 50;
+// Retained acceptances whose finding left the dashboard stay listed; only sets named in pages carry cards.
+export function findingSets(findings, pages = {}) {
+  let learned = 0; const sets = new Map();
+  for (const row of findings) {
+    const key = setOf(row.type); if (key === 'learned') { learned += row.present === true; continue; }
+    if (row.present !== true && !row.accepted && !row.acceptance_stale) continue;
+    if (!sets.has(key)) sets.set(key, { set: key, findings: 0, present: [], cards: new Map() });
+    const entry = sets.get(key);
+    if (row.present === true) { entry.findings++; entry.present.push(row.acknowledged === true); }
+    const card = JSON.stringify([row.view, cardOf(row.source)]);
+    if (!entry.cards.has(card)) entry.cards.set(card, { view: row.view, card: cardOf(row.source), findings: [] });
+    entry.cards.get(card).findings.push(row);
+  }
+  return { learned, sets: SET_ORDER.filter(key => sets.has(key)).map(key => {
+    const entry = sets.get(key); const cards = [...entry.cards.values()]; const offset = pages[key];
+    // A dismissed set pages only the cards holding an Include all, so each stays undoable.
+    const decided = cards.filter(card => card.findings.some(row => row.accepted || row.acceptance_stale));
+    const dismissed = entry.present.length > 0 && entry.present.every(Boolean);
+    const shown = dismissed ? decided : cards;
+    return { set: key, findings: entry.findings, cards_total: cards.length, decided: decided.length, dismissed,
+      cards: offset === undefined ? null : { items: shown.slice(offset, offset + FINDING_CARDS), total: shown.length,
+        next_offset: offset + FINDING_CARDS < shown.length ? offset + FINDING_CARDS : null } };
+  }) };
 }
 
 // Public wire shape from entity_filter_admin.py. This fixture does not qualify actual Core/storage.
@@ -28,7 +60,7 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
   const known = new Set(present);
   const page = (items, offset, limit) => ({ items: items.slice(offset, offset + limit), total: items.length, next_offset: offset + limit < items.length ? offset + limit : null });
   const metadata = doc => {
-    const { entities, findings, ...result } = structuredClone(doc);
+    const { entities, findings, noSets, ...result } = structuredClone(doc);
     result.counts = Object.fromEntries(['static', 'candidates', 'pins', 'exclusions', 'observed'].map(key => [key, entities.filter(row => row[{ candidates: 'candidate', pins: 'pinned', exclusions: 'excluded' }[key] ?? key]).length]));
     return result;
   };
@@ -36,8 +68,10 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
   const fingerprint = doc => createHash('sha256').update(JSON.stringify(doc)).digest('hex');
   const schema = (message, allowed) => assert.deepEqual(Object.keys(message).filter(key => !allowed.includes(key)), [], 'only authoritative API keys are sent');
   const read = message => {
-    schema(message, ['type', 'dashboard', 'incarnation', 'snapshot', 'offset', 'limit', 'findings_offset', 'findings_limit', 'volume', 'sort', 'descending']);
+    schema(message, ['type', 'dashboard', 'incarnation', 'snapshot', 'offset', 'limit', 'findings_offset', 'findings_limit', 'finding_sets', 'finding_cards', 'volume', 'sort', 'descending']);
     const doc = held.get(message.dashboard); if (!doc) return fail('not_found');
+    // A server not yet restarted on this version: Core refuses keys its schema does not name.
+    if (doc.noSets && ('finding_sets' in message || 'finding_cards' in message)) return fail('invalid_format');
     if (message.incarnation !== undefined && message.incarnation !== doc.incarnation) return fail('stale_incarnation');
     if (message.snapshot !== undefined && message.snapshot !== fingerprint(doc)) return fail('snapshot_changed');
     // Recorder traffic rides beside the document facts and is not part of the snapshot.
@@ -47,7 +81,7 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
     const ordered = [...doc.entities].sort((a, b) => (metric ? weight(a) - weight(b) : 0) || a.entity_id.localeCompare(b.entity_id));
     if (message.descending) ordered.reverse();
     const rows = ordered.map(row => (message.volume && figures?.[row.entity_id] ? { ...row, volume: figures[row.entity_id] } : row));
-    return structuredClone({ read_only: true, serving: false, snapshot: fingerprint(doc), document: metadata(doc), entities: page(rows, message.offset ?? 0, message.limit ?? 50), findings: page(doc.findings, message.findings_offset ?? 0, message.findings_limit ?? 50), ...(message.volume ? { volume: { available: figures !== null, generated_at: figures ? '2026-11-16T10:00:00+00:00' : null } } : {}) });
+    return structuredClone({ read_only: true, serving: false, snapshot: fingerprint(doc), document: metadata(doc), entities: page(rows, message.offset ?? 0, message.limit ?? 50), findings: page(doc.findings, message.findings_offset ?? 0, message.findings_limit ?? 50), ...(!message.finding_sets ? {} : { finding_sets: findingSets(doc.findings, message.finding_cards) }), ...(message.volume ? { volume: { available: figures !== null, generated_at: figures ? '2026-11-16T10:00:00+00:00' : null } } : {}) });
   };
   const write = message => {
     schema(message, ['type', 'dashboard', 'incarnation', 'edit_revision', 'entity_id', 'mode', 'exclusion_confirmation']);
@@ -102,4 +136,13 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
     return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision, revision: doc.revision, mode: message.mode, requested: ids.length, changed, skipped, stored: true, serving: false };
   };
   return { hass, read, write, get: id => held.get(id), set: doc => held.set(doc.dashboard, structuredClone(doc)), setVolume: next => { volumes.current = next; } };
+}
+
+// Finding sets start closed and read their cards when opened, as an owner opens the disclosure.
+export async function openSets($, settle, keys = null) {
+  for (const element of $('#ef-findings').children) {
+    if (element.open || (keys && !keys.includes(element.getAttribute('data-finding-set')))) continue;
+    element.open = true; element.fire('toggle');
+  }
+  await settle();
 }
