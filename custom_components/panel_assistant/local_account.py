@@ -154,6 +154,7 @@ def _observe_auth(
     marker: str | None,
     *,
     present: bool,
+    require_expiry: bool,
 ) -> bool:
     """Check a fresh on-disk Core snapshot and expose only the match result."""
     try:
@@ -180,6 +181,7 @@ def _observe_auth(
                 and (marker is None or row["client_name"] == marker)
                 and row["token_type"] == TOKEN_TYPE_NORMAL
                 and row["client_id"] == client_id
+                and (not require_expiry or type(row.get("expire_at")) in (int, float))
             ]
             if len(matches) != 1:
                 return False
@@ -367,11 +369,14 @@ class LocalAccounts:
         marker: str | None = None,
         *,
         present: bool = True,
+        require_expiry: bool = False,
+        retry_user: User | None = None,
     ) -> bool:
+        retry_at = self.hass.loop.time() + _AUTH_TIMEOUT / 2
         try:
             async with asyncio.timeout(_AUTH_TIMEOUT):
-                # Core does not emit an event when its delayed auth save completes.
-                while not await self.hass.async_add_executor_job(  # noqa: ASYNC110
+                # Core emits no event after saving its delayed auth changes.
+                while not await self.hass.async_add_executor_job(
                     lambda: _observe_auth(
                         self._auth_path,
                         user_id,
@@ -379,8 +384,18 @@ class LocalAccounts:
                         refresh_id,
                         marker,
                         present=present,
+                        require_expiry=require_expiry,
                     )
                 ):
+                    if (
+                        retry_user is not None
+                        and self.hass.loop.time() >= retry_at
+                        and self.hass.state
+                        not in {CoreState.stopping, CoreState.final_write}
+                    ):
+                        # A fieldless update reschedules Core's auth save.
+                        await self.hass.auth.async_update_user(retry_user)
+                        retry_user = None
                     await asyncio.sleep(0.1)
         except TimeoutError:
             return False
@@ -584,27 +599,45 @@ class LocalAccounts:
             row = self._bindings[entry_id]
             if not await self._candidate_is_durable(binding, row):
                 return False
-            if not binding.active and (
-                not await self._commit(
-                    binding.user_id,
-                    self._bindings | {entry_id: replace(row, status="active")},
-                )
-                or not await self._candidate_is_durable(binding, row)
+            if not await self._setup_grant_expiry_is_durable(row):
+                return False
+            if binding.active:
+                return True
+            if not await self._commit(
+                binding.user_id,
+                self._bindings | {entry_id: replace(row, status="active")},
             ):
                 return False
+            return await self._candidate_is_durable(binding, row)
 
-            # Restored panels can still share this setup grant. Keep it usable
-            # with the normal Core idle expiry enabled.
-            auth = self.hass.auth
-            previous = auth.async_get_refresh_token(binding.previous_refresh_id)
-            if (
-                previous is not None
-                and previous.user.id == binding.previous_user_id
-                and previous.token_type == TOKEN_TYPE_NORMAL
-                and previous.expire_at is None
-            ):
-                auth.async_set_expiry(previous, enable_expiry=True)
-            return True
+    async def _setup_grant_expiry_is_durable(self, row: _Enrollment) -> bool:
+        # Restored panels can still share the setup grant. Enable Core's idle
+        # expiry before the entry moves away from its previous sign-in.
+        auth = self.hass.auth
+        previous = auth.async_get_refresh_token(row.previous_refresh_id)
+        if previous is None:
+            return await self._wait_auth(
+                row.previous_user_id,
+                row.client_id,
+                row.previous_refresh_id,
+                present=False,
+                retry_user=await auth.async_get_user(row.previous_user_id),
+            )
+        if (
+            previous.user.id != row.previous_user_id
+            or previous.token_type != TOKEN_TYPE_NORMAL
+            or previous.client_id != row.client_id
+        ):
+            return False
+        if previous.expire_at is None:
+            auth.async_set_expiry(previous, enable_expiry=True)
+        return await self._wait_auth(
+            row.previous_user_id,
+            row.client_id,
+            row.previous_refresh_id,
+            require_expiry=True,
+            retry_user=previous.user,
+        )
 
     async def _candidate_is_durable(
         self, binding: LocalAccountBinding, row: _Enrollment
@@ -717,7 +750,9 @@ class LocalAccounts:
                 for grant in unrecorded:
                     self.hass.auth.async_remove_refresh_token(grant)
             # Verify the whole account on disk before forgetting the last row.
-            if not await self._wait_auth(user_id, None, None, present=False):
+            if not await self._wait_auth(
+                user_id, None, None, present=False, retry_user=user
+            ):
                 return False
         elif not await self._wait_auth(
             user_id,
