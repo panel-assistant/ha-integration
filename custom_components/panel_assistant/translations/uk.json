@@ -1153,6 +1153,9 @@
     "voice_wake_words_rejected": {
       "message": "Панель не прийняла слова активації"
     },
+    "voice_managed_centrally": {
+      "message": "Wake words are chosen for every panel in Panel Assistant: change them on the All panels Settings tab, in the Voice assistant card"
+    },
     "update_failed_on_panel": {
       "message": "Оновлення на панелі {panel} не завершилося. {reason}"
     }

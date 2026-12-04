@@ -85,6 +85,10 @@ CAPABILITY_ENTITY_FILTER: Final = "entity_filter"
 # itself and its bound Home Assistant, unless its owner turns the API on.
 # This grant travels independently of the optional updater signing key.
 CAPABILITY_REST_API_OPTIONAL: Final = "rest_api_optional"
+# A panel that offers this follows the central voice settings: Panel Assistant
+# sends ``settings.voice`` in ``shared_settings.apply`` (see ``shared_settings.py``).
+# Its own wake words, pipelines and stop word stay untouched underneath.
+CAPABILITY_VOICE_CENTRAL: Final = "voice_central"
 # Panel features: codes a panel states in its hello's ``features`` list, and in
 # its status beside ``install_capability``. Unlike capabilities they need no
 # grant. Older Panel Assistant versions ignore the unknown field.
@@ -124,6 +128,7 @@ KNOWN_CAPABILITIES: Final = frozenset(
         CAPABILITY_NOTIFICATIONS,
         CAPABILITY_NOTIFICATION_RICH,
         CAPABILITY_REST_API_OPTIONAL,
+        CAPABILITY_VOICE_CENTRAL,
     }
 )
 # Session end reasons sent in a ``session_closed`` event.
@@ -224,7 +229,9 @@ MAX_WAKE_PHRASE_LENGTH: Final = 128
 # which with every other channel stays well under this.
 MAX_CHANNELS: Final = 256
 MAX_OBSERVATIONS: Final = MAX_CHANNELS
-MAX_CAPABILITIES: Final = 17
+# The released app's sixteen offers, ``entity_filter`` on a diagnostic panel and
+# ``voice_central``.
+MAX_CAPABILITIES: Final = 18
 MAX_FEATURES: Final = 64
 MAX_UNSUPPORTED: Final = 128
 MAX_OPTIONS: Final = 64

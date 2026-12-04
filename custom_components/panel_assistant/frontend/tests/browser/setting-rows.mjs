@@ -60,6 +60,12 @@ menu:[{group:'navigation',options:opts(['back','next_view','previous_view','defa
 {group:'screen',options:opts(['wake','screen_off','screensaver','brightness_up','brightness_down'])},{group:'panel',options:opts(['navbar','settings','launcher','lock','guide'])},
 {group:'area',options:[{action:'area:lights_off',ha:true},{action:'area:lights_on',ha:true}]}],
 differs:{two_left:[{entry_id:panels[1].entry_id,panel:panels[1].title,action:'back'}]}};
+const voice={seeded:true,wake_words:['okay_nabu','hey_home_assistant','hey_pantry_cupboard_light'],pipelines:{hey_home_assistant:'p2',hey_pantry_cupboard_light:'p3'},stop_word:true,
+words:[['okay_nabu','Okay Nabu','bundled'],['hey_jarvis','Hey Jarvis','bundled'],['hey_mycroft','Hey Mycroft','bundled'],['alexa','Alexa','bundled'],['hey_home_assistant','Hey Home Assistant','community'],['hey_pantry_cupboard_light','Hey Pantry Cupboard Light Switch','own']].map(([id,phrase,source])=>({id,phrase,source})),
+community:[{id:'nocturna',phrase:'Nocturna'},{id:'choo_choo_homie',phrase:'Choo Choo Homie'}],
+assist_pipelines:[{id:'p1',name:'Home Assistant'},{id:'p2',name:'Local voice with a long pipeline name'},{id:'p3',name:'Kitchen helper'}],
+status:{microphones:5,following:['a','b','c','d'],waiting:[],installing:[{panel:panels[2].title,words:['Hey Pantry Cupboard Light Switch']}],cannot_follow:[panels[1].title]},
+differed:[{entry_id:'one',panel:panels[0].title,gains:['Hey Home Assistant'],loses:['Alexa']}],visible:true};
 window.hass={user:{id:'u',is_admin:true},language:'en',themes:{darkMode:false},states,
 callWS:async m=>{
 if(m.type==='panel_assistant/embed_panels')return {panels};
@@ -69,6 +75,7 @@ if(m.type.startsWith(EF))return ef(m);
 if(m.type==='panel_assistant/profiles')return profiles(m);
 if(m.type==='panel_assistant/panel_backups')return backups;
 if(m.type==='panel_assistant/gestures')return gestures;
+if(m.type==='panel_assistant/voice')return voice;
 throw Object.assign(Error('Unexpected command '+m.type),{code:'unknown_command'});},
 connection:{addEventListener(){},removeEventListener(){},subscribeMessage:async(cb,m)=>{
 if(m.type==='panel_assistant/sidebar_updates')setTimeout(()=>cb({kind:'panels',panels}),0);
@@ -92,7 +99,8 @@ const sr = 'document.querySelector("panel-assistant-sidebar")?.shadowRoot';
 const TABS = [
   ['overview', `!!${sr}?.querySelector('#tab-overview[aria-current]')`, false],
   // Settings: the log destination and the gestures card, with an assigned gesture's menu and the Add menu shown.
-  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility()`, true],
+  // and the voice card with its word chips.
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility() && ${sr}.querySelectorAll('#voice-chips > *').length === 6`, true],
   ['entities', `${sr}?.querySelectorAll('#ef-entities tr').length >= 6`, true],
   ['profiles', `!!${sr}?.querySelector('#pr-library')?.value && ${sr}.querySelectorAll('#pr-panels .pr-prow').length >= 3`, true],
   ['backups', `${sr}?.querySelectorAll('#pb-panels .frow').length >= 2`, true],
@@ -122,15 +130,37 @@ try {
         await page.goto(`http://127.0.0.1:${server.address().port}/?tab=${tab}`);
         await page.waitForFunction(ready, null, { timeout: 15000 });
         await page.evaluate(() => document.querySelector('panel-assistant-sidebar').shadowRoot.querySelectorAll('details').forEach(d => { d.open = true; }));
+        // The Voice card's advanced rows are shown through its own reveal, so they are measured too.
+        if (tab === 'settings') await page.evaluate(() => document.querySelector('panel-assistant-sidebar').shadowRoot.getElementById('voice-more').click());
         if (scale !== 1) await page.evaluate(enlargeText, scale);
         await page.waitForTimeout(100);
         const result = await page.evaluate(unnecessarySplits);
         const cell = `${engine} ${tab} ${view} ${width}`;
         if (hasRows && !result.rows) failures.push(`${cell}: no setting rows found to check`);
+        // Voice: each word's pipeline menu sits on its word's line, inside the card, and the card shows.
+        if (tab === 'settings') {
+          const voice = await page.evaluate(() => {
+            const root = document.querySelector('panel-assistant-sidebar').shadowRoot;
+            const card = root.getElementById('voice-card').getBoundingClientRect();
+            const lines = [...root.querySelectorAll('#voice-list .vw-row')].map(row => {
+              const name = row.querySelector('.vw-name b').getBoundingClientRect(), menu = row.querySelector('select').getBoundingClientRect();
+              return { id: row.id, sameLine: menu.top < name.bottom && name.top < menu.bottom, inside: menu.right <= card.right + 0.5 && menu.left >= card.left - 0.5 };
+            });
+            const add = root.getElementById('voice-add').getBoundingClientRect();
+            return { shown: card.width > 0 && card.height > 0, lines, addInside: add.right <= card.right + 0.5 };
+          });
+          if (!voice.shown) failures.push(`${cell}: the voice card is not shown`);
+          if (voice.lines.length !== 6) failures.push(`${cell}: ${voice.lines.length} voice word rows`);
+          for (const line of voice.lines) {
+            if (!line.sameLine) failures.push(`${cell}: #${line.id}: the pipeline menu is not on its word's line`);
+            if (!line.inside) failures.push(`${cell}: #${line.id}: the pipeline menu overflows the card`);
+          }
+          if (!voice.addInside) failures.push(`${cell}: the Add a wake word menu overflows the card`);
+        }
         for (const split of result.splits) failures.push(`${cell}: ${split.key}: ${split.text}`);
         // Negative control on the gestures card at laptop width, where both fit on one line (on a phone they need
         // the full row): an assigned row and the Add row, stacked, must each fail.
-        if (tab === 'settings' && view === 'laptop') for (const id of ['gesture-edge_top', 'gesture-add']) {
+        if (tab === 'settings' && view === 'laptop') for (const id of ['gesture-edge_top', 'gesture-add', 'voice-stop-row']) {
           const stacked = await page.evaluate(([rowId, check]) => {
             const row = document.querySelector('panel-assistant-sidebar').shadowRoot.getElementById(rowId);
             row.style.flexDirection = 'column';

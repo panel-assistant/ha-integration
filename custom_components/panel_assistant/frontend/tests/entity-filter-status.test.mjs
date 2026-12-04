@@ -143,8 +143,8 @@ test('document switching and retired older responses cannot replace the selected
   assert.match($('#ef-report-day').textContent, /report.day[^\d]*12\b/i);
   const before = details($), commandCount = current.hass.ws.length;
   held(); await settle(); assert.equal(details($), before); assert.equal(current.hass.ws.length, commandCount);
-  // The visit to Settings asks for its own switch and gestures; the filter itself sends nothing else.
-  assert.ok(current.hass.ws.every(message => [DOCUMENT + 'list', DOCUMENT + 'get', 'panel_assistant/fleet_log_policy', 'panel_assistant/known_panel_search', 'panel_assistant/gestures'].includes(message.type)));
+  // The visit to Settings asks for its own switch, gestures and voice settings; the filter itself sends nothing else.
+  assert.ok(current.hass.ws.every(message => [DOCUMENT + 'list', DOCUMENT + 'get', 'panel_assistant/fleet_log_policy', 'panel_assistant/known_panel_search', 'panel_assistant/gestures', 'panel_assistant/voice'].includes(message.type)));
 });
 
 test('How entities are found shows each discovery place, its time and what is outside the filter', async () => {

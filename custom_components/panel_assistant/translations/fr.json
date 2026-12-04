@@ -1138,6 +1138,9 @@
     "voice_wake_words_rejected": {
       "message": "Le panneau n’a pas accepté les mots de réveil"
     },
+    "voice_managed_centrally": {
+      "message": "Wake words are chosen for every panel in Panel Assistant: change them on the All panels Settings tab, in the Voice assistant card"
+    },
     "voice_panel_not_connected": {
       "message": "Le panneau n’est pas connecté"
     },

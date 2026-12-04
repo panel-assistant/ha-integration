@@ -32,7 +32,8 @@ from tests.test_transport import DID, HELLO, _hello
 from tests.test_transport import entry as entry
 
 _OFFER = [*HELLO["capabilities"], "management", "entity_filter"]
-# The released native offer, plus the explicitly selected diagnostic capability.
+# The released native offer, the explicitly selected diagnostic capability and
+# central voice.
 _NATIVE_OFFER = [
     "state",
     "logs",
@@ -51,6 +52,7 @@ _NATIVE_OFFER = [
     "notifications_v2",
     "notification_rich_v1",
     "entity_filter",
+    "voice_central",
 ]
 
 
@@ -201,7 +203,7 @@ async def test_selection_changes_require_new_hello_and_fence_old_connections(
     assert response["error"]["code"] == "analysis_unavailable"
 
 
-async def test_full_seventeen_capability_offer_and_eighteen_item_refusal(
+async def test_full_eighteen_capability_offer_and_nineteen_item_refusal(
     core: Core, entry: Any, hass_read_only_access_token: str
 ) -> None:
     async_setup_native_filter_transport(
@@ -210,6 +212,7 @@ async def test_full_seventeen_capability_offer_and_eighteen_item_refusal(
     client = await core.clients(core.hass, hass_read_only_access_token)
     result = await _hello_result(client, _NATIVE_OFFER)
     assert "entity_filter" in result["capabilities"]
+    assert "voice_central" in result["capabilities"]
     response = await _send(
         client, _hello(capabilities=[*_NATIVE_OFFER, "future_capability"])
     )

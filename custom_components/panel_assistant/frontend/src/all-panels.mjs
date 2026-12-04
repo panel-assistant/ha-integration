@@ -27,6 +27,9 @@ const LETTERS = { 2: 'V', 3: 'D', 4: 'I', 5: 'W', 6: 'E', 7: 'F' };
 const LEVEL_KEYS = { 2: 'levelVerbose', 3: 'levelDebug', 4: 'levelInfo', 5: 'levelWarning', 6: 'levelError', 7: 'levelFatal' };
 const ENDPOINTS = new Set(['udp', 'tcp', 'http']);
 const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSaved', log_destination_invalid: 'errorInvalid' };
+const VOICE_ERRORS = { last_wake_word: 'voiceErrorLastWord', wake_word_refused: 'voiceErrorRefused' };
+// The Voice card's advanced parts: the word and pipeline list, adding a word, the stop word.
+const VOICE_ADVANCED = 3;
 const GESTURE_ERRORS = { panel_unavailable: 'gestureErrorPanel', gesture_reset_refused: 'gestureErrorRefused' };
 // A chosen action whose text is longer than this is also shown in full under the label, since the menu
 // cuts it short (the approved Gestures card design, version 6).
@@ -140,6 +143,39 @@ export const ALL_PANELS_CSS = `
   .all .gesture-full{color:var(--text-soft)}
   .all .cfg-row-message .pill{margin-right:6px;vertical-align:baseline}
   .all .linkbtn{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  /* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows
+     one line per word with its pipeline menu, adding a word and the stop word. The reveal link is the app's .cfg-more. */
+  .all .vcard:not(.show-adv) .adv{display:none!important}
+  .all .vcard.show-adv .basic-only{display:none!important}
+  .all .cfg-more[hidden]{display:none}
+  .all .cfg-more{display:block;width:100%;margin:8px 0 0;padding:8px 0 0;border:0;border-top:1px solid var(--config-divider);background:none;color:var(--accent2);font:inherit;font-size:.8rem;text-align:left;cursor:pointer}
+  .all .vw-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
+  .all .vw-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border2);border-radius:999px;font-size:14px;color:var(--text);background:var(--input-bg2);cursor:pointer}
+  .all .vw-chip:has(input:checked){border-color:var(--accent);background:var(--info-bg)}
+  .all .vw-chip input{margin:0;width:15px;height:15px;accent-color:var(--primary)}
+  .all .vw-list{padding:2px 0 6px}
+  .all .vw-hrow,.all .vw-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--config-divider)}
+  .all .vw-hrow{font-size:12.5px;color:var(--dim);padding:4px 0 6px}
+  .all .vw-hrow .vw-name{padding-left:26px}
+  .all .vw-row{padding:7px 0}
+  .all .vw-row:last-child{border-bottom:0}
+  .all .vw-row input[type=checkbox]{margin:0;width:16px;height:16px;flex:none;accent-color:var(--primary)}
+  .all .vw-name{flex:1 1 auto;min-width:0}
+  .all .vw-name b{font-weight:500;color:var(--text);overflow-wrap:anywhere}
+  .all .vw-name small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}
+  .all .vw-ctl{flex:none;min-width:0}
+  .all .vw-ctl select{font:inherit;font-size:14px;height:32px;padding:0 6px;max-width:13em;background:var(--input-bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;text-overflow:ellipsis}
+  .all .vw-ctl select:disabled{color:var(--disabled-fg);background:var(--disabled-bg)}
+  .all .vw-stack>.flabel{flex:1 1 100%}
+  .all .vw-stack>.fctl{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin-left:0}
+  .all .vw-add .fctl{gap:8px;flex-wrap:wrap}
+  .all .vw-add select{min-width:0;max-width:100%}
+  .all .vw-status{margin:4px 0 0;padding:9px 0 0;border-top:1px solid var(--config-divider);font-size:13.5px;color:var(--text-soft);display:flex;flex-direction:column;gap:3px}
+  .all .vw-status .ok{color:var(--fg-ok)}
+  .all .vw-status .warn{color:var(--fg-warn)}
+  .all .vw-differed{margin:0 0 10px;font-size:13.5px}
+  .all .vw-differed .linkbtn{margin-left:6px}
+  .all #voice-file{display:none}
 ${OVERVIEW_CSS}`;
 
 // Fixed markup only; every id is looked up once by the controller below.
@@ -153,6 +189,17 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
     <section class="card" id="search-card"><h2 id="search-card-title"></h2>
       <div class="frow frow-compact"><div class="flabel"><span><label for="search-on" id="label-search"></label></span><small id="desc-search" class="fsum"></small></div><label class="fctl"><input id="search-on" type="checkbox"><span class="toggle"></span></label></div>
       <div id="row-search-result" class="frow" hidden><p id="search-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+    </section>
+    <section class="card vcard" id="voice-card" hidden><h2 id="voice-card-title"></h2>
+      <div class="frow frow-field"><div class="flabel"><span id="label-voice-words"></span><small id="desc-voice-words" class="fsum"></small></div></div>
+      <p id="voice-differed" class="notice vw-differed" role="status" hidden><span id="voice-differed-text"></span><button id="voice-dismiss" class="linkbtn" type="button"></button></p>
+      <div id="voice-chips" class="vw-chips basic-only" role="group"></div>
+      <div id="voice-list" class="vw-list adv" role="group"></div>
+      <div class="frow frow-action vw-stack vw-add adv" id="voice-add-row"><div class="flabel"><span><span class="flabel-tail"><label for="voice-add" id="label-voice-add"></label><span class="adv-mark" role="img" id="voice-add-mark"></span></span></span><small class="fsum"><span id="desc-voice-add"></span> <a id="voice-train" class="linkbtn" href="https://panel-assistant.io/go/custom-wake-words" target="_blank" rel="noopener"></a></small></div><div class="fctl"><select id="voice-add"></select><button class="pbtn" type="button" id="voice-add-button"></button><input id="voice-file" type="file" accept=".json,.tflite" multiple></div></div>
+      <div class="frow frow-compact adv" id="voice-stop-row"><div class="flabel"><span><span class="flabel-tail"><label for="voice-stop" id="label-voice-stop"></label><span class="adv-mark" role="img" id="voice-stop-mark"></span></span></span><small id="desc-voice-stop" class="fsum"></small></div><label class="fctl"><input id="voice-stop" type="checkbox"><span class="toggle"></span></label></div>
+      <p id="voice-status" class="vw-status" role="status" aria-live="polite"></p>
+      <div id="row-voice-result" class="frow" hidden><p id="voice-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+      <button class="cfg-more" id="voice-more" type="button" aria-expanded="false"></button>
     </section>
     <section class="card" id="gesture-card" hidden><h2 id="gesture-card-title"></h2>
       <div id="gesture-rows"></div>
@@ -201,6 +248,10 @@ const TEXT = {
   'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear', 'label-follow': 'follow',
   'search-card-title': 'searchCard', 'label-search': 'searchLabel', 'desc-search': 'descSearch',
   'label-all-desc': 'descriptions', 'gesture-card-title': 'gesturesCard', 'gesture-help-ha': 'gestureHelpHa',
+  'voice-card-title': 'voiceCard', 'label-voice-words': 'voiceWords', 'desc-voice-words': 'voiceWordsDesc',
+  'label-voice-add': 'voiceAdd', 'desc-voice-add': 'voiceAddDesc', 'voice-train': 'voiceTrainLink',
+  'voice-add-button': 'voiceAddButton', 'label-voice-stop': 'voiceStopWord', 'desc-voice-stop': 'voiceStopWordDesc',
+  'voice-dismiss': 'voiceDismiss',
 };
 
 function option(value, text) {
@@ -229,6 +280,20 @@ function element(tag, attributes = {}, text = null) {
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
   if (text !== null) node.textContent = text;
   return node;
+}
+
+function validVoice(view) {
+  return typeof view?.seeded === 'boolean' && Array.isArray(view.wake_words) && Array.isArray(view.words) &&
+    Array.isArray(view.community) && Array.isArray(view.assist_pipelines) && Boolean(view.pipelines) && typeof view.pipelines === 'object' &&
+    Boolean(view.status) && typeof view.status === 'object' && Array.isArray(view.differed);
+}
+
+// A file the browser read, as base64 for the WebSocket.
+async function base64(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = '';
+  for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  return btoa(text);
 }
 
 function validGestures(view) {
@@ -310,6 +375,8 @@ export class AllPanels {
   // returns after a row is rebuilt; and the panel list that last asked which panels differ.
   #gestures = null; #gestureAsked = 0; #gestureShown = 0; #gestureDrafts = new Set(); #gestureChosen = new Map(); #gestureQueue = new Map();
   #gestureSaving = false; #gestureResult = null; #gestureHelp = null; #gestureFocus = null; #gestureRoster = null;
+  // The Voice card: what Panel Assistant sent, the request order, its own reveal and its status line.
+  #voice = null; #voiceAsked = 0; #voiceShown = 0; #voiceRevealed = false; #voiceSaving = false; #voiceResult = null; #voiceQueue = [];
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass(), choose(tab), the sidebar's route change for a tab, and openPanel(entryId), which opens
@@ -358,6 +425,16 @@ export class AllPanels {
       control.addEventListener('change', () => { this.#dirty = true; this.#edits++; this.#save(); });
     }
     this.#$('search-on').addEventListener('change', () => this.#saveSearch());
+    this.#$('voice-more').addEventListener('click', () => { this.#voiceRevealed = !this.#voiceRevealed; this.render(); });
+    this.#$('voice-dismiss').addEventListener('click', () => this.#queueVoice({ type: 'panel_assistant/voice/dismiss' }));
+    this.#$('voice-stop').addEventListener('change', () => this.#queueVoice({ type: 'panel_assistant/voice/set', stop_word: this.#$('voice-stop').checked === true }));
+    // The picker opens from the button's own click, which every browser counts as the user's gesture.
+    this.#$('voice-add-button').addEventListener('click', () => {
+      const chosen = this.#$('voice-add').value;
+      if (chosen === 'import') this.#$('voice-file').click();
+      else if (chosen) this.#queueVoice({ type: 'panel_assistant/voice/add', wake_word: chosen }, 'voiceAdding');
+    });
+    this.#$('voice-file').addEventListener('change', event => this.#importVoice(event?.target?.files ?? this.#$('voice-file').files));
     this.#$('log-filter').addEventListener('input', event => {
       this.#filters.text = String(event?.target?.value ?? this.#$('log-filter').value ?? '');
       this.render();
@@ -465,6 +542,7 @@ export class AllPanels {
     // gestures ask the connected panels which differ, so nothing else waits for them.
     if (this.#tab === 'settings') {
       this.#loadGestures();
+      this.#loadVoice();
       await this.#loadSearch();
     }
     await this.#loadPolicy();
@@ -485,7 +563,7 @@ export class AllPanels {
     if (this.#tab === 'settings' && connected !== this.#gestureRoster) {
       const first = this.#gestureRoster === null;
       this.#gestureRoster = connected;
-      if (!first) this.#loadGestures();
+      if (!first) { this.#loadGestures(); this.#loadVoice(); }
     }
   }
 
@@ -496,6 +574,7 @@ export class AllPanels {
     if (topic === 'logs' && (this.#tab === 'settings' || this.#tab === 'logs')) this.#loadPolicy();
     else if (topic === 'search' && this.#tab === 'settings') this.#loadSearch();
     else if (topic === 'gestures' && this.#tab === 'settings') this.#loadGestures();
+    else if (topic === 'voice' && this.#tab === 'settings') this.#loadVoice();
     else if (topic === 'profiles' && this.#tab === 'profiles') this.#profiles.changed();
     else if (topic === 'backups' && this.#tab === 'backups') this.#backups.load();
   }
@@ -518,6 +597,189 @@ export class AllPanels {
       if (this.#active) this.#showGestures(asked, view);
     } catch { /* An older Panel Assistant keeps no gesture map; the card stays hidden. */ }
     this.render();
+  }
+
+  async #loadVoice() {
+    try {
+      const asked = ++this.#voiceAsked;
+      const view = await this.#host.hass().callWS({ type: 'panel_assistant/voice' });
+      if (this.#active) this.#showVoice(asked, view);
+    } catch { /* An older Panel Assistant keeps no central voice settings; the card stays hidden. */ }
+    this.render();
+  }
+
+  #showVoice(asked, view) {
+    if (asked < this.#voiceShown || !validVoice(view)) return;
+    this.#voiceShown = asked;
+    this.#voice = view;
+  }
+
+  #queueVoice(message, busy = 'saving') {
+    this.#voiceQueue.push([message, busy]);
+    this.#sendVoice();
+  }
+
+  // One request at a time, in the order chosen.
+  async #sendVoice() {
+    const hass = this.#host.hass();
+    if (this.#voiceSaving || !hass?.callWS) return;
+    this.#voiceSaving = true;
+    while (this.#voiceQueue.length) {
+      const [message, busy] = this.#voiceQueue.shift();
+      this.#voiceResult = { kind: 'busy', key: busy };
+      this.render();
+      try {
+        const asked = ++this.#voiceAsked;
+        this.#showVoice(asked, await hass.callWS(message));
+        this.#voiceResult = message.type.endsWith('/dismiss') ? null : { kind: 'ok', key: 'voiceSaved' };
+      } catch (error) {
+        this.#voiceResult = { kind: 'error', key: VOICE_ERRORS[error?.code] ?? 'errorFailed', reason: String(error?.message ?? '') };
+      }
+    }
+    this.#voiceSaving = false;
+    this.render();
+  }
+
+  // A trained wake word is its .json manifest and its .tflite model, chosen together.
+  async #importVoice(files) {
+    const list = Array.from(files ?? []);
+    const manifest = list.find(file => /\.json$/i.test(file.name));
+    const model = list.find(file => /\.tflite$/i.test(file.name));
+    this.#$('voice-file').value = '';
+    if (!manifest || !model || list.length !== 2) {
+      this.#voiceResult = { kind: 'error', key: 'voiceImportFiles' };
+      this.render();
+      return;
+    }
+    try {
+      this.#queueVoice({ type: 'panel_assistant/voice/import', name: manifest.name, manifest: await manifest.text(), model: await base64(model) }, 'voiceAdding');
+    } catch {
+      this.#voiceResult = { kind: 'error', key: 'errorFailed' };
+      this.render();
+    }
+  }
+
+  #chooseVoiceWords(word, on) {
+    const chosen = this.#voice.wake_words.filter(id => id !== word);
+    if (on) chosen.push(word);
+    // The words keep the order they are listed in.
+    const order = this.#voice.words.map(item => item.id);
+    chosen.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    this.#voice = { ...this.#voice, wake_words: chosen };
+    this.#queueVoice({ type: 'panel_assistant/voice/set', wake_words: chosen });
+  }
+
+  // The card follows the Configure page's remembered view, plus its own reveal, as the app's cards do.
+  #renderVoice(messages) {
+    const view = this.#voice;
+    const card = this.#$('voice-card');
+    setHidden(card, !view?.visible);
+    if (!view) return;
+    const advanced = this.#host.advanced?.() === true;
+    const open = advanced || this.#voiceRevealed;
+    setAttr(card, 'class', open ? 'card vcard show-adv' : 'card vcard');
+    const more = this.#$('voice-more');
+    setHidden(more, advanced);
+    setAttr(more, 'aria-expanded', String(open));
+    setText(more, open ? messages.voiceHideAdvanced : formatFrontendMessage(messages.voiceShowAdvanced, { count: VOICE_ADVANCED }));
+    for (const id of ['voice-add-mark', 'voice-stop-mark']) { setAttr(this.#$(id), 'aria-label', messages.voiceAdvancedMark); setText(this.#$(id), '◆'); }
+    setAttr(this.#$('voice-chips'), 'aria-label', messages.voiceWords);
+    setAttr(this.#$('voice-list'), 'aria-label', messages.voiceListLabel);
+    const chosen = new Set(view.wake_words);
+    const words = view.words.filter(word => typeof word?.id === 'string' && typeof word.phrase === 'string');
+    const language = this.#host.hass()?.language;
+    keyedRows(this.#$('voice-chips'), words, word => word.id, word => JSON.stringify([word, chosen.has(word.id)]), word => {
+      const box = element('input', { type: 'checkbox', id: `voice-chip-${word.id}` });
+      box.checked = chosen.has(word.id);
+      box.addEventListener('change', () => this.#chooseVoiceWords(word.id, box.checked === true));
+      const chip = element('label', { class: 'vw-chip' });
+      chip.append(box, element('span', {}, word.phrase));
+      return chip;
+    });
+    const pipelines = view.assist_pipelines.filter(row => typeof row?.id === 'string' && typeof row.name === 'string');
+    const rows = [{ head: true }, ...words];
+    keyedRows(this.#$('voice-list'), rows, row => row.head ? 'head' : row.id,
+      row => JSON.stringify([row, chosen.has(row.id), view.pipelines[row.id] ?? '', pipelines, language]), row => {
+        if (row.head) {
+          const head = element('div', { class: 'vw-hrow', 'aria-hidden': 'true' });
+          head.append(element('span', { class: 'vw-name' }, messages.voiceWordHeader), element('span', {}, messages.voiceStarts));
+          return head;
+        }
+        const line = element('div', { class: 'vw-row', id: `voice-row-${row.id}` });
+        const box = element('input', { type: 'checkbox', id: `voice-word-${row.id}`, 'aria-label': formatFrontendMessage(messages.voiceListenFor, { word: row.phrase }) });
+        box.checked = chosen.has(row.id);
+        box.addEventListener('change', () => this.#chooseVoiceWords(row.id, box.checked === true));
+        const name = element('div', { class: 'vw-name' });
+        name.append(element('b', {}, row.phrase));
+        if (row.source === 'community' || row.source === 'own') {
+          const small = element('small', {}, `${row.source === 'community' ? messages.voiceCommunity : messages.voiceOwn} · `);
+          const remove = element('button', { class: 'linkbtn', type: 'button', id: `voice-remove-${row.id}`,
+            'aria-label': formatFrontendMessage(messages.voiceRemoveLabel, { word: row.phrase }) }, messages.voiceRemove);
+          remove.addEventListener('click', () => this.#queueVoice({ type: 'panel_assistant/voice/remove', wake_word: row.id }));
+          small.append(remove);
+          name.append(small);
+        }
+        const current = view.pipelines[row.id] ?? '';
+        const select = element('select', { id: `voice-pipeline-${row.id}`, 'aria-label': formatFrontendMessage(messages.voicePipelineFor, { word: row.phrase }) });
+        select.append(option('', messages.voicePreferred), ...pipelines.map(pipeline => option(pipeline.id, pipeline.name)));
+        // A pipeline Home Assistant no longer has stays shown under its id.
+        if (current && !pipelines.some(pipeline => pipeline.id === current)) select.append(option(current, current));
+        select.value = current;
+        select.disabled = !chosen.has(row.id);
+        select.addEventListener('change', () => this.#queueVoice({ type: 'panel_assistant/voice/set', wake_word: row.id, pipeline: select.value }));
+        const control = element('div', { class: 'vw-ctl' });
+        control.append(select);
+        line.append(box, name, control);
+        return line;
+      });
+    const add = this.#$('voice-add');
+    const community = view.community.filter(row => typeof row?.id === 'string' && typeof row.phrase === 'string');
+    const signature = JSON.stringify([community, language]);
+    if (add.dataset?.signature !== signature) {
+      const value = add.value;
+      add.replaceChildren();
+      if (community.length) {
+        const group = element('optgroup', { label: messages.voiceCommunity });
+        group.append(...community.map(row => option(row.id, row.phrase)));
+        add.append(group);
+      }
+      const own = element('optgroup', { label: messages.voiceOwn });
+      own.append(option('import', messages.voiceImport));
+      add.append(own);
+      add.value = value;
+      if (!add.value) add.value = community[0]?.id ?? 'import';
+      if (add.dataset) add.dataset.signature = signature;
+    }
+    if (!this.#voiceSaving) this.#$('voice-stop').checked = view.stop_word === true;
+    // Shown once, until the owner dismisses it.
+    const differed = view.differed.filter(row => typeof row?.panel === 'string');
+    setHidden(this.#$('voice-differed'), differed.length === 0);
+    const differs = differed.map(row => {
+      const parts = [];
+      if (row.gains?.length) parts.push(formatFrontendMessage(messages.voiceDifferedAdds, { words: row.gains.join(', ') }));
+      if (row.loses?.length) parts.push(formatFrontendMessage(messages.voiceDifferedDrops, { words: row.loses.join(', ') }));
+      return `${row.panel} (${parts.join('; ')})`;
+    });
+    setText(this.#$('voice-differed-text'), differed.length ? `${messages.voiceDiffered} ${differs.join(', ')}.` : '');
+    const status = view.status;
+    const lines = [];
+    if (!view.seeded) lines.push(['', messages.voiceUnseeded]);
+    else if (Array.isArray(status.following) && status.following.length) {
+      lines.push(['ok', status.following.length === 1 ? messages.voiceFollowingOne : formatFrontendMessage(messages.voiceFollowing, { count: status.following.length })]);
+    }
+    for (const row of Array.isArray(status.installing) ? status.installing : []) {
+      if (typeof row?.panel === 'string' && Array.isArray(row.words)) lines.push(['warn', formatFrontendMessage(messages.voiceInstalling, { words: row.words.join(', '), panel: row.panel })]);
+    }
+    for (const panel of Array.isArray(status.cannot_follow) ? status.cannot_follow : []) {
+      if (typeof panel === 'string') lines.push(['warn', formatFrontendMessage(messages.voiceCannotFollow, { panel })]);
+    }
+    keyedRows(this.#$('voice-status'), lines, line => line.join('\n'), () => '', ([kind, text]) => element('span', kind ? { class: kind } : {}, text));
+    setHidden(this.#$('voice-status'), lines.length === 0);
+    const result = this.#$('voice-result');
+    const resultText = this.#voiceResult ? formatFrontendMessage(messages[this.#voiceResult.key] ?? '', { reason: this.#voiceResult.reason ?? '' }) : '';
+    setText(result, resultText);
+    setHidden(this.#$('row-voice-result'), !this.#voiceResult);
+    setAttr(result, 'data-kind', this.#voiceResult ? this.#voiceResult.kind : null);
   }
 
   // A view answers the request that fetched it; one asked earlier than the view on show is stale (a slow
@@ -907,6 +1169,7 @@ export class AllPanels {
     setHidden(this.#$('search-card'), !this.#search);
     setAttr(this.#$('all-settings-cards'), 'class', this.#$('all-desc').checked === false ? 'cards cfg-nosum' : 'cards');
     this.#renderGestures(messages);
+    this.#renderVoice(messages);
     const searchResult = this.#$('search-result');
     setText(searchResult, this.#searchResult ? messages[this.#searchResult.key] : '');
     setHidden(this.#$('row-search-result'), !this.#searchResult);

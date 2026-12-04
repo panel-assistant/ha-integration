@@ -344,6 +344,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#allPanels = new AllPanels(root, {
       hass: () => this.#hass, choose: tab => this.#chooseAll(tab), openPanel: entryId => navigate(panelPath(entryId)),
       descriptions: () => this.#storedConfigView()?.descriptions ?? true,
+      // The Configure page's remembered Basic or Advanced view, which the All panels Voice card follows.
+      advanced: () => this.#storedConfigView()?.advanced === true,
       setDescriptions: descriptions => {
         const value = { ...(this.#storedConfigView() ?? { advanced: false, revealed: [], filter: '' }), descriptions };
         this.#configView = value;
