@@ -9377,22 +9377,22 @@ function Ln(e) {
 		filter: e.filter ?? ""
 	};
 }
-var Rn = "panel-assistant-wait", zn = "panel-assistant-ready", Bn = "panel-assistant-move", Vn = "panel-assistant-moves", Hn = /^[A-Za-z0-9_-]{1,64}$/, Un = 2e3, Wn = 15e4, Gn = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Kn = "/config/integrations/dashboard/add?domain=panel_assistant", qn = "/config/integrations/integration/panel_assistant", Jn = /* @__PURE__ */ new Set([
+var Rn = "panel-assistant-wait", zn = "panel-assistant-ready", Bn = "panel-assistant-move", Vn = "panel-assistant-moves", Hn = "panel-assistant-open-all", Un = /^[A-Za-z0-9_-]{1,64}$/, Wn = 2e3, Gn = 15e4, Kn = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", qn = "/config/integrations/dashboard/add?domain=panel_assistant", Jn = "/config/integrations/integration/panel_assistant", Yn = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), Yn = /* @__PURE__ */ new Set([
+]), Xn = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), Xn = "panel_assistant/sidebar_updates", Zn = 5e3, Qn = /* @__PURE__ */ new Set([
+]), Zn = "panel_assistant/sidebar_updates", Qn = 5e3, $n = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
-]), $n = /* @__PURE__ */ new Map([
+]), er = /* @__PURE__ */ new Map([
 	["timeout", "connectionTimeout"],
 	["refused", "connectionRefused"],
 	["tls", "connectionTls"],
@@ -9402,21 +9402,21 @@ var Rn = "panel-assistant-wait", zn = "panel-assistant-ready", Bn = "panel-assis
 	["failed", "connectionFailed"],
 	["answered", "connectionAnswered"]
 ]);
-function er(e) {
-	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && $n.has(e.outcome) ? {
+function tr(e) {
+	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && er.has(e.outcome) ? {
 		address: e.address,
 		outcome: e.outcome
 	} : null;
 }
-function tr(e) {
+function nr(e) {
 	if (typeof e?.live_session == "boolean") return {
 		live_session: e.live_session,
 		last_success: typeof e.last_success == "string" && Number.isFinite(Date.parse(e.last_success)) ? e.last_success : null,
-		attempt: er(e.attempt),
-		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(er).filter(Boolean) : []
+		attempt: tr(e.attempt),
+		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(tr).filter(Boolean) : []
 	};
 }
-function nr(e, t, n) {
+function rr(e, t, n) {
 	let r = Math.max(0, Math.floor((Date.now() - e) / 1e3)), [i, o] = [
 		[86400, "connectionDays"],
 		[3600, "connectionHours"],
@@ -9425,13 +9425,13 @@ function nr(e, t, n) {
 	].find(([e]) => r >= e) ?? [1, "connectionSeconds"], c = new Intl.NumberFormat(a(n)).format(Math.floor(r / i));
 	return s(t[o], { count: c });
 }
-function rr(e) {
+function ir(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Jn.has(e.state) || e.state === "restarting" && !Yn.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Yn.has(e.state) || e.state === "restarting" && !Xn.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
 		t.add(e.entry_id);
-		let n = tr(e.connection);
+		let n = nr(e.connection);
 		return {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -9443,16 +9443,16 @@ function rr(e) {
 		};
 	});
 }
-function ir(e) {
+function ar(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var ar = /* @__PURE__ */ new Set([
+var or = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"install",
 	"entities"
 ]);
-function or(e) {
+function sr(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
@@ -9466,7 +9466,7 @@ function or(e) {
 		suffix: n,
 		replace: !0,
 		panel: t
-	} : ar.has(n) ? {
+	} : or.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -9474,14 +9474,14 @@ function or(e) {
 		suffix: ""
 	};
 }
-function sr(e, t = "en") {
+function cr(e, t = "en") {
 	return s(o("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-var cr = 0, lr = () => `panel-assistant-${++cr}`, ur = (e, t, n) => `${It(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
+var lr = 0, ur = () => `panel-assistant-${++lr}`, dr = (e, t, n) => `${It(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
 function X(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var dr = class extends HTMLElement {
+var fr = class extends HTMLElement {
 	get #e() {
 		return o("sidebar", this.#t?.language);
 	}
@@ -9513,7 +9513,7 @@ var dr = class extends HTMLElement {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#A;
-		this.#$(() => this.#j >= n, Un);
+		this.#$(() => this.#j >= n, Wn);
 	};
 	#E = /* @__PURE__ */ new Map();
 	#D = 0;
@@ -9548,10 +9548,13 @@ var dr = class extends HTMLElement {
 				} catch {}
 			}
 		} else if (n === Bn && e.source && e.source === t.contentWindow) {
-			let t = this.#p, n = e.data.page, r = ar.has(n) && Hn.test(e.data.anchor ?? "") ? e.data.anchor : "";
-			if (t?.state !== "open" || !(n === "" || ar.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
-			t.page = this.#b = n, t.anchor = r, X(ur(t.entryId, n, r));
-		} else (n === Rn || n === zn) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === zn), this.#j++, n === Rn ? this.#ee() : (this.#Q(e.data.page), this.#re({ type: Vn }))), this.#fe()) : this.#ae(e);
+			let t = this.#p, n = e.data.page, r = or.has(n) && Un.test(e.data.anchor ?? "") ? e.data.anchor : "";
+			if (t?.state !== "open" || !(n === "" || or.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
+			t.page = this.#b = n, t.anchor = r, X(dr(t.entryId, n, r));
+		} else n === Hn && e.source && e.source === t.contentWindow && $t.includes(e.data.tab) ? X(mn(e.data.tab)) : (n === Rn || n === zn) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === zn), this.#j++, n === Rn ? this.#ee() : (this.#Q(e.data.page), this.#re({
+			type: Vn,
+			opens: [Hn]
+		}))), this.#fe()) : this.#ae(e);
 	};
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${f(c + l + hn)}
@@ -9645,7 +9648,7 @@ var dr = class extends HTMLElement {
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${mn("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${gn}<iframe id="frame" sandbox="${Gn}"></iframe></div>
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${mn("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${gn}<iframe id="frame" sandbox="${Kn}"></iframe></div>
       <dialog id="report-dialog" aria-labelledby="report-title" aria-describedby="report-disclosure">
         <h2 id="report-title" data-message="reportOpen"></h2>
         <p id="report-disclosure" data-message="reportDisclosure"></p>
@@ -9705,7 +9708,7 @@ var dr = class extends HTMLElement {
 		let n = e.querySelector("#overflow");
 		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#F(!this.#P())), e.querySelector("#backdrop").addEventListener("click", () => this.#F(!1)), e.querySelector("#root").addEventListener("keydown", (e) => {
 			e.key === "Escape" && this.#P() && (this.#F(!1), n.focus?.());
-		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", lr()), e.querySelector("#frame").addEventListener("load", this.#T);
+		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", ur()), e.querySelector("#frame").addEventListener("load", this.#T);
 		let r = e.querySelector("#settings");
 		r.setAttribute("aria-label", this.#e.integrationSettings), r.setAttribute("title", this.#e.integrationSettings);
 		let i = e.querySelector("#github");
@@ -9713,9 +9716,9 @@ var dr = class extends HTMLElement {
 		let a = e.querySelector("#device");
 		a.setAttribute("aria-label", this.#e.device), a.setAttribute("title", this.#e.device), a.addEventListener("click", (e) => {
 			let t = a.getAttribute("href");
-			this.#F(!1), !(!t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", ur(this.#u, this.#b)), X(t));
+			this.#F(!1), !(!t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", dr(this.#u, this.#b)), X(t));
 		});
-		for (let [t, n] of [["add", Kn], ["settings", qn]]) {
+		for (let [t, n] of [["add", qn], ["settings", Jn]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
 				this.#F(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), X(n));
@@ -9735,7 +9738,7 @@ var dr = class extends HTMLElement {
 				suffix: n
 			} : null;
 			let r = this.#u;
-			this.#G(t), this.#u !== r && X(ur(t, n));
+			this.#G(t), this.#u !== r && X(dr(t, n));
 		}), this.#fe();
 	}
 	get hass() {
@@ -9760,7 +9763,7 @@ var dr = class extends HTMLElement {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
 		this.#ue();
-		let n = or(e?.path);
+		let n = sr(e?.path);
 		if (n.entryId === "all" || !n.entryId) {
 			this.#d = null, n.panel && this.#S.choosePanel(n.panel);
 			let e = n.suffix || this.#x, t = n.replace || !n.suffix ? "replace" : null;
@@ -9812,7 +9815,7 @@ var dr = class extends HTMLElement {
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#L(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
 	#L(e, t) {
-		if (this.#h === e && Qn.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+		if (this.#h === e && $n.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -9848,7 +9851,7 @@ var dr = class extends HTMLElement {
 			connection: t,
 			unsubscribe: null
 		};
-		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#U(n, e), { type: Xn }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
+		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#U(n, e), { type: Zn }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
 			this.#g === n && e === this.#c && (this.#g = null, this.#o || (this.#s = "failed", this.#Z(), this.#fe()), this.#W());
 		});
 	}
@@ -9869,13 +9872,13 @@ var dr = class extends HTMLElement {
 		if (t.kind !== "panels") return;
 		let n;
 		try {
-			n = rr(t);
+			n = ir(t);
 		} catch {
 			this.#o = null, this.#s = "failed", this.#Z(), this.#fe();
 			return;
 		}
 		if (this.#o = n, this.#s = n.length ? "ready" : "empty", this.#u !== "all" && !n.some((e) => e.entry_id === this.#u)) {
-			let e = or(this.#r?.path).entryId;
+			let e = sr(this.#r?.path).entryId;
 			this.#u = n.some((t) => t.entry_id === e) ? e : "all";
 		}
 		this.#S.panels(n), this.#q();
@@ -9888,7 +9891,7 @@ var dr = class extends HTMLElement {
 	#W() {
 		this.#m === null && this.isConnected && (this.#m = setTimeout(() => {
 			this.#m = null, this.isConnected && (this.#g ? ["failed", "closed"].includes(this.#p?.state) && this.#q() : this.#V());
-		}, Zn));
+		}, Qn));
 	}
 	#G(e) {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#Z(), this.#q());
@@ -9931,7 +9934,7 @@ var dr = class extends HTMLElement {
 	#Y(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = ir(t.url);
+				let n = ar(t.url);
 				if (!n) {
 					this.#Z(), this.#p = {
 						entryId: e.entryId,
@@ -9977,7 +9980,7 @@ var dr = class extends HTMLElement {
 	}
 	#Q(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || ar.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#b = t.page = e, history.replaceState(history.state, "", ur(t.entryId, e, t.anchor)));
+		t?.state === "open" && (e === "" || or.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#b = t.page = e, history.replaceState(history.state, "", dr(t.entryId, e, t.anchor)));
 	}
 	#$(e, t) {
 		let n = this.#p, r = this.shadowRoot.querySelector("#frame");
@@ -9987,19 +9990,19 @@ var dr = class extends HTMLElement {
 	}
 	#ee() {
 		let e = this.#j;
-		this.#$(() => this.#j > e, Wn);
+		this.#$(() => this.#j > e, Gn);
 	}
 	#te(e, t) {
 		let n = this.shadowRoot.querySelector("#frame");
 		delete n.dataset.ready, this.#f = e.url, this.#ee();
 		let [r, i = ""] = t.split("#");
-		e.page = r, e.anchor = Hn.test(i) ? i : "", n.setAttribute("src", e.url + t);
+		e.page = r, e.anchor = Un.test(i) ? i : "", n.setAttribute("src", e.url + t);
 	}
 	#ne() {
 		let e = this.shadowRoot.querySelector("#frame");
 		delete e.dataset.ready, this.#f = null, this.#A = this.#j = 0, e.removeAttribute("src");
 		let t = e.cloneNode();
-		t.setAttribute("name", lr()), t.addEventListener("load", this.#T), e.replaceWith(t);
+		t.setAttribute("name", ur()), t.addEventListener("load", this.#T), e.replaceWith(t);
 	}
 	#re(e) {
 		this.shadowRoot.querySelector("#frame").contentWindow?.postMessage(e, "*");
@@ -10085,7 +10088,7 @@ var dr = class extends HTMLElement {
 			}).format(e), o = () => {
 				u.textContent = s(t.connectionPoll, {
 					time: r,
-					age: nr(e, t, n)
+					age: rr(e, t, n)
 				}), this.isConnected && (this.#_ = setTimeout(o, 1e3));
 			};
 			o();
@@ -10093,7 +10096,7 @@ var dr = class extends HTMLElement {
 		r.querySelector("#connection-session").textContent = o ? t.connectionSessionUp : t.connectionSessionDown;
 		let d = ({ address: e, outcome: n }) => s(t.connectionAttempt, {
 			address: e,
-			outcome: t[$n.get(n)]
+			outcome: t[er.get(n)]
 		}), f = r.querySelector("#connection-attempt");
 		f.textContent = c ? d(c) : t.connectionNoAttempt;
 		for (let e of r.querySelectorAll(".connection-alternate")) e.remove();
@@ -10237,12 +10240,12 @@ var dr = class extends HTMLElement {
 		let x = e.querySelector("#loading"), S = m === "restarting";
 		x.hidden = !g && !S;
 		let C = e.querySelector("#loading-text");
-		C.hidden = !l, (g || S) && (C.textContent = S ? v.textContent : l ? sr(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (g || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = _ || !!m || g || f.dataset.ready !== "true";
+		C.hidden = !l, (g || S) && (C.textContent = S ? v.textContent : l ? cr(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (g || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = _ || !!m || g || f.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", dr);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", fr);
 // src/display-provisioning.mjs
-function fr(e) {
+function pr(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -10251,31 +10254,31 @@ function fr(e) {
 	});
 }
 // src/app-identity.mjs
-var pr = "io.panelassistant.android";
+var mr = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var mr = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", hr = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [pr]: Object.freeze([mr, hr]) }), Object.freeze({
-	[mr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[hr]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var hr = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", gr = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [mr]: Object.freeze([hr, gr]) }), Object.freeze({
+	[hr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[gr]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[mr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[hr]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[hr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[gr]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var gr = Object.freeze({
-	[mr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[hr]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var _r = Object.freeze({
+	[hr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[gr]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[mr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[hr]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [hr]: Object.freeze([gr[mr]]) });
-var _r = 262144, vr = 2147483647, yr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, br = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, xr = /^build-([1-9][0-9]{0,9})(-successor)?$/, Sr = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, Cr = (e) => Sr(yr, e), wr = (e) => Sr(br, e), Tr = (e) => Cr(e) || wr(e);
-function Er(e) {
-	if (!Sr(xr, e)) return null;
-	let t = Number(xr.exec(e)[1]);
-	return t <= vr ? t : null;
+	[hr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[gr]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [gr]: Object.freeze([_r[hr]]) });
+var vr = 262144, yr = 2147483647, br = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, xr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, Sr = /^build-([1-9][0-9]{0,9})(-successor)?$/, Cr = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, wr = (e) => Cr(br, e), Tr = (e) => Cr(xr, e), Er = (e) => wr(e) || Tr(e);
+function Dr(e) {
+	if (!Cr(Sr, e)) return null;
+	let t = Number(Sr.exec(e)[1]);
+	return t <= yr ? t : null;
 }
-var Dr = (e) => Er(e) !== null, Or = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), kr = (e = crypto) => Or(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), Z = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Q = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), Ar = "/api/panel_assistant/usb/release", jr = "/api/panel_assistant/usb/handover", Mr = "/api/panel_assistant/usb/adb_key", Nr = 35e3, Pr = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Fr = /[a-z_]{1,48}/, Ir = 67108864, Lr = 18e5, Rr = [
+var Or = (e) => Dr(e) !== null, kr = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), Ar = (e = crypto) => kr(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), Z = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Q = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), jr = "/api/panel_assistant/usb/release", Mr = "/api/panel_assistant/usb/handover", Nr = "/api/panel_assistant/usb/adb_key", Pr = 35e3, Fr = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Ir = /[a-z_]{1,48}/, Lr = 67108864, Rr = 18e5, zr = [
 	"id",
 	"tag",
 	"checksum",
@@ -10284,27 +10287,27 @@ var Dr = (e) => Er(e) !== null, Or = (e) => Array.from(new Uint8Array(e), (e) =>
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], zr = [
+], Br = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], Br = 8192, Vr = Math.ceil(_r / 3) * 4 + Br, Hr = class extends Error {
+], Vr = 8192, Hr = Math.ceil(vr / 3) * 4 + Vr, Ur = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
 };
 function $(e, t = "invalid_response") {
-	if (!e) throw new Hr(t);
+	if (!e) throw new Ur(t);
 }
-function Ur(e, t, n = !1) {
+function Wr(e, t, n = !1) {
 	$(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && Z(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return $(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
-async function Wr(e, t, n, r = null) {
+async function Gr(e, t, n, r = null) {
 	$(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
@@ -10329,7 +10332,7 @@ async function Wr(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Kr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = () => {
@@ -10339,14 +10342,14 @@ function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			i(e);
 		} catch {}
 	}, E = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new Hr(e))) : (x = setInterval(() => {
+		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new Ur(e))) : (x = setInterval(() => {
 			p.closed && w();
-		}, 2e3), S = setTimeout(w, Lr), c()));
+		}, 2e3), S = setTimeout(w, Rr), c()));
 	};
 	async function D() {
 		try {
 			T("preparing"), $(!f, "cancelled");
-			let t = await e.fetchWithAuth(Ar, {
+			let t = await e.fetchWithAuth(jr, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -10354,33 +10357,33 @@ function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			$(!f, "cancelled"), $(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await Wr(t, Vr, d.signal), i;
+			let r = await Gr(t, Hr, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
-				throw new Hr("invalid_response");
+				throw new Ur("invalid_response");
 			}
-			let a = Dr(i?.tag);
-			$(a || r.size <= Br), $(!f, "cancelled"), $(Q(i, a ? zr : Rr) && Z(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? Tr(i.tag) || Dr(i.tag) : i.tag === n) && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Ir);
+			let a = Or(i?.tag);
+			$(a || r.size <= Vr), $(!f, "cancelled"), $(Q(i, a ? Br : zr) && Z(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? Er(i.tag) || Or(i.tag) : i.tag === n) && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Lr);
 			let o = a ? {
 				tag: i.tag,
-				feed: Ur(i.feed, _r),
-				feedSignature: Ur(i.feed_signature, 256, !0)
+				feed: Wr(i.feed, vr),
+				feedSignature: Wr(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
-				checksum: Ur(i.checksum, 512),
-				checksumSignature: Ur(i.checksum_signature, 256, !0),
-				descriptor: Ur(i.descriptor, 4096),
-				descriptorSignature: Ur(i.descriptor_signature, 256, !0)
+				checksum: Wr(i.checksum, 512),
+				checksumSignature: Wr(i.checksum_signature, 256, !0),
+				descriptor: Wr(i.descriptor, 4096),
+				descriptorSignature: Wr(i.descriptor_signature, 256, !0)
 			};
 			T("downloading"), $(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${Ar}/${i.id}/apk`, {
+			let s = await e.fetchWithAuth(`${jr}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			$(!f, "cancelled");
-			let c = await Wr(s, Ir, d.signal, i.apk_size);
+			let c = await Gr(s, Lr, d.signal, i.apk_size);
 			$(!f && !p.closed, "window_closed"), v = !0, b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -10388,7 +10391,7 @@ function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				apk: c
 			}, p.postMessage(y, h), T("verifying");
 		} catch (e) {
-			E(e instanceof Hr ? e.code : "delivery_failed");
+			E(e instanceof Ur ? e.code : "delivery_failed");
 		}
 	}
 	async function O(t) {
@@ -10402,7 +10405,7 @@ function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		let r = !1;
 		try {
 			$(t.tag === y.bundle.tag && t.apkSha256 === b);
-			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(Ar, {
+			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(jr, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -10410,8 +10413,8 @@ function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: i
 			});
 			$(a.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let o = JSON.parse(await (await Wr(a, Dr(t.tag) ? Vr : Br, i)).text());
-			$(Q(o, Dr(t.tag) ? zr : Rr) && Z(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
+			let o = JSON.parse(await (await Gr(a, Or(t.tag) ? Hr : Vr, i)).text());
+			$(Q(o, Or(t.tag) ? Br : zr) && Z(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -10429,7 +10432,7 @@ function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"type",
 			"nonce",
 			"address"
-		]) || !Z(Pr, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !Z(Fr, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		C = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -10443,14 +10446,14 @@ function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(jr, {
+			let n = await e.fetchWithAuth(Mr, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(Nr)
+				signal: AbortSignal.timeout(Pr)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = Z(Fr, s) ? s : `http_${n.status}`, n.status === 200 && (i = fr(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = Z(Ir, s) ? s : `http_${n.status}`, n.status === 200 && (i = pr(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -10468,7 +10471,7 @@ function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	async function A() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(Mr, {
+			let n = await e.fetchWithAuth(Nr, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -10487,19 +10490,19 @@ function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Q(e.data, ["type", "nonce"]) ? f && A() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? O(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? k(e.data) : Q(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
 	}
 	try {
-		$(e && typeof e.fetchWithAuth == "function" && (n === null || Tr(n) || Dr(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		$(e && typeof e.fetchWithAuth == "function" && (n === null || Er(n) || Or(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		$(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = kr(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = Ar(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
 		}).toString(), o.addEventListener("message", ee), p = o.open(i.href, "_blank"), $(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
 	} catch (e) {
-		E(e instanceof Hr ? e.code : "invalid_request");
+		E(e instanceof Ur ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
@@ -10509,28 +10512,28 @@ function Gr(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var Kr = 30, qr = 500, Jr = 131072;
-function Yr(e) {
+var qr = 30, Jr = 500, Yr = 131072;
+function Xr(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Xr = 128, Zr = (e) => Dr(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Xr;
-function Qr(e) {
-	Yr(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var Zr = 128, Qr = (e) => Or(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Zr;
+function $r(e) {
+	Xr(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Q(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? (Yr(Zr(e) && !t.has(e.tag) && ++r <= qr), t.add(e.tag), Object.freeze({
+	]) ? (Xr(Qr(e) && !t.has(e.tag) && ++r <= Jr), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : (Yr(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? wr(e.tag) : Cr(e.tag)) && !t.has(e.tag) && ++n <= Kr), t.add(e.tag), Object.freeze({
+	})) : (Xr(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? Tr(e.tag) : wr(e.tag)) && !t.has(e.tag) && ++n <= qr), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function $r(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function ei(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -10538,22 +10541,22 @@ async function $r(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	});
 	r.signal.addEventListener("abort", o, { once: !0 });
 	try {
-		return Yr(!r.signal.aborted), await Promise.race([s, (async () => {
+		return Xr(!r.signal.aborted), await Promise.race([s, (async () => {
 			let t = await e.fetchWithAuth("/api/panel_assistant/usb/releases", {
 				method: "GET",
 				redirect: "error",
 				signal: r.signal
 			});
-			Yr(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await Wr(t, Jr, r.signal);
-			return Qr(JSON.parse(await n.text()));
+			Xr(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
+			let n = await Gr(t, Yr, r.signal);
+			return $r(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var ei = class extends HTMLElement {
+var ti = class extends HTMLElement {
 	#e;
 	get #t() {
 		return o("haInstall", this.#e?.language);
@@ -10620,7 +10623,7 @@ var ei = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await $r(this.#e, { signal: n.signal });
+			let e = await ei(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -10663,7 +10666,7 @@ var ei = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = Gr(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Kr(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -10676,4 +10679,4 @@ var ei = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", ei);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", ti);

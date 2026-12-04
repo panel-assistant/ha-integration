@@ -37,6 +37,8 @@ const MOVE_TYPE = 'panel-assistant-move';
 // What the sidebar tells each served page from its ready message: it takes moves. A page without this word
 // (a frame of an older sidebar, or the page open in a tab of its own) keeps the browser's own link handling.
 const MOVES_TYPE = 'panel-assistant-moves';
+// A served page's link to a tab of All panels, such as Configure's "Change in All panels".
+const OPEN_ALL_TYPE = 'panel-assistant-open-all';
 // A card on a panel's page a route or a move may name (the route's third part).
 const ANCHOR = /^[A-Za-z0-9_-]{1,64}$/;
 // A frame document that has loaded and said neither (an error status, a network error page) is a
@@ -205,6 +207,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       session.page = this.#servedPage = page;
       session.anchor = anchor;
       navigate(panelRoute(session.entryId, page, anchor));
+    } else if (kind === OPEN_ALL_TYPE && event.source && event.source === frame.contentWindow && ALL_TABS.includes(event.data.tab)) {
+      navigate(allTabPath(event.data.tab));
     } else if ((kind === WAIT_TYPE || kind === READY_TYPE) && event.source && event.source === frame.contentWindow) {
       // Each document says what it is. The frame's load event cannot: WebKit delivers the
       // retry document's message after that document's load, and Chromium before it.
@@ -215,7 +219,7 @@ export class PanelAssistantSidebar extends HTMLElement {
         if (kind === WAIT_TYPE) this.#failSilentOpen();
         else {
           this.#servedTab(event.data.page);
-          this.#postToFrame({ type: MOVES_TYPE });
+          this.#postToFrame({ type: MOVES_TYPE, opens: [OPEN_ALL_TYPE] });
         }
       }
       this.#render();
