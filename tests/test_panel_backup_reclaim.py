@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sqlite3
 import tarfile
 from contextlib import closing
+from datetime import timedelta
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -22,6 +24,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import (
@@ -38,6 +41,7 @@ from custom_components.panel_assistant.blob import BLOB_PATH, async_get_blobs
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.panel_backup import (
     DATA_PANEL_BACKUPS,
+    REMOVED_PANEL_DAYS,
     STORE_KEY,
     TRIGGER_MANUAL,
     PanelBackupPinnedError,
@@ -198,6 +202,8 @@ def _ha_archive_files(hass: HomeAssistant, path: Path) -> dict[str, bytes]:
         "slow-raw-read-wrong-token",
         "slow-raw-read-wrong-digest",
         "removed",
+        "removed-save-failed",
+        "removed-recovery-inaccessible",
         "newer-settings",
         "newer-settings-missing-raw",
         *(f"newer-settings-{code}" for code in _ARCHIVE_REFUSALS),
@@ -829,11 +835,76 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             issue.translation_placeholders["backups_url"]
             == "/panel-assistant/all/backups"
         )
-    if interruption == "removed":
-        await async_remove_entry(hass, entry)
+    if interruption.startswith("removed"):
+        recovery_dir = Path(
+            hass.config.path("panel_assistant", "backups", "recovery", entry.entry_id)
+        )
+        recovery_file = recovery_dir / f"{digest}.sqlite"
+        assert await hass.async_add_executor_job(recovery_file.read_bytes) == raw
+        if interruption == "removed-save-failed":
+            actual_write = store._store._async_write_data
+
+            async def fail_removal_marker(data: dict[str, Any]) -> None:
+                if data["data"]["panels"][entry.entry_id].get("removed_at"):
+                    raise OSError("backup index cannot save the removal marker")
+                await actual_write(data)
+
+            entry._async_set_state(hass, ConfigEntryState.NOT_LOADED, None)
+            with monkeypatch.context() as outage:
+                outage.setattr(store._store, "_async_write_data", fail_removal_marker)
+                await hass.config_entries.async_remove(entry.entry_id)
+            assert hass.config_entries.async_get_entry(entry.entry_id) is None
+            assert store.delete_after(entry.entry_id) is None
+            store = type(store)(hass)
+            await store.async_load()
+            assert store.delete_after(entry.entry_id) is not None
+        else:
+            await async_remove_entry(hass, entry)
         assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
         assert store.reclaim_intents(entry.entry_id) == []
-        await store.async_delete(entry.entry_id, store.snapshots(entry.entry_id)[0].id)
+        now = dt_util.utcnow()
+        with monkeypatch.context() as clock:
+            clock.setattr(
+                dt_util, "utcnow", lambda: now + timedelta(days=REMOVED_PANEL_DAYS - 1)
+            )
+            await store.async_prune()
+            assert store.snapshots(entry.entry_id)
+            assert await hass.async_add_executor_job(recovery_file.read_bytes) == raw
+            clock.setattr(
+                dt_util, "utcnow", lambda: now + timedelta(days=REMOVED_PANEL_DAYS)
+            )
+            if interruption == "removed-recovery-inaccessible":
+
+                def during_outage(probe):
+                    def inaccessible(path, *args, **kwargs):
+                        if isinstance(path, (str, Path)) and Path(path) in {
+                            recovery_dir.parent,
+                            recovery_dir,
+                        }:
+                            raise PermissionError(
+                                13, "recovery root inaccessible", path
+                            )
+                        return probe(path, *args, **kwargs)
+
+                    return inaccessible
+
+                deadline = store.delete_after(entry.entry_id)
+                with monkeypatch.context() as outage:
+                    outage.setattr(os, "stat", during_outage(os.stat))
+                    outage.setattr(os, "lstat", during_outage(os.lstat))
+                    await store.async_prune()
+                    assert store.delete_after(entry.entry_id) == deadline
+                    store = type(store)(hass)
+                    await store.async_load()
+                    assert store.delete_after(entry.entry_id) == deadline
+                assert (
+                    await hass.async_add_executor_job(recovery_file.read_bytes) == raw
+                )
+                await store.async_prune()
+            else:
+                await store.async_prune()
+        assert not store.snapshots(entry.entry_id)
+        assert not await hass.async_add_executor_job(recovery_dir.exists)
         return
     if interruption == "partial":
         assert store.reclaim_discovery(entry.entry_id) is not None

@@ -6,10 +6,11 @@ import os
 import re
 import sqlite3
 import stat
-from contextlib import closing
+from contextlib import closing, suppress
 from datetime import UTC, datetime
 from hashlib import file_digest
 from pathlib import Path
+from typing import TypedDict
 
 from aiohttp import web
 from homeassistant.components.http.decorators import require_admin
@@ -27,16 +28,54 @@ class RecoveryInvalidError(Exception):
     """The recovery identity or its stored SQLite bytes failed verification."""
 
 
+class RecoveryFile(TypedDict):
+    digest: str
+    size: int
+    stored_at: str
+
+
 class RecoveryCustody:
-    """Raw recovery files under the HA backup root, outside snapshot retention."""
+    """Raw recovery files under the Home Assistant backup root."""
 
     def __init__(self, root: Path) -> None:
         self._root = root
 
+    def _panel_dir(self, entry_id: str) -> Path:
+        return self._root / "recovery" / entry_id
+
     def _path(self, entry_id: str, digest: str) -> Path:
         if not _ENTRY_ID.fullmatch(entry_id) or not _DIGEST.fullmatch(digest):
             raise RecoveryInvalidError
-        return self._root / "recovery" / entry_id / f"{digest}.sqlite"
+        return self._panel_dir(entry_id) / f"{digest}.sqlite"
+
+    def delete_file(self, entry_id: str, digest: str) -> None:
+        """Delete a recovery file while the backup store holds its lock."""
+        path = self._path(entry_id, digest)
+        if path.parent.is_symlink() or path.parent.parent.is_symlink():
+            raise RecoveryInvalidError
+        path.unlink()
+        if not any(path.parent.iterdir()):
+            path.parent.rmdir()
+
+    def delete_panel_files(self, entry_id: str) -> None:
+        """Remove recognised recovery files for a panel whose hold expired."""
+        if not _ENTRY_ID.fullmatch(entry_id):
+            return
+        directory = self._panel_dir(entry_id)
+        try:
+            # Predicates and glob can mask permission failures. Only absence
+            # permits expiry to forget the marker when this directory is unreadable.
+            if not stat.S_ISDIR(directory.parent.lstat().st_mode) or not stat.S_ISDIR(
+                directory.lstat().st_mode
+            ):
+                return
+            for path in directory.iterdir():
+                if path.suffix == ".sqlite" and _DIGEST.fullmatch(path.stem):
+                    path.unlink(missing_ok=True)
+        except FileNotFoundError:
+            return
+        if not any(directory.iterdir()):
+            directory.rmdir()
 
     def _directories(self, path: Path) -> tuple[Path, ...]:
         return (path.parent, path.parent.parent, self._root, self._root.parent)
@@ -71,33 +110,38 @@ class RecoveryCustody:
         _verify_file(path, digest)
         return path
 
-    def list_all(self) -> dict[str, list[dict[str, str | int]]]:
+    def list_all(self) -> dict[str, list[RecoveryFile]]:
         """Find recovery files even when the associated snapshot is gone."""
         recovery = self._root / "recovery"
-        if not recovery.is_dir():
+        if not recovery.is_dir() or recovery.is_symlink():
             return {}
-        panels: dict[str, list[dict[str, str | int]]] = {}
+        panels: dict[str, list[RecoveryFile]] = {}
         for directory in sorted(recovery.iterdir()):
-            if not _ENTRY_ID.fullmatch(directory.name) or not directory.is_dir():
+            if (
+                not _ENTRY_ID.fullmatch(directory.name)
+                or directory.is_symlink()
+                or not directory.is_dir()
+            ):
                 continue
-            files: list[dict[str, str | int]] = []
+            files: list[RecoveryFile] = []
             for path in directory.glob("*.sqlite"):
                 if not _DIGEST.fullmatch(path.stem):
                     continue
-                info = path.stat(follow_symlinks=False)
-                if stat.S_ISREG(info.st_mode):
-                    files.append(
-                        {
-                            "digest": path.stem,
-                            "size": info.st_size,
-                            "stored_at": datetime.fromtimestamp(
-                                info.st_mtime, UTC
-                            ).isoformat(timespec="seconds"),
-                        }
-                    )
+                with suppress(FileNotFoundError):
+                    info = path.stat(follow_symlinks=False)
+                    if stat.S_ISREG(info.st_mode):
+                        files.append(
+                            {
+                                "digest": path.stem,
+                                "size": info.st_size,
+                                "stored_at": datetime.fromtimestamp(
+                                    info.st_mtime, UTC
+                                ).isoformat(timespec="seconds"),
+                            }
+                        )
             if files:
                 panels[directory.name] = sorted(
-                    files, key=lambda item: str(item["stored_at"]), reverse=True
+                    files, key=lambda item: item["stored_at"], reverse=True
                 )
         return panels
 

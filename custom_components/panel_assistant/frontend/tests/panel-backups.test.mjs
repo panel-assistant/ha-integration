@@ -288,7 +288,7 @@ test('a manual recovery file can be downloaded after its panel and settings back
   const retired = card($, 'retired');
   assert.ok(texts(retired).includes('Manual recovery files'));
   assert.ok(!texts(retired).includes(M.noBackups));
-  assert.deepEqual(buttons(retired).map(element => element.textContent), [M.download]);
+  assert.deepEqual(buttons(retired).map(element => element.textContent), [M.download, M.delete]);
   const fetched = [];
   const clicked = [];
   hass.fetchWithAuth = async path => { fetched.push(path); return { ok: true, blob: async () => new Blob(['sqlite']) }; };
@@ -300,4 +300,42 @@ test('a manual recovery file can be downloaded after its panel and settings back
   } finally { document.createElement = createElement; }
   assert.deepEqual(fetched, [`/api/panel_assistant/panel_backups/retired/recovery/${digest}`]);
   assert.deepEqual(clicked, [`panel-recovery-${digest}.sqlite`]);
+});
+
+test('manual recovery deletion asks for confirmation and sends the chosen file only', async () => {
+  const digest = 'a'.repeat(64);
+  const pinned = 'b'.repeat(64);
+  const { $, hass } = await open({
+    'panel_assistant/panel_backups': () => {
+      const view = list();
+      view.panels[2].snapshots = [];
+      view.panels[2].recovery_files = [
+        { digest, size: 41200, stored_at: '2026-11-20T12:00:00Z' },
+        { digest: pinned, size: 8800, stored_at: '2026-11-21T12:00:00Z', pinned: true },
+      ];
+      return view;
+    },
+    'panel_assistant/panel_backups/delete': () => ({}),
+  });
+  const retired = card($, 'gone');
+  assert.ok(texts(retired).some(text => text.startsWith('Its backups use')));
+  assert.equal(buttons(retired).filter(b => b.textContent === M.delete).length, 1);
+  const previousConfirm = window.confirm;
+  try {
+    hass.ws.length = 0;
+    window.confirm = () => false;
+    press(retired, M.delete);
+    await tick();
+    assert.deepEqual(hass.ws, []);
+    window.confirm = () => true;
+    press(retired, M.delete);
+    await tick();
+    assert.deepEqual(hass.ws[0], {
+      type: 'panel_assistant/panel_backups/delete',
+      entry_id: 'gone',
+      recovery_digest: digest,
+    });
+  } finally {
+    window.confirm = previousConfirm;
+  }
 });

@@ -8,26 +8,32 @@ and a real restore first takes a "before restore" snapshot of the target.
 
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant import panel_backup_ws
 from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
-from custom_components.panel_assistant.const import CONF_SESSION_WRITES
+from custom_components.panel_assistant.const import CONF_SESSION_WRITES, DOMAIN
 from custom_components.panel_assistant.panel_backup import (
+    DATA_PANEL_BACKUPS,
     REMOVED_PANEL_DAYS,
     TRIGGER_BEFORE_RESTORE,
     TRIGGER_MANUAL,
     TRIGGER_SCHEDULED,
+    ReclaimArtifact,
+    ReclaimIntent,
     async_get_panel_backups,
     async_setup_panel_backups,
 )
@@ -137,6 +143,89 @@ async def test_list_keeps_manual_recovery_discoverable_after_panel_removal(
     assert panel["snapshots"] == []
     (recovery,) = panel["recovery_files"]
     assert (recovery["digest"], recovery["size"]) == (digest, size)
+    assert panel["stored_bytes"] == size
+
+    # A previous version could leave the SQLite file behind after the index
+    # was pruned. The first startup assigns the surviving file a removal hold.
+    reloaded = type(store)(hass)
+    await reloaded.async_load()
+    hass.data[DOMAIN][DATA_PANEL_BACKUPS] = reloaded
+    reply = await _call(client, type="panel_assistant/panel_backups")
+    (panel,) = reply["result"]["panels"]
+    assert panel["delete_after"] is not None
+    assert [file["digest"] for file in panel["recovery_files"]] == [digest]
+
+
+async def test_delete_recovery_requires_admin_and_an_unpinned_file(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_read_only_access_token: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store, admin = await _client(hass, hass_ws_client)
+    reader = await hass_ws_client(hass, hass_read_only_access_token)
+    entry_id = "one"
+    did = "a" * 64
+    snapshot = await store.async_add(
+        entry_id, _archive("1"), trigger=TRIGGER_MANUAL, reclaim_did=did
+    )
+    source = tmp_path / "reclaim.sqlite"
+
+    def prepare_sqlite() -> tuple[str, int]:
+        with closing(sqlite3.connect(source)) as db, db:
+            db.execute("PRAGMA user_version=7")
+            db.execute("CREATE TABLE settings (name TEXT)")
+        contents = source.read_bytes()
+        return sha256(contents).hexdigest(), len(contents)
+
+    digest, size = await hass.async_add_executor_job(prepare_sqlite)
+    intent = ReclaimIntent(
+        did, snapshot.id, ReclaimArtifact(f"superseded-v7-{'b' * 64}", digest, size)
+    )
+    command = {
+        "type": "panel_assistant/panel_backups/delete",
+        "entry_id": entry_id,
+        "recovery_digest": digest,
+    }
+
+    reply = await _call(reader, **command)
+    assert reply["error"]["code"] == "unauthorized"
+
+    sync_started = asyncio.Event()
+    release_sync = Event()
+    sync_publication = store.recovery_custody.sync_publication
+
+    def pause_sync(path: Path) -> None:
+        hass.loop.call_soon_threadsafe(sync_started.set)
+        assert release_sync.wait(5), "Test did not release recovery sync"
+        sync_publication(path)
+
+    monkeypatch.setattr(store.recovery_custody, "sync_publication", pause_sync)
+    publishing = asyncio.create_task(store.async_keep_reclaim(entry_id, intent, source))
+    try:
+        await asyncio.wait_for(sync_started.wait(), timeout=5)
+        reply = await _call(admin, **command)
+        assert reply["error"]["code"] == "panel_backup_pinned"
+    finally:
+        release_sync.set()
+        await publishing
+
+    reply = await _call(admin, **command)
+    assert not reply["success"], reply
+    assert reply["error"]["code"] == "panel_backup_pinned"
+
+    await store.async_finish_reclaim(
+        entry_id, intent, "reclaimed", reclaimed_bytes=size
+    )
+    reply = await _call(admin, **command)
+    assert reply["success"], reply
+    state = await _call(admin, type="panel_assistant/panel_backups")
+    (panel,) = state["result"]["panels"]
+    assert not panel["recovery_files"]
+    assert [record["id"] for record in panel["snapshots"]] == [snapshot.id]
+    reply = await _call(admin, **command)
+    assert reply["error"]["code"] == "panel_backup_not_found"
 
 
 async def test_only_an_administrator_sees_or_changes_backups(
