@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "01d5216f03de58066b77da751fa7813467eab102522429773789c7a9caf0cf7f"
+        == "0a44b2235a0cb9a66f9501d0594ef45cf1d3207bc23ab58756c94ede52539bec"
     )
 
 
@@ -291,6 +291,7 @@ _SENSOR_KINDS = {
             "illuminance",
             "proximity_level",
             "room_humidity",
+            "room_noise_level",
             "room_temp",
             "temperature",
         ),

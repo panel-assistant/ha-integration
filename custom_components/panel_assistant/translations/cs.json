@@ -396,6 +396,9 @@
       },
       "volume": {
         "name": "Hlasitost"
+      },
+      "adaptive_volume_quiet": {
+        "name": "Adaptive volume in a quiet room"
       }
     },
     "select": {
@@ -946,6 +949,22 @@
             }
           }
         }
+      },
+      "room_noise_level": {
+        "name": "Room noise level",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
       }
     },
     "switch": {
@@ -1013,6 +1032,12 @@
             }
           }
         }
+      },
+      "room_noise_sensor": {
+        "name": "Room noise sensor"
+      },
+      "adaptive_volume": {
+        "name": "Adaptive voice volume"
       }
     },
     "text": {
