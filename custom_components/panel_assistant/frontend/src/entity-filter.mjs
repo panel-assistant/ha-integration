@@ -159,7 +159,8 @@ const validCards = cards => cards === null || (cards && Array.isArray(cards.item
 const findingSetsOf = reply => {
   const value = reply?.finding_sets;
   return value && integer(value.learned) && Array.isArray(value.sets) && value.sets.every(set => set
-    && typeof set.set === 'string' && typeof set.dismissed === 'boolean' && integer(set.cards_total) && validCards(set.cards))
+    && typeof set.set === 'string' && typeof set.dismissed === 'boolean' && integer(set.cards_total) && integer(set.decided)
+    && validCards(set.cards))
     ? value : null;
 };
 const cardsOf = set => set.cards?.items ?? [];
@@ -489,7 +490,7 @@ export class EntityFilter {
     let moved = false;
     for (const [key, setOffset] of this.#setPages) {
       const set = sets?.sets.find(item => item.set === key);
-      if (!set) { this.#setPages.delete(key); continue; }
+      if (!set || (set.dismissed && !set.decided)) { this.#setPages.delete(key); continue; }
       if (set.cards && setOffset > 0 && setOffset >= set.cards.total) {
         this.#setPages.set(key, set.cards.total ? Math.floor((set.cards.total - 1) / FINDING_CARDS) * FINDING_CARDS : 0);
         moved = true;
@@ -631,7 +632,7 @@ export class EntityFilter {
 
   // A shown set: the element is still in the list and its set is the one this snapshot sent.
   #shownSet(set, element) {
-    return Boolean(this.#doc) && Array.from(this.#$('ef-findings').children).includes(element)
+    return Boolean(this.#doc) && ['ef-findings', 'ef-findings-dismissed'].some(id => Array.from(this.#$(id).children).includes(element))
       && findingSetsOf(this.#doc)?.sets.includes(set);
   }
 
@@ -660,9 +661,10 @@ export class EntityFilter {
 
   async #setFindingSet(set, action, element) {
     if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !this.#doc) return;
-    if (element !== null && !this.#shownSet(set, element)) return;
-    if (element === null && !findingSetsOf(this.#doc)?.sets.includes(set)) return;
+    if (!this.#shownSet(set, element)) return;
     if ((action === 'dismiss_set') === set.dismissed) return;
+    // A dismissed set starts closed, so it asks for no cards until it is opened again.
+    this.#setPages.delete(set.set);
     await this.#store('set_finding_set', { finding_set: set.set, action }, 'findingSaved', true);
   }
 
@@ -1192,9 +1194,9 @@ export class EntityFilter {
       element.addEventListener('click', onClick);
       return element;
     };
-    const elements = keyedRows(this.#$('ef-findings'), shown, set => set.set,
-      set => JSON.stringify([set, cardsOf(set).map(card => card.findings.map(finding => canAccept(finding, doc))), language]),
-      (set, current) => {
+    const signature = set => JSON.stringify([set, cardsOf(set).map(card => card.findings.map(finding => canAccept(finding, doc))), language]);
+    // A dismissed set that holds an Include all stays a disclosure listing only those rules, so each stays undoable.
+    const disclosure = (set, current) => {
         const element = node('details', undefined, 'disclosure finding-set');
         element.setAttribute('data-finding-set', set.set);
         element.open = this.#setPages.has(set.set);
@@ -1203,7 +1205,9 @@ export class EntityFilter {
           if (element.open !== this.#setPages.has(set.set)) this.#showSetPage(set.set, element.open ? 0 : null);
         });
         element.controls = [];
-        element.append(node('summary', `${title(set)} · ${set.cards_total}`),
+        if (set.dismissed) element.append(node('summary', this.#text('findingDismissed', { title: title(set), count: set.cards_total })),
+          node('p', messages.findingDismissedDecided, 'note note-measure'));
+        else element.append(node('summary', `${title(set)} · ${set.cards_total}`),
           node('p', messages[(FINDING_SET_TEXT[set.set] ?? FINDING_SET_TEXT.other) + 'Help'], 'note note-measure'));
         const list = node('div', undefined, 'row-grid');
         cardsOf(set).forEach((card, cardIndex) => {
@@ -1255,21 +1259,27 @@ export class EntityFilter {
           element.controls.push(previous, next);
         }
         // A set holding only Include all choices whose rules left the dashboard has nothing to dismiss.
-        if (set.findings > 0) {
+        if (set.dismissed) {
+          const again = button(messages.findingShowAgain, 'show_set', () => this.#setFindingSet(current(), 'show_set', element));
+          pager.append(again);
+          element.controls.push(again);
+        } else if (set.findings > 0) {
           const dismiss = button(messages.findingDismiss, 'dismiss_set', () => this.#setFindingSet(current(), 'dismiss_set', element));
           pager.append(dismiss);
           element.controls.push(dismiss);
         }
         if (pager.children.length) { footer.append(pager); element.append(footer); }
         return element;
-      });
+    };
+    const elements = keyedRows(this.#$('ef-findings'), shown, set => set.set, signature, disclosure);
     for (const element of elements) controls.push(...element.controls);
     const lines = keyedRows(this.#$('ef-findings-dismissed'), dismissed, set => set.set,
-      set => JSON.stringify([set.set, set.cards_total, language]), (set, current) => {
+      set => set.decided ? signature(set) : JSON.stringify([set.set, set.cards_total, language]), (set, current) => {
+        if (set.decided) return disclosure(set, current);
         const row = node('div', undefined, 'frow frow-action');
         row.setAttribute('data-finding-set', set.set);
         row.append(node('p', this.#text('findingDismissed', { title: title(set), count: set.cards_total }), 'flabel note'));
-        const again = button(messages.findingShowAgain, 'show_set', () => this.#setFindingSet(current(), 'show_set', null));
+        const again = button(messages.findingShowAgain, 'show_set', () => this.#setFindingSet(current(), 'show_set', row));
         const buttons = node('div', undefined, 'fctl'); buttons.append(again); row.append(buttons);
         row.controls = [again];
         return row;

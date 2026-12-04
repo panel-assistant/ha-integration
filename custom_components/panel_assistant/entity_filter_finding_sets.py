@@ -3,7 +3,8 @@
 Findings the panel learns as it runs (custom cards, templates, strategies) are
 only counted. Every other present finding is listed once in a set by type, one
 row per dashboard card, so a card with several rules appears once. A retained
-acceptance whose finding left the dashboard stays listed so it can be undone.
+acceptance whose finding left the dashboard stays listed so it can be undone,
+and a dismissed set still lists the cards that carry such a decision.
 """
 
 from __future__ import annotations
@@ -52,10 +53,12 @@ def finding_card(source: str) -> str:
     return source[: ends[-1]] if ends else source.split(".", 1)[0]
 
 
+def _decided(row: dict[str, Any]) -> bool:
+    return bool(row.get("accepted") or row.get("acceptance_stale"))
+
+
 def _listed(row: dict[str, Any]) -> bool:
-    return row.get("present") is True or bool(
-        row.get("accepted") or row.get("acceptance_stale")
-    )
+    return row.get("present") is True or _decided(row)
 
 
 def finding_sets(
@@ -64,7 +67,8 @@ def finding_sets(
     """Summarise finding rows as the learned count and the listed sets.
 
     Each set carries its counts; only the sets named in ``pages`` carry a page
-    of their cards (at most ``CARDS_PAGE``) from the given offset.
+    of their cards (at most ``CARDS_PAGE``) from the given offset. ``decided``
+    counts the cards holding an Include all; a dismissed set pages only those.
     """
     pages = pages or {}
     learned = 0
@@ -92,20 +96,26 @@ def finding_sets(
             continue
         entry = sets[key]
         cards = list(entry["cards"].values())
+        decided = [
+            card for card in cards if any(_decided(row) for row in card["findings"])
+        ]
+        dismissed = bool(entry["present"]) and all(entry["present"])
+        shown = decided if dismissed else cards
         offset = pages.get(key)
         result.append(
             {
                 "set": key,
                 "findings": entry["findings"],
                 "cards_total": len(cards),
-                "dismissed": bool(entry["present"]) and all(entry["present"]),
+                "decided": len(decided),
+                "dismissed": dismissed,
                 "cards": None
                 if offset is None
                 else {
-                    "items": cards[offset : offset + CARDS_PAGE],
-                    "total": len(cards),
+                    "items": shown[offset : offset + CARDS_PAGE],
+                    "total": len(shown),
                     "next_offset": offset + CARDS_PAGE
-                    if offset + CARDS_PAGE < len(cards)
+                    if offset + CARDS_PAGE < len(shown)
                     else None,
                 },
             }

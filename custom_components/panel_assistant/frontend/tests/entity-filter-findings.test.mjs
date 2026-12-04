@@ -384,3 +384,25 @@ test('an open set whose page empties shows its last page', async () => {
   assert.deepEqual(commands(current.hass, 'get').at(-1).finding_cards, { broad: 0 });
   assert.equal(descendants(set($)).filter(element => element.getAttribute('data-finding')).length, 30);
 });
+
+test('a dismissed set keeps each Include all reachable, closed and reading no cards until opened', async () => {
+  const current = host({ findings: [finding(), finding({ id: ABSENT, source: 'views[0].cards[5]', present: false, acceptance_stale: true, acceptance_confirmation: undefined })] });
+  const { $ } = await mount(current);
+  assert.deepEqual(commands(current.hass, 'get').at(-1).finding_cards, { broad: 0 });
+  click(dismiss($)); await settle();
+  assert.equal(set($), undefined);
+  assert.deepEqual(commands(current.hass, 'get').at(-1).finding_cards, {}, 'the dismissed set was open and asks for nothing now');
+  const line = dismissedLine($);
+  assert.equal(line.tagName, 'details');
+  assert.equal(line.open, false);
+  assert.match(line.children[0].textContent, /Dismissed: Rules that match many entities \(2\)/);
+  line.open = true; line.fire('toggle'); await settle();
+  assert.deepEqual(commands(current.hass, 'get').at(-1).finding_cards, { broad: 0 });
+  const decided = descendants(dismissedLine($)).filter(element => element.getAttribute('data-finding'));
+  assert.deepEqual(decided.map(element => element.getAttribute('data-finding')), [ABSENT], 'only the rule holding a decision is listed');
+  click(descendants(dismissedLine($)).find(element => element.getAttribute('data-action') === 'restore')); await settle();
+  assert.deepEqual(commands(current.hass, 'set_finding').map(message => [message.finding_id, message.action]), [[ABSENT, 'restore']]);
+  assert.equal(dismissedLine($).tagName, 'div', 'with nothing left to undo the set is one line again');
+  click(showAgain($)); await settle();
+  assert.ok(set($));
+});

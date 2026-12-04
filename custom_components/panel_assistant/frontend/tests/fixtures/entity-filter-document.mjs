@@ -42,10 +42,13 @@ export function findingSets(findings, pages = {}) {
   }
   return { learned, sets: SET_ORDER.filter(key => sets.has(key)).map(key => {
     const entry = sets.get(key); const cards = [...entry.cards.values()]; const offset = pages[key];
-    return { set: key, findings: entry.findings, cards_total: cards.length,
-      dismissed: entry.present.length > 0 && entry.present.every(Boolean),
-      cards: offset === undefined ? null : { items: cards.slice(offset, offset + FINDING_CARDS), total: cards.length,
-        next_offset: offset + FINDING_CARDS < cards.length ? offset + FINDING_CARDS : null } };
+    // A dismissed set pages only the cards holding an Include all, so each stays undoable.
+    const decided = cards.filter(card => card.findings.some(row => row.accepted || row.acceptance_stale));
+    const dismissed = entry.present.length > 0 && entry.present.every(Boolean);
+    const shown = dismissed ? decided : cards;
+    return { set: key, findings: entry.findings, cards_total: cards.length, decided: decided.length, dismissed,
+      cards: offset === undefined ? null : { items: shown.slice(offset, offset + FINDING_CARDS), total: shown.length,
+        next_offset: offset + FINDING_CARDS < shown.length ? offset + FINDING_CARDS : null } };
   }) };
 }
 

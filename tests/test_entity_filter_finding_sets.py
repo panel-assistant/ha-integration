@@ -100,3 +100,34 @@ def test_card_pages_are_bounded_and_retained_acceptances_listed() -> None:
         and broad["cards_total"] == 1
         and broad["dismissed"] is False
     )
+
+
+def test_a_dismissed_set_still_pages_the_cards_holding_a_decision() -> None:
+    rows = [
+        _row("broad_selector", "a", "dashboard.views[0].cards[0]", acknowledged=True),
+        _row(
+            "broad_selector",
+            "a",
+            "dashboard.views[0].cards[1]",
+            acknowledged=True,
+            accepted=True,
+        ),
+        _row(
+            "broad_selector",
+            "a",
+            "dashboard.views[0].cards[2]",
+            present=False,
+            acceptance_stale=True,
+        ),
+    ]
+    (broad,) = finding_sets(rows, {"broad": 0})["sets"]
+    assert broad["dismissed"] is True
+    assert broad["cards_total"] == 3 and broad["decided"] == 2
+    assert [card["card"] for card in broad["cards"]["items"]] == [
+        "dashboard.views[0].cards[1]",
+        "dashboard.views[0].cards[2]",
+    ]
+    assert broad["cards"]["total"] == 2
+    rows[0]["acknowledged"] = False
+    (shown,) = finding_sets(rows, {"broad": 0})["sets"]
+    assert shown["dismissed"] is False and shown["cards"]["total"] == 3

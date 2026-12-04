@@ -442,6 +442,7 @@
     "findingDismiss": "Dismiss",
     "findingShowAgain": "Show again",
     "findingDismissed": "Dismissed: {title} ({count})",
+    "findingDismissedDecided": "The rules below keep your Include all choice. Undo removes it.",
     "findingWhere": "View {view} · {where}",
     "findingWholeDashboard": "Whole dashboard",
     "findingWholeView": "Whole view",
