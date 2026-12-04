@@ -42,7 +42,7 @@ from tests.test_transport import entry as entry
 from tests.test_voice_stream import _second_entry
 
 THIRD_DID = "f" * 64
-FOLLOWS = ("state", "management", "voice", "voice_central")
+FOLLOWS = ("state", "management", "voice")
 BUNDLED = {
     "okay_nabu": "Okay Nabu",
     "hey_jarvis": "Hey Jarvis",
@@ -171,12 +171,14 @@ async def _panel(
     did: str = DID,
     capabilities: tuple[str, ...] = FOLLOWS,
     stop_word: bool | None = False,
+    central: Any = 1,
 ) -> VoicePanelStandIn:
     client = await hass_ws_client(hass, token)
-    reply = await _send(
-        client,
-        _hello(did=did, capabilities=list(capabilities), shared_settings={}),
-    )
+    hello = _hello(did=did, capabilities=list(capabilities), shared_settings={})
+    if central is not None:
+        # The hello field of an app that follows the central voice settings.
+        hello["voice_central"] = central
+    reply = await _send(client, hello)
     assert reply["success"], reply
     assert set(capabilities) <= set(reply["result"]["capabilities"]), reply
     panel = VoicePanelStandIn(client, reply["result"]["session"], stop_word)
@@ -242,13 +244,10 @@ async def test_the_cards_first_read_seeds_and_every_following_panel_takes_it(
     beta = await _panel(
         hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID, stop_word=True
     )
-    # An app that cannot follow central voice settings.
+    # An app that cannot follow central voice settings: it states no
+    # voice_central version this Panel Assistant knows.
     gamma = await _panel(
-        hass,
-        hass_ws_client,
-        hass_read_only_access_token,
-        did=THIRD_DID,
-        capabilities=("state", "management", "voice"),
+        hass, hass_ws_client, hass_read_only_access_token, did=THIRD_DID, central=2
     )
     await alpha.report(["nocturna", "okay_nabu"], {"nocturna": "pipe_n"})
     await beta.report(["alexa"])

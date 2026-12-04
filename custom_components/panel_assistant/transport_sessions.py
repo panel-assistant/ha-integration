@@ -220,6 +220,9 @@ class PanelSession:
     # Whether this session may hand wake clips to Panel Assistant (section 29).
     wake_clips: bool = False
     notification_audio: bool = False
+    # Whether this session follows the central voice settings (hello field
+    # ``voice_central``, only with ``management``).
+    voice_central: bool = False
     # The hello's screen_access offer ({"view", "control"}); None from an older app.
     screen_access: dict[str, bool] | None = None
     # The Bluetooth source granted in the hello result; None without a grant.

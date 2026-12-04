@@ -21,8 +21,8 @@ start unseeded: nothing is sent, and every panel keeps its own. They are
 seeded once, from what the panels that can follow them use (``seed_voice``),
 at the first of the All panels card's first read and ten minutes after Home
 Assistant starts with such a panel connected. From then on every panel
-offering ``voice_central`` receives them in each apply; a panel that cannot
-follow them is sent none and keeps its own.
+sending the hello field ``voice_central`` receives them in each apply; a panel
+that cannot follow them is sent none and keeps its own.
 """
 
 from __future__ import annotations
@@ -53,7 +53,6 @@ from .gestures import (
     valid_action,
 )
 from .transport_protocol import (
-    CAPABILITY_VOICE_CENTRAL,
     COMMAND_TIMEOUT,
     MANAGE_TIMEOUT,
     OUTCOME_APPLIED,
@@ -648,9 +647,7 @@ class SharedSettings:
         if "logs" in session.capabilities:
             args["settings"]["logs"] = {"sources": dict(session.log_sources)}
         # Only to a panel that follows them; absence tells it to use its own.
-        if (voice := self.voice) is not None and CAPABILITY_VOICE_CENTRAL in (
-            session.capabilities
-        ):
+        if (voice := self.voice) is not None and session.voice_central:
             args["settings"]["voice"] = voice
         self._hass.async_create_background_task(
             self._async_send(session, args, reconnect_on_failure),
@@ -721,7 +718,7 @@ def _served(session: PanelSession) -> bool:
 
 def _follows_voice(session: PanelSession) -> bool:
     """Whether the panel takes central voice settings in its session."""
-    return _served(session) and CAPABILITY_VOICE_CENTRAL in session.capabilities
+    return _served(session) and session.voice_central
 
 
 async def _async_stop_word(hass: HomeAssistant, session: PanelSession) -> bool | None:

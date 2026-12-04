@@ -698,6 +698,15 @@ class SharedWakeWords:
             ir.async_delete_issue(
                 self._hass, DOMAIN, issue_id(session.entry_id, wake_word_id)
             )
+            # {id, removed, reason}: a copy sent before the app marked what it
+            # was sent is kept as the owner's ("kept"); "not_held" is gone.
+            reply = outcome.result if isinstance(outcome.result, dict) else {}
+            if reply.get("removed") is False and reply.get("reason") == "kept":
+                _LOGGER.info(
+                    "Panel %s kept its copy of the wake word %s as its own",
+                    session.entry_id,
+                    wake_word_id,
+                )
             return True
         if outcome.code == CODE_UNKNOWN_COMMAND:
             _LOGGER.warning(

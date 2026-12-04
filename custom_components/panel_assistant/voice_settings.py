@@ -29,7 +29,7 @@ from .shared_settings import (
     VOICE_TOPIC,
     async_get_shared_settings,
 )
-from .transport_protocol import CAPABILITY_VOICE, CAPABILITY_VOICE_CENTRAL
+from .transport_protocol import CAPABILITY_VOICE
 from .transport_sessions import async_get_sessions, async_sidebar_changed
 from .voice import satellite_known
 from .wake_words import (
@@ -68,7 +68,7 @@ def _status(hass: HomeAssistant, phrases: dict[str, str]) -> dict[str, Any]:
             continue
         microphones += 1
         name = panel_display_name(hass, entry)
-        if CAPABILITY_VOICE_CENTRAL not in session.capabilities:
+        if not session.voice_central:
             cannot.append(name)
         elif not voice.central:
             waiting.append(name)
