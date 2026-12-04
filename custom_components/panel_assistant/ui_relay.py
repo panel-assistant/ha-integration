@@ -69,6 +69,7 @@ from .transport_sessions import (
     async_get_sessions,
     writes_catalog,
 )
+from .wake_clips import WAKE_CLIP_OPS, async_answer_wake_clip_op
 from .wake_words import OP_RELAYED_IMPORT, async_get_shared_wake_words
 
 if TYPE_CHECKING:
@@ -1183,6 +1184,22 @@ async def ws_ui(
         connection.send_error(msg["id"], ERR_NOT_LOADED, "The panel is not loaded.")
         return
     request: dict[str, Any] = msg["request"]
+    if request.get("op") in WAKE_CLIP_OPS:
+        # Answered from the clips Panel Assistant keeps, never sent to the panel.
+        result = await async_answer_wake_clip_op(
+            hass, connection.refresh_token_id, entry.entry_id, request
+        )
+        connection.send_result(
+            msg["id"],
+            _refused(request["command_id"])
+            if result is None
+            else {
+                "command_id": request["command_id"],
+                "outcome": OUTCOME_APPLIED,
+                "result": result,
+            },
+        )
+        return
     session = live_ui_session(hass, entry.entry_id)
     if session is None or (
         request.get("op") == OP_SUBSCRIBE

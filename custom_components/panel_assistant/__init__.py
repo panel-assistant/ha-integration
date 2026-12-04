@@ -208,6 +208,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_panel_backup_ws(hass)
     # Once started, so Home Assistant's own backup schedule can be read.
     async_at_started(hass, async_setup_panel_backup_sweep)
+    from .wake_clips import async_setup_wake_clips
+
+    async_setup_wake_clips(hass)
     await async_setup_connection_info(hass)
     await async_setup_lifecycle(hass)
     await async_setup_voice_stream(hass)
@@ -708,6 +711,14 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
             _LOGGER.warning(
                 "The removed panel's backups could not be marked", exc_info=True
             )
+    from .wake_clips import async_get_wake_clips
+
+    # Its wake clips go in the background, and with the last panel the whole
+    # folder; removal does not wait on the disk. A failure is logged there, and
+    # the daily pass deletes any folder no panel owns.
+    async_get_wake_clips(hass).async_remove_later(
+        entry.entry_id, everything=not hass.config_entries.async_entries(DOMAIN)
+    )
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> None:

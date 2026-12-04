@@ -113,6 +113,9 @@ from .transport_protocol import (
     ERR_SUPPORT_REPORT_NOT_GRANTED,
     ERR_UNKNOWN_CHANNEL,
     ERR_UNKNOWN_PANEL,
+    ERR_WAKE_CLIP_INVALID,
+    ERR_WAKE_CLIP_STORE_FAILED,
+    ERR_WAKE_CLIPS_NOT_GRANTED,
     FEATURE_HA_TRUSTED_CERTIFICATES,
     HELLO_SCHEMA,
     KNOWN_CAPABILITIES,
@@ -124,6 +127,7 @@ from .transport_protocol import (
     REPORT_EVENT_SCHEMA,
     REPORT_LOG_SCHEMA,
     REPORT_STATE_SCHEMA,
+    REPORT_WAKE_CLIP_SCHEMA,
     RESTART_NOTICE_SCHEMA,
     SEND_SUPPORT_REPORT_SCHEMA,
     STATE_KNOWN,
@@ -132,6 +136,7 @@ from .transport_protocol import (
     SYNC_FULL_END,
     ValueRejected,
     _validate_attributes,
+    validate_wake_clip,
 )
 from .transport_sessions import (
     CommandOutcome,
@@ -744,6 +749,7 @@ def _accept_hello(
         shared_settings_offer=msg.get("shared_settings"),
         managed_profiles_offer=msg.get("managed_profiles"),
         support_report=msg.get("support_report") is not None,
+        wake_clips=type(msg.get("wake_clips")) is int and msg["wake_clips"] == 1,
         features=frozenset(msg["features"]),
         notification_audio=(
             CAPABILITY_NOTIFICATION_RICH in capabilities
@@ -852,6 +858,8 @@ def _accept_hello(
     if session.support_report:
         # The offer keeps only the version this integration implements.
         result["support_report"] = {"version": SUPPORT_REPORT_VERSION}
+    if session.wake_clips:
+        result["wake_clips"] = 1
     connection.send_result(msg["id"], result)
     async_local_account_hello(hass, entry, session)
     from .shared_settings import async_get_shared_settings
@@ -925,6 +933,61 @@ async def ws_send_support_report(
         )
         return
     connection.send_result(msg["id"], {"id": reference})
+
+
+@websocket_command(REPORT_WAKE_CLIP_SCHEMA)
+@async_response
+async def ws_report_wake_clip(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Take one wake clip a panel recorded, answering stored only once on disk.
+
+    The first report opens an upload slot; the second, naming it after the
+    panel's upload, stores the clip.
+    """
+    from .wake_clips import WakeClipUploadFailed, async_get_wake_clips
+
+    session = async_get_sessions(hass).for_request(msg["session"], connection)
+    if session is None:
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    if not session.wake_clips:
+        connection.send_error(
+            msg["id"], ERR_WAKE_CLIPS_NOT_GRANTED, "Wake clips were not granted."
+        )
+        return
+    try:
+        metadata, size, upload = validate_wake_clip(msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], ERR_WAKE_CLIP_INVALID, str(err))
+        return
+    clips = async_get_wake_clips(hass)
+    try:
+        if upload is None:
+            result = await clips.async_offer(session.entry_id, metadata, size)
+        else:
+            result = {"clip": metadata["clip"], "stored": True}
+            if await clips.async_finish(session.entry_id, metadata, size, upload):
+                result["duplicate"] = True
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], ERR_WAKE_CLIP_INVALID, str(err))
+        return
+    except LookupError:
+        # The panel was removed while this socket stayed open.
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    except WakeClipUploadFailed:
+        connection.send_error(
+            msg["id"], ERR_WAKE_CLIP_STORE_FAILED, "No upload is waiting for the clip."
+        )
+        return
+    except OSError as err:
+        _LOGGER.warning("A wake clip could not be stored: %r", err)
+        connection.send_error(
+            msg["id"], ERR_WAKE_CLIP_STORE_FAILED, "The clip could not be stored."
+        )
+        return
+    connection.send_result(msg["id"], result)
 
 
 @websocket_command(vol.All(REPORT_BLE_SCHEMA))
@@ -1185,6 +1248,7 @@ def async_setup_transport(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_report_state)
     websocket_api.async_register_command(hass, ws_report_log)
     websocket_api.async_register_command(hass, ws_send_support_report)
+    websocket_api.async_register_command(hass, ws_report_wake_clip)
     websocket_api.async_register_command(hass, ws_report_ble)
     websocket_api.async_register_command(hass, ws_restart_notice)
     websocket_api.async_register_command(hass, ws_report_event)

@@ -215,6 +215,8 @@ class PanelSession:
     managed_profiles_offer: dict[str, int] | None = None
     # Whether this session may hand support reports to Panel Assistant.
     support_report: bool = False
+    # Whether this session may hand wake clips to Panel Assistant (section 29).
+    wake_clips: bool = False
     notification_audio: bool = False
     # The hello's screen_access offer ({"view", "control"}); None from an older app.
     screen_access: dict[str, bool] | None = None
