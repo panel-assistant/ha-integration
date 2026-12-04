@@ -398,7 +398,7 @@
         "name": "Hlasitost"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Adaptivní hlasitost v tiché místnosti"
       }
     },
     "select": {
@@ -951,17 +951,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Hladina hluku v místnosti",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Důvod",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Čeká se na první měření",
+              "not_shared": "Panel hodnotu nesdílí",
+              "not_readable": "Panel hodnotu nedokáže přečíst",
+              "not_on_wifi": "Nepřipojeno přes Wi-Fi",
+              "turned_off": "Vypnuto",
+              "not_ready": "Nepřipraveno"
             }
           }
         }
@@ -1034,10 +1034,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Senzor hluku v místnosti"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Adaptivní hlasitost řeči"
       }
     },
     "text": {
@@ -3584,6 +3584,7 @@
     "abort": {
       "store_prerelease_on": "Předběžné verze jsou v obchodě povolené.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
       "store_prerelease_off": "Předběžné verze jsou v obchodě vypnuté.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
+      "store_prerelease_off_running_prerelease": "Pre-releases are disabled in the store. This pre-release of Panel Assistant can still offer pre-release panel builds until you install a stable version of Panel Assistant.\n\n[Open Panel Assistant in the store]({store_url})",
       "store_prerelease_disabled": "Na stránce zařízení HACS rozbalte seznam zakázaných entit a otevřete položku Pre-release. V jejím nastavení zapněte volbu Povoleno a vyberte Aktualizovat. Až se přepínač Pre-release zobrazí, zapněte ho.\n\n[Otevřít zařízení HACS]({store_url})",
       "store_prerelease_unknown": "Nastavení předběžných verzí v obchodě není dostupné.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
       "removed_entry_deleted": "Panel Assistant byl odebrán a panel byl smazán z Home Assistant.",

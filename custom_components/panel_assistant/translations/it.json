@@ -726,17 +726,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Livello di rumore nella stanza",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "In attesa della prima lettura",
+              "not_shared": "Non condiviso dal pannello",
+              "not_readable": "Il pannello non riesce a leggerlo",
+              "not_on_wifi": "Non connesso tramite Wi-Fi",
+              "turned_off": "Disattivato",
+              "not_ready": "Non pronto"
             }
           }
         }
@@ -920,7 +920,7 @@
         "name": "Volume"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Volume adattivo in una stanza silenziosa"
       }
     },
     "select": {
@@ -1042,10 +1042,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Sensore di rumore ambientale"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Volume vocale adattivo"
       }
     },
     "text": {
@@ -3584,6 +3584,7 @@
     "abort": {
       "store_prerelease_on": "Le versioni preliminari sono abilitate nello store.\n\n[Apri Panel Assistant nello store]({store_url})",
       "store_prerelease_off": "Le versioni preliminari sono disabilitate nello store.\n\n[Apri Panel Assistant nello store]({store_url})",
+      "store_prerelease_off_running_prerelease": "Pre-releases are disabled in the store. This pre-release of Panel Assistant can still offer pre-release panel builds until you install a stable version of Panel Assistant.\n\n[Open Panel Assistant in the store]({store_url})",
       "store_prerelease_disabled": "Tra le entità disabilitate della pagina del dispositivo HACS, apri Pre-release. Nelle impostazioni dell’entità, attiva Abilitata e seleziona Aggiorna. Quando compare l’interruttore Pre-release, attivalo.\n\n[Apri dispositivo HACS]({store_url})",
       "store_prerelease_unknown": "L’impostazione delle versioni preliminari nello store non è disponibile.\n\n[Apri Panel Assistant nello store]({store_url})",
       "removed_entry_deleted": "Panel Assistant è stato rimosso e il pannello è stato eliminato da Home Assistant.",

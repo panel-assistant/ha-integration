@@ -726,17 +726,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "室内噪声水平",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "正在等待首次读数",
+              "not_shared": "面板未共享",
+              "not_readable": "面板无法读取",
+              "not_on_wifi": "未通过 Wi-Fi 连接",
+              "turned_off": "已关闭",
+              "not_ready": "未就绪"
             }
           }
         }
@@ -920,7 +920,7 @@
         "name": "音量"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "安静房间中的自适应音量"
       }
     },
     "select": {
@@ -1042,10 +1042,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "室内噪声传感器"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "自适应语音音量"
       }
     },
     "text": {
@@ -3584,6 +3584,7 @@
     "abort": {
       "store_prerelease_on": "商店已启用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "store_prerelease_off": "商店已禁用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
+      "store_prerelease_off_running_prerelease": "Pre-releases are disabled in the store. This pre-release of Panel Assistant can still offer pre-release panel builds until you install a stable version of Panel Assistant.\n\n[Open Panel Assistant in the store]({store_url})",
       "store_prerelease_disabled": "在 HACS 设备页面展开已禁用的实体列表，然后打开“Pre-release”。在其设置中打开“已启用”，然后选择“更新”。出现“Pre-release”开关后，将其打开。\n\n[打开 HACS 设备]({store_url})",
       "store_prerelease_unknown": "无法读取商店的预发布设置。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "removed_entry_deleted": "已移除 Panel Assistant，并已从 Home Assistant 删除该面板。",

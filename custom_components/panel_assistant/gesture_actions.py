@@ -25,7 +25,7 @@ from homeassistant.components.websocket_api.decorators import (
     websocket_command,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -258,7 +258,11 @@ async def ws_gestures_reset(
 
 
 async def _async_perform(
-    hass: HomeAssistant, entry: ConfigEntry, trigger: str, chosen: str | None
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    trigger: str,
+    chosen: str | None,
+    user_id: str,
 ) -> None:
     # The panel names the action it resolved the gesture to, from its own
     # choice or the map it holds; Panel Assistant runs exactly that, once it
@@ -293,15 +297,17 @@ async def _async_perform(
         "area_id": area_id,
         "gesture": trigger,
     }
+    context = Context(user_id=user_id)
     kind, _, target = chosen.partition(":")
     if chosen == "event":
-        hass.bus.async_fire(EVENT_GESTURE, data)
+        hass.bus.async_fire(EVENT_GESTURE, data, context=context)
     elif kind == "script":
         await hass.services.async_call(
             "script",
             "turn_on",
             {"entity_id": target, "variables": data},
             blocking=True,
+            context=context,
         )
     elif kind == "automation":
         await hass.services.async_call(
@@ -309,6 +315,7 @@ async def _async_perform(
             "trigger",
             {"entity_id": target, "variables": data},
             blocking=True,
+            context=context,
         )
     elif area_id is None:
         _LOGGER.debug(
@@ -322,14 +329,19 @@ async def _async_perform(
             "turn_off" if target == "lights_off" else "turn_on",
             {"area_id": area_id},
             blocking=True,
+            context=context,
         )
 
 
 async def _async_run(
-    hass: HomeAssistant, entry: ConfigEntry, trigger: str, chosen: str | None
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    trigger: str,
+    chosen: str | None,
+    user_id: str,
 ) -> None:
     try:
-        await _async_perform(hass, entry, trigger, chosen)
+        await _async_perform(hass, entry, trigger, chosen, user_id)
     except (HomeAssistantError, vol.Invalid) as err:
         _LOGGER.warning("%s: gesture %s did not run: %s", entry.title, trigger, err)
 
@@ -339,12 +351,13 @@ def async_follow_gestures(hass: HomeAssistant, entry: ConfigEntry) -> CALLBACK_T
     """Run the Home Assistant action of each gesture this panel reports."""
 
     @callback
-    def reported(trigger: str, chosen: str | None) -> None:
+    def reported(trigger: str, chosen: str | None, user_id: str) -> None:
         if trigger not in DEFAULTS:
             return
         # Never in the panel's WebSocket handler: a script may take a while.
         hass.async_create_background_task(
-            _async_run(hass, entry, trigger, chosen), f"{DOMAIN} gesture {trigger}"
+            _async_run(hass, entry, trigger, chosen, user_id),
+            f"{DOMAIN} gesture {trigger}",
         )
 
     return async_dispatcher_connect(hass, signal_gesture(entry.entry_id), reported)

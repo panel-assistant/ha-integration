@@ -726,17 +726,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Geluidsniveau in de ruimte",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Reden",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Wacht op de eerste meting",
+              "not_shared": "Niet gedeeld door het paneel",
+              "not_readable": "Het paneel kan dit niet uitlezen",
+              "not_on_wifi": "Niet verbonden via Wi-Fi",
+              "turned_off": "Uitgeschakeld",
+              "not_ready": "Niet gereed"
             }
           }
         }
@@ -920,7 +920,7 @@
         "name": "Volume"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Adaptief volume in een stille ruimte"
       }
     },
     "select": {
@@ -1042,10 +1042,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Sensor voor omgevingsgeluid"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Adaptief spraakvolume"
       }
     },
     "text": {
@@ -3584,6 +3584,7 @@
     "abort": {
       "store_prerelease_on": "Voorlopige versies zijn ingeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
       "store_prerelease_off": "Voorlopige versies zijn uitgeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
+      "store_prerelease_off_running_prerelease": "Pre-releases are disabled in the store. This pre-release of Panel Assistant can still offer pre-release panel builds until you install a stable version of Panel Assistant.\n\n[Open Panel Assistant in the store]({store_url})",
       "store_prerelease_disabled": "Open op de HACS-apparaatpagina de lijst met uitgeschakelde entiteiten en kies ‘Pre-release’. Zet in de entiteitsinstellingen ‘Ingeschakeld’ aan en kies ‘Bijwerken’. Zet vervolgens de schakelaar ‘Pre-release’ aan zodra die verschijnt.\n\n[HACS-apparaat openen]({store_url})",
       "store_prerelease_unknown": "De winkelinstelling voor voorlopige versies is niet beschikbaar.\n\n[Panel Assistant openen in de winkel]({store_url})",
       "removed_entry_deleted": "Panel Assistant is weggehaald en het paneel is uit Home Assistant gewist.",

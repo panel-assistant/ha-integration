@@ -48,6 +48,7 @@ from .repairs_removal import async_request_removal
 from .repairs_update_route import help_parameters
 from .status import PanelStatus
 from .store_prerelease import store_prerelease
+from .update_policy import prereleases_allowed
 
 
 class HaPaneldOptionsFlow(OptionsFlow):
@@ -195,8 +196,11 @@ class HaPaneldOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Show the store's pre-release setting without saving entry options."""
         setting = store_prerelease(self.hass)
+        reason = f"store_prerelease_{setting['state']}"
+        if setting["state"] == "off" and prereleases_allowed():
+            reason = "store_prerelease_off_running_prerelease"
         return self.async_abort(
-            reason=f"store_prerelease_{setting['state']}",
+            reason=reason,
             description_placeholders={"store_url": setting["url"]},
         )
 

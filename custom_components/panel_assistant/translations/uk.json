@@ -726,17 +726,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Рівень шуму в кімнаті",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Причина",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Очікування першого вимірювання",
+              "not_shared": "Панель не надає цих даних",
+              "not_readable": "Панель не може це зчитати",
+              "not_on_wifi": "Не підключено через Wi-Fi",
+              "turned_off": "Вимкнено",
+              "not_ready": "Не готово"
             }
           }
         }
@@ -920,7 +920,7 @@
         "name": "Гучність"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Адаптивна гучність у тихій кімнаті"
       }
     },
     "select": {
@@ -1042,10 +1042,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Датчик шуму в кімнаті"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Адаптивна гучність голосу"
       }
     },
     "text": {
@@ -3584,6 +3584,7 @@
     "abort": {
       "store_prerelease_on": "Передрелізні версії ввімкнено в магазині.\n\n[Відкрити Panel Assistant у магазині]({store_url})",
       "store_prerelease_off": "Передрелізні версії вимкнено в магазині.\n\n[Відкрити Panel Assistant у магазині]({store_url})",
+      "store_prerelease_off_running_prerelease": "Pre-releases are disabled in the store. This pre-release of Panel Assistant can still offer pre-release panel builds until you install a stable version of Panel Assistant.\n\n[Open Panel Assistant in the store]({store_url})",
       "store_prerelease_disabled": "На сторінці пристрою HACS розгорніть список вимкнених сутностей і відкрийте Pre-release. У налаштуваннях сутності ввімкніть опцію «Увімкнено» та виберіть «Оновити». Коли з’явиться перемикач Pre-release, увімкніть його.\n\n[Відкрити пристрій HACS]({store_url})",
       "store_prerelease_unknown": "Налаштування передрелізних версій у магазині недоступне.\n\n[Відкрити Panel Assistant у магазині]({store_url})",
       "removed_entry_deleted": "Panel Assistant прибрано, а панель стерто з Home Assistant.",
