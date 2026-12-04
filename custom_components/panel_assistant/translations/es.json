@@ -3556,6 +3556,7 @@
     "abort": {
       "store_prerelease_on": "Las versiones preliminares están habilitadas en la tienda.\n\n[Abrir Panel Assistant en la tienda]({store_url})",
       "store_prerelease_off": "Las versiones preliminares están deshabilitadas en la tienda.\n\n[Abrir Panel Assistant en la tienda]({store_url})",
+      "store_prerelease_off_running_prerelease": "Pre-releases are disabled in the store. This pre-release of Panel Assistant can still offer pre-release panel builds until you install a stable version of Panel Assistant.\n\n[Open Panel Assistant in the store]({store_url})",
       "store_prerelease_disabled": "En la sección de entidades deshabilitadas de la página del dispositivo de HACS, abre «Pre-release». En sus ajustes, activa «Habilitada» y selecciona «Actualizar». Cuando aparezca el interruptor «Pre-release», actívalo.\n\n[Abrir dispositivo de HACS]({store_url})",
       "store_prerelease_unknown": "No se puede consultar el ajuste de versiones preliminares de la tienda.\n\n[Abrir Panel Assistant en la tienda]({store_url})",
       "removed_entry_deleted": "Se ha quitado Panel Assistant y se ha eliminado el panel de Home Assistant.",
