@@ -354,6 +354,10 @@ def _store(root: Path, folder: Path, record: dict[str, Any], wav: bytes | None) 
         # earlier received_at values would otherwise sort it among the oldest.
         older = [r["clip"] for r in records if r["clip"] != clip]
         _remove(folder, older[:excess])
+        # A clip the cap could not delete leaves the panel over it: no answer of
+        # stored until a resend finds the cap kept.
+        if len(_records(folder)[0]) > MAX_CLIPS_PER_PANEL:
+            raise OSError(f"wake clips over the cap of {MAX_CLIPS_PER_PANEL}")
     return duplicate
 
 

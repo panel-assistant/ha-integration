@@ -452,6 +452,36 @@ async def test_one_clip_that_cannot_be_deleted_does_not_keep_the_rest(
     assert not (folder / f"{OTHER}.wav").exists()
 
 
+async def test_a_store_over_the_cap_is_not_acknowledged_until_a_resend_keeps_it(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    panel: Panel,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    unlink = Path.unlink
+
+    def refuse_oldest(path: Path, missing_ok: bool = False) -> None:
+        if path.name == f"{CLIP}.json":
+            raise PermissionError("held open")
+        unlink(path, missing_ok=missing_ok)
+
+    folder = _root(hass) / entry.entry_id
+    with patch.object(wake_clips, "MAX_CLIPS_PER_PANEL", 1):
+        await panel.hand_over(CLIP)
+        freezer.tick(timedelta(seconds=1))
+        with patch.object(Path, "unlink", refuse_oldest):
+            failed = await panel.hand_over(OTHER)
+            again = await panel.hand_over(OTHER)
+        assert failed["error"]["code"] == "wake_clip_store_failed", failed
+        assert again["error"]["code"] == "wake_clip_store_failed", again
+        assert len(list(folder.glob("*.json"))) == 2
+
+        resent = await panel.hand_over(OTHER)
+
+    assert resent["result"] == {"clip": OTHER, "stored": True, "duplicate": True}
+    assert sorted(p.name for p in folder.iterdir()) == [f"{OTHER}.json", f"{OTHER}.wav"]
+
+
 async def _daily_pass(hass: HomeAssistant) -> None:
     """Let a day go by on expiry's own timer; no panel backup slot is involved."""
     async_fire_time_changed(hass, dt_util.utcnow() + wake_clips.EXPIRY_INTERVAL)
