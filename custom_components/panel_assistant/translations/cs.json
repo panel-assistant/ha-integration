@@ -398,7 +398,7 @@
         "name": "Hlasitost"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Adaptivní hlasitost v tiché místnosti"
       }
     },
     "select": {
@@ -951,17 +951,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Hladina hluku v místnosti",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Důvod",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Čeká se na první měření",
+              "not_shared": "Panel hodnotu nesdílí",
+              "not_readable": "Panel hodnotu nedokáže přečíst",
+              "not_on_wifi": "Nepřipojeno přes Wi-Fi",
+              "turned_off": "Vypnuto",
+              "not_ready": "Nepřipraveno"
             }
           }
         }
@@ -1034,10 +1034,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Senzor hluku v místnosti"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Adaptivní hlasitost řeči"
       }
     },
     "text": {
