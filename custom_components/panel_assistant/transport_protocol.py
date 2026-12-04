@@ -586,6 +586,11 @@ HELLO_SCHEMA: Final = vol.Schema(
         # Granted only for exactly 1 (protocol section 29); kept as sent, so
         # another value is no grant rather than a refused hello.
         vol.Optional("wake_clips"): object,
+        # ``1`` from a management session that follows the central built-in
+        # renderer settings in ``shared_settings.apply``. A field rather than a
+        # capability: released integrations refuse a hello offering more than
+        # sixteen capabilities. Kept as sent; another value is no grant.
+        vol.Optional("renderer_central"): object,
         # Opt in to the audio extension when rich notifications are granted.
         vol.Optional("notification_audio"): _strict_bool,
         # The panel's Auto sleep inputs; its presence asks for a presence

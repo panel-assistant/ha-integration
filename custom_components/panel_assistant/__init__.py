@@ -218,6 +218,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .gesture_actions import async_setup_gestures
 
     async_setup_gestures(hass)
+    from .renderer_settings import async_setup_renderer
+
+    async_setup_renderer(hass)
     from .entity_filter_admin import async_setup_filter_admin
     from .entity_filter_documents import async_setup_filter_documents
 
