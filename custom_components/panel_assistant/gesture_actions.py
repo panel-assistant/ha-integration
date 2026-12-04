@@ -13,7 +13,6 @@ returned to the panel, whose event was already acknowledged.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 from typing import Any, Final
 
@@ -59,6 +58,10 @@ _LOGGER = logging.getLogger(__name__)
 
 # The panel registry key holding its own choices, a JSON object string.
 OVERRIDES_KEY: Final = "gesture_overrides"
+# The managed setting that removes one trigger from a panel's own choices. The
+# panel does the removal under its own settings lock, so two Resets, or a Reset
+# beside an edit on the panel, never write back a stale map.
+CLEAR_OVERRIDE_KEY: Final = "gesture_override_clear"
 # Fired for the "Send a gesture event" action.
 EVENT_GESTURE: Final = f"{DOMAIN}_gesture"
 # The management read that returns a panel's setting values.
@@ -238,13 +241,12 @@ async def ws_gestures_reset(
         )
         return
     if trigger in overrides:
-        del overrides[trigger]
         try:
             await async_manage(
                 hass,
                 session,
                 MANAGE_SETTINGS,
-                settings={OVERRIDES_KEY: json.dumps(overrides, separators=(",", ":"))},
+                settings={CLEAR_OVERRIDE_KEY: trigger},
             )
         except HomeAssistantError:
             connection.send_error(

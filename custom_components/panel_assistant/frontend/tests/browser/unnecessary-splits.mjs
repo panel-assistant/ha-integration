@@ -1,4 +1,4 @@
-// Synced by sync-tokens.mjs from panel-assistant/android at 5a6f22c48d3aea5bfd9fdce361e712cf4023cf51: tools/test/language-layout/unnecessary-splits.mjs sha256 13e952ef9f0a76efe420bcd048503ac40f68028c4b9e9a2eeb9e0a96ba22b1bb; do not edit.
+// Synced by sync-tokens.mjs from panel-assistant/android at 07fd9238c167e4e8cb3a6bab6348d3b286344c18: tools/test/language-layout/unnecessary-splits.mjs sha256 13e952ef9f0a76efe420bcd048503ac40f68028c4b9e9a2eeb9e0a96ba22b1bb; do not edit.
 // Unnecessary-split assertion for setting rows. A setting row (`.frow`) is split when its control sits below
 // its label; the split is unnecessary when the label's first line, the row's gap and the control at its natural
 // width fit side by side in the row. The cut, overflow, overlap and reach checks all pass a stacked row, so only

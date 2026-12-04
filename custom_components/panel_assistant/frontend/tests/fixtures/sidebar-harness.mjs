@@ -12,6 +12,7 @@ class Element {
   getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; }
   removeAttribute(name) { this.attributes.delete(name); }
   append(...children) { this.children.push(...children); }
+  appendChild(child) { this.children.push(child); return child; }
   replaceChildren(...children) { this.children = [...children]; }
   cloneNode() {
     const copy = new Element(this.tagName);
@@ -65,7 +66,7 @@ globalThis.HTMLElement = class {
     };
   }
 };
-globalThis.document = { createElement: tag => new Element(tag), addEventListener() {} };
+globalThis.document = { createElement: tag => new Element(tag), createElementNS: (_namespace, tag) => new Element(tag), addEventListener() {} };
 globalThis.customElements = { get() {}, define() {} };
 export const store = new Map();
 globalThis.localStorage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
