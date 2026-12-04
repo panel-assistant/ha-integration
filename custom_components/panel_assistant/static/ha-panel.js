@@ -8824,6 +8824,8 @@ var An = class {
 						key: un[e?.code] ?? "errorFailed",
 						reason: String(e?.message ?? "")
 					};
+					let t = this.#q;
+					await this.#te(), this.#q = t;
 				}
 			}
 			this.#K = !1, this.render();

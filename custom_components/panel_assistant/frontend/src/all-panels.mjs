@@ -641,6 +641,10 @@ export class AllPanels {
         this.#voiceResult = message.type.endsWith('/dismiss') ? null : { kind: 'ok', key: 'voiceSaved' };
       } catch (error) {
         this.#voiceResult = { kind: 'error', key: VOICE_ERRORS[error?.code] ?? 'errorFailed', reason: String(error?.message ?? '') };
+        // A refused change leaves the boxes as Home Assistant kept them.
+        const result = this.#voiceResult;
+        await this.#loadVoice();
+        this.#voiceResult = result;
       }
     }
     this.#voiceSaving = false;

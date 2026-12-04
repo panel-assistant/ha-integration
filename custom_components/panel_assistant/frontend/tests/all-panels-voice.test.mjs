@@ -161,6 +161,7 @@ test('a refusal says why, and the panels that differed are listed once until dis
   await tick();
   assert.equal($('#voice-result').textContent, M.voiceErrorLastWord);
   assert.equal($('#voice-result').getAttribute('data-kind'), 'error');
+  assert.equal($('#voice-chips').children[0].children[0].checked, true);
 });
 
 test('unseeded, the card says each panel keeps its own; with no microphone it is hidden', async () => {
