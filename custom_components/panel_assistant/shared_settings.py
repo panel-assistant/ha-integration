@@ -35,7 +35,7 @@ from uuid import uuid4
 
 import voluptuous as vol
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
@@ -74,6 +74,10 @@ REASON_LOG_POLICY_CHANGED: Final = "log_policy_changed"
 DEFAULT_LOGS: Final[dict[str, Any]] = {"destination": None, "sources": {"app": 5}}
 # When unseeded renderer settings may seed themselves from a panel's hello.
 RENDERER_SEED_DELAY: Final = 600.0
+# A panel that did not take the current revision is sent it again in its
+# session, after this many seconds, doubling up to the cap.
+RETRY_FIRST: Final = 5.0
+RETRY_MAX: Final = 300.0
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -125,6 +129,11 @@ class SharedSettings:
         # Set once the delay after start has passed: a following panel's hello
         # from then on seeds unseeded renderer settings.
         self._renderer_seed_due = False
+        # Per panel entry, the pending resend of the current revision and how
+        # many have gone before it.
+        self._retry: dict[str, CALLBACK_TYPE] = {}
+        self._retries: dict[str, int] = {}
+        self._retry_stop_listening = False
 
     @property
     def revision(self) -> int:
@@ -490,6 +499,7 @@ class SharedSettings:
             outcome = None
         if outcome is not None and accepted(outcome):
             applied = True
+            self._cancel_retry(session.entry_id)
             if args["revision"] > (session.shared_settings_applied or 0):
                 session.shared_settings_applied = args["revision"]
         if (
@@ -511,6 +521,49 @@ class SharedSettings:
             and "logs" in session.capabilities
         ):
             sessions.close(session, REASON_LOG_POLICY_CHANGED)
+        elif sessions.get(session.entry_id) is session:
+            self._schedule_retry(session)
+
+    @callback
+    def _cancel_retry(self, entry_id: str) -> None:
+        self._retries.pop(entry_id, None)
+        if (cancel := self._retry.pop(entry_id, None)) is not None:
+            cancel()
+
+    @callback
+    def _schedule_retry(self, session: PanelSession) -> None:
+        """Send the current revision again later, so a refusal recovers in session."""
+        entry_id = session.entry_id
+        if (cancel := self._retry.pop(entry_id, None)) is not None:
+            cancel()
+        tries = self._retries.get(entry_id, 0)
+        self._retries[entry_id] = tries + 1
+
+        @callback
+        def due(_now: Any) -> None:
+            self._retry.pop(entry_id, None)
+            if (
+                async_get_sessions(self._hass).get(entry_id) is not session
+                or not _served(session)
+                or session.shared_settings_applied == self._revision
+            ):
+                self._retries.pop(entry_id, None)
+                return
+            self._send(session, reconnect_on_failure=False)
+
+        self._retry[entry_id] = async_call_later(
+            self._hass, min(RETRY_FIRST * 2**tries, RETRY_MAX), due
+        )
+        if not self._retry_stop_listening:
+            self._retry_stop_listening = True
+
+            @callback
+            def stopping(_event: Any) -> None:
+                for cancel in self._retry.values():
+                    cancel()
+                self._retry.clear()
+
+            self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, stopping)
 
 
 def _served(session: PanelSession) -> bool:

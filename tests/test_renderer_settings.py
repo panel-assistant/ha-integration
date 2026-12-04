@@ -715,6 +715,73 @@ async def test_a_refused_delivery_is_sent_again_before_a_reset_and_on_a_repeat_s
     panel.stop()
 
 
+async def test_a_refused_delivery_is_sent_again_in_session_until_the_panel_takes_it(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    shared = async_get_shared_settings(hass)
+    sessions = async_get_sessions(hass)
+    session = sessions.get(entry.entry_id)
+    key = "dashboard_theme"
+    await _admin(hass, hass_ws_client, {"type": SET, "key": key, "value": "Dark"})
+    await _settle(hass)
+    assert panel.status["fleet"][key] == "Dark"
+    before = dict(panel.status["fleet"])
+    hellos = len(panel.ops("hello"))
+
+    # One refused delivery of Light: the panel is still on Dark, and pending.
+    panel.apply_outcome = "failed"
+    await _admin(hass, hass_ws_client, {"type": SET, "key": key, "value": "Light"})
+    await _settle(hass)
+    applies = len(panel.ops(APPLY))
+    assert panel.status["fleet"] == before
+    view = await _admin(hass, hass_ws_client, {"type": GET})
+    assert view["result"]["pending"] == [entry.title]
+
+    # Still refusing: sent again after 5 s, then after 10 s more.
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
+    await _settle(hass)
+    assert len(panel.ops(APPLY)) == applies + 1
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=7))
+    await _settle(hass)
+    assert len(panel.ops(APPLY)) == applies + 1
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=20))
+    await _settle(hass)
+    assert len(panel.ops(APPLY)) == applies + 2
+
+    # Healthy again: the next resend lands, in the same session, with no save,
+    # no override and no other value changed; then nothing more is sent.
+    panel.apply_outcome = "applied"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=25))
+    await _settle(hass)
+    assert panel.status["fleet"] == {**before, key: "Light"}
+    assert panel.status["own"] == []
+    assert sessions.get(entry.entry_id) is session
+    assert len(panel.ops("hello")) == hellos
+    assert panel.ops(APPLY)[-1]["args"]["revision"] == shared.revision
+    view = await _admin(hass, hass_ws_client, {"type": GET})
+    assert view["result"]["pending"] == []
+    assert view["result"]["following"] == 1
+    sent = len(panel.ops(APPLY))
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=30))
+    await _settle(hass)
+    assert len(panel.ops(APPLY)) == sent
+
+    # Taking it starts the wait again: a later refusal is resent after 5 s.
+    panel.apply_outcome = "failed"
+    idle = "dashboard_idle_return_min"
+    await _admin(hass, hass_ws_client, {"type": SET, "key": idle, "value": 5})
+    await _settle(hass)
+    panel.apply_outcome = "applied"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
+    await _settle(hass)
+    assert panel.status["fleet"][idle] == 5
+    panel.stop()
+
+
 async def test_reset_needs_a_connected_following_panel(
     hass: HomeAssistant,
     entry: MockConfigEntry,
