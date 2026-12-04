@@ -60,7 +60,7 @@ menu:[{group:'navigation',options:opts(['back','next_view','previous_view','defa
 {group:'screen',options:opts(['wake','screen_off','screensaver','brightness_up','brightness_down'])},{group:'panel',options:opts(['navbar','settings','launcher','lock','guide'])},
 {group:'area',options:[{action:'area:lights_off',ha:true},{action:'area:lights_on',ha:true}]}],
 differs:{two_left:[{entry_id:panels[1].entry_id,panel:panels[1].title,action:'back'}]}};
-const voice={seeded:true,wake_words:['okay_nabu','hey_home_assistant','hey_pantry_cupboard_light'],pipelines:{hey_home_assistant:'p2',hey_pantry_cupboard_light:'p3'},stop_word:true,
+const voice={revision:1,seeded:true,wake_words:['okay_nabu','hey_home_assistant','hey_pantry_cupboard_light'],pipelines:{hey_home_assistant:'p2',hey_pantry_cupboard_light:'p3'},stop_word:true,
 words:[['okay_nabu','Okay Nabu','bundled'],['hey_jarvis','Hey Jarvis','bundled'],['hey_mycroft','Hey Mycroft','bundled'],['alexa','Alexa','bundled'],['hey_home_assistant','Hey Home Assistant','community'],['hey_pantry_cupboard_light','Hey Pantry Cupboard Light Switch','own']].map(([id,phrase,source])=>({id,phrase,source})),
 community:[{id:'nocturna',phrase:'Nocturna'},{id:'choo_choo_homie',phrase:'Choo Choo Homie'}],
 assist_pipelines:[{id:'p1',name:'Home Assistant'},{id:'p2',name:'Local voice with a long pipeline name'},{id:'p3',name:'Kitchen helper'}],
