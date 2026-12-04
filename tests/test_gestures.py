@@ -143,7 +143,12 @@ class Panel:
                     settings["gesture_overrides"] = json.dumps(self.overrides)
                 result = {"settings": settings}
             elif op == "settings" and self.overrides is not None:
-                self.overrides = json.loads(event["settings"]["gesture_overrides"])
+                written = event["settings"]
+                if "gesture_override_clear" in written:
+                    # As the app does: the named trigger leaves the current choices.
+                    self.overrides.pop(written["gesture_override_clear"], None)
+                else:
+                    self.overrides = json.loads(written["gesture_overrides"])
                 result = {"ok": True, "status": "saved"}
             else:
                 continue
@@ -752,9 +757,10 @@ async def test_panels_that_differ_are_listed_and_reset(
     )
     assert reset["success"], reset
     assert [e["settings"] for e in alpha.ops("settings")] == [
-        {"gesture_overrides": json.dumps({"two_down": "launcher"}).replace(" ", "")}
+        {"gesture_override_clear": "wave"}
     ]
-    assert alpha.overrides == {"two_down": "launcher"}
+    # Only the named trigger leaves; the panel keeps the rest as it holds them.
+    assert alpha.overrides == {"two_down": "launcher", "three_up": "reload"}
     assert reset["result"]["differs"] == {}
 
     # A panel that cannot hold overrides has nothing to reset.
@@ -767,6 +773,33 @@ async def test_panels_that_differ_are_listed_and_reset(
     assert beta.ops("settings") == []
     alpha.stop()
     beta.stop()
+
+
+async def test_overlapping_resets_both_take_effect(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """Two Resets on one panel at once: neither writes back the other's choice."""
+    alpha = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        overrides={"wave": "wake", "edge_left": "back", "two_up": "settings"},
+    )
+    first, second = await hass_ws_client(hass), await hass_ws_client(hass)
+    replies = await asyncio.gather(
+        _send(first, {"type": RESET, "entry_id": entry.entry_id, "trigger": "wave"}),
+        _send(
+            second,
+            {"type": RESET, "entry_id": entry.entry_id, "trigger": "edge_left"},
+        ),
+    )
+    await _settle(hass)
+    assert all(reply["success"] for reply in replies), replies
+    assert alpha.overrides == {"two_up": "settings"}
+    alpha.stop()
 
 
 async def test_reset_needs_a_connected_panel(
