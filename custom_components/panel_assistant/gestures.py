@@ -39,6 +39,9 @@ TRIGGERS: Final = (
     "wave",
 )
 NONE: Final = "none"
+# Caught and ignored ("Nothing"): the panel takes the gesture and does nothing, so
+# the dashboard never sees it. NONE leaves the gesture to the dashboard.
+IGNORE: Final = "ignore"
 # Today's behaviour: pull from the top reloads; nothing else acts. Wake on wave
 # was always opt-in, so a wave does nothing until it is set; a panel that had it
 # on keeps Wake as its own choice.
@@ -95,7 +98,7 @@ def valid_action(value: Any) -> bool:
     """Return whether a value is an action the contract defines."""
     if not isinstance(value, str):
         return False
-    if value == NONE or value in FIXED:
+    if value in (NONE, IGNORE) or value in FIXED:
         return True
     prefix, separator, target = value.partition(":")
     if not separator or prefix not in TARGETS:
