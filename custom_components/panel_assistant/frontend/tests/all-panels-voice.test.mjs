@@ -10,7 +10,7 @@ const EVIL = '<b>Hey</b> & bye';
 // What Panel Assistant sends (voice_settings.py).
 function voice(changes = {}) {
   return {
-    seeded: true, wake_words: ['okay_nabu', 'hey_pantry'], pipelines: { hey_pantry: 'kitchen' }, stop_word: true,
+    revision: 1, seeded: true, wake_words: ['okay_nabu', 'hey_pantry'], pipelines: { hey_pantry: 'kitchen' }, stop_word: true,
     words: [
       { id: 'okay_nabu', phrase: 'Okay Nabu', source: 'bundled' },
       { id: 'hey_jarvis', phrase: 'Hey Jarvis', source: 'bundled' },
@@ -32,15 +32,45 @@ function settingsHass(view) {
   hass.state = view;
   hass.handlers['panel_assistant/voice'] = () => structuredClone(hass.state);
   for (const type of ['set', 'add', 'import', 'remove', 'dismiss']) {
-    hass.handlers[`panel_assistant/voice/${type}`] = message => {
-      if (message.wake_words) hass.state.wake_words = message.wake_words;
-      if (message.type.endsWith('/dismiss')) hass.state.differed = [];
-      return structuredClone(hass.state);
-    };
+    hass.handlers[`panel_assistant/voice/${type}`] = message => { change(hass.state, message); return structuredClone(hass.state); };
   }
   return hass;
 }
 
+// What Panel Assistant does with each write (voice_settings.py): a tick chooses or drops one word of those it keeps
+// then, an Add chooses the word it adds, and every change raises the revision.
+function change(state, message) {
+  const kind = message.type.split('/').at(-1);
+  if (message.wake_words) state.wake_words = message.wake_words;
+  if (message.enable && !state.wake_words.includes(message.enable)) state.wake_words = [...state.wake_words, message.enable];
+  if (message.disable) state.wake_words = state.wake_words.filter(id => id !== message.disable);
+  if (kind === 'add') {
+    state.words = [...state.words, { id: message.wake_word, phrase: 'Nocturna', source: 'community' }];
+    state.wake_words = [...state.wake_words, message.wake_word];
+  }
+  if (kind === 'remove') {
+    state.words = state.words.filter(word => word.id !== message.wake_word);
+    state.wake_words = state.wake_words.filter(id => id !== message.wake_word);
+  }
+  if (kind === 'dismiss') state.differed = [];
+  state.revision++;
+}
+
+// Each write is held until released, and Panel Assistant applies it then, so a tick can be made while an Add, a
+// Remove or another tick is still on its way; a read is answered at once from what is kept.
+function holdWrites(hass) {
+  const held = [];
+  for (const type of ['set', 'add', 'remove']) {
+    hass.handlers[`panel_assistant/voice/${type}`] = message => new Promise(resolve => held.push(() => {
+      change(hass.state, message);
+      resolve(structuredClone(hass.state));
+    }));
+  }
+  const one = async () => { held.shift()(); await tick(); await tick(); };
+  return Object.assign(async () => { while (held.length) await one(); }, { one });
+}
+
+const chipFor = ($, phrase) => $('#voice-chips').children.find(chip => texts(chip).includes(phrase)).children[0];
 const texts = node => [node.textContent, ...node.children.flatMap(texts)].filter(Boolean);
 const sent = (hass, type) => hass.ws.filter(message => message.type === type);
 const classOf = node => node.getAttribute('class');
@@ -111,7 +141,7 @@ test('choices go to Panel Assistant one at a time, and the import opens the file
   jarvis.checked = true;
   jarvis.fire('change');
   await tick();
-  assert.deepEqual(sent(hass, 'panel_assistant/voice/set').at(-1), { type: 'panel_assistant/voice/set', wake_words: ['okay_nabu', 'hey_jarvis', 'hey_pantry'] });
+  assert.deepEqual(sent(hass, 'panel_assistant/voice/set').at(-1), { type: 'panel_assistant/voice/set', enable: 'hey_jarvis' });
   const pipeline = $('#voice-list').children[1].children[2].children[0];
   pipeline.value = 'local';
   pipeline.fire('change');
@@ -182,44 +212,20 @@ test('Home Assistant saying the voice settings changed reads them again', async 
 
 test('words ticked while earlier saves are still on their way are all kept', async () => {
   const { $, hass } = await open(voice({ wake_words: ['okay_nabu'], pipelines: {} }));
-  const held = [];
-  hass.handlers['panel_assistant/voice/set'] = message => new Promise(resolve => held.push(() => {
-    hass.state.wake_words = message.wake_words;
-    resolve(structuredClone(hass.state));
-  }));
-  const tick_ = index => { const box = $('#voice-chips').children[index].children[0]; box.checked = true; box.fire('change'); };
-  tick_(1); // Hey Jarvis
-  tick_(2); // Hey Home Assistant
+  const release = holdWrites(hass);
+  chipFor($, 'Hey Jarvis').checked = true; chipFor($, 'Hey Jarvis').fire('change');
+  chipFor($, 'Hey Home Assistant').checked = true; chipFor($, 'Hey Home Assistant').fire('change');
   await tick();
-  held.shift()(); // the first reply arrives while the second save waits
-  await tick(); await tick();
-  tick_(3); // Hey Pantry
-  while (held.length) { held.shift()(); await tick(); await tick(); }
-  assert.deepEqual(sent(hass, 'panel_assistant/voice/set').map(message => message.wake_words), [
-    ['okay_nabu', 'hey_jarvis'],
-    ['okay_nabu', 'hey_jarvis', 'hey_home_assistant'],
-    ['okay_nabu', 'hey_jarvis', 'hey_home_assistant', 'hey_pantry'],
-  ]);
+  await release.one(); // the first reply arrives while the second save waits
+  chipFor($, EVIL).checked = true; chipFor($, EVIL).fire('change');
+  await release();
+  // Each tick is sent as the one word it changes, never as a list.
+  assert.deepEqual(sent(hass, 'panel_assistant/voice/set').map(({ type, ...change }) => change),
+    [{ enable: 'hey_jarvis' }, { enable: 'hey_home_assistant' }, { enable: 'hey_pantry' }]);
+  assert.deepEqual(new Set(hass.state.wake_words), new Set(['okay_nabu', 'hey_jarvis', 'hey_home_assistant', 'hey_pantry']));
   assert.deepEqual($('#voice-chips').children.map(chip => chip.children[0].checked), [true, true, true, true]);
 });
 
-// Each write is held until released, so a tick can be made while an Add or a Remove is still on its way.
-function holdWrites(hass) {
-  const held = [];
-  const hold = change => message => new Promise(resolve => held.push(() => { change(message); resolve(structuredClone(hass.state)); }));
-  hass.handlers['panel_assistant/voice/set'] = hold(message => { hass.state.wake_words = message.wake_words; });
-  hass.handlers['panel_assistant/voice/add'] = hold(message => {
-    hass.state.words.push({ id: message.wake_word, phrase: 'Nocturna', source: 'community' });
-    hass.state.wake_words.push(message.wake_word);
-  });
-  hass.handlers['panel_assistant/voice/remove'] = hold(message => {
-    hass.state.words = hass.state.words.filter(word => word.id !== message.wake_word);
-    hass.state.wake_words = hass.state.wake_words.filter(id => id !== message.wake_word);
-  });
-  return async () => { while (held.length) { held.shift()(); await tick(); await tick(); } };
-}
-
-const chipFor = ($, phrase) => $('#voice-chips').children.find(chip => texts(chip).includes(phrase)).children[0];
 
 test('a word ticked while an Add is on its way keeps the added word', async () => {
   const { $, hass } = await open(voice({ wake_words: ['okay_nabu'], pipelines: {} }));
@@ -249,4 +255,21 @@ test('a word ticked while a Remove is on its way does not bring the removed word
   await release();
   assert.deepEqual(new Set(hass.state.wake_words), new Set(['okay_nabu', 'hey_jarvis']));
   assert.equal(hass.state.words.some(word => word.id === 'hey_pantry'), false);
+});
+
+test('a read answered while an Add is on its way neither hides the added word nor costs it on the next tick', async () => {
+  const { $, hass } = await open(voice({ wake_words: ['okay_nabu'], pipelines: {} }));
+  const release = holdWrites(hass);
+  $('#voice-add').value = 'nocturna';
+  $('#voice-add-button').fire('click');
+  await tick();
+  // Home Assistant says the settings changed; the read is answered before the Add is applied.
+  await hass.notice('voice');
+  await tick();
+  chipFor($, 'Hey Jarvis').checked = true; chipFor($, 'Hey Jarvis').fire('change');
+  await tick();
+  await release();
+  assert.deepEqual(new Set(hass.state.wake_words), new Set(['okay_nabu', 'nocturna', 'hey_jarvis']));
+  assert.equal(chipFor($, 'Nocturna').checked, true);
+  assert.equal(chipFor($, 'Hey Jarvis').checked, true);
 });

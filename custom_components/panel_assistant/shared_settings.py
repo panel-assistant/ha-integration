@@ -142,6 +142,10 @@ def valid_voice(value: Any) -> dict[str, Any]:
     }
 
 
+class LastWakeWord(vol.Invalid):
+    """Turning off the only chosen wake word: every panel needs one."""
+
+
 @dataclass(frozen=True, slots=True)
 class VoicePanel:
     """What one panel that can follow central voice settings uses itself."""
@@ -271,6 +275,9 @@ class SharedSettings:
         # None while unseeded: then no panel is sent voice settings.
         self._voice: dict[str, Any] | None = None
         self._seed_lock = asyncio.Lock()
+        # Each voice change reads the settings it changes and writes them under
+        # this, so two changes made at once both apply.
+        self._voice_lock = asyncio.Lock()
         # Set once the delay after start has passed: a panel reporting its
         # voice from then on seeds unseeded settings.
         self._seed_due = False
@@ -472,18 +479,41 @@ class SharedSettings:
         self,
         *,
         wake_words: list[str] | None = None,
+        enable: str | None = None,
+        disable: str | None = None,
         pipeline: tuple[str, str] | None = None,
         stop_word: bool | None = None,
     ) -> bool:
         """Change the central voice settings and deliver them; False when unchanged.
 
-        Unseeded settings are seeded by the owner's first choice: the words
-        chosen, the preferred pipeline, the stop word on.
+        ``enable`` and ``disable`` choose or drop one word from the words kept
+        when the change is made, so a change made from an older view never
+        undoes another. Unseeded settings are seeded by the owner's first
+        choice: the words chosen, the preferred pipeline, the stop word on.
         """
+        async with self._voice_lock:
+            return await self._async_set_voice(
+                wake_words, enable, disable, pipeline, stop_word
+            )
+
+    async def _async_set_voice(
+        self,
+        wake_words: list[str] | None,
+        enable: str | None,
+        disable: str | None,
+        pipeline: tuple[str, str] | None,
+        stop_word: bool | None,
+    ) -> bool:
         current = self.voice or {"wake_words": [], "pipelines": {}, "stop_word": True}
         changed = deepcopy(current)
         if wake_words is not None:
             changed["wake_words"] = list(wake_words)
+        if enable is not None and enable not in changed["wake_words"]:
+            changed["wake_words"].append(enable)
+        if disable is not None and disable in changed["wake_words"]:
+            if changed["wake_words"] == [disable]:
+                raise LastWakeWord("Every panel needs at least one wake word.")
+            changed["wake_words"].remove(disable)
         if pipeline is not None:
             word, pipeline_id = pipeline
             if word not in changed["wake_words"]:

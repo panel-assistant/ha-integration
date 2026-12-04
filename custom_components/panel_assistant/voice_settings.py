@@ -27,6 +27,7 @@ from .shared_settings import (
     MAX_PIPELINE_ID,
     MAX_VOICE_WAKE_WORDS,
     VOICE_TOPIC,
+    LastWakeWord,
     async_get_shared_settings,
 )
 from .transport_protocol import CAPABILITY_VOICE
@@ -158,6 +159,9 @@ async def _async_view(hass: HomeAssistant, *, seed: bool = True) -> dict[str, An
         for entry in hass.config_entries.async_entries(DOMAIN)
     )
     return {
+        # Rises with every change to the shared settings: the card shows no
+        # view older than one it has shown.
+        "revision": shared.revision,
         "seeded": voice is not None,
         "wake_words": voice["wake_words"] if voice is not None else [],
         "pipelines": voice["pipelines"] if voice is not None else {},
@@ -196,6 +200,9 @@ async def ws_voice(
         vol.Exclusive("wake_words", "change"): vol.All(
             [_WORD_ID], vol.Length(max=MAX_VOICE_WAKE_WORDS)
         ),
+        # One word chosen or dropped, applied to the words kept at the time.
+        vol.Exclusive("enable", "change"): _WORD_ID,
+        vol.Exclusive("disable", "change"): _WORD_ID,
         vol.Exclusive("wake_word", "change"): _WORD_ID,
         vol.Optional("pipeline"): vol.All(str, vol.Length(max=MAX_PIPELINE_ID)),
         vol.Exclusive("stop_word", "change"): bool,
@@ -218,9 +225,14 @@ async def ws_voice_set(
     try:
         changed = await shared.async_set_voice(
             wake_words=msg.get("wake_words"),
+            enable=msg.get("enable"),
+            disable=msg.get("disable"),
             pipeline=pipeline,
             stop_word=msg.get("stop_word"),
         )
+    except LastWakeWord as err:
+        connection.send_error(msg["id"], ERR_LAST_WORD, str(err))
+        return
     except vol.Invalid as err:
         connection.send_error(msg["id"], ERR_INVALID, str(err))
         return
@@ -235,7 +247,11 @@ async def _async_choose(hass: HomeAssistant, word_id: str) -> None:
     voice = shared.voice
     chosen = voice["wake_words"] if voice is not None else []
     if word_id not in chosen and len(chosen) < MAX_VOICE_WAKE_WORDS:
-        await shared.async_set_voice(wake_words=[*chosen, word_id])
+        try:
+            await shared.async_set_voice(enable=word_id)
+        except vol.Invalid:
+            # Chosen elsewhere up to the limit meanwhile: added, not chosen.
+            return
 
 
 @require_admin

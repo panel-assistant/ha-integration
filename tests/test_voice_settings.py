@@ -5,6 +5,7 @@ Assistant WebSocket, the All panels Voice card's commands and the timer after
 start.
 """
 
+import asyncio
 from dataclasses import replace
 from datetime import timedelta
 from typing import Any
@@ -510,6 +511,46 @@ async def test_the_card_sets_words_pipelines_and_the_stop_word(
     await _card(hass, hass_ws_client, type="panel_assistant/voice/set", stop_word=False)
     assert shared.revision == revision
     alpha.stop()
+
+
+async def test_words_chosen_and_dropped_at_once_all_apply(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+) -> None:
+    shared = async_get_shared_settings(hass)
+    await _card(
+        hass, hass_ws_client, type="panel_assistant/voice/set", wake_words=["alexa"]
+    )
+    before = shared.revision
+
+    # Each change is one word, applied to the words kept when it arrives, so
+    # changes sent from the same older view do not undo one another.
+    replies = await asyncio.gather(
+        _card(
+            hass, hass_ws_client, type="panel_assistant/voice/set", enable="hey_jarvis"
+        ),
+        _card(
+            hass, hass_ws_client, type="panel_assistant/voice/set", enable="okay_nabu"
+        ),
+        _card(hass, hass_ws_client, type="panel_assistant/voice/set", disable="alexa"),
+    )
+
+    assert all(reply["success"] for reply in replies), replies
+    assert set(shared.voice["wake_words"]) == {"hey_jarvis", "okay_nabu"}
+    # Every view names the revision it shows; a later one is never lower.
+    revisions = [reply["result"]["revision"] for reply in replies]
+    assert min(revisions) > before
+    assert max(revisions) == shared.revision
+    # Dropping the last word is refused, as a whole list without one is.
+    await _card(
+        hass, hass_ws_client, type="panel_assistant/voice/set", disable="okay_nabu"
+    )
+    refused = await _card(
+        hass, hass_ws_client, type="panel_assistant/voice/set", disable="hey_jarvis"
+    )
+    assert refused["error"]["code"] == "last_wake_word"
+    assert shared.voice["wake_words"] == ["hey_jarvis"]
 
 
 async def test_voice_commands_need_an_administrator(
