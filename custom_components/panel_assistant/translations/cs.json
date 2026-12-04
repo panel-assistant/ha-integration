@@ -332,24 +332,24 @@
         "name": "Tlačítko"
       },
       "gesture": {
-        "name": "Gesture",
+        "name": "Gesto",
         "state_attributes": {
           "event_type": {
-            "name": "Gesture",
+            "name": "Gesto",
             "state": {
-              "edge_top": "Top edge, pull down",
-              "edge_left": "Left edge, swipe in",
-              "edge_right": "Right edge, swipe in",
-              "two_left": "Two fingers, swipe left",
-              "two_right": "Two fingers, swipe right",
-              "two_up": "Two fingers, swipe up",
-              "two_down": "Two fingers, swipe down",
-              "two_double_tap": "Two fingers, double tap",
-              "hold_top_left": "Hold top-left corner",
-              "hold_top_right": "Hold top-right corner",
-              "hold_bottom_left": "Hold bottom-left corner",
-              "hold_bottom_right": "Hold bottom-right corner",
-              "wave": "Wave while dark"
+              "edge_top": "Přejetí dolů od horního okraje",
+              "edge_left": "Přejetí dovnitř od levého okraje",
+              "edge_right": "Přejetí dovnitř od pravého okraje",
+              "two_left": "Přejetí dvěma prsty doleva",
+              "two_right": "Přejetí dvěma prsty doprava",
+              "two_up": "Přejetí dvěma prsty nahoru",
+              "two_down": "Přejetí dvěma prsty dolů",
+              "two_double_tap": "Dvojité klepnutí dvěma prsty",
+              "hold_top_left": "Podržení levého horního rohu",
+              "hold_top_right": "Podržení pravého horního rohu",
+              "hold_bottom_left": "Podržení levého dolního rohu",
+              "hold_bottom_right": "Podržení pravého dolního rohu",
+              "wave": "Mávnutí při vypnuté obrazovce"
             }
           }
         }
@@ -390,6 +390,9 @@
       },
       "screen_off_timeout": {
         "name": "Časový limit obrazovky"
+      },
+      "auto_sleep_touch_delay": {
+        "name": "Zpoždění při nečinnosti dotyku"
       },
       "volume": {
         "name": "Hlasitost"
@@ -954,6 +957,9 @@
       },
       "auto_sleep": {
         "name": "Automatické uspávání"
+      },
+      "dashboard_fullscreen": {
+        "name": "Skrýt systémové lišty Android"
       },
       "companion_auto_update": {
         "name": "Automatické aktualizace Companion"
@@ -3279,7 +3285,7 @@
           },
           "authorize_adb": {
             "title": "Povolit ladění systému Android",
-            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\n[Learn more]({learn_more_url})"
+            "description": "Home Assistant potřebuje povolení od systému Android na panelu {panel}, aby mohl dokončit nastavení.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Volbou Odeslat požádáte Android na panelu {panel}, aby systému Home Assistant povolil ladění.\n\n[Další informace]({learn_more_url})"
           },
           "send_report": {
             "title": "Odeslat vývojáři",
@@ -3341,7 +3347,7 @@
           "report_cleared": "Tento problém už pominul, takže není co odeslat.\n\nPostup opravy:\n1. Přečtěte si, [jak se používají zprávy pro podporu]({guide_url}).\n2. Pokud se problém vrátí, znovu otevřete sekci Opravy.\n\n[Další informace]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}) if needed.\n2. On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval.\n\n[Learn more]({learn_more_url})"
+          "authorize_adb": "Stále je potřeba povolení od systému Android na panelu {panel}.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [nápovědu k Opravám]({learn_more_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n\nZůstaňte na této obrazovce. Po schválení Home Assistant nastavení automaticky dokončí.\n\n[Další informace]({learn_more_url})"
         }
       }
     },

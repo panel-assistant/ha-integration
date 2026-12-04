@@ -838,24 +838,24 @@
         "name": "Botón"
       },
       "gesture": {
-        "name": "Gesture",
+        "name": "Gesto",
         "state_attributes": {
           "event_type": {
-            "name": "Gesture",
+            "name": "Gesto",
             "state": {
-              "edge_top": "Top edge, pull down",
-              "edge_left": "Left edge, swipe in",
-              "edge_right": "Right edge, swipe in",
-              "two_left": "Two fingers, swipe left",
-              "two_right": "Two fingers, swipe right",
-              "two_up": "Two fingers, swipe up",
-              "two_down": "Two fingers, swipe down",
-              "two_double_tap": "Two fingers, double tap",
-              "hold_top_left": "Hold top-left corner",
-              "hold_top_right": "Hold top-right corner",
-              "hold_bottom_left": "Hold bottom-left corner",
-              "hold_bottom_right": "Hold bottom-right corner",
-              "wave": "Wave while dark"
+              "edge_top": "Deslizar hacia abajo desde el borde superior",
+              "edge_left": "Deslizar hacia dentro desde el borde izquierdo",
+              "edge_right": "Deslizar hacia dentro desde el borde derecho",
+              "two_left": "Deslizar dos dedos hacia la izquierda",
+              "two_right": "Deslizar dos dedos hacia la derecha",
+              "two_up": "Deslizar dos dedos hacia arriba",
+              "two_down": "Deslizar dos dedos hacia abajo",
+              "two_double_tap": "Doble toque con dos dedos",
+              "hold_top_left": "Mantener pulsada la esquina superior izquierda",
+              "hold_top_right": "Mantener pulsada la esquina superior derecha",
+              "hold_bottom_left": "Mantener pulsada la esquina inferior izquierda",
+              "hold_bottom_right": "Mantener pulsada la esquina inferior derecha",
+              "wave": "Pasar la mano con la pantalla apagada"
             }
           }
         }
@@ -896,6 +896,9 @@
       },
       "screen_off_timeout": {
         "name": "Tiempo de espera de la pantalla"
+      },
+      "auto_sleep_touch_delay": {
+        "name": "Espera por inactividad táctil"
       },
       "volume": {
         "name": "Volumen"
@@ -962,6 +965,9 @@
       },
       "auto_sleep": {
         "name": "Suspensión automática"
+      },
+      "dashboard_fullscreen": {
+        "name": "Ocultar barras del sistema Android"
       },
       "companion_auto_update": {
         "name": "Actualización automática de Companion"
@@ -3279,7 +3285,7 @@
           },
           "authorize_adb": {
             "title": "Permitir la depuración de Android",
-            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\n[Learn more]({learn_more_url})"
+            "description": "Home Assistant necesita autorización de Android en {panel} para terminar la configuración.\n\nPara solucionarlo:\n1. Lee [la ayuda de Reparaciones]({learn_more_url}).\n2. Selecciona «Enviar» para solicitar a Android en {panel} que permita a Home Assistant usar la depuración.\n\n[Más información]({learn_more_url})"
           },
           "send_report": {
             "title": "Enviar al desarrollador",
@@ -3341,7 +3347,7 @@
           "report_cleared": "El problema se ha resuelto y ya no queda nada que enviar.\n\nPara solucionarlo:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Vuelve a abrir Reparaciones si el problema reaparece.\n\n[Más información]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}) if needed.\n2. On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval.\n\n[Learn more]({learn_more_url})"
+          "authorize_adb": "Sigue haciendo falta la autorización de Android en {panel}.\n\nPara solucionarlo:\n1. Lee [la ayuda de Reparaciones]({learn_more_url}) si lo necesitas.\n2. En {panel}, marca **Permitir siempre desde este ordenador** y toca **Permitir**.\n\nQuédate aquí. Home Assistant terminará la configuración automáticamente en cuanto lo autorices.\n\n[Más información]({learn_more_url})"
         }
       }
     },

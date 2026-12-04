@@ -8,6 +8,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 
 - **Panel logs resume after a Home Assistant restart.** Compatible panels can retain pending logs and replay them after reconnecting. Panel Assistant remembers accepted batches across restarts so a lost acknowledgement does not write those records again.
 - **The sidebar shows when Panel Assistant has an update.** An icon beside the version in the sidebar's title says when a new release is available, or when an installed update is waiting for Home Assistant to restart, with a button to install it or restart.
+- **Two more panel settings as entities.** Each panel offers Hide Android system bars (a switch) and Touch inactivity delay (a number, in seconds) as configuration entities, created disabled.
 - **Auto sleep asks less of Home Assistant.** Panel Assistant works out each room's presence sensors and their week of history once for every panel, instead of each panel reading Home Assistant's registries and history itself after almost every change.
 
 To receive pre-release updates, [open Panel Assistant in Marketplace or HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=panel-assistant&repository=ha-integration) and enable pre-releases for the repository.

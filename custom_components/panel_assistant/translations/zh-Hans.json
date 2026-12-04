@@ -838,24 +838,24 @@
         "name": "按键"
       },
       "gesture": {
-        "name": "Gesture",
+        "name": "手势",
         "state_attributes": {
           "event_type": {
-            "name": "Gesture",
+            "name": "手势",
             "state": {
-              "edge_top": "Top edge, pull down",
-              "edge_left": "Left edge, swipe in",
-              "edge_right": "Right edge, swipe in",
-              "two_left": "Two fingers, swipe left",
-              "two_right": "Two fingers, swipe right",
-              "two_up": "Two fingers, swipe up",
-              "two_down": "Two fingers, swipe down",
-              "two_double_tap": "Two fingers, double tap",
-              "hold_top_left": "Hold top-left corner",
-              "hold_top_right": "Hold top-right corner",
-              "hold_bottom_left": "Hold bottom-left corner",
-              "hold_bottom_right": "Hold bottom-right corner",
-              "wave": "Wave while dark"
+              "edge_top": "从顶部边缘向下滑动",
+              "edge_left": "从左侧边缘向内滑动",
+              "edge_right": "从右侧边缘向内滑动",
+              "two_left": "双指向左滑动",
+              "two_right": "双指向右滑动",
+              "two_up": "双指向上滑动",
+              "two_down": "双指向下滑动",
+              "two_double_tap": "双指双击",
+              "hold_top_left": "按住左上角",
+              "hold_top_right": "按住右上角",
+              "hold_bottom_left": "按住左下角",
+              "hold_bottom_right": "按住右下角",
+              "wave": "熄屏时挥手"
             }
           }
         }
@@ -896,6 +896,9 @@
       },
       "screen_off_timeout": {
         "name": "屏幕超时"
+      },
+      "auto_sleep_touch_delay": {
+        "name": "触摸空闲延迟"
       },
       "volume": {
         "name": "音量"
@@ -962,6 +965,9 @@
       },
       "auto_sleep": {
         "name": "自动休眠"
+      },
+      "dashboard_fullscreen": {
+        "name": "隐藏 Android 系统栏"
       },
       "companion_auto_update": {
         "name": "Companion 自动更新"
@@ -3279,7 +3285,7 @@
           },
           "authorize_adb": {
             "title": "允许 Android 调试",
-            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\n[Learn more]({learn_more_url})"
+            "description": "Home Assistant 需要获得 {panel} 上 Android 的授权，才能完成设置。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 选择“提交”，让 {panel} 上的 Android 询问是否允许 Home Assistant 使用调试功能。\n\n[了解更多]({learn_more_url})"
           },
           "send_report": {
             "title": "发送给开发者",
@@ -3341,7 +3347,7 @@
           "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}) if needed.\n2. On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval.\n\n[Learn more]({learn_more_url})"
+          "authorize_adb": "仍需获得 {panel} 上 Android 的授权。\n\n解决方法：\n1. 如有需要，请阅读[修复帮助]({learn_more_url})。\n2. 在 {panel} 上，勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n请留在此页面。获得授权后，Home Assistant 会自动完成设置。\n\n[了解更多]({learn_more_url})"
         }
       }
     },

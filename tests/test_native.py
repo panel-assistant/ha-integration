@@ -82,6 +82,8 @@ EXTRA_OBSERVATIONS = [
     {"channel": "dashboard_idle_return", "state": "known", "value": 15},
     {"channel": "dashboard_theme", "state": "known", "value": "ambient"},
     {"channel": "screen_off_timeout", "state": "known", "value": 300},
+    {"channel": "auto_sleep_touch_delay", "state": "known", "value": 120},
+    {"channel": "dashboard_fullscreen", "state": "known", "value": True},
     {"channel": "diag_boot", "state": "known", "value": "2026-09-14T08:00:00+00:00"},
     {"channel": "media", "state": "known", "value": {"state": "idle", "muted": False}},
     {"channel": "relay1", "state": "known", "value": True},
@@ -335,6 +337,10 @@ async def test_every_type_renders_under_the_native_unique_id(
     timeout = state("screen_off_timeout")
     assert (timeout.state, timeout.attributes["mode"]) == ("300", "box")
     assert timeout.attributes["unit_of_measurement"] == "s"
+    touch = state("auto_sleep_touch_delay")
+    assert (touch.state, touch.attributes["mode"]) == ("120", "box")
+    assert touch.attributes["unit_of_measurement"] == "s"
+    assert state("dashboard_fullscreen").state == "on"
     assert state("navigate").state == "/"
     assert state("proximity").state == "on"
     assert state("temperature").state == "21.5"

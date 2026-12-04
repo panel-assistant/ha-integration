@@ -391,6 +391,9 @@
       "screen_off_timeout": {
         "name": "Screen timeout"
       },
+      "auto_sleep_touch_delay": {
+        "name": "Touch inactivity delay"
+      },
       "volume": {
         "name": "Volume"
       }
@@ -954,6 +957,9 @@
       },
       "auto_sleep": {
         "name": "Auto sleep"
+      },
+      "dashboard_fullscreen": {
+        "name": "Hide Android system bars"
       },
       "companion_auto_update": {
         "name": "Companion auto-update"

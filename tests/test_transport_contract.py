@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "bb719047a7aa2d0fc5015488414f73638cf664b9a75959affb078f7bc686c1e8"
+        == "26249992e08af8fb0215e677f68c9bb65839d4d76f05f5466960c3e5a569700e"
     )
 
 

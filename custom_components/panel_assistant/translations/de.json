@@ -838,24 +838,24 @@
         "name": "Taste"
       },
       "gesture": {
-        "name": "Gesture",
+        "name": "Geste",
         "state_attributes": {
           "event_type": {
-            "name": "Gesture",
+            "name": "Geste",
             "state": {
-              "edge_top": "Top edge, pull down",
-              "edge_left": "Left edge, swipe in",
-              "edge_right": "Right edge, swipe in",
-              "two_left": "Two fingers, swipe left",
-              "two_right": "Two fingers, swipe right",
-              "two_up": "Two fingers, swipe up",
-              "two_down": "Two fingers, swipe down",
-              "two_double_tap": "Two fingers, double tap",
-              "hold_top_left": "Hold top-left corner",
-              "hold_top_right": "Hold top-right corner",
-              "hold_bottom_left": "Hold bottom-left corner",
-              "hold_bottom_right": "Hold bottom-right corner",
-              "wave": "Wave while dark"
+              "edge_top": "Vom oberen Rand nach unten ziehen",
+              "edge_left": "Vom linken Rand nach innen wischen",
+              "edge_right": "Vom rechten Rand nach innen wischen",
+              "two_left": "Mit zwei Fingern nach links wischen",
+              "two_right": "Mit zwei Fingern nach rechts wischen",
+              "two_up": "Mit zwei Fingern nach oben wischen",
+              "two_down": "Mit zwei Fingern nach unten wischen",
+              "two_double_tap": "Mit zwei Fingern doppelt tippen",
+              "hold_top_left": "Obere linke Ecke gedrückt halten",
+              "hold_top_right": "Obere rechte Ecke gedrückt halten",
+              "hold_bottom_left": "Untere linke Ecke gedrückt halten",
+              "hold_bottom_right": "Untere rechte Ecke gedrückt halten",
+              "wave": "Handbewegung bei ausgeschaltetem Bildschirm"
             }
           }
         }
@@ -896,6 +896,9 @@
       },
       "screen_off_timeout": {
         "name": "Bildschirm-Timeout"
+      },
+      "auto_sleep_touch_delay": {
+        "name": "Verzögerung bei Berührungsinaktivität"
       },
       "volume": {
         "name": "Lautstärke"
@@ -962,6 +965,9 @@
       },
       "auto_sleep": {
         "name": "Automatischer Ruhezustand"
+      },
+      "dashboard_fullscreen": {
+        "name": "Android-Systemleisten ausblenden"
       },
       "companion_auto_update": {
         "name": "Automatische Companion-Updates"
@@ -3279,7 +3285,7 @@
           },
           "authorize_adb": {
             "title": "Android-Debugging zulassen",
-            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\n[Learn more]({learn_more_url})"
+            "description": "Home Assistant benötigt die Freigabe von Android auf {panel}, um die Einrichtung abzuschließen.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Wähle „OK“, um Android auf {panel} zu fragen, ob Home Assistant Debugging verwenden darf.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "send_report": {
             "title": "An den Entwickler senden",
@@ -3341,7 +3347,7 @@
           "report_cleared": "Das Problem besteht nicht mehr. Es gibt daher nichts mehr zu senden.\n\nSo behebst du das Problem:\n1. Lies, [wie Supportberichte verwendet werden]({guide_url}).\n2. Öffne die Reparaturen erneut, falls das Problem wieder auftritt.\n\n[Mehr erfahren]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}) if needed.\n2. On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval.\n\n[Learn more]({learn_more_url})"
+          "authorize_adb": "Die Freigabe von Android auf {panel} steht noch aus.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Setze auf {panel} das Häkchen bei **Immer von diesem Computer aus zulassen** und tippe dann auf **Zulassen**.\n\nBleib hier. Home Assistant schließt die Einrichtung nach der Freigabe automatisch ab.\n\n[Mehr erfahren]({learn_more_url})"
         }
       }
     },
