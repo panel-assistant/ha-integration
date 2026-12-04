@@ -52,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "502dc6575cdd214a3cc0890ea3594e60758c8b97"
-_ANDROID_PRODUCER_REVISION = "3cd3dd3b0e72908fd0aafd66bc5388bf26b431a1"
+_ANDROID_PRODUCER_REVISION = "e2e02e86167cff1f1730215f3449f9b657a14c9e"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "ee39febf80683c4822a54a5871d341c99f627e4d3c01e726375be406d9754295"
+        == "8257b740d1352cda7785378d46a9ab1df5dd658a65672c22539da57eead0cee0"
     )
 
 
@@ -245,12 +245,6 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         "companion_auto_update",
         "companion_update_channel",
         "webview_auto_update",
-        # Room noise and adaptive volume: temporary until the pinned Android
-        # export is refreshed with these channels.
-        "room_noise_level",
-        "room_noise_sensor",
-        "adaptive_volume",
-        "adaptive_volume_quiet",
     }
 
 
