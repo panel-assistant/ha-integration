@@ -81,9 +81,10 @@ SIDEBAR_SESSION: Final = "session"
 SIDEBAR_CATALOG: Final = "catalog"
 # What a sidebar tab shows that changes outside the panel list: the fleet log
 # policy, the known-panel search switch, the profile library, the kept panel
-# backups and the fleet gesture map.
+# backups, the fleet gesture map, the voice settings and the built-in renderer
+# settings.
 SIDEBAR_TOPICS: Final = frozenset(
-    {"logs", "search", "profiles", "backups", "gestures", "voice"}
+    {"logs", "search", "profiles", "backups", "gestures", "voice", "renderer"}
 )
 
 
@@ -223,6 +224,9 @@ class PanelSession:
     # Whether this session follows the central voice settings (hello field
     # ``voice_central``, only with ``management``).
     voice_central: bool = False
+    # Whether this session follows the central built-in renderer settings
+    # (hello field ``renderer_central``, only with ``management``).
+    renderer_central: bool = False
     # The hello's screen_access offer ({"view", "control"}); None from an older app.
     screen_access: dict[str, bool] | None = None
     # The Bluetooth source granted in the hello result; None without a grant.

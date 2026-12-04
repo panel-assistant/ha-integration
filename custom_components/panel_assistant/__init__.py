@@ -221,6 +221,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .voice_settings import async_setup_voice_settings
 
     async_setup_voice_settings(hass)
+
+    from .renderer_settings import async_setup_renderer
+
+    async_setup_renderer(hass)
     from .entity_filter_admin import async_setup_filter_admin
     from .entity_filter_documents import async_setup_filter_documents
 

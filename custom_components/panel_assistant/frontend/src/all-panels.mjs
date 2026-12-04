@@ -32,6 +32,20 @@ const VOICE_ERRORS = { last_wake_word: 'voiceErrorLastWord', wake_word_refused: 
 // The Voice card's advanced parts: the word and pipeline list, adding a word, the stop word.
 const VOICE_ADVANCED = 3;
 const GESTURE_ERRORS = { panel_unavailable: 'gestureErrorPanel', gesture_reset_refused: 'gestureErrorRefused' };
+// The Built-in renderer card (renderer_settings.py): its four settings, in card order, with their controls.
+export const RENDERER_KEYS = Object.freeze(['dashboard_theme', 'dashboard_idle_return_min', 'dashboard_fullscreen', 'dashboard_native_kiosk']);
+const RENDERER_CONTROLS = {
+  dashboard_theme: 'renderer-theme', dashboard_idle_return_min: 'renderer-idle',
+  dashboard_fullscreen: 'renderer-bars', dashboard_native_kiosk: 'renderer-nav',
+};
+const RENDERER_LABELS = {
+  dashboard_theme: 'rendererTheme', dashboard_idle_return_min: 'rendererIdle',
+  dashboard_fullscreen: 'rendererBars', dashboard_native_kiosk: 'rendererNav',
+};
+const RENDERER_THEMES = { 'Follow Home Assistant': 'rendererThemeFollow', Dark: 'rendererThemeDark', Light: 'rendererThemeLight', Ambient: 'rendererThemeAmbient' };
+const RENDERER_ADVANCED = ['dashboard_fullscreen', 'dashboard_native_kiosk'];
+const RENDERER_MAX_IDLE = 1440;
+const RENDERER_ERRORS = { panel_unavailable: 'rendererErrorPanel', renderer_reset_refused: 'rendererErrorRefused' };
 // A chosen action whose text is longer than this is also shown in full under the label, since the menu
 // cuts it short (the approved Gestures card design, version 6).
 const FULL_NAME_AFTER = 20;
@@ -193,6 +207,11 @@ export const ALL_PANELS_CSS = `
   .all .vw-differed{margin:0 0 10px;font-size:13.5px}
   .all .vw-differed .linkbtn{margin-left:6px}
   .all #voice-file{display:none}
+  /* Built-in renderer (the approved card design, draft 1): a note under a setting, and the panels that
+     differ in the Gestures card's status lines. */
+  .all .rc-note{display:block;color:var(--text-soft);font-size:.8rem;margin-top:2px}
+  .all .rc-differs{display:contents}
+  .all .rc .fctl input[type=number]{width:6em;min-width:0;flex:none}
 ${OVERVIEW_CSS}`;
 
 // Fixed markup only; every id is looked up once by the controller below.
@@ -221,6 +240,15 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
     <section class="card" id="gesture-card" hidden><h2 id="gesture-card-title"></h2>
       <div id="gesture-rows"></div>
       <div id="row-gesture-result" class="frow" hidden><p id="gesture-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+    </section>
+    <section class="card vcard rc" id="renderer-card" hidden><h2 id="renderer-card-title"></h2>
+      <div class="frow" id="renderer-row-dashboard_theme"><div class="flabel"><span><label for="renderer-theme" id="label-renderer-theme"></label></span><small id="desc-renderer-theme" class="fsum"></small><small id="renderer-ambient-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_theme" class="rc-differs"></div></div><div class="fctl"><select id="renderer-theme"></select></div></div>
+      <div class="frow" id="renderer-row-dashboard_idle_return_min"><div class="flabel"><span><label for="renderer-idle" id="label-renderer-idle"></label></span><small id="desc-renderer-idle" class="fsum"></small><div id="renderer-differs-dashboard_idle_return_min" class="rc-differs"></div></div><div class="fctl"><input id="renderer-idle" type="number" min="0" max="1440" step="1"></div></div>
+      <div class="frow frow-compact adv" id="renderer-row-dashboard_fullscreen"><div class="flabel"><span><label for="renderer-bars"><span><span id="label-renderer-bars"></span><span class="flabel-tail"><span id="tail-renderer-bars"></span><span class="adv-mark" id="mark-renderer-bars" role="img"></span></span></span></label></span><small id="desc-renderer-bars" class="fsum"></small><small id="renderer-bars-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_fullscreen" class="rc-differs"></div></div><label class="fctl"><input id="renderer-bars" type="checkbox"><span class="toggle"></span></label></div>
+      <div class="frow frow-compact adv" id="renderer-row-dashboard_native_kiosk"><div class="flabel"><span><label for="renderer-nav"><span><span id="label-renderer-nav"></span><span class="flabel-tail"><span id="tail-renderer-nav"></span><span class="adv-mark" id="mark-renderer-nav" role="img"></span></span></span></label></span><small id="desc-renderer-nav" class="fsum"></small><div id="renderer-differs-dashboard_native_kiosk" class="rc-differs"></div></div><label class="fctl"><input id="renderer-nav" type="checkbox"><span class="toggle"></span></label></div>
+      <div id="row-renderer-result" class="frow" hidden><p id="renderer-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+      <p id="renderer-status" class="vw-status" role="status" aria-live="polite"><span id="renderer-following" class="ok"></span><span id="renderer-pending"></span><span id="renderer-older"></span></p>
+      <button class="cfg-more" id="renderer-more" type="button" aria-expanded="false"></button>
     </section>
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
       <div class="frow"><div class="flabel"><span><span class="flabel-tail"><span id="label-destination"></span><button class="info-btn" id="log-help-button" type="button" aria-expanded="false" aria-controls="log-help"></button></span></span><small id="desc-destination" class="fsum"></small></div><div class="fctl"><select id="log-destination" aria-labelledby="label-destination"></select></div></div>
@@ -269,6 +297,9 @@ const TEXT = {
   'label-voice-add': 'voiceAdd', 'desc-voice-add': 'voiceAddDesc', 'voice-train': 'voiceTrainLink',
   'voice-add-button': 'voiceAddButton', 'label-voice-stop': 'voiceStopWord', 'desc-voice-stop': 'voiceStopWordDesc',
   'voice-dismiss': 'voiceDismiss',
+  'renderer-card-title': 'rendererCard', 'label-renderer-theme': 'rendererTheme', 'desc-renderer-theme': 'rendererThemeDesc',
+  'label-renderer-idle': 'rendererIdle', 'desc-renderer-idle': 'rendererIdleDesc',
+  'desc-renderer-bars': 'rendererBarsDesc', 'desc-renderer-nav': 'rendererNavDesc',
 };
 
 function option(value, text) {
@@ -311,6 +342,12 @@ async function base64(file) {
   let text = '';
   for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
   return btoa(text);
+}
+
+function validRenderer(view) {
+  return Boolean(view?.values) && typeof view.values === 'object' && RENDERER_KEYS.every(key => Object.hasOwn(view.values, key))
+    && Boolean(view.differs) && typeof view.differs === 'object' && Array.isArray(view.ambient_off) && Array.isArray(view.older)
+    && Array.isArray(view.pending) && Number.isInteger(view.read) && Number.isInteger(view.following) && Number.isInteger(view.bars) && Number.isInteger(view.panels);
 }
 
 function validGestures(view) {
@@ -400,6 +437,10 @@ export class AllPanels {
   #voiceKept = null; #voiceTicks = [];
   // The gesture chosen under Add, shown with its drawing and an Add button until added.
   #gestureAdding = null;
+  // The Built-in renderer card: the view Panel Assistant sent, values on their way by key, requests
+  // waiting their turn (one per setting or reset), and whether its own reveal is open.
+  #renderer = null; #rendererAsked = 0; #rendererShown = 0; #rendererChosen = new Map(); #rendererQueue = new Map();
+  #rendererSaving = false; #rendererResult = null; #rendererRevealed = false;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass(), choose(tab), the sidebar's route change for a tab, and openPanel(entryId), which opens
@@ -432,6 +473,14 @@ export class AllPanels {
     help.addEventListener('keydown', event => { if (event?.key === 'Escape') showHelp(help, helpButton, false); });
     this.#$('gesture-help-close').addEventListener('click', () => this.#gestureHelpFor(null));
     this.#$('gesture-help').addEventListener('keydown', event => { if (event?.key === 'Escape') this.#gestureHelpFor(null); });
+    // A renderer setting applies when it is committed: a menu or switch on change, the minutes on change.
+    this.#$('renderer-theme').addEventListener('change', event => this.#chooseRenderer('dashboard_theme', event?.target?.value ?? this.#$('renderer-theme').value));
+    this.#$('renderer-idle').addEventListener('change', () => this.#chooseIdle());
+    for (const key of RENDERER_ADVANCED) {
+      const box = this.#$(RENDERER_CONTROLS[key]);
+      box.addEventListener('change', () => this.#chooseRenderer(key, box.checked === true));
+    }
+    this.#$('renderer-more').addEventListener('click', () => { this.#rendererRevealed = !this.#rendererRevealed; this.render(); });
     // The Configure page's Descriptions switch: one stored choice for both pages.
     const descriptions = this.#$('all-desc');
     descriptions.checked = host.descriptions?.() !== false;
@@ -566,6 +615,7 @@ export class AllPanels {
     if (this.#tab === 'settings') {
       this.#loadGestures();
       this.#loadVoice();
+      this.#loadRenderer();
       await this.#loadSearch();
     }
     await this.#loadPolicy();
@@ -575,19 +625,19 @@ export class AllPanels {
   // their saved destinations, and which panels the Profiles tab can read.
   panels(rows) {
     this.#profiles.panels(rows);
+    // A panel connecting, leaving or renamed changes which panels can say they differ, and the names they
+    // are listed by. The list is remembered while the tab is closed too: the list that opens the tab
+    // arrives first, and opening the tab has just asked, so only a later change reads again.
+    const connected = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.state, row?.title]));
+    const moved = this.#gestureRoster !== null && connected !== this.#gestureRoster;
+    this.#gestureRoster = connected;
     if (!this.#active) return;
     // A panel added, renamed or removed changes the Backups list (a removed panel's backups stay, marked removed).
     const roster = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.title]));
     // The first list only seeds the comparison: opening the tab has just read the backups.
     if (roster !== this.#roster) { const first = this.#roster === null; this.#roster = roster; if (!first && this.#tab === 'backups') this.#backups.load(); }
     if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
-    // A panel connecting or leaving changes which panels can say they differ; opening the tab has just asked.
-    const connected = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.state]));
-    if (this.#tab === 'settings' && connected !== this.#gestureRoster) {
-      const first = this.#gestureRoster === null;
-      this.#gestureRoster = connected;
-      if (!first) { this.#loadGestures(); this.#loadVoice(); }
-    }
+    if (this.#tab === 'settings' && moved) { this.#loadGestures(); this.#loadVoice(); this.#loadRenderer(); }
   }
 
   // Home Assistant says what one tab shows has changed: `logs` (the fleet log policy), `search`
@@ -598,6 +648,7 @@ export class AllPanels {
     else if (topic === 'search' && this.#tab === 'settings') this.#loadSearch();
     else if (topic === 'gestures' && this.#tab === 'settings') this.#loadGestures();
     else if (topic === 'voice' && this.#tab === 'settings') this.#loadVoice();
+    else if (topic === 'renderer' && this.#tab === 'settings') this.#loadRenderer();
     else if (topic === 'profiles' && this.#tab === 'profiles') this.#profiles.changed();
     else if (topic === 'backups' && this.#tab === 'backups') this.#backups.load();
   }
@@ -825,6 +876,162 @@ export class AllPanels {
 
   // A view answers the request that fetched it; one asked earlier than the view on show is stale (a slow
   // load overtaken by a save) and is dropped.
+  async #loadRenderer() {
+    try {
+      const asked = ++this.#rendererAsked;
+      const view = await this.#host.hass().callWS({ type: 'panel_assistant/renderer' });
+      if (this.#active) this.#showRenderer(asked, view);
+    } catch { /* An older Panel Assistant keeps no renderer settings; the card stays hidden. */ }
+    this.render();
+  }
+
+  // An answer older than the one shown is dropped.
+  #showRenderer(asked, view) {
+    if (asked < this.#rendererShown || !validRenderer(view)) return;
+    this.#rendererShown = asked;
+    this.#renderer = view;
+  }
+
+  #chooseIdle() {
+    const input = this.#$('renderer-idle');
+    const text = String(input.value ?? '').trim();
+    const minutes = /^\d+$/.test(text) ? Number(text) : NaN;
+    if (!Number.isInteger(minutes) || minutes > RENDERER_MAX_IDLE) {
+      this.#rendererResult = { kind: 'error', key: 'rendererIdleInvalid' };
+      input.value = String(this.#rendererValue('dashboard_idle_return_min'));
+      this.render();
+      return;
+    }
+    this.#chooseRenderer('dashboard_idle_return_min', minutes);
+  }
+
+  #chooseRenderer(key, value) {
+    if (value === this.#rendererValue(key)) return;
+    this.#rendererChosen.set(key, value);
+    this.#queueRenderer(`set:${key}`, { type: 'panel_assistant/renderer/set', key, value });
+  }
+
+  #rendererValue(key) {
+    return this.#rendererChosen.has(key) ? this.#rendererChosen.get(key) : this.#renderer?.values?.[key];
+  }
+
+  #queueRenderer(key, message) {
+    this.#rendererQueue.delete(key);
+    this.#rendererQueue.set(key, message);
+    this.render();
+    this.#sendRenderer();
+  }
+
+  // One request at a time, in the order chosen; a later choice for the same setting replaces a waiting one.
+  async #sendRenderer() {
+    const hass = this.#host.hass();
+    if (this.#rendererSaving || !hass?.callWS) return;
+    this.#rendererSaving = true;
+    while (this.#rendererQueue.size) {
+      const [key, message] = this.#rendererQueue.entries().next().value;
+      this.#rendererQueue.delete(key);
+      this.#rendererResult = { kind: 'busy', key: 'saving' };
+      this.render();
+      try {
+        const asked = ++this.#rendererAsked;
+        this.#showRenderer(asked, await hass.callWS(message));
+        this.#rendererResult = { kind: 'ok', key: message.entry_id ? 'rendererResetDone' : 'rendererSaved' };
+      } catch (error) {
+        this.#rendererResult = { kind: 'error', key: RENDERER_ERRORS[error?.code] ?? 'errorFailed' };
+      }
+      if (message.value !== undefined && !this.#rendererQueue.has(key)) this.#rendererChosen.delete(message.key);
+      this.render();
+    }
+    this.#rendererSaving = false;
+  }
+
+  #rendererText(key, value, messages) {
+    if (key === 'dashboard_theme') return messages[RENDERER_THEMES[value]] ?? String(value);
+    if (typeof value === 'boolean') return value ? messages.rendererOn : messages.rendererOff;
+    return String(value);
+  }
+
+  // The card follows the Configure page's remembered view, plus its own reveal, as the app's cards do.
+  // Panel names reach the page only as text.
+  #renderRenderer(messages) {
+    const view = this.#renderer;
+    const card = this.#$('renderer-card');
+    setHidden(card, !view || view.panels === 0);
+    const result = this.#$('renderer-result');
+    setText(result, this.#rendererResult ? messages[this.#rendererResult.key] : '');
+    setHidden(this.#$('row-renderer-result'), !this.#rendererResult);
+    setAttr(result, 'data-kind', this.#rendererResult ? this.#rendererResult.kind : null);
+    if (!view) return;
+    const advanced = this.#host.advanced?.() === true;
+    const open = advanced || this.#rendererRevealed;
+    setAttr(card, 'class', open ? 'card vcard rc show-adv' : 'card vcard rc');
+    const more = this.#$('renderer-more');
+    setHidden(more, advanced);
+    setAttr(more, 'aria-expanded', String(open));
+    setText(more, open ? messages.rendererHideAdvanced : formatFrontendMessage(messages.rendererShowAdvanced, { count: RENDERER_ADVANCED.length }));
+    // An advanced setting's label keeps its last word and the advanced mark together.
+    for (const key of RENDERER_ADVANCED) {
+      const id = RENDERER_CONTROLS[key];
+      const words = String(messages[RENDERER_LABELS[key]] ?? '').split(' ');
+      const last = words.pop();
+      setText(this.#$(`label-${id}`), words.length ? `${words.join(' ')} ` : '');
+      setText(this.#$(`tail-${id}`), last);
+      setAttr(this.#$(`mark-${id}`), 'aria-label', messages.rendererAdvancedMark);
+      setText(this.#$(`mark-${id}`), '◆');
+    }
+    const theme = this.#$('renderer-theme');
+    const themes = JSON.stringify([Object.keys(RENDERER_THEMES), this.#host.hass()?.language]);
+    if (theme.rendererThemes !== themes) {
+      theme.replaceChildren(...Object.entries(RENDERER_THEMES).map(([value, key]) => option(value, messages[key])));
+      theme.rendererThemes = themes;
+    }
+    theme.value = this.#rendererValue('dashboard_theme');
+    const idle = this.#$('renderer-idle');
+    // The minutes being typed are left alone until they are committed.
+    if (this.#root.activeElement !== idle) idle.value = String(this.#rendererValue('dashboard_idle_return_min'));
+    for (const key of RENDERER_ADVANCED) this.#$(RENDERER_CONTROLS[key]).checked = this.#rendererValue(key) === true;
+    const names = list => list.filter(name => typeof name === 'string').join(', ');
+    const ambientOff = view.ambient_off.filter(name => typeof name === 'string');
+    const ambient = this.#$('renderer-ambient-note');
+    setHidden(ambient, this.#rendererValue('dashboard_theme') !== 'Ambient' || ambientOff.length === 0);
+    setText(ambient, formatFrontendMessage(ambientOff.length === 1 ? messages.rendererAmbientNoteOne : messages.rendererAmbientNoteMany, { panels: names(ambientOff) }));
+    // Only worth saying when some panel that answered has no Android bars to hide.
+    const bars = this.#$('renderer-bars-note');
+    setHidden(bars, view.bars >= view.read);
+    setText(bars, formatFrontendMessage(view.bars === 1 ? messages.rendererBarsNoteOne : messages.rendererBarsNoteMany, { count: view.bars }));
+    for (const key of RENDERER_KEYS) {
+      const label = messages[RENDERER_LABELS[key]] ?? key;
+      const differs = (Array.isArray(view.differs[key]) ? view.differs[key] : [])
+        .filter(row => typeof row?.entry_id === 'string' && typeof row.panel === 'string' && row.value !== undefined);
+      keyedRows(this.#$(`renderer-differs-${key}`), differs, row => row.entry_id, row => JSON.stringify([row, this.#host.hass()?.language]), row => {
+        const line = element('small', { class: 'cfg-row-message' });
+        const reset = element('button', {
+          class: 'linkbtn', type: 'button', id: `renderer-reset-${key}-${row.entry_id}`,
+          'aria-label': formatFrontendMessage(messages.rendererResetLabel, { setting: label, panel: row.panel }),
+        }, messages.gestureReset);
+        reset.addEventListener('click', () => this.#queueRenderer(`reset:${row.entry_id}:${key}`,
+          { type: 'panel_assistant/renderer/reset', entry_id: row.entry_id, key }));
+        line.append(element('span', { class: 'pill dot' }, messages.gestureDiffers),
+          element('span', {}, `${formatFrontendMessage(messages.rendererDiffersLine, { panel: row.panel, value: this.#rendererText(key, row.value, messages) })} `),
+          reset);
+        return line;
+      });
+    }
+    const older = view.older.filter(name => typeof name === 'string');
+    setText(this.#$('renderer-following'), view.following
+      ? formatFrontendMessage(view.following === 1 ? messages.rendererFollowingOne : messages.rendererFollowingMany, { count: view.following }) : '');
+    setHidden(this.#$('renderer-following'), !view.following);
+    setText(this.#$('renderer-older'), older.length
+      ? formatFrontendMessage(older.length === 1 ? messages.rendererOlderOne : messages.rendererOlderMany, { panels: names(older) }) : '');
+    setHidden(this.#$('renderer-older'), older.length === 0);
+    // Panels that follow these settings but have not reported applying these values are never counted as using them.
+    const pending = view.pending.filter(name => typeof name === 'string');
+    setText(this.#$('renderer-pending'), pending.length
+      ? formatFrontendMessage(pending.length === 1 ? messages.rendererPendingOne : messages.rendererPendingMany, { panels: names(pending) }) : '');
+    setHidden(this.#$('renderer-pending'), pending.length === 0);
+    setHidden(this.#$('renderer-status'), !view.following && pending.length === 0 && older.length === 0);
+  }
+
   #showGestures(asked, view) {
     if (asked < this.#gestureShown || !validGestures(view)) return;
     this.#gestureShown = asked;
@@ -1264,6 +1471,7 @@ export class AllPanels {
     setAttr(this.#$('all-settings-cards'), 'class', this.#$('all-desc').checked === false ? 'cards cfg-nosum' : 'cards');
     this.#renderGestures(messages);
     this.#renderVoice(messages);
+    this.#renderRenderer(messages);
     const searchResult = this.#$('search-result');
     setText(searchResult, this.#searchResult ? messages[this.#searchResult.key] : '');
     setHidden(this.#$('row-search-result'), !this.#searchResult);

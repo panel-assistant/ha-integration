@@ -66,6 +66,14 @@ community:[{id:'nocturna',phrase:'Nocturna'},{id:'choo_choo_homie',phrase:'Choo 
 assist_pipelines:[{id:'p1',name:'Home Assistant'},{id:'p2',name:'Local voice with a long pipeline name'},{id:'p3',name:'Kitchen helper'}],
 status:{microphones:5,following:['a','b','c','d'],waiting:[],installing:[{panel:panels[2].title,words:['Hey Pantry Cupboard Light Switch']}],cannot_follow:[panels[1].title]},
 differed:[{entry_id:'one',panel:panels[0].title,gains:['Hey Home Assistant'],loses:['Alexa']}],visible:true};
+// The Built-in renderer card with Ambient chosen, a panel that differs, one that has not applied the values and one that cannot follow yet; the
+// Configure page's remembered view (Advanced, or Basic with ?view=basic) decides whether its advanced rows show.
+const renderer={seeded:true,keys:['dashboard_theme','dashboard_idle_return_min','dashboard_fullscreen','dashboard_native_kiosk'],
+values:{dashboard_theme:'Ambient',dashboard_idle_return_min:10,dashboard_fullscreen:true,dashboard_native_kiosk:false},
+defaults:{dashboard_theme:'Follow Home Assistant',dashboard_idle_return_min:0,dashboard_fullscreen:true,dashboard_native_kiosk:false},
+differs:{dashboard_theme:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:'Dark'}],dashboard_native_kiosk:[{entry_id:panels[1].entry_id,panel:panels[1].title,value:true}]},
+following:1,pending:[panels[1].title],read:2,ambient_off:[panels[1].title],bars:1,older:[panels[2].title],panels:3};
+localStorage.setItem('ha-paneld.configure.view.v1',JSON.stringify({advanced:q.get('view')!=='basic',descriptions:true,revealed:[],filter:''}));
 window.hass={user:{id:'u',is_admin:true},language:'en',themes:{darkMode:false},states,
 callWS:async m=>{
 if(m.type==='panel_assistant/embed_panels')return {panels};
@@ -76,6 +84,7 @@ if(m.type==='panel_assistant/profiles')return profiles(m);
 if(m.type==='panel_assistant/panel_backups')return backups;
 if(m.type==='panel_assistant/gestures')return gestures;
 if(m.type==='panel_assistant/voice')return voice;
+if(m.type==='panel_assistant/renderer')return renderer;
 throw Object.assign(Error('Unexpected command '+m.type),{code:'unknown_command'});},
 connection:{addEventListener(){},removeEventListener(){},subscribeMessage:async(cb,m)=>{
 if(m.type==='panel_assistant/sidebar_updates')setTimeout(()=>cb({kind:'panels',panels}),0);
@@ -99,8 +108,10 @@ const sr = 'document.querySelector("panel-assistant-sidebar")?.shadowRoot';
 const TABS = [
   ['overview', `!!${sr}?.querySelector('#tab-overview[aria-current]')`, false],
   // Settings: the log destination and the gestures card, with an assigned gesture's menu and the Add menu shown.
-  // and the voice card with its word chips.
-  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility() && ${sr}.querySelectorAll('#voice-chips > *').length === 6`, true],
+  // the voice card with its word chips, and the renderer card.
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility() && !!${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility() && ${sr}.querySelectorAll('#voice-chips > *').length === 6`, true],
+  // Settings in the Basic view: the renderer card's advanced rows hidden behind its reveal.
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#renderer-more')?.checkVisibility() && !${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility()`, true, '&view=basic'],
   ['entities', `${sr}?.querySelectorAll('#ef-entities tr').length >= 6`, true],
   ['profiles', `!!${sr}?.querySelector('#pr-library')?.value && ${sr}.querySelectorAll('#pr-panels .pr-prow').length >= 3`, true],
   ['backups', `${sr}?.querySelectorAll('#pb-panels .frow').length >= 2`, true],
@@ -124,10 +135,10 @@ try {
   for (const [engine, type] of [['chromium', chromium], ['webkit', webkit]]) {
     const browser = await type.launch(engine === 'chromium' ? { executablePath: process.env.CHROME || '/usr/bin/chromium', args: ['--no-sandbox'] } : {});
     try {
-      for (const [tab, ready, hasRows] of TABS) for (const [view, width, scale] of [['phone', 393, 1], ['phone, enlarged text', 393, 20 / 14], ['laptop', 1280, 1]]) {
+      for (const [tab, ready, hasRows, query = ''] of TABS) for (const [view, width, scale] of [['phone', 393, 1], ['phone, enlarged text', 393, 20 / 14], ['laptop', 1280, 1]]) {
         const page = await browser.newPage({ viewport: { width, height: 900 } });
         const errors = []; page.on('pageerror', error => errors.push(String(error)));
-        await page.goto(`http://127.0.0.1:${server.address().port}/?tab=${tab}`);
+        await page.goto(`http://127.0.0.1:${server.address().port}/?tab=${tab}${query}`);
         await page.waitForFunction(ready, null, { timeout: 15000 });
         await page.evaluate(() => document.querySelector('panel-assistant-sidebar').shadowRoot.querySelectorAll('details').forEach(d => { d.open = true; }));
         // The Voice card's advanced rows are shown through its own reveal, so they are measured too.
@@ -135,7 +146,7 @@ try {
         if (scale !== 1) await page.evaluate(enlargeText, scale);
         await page.waitForTimeout(100);
         const result = await page.evaluate(unnecessarySplits);
-        const cell = `${engine} ${tab} ${view} ${width}`;
+        const cell = `${engine} ${tab}${query} ${view} ${width}`;
         if (hasRows && !result.rows) failures.push(`${cell}: no setting rows found to check`);
         // Voice: each word's pipeline menu sits on its word's line, inside the card, and the card shows.
         if (tab === 'settings') {
@@ -158,9 +169,9 @@ try {
           if (!voice.addInside) failures.push(`${cell}: the Add a wake word menu overflows the card`);
         }
         for (const split of result.splits) failures.push(`${cell}: ${split.key}: ${split.text}`);
-        // Negative control on the gestures card at laptop width, where both fit on one line (on a phone they need
+        // Negative control on the gestures and renderer cards at laptop width, where both fit on one line (on a phone they need
         // the full row): an assigned row and the Add row, stacked, must each fail.
-        if (tab === 'settings' && view === 'laptop') for (const id of ['gesture-edge_top', 'gesture-add', 'voice-stop-row']) {
+        if (tab === 'settings' && !query && view === 'laptop') for (const id of ['gesture-edge_top', 'gesture-add', 'renderer-row-dashboard_theme', 'renderer-row-dashboard_fullscreen', 'voice-stop-row']) {
           const stacked = await page.evaluate(([rowId, check]) => {
             const row = document.querySelector('panel-assistant-sidebar').shadowRoot.getElementById(rowId);
             row.style.flexDirection = 'column';
