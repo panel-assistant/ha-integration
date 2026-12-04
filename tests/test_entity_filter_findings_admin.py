@@ -434,3 +434,106 @@ async def test_removed_source_finding_remains_restorable_without_inheriting_stat
     restored = await _get(finding_admin)
     assert selected["id"] not in {row["id"] for row in restored["findings"]["items"]}
     assert (await service.async_get_document("lovelace"))["static"] == before["static"]
+
+
+def _set(current: dict[str, Any], key: str) -> dict[str, Any] | None:
+    return next(
+        (row for row in current["finding_sets"]["sets"] if row["set"] == key), None
+    )
+
+
+def _set_payload(current: dict[str, Any], key: str, action: str) -> dict[str, Any]:
+    return {
+        "dashboard": "lovelace",
+        "finding_set": key,
+        "action": action,
+        "incarnation": current["document"]["incarnation"],
+        "edit_revision": current["document"]["edit_revision"],
+    }
+
+
+async def test_set_dismiss_covers_every_view_in_one_write_and_keeps_include_all(
+    hass: HomeAssistant, finding_admin: Any
+) -> None:
+    """Dismiss acknowledges each (type, view) group; Show again keeps acceptances."""
+    service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
+    config = _config()
+    config["views"].append({**copy.deepcopy(config["views"][0]), "path": "second"})
+    await hass.data[LOVELACE_DATA].dashboards[None].async_save(config)
+    await service.async_refresh()
+    current = await _get(finding_admin)
+    broad = _set(current, "broad")
+    assert current["finding_sets"]["learned"] == 2
+    assert broad is not None and broad["findings"] == 4
+    assert broad["dismissible"] is True and broad["dismissed"] is False
+    assert sorted((card["view"], len(card["findings"])) for card in broad["cards"]) == [
+        ("room", 1),
+        ("room", 1),
+        ("second", 1),
+        ("second", 1),
+    ]
+    selected = _broad(current)[0]
+    await _success(
+        finding_admin,
+        "set_finding",
+        **_payload(
+            current,
+            selected,
+            "accept",
+            acceptance_confirmation=selected["acceptance_confirmation"],
+        ),
+    )
+    accepted = await _get(finding_admin)
+    before = await service.async_get_document("lovelace")
+    result = await _success(
+        finding_admin,
+        "set_finding_set",
+        **_set_payload(accepted, "broad", "dismiss_set"),
+    )
+    assert result["changed"] is True and result["finding_set"] == "broad"
+    assert result["edit_revision"] == before["edit_revision"] + 1
+    dismissed = await _get(finding_admin)
+    assert _set(dismissed, "broad")["dismissed"] is True
+    assert {
+        row["view"]
+        for row in (await service.async_get_document("lovelace"))[
+            "finding_acknowledgements"
+        ].values()
+    } == {"room", "second"}
+    assert sum(row["accepted"] for row in _broad(dismissed)) == 1
+    shown = await _success(
+        finding_admin, "set_finding_set", **_set_payload(dismissed, "broad", "show_set")
+    )
+    assert shown["changed"] is True
+    again = await _get(finding_admin)
+    assert _set(again, "broad")["dismissed"] is False
+    assert sum(row["accepted"] for row in _broad(again)) == 1
+    assert len((await service.async_get_document("lovelace"))["static"]) == 252
+
+
+async def test_set_actions_refuse_undismissable_or_empty_sets(
+    hass: HomeAssistant, finding_admin: Any
+) -> None:
+    """Dashboard problems cannot be dismissed; an empty set changes nothing."""
+    service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
+    current = await _get(finding_admin)
+    before = await service.async_get_document("lovelace")
+    refused = await _request(
+        finding_admin,
+        "set_finding_set",
+        **_set_payload(current, "dashboard", "dismiss_set"),
+    )
+    assert refused["error"]["code"] == "invalid_edit"
+    empty = await _request(
+        finding_admin,
+        "set_finding_set",
+        **_set_payload(current, "template", "dismiss_set"),
+    )
+    assert empty["error"]["code"] == "finding_not_found"
+    malformed = await _request(
+        finding_admin,
+        "set_finding_set",
+        **_set_payload(current, "learned", "dismiss_set"),
+    )
+    assert malformed["success"] is False
+    assert await service.async_get_document("lovelace") == before

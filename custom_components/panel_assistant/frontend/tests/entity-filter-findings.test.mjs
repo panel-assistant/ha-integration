@@ -12,7 +12,11 @@ const descendants = element => [element, ...element.children.flatMap(descendants
 // Fact lines hold each fact and its separator in their own spans; compare the text with spacing collapsed.
 const plain = value => String(value ?? '').replace(/\s+/g, ' ').trim();
 const text = element => plain(descendants(element).map(child => child.textContent).join(' '));
-const row = ($, id = ID) => $('#ef-findings').children.find(element => element.getAttribute('data-finding') === id);
+const row = ($, id = ID) => descendants($('#ef-findings')).find(element => element.getAttribute('data-finding') === id);
+const set = ($, key = 'broad') => $('#ef-findings').children.find(element => element.getAttribute('data-finding-set') === key);
+const dismiss = ($, key = 'broad') => { const parent = set($, key); return parent && descendants(parent).find(element => element.getAttribute('data-action') === 'dismiss_set'); };
+const dismissedLine = ($, key = 'broad') => $('#ef-findings-dismissed').children.find(element => element.getAttribute('data-finding-set') === key);
+const showAgain = ($, key = 'broad') => { const line = dismissedLine($, key); return line && descendants(line).find(element => element.getAttribute('data-action') === 'show_set'); };
 const action = ($, name, id = ID) => { const parent = row($, id); return parent && descendants(parent).find(element => element.getAttribute('data-action') === name); };
 const mode = ($, id) => descendants($('#ef-entities')).find(element => element.getAttribute('data-entity') === id);
 const setMode = ($, id, value) => { const select = mode($, id); assert.ok(select); select.value = value; select.fire('change', { target: select }); };
@@ -46,8 +50,23 @@ function host({ findings = [finding()], ...values } = {}) {
     return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision,
       revision: doc.revision, finding_id: item.id, action: message.action, changed: true, stored: true, serving: false };
   };
+  // Dismiss and Show again acknowledge or clear every present finding of one set, as the owner does by (type, view).
+  const kinds = { broad: kind => kind.startsWith('broad_'), template: kind => kind.startsWith('template_'), area_rule: kind => kind === 'unbounded_selector' };
+  const writeSet = message => {
+    assert.deepEqual(Object.keys(message).filter(key => !['type', 'dashboard', 'finding_set', 'action', 'incarnation', 'edit_revision'].includes(key)), []);
+    const doc = current.get(message.dashboard); if (!doc) return fail('not_found');
+    if (message.incarnation !== doc.incarnation) return fail('stale_incarnation');
+    if (message.edit_revision !== doc.edit_revision) return fail('conflict');
+    const members = doc.findings.filter(item => kinds[message.finding_set]?.(item.type) && item.present);
+    if (!members.length) return fail('finding_not_found');
+    for (const item of members) item.acknowledged = message.action === 'dismiss_set';
+    doc.edit_revision++;
+    return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision,
+      revision: doc.revision, finding_set: message.finding_set, action: message.action, changed: true, stored: true, serving: false };
+  };
   current.hass.handlers[DOCUMENT + 'set_finding'] = write;
-  return { ...current, writeFinding: write };
+  current.hass.handlers[DOCUMENT + 'set_finding_set'] = writeSet;
+  return { ...current, writeFinding: write, writeSet };
 }
 
 async function mount(current, language = 'en') {
@@ -59,23 +78,25 @@ async function mount(current, language = 'en') {
   } };
 }
 
-test('Acknowledge stores only the current owner ID and shared edit revision, then Restore removes the decision', async () => {
+test('Dismiss stores one set decision with the shared edit revision, and Show again brings the set back', async () => {
   const current = host(); const { $ } = await mount(current);
-  click(action($, 'acknowledge')); await settle();
-  assert.deepEqual(commands(current.hass, 'set_finding'), [{ type: DOCUMENT + 'set_finding', dashboard: 'lovelace',
-    finding_id: ID, action: 'acknowledge', incarnation: 'incarnation-lovelace', edit_revision: 4 }]);
-  assert.match(text(row($)), /acknowledged/i);
-  assert.doesNotMatch(text(row($)), /accepted/i, 'acknowledging a diagnostic does not accept its matches');
+  assert.equal(set($).open, false, 'a set starts closed');
+  click(dismiss($)); await settle();
+  assert.deepEqual(commands(current.hass, 'set_finding_set'), [{ type: DOCUMENT + 'set_finding_set', dashboard: 'lovelace',
+    finding_set: 'broad', action: 'dismiss_set', incarnation: 'incarnation-lovelace', edit_revision: 4 }]);
+  assert.equal(set($), undefined);
+  assert.match(text(dismissedLine($)), /Dismissed: Rules that match many entities \(1\)/);
   assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
   assert.match($('#ef-status').textContent, /stored|saved/i);
   assert.doesNotMatch($('#ef-status').textContent, /applied|serving/i);
-  click(action($, 'restore')); await settle();
-  assert.equal(commands(current.hass, 'set_finding')[1].action, 'restore');
-  assert.equal(commands(current.hass, 'set_finding')[1].edit_revision, 5);
-  assert.ok(action($, 'acknowledge'));
+  click(showAgain($)); await settle();
+  assert.equal(commands(current.hass, 'set_finding_set')[1].action, 'show_set');
+  assert.equal(commands(current.hass, 'set_finding_set')[1].edit_revision, 5);
+  assert.ok(dismiss($));
+  assert.equal(dismissedLine($), undefined);
 });
 
-test('Accept requires explicit size and source confirmation and sends the owner token without client membership', async () => {
+test('Include all requires explicit size and source confirmation and sends the owner token without client membership', async () => {
   const current = host(); const { $ } = await mount(current);
   const prompts = [];
   window.confirm = message => { prompts.push(message); return false; };
@@ -88,44 +109,69 @@ test('Accept requires explicit size and source confirmation and sends the owner 
   click(action($, 'accept')); await settle();
   assert.deepEqual(commands(current.hass, 'set_finding'), [{ type: DOCUMENT + 'set_finding', dashboard: 'lovelace',
     finding_id: ID, action: 'accept', incarnation: 'incarnation-lovelace', edit_revision: 4, acceptance_confirmation: TOKEN }]);
-  assert.match(text(row($)), /accepted/i);
+  assert.match(text(row($)), /included/i);
   assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
   click(action($, 'restore')); await settle();
   assert.equal(commands(current.hass, 'set_finding')[1].action, 'restore');
   assert.ok(action($, 'accept'));
 });
 
-test('unsupported, stale and retained absent findings expose their state and only eligible owner actions', async () => {
-  const current = host({ findings: [finding({ id: OTHER, type: 'template_error' }),
-    finding({ id: STALE, acknowledged: true, acceptance_stale: true, acceptance_confirmation: undefined }),
-    finding({ id: ABSENT, present: false, acknowledged: true, acceptance_stale: true, acceptance_confirmation: undefined })] });
+test('sets list present findings once per card with plain place and reason; absent findings are not listed', async () => {
+  const current = host({ findings: [finding({ id: OTHER, type: 'template_error', reason: 'entity-list template could not render', source: 'dashboard.views[1].sections[0].cards[3].cards[0]' }),
+    finding({ id: STALE, acknowledged: false, acceptance_stale: true, acceptance_confirmation: undefined }),
+    finding({ id: ABSENT, present: false, acknowledged: true, acceptance_stale: true, acceptance_confirmation: undefined }),
+    finding({ id: '5'.repeat(64), type: 'unbounded_selector', reason: 'area has no static id', source: 'dashboard.views[0].cards[1].all_series_config' }),
+    finding({ id: '6'.repeat(64), type: 'unbounded_selector', reason: 'exclusion cannot be proven exact', source: 'dashboard.views[0].cards[1].filter.exclude[0]' }),
+    finding({ id: '7'.repeat(64), type: 'runtime_coverage', reason: 'custom:mushroom-light-card' })] });
   const { $ } = await mount(current);
+  assert.deepEqual($('#ef-findings').children.map(element => element.getAttribute('data-finding-set')), ['area_rule', 'broad', 'template']);
+  assert.match($('#ef-findings-learned').textContent, /learned as the panel runs: 1\./);
+  assert.equal($('#ef-findings-count').textContent, '3');
+  assert.equal(descendants(set($, 'area_rule')).filter(element => element.getAttribute('data-finding')).length, 1, 'two rules on one card are one row');
+  assert.match(text(set($, 'area_rule')), /View Kitchen · card 2 · Area chosen when the dashboard runs · Exclusion rule cannot be checked in advance/);
+  assert.match(text(set($, 'template')), /View Kitchen · section 1 › card 4 › card 1 · Template could not be worked out/);
   assert.equal(action($, 'accept', OTHER), undefined, 'a token cannot turn unsupported findings into finite selectors');
-  assert.ok(action($, 'acknowledge', OTHER));
-  assert.match(text(row($, STALE)), /stale|source.*changed|changed.*source/i);
+  assert.ok(dismiss($, 'template'));
+  assert.match(text(row($, STALE)), /changed/i);
   assert.equal(action($, 'accept', STALE), undefined);
   assert.ok(action($, 'restore', STALE));
-  assert.match(text(row($, ABSENT)), /absent|no longer|not present/i);
-  assert.equal(action($, 'accept', ABSENT), undefined);
-  click(action($, 'restore', ABSENT)); await settle();
-  assert.equal(commands(current.hass, 'set_finding')[0].finding_id, ABSENT);
-  assert.equal(row($, ABSENT), undefined, 'restoring an absent retained decision follows authoritative readback');
+  assert.equal(row($, ABSENT), undefined);
 });
 
-test('malformed IDs, missing owner state, invalid tokens and unavailable analysis cannot expose Accept', async () => {
+test('a dashboard with only learned findings says nothing needs the owner; an unrestarted server says so', async () => {
+  const learned = host({ findings: [finding({ type: 'runtime_coverage', reason: 'custom:button-card' })] });
+  const { $ } = await mount(learned);
+  assert.equal($('#ef-findings').children.length, 0);
+  assert.equal($('#ef-no-findings').hidden, false);
+  assert.equal($('#ef-no-findings').textContent, 'Nothing here needs you.');
+  assert.equal($('#ef-findings-count').hidden, true);
+  const old = host({ noSets: true }); const view = await mount(old);
+  assert.equal(view.$('#ef-no-findings').textContent, 'Findings show after Home Assistant restarts.');
+  assert.equal(view.$('#ef-findings-learned').hidden, true);
+});
+
+test('dashboard problems cannot be dismissed', async () => {
+  const current = host({ findings: [finding({ type: 'analysis_unavailable', view: 'dashboard', source: 'dashboard', reason: 'external Streamline templates unavailable', acknowledged: true })] });
+  const { $ } = await mount(current);
+  assert.ok(set($, 'dashboard'), 'an acknowledged problem is still shown');
+  assert.equal(dismiss($, 'dashboard'), undefined);
+  assert.match(text(set($, 'dashboard')), /Whole dashboard/);
+});
+
+test('malformed IDs, missing owner state, invalid tokens and unavailable analysis cannot expose Include all', async () => {
   const cases = [finding({ id: 'not-an-owner-id' }), finding({ acknowledged: undefined }),
     finding({ acceptance_confirmation: 'e'.repeat(63) }), finding({ size: null }), finding({ size: Infinity })];
   for (const item of cases) {
     const current = host({ findings: [item] }); const { $ } = await mount(current);
     assert.equal(action($, 'accept', item.id), undefined);
     if (item.id === 'not-an-owner-id' || item.acknowledged === undefined) {
-      assert.equal(descendants($('#ef-findings')).filter(element => element.tagName === 'button').length, 0);
+      assert.equal(descendants(set($)).filter(element => element.tagName === 'button' && element.getAttribute('data-action') !== 'dismiss_set').length, 0);
     }
     assert.equal(commands(current.hass, 'set_finding').length, 0);
   }
   const unavailable = host({ analysis_available: false }); const { $ } = await mount(unavailable);
   assert.equal(action($, 'accept'), undefined);
-  assert.ok(action($, 'acknowledge'), 'diagnostic acknowledgement remains separate from accepting matches');
+  assert.ok(dismiss($), 'dismissing a set stays separate from including its matches');
 });
 
 test('detached finding buttons cannot reuse old source proof after a live snapshot replacement', async () => {
@@ -145,8 +191,8 @@ test('entity edits and finding decisions use the same authoritative edit counter
   const current = host(); const { $ } = await mount(current);
   setMode($, 'sensor.future', 'pinned'); await settle();
   assert.equal(commands(current.hass, 'set_mode')[0].edit_revision, 4);
-  click(action($, 'acknowledge')); await settle();
-  assert.equal(commands(current.hass, 'set_finding')[0].edit_revision, 5);
+  click(dismiss($)); await settle();
+  assert.equal(commands(current.hass, 'set_finding_set')[0].edit_revision, 5);
   setMode($, 'sensor.indoor', 'pinned'); await settle();
   assert.equal(commands(current.hass, 'set_mode')[1].edit_revision, 6);
 });
@@ -154,21 +200,22 @@ test('entity edits and finding decisions use the same authoritative edit counter
 test('an unresolved finding write serializes mode changes and live hints until confirmed readback', async () => {
   const current = host(); const { $, hint } = await mount(current);
   const blocked = deferred(); let finish;
-  current.hass.handlers[DOCUMENT + 'set_finding'] = message => { finish = () => blocked.resolve(current.writeFinding(message)); return blocked.promise; };
-  const oldAck = action($, 'acknowledge'), oldAccept = action($, 'accept'), oldMode = mode($, 'sensor.future');
+  current.hass.handlers[DOCUMENT + 'set_finding_set'] = message => { finish = () => blocked.resolve(current.writeSet(message)); return blocked.promise; };
+  const oldDismiss = dismiss($), oldAccept = action($, 'accept'), oldMode = mode($, 'sensor.future');
   const before = commands(current.hass, 'get').length;
-  click(oldAck);
+  click(oldDismiss);
   click(oldAccept); oldMode.value = 'pinned'; oldMode.fire('change', { target: oldMode });
   for (let n = 0; n < 20; n++) hint();
   await settle();
-  assert.equal(commands(current.hass, 'set_finding').length, 1);
+  assert.equal(commands(current.hass, 'set_finding_set').length, 1);
+  assert.equal(commands(current.hass, 'set_finding').length, 0);
   assert.equal(commands(current.hass, 'set_mode').length, 0);
   assert.equal(commands(current.hass, 'get').length, before);
   assert.notEqual($('#ef-status').getAttribute('data-kind'), 'ok');
   finish(); await settle();
   assert.ok(commands(current.hass, 'get').length > before);
-  assert.match(text(row($)), /acknowledged/i);
-  assert.equal(commands(current.hass, 'set_finding').length, 1);
+  assert.ok(dismissedLine($));
+  assert.equal(commands(current.hass, 'set_finding_set').length, 1);
   assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
 });
 
@@ -176,82 +223,97 @@ test('a stored finding result is not shown as success before authoritative readb
   const current = host(); const { $ } = await mount(current);
   const blocked = deferred(); let release;
   current.hass.handlers[DOCUMENT + 'get'] = message => { release = () => blocked.resolve(current.read(message)); return blocked.promise; };
-  click(action($, 'acknowledge')); await settle();
-  assert.equal(commands(current.hass, 'set_finding').length, 1);
+  click(dismiss($)); await settle();
+  assert.equal(commands(current.hass, 'set_finding_set').length, 1);
   assert.notEqual($('#ef-status').getAttribute('data-kind'), 'ok');
   release(); await settle();
   assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
-  assert.match(text(row($)), /acknowledged/i);
+  assert.ok(dismissedLine($));
 });
 
 for (const error of ['conflict', 'acceptance_confirmation_required']) {
   test(`${error} on a finding action holds for explicit Reload without retrying the decision`, async () => {
     const current = host(); const { $, hint } = await mount(current);
+    const command = error === 'conflict' ? 'set_finding_set' : 'set_finding';
     if (error === 'conflict') current.get('lovelace').edit_revision++;
     else current.get('lovelace').findings[0].acceptance_confirmation = PROOF;
-    click(action($, error === 'conflict' ? 'acknowledge' : 'accept')); await settle();
-    assert.equal(commands(current.hass, 'set_finding').length, 1);
+    click(error === 'conflict' ? dismiss($) : action($, 'accept')); await settle();
+    assert.equal(commands(current.hass, command).length, 1);
     assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
     assert.equal($('#ef-add').disabled, true);
     const before = commands(current.hass, 'get').length;
     hint(); await settle();
     assert.equal(commands(current.hass, 'get').length, before);
     click($('#ef-reload')); await settle();
-    assert.equal(commands(current.hass, 'set_finding').length, 1);
+    assert.equal(commands(current.hass, command).length, 1);
     assert.equal($('#ef-add').disabled, false);
   });
 }
 
 test('nonstored or mismatched finding replies cannot produce saved success or replay intent', async () => {
-  for (const patch of [{ stored: false }, { serving: true }, { finding_id: OTHER }, { action: 'restore' },
+  for (const patch of [{ stored: false }, { serving: true }, { finding_set: 'template' }, { action: 'show_set' },
     { incarnation: 'replacement' }, { edit_revision: 3 }]) {
     const current = host(); const { $, hint } = await mount(current);
-    current.hass.handlers[DOCUMENT + 'set_finding'] = message => ({ ...current.writeFinding(message), ...patch });
-    click(action($, 'acknowledge')); await settle();
-    assert.equal(commands(current.hass, 'set_finding').length, 1);
+    current.hass.handlers[DOCUMENT + 'set_finding_set'] = message => ({ ...current.writeSet(message), ...patch });
+    click(dismiss($)); await settle();
+    assert.equal(commands(current.hass, 'set_finding_set').length, 1);
     assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
     assert.equal($('#ef-add').disabled, true);
     hint(); await settle();
-    assert.equal(commands(current.hass, 'set_finding').length, 1);
+    assert.equal(commands(current.hass, 'set_finding_set').length, 1);
+  }
+  for (const patch of [{ finding_id: OTHER }, { action: 'restore' }]) {
+    const current = host(); const { $ } = await mount(current);
+    current.hass.handlers[DOCUMENT + 'set_finding'] = message => ({ ...current.writeFinding(message), ...patch });
+    click(action($, 'accept')); await settle();
+    assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
   }
 });
 
 test('a pending finding reply cannot reopen a hidden view or replay the action on return', async () => {
   const current = host(); const { $, panel } = await mount(current);
   const blocked = deferred(); let finish;
-  current.hass.handlers[DOCUMENT + 'set_finding'] = message => { finish = () => blocked.resolve(current.writeFinding(message)); return blocked.promise; };
-  click(action($, 'acknowledge'));
+  current.hass.handlers[DOCUMENT + 'set_finding_set'] = message => { finish = () => blocked.resolve(current.writeSet(message)); return blocked.promise; };
+  click(dismiss($));
   panel.route = { path: '/all/settings' }; await settle();
   finish(); await settle();
   assert.equal($('#all-entities').hidden, true);
   panel.route = { path: '/all/entities' }; await settle();
-  assert.equal(commands(current.hass, 'set_finding').length, 1);
-  assert.match(text(row($)), /acknowledged/i, 'returning reads confirmed facts without resending the decision');
+  assert.equal(commands(current.hass, 'set_finding_set').length, 1);
+  assert.ok(dismissedLine($), 'returning reads confirmed facts without resending the decision');
 });
 
 test('reconnect makes a late failed finding reply inert and a detached action cannot retry it', async () => {
   const current = host(); const { $, panel } = await mount(current);
   const blocked = deferred();
-  current.hass.handlers[DOCUMENT + 'set_finding'] = () => blocked.promise;
-  const old = action($, 'acknowledge'); click(old);
+  current.hass.handlers[DOCUMENT + 'set_finding_set'] = () => blocked.promise;
+  const old = dismiss($); click(old);
   current.hass.connection.listeners.get('ready')(); await settle();
   blocked.resolve({ stored: false }); await settle();
-  assert.ok(action($, 'acknowledge'));
+  assert.ok(dismiss($));
   assert.notEqual($('#ef-status').getAttribute('data-kind'), 'error');
   click(old); await settle();
-  assert.equal(commands(current.hass, 'set_finding').length, 1);
+  assert.equal(commands(current.hass, 'set_finding_set').length, 1);
   assert.equal(panel.route.path, '/all/entities');
+});
+
+test('a set remembers being opened across a re-render', async () => {
+  const current = host(); const { $, hint } = await mount(current);
+  set($).open = true; set($).fire('toggle');
+  current.get('lovelace').findings[0].acceptance_confirmation = PROOF;
+  hint(); await settle();
+  assert.equal(set($).open, true);
 });
 
 test('finding content remains text while action labels use the configured catalogue', async () => {
   markup.length = 0;
-  const current = host({ findings: [finding({ acknowledged: true, acknowledgement: { actor: EVIL, at: '2026-11-14T10:00:00Z' } })] });
+  const current = host({ findings: [finding({ accepted: true }), finding({ id: OTHER, type: 'unbounded_selector', view: EVIL, reason: EVIL })] });
   const { $ } = await mount(current, 'pl');
-  assert.ok(text(row($)).includes(EVIL));
+  assert.ok(text(row($, OTHER)).includes(EVIL));
   assert.ok(!markup.some(html => html.includes(EVIL)), 'owner text never enters markup');
   const messages = frontendMessages('entityFilter', 'pl');
-  const buttons = descendants(row($)).filter(element => element.tagName === 'button');
-  assert.equal(buttons.length, 2, 'an acknowledged eligible selector offers Accept and Restore');
+  const buttons = descendants($('#ef-findings')).filter(element => element.tagName === 'button');
+  assert.equal(buttons.length, 3, 'an included selector offers Undo, and each set Dismiss');
   for (const button of buttons) {
     assert.ok(button.textContent.length > 0);
     assert.ok(Object.values(messages).includes(button.textContent), 'action label comes from the configured entity-filter catalogue');

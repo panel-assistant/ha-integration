@@ -49,6 +49,8 @@ export const ALL_PANELS_CSS = `
   /* Backups: a backup card reads well from about 300 px, so the wall uses narrower columns than the shared
      400 px card wall and a laptop shows three across (four on a wide window). */
   .all #pb-panels{columns:300px}
+  /* Findings: a set's explanation reads like the card's own notes, not the dimmer disclosure text. */
+  .all .finding-set>p.note{color:var(--ok-dim);font-size:.82rem;line-height:normal}
   /* Check, Send, Panel tools and Recovery: one row of four when four fit, else two by two, else one column. */
   .all #all-profiles{container:prtab/inline-size}
   .all .pr-steps{grid-template-columns:minmax(0,1fr)}

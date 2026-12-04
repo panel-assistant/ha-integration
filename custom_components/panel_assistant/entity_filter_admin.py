@@ -33,6 +33,7 @@ from .entity_filter_documents import (
     EntityFilterDocuments,
     inactive_exclusion_snapshot,
 )
+from .entity_filter_finding_sets import FINDING_SETS, finding_sets
 from .entity_filter_seed_schema import ManualEditError
 from .entity_filter_volume import async_entity_volume
 from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
@@ -328,6 +329,7 @@ def _project(
         "document": metadata,
         "entities": page,
         "findings": _page(findings, msg["findings_offset"], msg["findings_limit"]),
+        "finding_sets": finding_sets(findings),
     }
 
 
@@ -946,6 +948,33 @@ async def ws_set_finding(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Persist one finding decision through the existing document owner."""
+    await _set_finding(hass, connection, msg)
+
+
+@require_admin
+@websocket_command(
+    {
+        vol.Required("type"): _PREFIX + "set_finding_set",
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("finding_set"): vol.In(FINDING_SETS),
+        vol.Required("action"): vol.In(("dismiss_set", "show_set")),
+        vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
+        vol.Required("edit_revision"): vol.All(
+            _integer, vol.Range(min=0, max=2**53 - 1)
+        ),
+    }
+)
+@async_response
+async def ws_set_finding_set(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Dismiss or show again one set of findings in one write."""
+    await _set_finding(hass, connection, msg)
+
+
+async def _set_finding(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
     closed = False
     subscription_key = object()
 
@@ -975,12 +1004,13 @@ async def ws_set_finding(
             try:
                 result = await service.async_set_finding_action(
                     msg["dashboard"],
-                    msg["finding_id"],
+                    msg.get("finding_id"),
                     msg["action"],
                     incarnation=msg["incarnation"],
                     edit_revision=msg["edit_revision"],
                     actor_id=connection.user.id,
                     acceptance_confirmation=msg.get("acceptance_confirmation"),
+                    finding_set_key=msg.get("finding_set"),
                     authorize=authorized,
                 )
             except ManualEditError as err:
@@ -1056,6 +1086,7 @@ async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_activate_exclusion)
     websocket_api.async_register_command(hass, ws_clear_observed)
     websocket_api.async_register_command(hass, ws_set_finding)
+    websocket_api.async_register_command(hass, ws_set_finding_set)
     websocket_api.async_register_command(hass, ws_subscribe)
     await async_setup_entity_filter_retired_admin(hass)
     data[_DATA_REGISTERED] = True

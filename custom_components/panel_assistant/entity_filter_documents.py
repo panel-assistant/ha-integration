@@ -59,6 +59,7 @@ from .entity_filter_document_schema import (
     MAX_MANUAL_CONFLICT_BYTES as MAX_MANUAL_CONFLICT_BYTES,
 )
 from .entity_filter_evidence import _valid_date
+from .entity_filter_finding_sets import DISMISSIBLE_SETS, finding_set
 from .entity_filter_seed_schema import (
     _PIN_OWNERSHIP_VERSION,
     LegacyPinOwnershipError,
@@ -2617,21 +2618,35 @@ class EntityFilterDocuments:
     async def async_set_finding_action(
         self,
         dashboard: str,
-        finding_id: str,
+        finding_id: str | None,
         action: str,
         *,
         incarnation: str,
         edit_revision: int,
         actor_id: str,
         acceptance_confirmation: str | None = None,
+        finding_set_key: str | None = None,
         authorize: Callable[[], Awaitable[bool]],
     ) -> dict[str, Any]:
-        """Persist one finding decision; accepting static data never serves a panel."""
+        """Persist one finding decision; accepting static data never serves a panel.
+
+        ``dismiss_set`` acknowledges every (type, view) group with a present
+        finding in one set, in one write; ``show_set`` clears those
+        acknowledgements and never removes an acceptance.
+        """
+        set_action = action in ("dismiss_set", "show_set")
         if (
             not _dashboard_key(dashboard)
-            or not isinstance(finding_id, str)
-            or re.fullmatch(r"[a-f0-9]{64}", finding_id) is None
-            or action not in ("acknowledge", "accept", "restore")
+            or (set_action and finding_set_key not in DISMISSIBLE_SETS)
+            or (
+                not set_action
+                and (
+                    not isinstance(finding_id, str)
+                    or re.fullmatch(r"[a-f0-9]{64}", finding_id) is None
+                )
+            )
+            or action
+            not in ("acknowledge", "accept", "restore", "dismiss_set", "show_set")
             or type(edit_revision) is not int
             or not 0 <= edit_revision <= _MAX_EDIT_REVISION
             or not isinstance(actor_id, str)
@@ -2661,14 +2676,27 @@ class EntityFilterDocuments:
             if edit_revision != current.get("edit_revision", 0):
                 raise ManualEditError("conflict")
             rows = {row["id"]: row for row in self.finding_rows(current)}
-            finding = rows.get(finding_id)
-            if finding is None:
-                raise ManualEditError("finding_not_found")
+            groups: dict[str, dict[str, Any]] = {}
+            if set_action:
+                for row in rows.values():
+                    if finding_set(row["type"]) == finding_set_key and (
+                        row["present"] or action == "show_set"
+                    ):
+                        groups.setdefault(_finding_group(row), row)
+                if not groups:
+                    raise ManualEditError("finding_not_found")
+                finding = next(iter(groups.values()))
+            else:
+                found = rows.get(cast(str, finding_id))
+                if found is None:
+                    raise ManualEditError("finding_not_found")
+                finding = found
+                groups = {_finding_group(finding): finding}
             fence = self._manual_fence(dashboard)
             if action == "accept":
                 if finding["type"] != "broad_selector" or not finding["present"]:
                     raise ManualEditError("finding_not_acceptable")
-                token = self._finding_confirmation(current, finding_id)
+                token = self._finding_confirmation(current, cast(str, finding_id))
                 if token is None:
                     raise ManualEditError("analysis_unavailable")
                 if acceptance_confirmation != token:
@@ -2694,39 +2722,45 @@ class EntityFilterDocuments:
             candidate.setdefault("static_base", list(current["static"]))
             acknowledgements = candidate.setdefault("finding_acknowledgements", {})
             acceptances = candidate.setdefault("finding_acceptances", {})
-            group = _finding_group(finding)
             changed = False
             now = dt_util.utcnow().isoformat()
-            if action == "acknowledge" and group not in acknowledgements:
-                acknowledgements[group] = {
-                    "type": finding["type"],
-                    "view": finding["view"],
-                    "actor": actor_id,
-                    "at": now,
-                    "finding": _finding_descriptor(finding),
-                }
-                changed = True
-            elif action == "restore":
+            if action in ("acknowledge", "dismiss_set"):
+                for group, row in groups.items():
+                    if group not in acknowledgements:
+                        acknowledgements[group] = {
+                            "type": row["type"],
+                            "view": row["view"],
+                            "actor": actor_id,
+                            "at": now,
+                            "finding": _finding_descriptor(row),
+                        }
+                        changed = True
+            elif action in ("restore", "show_set"):
                 imported = candidate.get("imported_finding_acknowledgements", {})
-                imported_before = group in imported or any(
-                    isinstance(seed, dict)
-                    and any(
-                        _finding_group(g) == group for g in seed["acknowledgements"]
+                for group in groups:
+                    imported_before = group in imported or any(
+                        isinstance(seed, dict)
+                        and any(
+                            _finding_group(g) == group for g in seed["acknowledgements"]
+                        )
+                        for seed in candidate["seeded"]
                     )
-                    for seed in candidate["seeded"]
-                )
-                changed = (
-                    group in acknowledgements
-                    or finding_id in acceptances
-                    or group in imported
-                )
-                acknowledgements.pop(group, None)
-                acceptances.pop(finding_id, None)
-                imported.pop(group, None)
-                if changed or imported_before:
-                    restores = set(candidate.get("imported_finding_restores", []))
-                    changed |= group not in restores
-                    candidate["imported_finding_restores"] = sorted(restores | {group})
+                    cleared = (
+                        group in acknowledgements
+                        or group in imported
+                        or (action == "restore" and finding_id in acceptances)
+                    )
+                    acknowledgements.pop(group, None)
+                    imported.pop(group, None)
+                    if action == "restore":
+                        acceptances.pop(cast(str, finding_id), None)
+                    changed |= cleared
+                    if cleared or imported_before:
+                        restores = set(candidate.get("imported_finding_restores", []))
+                        changed |= group not in restores
+                        candidate["imported_finding_restores"] = sorted(
+                            restores | {group}
+                        )
             elif action == "accept":
                 previous = acceptances.get(finding_id)
                 if previous is None or not _active_acceptance(current, previous):
@@ -2808,7 +2842,11 @@ class EntityFilterDocuments:
                 "incarnation": incarnation,
                 "edit_revision": candidate.get("edit_revision", 0),
                 "revision": candidate["revision"],
-                "finding_id": finding_id,
+                **(
+                    {"finding_set": finding_set_key}
+                    if set_action
+                    else {"finding_id": finding_id}
+                ),
                 "action": action,
                 "changed": changed,
             }
