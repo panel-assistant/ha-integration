@@ -47,6 +47,17 @@ APPLY = "shared_settings.apply"
 EVIL = "<b>Kitchen</b> & co"
 
 
+_RUNNING: list[Panel] = []
+
+
+@pytest.fixture(autouse=True)
+def _stop_panels() -> Any:
+    """Stop every simulated panel, even after a failed assertion."""
+    yield
+    while _RUNNING:
+        _RUNNING.pop().stop()
+
+
 class Panel:
     """A panel holding its session: it answers applies, settings reads and writes.
 
@@ -69,6 +80,7 @@ class Panel:
         self.events: list[dict[str, Any]] = []
         self.results: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
         self.task = asyncio.get_running_loop().create_task(self._run())
+        _RUNNING.append(self)
 
     def ops(self, op: str) -> list[dict[str, Any]]:
         return [e for e in self.events if e.get("op") == op]
@@ -88,7 +100,11 @@ class Panel:
 
     async def _run(self) -> None:
         while True:
-            message = await self.ws.receive_json()
+            try:
+                message = await self.ws.receive_json()
+            except TypeError, ValueError:
+                # The socket closed (a failed test's teardown): stop answering.
+                return
             if message.get("type") == "result":
                 self.results.put_nowait(message)
                 continue
