@@ -200,8 +200,9 @@ export class EntityFilter {
   #retired = null; #archive = null; #retiredOffset = 0; #pinsOffset = 0; #retiredResult = null;
   // Open sets and the offset of the page of cards each shows.
   #setPages = new Map();
-  // A server not yet restarted on this version refuses the set keys; it is read without them.
-  #setsRefused = false;
+  // The connection to a server not yet restarted on this version, which refused the set keys; it is read
+  // without them. Another connection, or a reconnect of this one, may reach a restarted server and is asked again.
+  #setsRefusedBy = null;
   #$ = id => this.#root.querySelector(`#${id}`);
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
   #text(key, values = {}) { return formatFrontendMessage(this.#messages[key], values); }
@@ -318,8 +319,7 @@ export class EntityFilter {
 
   reconnected() {
     this.#socketEpoch++;
-    // A reconnect may reach a restarted server that now takes the set keys; ask again.
-    this.#setsRefused = false;
+    this.#setsRefusedBy = null;
     this.#endSubscription(false);
     this.#generation++;
     this.#busy = false;
@@ -451,7 +451,8 @@ export class EntityFilter {
   }
 
   async #read(generation, dashboard, offset, findingsOffset, fence = {}, clamp = false) {
-    const refused = this.#setsRefused;
+    const connection = this.#connection;
+    const refused = this.#setsRefusedBy !== null && this.#setsRefusedBy === connection;
     let reply;
     try {
       reply = await this.#call('get', {
@@ -463,7 +464,7 @@ export class EntityFilter {
       if (refused || error?.code !== 'invalid_format') throw error;
       // A refusal from a connection since replaced says nothing about the server now answering.
       if (!this.#current(generation, dashboard)) return;
-      this.#setsRefused = true;
+      this.#setsRefusedBy = connection;
       return this.#read(generation, dashboard, offset, findingsOffset, fence, clamp);
     }
     if (!this.#current(generation, dashboard)) return;

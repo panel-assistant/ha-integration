@@ -412,3 +412,15 @@ test('a dismissed set keeps each Include all reachable, closed and reading no ca
   click(showAgain($)); await settle();
   assert.ok(set($));
 });
+
+test('a mounted Findings view asks a replacement connection for sets again', async () => {
+  const old = host({ noSets: true });
+  const view = await mount(old, 'en', { open: false });
+  assert.equal(view.$('#ef-no-findings').textContent, 'Findings show after Home Assistant restarts.');
+  const replacement = host();
+  view.panel.hass = replacement.hass; await settle();
+  const reads = commands(replacement.hass, 'get');
+  assert.ok(reads.length > 0 && reads.every(read => read.finding_sets === true));
+  assert.ok(set(view.$), 'the set is back without a remount');
+  assert.equal(view.$('#ef-no-findings').hidden, true);
+});
