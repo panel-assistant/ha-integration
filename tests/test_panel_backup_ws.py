@@ -117,13 +117,18 @@ async def test_list_reports_cleanup_activity_and_keeps_a_needed_backup(
     assert panel["reclaim"]["reclaimed_bytes"] == 0
 
 
+@pytest.mark.parametrize("inaccessible_neighbor", [False, True])
 async def test_list_keeps_manual_recovery_discoverable_after_panel_removal(
-    hass: HomeAssistant, hass_ws_client: Any, tmp_path: Path
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    inaccessible_neighbor: bool,
 ) -> None:
     store, client = await _client(hass, hass_ws_client)
     source = tmp_path / "panel.sqlite"
 
-    def keep_recovery() -> tuple[str, int]:
+    def keep_recovery(entry_id: str) -> tuple[str, int]:
         with closing(sqlite3.connect(source)) as db, db:
             db.execute("PRAGMA user_version=7")
             db.execute("CREATE TABLE settings (name TEXT)")
@@ -131,10 +136,25 @@ async def test_list_keeps_manual_recovery_discoverable_after_panel_removal(
         digest = sha256(contents).hexdigest()
         custody = store.recovery_custody
         custody.verify_staged(source, digest, len(contents), 7)
-        custody.sync_publication(custody.publish_file("retired", source, digest))
+        custody.sync_publication(custody.publish_file(entry_id, source, digest))
         return digest, len(contents)
 
-    digest, size = await hass.async_add_executor_job(keep_recovery)
+    digest, size = await hass.async_add_executor_job(keep_recovery, "retired")
+    if inaccessible_neighbor:
+        blocked_digest, _ = await hass.async_add_executor_job(keep_recovery, "blocked")
+        blocked_file = Path(
+            hass.config.path(
+                DOMAIN, "backups", "recovery", "blocked", f"{blocked_digest}.sqlite"
+            )
+        )
+        read_stat = Path.stat
+
+        def inaccessible(path: Path, *, follow_symlinks: bool = True):
+            if path == blocked_file:
+                raise PermissionError(13, "recovery metadata is inaccessible", path)
+            return read_stat(path, follow_symlinks=follow_symlinks)
+
+        monkeypatch.setattr(Path, "stat", inaccessible)
     reply = await _call(client, type="panel_assistant/panel_backups")
     assert reply["success"], reply
     (panel,) = reply["result"]["panels"]

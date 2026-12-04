@@ -127,7 +127,8 @@ class RecoveryCustody:
             for path in directory.glob("*.sqlite"):
                 if not _DIGEST.fullmatch(path.stem):
                     continue
-                with suppress(FileNotFoundError):
+                # One inaccessible file cannot hide other panels' recoveries.
+                with suppress(OSError):
                     info = path.stat(follow_symlinks=False)
                     if stat.S_ISREG(info.st_mode):
                         files.append(
