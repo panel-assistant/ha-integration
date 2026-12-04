@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tick, mount as mountSidebar, UPDATES_TYPE } from './fixtures/sidebar-harness.mjs';
-import { DOCUMENT, PROOF, fail, entity, document, server } from './fixtures/entity-filter-document.mjs';
+import { DOCUMENT, PROOF, fail, entity, document, server, openSets } from './fixtures/entity-filter-document.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from '../src/entity-filter.mjs';
 
 const SUBSCRIBE = DOCUMENT + 'subscribe';
@@ -103,6 +103,9 @@ test('live refresh preserves selected dashboard, query, entity page and findings
   const current = live({ documents: [document(), document({ dashboard: 'rooms', incarnation: 'rooms-incarnation', entities: rows, findings })], present: rows.map(row => row.entity_id) });
   const { $ } = current; current.view.show(); await settle();
   choose($, 'rooms'); await settle(); click($('#ef-next')); await settle();
+  await openSets($, settle);
+  const setPage = name => descendants($('#ef-findings')).find(node => node.getAttribute('data-action') === name);
+  setPage('next').fire('click', {}); await settle();
   search($, 'item_1');
   const old = mode($, 'sensor.item_100'); assert.ok(old);
   const oldSnapshot = calls(current, 'get').at(-1).snapshot;
@@ -115,7 +118,7 @@ test('live refresh preserves selected dashboard, query, entity page and findings
   assert.equal($('#ef-search').value, 'item_1');
   assert.equal($('#ef-page').textContent, '101–200 of 205');
   assert.equal(mode($, 'sensor.item_100').value, 'pinned');
-  assert.match(descendants($('#ef-findings')).map(node => node.textContent).join(' '), /fresh finding/);
+  assert.match(descendants($('#ef-findings')).map(node => node.textContent).join(' '), /fresh finding/, 'the open set keeps its page');
   assert.notEqual(calls(current, 'get').at(-1).snapshot, oldSnapshot, 'refresh cannot reuse the old snapshot fence');
   old.value = 'excluded'; old.fire('change', { target: old }); await settle();
   assert.equal(calls(current, 'set_mode').length, 0, 'detached controls cannot reuse old exclusion proof');

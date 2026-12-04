@@ -26,19 +26,27 @@ const setOf = kind => kind === 'runtime_coverage' ? 'learned' : kind === 'unboun
   : kind.startsWith('broad_') ? 'broad' : kind === 'opaque_expression' ? 'expression' : kind.startsWith('template_') ? 'template'
     : ['analysis_unavailable', 'result_limit'].includes(kind) ? 'dashboard' : 'other';
 const cardOf = source => { const all = [...source.matchAll(/(?:views|sections|cards)\[\d+\]/g)]; const last = all.at(-1); return last ? source.slice(0, last.index + last[0].length) : source.split('.')[0]; };
-export function findingSets(findings) {
+export const FINDING_CARDS = 50;
+// Retained acceptances whose finding left the dashboard stay listed; only sets named in pages carry cards.
+export function findingSets(findings, pages = {}) {
   let learned = 0; const sets = new Map();
   for (const row of findings) {
-    if (row.present !== true) continue;
-    const key = setOf(row.type); if (key === 'learned') { learned++; continue; }
-    if (!sets.has(key)) sets.set(key, { set: key, findings: 0, dismissed: true, dismissible: key !== 'dashboard', cards: new Map() });
-    const entry = sets.get(key); entry.findings++; entry.dismissed &&= row.acknowledged === true;
+    const key = setOf(row.type); if (key === 'learned') { learned += row.present === true; continue; }
+    if (row.present !== true && !row.accepted && !row.acceptance_stale) continue;
+    if (!sets.has(key)) sets.set(key, { set: key, findings: 0, present: [], cards: new Map() });
+    const entry = sets.get(key);
+    if (row.present === true) { entry.findings++; entry.present.push(row.acknowledged === true); }
     const card = JSON.stringify([row.view, cardOf(row.source)]);
     if (!entry.cards.has(card)) entry.cards.set(card, { view: row.view, card: cardOf(row.source), findings: [] });
     entry.cards.get(card).findings.push(row);
   }
-  return { learned, sets: SET_ORDER.filter(key => sets.has(key)).map(key => { const entry = sets.get(key);
-    return { ...entry, dismissed: entry.dismissed && entry.dismissible, cards: [...entry.cards.values()] }; }) };
+  return { learned, sets: SET_ORDER.filter(key => sets.has(key)).map(key => {
+    const entry = sets.get(key); const cards = [...entry.cards.values()]; const offset = pages[key];
+    return { set: key, findings: entry.findings, cards_total: cards.length,
+      dismissed: entry.present.length > 0 && entry.present.every(Boolean),
+      cards: offset === undefined ? null : { items: cards.slice(offset, offset + FINDING_CARDS), total: cards.length,
+        next_offset: offset + FINDING_CARDS < cards.length ? offset + FINDING_CARDS : null } };
+  }) };
 }
 
 // Public wire shape from entity_filter_admin.py. This fixture does not qualify actual Core/storage.
@@ -57,7 +65,7 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
   const fingerprint = doc => createHash('sha256').update(JSON.stringify(doc)).digest('hex');
   const schema = (message, allowed) => assert.deepEqual(Object.keys(message).filter(key => !allowed.includes(key)), [], 'only authoritative API keys are sent');
   const read = message => {
-    schema(message, ['type', 'dashboard', 'incarnation', 'snapshot', 'offset', 'limit', 'findings_offset', 'findings_limit', 'volume', 'sort', 'descending']);
+    schema(message, ['type', 'dashboard', 'incarnation', 'snapshot', 'offset', 'limit', 'findings_offset', 'findings_limit', 'finding_sets', 'finding_cards', 'volume', 'sort', 'descending']);
     const doc = held.get(message.dashboard); if (!doc) return fail('not_found');
     if (message.incarnation !== undefined && message.incarnation !== doc.incarnation) return fail('stale_incarnation');
     if (message.snapshot !== undefined && message.snapshot !== fingerprint(doc)) return fail('snapshot_changed');
@@ -68,7 +76,7 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
     const ordered = [...doc.entities].sort((a, b) => (metric ? weight(a) - weight(b) : 0) || a.entity_id.localeCompare(b.entity_id));
     if (message.descending) ordered.reverse();
     const rows = ordered.map(row => (message.volume && figures?.[row.entity_id] ? { ...row, volume: figures[row.entity_id] } : row));
-    return structuredClone({ read_only: true, serving: false, snapshot: fingerprint(doc), document: metadata(doc), entities: page(rows, message.offset ?? 0, message.limit ?? 50), findings: page(doc.findings, message.findings_offset ?? 0, message.findings_limit ?? 50), ...(doc.noSets ? {} : { finding_sets: findingSets(doc.findings) }), ...(message.volume ? { volume: { available: figures !== null, generated_at: figures ? '2026-11-16T10:00:00+00:00' : null } } : {}) });
+    return structuredClone({ read_only: true, serving: false, snapshot: fingerprint(doc), document: metadata(doc), entities: page(rows, message.offset ?? 0, message.limit ?? 50), findings: page(doc.findings, message.findings_offset ?? 0, message.findings_limit ?? 50), ...(doc.noSets || !message.finding_sets ? {} : { finding_sets: findingSets(doc.findings, message.finding_cards) }), ...(message.volume ? { volume: { available: figures !== null, generated_at: figures ? '2026-11-16T10:00:00+00:00' : null } } : {}) });
   };
   const write = message => {
     schema(message, ['type', 'dashboard', 'incarnation', 'edit_revision', 'entity_id', 'mode', 'exclusion_confirmation']);
@@ -123,4 +131,13 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
     return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision, revision: doc.revision, mode: message.mode, requested: ids.length, changed, skipped, stored: true, serving: false };
   };
   return { hass, read, write, get: id => held.get(id), set: doc => held.set(doc.dashboard, structuredClone(doc)), setVolume: next => { volumes.current = next; } };
+}
+
+// Finding sets start closed and read their cards when opened, as an owner opens the disclosure.
+export async function openSets($, settle, keys = null) {
+  for (const element of $('#ef-findings').children) {
+    if (element.open || (keys && !keys.includes(element.getAttribute('data-finding-set')))) continue;
+    element.open = true; element.fire('toggle');
+  }
+  await settle();
 }

@@ -329,7 +329,11 @@ def _project(
         "document": metadata,
         "entities": page,
         "findings": _page(findings, msg["findings_offset"], msg["findings_limit"]),
-        "finding_sets": finding_sets(findings),
+        **(
+            {"finding_sets": finding_sets(findings, msg["finding_cards"])}
+            if msg["finding_sets"]
+            else {}
+        ),
     }
 
 
@@ -1057,6 +1061,11 @@ async def ws_list(
         vol.Optional("limit", default=50): _LIMIT,
         vol.Optional("findings_offset", default=0): _OFFSET,
         vol.Optional("findings_limit", default=50): _LIMIT,
+        # Set summaries, with a bounded page of cards for each set named here.
+        vol.Optional("finding_sets", default=False): bool,
+        vol.Optional("finding_cards", default=dict): vol.Schema(
+            {vol.In(FINDING_SETS): _OFFSET}
+        ),
         vol.Optional("volume", default=False): bool,
         vol.Optional("sort", default="entity_id"): vol.In(
             ("entity_id", *_VOLUME_SORTS)

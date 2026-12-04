@@ -436,6 +436,12 @@ async def test_removed_source_finding_remains_restorable_without_inheriting_stat
     assert (await service.async_get_document("lovelace"))["static"] == before["static"]
 
 
+async def _sets(client: Any, **cards: int) -> dict[str, Any]:
+    return await _success(
+        client, "get", dashboard="lovelace", finding_sets=True, finding_cards=cards
+    )
+
+
 def _set(current: dict[str, Any], key: str) -> dict[str, Any] | None:
     return next(
         (row for row in current["finding_sets"]["sets"] if row["set"] == key), None
@@ -461,12 +467,15 @@ async def test_set_dismiss_covers_every_view_in_one_write_and_keeps_include_all(
     config["views"].append({**copy.deepcopy(config["views"][0]), "path": "second"})
     await hass.data[LOVELACE_DATA].dashboards[None].async_save(config)
     await service.async_refresh()
-    current = await _get(finding_admin)
+    current = await _sets(finding_admin, broad=0)
     broad = _set(current, "broad")
     assert current["finding_sets"]["learned"] == 2
     assert broad is not None and broad["findings"] == 4
-    assert broad["dismissible"] is True and broad["dismissed"] is False
-    assert sorted((card["view"], len(card["findings"])) for card in broad["cards"]) == [
+    assert broad["dismissed"] is False
+    assert broad["cards_total"] == 4
+    assert sorted(
+        (card["view"], len(card["findings"])) for card in broad["cards"]["items"]
+    ) == [
         ("room", 1),
         ("room", 1),
         ("second", 1),
@@ -492,7 +501,7 @@ async def test_set_dismiss_covers_every_view_in_one_write_and_keeps_include_all(
     )
     assert result["changed"] is True and result["finding_set"] == "broad"
     assert result["edit_revision"] == before["edit_revision"] + 1
-    dismissed = await _get(finding_admin)
+    dismissed = await _sets(finding_admin)
     assert _set(dismissed, "broad")["dismissed"] is True
     assert {
         row["view"]
@@ -505,25 +514,26 @@ async def test_set_dismiss_covers_every_view_in_one_write_and_keeps_include_all(
         finding_admin, "set_finding_set", **_set_payload(dismissed, "broad", "show_set")
     )
     assert shown["changed"] is True
-    again = await _get(finding_admin)
+    again = await _sets(finding_admin)
     assert _set(again, "broad")["dismissed"] is False
     assert sum(row["accepted"] for row in _broad(again)) == 1
     assert len((await service.async_get_document("lovelace"))["static"]) == 252
 
 
-async def test_set_actions_refuse_undismissable_or_empty_sets(
+async def test_set_actions_refuse_empty_sets_and_unknown_keys(
     hass: HomeAssistant, finding_admin: Any
 ) -> None:
-    """Dashboard problems cannot be dismissed; an empty set changes nothing."""
+    """A set with nothing in it changes nothing; learned is not a set."""
     service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
     current = await _get(finding_admin)
     before = await service.async_get_document("lovelace")
-    refused = await _request(
-        finding_admin,
-        "set_finding_set",
-        **_set_payload(current, "dashboard", "dismiss_set"),
-    )
-    assert refused["error"]["code"] == "invalid_edit"
+    for key in ("dashboard", "template"):
+        empty = await _request(
+            finding_admin,
+            "set_finding_set",
+            **_set_payload(current, key, "dismiss_set"),
+        )
+        assert empty["error"]["code"] == "finding_not_found"
     empty = await _request(
         finding_admin,
         "set_finding_set",
@@ -537,3 +547,56 @@ async def test_set_actions_refuse_undismissable_or_empty_sets(
     )
     assert malformed["success"] is False
     assert await service.async_get_document("lovelace") == before
+
+
+async def test_read_sends_sets_only_on_request_with_bounded_card_pages(
+    hass: HomeAssistant, finding_admin: Any
+) -> None:
+    """Existing callers get no sets; a set's cards come one bounded page at a time."""
+    plain = await _get(finding_admin)
+    assert "finding_sets" not in plain
+    summary = await _sets(finding_admin)
+    broad = _set(summary, "broad")
+    assert broad is not None and broad["cards"] is None and broad["cards_total"] == 2
+    paged = _set(await _sets(finding_admin, broad=1), "broad")
+    assert paged is not None and paged["cards"]["total"] == 2
+    assert len(paged["cards"]["items"]) == 1 and paged["cards"]["next_offset"] is None
+    refused = await _request(
+        finding_admin,
+        "get",
+        dashboard="lovelace",
+        finding_sets=True,
+        finding_cards={"learned": 0},
+    )
+    assert refused["success"] is False
+
+
+async def test_retained_acceptance_stays_listed_for_undo_after_its_card_goes(
+    hass: HomeAssistant, finding_admin: Any
+) -> None:
+    """A removed source's approval is still a row in its set until restored."""
+    service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
+    current = await _get(finding_admin)
+    selected = _broad(current)[0]
+    await _success(
+        finding_admin,
+        "set_finding",
+        **_payload(
+            current,
+            selected,
+            "accept",
+            acceptance_confirmation=selected["acceptance_confirmation"],
+        ),
+    )
+    await (
+        hass.data[LOVELACE_DATA]
+        .dashboards[None]
+        .async_save({"views": [{"path": "room", "cards": []}]})
+    )
+    await service.async_refresh()
+    broad = _set(await _sets(finding_admin, broad=0), "broad")
+    assert broad is not None and broad["findings"] == 0 and broad["dismissed"] is False
+    rows = [row for card in broad["cards"]["items"] for row in card["findings"]]
+    assert [(row["id"], row["present"], row["acceptance_stale"]) for row in rows] == [
+        (selected["id"], False, True)
+    ]

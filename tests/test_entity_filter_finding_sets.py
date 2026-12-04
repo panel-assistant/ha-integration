@@ -55,13 +55,48 @@ def test_sets_count_present_rows_once_per_card_and_learned_apart() -> None:
         _row("unbounded_selector", "c", "dashboard.views[2].cards[0]", present=False),
         _row("analysis_unavailable", "dashboard", "dashboard", acknowledged=True),
     ]
-    result = finding_sets(rows)
+    result = finding_sets(rows, {"area_rule": 0})
     assert result["learned"] == 1
     assert [entry["set"] for entry in result["sets"]] == ["dashboard", "area_rule"]
     problems, area = result["sets"]
-    assert problems["dismissible"] is False and problems["dismissed"] is False
-    assert area["findings"] == 3 and len(area["cards"]) == 2
-    assert [len(entry["findings"]) for entry in area["cards"]] == [2, 1]
+    assert problems["dismissed"] is True and problems["cards"] is None
+    assert area["findings"] == 3 and area["cards_total"] == 2
+    assert [len(entry["findings"]) for entry in area["cards"]["items"]] == [2, 1]
     assert area["dismissed"] is False
     rows[3]["acknowledged"] = True
     assert finding_sets(rows)["sets"][1]["dismissed"] is True
+
+
+def test_card_pages_are_bounded_and_retained_acceptances_listed() -> None:
+    rows = [
+        _row("unbounded_selector", "a", f"dashboard.views[0].cards[{n}]")
+        for n in range(120)
+    ]
+    rows.append(
+        _row(
+            "broad_selector",
+            "a",
+            "dashboard.views[0].cards[0]",
+            present=False,
+            acceptance_stale=True,
+        )
+    )
+    rows.append(
+        _row(
+            "broad_selector",
+            "a",
+            "dashboard.views[0].cards[1]",
+            present=False,
+            acknowledged=True,
+        )
+    )
+    result = finding_sets(rows, {"area_rule": 100, "broad": 0})
+    area, broad = result["sets"]
+    assert area["cards"]["total"] == 120 and len(area["cards"]["items"]) == 20
+    assert area["cards"]["next_offset"] is None
+    assert len(finding_sets(rows, {"area_rule": 0})["sets"][0]["cards"]["items"]) == 50
+    assert (
+        broad["findings"] == 0
+        and broad["cards_total"] == 1
+        and broad["dismissed"] is False
+    )

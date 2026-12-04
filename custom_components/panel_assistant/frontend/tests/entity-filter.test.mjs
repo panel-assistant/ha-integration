@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, tick, fakeHass, mount as mountSidebar, store } from './fixtures/sidebar-harness.mjs';
-import { DOCUMENT, PREFIX, EVIL, PROOF, fail, entity, document, server } from './fixtures/entity-filter-document.mjs';
+import { DOCUMENT, PREFIX, EVIL, PROOF, fail, entity, document, server, openSets } from './fixtures/entity-filter-document.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 
 const M = frontendMessages('entityFilter', 'en');
@@ -36,6 +36,7 @@ test('All panels opens authoritative documents, safely renders diagnostics and k
   assert.equal($('#ef-entities').children.length, 3);
   assert.equal(mode($, 'light.kitchen').value, 'automatic');
   assert.ok(textOf($('#ef-entities')).includes(EVIL));
+  await openSets($, settle);
   assert.ok(textOf($('#ef-findings')).includes(EVIL));
   assert.ok(textOf($('#ef-findings')).includes('View Kitchen · card 3'));
   assert.deepEqual(descendants($('#ef-findings')).filter(element => ['input', 'button', 'select'].includes(element.tagName))
@@ -175,13 +176,15 @@ test('bounded list and entity pages use incarnation and snapshot for next and pr
   assert.equal(writes(hass).length, 0);
 });
 
-test('every present finding is listed in its set without a findings pager, and reading performs no decision', async () => {
+test('every present finding is counted in its set, an open set pages its cards, and reading performs no decision', async () => {
   const entities = Array.from({ length: 101 }, (_, n) => entity(`sensor.item_${String(n).padStart(3, '0')}`, { candidate: true }));
   const findings = Array.from({ length: 105 }, (_, n) => ({ type: 'diagnostic', view: 'v', source: `views[0].cards[${n}]`, reason: `finding ${n}`, size: null, limit: null, present: true }));
   const { hass } = server({ documents: [document({ entities, findings })] }); const { $ } = await mount(hass, false, '/all/entities'); await settle();
   assert.equal($('#ef-findings-count').textContent, '105');
   assert.equal(descendants($('#ef-findings')).filter(element => element.getAttribute('data-finding') !== null).length, 0, 'rows without an owner ID carry no action identity');
-  assert.ok(textOf($('#ef-findings')).includes('finding 104'));
+  await openSets($, settle);
+  assert.ok(textOf($('#ef-findings')).includes('finding 49'));
+  assert.ok(!textOf($('#ef-findings')).includes('finding 50'), 'an open set reads one page of cards');
   assert.throws(() => $('#ef-findings-next'), /missing/, 'findings have no pager');
   click($('#ef-next')); await settle();
   assert.equal($('#ef-page').textContent, '101–101 of 101');
@@ -205,6 +208,7 @@ test('page-local search is honest and keeps matching later-page results reachabl
 test('unavailable analysis stays explicit, findings readable and exclusion cannot claim success', async () => {
   const { hass } = server({ documents: [document({ analysis_available: false, unavailable: 'unsupported layout', last_good: true })] });
   const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  await openSets($, settle);
   assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
   assert.ok(textOf($('#ef-findings')).includes(EVIL));
   window.confirm = () => true;

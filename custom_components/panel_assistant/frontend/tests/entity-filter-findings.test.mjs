@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, tick, mount as mountSidebar } from './fixtures/sidebar-harness.mjs';
-import { DOCUMENT, EVIL, PROOF, fail, document, server } from './fixtures/entity-filter-document.mjs';
+import { DOCUMENT, EVIL, PROOF, fail, document, server, openSets } from './fixtures/entity-filter-document.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 
 const ID = '1'.repeat(64), OTHER = '2'.repeat(64), STALE = '3'.repeat(64), ABSENT = '4'.repeat(64);
@@ -51,7 +51,7 @@ function host({ findings = [finding()], ...values } = {}) {
       revision: doc.revision, finding_id: item.id, action: message.action, changed: true, stored: true, serving: false };
   };
   // Dismiss and Show again acknowledge or clear every present finding of one set, as the owner does by (type, view).
-  const kinds = { broad: kind => kind.startsWith('broad_'), template: kind => kind.startsWith('template_'), area_rule: kind => kind === 'unbounded_selector' };
+  const kinds = { dashboard: kind => ['analysis_unavailable', 'result_limit'].includes(kind), broad: kind => kind.startsWith('broad_'), template: kind => kind.startsWith('template_'), area_rule: kind => kind === 'unbounded_selector' };
   const writeSet = message => {
     assert.deepEqual(Object.keys(message).filter(key => !['type', 'dashboard', 'finding_set', 'action', 'incarnation', 'edit_revision'].includes(key)), []);
     const doc = current.get(message.dashboard); if (!doc) return fail('not_found');
@@ -69,9 +69,10 @@ function host({ findings = [finding()], ...values } = {}) {
   return { ...current, writeFinding: write, writeSet };
 }
 
-async function mount(current, language = 'en') {
+async function mount(current, language = 'en', { open = true } = {}) {
   current.hass.language = language;
   const view = await mountSidebar(current.hass, false, '/all/entities'); mounted.push(view.panel); await settle();
+  if (open) await openSets(view.$, settle);
   return { ...view, hint() {
     const feed = view.subs.find(subscription => subscription.message.type === DOCUMENT + 'subscribe');
     assert.ok(feed, 'the live document consumer is mounted'); feed.callback({ type: 'invalidate' });
@@ -79,8 +80,9 @@ async function mount(current, language = 'en') {
 }
 
 test('Dismiss stores one set decision with the shared edit revision, and Show again brings the set back', async () => {
-  const current = host(); const { $ } = await mount(current);
+  const current = host(); const { $ } = await mount(current, 'en', { open: false });
   assert.equal(set($).open, false, 'a set starts closed');
+  assert.equal(row($), undefined, 'a closed set reads no cards');
   click(dismiss($)); await settle();
   assert.deepEqual(commands(current.hass, 'set_finding_set'), [{ type: DOCUMENT + 'set_finding_set', dashboard: 'lovelace',
     finding_set: 'broad', action: 'dismiss_set', incarnation: 'incarnation-lovelace', edit_revision: 4 }]);
@@ -116,7 +118,7 @@ test('Include all requires explicit size and source confirmation and sends the o
   assert.ok(action($, 'accept'));
 });
 
-test('sets list present findings once per card with plain place and reason; absent findings are not listed', async () => {
+test('sets list present findings once per card with plain place and reason; a retained Include all stays listed to undo', async () => {
   const current = host({ findings: [finding({ id: OTHER, type: 'template_error', reason: 'entity-list template could not render', source: 'dashboard.views[1].sections[0].cards[3].cards[0]' }),
     finding({ id: STALE, acknowledged: false, acceptance_stale: true, acceptance_confirmation: undefined }),
     finding({ id: ABSENT, present: false, acknowledged: true, acceptance_stale: true, acceptance_confirmation: undefined }),
@@ -135,7 +137,15 @@ test('sets list present findings once per card with plain place and reason; abse
   assert.match(text(row($, STALE)), /changed/i);
   assert.equal(action($, 'accept', STALE), undefined);
   assert.ok(action($, 'restore', STALE));
-  assert.equal(row($, ABSENT), undefined);
+  // Each rule an owner decides on is its own row, numbered on a shared card; an absent rule keeps its Undo.
+  assert.match(text(row($, STALE)), /card 3 · rule 1/);
+  assert.match(text(row($, ABSENT)), /card 3 · rule 2 · .*No longer on the dashboard/);
+  assert.ok(action($, 'restore', ABSENT));
+  click(action($, 'restore', ABSENT)); await settle();
+  assert.deepEqual(commands(current.hass, 'set_finding').map(message => [message.finding_id, message.action]), [[ABSENT, 'restore']]);
+  assert.equal(row($, ABSENT), undefined, 'an undone absent rule leaves the list');
+  assert.match(text(row($, STALE)), /card 3 · /);
+  assert.doesNotMatch(text(row($, STALE)), /rule 1/, 'a card with one rule left is not numbered');
 });
 
 test('a dashboard with only learned findings says nothing needs the owner; an unrestarted server says so', async () => {
@@ -150,13 +160,15 @@ test('a dashboard with only learned findings says nothing needs the owner; an un
   assert.equal(view.$('#ef-findings-learned').hidden, true);
 });
 
-test('dashboard problems cannot be dismissed', async () => {
-  const current = host({ findings: [finding({ type: 'analysis_unavailable', view: 'dashboard', source: 'dashboard', reason: 'external Streamline templates unavailable', acknowledged: true })] });
+test('dashboard problems are dismissed like any other set and name no view', async () => {
+  const current = host({ findings: [finding({ type: 'analysis_unavailable', view: 'dashboard', source: 'dashboard', reason: 'external Streamline templates unavailable' })] });
   const { $ } = await mount(current);
-  assert.ok(set($, 'dashboard'), 'an acknowledged problem is still shown');
-  assert.equal(dismiss($, 'dashboard'), undefined);
   assert.match(text(set($, 'dashboard')), /Whole dashboard/);
   assert.doesNotMatch(text(set($, 'dashboard')), /View dashboard/, 'a whole-dashboard finding names no view');
+  click(dismiss($, 'dashboard')); await settle();
+  assert.equal(commands(current.hass, 'set_finding_set')[0].finding_set, 'dashboard');
+  assert.equal(set($, 'dashboard'), undefined);
+  assert.match(text(dismissedLine($, 'dashboard')), /Dismissed: Problems reading this dashboard \(1\)/);
 });
 
 test('malformed IDs, missing owner state, invalid tokens and unavailable analysis cannot expose Include all', async () => {
@@ -320,4 +332,29 @@ test('finding content remains text while action labels use the configured catalo
     assert.ok(Object.values(messages).includes(button.textContent), 'action label comes from the configured entity-filter catalogue');
     assert.doesNotMatch(button.textContent, /undefined/);
   }
+});
+
+test('a closed set reads no cards; an open set reads one page and every card stays reachable', async () => {
+  const many = Array.from({ length: 60 }, (_, n) => finding({ id: n.toString(16).padStart(64, 'a'), source: `views[0].cards[${n}]` }));
+  const current = host({ findings: many }); const { $ } = await mount(current, 'en', { open: false });
+  const reads = () => commands(current.hass, 'get');
+  assert.equal(reads().at(-1).finding_sets, true);
+  assert.deepEqual(reads().at(-1).finding_cards, {}, 'no set is open, so no cards are asked for');
+  assert.match(set($).children[0].textContent, /· 60$/);
+  assert.equal($('#ef-findings-count').textContent, '60');
+  await openSets($, settle);
+  assert.deepEqual(reads().at(-1).finding_cards, { broad: 0 });
+  const rows = () => descendants(set($)).filter(element => element.getAttribute('data-finding'));
+  assert.equal(rows().length, 50);
+  const pageButton = name => descendants(set($)).find(element => element.getAttribute('data-action') === name);
+  assert.equal(pageButton('previous').disabled, true);
+  click(pageButton('next')); await settle();
+  assert.deepEqual(reads().at(-1).finding_cards, { broad: 50 });
+  assert.equal(rows().length, 10);
+  assert.equal(rows()[9].getAttribute('data-finding'), many[59].id);
+  assert.match(text(set($)), /51.*60.*60/);
+  click(pageButton('previous')); await settle();
+  assert.deepEqual(reads().at(-1).finding_cards, { broad: 0 });
+  set($).open = false; set($).fire('toggle'); await settle();
+  assert.equal(rows().length, 50, 'closing keeps the shown page until the next read');
 });
