@@ -156,6 +156,13 @@ def _rename(hass: HomeAssistant, entry: MockConfigEntry, name: str) -> None:
     registry.async_update_device(device.id, name_by_user=name)
 
 
+async def _turn(hass: HomeAssistant) -> None:
+    """Let messages flow without waiting for commands still awaiting an answer."""
+    for _ in range(8):
+        await hass.async_block_till_done()
+        await asyncio.sleep(0.02)
+
+
 async def _settle(hass: HomeAssistant) -> None:
     for _ in range(5):
         await hass.async_block_till_done(wait_background_tasks=True)
@@ -779,6 +786,71 @@ async def test_a_refused_delivery_is_sent_again_in_session_until_the_panel_takes
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
     await _settle(hass)
     assert panel.status["fleet"][idle] == 5
+    panel.stop()
+
+
+async def test_a_late_answer_to_an_older_revision_keeps_the_current_resend(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    sessions = async_get_sessions(hass)
+    session = sessions.get(entry.entry_id)
+    await _admin(
+        hass, hass_ws_client, {"type": SET, "key": "dashboard_theme", "value": "Dark"}
+    )
+    await _settle(hass)
+    answer = panel._answer
+    held: list[tuple[dict[str, Any], str, Any]] = []
+
+    async def hold_idle(event: dict[str, Any], outcome: str, result: Any) -> None:
+        renderer = event.get("args", {}).get("settings", {}).get("renderer") or {}
+        if (
+            event.get("op") == APPLY
+            and not held
+            and renderer.get("dashboard_idle_return_min") == 5
+        ):
+            held.append((event, outcome, result))
+            return
+        await answer(event, outcome, result)
+
+    # The panel takes idle 5 but its answer is held; then it refuses Light.
+    panel._answer = hold_idle
+    # Sent without settling: settling would wait out the held command.
+    admin = await hass_ws_client(hass)
+    reply = await _send(
+        admin, {"type": SET, "key": "dashboard_idle_return_min", "value": 5}
+    )
+    assert reply["success"], reply
+    await _turn(hass)
+    assert held
+    panel.apply_outcome = "failed"
+    reply = await _send(
+        admin, {"type": SET, "key": "dashboard_theme", "value": "Light"}
+    )
+    assert reply["success"], reply
+    await _turn(hass)
+    assert panel.ops(APPLY)[-1]["args"]["settings"]["renderer"]["dashboard_theme"] == (
+        "Light"
+    )
+    # The older answer arrives after the refusal, before its command times out.
+    await answer(*held[0])
+    await _settle(hass)
+    assert panel.status["fleet"]["dashboard_theme"] == "Dark"
+
+    # Healthy again: the current revision is still resent and taken, in session.
+    panel.apply_outcome = "applied"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
+    await _settle(hass)
+    assert panel.status["fleet"] == {
+        **DEFAULTS,
+        "dashboard_theme": "Light",
+        "dashboard_idle_return_min": 5,
+    }
+    assert panel.status["own"] == []
+    assert sessions.get(entry.entry_id) is session
     panel.stop()
 
 

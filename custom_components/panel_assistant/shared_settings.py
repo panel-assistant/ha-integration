@@ -499,9 +499,12 @@ class SharedSettings:
             outcome = None
         if outcome is not None and accepted(outcome):
             applied = True
-            self._cancel_retry(session.entry_id)
             if args["revision"] > (session.shared_settings_applied or 0):
                 session.shared_settings_applied = args["revision"]
+            # Only taking the current revision ends its resends: an older
+            # answer arriving late leaves the current one's retry in place.
+            if session.shared_settings_applied == self._revision:
+                self._cancel_retry(session.entry_id)
         if (
             applied
             or session.shared_settings_applied == self._revision
