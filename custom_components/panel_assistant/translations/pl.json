@@ -726,17 +726,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Poziom hałasu w pomieszczeniu",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Powód",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Oczekiwanie na pierwszy odczyt",
+              "not_shared": "Panel tego nie udostępnia",
+              "not_readable": "Panel nie może tego odczytać",
+              "not_on_wifi": "Brak połączenia przez Wi-Fi",
+              "turned_off": "Wyłączone",
+              "not_ready": "Niegotowe"
             }
           }
         }
@@ -920,7 +920,7 @@
         "name": "Głośność"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Adaptacyjna głośność w cichym pomieszczeniu"
       }
     },
     "select": {
@@ -1042,10 +1042,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Czujnik hałasu w pomieszczeniu"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Adaptacyjna głośność mowy"
       }
     },
     "text": {

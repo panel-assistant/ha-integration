@@ -398,7 +398,7 @@
         "name": "Volume"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Volume adaptativo em ambiente silencioso"
       }
     },
     "select": {
@@ -951,17 +951,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Nível de ruído do ambiente",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Aguardando a primeira leitura",
+              "not_shared": "Não compartilhado pelo painel",
+              "not_readable": "O painel não consegue ler",
+              "not_on_wifi": "Não conectado via Wi-Fi",
+              "turned_off": "Desativado",
+              "not_ready": "Não está pronto"
             }
           }
         }
@@ -1034,10 +1034,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Sensor de ruído do ambiente"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Volume de voz adaptativo"
       }
     },
     "text": {
