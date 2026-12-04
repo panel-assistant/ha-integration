@@ -394,8 +394,10 @@ export class AllPanels {
   #gestureSaving = false; #gestureResult = null; #gestureHelp = null; #gestureFocus = null; #gestureRoster = null;
   // The Voice card: what Panel Assistant sent, the request order, its own reveal and its status line.
   #voice = null; #voiceAsked = 0; #voiceShown = 0; #voiceRevealed = false; #voiceSaving = false; #voiceResult = null; #voiceQueue = [];
-  // The ticks chosen while their save is still on its way, and that save: earlier replies do not redraw them.
-  #voiceWanted = null;
+  // What Home Assistant last sent, and each tick whose save has not been answered yet. A tick is a change to one
+  // word: its save is built when it is sent, from the words Home Assistant then keeps, so a tick never undoes an
+  // Add, Remove or another tick that was answered in between; the card shows the kept words with these ticks applied.
+  #voiceKept = null; #voiceTicks = [];
   // The gesture chosen under Add, shown with its drawing and an Add button until added.
   #gestureAdding = null;
   #$ = id => this.#root.querySelector(`#${id}`);
@@ -632,7 +634,17 @@ export class AllPanels {
   #showVoice(asked, view) {
     if (asked < this.#voiceShown || !validVoice(view)) return;
     this.#voiceShown = asked;
-    this.#voice = this.#voiceWanted ? { ...view, wake_words: this.#voiceWanted.wake_words } : view;
+    this.#voiceKept = view;
+    this.#voice = { ...view, wake_words: this.#ticked(view.wake_words, this.#voiceTicks) };
+  }
+
+  // The kept words with ticks applied in order, in the order the words are listed.
+  #ticked(words, ticks) {
+    const chosen = new Set(words);
+    for (const { word, on } of ticks) on ? chosen.add(word) : chosen.delete(word);
+    const order = (this.#voiceKept?.words ?? []).map(item => item.id);
+    const place = id => (order.includes(id) ? order.indexOf(id) : order.length);
+    return [...chosen].sort((a, b) => place(a) - place(b));
   }
 
   #queueVoice(message, busy = 'saving') {
@@ -646,21 +658,22 @@ export class AllPanels {
     if (this.#voiceSaving || !hass?.callWS) return;
     this.#voiceSaving = true;
     while (this.#voiceQueue.length) {
-      const [message, busy] = this.#voiceQueue.shift();
+      const [queued, busy] = this.#voiceQueue.shift();
+      const tick = typeof queued === 'function' ? queued : null;
+      const message = tick ? tick() : queued;
       this.#voiceResult = { kind: 'busy', key: busy };
       this.render();
       try {
         const asked = ++this.#voiceAsked;
         const reply = await hass.callWS(message);
-        // The reply to the latest choice is what Home Assistant now keeps.
-        if (this.#voiceWanted?.message === message) this.#voiceWanted = null;
+        if (tick) this.#voiceTicks = this.#voiceTicks.filter(item => item.send !== tick);
         this.#showVoice(asked, reply);
         this.#voiceResult = message.type.endsWith('/dismiss') ? null : { kind: 'ok', key: 'voiceSaved' };
       } catch (error) {
         this.#voiceResult = { kind: 'error', key: VOICE_ERRORS[error?.code] ?? 'errorFailed', reason: String(error?.message ?? '') };
         // A refused change leaves the boxes as Home Assistant kept them.
         const result = this.#voiceResult;
-        this.#voiceWanted = null;
+        if (tick) this.#voiceTicks = this.#voiceTicks.filter(item => item.send !== tick);
         await this.#loadVoice();
         this.#voiceResult = result;
       }
@@ -689,15 +702,12 @@ export class AllPanels {
   }
 
   #chooseVoiceWords(word, on) {
-    const chosen = this.#voice.wake_words.filter(id => id !== word);
-    if (on) chosen.push(word);
-    // The words keep the order they are listed in.
-    const order = this.#voice.words.map(item => item.id);
-    chosen.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    this.#voice = { ...this.#voice, wake_words: chosen };
-    const message = { type: 'panel_assistant/voice/set', wake_words: chosen };
-    this.#voiceWanted = { wake_words: chosen, message };
-    this.#queueVoice(message);
+    const item = { word, on };
+    // Sent in turn, so every earlier tick has been answered and is part of the kept words by then.
+    item.send = () => ({ type: 'panel_assistant/voice/set', wake_words: this.#ticked(this.#voiceKept.wake_words, [item]) });
+    this.#voiceTicks.push(item);
+    this.#voice = { ...this.#voice, wake_words: this.#ticked(this.#voiceKept.wake_words, this.#voiceTicks) };
+    this.#queueVoice(item.send);
   }
 
   // The card follows the Configure page's remembered view, plus its own reveal, as the app's cards do.

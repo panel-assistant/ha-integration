@@ -202,3 +202,51 @@ test('words ticked while earlier saves are still on their way are all kept', asy
   ]);
   assert.deepEqual($('#voice-chips').children.map(chip => chip.children[0].checked), [true, true, true, true]);
 });
+
+// Each write is held until released, so a tick can be made while an Add or a Remove is still on its way.
+function holdWrites(hass) {
+  const held = [];
+  const hold = change => message => new Promise(resolve => held.push(() => { change(message); resolve(structuredClone(hass.state)); }));
+  hass.handlers['panel_assistant/voice/set'] = hold(message => { hass.state.wake_words = message.wake_words; });
+  hass.handlers['panel_assistant/voice/add'] = hold(message => {
+    hass.state.words.push({ id: message.wake_word, phrase: 'Nocturna', source: 'community' });
+    hass.state.wake_words.push(message.wake_word);
+  });
+  hass.handlers['panel_assistant/voice/remove'] = hold(message => {
+    hass.state.words = hass.state.words.filter(word => word.id !== message.wake_word);
+    hass.state.wake_words = hass.state.wake_words.filter(id => id !== message.wake_word);
+  });
+  return async () => { while (held.length) { held.shift()(); await tick(); await tick(); } };
+}
+
+const chipFor = ($, phrase) => $('#voice-chips').children.find(chip => texts(chip).includes(phrase)).children[0];
+
+test('a word ticked while an Add is on its way keeps the added word', async () => {
+  const { $, hass } = await open(voice({ wake_words: ['okay_nabu'], pipelines: {} }));
+  const release = holdWrites(hass);
+  $('#voice-add').value = 'nocturna';
+  $('#voice-add-button').fire('click');
+  await tick();
+  const jarvis = chipFor($, 'Hey Jarvis');
+  jarvis.checked = true; jarvis.fire('change');
+  await tick();
+  await release();
+  assert.deepEqual(new Set(hass.state.wake_words), new Set(['okay_nabu', 'hey_jarvis', 'nocturna']));
+  assert.equal(chipFor($, 'Nocturna').checked, true);
+  assert.equal(chipFor($, 'Hey Jarvis').checked, true);
+});
+
+test('a word ticked while a Remove is on its way does not bring the removed word back', async () => {
+  const { $, hass } = await open(voice({ wake_words: ['okay_nabu', 'hey_pantry'], pipelines: {} }), true);
+  const release = holdWrites(hass);
+  const pantry = $('#voice-list').children.find(row => texts(row).includes(EVIL));
+  pantry.children[1].children[1].children[0].fire('click');
+  assert.deepEqual(sent(hass, 'panel_assistant/voice/remove'), [{ type: 'panel_assistant/voice/remove', wake_word: 'hey_pantry' }]);
+  await tick();
+  const jarvis = chipFor($, 'Hey Jarvis');
+  jarvis.checked = true; jarvis.fire('change');
+  await tick();
+  await release();
+  assert.deepEqual(new Set(hass.state.wake_words), new Set(['okay_nabu', 'hey_jarvis']));
+  assert.equal(hass.state.words.some(word => word.id === 'hey_pantry'), false);
+});
