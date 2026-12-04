@@ -129,7 +129,7 @@ def signal_observations(entry_id: str) -> str:
 
 
 def signal_gesture(entry_id: str) -> str:
-    """Dispatcher signal for a panel's counted gesture, with its resolved action."""
+    """Signal a counted gesture with its resolved action and session user ID."""
     return f"{DOMAIN}_gesture_{entry_id}"
 
 
