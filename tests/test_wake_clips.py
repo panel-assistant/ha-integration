@@ -452,7 +452,7 @@ async def test_one_clip_that_cannot_be_deleted_does_not_keep_the_rest(
     assert not (folder / f"{OTHER}.wav").exists()
 
 
-async def test_a_store_over_the_cap_is_not_acknowledged_until_a_resend_keeps_it(
+async def test_a_store_the_cap_cannot_make_room_for_keeps_neither_answer_nor_clip(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     panel: Panel,
@@ -474,11 +474,15 @@ async def test_a_store_over_the_cap_is_not_acknowledged_until_a_resend_keeps_it(
             again = await panel.hand_over(OTHER)
         assert failed["error"]["code"] == "wake_clip_store_failed", failed
         assert again["error"]["code"] == "wake_clip_store_failed", again
-        assert len(list(folder.glob("*.json"))) == 2
+        # The panel stays within its cap, through the next expiry pass too.
+        held = [f"{CLIP}.json", f"{CLIP}.wav"]
+        assert sorted(p.name for p in folder.iterdir()) == held
+        await _daily_pass(hass)
+        assert sorted(p.name for p in folder.iterdir()) == held
 
         resent = await panel.hand_over(OTHER)
 
-    assert resent["result"] == {"clip": OTHER, "stored": True, "duplicate": True}
+    assert resent["result"] == {"clip": OTHER, "stored": True}
     assert sorted(p.name for p in folder.iterdir()) == [f"{OTHER}.json", f"{OTHER}.wav"]
 
 

@@ -334,8 +334,8 @@ def _fsync_directory(folder: Path) -> None:
 
 def _store(root: Path, folder: Path, record: dict[str, Any], wav: bytes | None) -> bool:
     clip = record["clip"]
-    # A resend after a store that failed past its JSON (directory sync, rotation)
-    # finishes that store: the sync and the cap run again before the answer.
+    # A resend after a store that failed past its JSON (directory sync) finishes
+    # that store: the sync and the cap run again before the answer.
     duplicate = (folder / f"{clip}.json").exists()
     if not duplicate:
         if wav is None:
@@ -344,21 +344,28 @@ def _store(root: Path, folder: Path, record: dict[str, Any], wav: bytes | None) 
         for directory in (root, folder):
             directory.mkdir(parents=True, exist_ok=True)
             directory.chmod(0o700)
+        # Room first: a clip the cap cannot make room for is never published, so a
+        # failed store leaves the panel within the cap, and the panel retries it.
+        _rotate(folder, MAX_CLIPS_PER_PANEL - 1)
         _write(folder / f"{clip}.wav", wav)
         _write(folder / f"{clip}.json", json.dumps(record).encode())
     _fsync_directory(folder)
-    records, _ = _records(folder)
-    excess = len(records) - MAX_CLIPS_PER_PANEL
-    if excess > 0:
-        # Never the clip this store acknowledges, whatever the clock said: equal or
-        # earlier received_at values would otherwise sort it among the oldest.
-        older = [r["clip"] for r in records if r["clip"] != clip]
-        _remove(folder, older[:excess])
-        # A clip the cap could not delete leaves the panel over it: no answer of
-        # stored until a resend finds the cap kept.
-        if len(_records(folder)[0]) > MAX_CLIPS_PER_PANEL:
-            raise OSError(f"wake clips over the cap of {MAX_CLIPS_PER_PANEL}")
+    _rotate(folder, MAX_CLIPS_PER_PANEL, keep=clip)
     return duplicate
+
+
+def _rotate(folder: Path, limit: int, keep: str | None = None) -> None:
+    """Delete the oldest clips down to ``limit``; raise if one cannot go."""
+    records, _ = _records(folder)
+    excess = len(records) - limit
+    if excess <= 0:
+        return
+    # Never the clip this store acknowledges, whatever the clock said: equal or
+    # earlier received_at values would otherwise sort it among the oldest.
+    older = [r["clip"] for r in records if r["clip"] != keep]
+    _remove(folder, older[:excess])
+    if len(_records(folder)[0]) > limit:
+        raise OSError(f"wake clips over the cap of {MAX_CLIPS_PER_PANEL}")
 
 
 def _records(folder: Path) -> tuple[list[dict[str, Any]], int]:
