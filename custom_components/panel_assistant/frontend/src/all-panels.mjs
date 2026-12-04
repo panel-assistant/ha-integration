@@ -138,6 +138,10 @@ export const ALL_PANELS_CSS = `
   .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}
   .all #gesture-rows>.frow:first-child{border-top:0}
   .all .gesture-full{color:var(--text-soft)}
+  /* The panels that differ run under the row at the card's full width, each with its Reset. */
+  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}
+  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}
+  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}
   .all .cfg-row-message .pill{margin-right:6px;vertical-align:baseline}
   .all .linkbtn{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 ${OVERVIEW_CSS}`;
@@ -536,6 +540,13 @@ export class AllPanels {
     this.#queueGesture(`set:${trigger}`, { type: 'panel_assistant/gestures/set', trigger, action });
   }
 
+  #removeGesture(trigger) {
+    this.#gestureDrafts.delete(trigger);
+    this.#gestureChosen.set(trigger, 'none');
+    this.#gestureFocus = 'add';
+    this.#queueGesture(`set:${trigger}`, { type: 'panel_assistant/gestures/set', trigger, action: 'none', removed: true });
+  }
+
   #queueGesture(key, message) {
     this.#gestureQueue.delete(key);
     this.#gestureQueue.set(key, message);
@@ -557,8 +568,9 @@ export class AllPanels {
       this.render();
       try {
         const asked = ++this.#gestureAsked;
-        this.#showGestures(asked, await hass.callWS(message));
-        this.#gestureResult = { kind: 'ok', key: message.entry_id ? 'gestureResetDone' : 'gestureSaved' };
+        const { removed, ...request } = message;
+        this.#showGestures(asked, await hass.callWS(request));
+        this.#gestureResult = { kind: 'ok', key: message.entry_id ? 'gestureResetDone' : removed ? 'gestureRemoved' : 'gestureSaved' };
       } catch (error) {
         this.#gestureResult = { kind: 'error', key: GESTURE_ERRORS[error?.code] ?? 'errorFailed' };
       }
@@ -649,8 +661,20 @@ export class AllPanels {
     // Shown whatever the Descriptions switch says: it is the setting itself, not narrative.
     if (chosen.length > FULL_NAME_AFTER) label.append(element('small', { class: 'gesture-full' }, chosen));
     if (ha.has(current)) label.append(element('small', { class: 'fsum' }, messages.gestureRunsInHa));
+    // Remove hands the gesture back to the dashboard on every panel: All panels stops catching it. A link in
+    // the row's status line, as the panel's own Gestures card resets a choice, so the menu keeps its line.
+    const remove = element('button', {
+      class: 'linkbtn', type: 'button', id: `gesture-remove-${trigger}`,
+      'aria-label': formatFrontendMessage(messages.gestureRemoveLabel, { gesture: name }),
+    }, messages.gestureRemove);
+    remove.addEventListener('click', () => this.#removeGesture(trigger));
+    const removeLine = element('small', { class: 'cfg-row-message gesture-remove' });
+    removeLine.append(remove);
+    // A row shown only because a panel differs has nothing of All panels' own to remove.
+    if (current !== 'none' || this.#gestureDrafts.has(trigger)) label.append(removeLine);
+    const exceptions = element('ul', { class: 'gesture-exceptions' });
     for (const differ of differs) {
-      const line = element('small', { class: 'cfg-row-message' });
+      const line = element('li', { class: 'cfg-row-message' });
       const reset = element('button', {
         class: 'linkbtn', type: 'button', id: `gesture-reset-${trigger}-${differ.entry_id}`,
         'aria-label': formatFrontendMessage(messages.gestureResetLabel, { gesture: name, panel: differ.panel }),
@@ -660,7 +684,7 @@ export class AllPanels {
       line.append(element('span', { class: 'pill dot' }, messages.gestureDiffers),
         element('span', {}, `${formatFrontendMessage(messages.gestureDiffersLine, { panel: differ.panel, action: texts.get(differ.action) ?? differ.action })} `),
         reset);
-      label.append(line);
+      exceptions.append(line);
     }
     const select = element('select', { class: 'pkgsel', id: `gesture-select-${trigger}`, 'aria-label': name });
     select.append(option('none', messages.gestureNothing));
@@ -678,6 +702,7 @@ export class AllPanels {
     control.append(select);
     const row = element('div', { class: 'frow', id: `gesture-${trigger}` });
     row.append(label, control);
+    if (differs.length) row.append(exceptions);
     row.gestureSelect = select;
     return row;
   }

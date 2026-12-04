@@ -303,7 +303,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -311,6 +311,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -829,7 +832,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -837,6 +840,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -1355,7 +1361,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -1363,6 +1369,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -1881,7 +1890,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -1889,6 +1898,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -2407,7 +2419,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -2415,6 +2427,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -2933,7 +2948,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -2941,6 +2956,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -3459,7 +3477,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -3467,6 +3485,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -3985,7 +4006,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -3993,6 +4014,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -4511,7 +4535,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -4519,6 +4543,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -5037,7 +5064,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -5045,6 +5072,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -5563,7 +5593,7 @@ var n = Object.freeze({
 			gestureAbout: "About {gesture}",
 			gestureNothing: "Nothing",
 			gestureAdd: "Add a gesture",
-			gestureAddDesc: "Edges, two fingers, held corners and the wave. One-finger swipes and taps stay with the dashboard's cards. Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+			gestureAddDesc: "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
 			gestureChoose: "Choose…",
 			gestureRunsInHa: "Runs in Home Assistant with this panel's name and area.",
 			gestureHelpHa: "Scripts, automations, area actions and the gesture event run in Home Assistant with the panel's name, its area and the gesture, so one choice works in every room.",
@@ -5571,6 +5601,9 @@ var n = Object.freeze({
 			gestureDiffersLine: "{panel}: {action}.",
 			gestureReset: "Reset",
 			gestureResetLabel: "Reset {gesture} on {panel} to the All panels value",
+			gestureRemove: "Remove",
+			gestureRemoveLabel: "Remove {gesture}",
+			gestureRemoved: "Removed. Panels leave that gesture to the dashboard again.",
 			gestureSaved: "Saved. Connected panels take it now; others when they next connect.",
 			gestureResetDone: "Reset. That panel follows All panels again.",
 			gestureErrorPanel: "That panel is not connected, so its own choice cannot be reset now.",
@@ -9370,6 +9403,10 @@ var Qt = Object.freeze([
   .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}
   .all #gesture-rows>.frow:first-child{border-top:0}
   .all .gesture-full{color:var(--text-soft)}
+  /* The panels that differ run under the row at the card's full width, each with its Reset. */
+  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}
+  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}
+  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}
   .all .cfg-row-message .pill{margin-right:6px;vertical-align:baseline}
   .all .linkbtn{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 ${Lt}`, pn = `<section id="all" class="all" hidden>
@@ -9591,8 +9628,8 @@ var En = class {
 		let i = this.#H("log-help"), a = this.#H("log-help-button");
 		a.addEventListener("click", () => vn(i, a, a.getAttribute("aria-expanded") !== "true")), this.#H("log-help-close").addEventListener("click", () => vn(i, a, !1)), i.addEventListener("keydown", (e) => {
 			e?.key === "Escape" && vn(i, a, !1);
-		}), this.#H("gesture-help-close").addEventListener("click", () => this.#Z(null)), this.#H("gesture-help").addEventListener("keydown", (e) => {
-			e?.key === "Escape" && this.#Z(null);
+		}), this.#H("gesture-help-close").addEventListener("click", () => this.#Q(null)), this.#H("gesture-help").addEventListener("keydown", (e) => {
+			e?.key === "Escape" && this.#Q(null);
 		});
 		let o = this.#H("all-desc");
 		o.checked = t.descriptions?.() !== !1, o.addEventListener("change", () => {
@@ -9610,15 +9647,15 @@ var En = class {
 			t.addEventListener("input", () => {
 				this.#s = !0, this.#S++;
 			}), t.addEventListener("change", () => {
-				this.#s = !0, this.#S++, this.#oe();
+				this.#s = !0, this.#S++, this.#se();
 			});
 		}
-		this.#H("search-on").addEventListener("change", () => this.#se()), this.#H("log-filter").addEventListener("input", (e) => {
+		this.#H("search-on").addEventListener("change", () => this.#ce()), this.#H("log-filter").addEventListener("input", (e) => {
 			this.#p.text = String(e?.target?.value ?? this.#H("log-filter").value ?? ""), this.render();
 		});
 		let s = this.#H("log-follow");
 		s.checked = !0, s.addEventListener("change", () => {
-			this.#m = s.checked === !0, this.#m && this.#le(0);
+			this.#m = s.checked === !0, this.#m && this.#ue(0);
 		}), this.#H("log-list").addEventListener("scroll", () => {
 			let e = this.#H("log-list").scrollTop, t = this.#h;
 			if (this.#h = null, e === t) return;
@@ -9642,7 +9679,7 @@ var En = class {
 		return o("allPanels", this.#n.hass()?.language);
 	}
 	choosePanel(e) {
-		this.#p.panel = e, this.#g = e, this.#x = "", this.#i && this.#te();
+		this.#p.panel = e, this.#g = e, this.#x = "", this.#i && this.#ne();
 	}
 	get tab() {
 		return this.#r;
@@ -9660,16 +9697,16 @@ var En = class {
 		let t = this.#r;
 		this.#r = Qt.includes(e) ? e : $t;
 		let n = !this.#i;
-		this.#i = !0, this.#H("all-desc").checked = this.#n.descriptions?.() !== !1, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#ne(), this.render();
+		this.#i = !0, this.#H("all-desc").checked = this.#n.descriptions?.() !== !1, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#re(), this.render();
 	}
 	hide() {
-		this.#i = !1, this.#D = null, this.#C.hide(), this.#e.hide(), this.#w.hide(), this.#a.hide(), this.#re(!0), this.render();
+		this.#i = !1, this.#D = null, this.#C.hide(), this.#e.hide(), this.#w.hide(), this.#a.hide(), this.#ie(!0), this.render();
 	}
 	reconnected() {
-		this.#re(!1), this.#C.reconnected(), this.#a.reconnected(), this.#ne(), this.#i && this.load();
+		this.#ie(!1), this.#C.reconnected(), this.#a.reconnected(), this.#re(), this.#i && this.load();
 	}
 	async load() {
-		this.#i && this.#n.hass()?.callWS && (this.#r === "profiles" ? await this.#e.load() : this.#r === "backups" ? await this.#w.load() : (this.#r === "settings" && (this.#K(), await this.#G()), await this.#te()));
+		this.#i && this.#n.hass()?.callWS && (this.#r === "profiles" ? await this.#e.load() : this.#r === "backups" ? await this.#w.load() : (this.#r === "settings" && (this.#K(), await this.#G()), await this.#ne()));
 	}
 	panels(e) {
 		if (this.#e.panels(e), !this.#i) return;
@@ -9678,7 +9715,7 @@ var En = class {
 			let e = this.#T === null;
 			this.#T = t, !e && this.#r === "backups" && this.#w.load();
 		}
-		(this.#r === "settings" || this.#r === "logs") && this.#te();
+		(this.#r === "settings" || this.#r === "logs") && this.#ne();
 		let n = JSON.stringify((Array.isArray(e) ? e : []).map((e) => [e?.entry_id, e?.state]));
 		if (this.#r === "settings" && n !== this.#V) {
 			let e = this.#V === null;
@@ -9686,7 +9723,7 @@ var En = class {
 		}
 	}
 	changed(e) {
-		this.#i && (e === "logs" && (this.#r === "settings" || this.#r === "logs") ? this.#te() : e === "search" && this.#r === "settings" ? this.#G() : e === "gestures" && this.#r === "settings" ? this.#K() : e === "profiles" && this.#r === "profiles" ? this.#e.changed() : e === "backups" && this.#r === "backups" && this.#w.load());
+		this.#i && (e === "logs" && (this.#r === "settings" || this.#r === "logs") ? this.#ne() : e === "search" && this.#r === "settings" ? this.#G() : e === "gestures" && this.#r === "settings" ? this.#K() : e === "profiles" && this.#r === "profiles" ? this.#e.changed() : e === "backups" && this.#r === "backups" && this.#w.load());
 	}
 	async #G() {
 		try {
@@ -9706,16 +9743,24 @@ var En = class {
 		e < this.#N || !_n(t) || (this.#N = e, this.#j = t);
 	}
 	#J(e, t) {
-		t === "none" && this.#P.delete(e), this.#F.set(e, t), this.#B = t === "none" ? "add" : e, this.#Y(`set:${e}`, {
+		t === "none" && this.#P.delete(e), this.#F.set(e, t), this.#B = t === "none" ? "add" : e, this.#X(`set:${e}`, {
 			type: "panel_assistant/gestures/set",
 			trigger: e,
 			action: t
 		});
 	}
-	#Y(e, t) {
-		this.#I.delete(e), this.#I.set(e, t), this.render(), this.#X();
+	#Y(e) {
+		this.#P.delete(e), this.#F.set(e, "none"), this.#B = "add", this.#X(`set:${e}`, {
+			type: "panel_assistant/gestures/set",
+			trigger: e,
+			action: "none",
+			removed: !0
+		});
 	}
-	async #X() {
+	#X(e, t) {
+		this.#I.delete(e), this.#I.set(e, t), this.render(), this.#Z();
+	}
+	async #Z() {
 		let e = this.#n.hass();
 		if (!(this.#L || !e?.callWS)) {
 			for (this.#L = !0; this.#I.size;) {
@@ -9725,10 +9770,10 @@ var En = class {
 					key: "saving"
 				}, this.render();
 				try {
-					let t = ++this.#M;
-					this.#q(t, await e.callWS(n)), this.#R = {
+					let t = ++this.#M, { removed: r, ...i } = n;
+					this.#q(t, await e.callWS(i)), this.#R = {
 						kind: "ok",
-						key: n.entry_id ? "gestureResetDone" : "gestureSaved"
+						key: n.entry_id ? "gestureResetDone" : r ? "gestureRemoved" : "gestureSaved"
 					};
 				} catch (e) {
 					this.#R = {
@@ -9741,12 +9786,12 @@ var En = class {
 			this.#L = !1, this.render();
 		}
 	}
-	#Z(e, t = null) {
+	#Q(e, t = null) {
 		this.#z = e;
 		let n = this.#U;
 		e !== null && (j(this.#H("gesture-help-title"), n[q("Trigger", e)] ?? e), j(this.#H("gesture-help-text"), n[q("Desc", e)] ?? "")), vn(this.#H("gesture-help"), t, e !== null), this.render();
 	}
-	#Q(e) {
+	#$(e) {
 		let t = this.#j;
 		N(this.#H("gesture-card"), !t);
 		let n = this.#H("gesture-result");
@@ -9770,11 +9815,11 @@ var En = class {
 			e,
 			d,
 			e.trigger !== null && this.#z === e.trigger
-		]), (t) => t.trigger === null ? this.#ee(t.free, e) : this.#$(t, e, a, r, i));
+		]), (t) => t.trigger === null ? this.#te(t.free, e) : this.#ee(t, e, a, r, i));
 		for (let e of m) f.set(e.rowKey, e.gestureSelect);
 		this.#B !== null && (f.get(this.#B)?.focus?.(), this.#B = null);
 	}
-	#$({ trigger: e, current: t, differs: n }, r, i, a, o) {
+	#ee({ trigger: e, current: t, differs: n }, r, i, a, o) {
 		let c = r[q("Trigger", e)] ?? e, l = c.split(" "), u = l.pop(), d = J("span");
 		l.length && d.append(J("span", {}, `${l.join(" ")} `));
 		let f = J("span", { class: "flabel-tail" }, u), p = J("button", {
@@ -9785,13 +9830,23 @@ var En = class {
 			"aria-expanded": String(this.#z === e),
 			"aria-label": s(r.gestureAbout, { gesture: c })
 		});
-		p.addEventListener("click", () => this.#Z(this.#z === e ? null : e, p)), f.append(p), d.append(f);
+		p.addEventListener("click", () => this.#Q(this.#z === e ? null : e, p)), f.append(p), d.append(f);
 		let m = J("div", { class: "flabel" });
 		m.append(d, J("small", { class: "fsum" }, r[q("Desc", e)] ?? ""));
 		let h = a.get(t) ?? t;
 		h.length > un && m.append(J("small", { class: "gesture-full" }, h)), o.has(t) && m.append(J("small", { class: "fsum" }, r.gestureRunsInHa));
+		let g = J("button", {
+			class: "linkbtn",
+			type: "button",
+			id: `gesture-remove-${e}`,
+			"aria-label": s(r.gestureRemoveLabel, { gesture: c })
+		}, r.gestureRemove);
+		g.addEventListener("click", () => this.#Y(e));
+		let _ = J("small", { class: "cfg-row-message gesture-remove" });
+		_.append(g), (t !== "none" || this.#P.has(e)) && m.append(_);
+		let v = J("ul", { class: "gesture-exceptions" });
 		for (let t of n) {
-			let n = J("small", { class: "cfg-row-message" }), i = J("button", {
+			let n = J("li", { class: "cfg-row-message" }), i = J("button", {
 				class: "linkbtn",
 				type: "button",
 				id: `gesture-reset-${e}-${t.entry_id}`,
@@ -9800,38 +9855,38 @@ var En = class {
 					panel: t.panel
 				})
 			}, r.gestureReset);
-			i.addEventListener("click", () => this.#Y(`reset:${t.entry_id}:${e}`, {
+			i.addEventListener("click", () => this.#X(`reset:${t.entry_id}:${e}`, {
 				type: "panel_assistant/gestures/reset",
 				entry_id: t.entry_id,
 				trigger: e
 			})), n.append(J("span", { class: "pill dot" }, r.gestureDiffers), J("span", {}, `${s(r.gestureDiffersLine, {
 				panel: t.panel,
 				action: a.get(t.action) ?? t.action
-			})} `), i), m.append(n);
+			})} `), i), v.append(n);
 		}
-		let g = J("select", {
+		let y = J("select", {
 			class: "pkgsel",
 			id: `gesture-select-${e}`,
 			"aria-label": c
 		});
-		g.append(hn("none", r.gestureNothing));
+		y.append(hn("none", r.gestureNothing));
 		for (let [e, t] of i) {
 			let n = J("optgroup", { label: e });
-			n.append(...t.map(([e, t]) => hn(e, t))), g.append(n);
+			n.append(...t.map(([e, t]) => hn(e, t))), y.append(n);
 		}
-		g.value = t, g.addEventListener("change", (n) => {
-			let r = n?.target?.value ?? g.value;
+		y.value = t, y.addEventListener("change", (n) => {
+			let r = n?.target?.value ?? y.value;
 			r !== t && this.#J(e, r);
 		});
-		let _ = J("div", { class: "fctl" });
-		_.append(g);
-		let v = J("div", {
+		let b = J("div", { class: "fctl" });
+		b.append(y);
+		let x = J("div", {
 			class: "frow",
 			id: `gesture-${e}`
 		});
-		return v.append(m, _), v.gestureSelect = g, v;
+		return x.append(m, b), n.length && x.append(v), x.gestureSelect = y, x;
 	}
-	#ee(e, t) {
+	#te(e, t) {
 		let n = J("select", {
 			id: "gesture-add-select",
 			"aria-label": t.gestureAdd
@@ -9850,23 +9905,23 @@ var En = class {
 		});
 		return a.append(r, i), a.hidden = e.length === 0, a.gestureSelect = n, a;
 	}
-	async #te() {
+	async #ne() {
 		let e = this.#g;
 		try {
 			let t = await this.#n.hass().callWS({ type: "panel_assistant/fleet_log_policy" });
 			if (!this.#i || !t?.policy || !Array.isArray(t.panels)) return;
-			this.#o = t, e !== null && e === this.#g && (this.#g = null, this.#x = ""), !this.#s && !this.#c && this.#ie(t.policy);
+			this.#o = t, e !== null && e === this.#g && (this.#g = null, this.#x = ""), !this.#s && !this.#c && this.#ae(t.policy);
 		} catch {}
 		this.render();
 	}
-	#ne() {
+	#re() {
 		let e = this.#n.hass();
 		if (!(this.#i && this.#r === "logs" && e?.connection?.subscribeMessage)) {
-			this.#re(!0);
+			this.#ie(!0);
 			return;
 		}
 		if (this.#f?.connection === e.connection) return;
-		this.#re(!0);
+		this.#ie(!0);
 		let t = {
 			connection: e.connection,
 			unsubscribe: null
@@ -9884,14 +9939,14 @@ var En = class {
 			this.#f === t && (this.#f = null);
 		});
 	}
-	#re(e) {
+	#ie(e) {
 		let t = this.#f;
 		this.#f = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#ie(e) {
-		this.#ae(), this.#H("log-destination").value = e.destination, this.#H("log-host").value = e.host ?? "", this.#H("log-port").value = String(e.port ?? 514), this.#H("log-also").checked = e.also_home_assistant === !0, this.#H("log-app-level").value = String(e.app_level), this.#H("log-system-level").value = String(e.system_level);
+	#ae(e) {
+		this.#oe(), this.#H("log-destination").value = e.destination, this.#H("log-host").value = e.host ?? "", this.#H("log-port").value = String(e.port ?? 514), this.#H("log-also").checked = e.also_home_assistant === !0, this.#H("log-app-level").value = String(e.app_level), this.#H("log-system-level").value = String(e.system_level);
 	}
-	#ae() {
+	#oe() {
 		let e = this.#U, t = JSON.stringify([
 			e,
 			this.#o?.saved ?? [],
@@ -9920,7 +9975,7 @@ var En = class {
 		let r = this.#o?.panels ?? [];
 		this.#o && this.#p.panel && this.#p.panel !== this.#g && !r.some((e) => e.entry_id === this.#p.panel) && (this.#p.panel = ""), gn(this.#H("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#H("log-panel").value = this.#p.panel;
 	}
-	async #oe() {
+	async #se() {
 		let e = this.#n.hass();
 		if (!e?.callWS) return;
 		if (this.#c) {
@@ -9951,7 +10006,7 @@ var En = class {
 		sn.has(t) && (r.host = this.#H("log-host").value, r.port = Number(this.#H("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
-			this.#o = t, this.#S === n && (this.#s = !1, this.#ie(t.policy)), this.#u = {
+			this.#o = t, this.#S === n && (this.#s = !1, this.#ae(t.policy)), this.#u = {
 				kind: "ok",
 				key: "saved"
 			};
@@ -9963,9 +10018,9 @@ var En = class {
 		} finally {
 			this.#c = !1;
 		}
-		this.#l ? (this.#l = !1, this.#oe()) : this.render();
+		this.#l ? (this.#l = !1, this.#se()) : this.render();
 	}
-	async #se() {
+	async #ce() {
 		let e = this.#n.hass();
 		if (!(!e?.callWS || this.#k)) {
 			this.#k = !0, this.#A = {
@@ -9991,7 +10046,7 @@ var En = class {
 			this.#O && (this.#H("search-on").checked = this.#O.enabled === !0), this.render();
 		}
 	}
-	#ce() {
+	#le() {
 		let e = this.#o?.panels;
 		if (!e) return null;
 		if (this.#o.policy?.destination === "none") return {
@@ -10021,14 +10076,14 @@ var En = class {
 		}
 		let n = Qt.map((e) => t[mn[`tab-${e}`]]).join("\n");
 		if (this.#i && n !== this.#D && this.#E.fit() && (this.#D = n), N(this.#H("all-settings"), this.#r !== "settings"), N(this.#H("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#C.show() : this.#C.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#w.show() : this.#w.hide(), this.#i && this.#r === "overview" ? this.#a.show() : this.#a.hide(), !this.#i) return;
-		this.#ae();
+		this.#oe();
 		let r = this.#H("log-destination").value;
 		N(this.#H("row-host"), !sn.has(r)), N(this.#H("row-port"), !sn.has(r)), N(this.#H("row-also"), !sn.has(r) && !r.startsWith("saved:"));
 		let i = this.#H("log-result");
-		j(i, this.#u ? t[this.#u.key] : ""), N(this.#H("row-result"), !this.#u), M(i, "data-kind", this.#u ? this.#u.kind : null), N(this.#H("search-card"), !this.#O), M(this.#H("all-settings-cards"), "class", this.#H("all-desc").checked === !1 ? "cards cfg-nosum" : "cards"), this.#Q(t);
+		j(i, this.#u ? t[this.#u.key] : ""), N(this.#H("row-result"), !this.#u), M(i, "data-kind", this.#u ? this.#u.kind : null), N(this.#H("search-card"), !this.#O), M(this.#H("all-settings-cards"), "class", this.#H("all-desc").checked === !1 ? "cards cfg-nosum" : "cards"), this.#$(t);
 		let a = this.#H("search-result");
 		j(a, this.#A ? t[this.#A.key] : ""), N(this.#H("row-search-result"), !this.#A), M(a, "data-kind", this.#A ? this.#A.kind : null);
-		let o = this.#ce();
+		let o = this.#le();
 		N(this.#H("logs-note"), !o), j(this.#H("logs-note-text"), o ? s(t[o.key], { panel: o.panel ?? "" }) : ""), N(this.#H("logs-note-link"), !o?.settings);
 		let c = this.#H("log-pause");
 		j(c, this.#_ ? t.resume : t.pause), M(c, "class", this.#_ ? "pbtn on" : "pbtn"), M(c, "aria-pressed", String(!!this.#_)), M(this.#H("log-filter"), "placeholder", t.filterText), M(this.#H("log-filter"), "aria-label", t.filterText);
@@ -10047,9 +10102,9 @@ var En = class {
 				n.setAttribute("class", e), n.textContent = r, t.append(n);
 			}
 			return t;
-		}), N(u, l.length === 0), N(this.#H("logs-empty"), l.length !== 0), this.#m ? this.#le(0) : d && Array.from(u.children).includes(d.row) && this.#le(d.row.offsetTop - d.offset);
+		}), N(u, l.length === 0), N(this.#H("logs-empty"), l.length !== 0), this.#m ? this.#ue(0) : d && Array.from(u.children).includes(d.row) && this.#ue(d.row.offsetTop - d.offset);
 	}
-	#le(e) {
+	#ue(e) {
 		let t = this.#H("log-list");
 		t.scrollTop !== e && (this.#h = e, t.scrollTop = e, this.#h !== null && (this.#h = t.scrollTop));
 	}

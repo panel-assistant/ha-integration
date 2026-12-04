@@ -48,6 +48,8 @@ const control = row => row.children[1].children[0];
 const rowOf = ($, trigger) => $('#gesture-rows').children.find(row => row.getAttribute('id') === `gesture-${trigger}`);
 const texts = node => [node.textContent, ...node.children.flatMap(texts)].filter(Boolean);
 const sent = (hass, type) => hass.ws.filter(message => message.type === type);
+// The panels that differ: a list under the row, beside the label and the menu rather than inside the label.
+const exceptions = row => row.children.find(node => node.getAttribute('class') === 'gesture-exceptions');
 
 test('the Gestures card lists the gestures that act, their menus, full names and the panels that differ', async () => {
   markup.length = 0;
@@ -62,8 +64,9 @@ test('the Gestures card lists the gestures that act, their menus, full names and
   // Set gestures and those a panel differs on, even where All panels does nothing, in trigger order, then Add.
   assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-edge_right', 'gesture-two_down', 'gesture-wave', 'gesture-add']);
   assert.equal(control(rowOf($, 'edge_right')).value, 'none');
-  assert.deepEqual(texts(label(rowOf($, 'edge_right')).children.find(node => node.getAttribute('class') === 'cfg-row-message')),
-    ['Differs', 'Office: Open Overview. ', 'Reset']);
+  // All panels does nothing there, so the row has nothing to remove; it is listed for the panel that differs.
+  assert.ok(!label(rowOf($, 'edge_right')).children.some(node => node.getAttribute('class') === 'cfg-row-message gesture-remove'));
+  assert.deepEqual(texts(exceptions(rowOf($, 'edge_right')).children[0]), ['Differs', 'Office: Open Overview. ', 'Reset']);
 
   const two = rowOf($, 'two_down');
   const menu = control(two);
@@ -81,15 +84,21 @@ test('the Gestures card lists the gestures that act, their menus, full names and
   assert.equal(head.children[0].textContent, 'Two fingers, swipe ');
   assert.equal(head.children[1].textContent, 'down');
   assert.equal(head.children[1].children[0].getAttribute('class'), 'info-btn');
-  assert.deepEqual(below.map(node => [node.getAttribute('class'), node.textContent]), [
+  assert.deepEqual(below.map(node => [node.getAttribute('class'), texts(node).join('')]), [
     ['fsum', M[gestureKey('Desc', 'two_down')]],
     ['gesture-full', `Run ${EVIL}`],
     ['fsum', M.gestureRunsInHa],
+    ['cfg-row-message gesture-remove', M.gestureRemove],
   ]);
   // A short choice is not repeated under the label.
-  assert.deepEqual(label(rowOf($, 'edge_top')).children.slice(1).map(node => node.getAttribute('class')), ['fsum']);
+  assert.deepEqual(label(rowOf($, 'edge_top')).children.slice(1).map(node => node.getAttribute('class')), ['fsum', 'cfg-row-message gesture-remove']);
 
-  const differs = label(rowOf($, 'wave')).children.find(node => node.getAttribute('class') === 'cfg-row-message');
+  // The panels that differ run under the row at the card's full width, never inside the label's column.
+  const wave = rowOf($, 'wave');
+  assert.deepEqual(wave.children.map(node => node.getAttribute('class')), ['flabel', 'fctl', 'gesture-exceptions']);
+  assert.ok(!label(wave).children.some(node => node.getAttribute('class') === 'cfg-row-message'));
+  const differs = exceptions(wave).children[0];
+  assert.equal(differs.getAttribute('class'), 'cfg-row-message');
   assert.deepEqual(texts(differs), ['Differs', `${PANEL}: Nothing. `, 'Reset']);
   assert.equal(differs.children[0].getAttribute('class'), 'pill dot');
   assert.equal(control(rowOf($, 'wave')).value, 'wake');
@@ -167,7 +176,7 @@ test('Reset sends the panel back to the All panels value and a refusal says why'
   const { $ } = await mount(hass, false, '/all/settings');
   await tick();
   hass.handlers['panel_assistant/gestures/reset'] = () => { throw Object.assign(Error('no'), { code: 'panel_unavailable' }); };
-  const reset = () => label(rowOf($, 'wave')).children.find(node => node.getAttribute('class') === 'cfg-row-message').children[2];
+  const reset = () => exceptions(rowOf($, 'wave')).children[0].children[2];
   reset().fire('click');
   await tick();
   assert.deepEqual(sent(hass, 'panel_assistant/gestures/reset'), [{ type: 'panel_assistant/gestures/reset', entry_id: 'one', trigger: 'wave' }]);
@@ -179,7 +188,36 @@ test('Reset sends the panel back to the All panels value and a refusal says why'
   await tick();
   assert.equal($('#gesture-result').textContent, M.gestureResetDone);
   assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-wave', 'gesture-add']);
-  assert.ok(!label(rowOf($, 'wave')).children.some(node => node.getAttribute('class') === 'cfg-row-message'));
+  assert.equal(exceptions(rowOf($, 'wave')), undefined);
+});
+
+test('Remove hands a gesture back to the dashboard on every panel and takes its row away', async () => {
+  const hass = settingsHass(gestures({ two_down: 'script:script.goodnight' }));
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  hass.handlers['panel_assistant/gestures/set'] = message => {
+    hass.state = { ...hass.state, bindings: { ...hass.state.bindings, [message.trigger]: message.action } };
+    return structuredClone(hass.state);
+  };
+  // Remove sits in the row's status line, so the label and its menu keep one line.
+  const line = label(rowOf($, 'two_down')).children.find(node => node.getAttribute('class') === 'cfg-row-message gesture-remove');
+  const remove = line.children[0];
+  assert.equal(remove.getAttribute('class'), 'linkbtn');
+  assert.equal(remove.textContent, M.gestureRemove);
+  assert.equal(remove.getAttribute('aria-label'), `Remove ${M[gestureKey('Trigger', 'two_down')]}`);
+  remove.fire('click');
+  // The row goes at once; the request is the plain set the menu sends, with nothing of the card's own.
+  assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-wave', 'gesture-add']);
+  await tick();
+  assert.deepEqual(sent(hass, 'panel_assistant/gestures/set'), [{ type: 'panel_assistant/gestures/set', trigger: 'two_down', action: 'none' }]);
+  assert.equal($('#gesture-result').textContent, M.gestureRemoved);
+  assert.ok(control(rowOf($, 'add')).children.some(option => option.value === 'two_down'));
+
+  // A row just added and not yet given an action goes without a request that changes anything.
+  control(rowOf($, 'add')).fire('change', { target: { value: 'hold_top_left' } });
+  label(rowOf($, 'hold_top_left')).children.at(-1).children[0].fire('click');
+  await tick();
+  assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-wave', 'gesture-add']);
 });
 
 test('the Descriptions switch hides every description on the Settings tab and is remembered', async () => {
