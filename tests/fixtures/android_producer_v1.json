@@ -139,7 +139,10 @@
         "support_report": {"version": 1},
         "type": "panel_assistant/hello",
         "http_port": 8888,
-        "features": ["ha_facts_panels_v1"],
+        "features": [
+          "ha_facts_panels_v1",
+          "ha_trusted_certificates_v1"
+        ],
         "rest_api_fallback": 1,
         "protocol": {
           "min": 5,
@@ -243,7 +246,7 @@
       }
     }
   ],
-  "sourceRevision": "885d5fec46566f5c0cd94489366eb70947079573",
+  "sourceRevision": "675b2acb34e7112288326a46559dc33f7a73f412",
   "channelDescriptors": [
     {
       "entity_category": "config",
