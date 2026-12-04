@@ -6,6 +6,7 @@ import dataclasses
 import hashlib
 import json
 import threading
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -806,6 +807,48 @@ async def test_a_card_import_the_app_would_refuse_is_not_kept(
     assert reason in reply["error"]["message"]
     assert await wake_words.async_get_shared_wake_words(hass).async_words() == []
     assert _imports(kitchen) == _imports(hall) == []
+
+
+async def test_a_card_import_never_replaces_a_kept_word_of_the_same_name(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    kitchen, hall, _ = panels
+    for peer in (kitchen, hall):
+        peer.answers["voice.wake_words.import"] = _installed
+    first = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/import",
+        name="hey_pickle.json",
+        manifest=MANIFEST,
+        model=base64.b64encode(MODEL).decode(),
+    )
+    assert first["success"], first
+    await _until_imports(kitchen, 1)
+    await _until_imports(hall, 1)
+    shared = wake_words.async_get_shared_wake_words(hass)
+    kept = await shared.async_words()
+
+    reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/import",
+        name="hey_pickle.json",
+        manifest=MANIFEST,
+        model=base64.b64encode(MODEL + b"untested").decode(),
+    )
+
+    assert reply["error"]["code"] == "wake_word_refused", reply
+    assert "remove it" in reply["error"]["message"]
+    # The model the panels use stays kept, and no panel is sent the new bytes.
+    assert await shared.async_words() == kept
+    model_dir = Path(hass.config.path(".storage", f"{DOMAIN}.wake_word_models"))
+    model = model_dir / f"{kept[0].sha256}.tflite"
+    assert await hass.async_add_executor_job(model.read_bytes) == MODEL
+    assert len(_imports(kitchen)) == len(_imports(hall)) == 1
 
 
 async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later(

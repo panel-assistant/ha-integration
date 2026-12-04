@@ -464,6 +464,17 @@ class SharedWakeWords:
         model, sha256 = decoded
         phrase = root.get("wake_word") or wake_word_id
         async with self._record_lock:
+            held = (await self._async_words()).get(wake_word_id)
+            # No panel's engine has loaded these bytes yet, so they never
+            # replace a word the panels already use: removing it comes first.
+            if held is not None and (held.sha256, held.manifest) != (
+                sha256,
+                manifest,
+            ):
+                raise WakeWordRefused(
+                    f'"{wake_word_id}" is already kept; remove it before'
+                    " importing a new model with that name"
+                )
             await self._async_keep(
                 wake_word_id, phrase, manifest, model, sha256, SOURCE_OWN
             )
