@@ -422,7 +422,9 @@ async def test_managed_cutover_waits_for_setup_grant_expiry_save(
         await write(store, data)
 
     with patch.object(Store, "_async_write_data", fail_expiry):
-        reply = await _hello_as(candidate, DID, management=False)
+        reply = await _send(
+            candidate, _hello(did=DID, capabilities=[]), receive_timeout=15
+        )
         await asyncio.wait_for(rejected_write.wait(), timeout=10)
         reloaded = await auth_manager_from_config(hass, [], [])
         saved_previous = reloaded.async_get_refresh_token(previous.id)
@@ -439,7 +441,9 @@ async def test_managed_cutover_waits_for_setup_grant_expiry_save(
     if persistent_failure:
         await candidate.close()
         retried = await hass_ws_client(hass, managed_access)
-        assert (await _hello_as(retried, DID, management=False))["success"]
+        assert (
+            await _send(retried, _hello(did=DID, capabilities=[]), receive_timeout=15)
+        )["success"]
         reloaded = await auth_manager_from_config(hass, [], [])
         saved_previous = reloaded.async_get_refresh_token(previous.id)
         assert saved_previous is not None and saved_previous.expire_at is not None
@@ -498,7 +502,9 @@ async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
         await asyncio.wait_for(saved.wait(), timeout=10)
 
     await hass.async_add_executor_job(
-        copytree, hass.config.path(".storage"), tmp_path / ".storage"
+        partial(copytree, ignore=ignore_patterns("tmp*")),
+        hass.config.path(".storage"),
+        tmp_path / ".storage",
     )
     async with _reopen_core(tmp_path) as restarted:
         assert not restarted.config_entries.async_entries(DOMAIN)
