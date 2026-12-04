@@ -366,6 +366,7 @@ async def ws_renderer_reset(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Drop one panel's own value for a key, so it follows All panels again."""
+    from .shared_settings import async_get_shared_settings
     from .transport_sessions import async_sidebar_changed
 
     session = async_get_sessions(hass).get(msg["entry_id"])
@@ -375,6 +376,14 @@ async def ws_renderer_reset(
         )
         return
     assert session is not None
+    # The panel goes back to the values it holds, so it must hold the current
+    # ones first: a panel that refused the last delivery is sent it again, and
+    # keeps its own value if it still cannot take it.
+    if not await async_get_shared_settings(hass).async_bring_current(session):
+        connection.send_error(
+            msg["id"], "renderer_reset_refused", "The panel kept its own value."
+        )
+        return
     try:
         await async_manage(
             hass, session, MANAGE_SETTINGS, settings={OWN_CLEAR: msg["key"]}

@@ -300,6 +300,9 @@ class SharedSettings:
         current = self._renderer if self._renderer is not None else dict(DEFAULTS)
         changed = valid_renderer({**current, key: value})
         if changed == self._renderer:
+            # Saving the same value again resends it to any panel that has
+            # not taken the current revision, such as one that refused it.
+            self._redeliver_unconfirmed()
             return False
         await self._async_adopt_renderer(changed)
         return True
@@ -406,7 +409,38 @@ class SharedSettings:
         self._send(session, reconnect_on_failure=False)
 
     @callback
+    def _redeliver_unconfirmed(self) -> None:
+        sessions = async_get_sessions(self._hass)
+        for entry in self._hass.config_entries.async_entries(DOMAIN):
+            session = sessions.get(entry.entry_id)
+            if (
+                session is not None
+                and _served(session)
+                and session.shared_settings_applied != self._revision
+            ):
+                self._send(session, reconnect_on_failure=False)
+
+    async def async_bring_current(self, session: PanelSession) -> bool:
+        """Send the current revision to a panel that has not taken it.
+
+        True once the panel holds the current revision, so a change that
+        relies on it (a renderer Reset) never acts on older values.
+        """
+        if not _served(session):
+            return False
+        if session.shared_settings_applied == self._revision:
+            return True
+        await self._async_send(session, self._args(session), False)
+        return session.shared_settings_applied == self._revision
+
+    @callback
     def _send(self, session: PanelSession, *, reconnect_on_failure: bool) -> None:
+        self._hass.async_create_background_task(
+            self._async_send(session, self._args(session), reconnect_on_failure),
+            f"{DOMAIN} shared settings",
+        )
+
+    def _args(self, session: PanelSession) -> dict[str, Any]:
         args: dict[str, Any] = {
             "id": self.token,
             "revision": self._revision,
@@ -419,10 +453,7 @@ class SharedSettings:
         # Only to a panel that follows them; absence tells it to use its own.
         if self._renderer is not None and session.renderer_central:
             args["settings"]["renderer"] = dict(self._renderer)
-        self._hass.async_create_background_task(
-            self._async_send(session, args, reconnect_on_failure),
-            f"{DOMAIN} shared settings",
-        )
+        return args
 
     async def _async_send(
         self,

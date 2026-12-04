@@ -80,6 +80,7 @@ class Panel:
         self.status = status
         self.settings_outcome = "applied"
         self.applies_renderer = True
+        self.apply_outcome = "applied"
         self.values_outcome = "applied"
         self.events: list[dict[str, Any]] = []
         self.results: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
@@ -118,10 +119,13 @@ class Panel:
             self.events.append(event)
             op = event.get("op")
             if op == APPLY:
-                if self.applies_renderer and self.status is not None:
+                taken = self.apply_outcome == "applied"
+                if taken and self.applies_renderer and self.status is not None:
                     self.status["fleet"] = event["args"]["settings"].get("renderer")
                 await self._answer(
-                    event, "applied", {k: event["args"][k] for k in ("id", "revision")}
+                    event,
+                    self.apply_outcome,
+                    {k: event["args"][k] for k in ("id", "revision")},
                 )
             elif op == "config.values":
                 result: dict[str, Any] = {"settings": dict(self.values)}
@@ -652,6 +656,62 @@ async def test_reset_asks_the_panel_to_drop_its_own_value(
     )
     assert not bad["success"]
     assert len(panel.ops("settings")) == 2
+    panel.stop()
+
+
+async def test_a_refused_delivery_is_sent_again_before_a_reset_and_on_a_repeat_save(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    shared = async_get_shared_settings(hass)
+    key = "dashboard_theme"
+    assert (
+        await _admin(hass, hass_ws_client, {"type": SET, "key": key, "value": "Dark"})
+    )["success"]
+    await _settle(hass)
+    assert panel.status["fleet"][key] == "Dark"
+    panel.status["own"] = [key]
+
+    # The panel refuses Light: it still holds Dark.
+    panel.apply_outcome = "failed"
+    await _admin(hass, hass_ws_client, {"type": SET, "key": key, "value": "Light"})
+    await _settle(hass)
+    assert panel.status["fleet"][key] == "Dark"
+
+    # A Reset while it still cannot take Light keeps its own value.
+    refused = await _admin(
+        hass, hass_ws_client, {"type": RESET, "entry_id": entry.entry_id, "key": key}
+    )
+    assert refused["error"]["code"] == "renderer_reset_refused"
+    assert panel.ops("settings") == []
+
+    # Once it can, Reset first gives it Light, then clears its own value.
+    panel.apply_outcome = "applied"
+    reset = await _admin(
+        hass, hass_ws_client, {"type": RESET, "entry_id": entry.entry_id, "key": key}
+    )
+    assert reset["success"], reset
+    assert panel.status["fleet"][key] == "Light"
+    ops = [e.get("op") for e in panel.events]
+    last_apply = len(ops) - 1 - ops[::-1].index(APPLY)
+    assert panel.events[last_apply]["args"]["revision"] == shared.revision
+    assert last_apply < ops.index("settings")
+
+    # Saving the same value again resends it to a panel that refused it.
+    panel.apply_outcome = "failed"
+    idle = "dashboard_idle_return_min"
+    await _admin(hass, hass_ws_client, {"type": SET, "key": idle, "value": 5})
+    await _settle(hass)
+    assert panel.status["fleet"][idle] == 0
+    panel.apply_outcome = "applied"
+    revision = shared.revision
+    await _admin(hass, hass_ws_client, {"type": SET, "key": idle, "value": 5})
+    await _settle(hass)
+    assert shared.revision == revision
+    assert panel.status["fleet"][idle] == 5
     panel.stop()
 
 
