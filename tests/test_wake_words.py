@@ -947,3 +947,51 @@ async def test_a_community_word_is_downloaded_once_checked_against_its_pins(
     await _until_imports(kitchen, 1)
     await _until_imports(hall, 1)
     assert aioclient_mock.call_count == 2
+
+
+async def test_a_community_model_that_arrives_in_pieces_is_read_whole(
+    hass: HomeAssistant,
+    aioclient_mock: Any,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    """A real download comes off the socket in several reads, not one."""
+    from aiohttp import StreamReader
+    from pytest_homeassistant_custom_component.test_util import aiohttp as mock_http
+
+    kitchen, hall, _ = panels
+    for peer in (kitchen, hall):
+        peer.answers["voice.wake_words.import"] = _installed
+    loop = asyncio.get_running_loop()
+
+    class Streamed(mock_http.AiohttpClientMockResponse):
+        @property
+        def content(self) -> StreamReader:
+            stream = StreamReader(AsyncMock(_reading_paused=False), limit=2**16)
+            half = len(self.response) // 2
+            stream.feed_data(self.response[:half])
+
+            def rest() -> None:
+                stream.feed_data(self.response[half:])
+                stream.feed_eof()
+
+            loop.call_soon(rest)
+            return stream
+
+    async def streamed(method: str, url: Any, data: Any) -> Streamed:
+        return Streamed(method, url, response=MODEL)
+
+    aioclient_mock.get(MANIFEST_URL, text=COMMUNITY_MANIFEST)
+    aioclient_mock.get(
+        "https://example.test/models/v2/hey_pickle.tflite", side_effect=streamed
+    )
+    with patch.dict(wake_words._CATALOGUE, {"hey_pickle": _pinned()}):
+        reply = await _card(
+            hass,
+            hass_ws_client,
+            type="panel_assistant/voice/add",
+            wake_word="hey_pickle",
+        )
+    assert reply["success"], reply
+    await _until_imports(kitchen, 1)

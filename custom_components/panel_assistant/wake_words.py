@@ -523,7 +523,12 @@ class SharedWakeWords:
         try:
             async with asyncio.timeout(DOWNLOAD_TIMEOUT), session.get(url) as response:
                 response.raise_for_status()
-                body = await response.content.read(max_bytes + 1)
+                # One read returns what has arrived so far, not the whole body.
+                body = b""
+                async for chunk in response.content.iter_chunked(64 * 1024):
+                    body += chunk
+                    if len(body) > max_bytes:
+                        break
         except (TimeoutError, aiohttp.ClientError) as err:
             raise WakeWordRefused("the download did not complete") from err
         if len(body) > max_bytes:
