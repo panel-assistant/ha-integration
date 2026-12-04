@@ -164,6 +164,12 @@ test('a dashboard with only learned findings says nothing needs the owner; an un
   const reads = commands(old.hass, 'get');
   assert.equal(reads[0].finding_sets, true);
   assert.ok(reads.slice(1).length > 0 && reads.slice(1).every(message => !('finding_sets' in message) && !('finding_cards' in message)));
+  // Home Assistant restarts into this version: the reconnected tab asks for sets again and shows them.
+  old.get('lovelace').noSets = false;
+  old.hass.connection.listeners.get('ready')(); await settle();
+  assert.equal(commands(old.hass, 'get').at(-1).finding_sets, true);
+  assert.ok(view.$('#ef-findings').children.length > 0, 'findings return after the restart');
+  assert.equal(view.$('#ef-no-findings').hidden, true);
 });
 
 test('dashboard problems are dismissed like any other set and name no view', async () => {

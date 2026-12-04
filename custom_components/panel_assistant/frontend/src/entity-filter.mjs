@@ -318,6 +318,8 @@ export class EntityFilter {
 
   reconnected() {
     this.#socketEpoch++;
+    // A reconnect may reach a restarted server that now takes the set keys; ask again.
+    this.#setsRefused = false;
     this.#endSubscription(false);
     this.#generation++;
     this.#busy = false;
@@ -459,6 +461,8 @@ export class EntityFilter {
       });
     } catch (error) {
       if (refused || error?.code !== 'invalid_format') throw error;
+      // A refusal from a connection since replaced says nothing about the server now answering.
+      if (!this.#current(generation, dashboard)) return;
       this.#setsRefused = true;
       return this.#read(generation, dashboard, offset, findingsOffset, fence, clamp);
     }

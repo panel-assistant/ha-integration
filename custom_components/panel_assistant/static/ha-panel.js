@@ -7929,7 +7929,7 @@ var Ue = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		this.#n = !1, this.#P(!0), this.#_ = !1, this.#p++, this.#a = null, this.#o = !1, this.#v.clear(), this.#$(), this.#O("all-entities").hidden = !0;
 	}
 	reconnected() {
-		this.#g++, this.#P(!1), this.#p++, this.#o = !1, this.#a = null, this.#h = this.#t.hass()?.connection, this.#$(), this.#n && !this.#c && this.#R(), this.#N(), this.render();
+		this.#g++, this.#D = !1, this.#P(!1), this.#p++, this.#o = !1, this.#a = null, this.#h = this.#t.hass()?.connection, this.#$(), this.#n && !this.#c && this.#R(), this.#N(), this.render();
 	}
 	#N() {
 		if (!this.#n || this.#t.hass()?.user?.is_admin === !1) return;
@@ -8050,7 +8050,7 @@ var Ue = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			});
 		} catch (s) {
 			if (o || s?.code !== "invalid_format") throw s;
-			return this.#D = !0, this.#B(e, t, n, r, i, a);
+			return this.#M(e, t) ? (this.#D = !0, this.#B(e, t, n, r, i, a)) : void 0;
 		}
 		if (!this.#M(e, t)) return;
 		let c = s?.document;
