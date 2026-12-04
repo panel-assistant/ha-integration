@@ -226,7 +226,11 @@ def parse_manifest(wake_word_id: str, manifest: str) -> dict[str, Any]:
     if not isinstance(micro, dict):
         raise WakeWordRefused("the manifest has no micro section")
     cutoff = micro.get("probability_cutoff")
-    if type(cutoff) not in (int, float) or not 0 <= cutoff <= 1:
+    if (
+        isinstance(cutoff, bool)
+        or not isinstance(cutoff, (int, float))
+        or not 0 <= cutoff <= 1
+    ):
         raise WakeWordRefused("the manifest has an invalid probability_cutoff")
     for key in ("feature_step_size", "sliding_window_size"):
         value = micro.get(key)

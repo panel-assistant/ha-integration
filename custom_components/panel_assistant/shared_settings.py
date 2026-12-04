@@ -587,15 +587,15 @@ class SharedSettings:
                 )
                 if session.voice is not None
             ]
-            voice, differed = seed_voice(panels)
-            if voice is None or self._voice is not None:
+            seeded, differed = seed_voice(panels)
+            if seeded is None or self._voice is not None:
                 return False
             _LOGGER.info(
                 "Central voice settings seeded from %d panels: %s",
                 len(panels),
-                ", ".join(voice["wake_words"]),
+                ", ".join(seeded["wake_words"]),
             )
-            await self._async_adopt_voice(voice, differed)
+            await self._async_adopt_voice(seeded, differed)
             return True
 
     @callback
