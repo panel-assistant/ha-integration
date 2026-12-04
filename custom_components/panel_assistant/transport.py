@@ -1161,6 +1161,7 @@ def ws_report_event(
                 signal_gesture(session.entry_id),
                 msg["event_type"],
                 msg.get("action"),
+                session.user_id,
             )
     connection.send_result(msg["id"])
 

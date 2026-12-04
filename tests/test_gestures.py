@@ -11,6 +11,8 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from homeassistant.auth.const import GROUP_ID_USER
+from homeassistant.const import EVENT_CALL_SERVICE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
@@ -20,6 +22,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
+    MockUser,
     async_capture_events,
     async_fire_time_changed,
     async_mock_service,
@@ -428,18 +431,27 @@ async def test_a_bad_saved_binding_costs_only_that_trigger(
     assert shared.gestures == {"bindings": {**DEFAULTS, "two_down": "event"}}
 
 
+@pytest.fixture
+async def gesture_panel_credentials(
+    hass: HomeAssistant, hass_read_only_user: MockUser, hass_read_only_access_token: str
+) -> tuple[str, str]:
+    """Give the entry's panel account standard non-admin entity control."""
+    await hass.auth.async_update_user(hass_read_only_user, group_ids=[GROUP_ID_USER])
+    return hass_read_only_access_token, hass_read_only_user.id
+
+
 async def test_a_gesture_runs_the_bound_script_with_the_panels_variables(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    gesture_panel_credentials: tuple[str, str],
 ) -> None:
+    panel_token, user_id = gesture_panel_credentials
     await _scripts(hass)
     area_id = _place(hass, entry, "Office")
     seen = async_capture_events(hass, SEEN)
-    panel = await _connect(
-        hass, hass_ws_client, hass_read_only_access_token, offer={}, overrides={}
-    )
+    service_calls = async_capture_events(hass, EVENT_CALL_SERVICE)
+    panel = await _connect(hass, hass_ws_client, panel_token, offer={}, overrides={})
     await _bind(hass, hass_ws_client, "two_down", "script:script.goodnight")
 
     await panel.gesture("two_down", "script:script.goodnight")
@@ -458,6 +470,11 @@ async def test_a_gesture_runs_the_bound_script_with_the_panels_variables(
             "gesture": "two_down",
         }
     ]
+    assert [
+        event.context.user_id
+        for event in service_calls
+        if event.data["domain"] == "script" and event.data["service"] == "turn_on"
+    ] == [user_id]
     # The event entity fires too, with the trigger id as its event type.
     gesture = er.async_get(hass).async_get_entity_id("event", DOMAIN, f"{DID}_gesture")
     assert gesture is not None
@@ -482,15 +499,16 @@ async def test_the_action_the_panel_reports_runs_when_set_for_it(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    gesture_panel_credentials: tuple[str, str],
 ) -> None:
+    panel_token, user_id = gesture_panel_credentials
     await _scripts(hass)
     fired = async_capture_events(hass, f"{DOMAIN}_gesture")
     seen = async_capture_events(hass, SEEN)
     panel = await _connect(
         hass,
         hass_ws_client,
-        hass_read_only_access_token,
+        panel_token,
         offer={},
         overrides={"hold_top_left": "script:script.bedtime"},
     )
@@ -529,6 +547,7 @@ async def test_the_action_the_panel_reports_runs_when_set_for_it(
             "gesture": "two_up",
         }
     ]
+    assert [event.context.user_id for event in fired] == [user_id]
     panel.stop()
 
 
@@ -536,13 +555,14 @@ async def test_a_panel_holding_an_older_map_still_runs_its_gestures(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    gesture_panel_credentials: tuple[str, str],
     hass_storage: dict[str, Any],
 ) -> None:
+    panel_token, _ = gesture_panel_credentials
     await _scripts(hass)
     fired = async_capture_events(hass, f"{DOMAIN}_gesture")
     seen = async_capture_events(hass, SEEN)
-    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
+    panel = await _connect(hass, hass_ws_client, panel_token, offer={})
     await _bind(hass, hass_ws_client, "two_down", "event")
     # The panel took that map, then refuses the next two; it still holds it.
     panel.apply_outcome = "failed"
@@ -619,8 +639,9 @@ async def test_an_automation_is_triggered_with_the_panels_variables(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    gesture_panel_credentials: tuple[str, str],
 ) -> None:
+    panel_token, user_id = gesture_panel_credentials
     assert await async_setup_component(
         hass,
         "automation",
@@ -634,7 +655,8 @@ async def test_an_automation_is_triggered_with_the_panels_variables(
         },
     )
     seen = async_capture_events(hass, SEEN)
-    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
+    service_calls = async_capture_events(hass, EVENT_CALL_SERVICE)
+    panel = await _connect(hass, hass_ws_client, panel_token, offer={})
     view = await _bind(
         hass, hass_ws_client, "hold_top_right", "automation:automation.morning_routine"
     )
@@ -653,6 +675,11 @@ async def test_an_automation_is_triggered_with_the_panels_variables(
     assert [(e.data["ran"], e.data["gesture"]) for e in seen] == [
         ("morning", "hold_top_right")
     ]
+    assert [
+        event.context.user_id
+        for event in service_calls
+        if event.data["domain"] == "automation" and event.data["service"] == "trigger"
+    ] == [user_id]
     panel.stop()
 
 
@@ -661,16 +688,17 @@ async def test_area_lights_act_on_the_panels_own_area(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    gesture_panel_credentials: tuple[str, str],
     area: str | None,
     service: str | None,
 ) -> None:
+    panel_token, user_id = gesture_panel_credentials
     calls = {
         name: async_mock_service(hass, "light", name)
         for name in ("turn_off", "turn_on")
     }
     area_id = _place(hass, entry, area)
-    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, offer={})
+    panel = await _connect(hass, hass_ws_client, panel_token, offer={})
     await _bind(hass, hass_ws_client, "hold_bottom_left", "area:lights_off")
     await _bind(hass, hass_ws_client, "hold_bottom_right", "area:lights_on")
 
@@ -683,6 +711,7 @@ async def test_area_lights_act_on_the_panels_own_area(
         assert made == {"turn_off": [], "turn_on": []}
     else:
         assert made == {"turn_off": [{"area_id": area_id}], "turn_on": []}
+        assert [call.context.user_id for call in calls[service]] == [user_id]
     panel.stop()
 
 
