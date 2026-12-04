@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
@@ -23,6 +24,8 @@ from .const import (
     CONF_LOCAL_ACCOUNT_SETUP_DID,
     DOMAIN,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 _STORAGE_KEY = f"{DOMAIN}.local_account"
 _ACCOUNT_NAME = "Panel Assistant"
@@ -163,7 +166,8 @@ def _observe_auth(
             if refresh_id is not None:
                 return all(row["id"] != refresh_id for row in tokens)
             return all(
-                row["user_id"] != user_id or row["client_name"] != marker
+                row["user_id"] != user_id
+                or (marker is not None and row["client_name"] != marker)
                 for row in tokens
             )
 
@@ -580,14 +584,27 @@ class LocalAccounts:
             row = self._bindings[entry_id]
             if not await self._candidate_is_durable(binding, row):
                 return False
-            if binding.active:
-                return True
-            if not await self._commit(
-                binding.user_id,
-                self._bindings | {entry_id: replace(row, status="active")},
+            if not binding.active and (
+                not await self._commit(
+                    binding.user_id,
+                    self._bindings | {entry_id: replace(row, status="active")},
+                )
+                or not await self._candidate_is_durable(binding, row)
             ):
                 return False
-            return await self._candidate_is_durable(binding, row)
+
+            # Restored panels can still share this setup grant. Keep it usable
+            # with the normal Core idle expiry enabled.
+            auth = self.hass.auth
+            previous = auth.async_get_refresh_token(binding.previous_refresh_id)
+            if (
+                previous is not None
+                and previous.user.id == binding.previous_user_id
+                and previous.token_type == TOKEN_TYPE_NORMAL
+                and previous.expire_at is None
+            ):
+                auth.async_set_expiry(previous, enable_expiry=True)
+            return True
 
     async def _candidate_is_durable(
         self, binding: LocalAccountBinding, row: _Enrollment
@@ -693,7 +710,16 @@ class LocalAccounts:
                 if orphaned and row.did is None:
                     return False
                 self.hass.auth.async_remove_refresh_token(refresh)
-        if not await self._wait_auth(
+        if user is not None and _managed_user(user) and len(self._bindings) == 1:
+            unrecorded = tuple(user.refresh_tokens.values())
+            if unrecorded:
+                _LOGGER.warning("Revoking unrecorded Panel Assistant account grants")
+                for grant in unrecorded:
+                    self.hass.auth.async_remove_refresh_token(grant)
+            # Verify the whole account on disk before forgetting the last row.
+            if not await self._wait_auth(user_id, None, None, present=False):
+                return False
+        elif not await self._wait_auth(
             user_id,
             row.client_id,
             row.refresh_id,
