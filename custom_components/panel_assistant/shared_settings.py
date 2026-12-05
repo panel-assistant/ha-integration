@@ -279,6 +279,14 @@ class SharedSettings:
         # word, seeding, dismissing who differed) reads what it changes and
         # writes it under this, so changes made at once all apply.
         self._voice_lock = asyncio.Lock()
+        # Each Voice card command (choose, pipeline, stop word, import, add,
+        # remove, dismiss) and seeding runs whole under this, across the kept
+        # wake word models and these settings, so commands made at once end as
+        # some one-after-another order would. Invariant: a word a command
+        # chooses has its model kept or bundled while it stays chosen, and
+        # removing a kept word drops it from the chosen words with its model.
+        # Taken before the locks above; panels are sent the result after.
+        self.voice_command_lock = asyncio.Lock()
         # Set once the delay after start has passed: a panel reporting its
         # voice from then on seeds unseeded settings.
         self._seed_due = False
@@ -707,7 +715,7 @@ class SharedSettings:
         # The voice lock is held while the panels are read, so a choice made
         # meanwhile waits and applies to the seeded words rather than seeding
         # alone in their place.
-        async with self._seed_lock, self._voice_lock:
+        async with self.voice_command_lock, self._seed_lock, self._voice_lock:
             if self._voice is not None:
                 return False
             from .device import panel_display_name

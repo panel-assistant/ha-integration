@@ -9,6 +9,8 @@ read seeds unseeded settings from the panels that can follow them.
 
 from __future__ import annotations
 
+import functools
+from collections.abc import Awaitable, Callable
 from typing import Any, Final
 
 import voluptuous as vol
@@ -185,6 +187,23 @@ async def _async_view(hass: HomeAssistant, *, seed: bool = True) -> dict[str, An
     }
 
 
+def _one_at_a_time(
+    handler: Callable[
+        [HomeAssistant, ActiveConnection, dict[str, Any]], Awaitable[None]
+    ],
+) -> Callable[[HomeAssistant, ActiveConnection, dict[str, Any]], Awaitable[None]]:
+    """Run a Voice card command whole under the fleet voice command lock."""
+
+    @functools.wraps(handler)
+    async def run(
+        hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+    ) -> None:
+        async with async_get_shared_settings(hass).voice_command_lock:
+            await handler(hass, connection, msg)
+
+    return run
+
+
 @require_admin
 @websocket_command({vol.Required("type"): f"{DOMAIN}/voice"})
 @async_response
@@ -211,6 +230,7 @@ async def ws_voice(
     }
 )
 @async_response
+@_one_at_a_time
 async def ws_voice_set(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
@@ -261,6 +281,7 @@ async def _async_choose(hass: HomeAssistant, word_id: str) -> None:
     {vol.Required("type"): f"{DOMAIN}/voice/add", vol.Required("wake_word"): _WORD_ID}
 )
 @async_response
+@_one_at_a_time
 async def ws_voice_add(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
@@ -289,6 +310,7 @@ async def ws_voice_add(
     }
 )
 @async_response
+@_one_at_a_time
 async def ws_voice_import(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
@@ -313,6 +335,7 @@ async def ws_voice_import(
     }
 )
 @async_response
+@_one_at_a_time
 async def ws_voice_remove(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
@@ -339,6 +362,7 @@ async def ws_voice_remove(
 @require_admin
 @websocket_command({vol.Required("type"): f"{DOMAIN}/voice/dismiss"})
 @async_response
+@_one_at_a_time
 async def ws_voice_dismiss(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:

@@ -12,19 +12,23 @@ import base64
 from typing import Any
 from unittest.mock import patch
 
+import pytest
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.panel_assistant import shared_settings as shared_module
+from custom_components.panel_assistant import wake_words as wake_words_module
 from custom_components.panel_assistant.shared_settings import async_get_shared_settings
 from custom_components.panel_assistant.wake_words import async_get_shared_wake_words
 
 from .test_transport import _send
 from .test_voice_settings import _panel, _settle, core, entry  # noqa: F401
-from .test_wake_words import MANIFEST, MODEL
+from .test_wake_words import COMMUNITY_MANIFEST, MANIFEST, MANIFEST_URL, MODEL, _pinned
 
 SET = "panel_assistant/voice/set"
+REMOVE = "panel_assistant/voice/remove"
+ORDERS = ["remove-then-import", "import-then-remove", "overlap"]
 
 
 async def _hold_first_save(hass: HomeAssistant, start: Any) -> tuple[Any, Any]:
@@ -210,3 +214,146 @@ async def test_a_word_chosen_while_seeding_reads_the_panels_joins_the_seeded(
     assert ticked["success"], ticked
     assert shared.voice["wake_words"] == ["alexa", "hey_jarvis"]
     alpha.stop()
+
+
+# The invariant the Voice card's commands keep, whatever order they run in: a
+# kept word is chosen only while Panel Assistant still keeps its model, and a
+# removed word is neither chosen nor kept.
+def _consistent(view: dict[str, Any], word_id: str) -> bool:
+    chosen = word_id in view["wake_words"]
+    kept = any(
+        word["id"] == word_id and word["source"] in ("own", "community")
+        for word in view["words"]
+    )
+    return chosen == kept
+
+
+async def _remove_paused_before_the_model_goes(
+    hass: HomeAssistant, client: Any, word_id: str, other: Any
+) -> list[dict[str, Any]]:
+    """Remove a word, holding it just before its model is deleted while `other` runs."""
+    models = async_get_shared_wake_words(hass)
+    reached, finish = asyncio.Event(), asyncio.Event()
+    remove = models.async_remove
+
+    async def paused(wake_word_id: str) -> bool:
+        reached.set()
+        await finish.wait()
+        return await remove(wake_word_id)
+
+    with patch.object(models, "async_remove", paused):
+        removing = asyncio.create_task(
+            _send(
+                client, {"type": "panel_assistant/voice/remove", "wake_word": word_id}
+            )
+        )
+        other_task: asyncio.Task[Any] | None = None
+        try:
+            async with asyncio.timeout(3):
+                # Once a command holds the whole fleet, the other waits for it
+                # rather than reaching the model store.
+                done, _ = await asyncio.wait(
+                    [asyncio.ensure_future(reached.wait())], timeout=3
+                )
+                assert done
+                other_task = asyncio.create_task(other())
+                for _ in range(50):
+                    await asyncio.sleep(0)
+        finally:
+            finish.set()
+        assert other_task is not None
+        return [await removing, await other_task]
+
+
+def _upload(name: str) -> dict[str, Any]:
+    return {
+        "type": "panel_assistant/voice/import",
+        "name": name,
+        "manifest": MANIFEST,
+        "model": base64.b64encode(MODEL).decode(),
+    }
+
+
+@pytest.mark.parametrize(
+    "order", ["remove-then-import", "import-then-remove", "overlap"]
+)
+async def test_removing_and_uploading_the_same_word_ends_as_one_order(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WebSocketGenerator,
+    order: str,
+) -> None:
+    first, second = await hass_ws_client(hass), await hass_ws_client(hass)
+    remove = {"type": REMOVE, "wake_word": "hey_pickle"}
+    upload = _upload("hey_pickle.json")
+    assert (await _send(first, {"type": SET, "enable": "okay_nabu"}))["success"]
+    uploaded = await _send(first, upload)
+    assert uploaded["result"]["wake_words"] == ["okay_nabu", "hey_pickle"]
+
+    if order == "remove-then-import":
+        replies = [
+            await _send(first, remove),
+            await _send(second, _upload("hey_pickle.json")),
+        ]
+    elif order == "import-then-remove":
+        replies = [
+            await _send(second, _upload("hey_pickle.json")),
+            await _send(first, remove),
+        ]
+    else:
+        replies = await _remove_paused_before_the_model_goes(
+            hass, first, "hey_pickle", lambda: _send(second, _upload("hey_pickle.json"))
+        )
+
+    assert all(reply["success"] for reply in replies), replies
+    view = (await _send(first, {"type": "panel_assistant/voice"}))["result"]
+    assert _consistent(view, "hey_pickle"), (view["wake_words"], view["words"])
+    if order == "import-then-remove":
+        assert "hey_pickle" not in view["wake_words"]
+    else:
+        # The upload waited for the removal: as if it came second.
+        assert "hey_pickle" in view["wake_words"]
+
+
+async def test_removing_and_adding_the_same_community_word_ends_as_one_order(
+    hass: HomeAssistant,
+    aioclient_mock: Any,
+    entry: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    first, second = await hass_ws_client(hass), await hass_ws_client(hass)
+    aioclient_mock.get(MANIFEST_URL, text=COMMUNITY_MANIFEST)
+    aioclient_mock.get(
+        "https://example.test/models/v2/hey_pickle.tflite", content=MODEL
+    )
+    add = {"type": "panel_assistant/voice/add", "wake_word": "hey_pickle"}
+    with patch.dict(wake_words_module._CATALOGUE, {"hey_pickle": _pinned()}):
+        assert (await _send(first, {"type": SET, "enable": "okay_nabu"}))["success"]
+        assert (await _send(first, add))["success"]
+        replies = await _remove_paused_before_the_model_goes(
+            hass, first, "hey_pickle", lambda: _send(second, add)
+        )
+        view = (await _send(first, {"type": "panel_assistant/voice"}))["result"]
+
+    assert all(reply["success"] for reply in replies), replies
+    assert _consistent(view, "hey_pickle"), (view["wake_words"], view["words"])
+    assert "hey_pickle" in view["wake_words"]
+
+
+async def test_uploading_a_word_while_another_is_removed_keeps_both_changes(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    first, second = await hass_ws_client(hass), await hass_ws_client(hass)
+    assert (await _send(first, {"type": SET, "enable": "okay_nabu"}))["success"]
+    assert (await _send(first, _upload("hey_donut.json")))["success"]
+
+    replies = await _remove_paused_before_the_model_goes(
+        hass, first, "hey_donut", lambda: _send(second, _upload("hey_pickle.json"))
+    )
+
+    assert all(reply["success"] for reply in replies), replies
+    view = (await _send(first, {"type": "panel_assistant/voice"}))["result"]
+    assert set(view["wake_words"]) == {"okay_nabu", "hey_pickle"}
+    assert _consistent(view, "hey_pickle") and _consistent(view, "hey_donut")
