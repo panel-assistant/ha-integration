@@ -93,8 +93,10 @@ from .transport_protocol import (
     ERR_INVALID_VALUE,
     ERR_PANEL_UNAVAILABLE,
     ERR_SESSION_UNKNOWN,
+    OUTCOME_APPLIED,
 )
 from .transport_sessions import (
+    CommandOutcome,
     PanelSession,
     async_get_sessions,
     async_manage,
@@ -1259,6 +1261,7 @@ class LightSources:
                         session,
                         MANAGE_LIGHTS_UPDATE,
                         args={"lights": payload},
+                        on_outcome=self._taken(session, payload["digest"]),
                     )
                 except HomeAssistantError as err:
                     if err.translation_key == _UNKNOWN_COMMAND:
@@ -1282,6 +1285,25 @@ class LightSources:
                     refused = None
         finally:
             session.lights_in_flight = False
+
+    def _taken(
+        self, session: PanelSession, digest: str
+    ) -> Callable[[CommandOutcome], None]:
+        """Record what the panel applied, whenever its answer comes.
+
+        A late answer can restore an older list after a newer one was taken
+        (the panel applies pushes independently), so it is what the panel
+        holds, and the current result goes again if it differs.
+        """
+
+        @callback
+        def taken(outcome: CommandOutcome) -> None:
+            if outcome.outcome != OUTCOME_APPLIED:
+                return
+            session.lights_sent = digest
+            self._send(session)
+
+        return taken
 
     @callback
     def light_sources(self, user: User) -> list[dict[str, Any]]:

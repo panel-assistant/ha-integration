@@ -676,6 +676,44 @@ async def test_lights_are_unfollowed_when_the_last_asking_entry_unloads(
     assert hass.bus.async_listeners().get(EVENT_STATE_CHANGED, 0) == baseline
 
 
+async def test_a_late_reply_restoring_an_older_list_is_repaired(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    kitchen = await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    await _quiet(hass, freezer)
+    hass.states.async_set(HALL, "on", {"friendly_name": "Hall ceiling"})
+    er.async_get(hass).async_update_entity(HALL, area_id=kitchen.id)
+    await _quiet(hass, freezer)
+    # The list with the hall light times out and goes again.
+    stale = await _held_push(hass, panel)
+    freezer.tick(timedelta(seconds=31))
+    async_fire_time_changed(hass)
+    again = await _held_push(hass, panel)
+    hall = ar.async_get(hass).async_get_area_by_name("Hall")
+    assert hall is not None
+    er.async_get(hass).async_update_entity(HALL, area_id=hall.id)
+    await _quiet(hass, freezer)
+    await panel.reply(again, "applied")
+    correction = await _push(hass, panel)
+    assert HALL not in [row["entity_id"] for row in correction["lights"]]
+
+    # The first send's late answer arrives last: the panel applied the
+    # older list over the correction, so the correction goes again.
+    await panel.reply(stale, "applied")
+
+    assert await _push(hass, panel) == correction
+    session = async_get_sessions(hass).get(panel.result["entry_id"])
+    assert session is not None
+    assert session.lights_sent == correction["digest"]
+
+
 def test_an_unreadable_lights_offer_field_never_costs_the_hello() -> None:
     lights = [f"light.room_{n:02d}" for n in range(20)]
 
