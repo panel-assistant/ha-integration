@@ -723,10 +723,8 @@ class LocalAccounts:
         ):
             return False
         user = await self.hass.auth.async_get_user(user_id)
-        orphaned = (
-            not removal_recorded
-            and self.hass.config_entries.async_get_entry(entry_id) is None
-        )
+        entry_removed = self.hass.config_entries.async_get_entry(entry_id) is None
+        orphaned = not removal_recorded and entry_removed
         if (
             orphaned
             and row.did is not None
@@ -743,17 +741,40 @@ class LocalAccounts:
                 if orphaned and row.did is None:
                     return False
                 self.hass.auth.async_remove_refresh_token(refresh)
-        if user is not None and _managed_user(user) and len(self._bindings) == 1:
-            unrecorded = tuple(user.refresh_tokens.values())
-            if unrecorded:
-                _LOGGER.warning("Revoking unrecorded Panel Assistant account grants")
-                for grant in unrecorded:
+        remaining = {
+            key: value for key, value in self._bindings.items() if key != entry_id
+        }
+        retiring = [
+            did
+            for key, sibling in remaining.items()
+            if sibling.status == "discarding"
+            and (did := sibling.did) is not None
+            and self.hass.config_entries.async_get_entry(key) is None
+        ]
+        # A prior auth save failure can leave a removed panel in the journal.
+        last_binding = not remaining or (
+            entry_removed and len(retiring) == len(remaining)
+        )
+        if user is not None and _managed_user(user) and last_binding:
+            for did in retiring:
+                if not await self._async_record_removal(did):
+                    return False
+            if retiring and (
+                await self.hass.auth.async_get_user(user_id) is not user
+                or not _managed_user(user)
+            ):
+                return False
+            remaining_grants = tuple(user.refresh_tokens.values())
+            if remaining_grants:
+                _LOGGER.warning("Revoking remaining Panel Assistant account grants")
+                for grant in remaining_grants:
                     self.hass.auth.async_remove_refresh_token(grant)
-            # Verify the whole account on disk before forgetting the last row.
+            # Verify the whole account on disk before forgetting retiring rows.
             if not await self._wait_auth(
                 user_id, None, None, present=False, retry_user=user
             ):
                 return False
+            remaining.clear()
         elif not await self._wait_auth(
             user_id,
             row.client_id,
@@ -762,10 +783,7 @@ class LocalAccounts:
             present=False,
         ):
             return False
-        return await self._commit(
-            user_id,
-            {key: value for key, value in self._bindings.items() if key != entry_id},
-        )
+        return await self._commit(user_id, remaining)
 
 
 async def async_local_accounts(

@@ -450,12 +450,36 @@ async def test_managed_cutover_waits_for_setup_grant_expiry_save(
         assert entry.data[CONF_TRANSPORT_USER_ID] == grant["user_id"]
 
 
+@pytest.mark.parametrize(
+    "interrupted_sibling", [False, True], ids=["retry", "retiring"]
+)
 async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
     hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
     offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
     tmp_path: Path,
+    interrupted_sibling: bool,
 ) -> None:
-    entry, previous, managed, _ = offline_panel
+    entry, previous, managed, http = offline_panel
+    final_entry = entry
+    sibling_grant_id = None
+    if interrupted_sibling:
+        final_entry = await _setup(hass, previous, OTHER_DID)
+        access = await _exchange(http, previous.token)
+        assert access is not None
+        setup_socket = await hass_ws_client(hass, access)
+        offer, _ = await _offered(setup_socket, previous, OTHER_DID)
+        sibling_grant = _open(offer, previous.token)["refresh_token"]
+        await setup_socket.close()
+        sibling_access = await _exchange(http, sibling_grant)
+        assert sibling_access is not None
+        sibling_socket = await hass_ws_client(hass, sibling_access)
+        assert (await _hello_as(sibling_socket, OTHER_DID, management=False))["success"]
+        await sibling_socket.close()
+        await hass.async_block_till_done()
+        sibling_refresh = hass.auth.async_get_refresh_token_by_token(sibling_grant)
+        assert sibling_refresh is not None
+        sibling_grant_id = sibling_refresh.id
     enrolled = hass.auth.async_get_refresh_token_by_token(managed)
     assert enrolled is not None
     user = enrolled.user
@@ -474,6 +498,7 @@ async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
         await asyncio.wait_for(saved.wait(), timeout=10)
     reloaded = await auth_manager_from_config(hass, [], [])
     assert reloaded.async_get_refresh_token(surplus.id) is not None
+    assert reloaded.async_get_refresh_token(enrolled.id) is not None
 
     rejected_write = asyncio.Event()
     write = Store._async_write_data
@@ -482,9 +507,9 @@ async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
         if (
             store.hass is hass
             and store.key == "auth"
-            and not rejected_write.is_set()
+            and (interrupted_sibling or not rejected_write.is_set())
             and all(
-                row["user_id"] != user.id
+                row["id"] != enrolled.id
                 for row in (data.get("data") or data["data_func"]())["refresh_tokens"]
             )
         ):
@@ -501,6 +526,20 @@ async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
         await asyncio.wait_for(rejected_write.wait(), timeout=10)
         await asyncio.wait_for(saved.wait(), timeout=10)
 
+    if interrupted_sibling:
+        assert sibling_grant_id is not None
+        assert hass.config_entries.async_get_entry(entry.entry_id) is None
+        assert hass.config_entries.async_get_entry(final_entry.entry_id) is final_entry
+        assert hass.auth.async_get_refresh_token(sibling_grant_id) is not None
+        reloaded = await auth_manager_from_config(hass, [], [])
+        assert reloaded.async_get_refresh_token(enrolled.id) is not None
+        assert reloaded.async_get_refresh_token(sibling_grant_id) is not None
+        assert reloaded.async_get_refresh_token(surplus.id) is not None
+        with _observe_store_write(hass, "core.config_entries") as saved:
+            removal = await hass.config_entries.async_remove(final_entry.entry_id)
+            assert not removal["require_restart"]
+            await asyncio.wait_for(saved.wait(), timeout=10)
+
     await hass.async_add_executor_job(
         partial(copytree, ignore=ignore_patterns("tmp*")),
         hass.config.path(".storage"),
@@ -511,6 +550,8 @@ async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
         assert DOMAIN not in restarted.config.components
         assert restarted.auth.async_get_refresh_token(enrolled.id) is None
         assert restarted.auth.async_get_refresh_token(surplus.id) is None
+        if sibling_grant_id is not None:
+            assert restarted.auth.async_get_refresh_token(sibling_grant_id) is None
         assert restarted.auth.async_get_refresh_token(previous.id) is not None
 
 
