@@ -469,6 +469,42 @@ async def test_an_area_light_whose_first_state_comes_late_is_sent(
     ]
 
 
+async def test_a_chosen_light_that_appears_unavailable_or_goes_is_restated(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        lights={"version": 1, "sources": [PORCH, "light.shed"]},
+    )
+    assert panel.result["lights"]["missing"] == ["light.shed"]
+    await _quiet(hass, freezer)
+
+    # It appears, still unavailable: listed, not missing.
+    hass.states.async_set("light.shed", "unavailable", {"friendly_name": "Shed"})
+    await _quiet(hass, freezer)
+    appeared = await _push(hass, panel)
+    assert [(row["entity_id"], row["available"]) for row in appeared["lights"]] == [
+        (PORCH, True),
+        ("light.shed", False),
+    ]
+    assert appeared["missing"] == []
+
+    # The porch light is removed: missing again.
+    hass.states.async_remove(PORCH)
+    await _quiet(hass, freezer)
+    removed = await _push(hass, panel)
+    assert [row["entity_id"] for row in removed["lights"]] == ["light.shed"]
+    assert removed["missing"] == [PORCH]
+
+
 def test_an_unreadable_lights_offer_field_never_costs_the_hello() -> None:
     lights = [f"light.room_{n:02d}" for n in range(20)]
 
