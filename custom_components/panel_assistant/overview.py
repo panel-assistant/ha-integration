@@ -159,14 +159,15 @@ def _update(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None:
 def _hero(
     heroes: HeroImages, device: Any, coordinator: Any, role: str = "url"
 ) -> str | None:
-    """The exact model the panel states, where its profile covers several, else
-    the device card's model. ``role`` "dark" asks for its dark-background hero,
-    "icon" and "icon_dark" for its square icons."""
+    """The exact model the panel states, where its profile covers several, or
+    last stated on its device card while it is away, else the device card's
+    model. ``role`` "dark" asks for its dark-background hero, "icon" and
+    "icon_dark" for its square icons."""
     if device is None:
         return None
     status = getattr(getattr(coordinator, "data", None), "status", None)
     hardware = getattr(status, "panel_assistant_hardware", None) or {}
-    variant = hardware.get("model_variant")
+    variant = hardware.get("model_variant") or device.model_id
     if variant:
         # A matched exact model decides, even with no hero of its own.
         matched, url = heroes.match(device.manufacturer, variant, role)
