@@ -66,6 +66,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import (
     EventStateChangedData,
     async_call_later,
@@ -94,6 +95,7 @@ from .transport_sessions import (
     async_get_sessions,
     async_manage,
     session_manages,
+    signal_session_changed,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -925,9 +927,13 @@ class PresenceSources:
 
             self._unsubscribe.append(async_at_started(hass, started))
         self._entries.add(entry_id)
+        unwatch = async_dispatcher_connect(
+            self._hass, signal_session_changed(entry_id), self.lights.sessions_changed
+        )
 
         @callback
         def detach() -> None:
+            unwatch()
             self._entries.discard(entry_id)
             if self._entries:
                 return
@@ -1039,18 +1045,20 @@ class LightSources:
     @callback
     def converge(self, session: PanelSession) -> None:
         """After a hello or a restated request: follow and send its result."""
-        if session.lights_request is None:
-            return
         self._follow()
-        self._send(session)
+        if session.lights_request is not None:
+            self._send(session)
 
     @callback
     def restate(self, session: PanelSession, offer: dict[str, Any] | None) -> None:
         """A request restated mid-session replaces the one its hello made."""
         self._take(session, offer)
         self.converge(session)
-        if offer is None:
-            self._follow()
+
+    @callback
+    def sessions_changed(self) -> None:
+        """A session began or ended: stop following when none asks."""
+        self._follow()
 
     @callback
     def reproject(self) -> None:

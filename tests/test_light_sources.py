@@ -587,6 +587,36 @@ async def test_a_change_during_a_refused_send_is_still_sent(
     ]
 
 
+async def test_lights_are_unfollowed_when_no_session_asks_for_them(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, hass_admin_user.id)
+    lights = async_get_presence_sources(hass).lights
+
+    # The last session asking for lights closes.
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    assert lights._unfollow is not None
+    await panel.client.close()
+    await hass.async_block_till_done()
+    assert lights._unfollow is None
+
+    # A replacement hello without the offer stops it too.
+    await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    assert lights._unfollow is not None
+    plain = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+    session = async_get_sessions(hass).get(plain.result["entry_id"])
+    assert session is not None
+    assert session.lights_request is None
+    assert lights._unfollow is None
+
+
 def test_an_unreadable_lights_offer_field_never_costs_the_hello() -> None:
     lights = [f"light.room_{n:02d}" for n in range(20)]
 
