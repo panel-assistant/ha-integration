@@ -280,6 +280,22 @@
             }
           }
         }
+      },
+      "external_power": {
+        "name": "External power connected",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -771,6 +787,157 @@
           "role": {
             "name": "Role"
           },
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
+      },
+      "battery_level": {
+        "name": "Battery level",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
+      },
+      "battery_status": {
+        "name": "Battery status",
+        "state": {
+          "charging": "Charging",
+          "discharging": "Discharging",
+          "full": "Full",
+          "not_charging": "Not charging",
+          "unknown": "Unknown"
+        },
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
+      },
+      "power_source": {
+        "name": "Power source",
+        "state": {
+          "ac": "AC",
+          "usb": "USB",
+          "wireless": "Wireless",
+          "none": "None",
+          "other": "Other"
+        },
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
+      },
+      "battery_temperature": {
+        "name": "Battery temperature",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
+      },
+      "battery_voltage": {
+        "name": "Battery voltage",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
+      },
+      "battery_current": {
+        "name": "Battery current",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
+      },
+      "battery_health": {
+        "name": "Battery health",
+        "state": {
+          "unknown": "Unknown",
+          "good": "Good",
+          "overheat": "Overheat",
+          "dead": "Dead",
+          "over_voltage": "Over voltage",
+          "unspecified_failure": "Unspecified failure",
+          "cold": "Cold"
+        },
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
+      },
+      "battery_power": {
+        "name": "Battery power",
+        "state_attributes": {
           "unknown_reason": {
             "name": "Reason",
             "state": {
