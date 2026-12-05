@@ -23,6 +23,11 @@ that sensor's history at every start. Panel Assistant now does this once.
 * ``panel_assistant/ha_read`` answers on demand: the presence and light
   pickers, a light sensor's minute rows (kept an hour per sensor) and the
   presence history the Auto sleep activity chart replays.
+* Room lights that count as presence are their own channel beside presence
+  (``lights`` offer, ``lights.update``, ``panel_assistant/lights``): the same
+  key rule picks the lights, worked out per panel from the registries and
+  states alone. They never become presence sources and are never read from
+  the recorder; the panel follows their on/off itself.
 """
 
 from __future__ import annotations
@@ -47,6 +52,7 @@ from homeassistant.components.websocket_api.decorators import (
     async_response,
     websocket_command,
 )
+from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import (
     CALLBACK_TYPE,
     CoreState,
@@ -60,6 +66,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import (
     EventStateChangedData,
     async_call_later,
@@ -73,17 +80,28 @@ from . import presence_evidence as pe
 from .const import DOMAIN
 from .presence_protocol import (
     HA_READ_SCHEMA,
+    LIGHTS_SCHEMA,
+    MANAGE_LIGHTS_UPDATE,
     MANAGE_PRESENCE_UPDATE,
+    MAX_AREA_LIGHTS,
     MAX_PRESENCE_HISTORY_MS,
     PRESENCE_SCHEMA,
+    lights_offer,
     presence_offer,
 )
-from .transport_protocol import ERR_INVALID_VALUE, ERR_SESSION_UNKNOWN
+from .transport_protocol import (
+    ERR_INVALID_VALUE,
+    ERR_PANEL_UNAVAILABLE,
+    ERR_SESSION_UNKNOWN,
+    OUTCOME_APPLIED,
+)
 from .transport_sessions import (
+    CommandOutcome,
     PanelSession,
     async_get_sessions,
     async_manage,
     session_manages,
+    signal_session_changed,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -289,6 +307,7 @@ class PresenceSources:
         self._lux_running: dict[str, asyncio.Task[dict[str, Any]]] = {}
         self._debouncer: Debouncer[None] | None = None
         self.stats = _Stats()
+        self.lights = LightSources(hass, self)
 
     # -- sessions ------------------------------------------------------------
 
@@ -705,6 +724,7 @@ class PresenceSources:
     @callback
     def reproject(self) -> None:
         """Re-resolve each panel's key and re-work every live key in memory."""
+        self.lights.reproject()
         live: set[Key] = set()
         for session in self._sessions():
             key = self._key(session)
@@ -913,11 +933,18 @@ class PresenceSources:
 
             self._unsubscribe.append(async_at_started(hass, started))
         self._entries.add(entry_id)
+        unwatch = async_dispatcher_connect(
+            self._hass, signal_session_changed(entry_id), self.lights.sessions_changed
+        )
 
         @callback
         def detach() -> None:
+            unwatch()
             self._entries.discard(entry_id)
             if self._entries:
+                # Its session no longer counts: stop following lights if it
+                # was the last to ask.
+                self.lights.sessions_changed()
                 return
             for unsubscribe in self._unsubscribe:
                 unsubscribe()
@@ -935,8 +962,374 @@ class PresenceSources:
             self._evidence.clear()
             self._lux.clear()
             self._follow()
+            self.lights.detach()
 
         return detach
+
+    @callback
+    def schedule_reproject(self) -> None:
+        """Re-work everything after the registries' quiet period."""
+        if self._debouncer is not None:
+            self._debouncer.async_schedule_call()
+
+
+def _area_of(devices: dr.DeviceRegistry, entry: er.RegistryEntry | None) -> str | None:
+    """An entity's Area, else its device's."""
+    if entry is None:
+        return None
+    if entry.area_id:
+        return entry.area_id
+    device = devices.async_get(entry.device_id) if entry.device_id else None
+    return device.area_id if device is not None else None
+
+
+def _area_name(areas: ar.AreaRegistry, area_id: str | None) -> str:
+    area = areas.async_get_area(area_id) if area_id else None
+    return area.name if area is not None else area_id or ""
+
+
+def _light_available(state: State | None) -> bool:
+    return state is not None and state.state in (pe.ON, pe.OFF)
+
+
+@callback
+def _light_membership_changed(data: EventStateChangedData) -> bool:
+    """A light appeared, went away, or became available or unavailable."""
+    if not data["entity_id"].startswith("light."):
+        return False
+    old, new = data["old_state"], data["new_state"]
+    return old is None or new is None or _light_available(old) != _light_available(new)
+
+
+def light_body(
+    area: dict[str, str] | None,
+    mode: str,
+    lights: list[dict[str, Any]],
+    missing: list[str],
+    failure: str | None = None,
+) -> dict[str, Any]:
+    """One panel's lights result as sent, with its digest."""
+    body: dict[str, Any] = {
+        "area": area,
+        "mode": mode,
+        "lights": lights,
+        "missing": missing,
+        "failure": failure,
+    }
+    body["digest"] = _digest(body)
+    return body
+
+
+class LightSources:
+    """The room lights that count as presence on each panel that asks.
+
+    Worked out per panel from the registries and states, which reads nothing
+    slow, so there is no shared result to keep: the hello carries it at once
+    and every registry change or availability flip re-sends what changed.
+    """
+
+    def __init__(self, hass: HomeAssistant, owner: PresenceSources) -> None:
+        """Serve under ``owner``, whose entries and quiet period are shared."""
+        self._hass = hass
+        self._owner = owner
+        self._unfollow: CALLBACK_TYPE | None = None
+
+    @callback
+    def hello(
+        self, session: PanelSession, offer: dict[str, Any] | None
+    ) -> dict[str, Any] | None:
+        """Take a hello's offer; return what its reply carries, or None."""
+        self._take(session, offer)
+        if offer is None:
+            return None
+        reply: dict[str, Any] = {"version": 1}
+        payload = self._payload(session)
+        if payload is not None and payload["digest"] != session.lights_sent:
+            reply.update(payload)
+            session.lights_sent = payload["digest"]
+        elif payload is not None:
+            reply["digest"] = payload["digest"]
+        return reply
+
+    @callback
+    def converge(self, session: PanelSession) -> None:
+        """After a hello or a restated request: follow and send its result."""
+        self._follow()
+        if session.lights_request is not None:
+            self._send(session)
+
+    @callback
+    def restate(self, session: PanelSession, offer: dict[str, Any] | None) -> None:
+        """A request restated mid-session replaces the one its hello made."""
+        self._take(session, offer)
+        self.converge(session)
+
+    @callback
+    def sessions_changed(self) -> None:
+        """A session began or ended: stop following when none asks."""
+        self._follow()
+
+    @callback
+    def reproject(self) -> None:
+        """Send every panel whatever a registry or availability change moved."""
+        for session in self._sessions():
+            self._send(session)
+        self._follow()
+
+    @callback
+    def detach(self) -> None:
+        """Stop following lights."""
+        if self._unfollow is not None:
+            self._unfollow()
+            self._unfollow = None
+
+    @callback
+    def _take(self, session: PanelSession, offer: dict[str, Any] | None) -> None:
+        session.lights_request = offer
+        session.lights_sent = offer["held"] if offer is not None else None
+
+    def _sessions(self) -> list[PanelSession]:
+        sessions = async_get_sessions(self._hass)
+        return [
+            session
+            for entry_id in self._owner._entries
+            if (session := sessions.get(entry_id)) is not None
+            and session.lights_request is not None
+        ]
+
+    def _counted(self) -> list[tuple[State, er.RegistryEntry | None]]:
+        """Every light that may count: never a panel's own, an indicator, or
+        a hidden or disabled entity."""
+        hass = self._hass
+        entities = er.async_get(hass)
+        panels = self._panels()
+        out: list[tuple[State, er.RegistryEntry | None]] = []
+        for state in hass.states.async_all("light"):
+            entry = entities.async_get(state.entity_id)
+            if entry is not None:
+                if entry.entity_category is not None or entry.hidden or entry.disabled:
+                    continue
+                # Each panel's screen is a light: two panels in one room
+                # would otherwise hold each other awake.
+                if self._is_panel_light(entry, panels):
+                    continue
+            out.append((state, entry))
+        return out
+
+    def _panels(self) -> set[str]:
+        """Every Panel Assistant config entry, loaded or not."""
+        return {
+            entry.entry_id for entry in self._hass.config_entries.async_entries(DOMAIN)
+        }
+
+    def _is_panel_light(self, entry: er.RegistryEntry | None, panels: set[str]) -> bool:
+        """Whether a light belongs to a panel's device (its screen)."""
+        if entry is None or not entry.device_id:
+            return False
+        device = dr.async_get(self._hass).async_get(entry.device_id)
+        return device is not None and not panels.isdisjoint(device.config_entries)
+
+    def _resolve(
+        self, session: PanelSession
+    ) -> tuple[dict[str, str] | None, str, list[dict[str, Any]], list[str]] | None:
+        """The panel's lights by the presence key rule, or None before start."""
+        request = session.lights_request
+        hass = self._hass
+        if request is None or hass.state is not CoreState.running:
+            return None
+        devices = dr.async_get(hass)
+        areas = ar.async_get(hass)
+
+        def row(state: State, entry: er.RegistryEntry | None) -> dict[str, Any]:
+            return {
+                "entity_id": state.entity_id,
+                "name": _name(state),
+                "area_name": _area_name(areas, _area_of(devices, entry)),
+                "available": _light_available(state),
+            }
+
+        if request["sources"]:
+            entities = er.async_get(hass)
+            panels = self._panels()
+            rows: list[dict[str, Any]] = []
+            missing: list[str] = []
+            for entity_id in request["sources"]:
+                state = hass.states.get(entity_id)
+                # A panel's own screen never counts, even when chosen: it
+                # would hold itself, or another panel, awake.
+                if state is None or self._is_panel_light(
+                    entities.async_get(entity_id), panels
+                ):
+                    missing.append(entity_id)
+                else:
+                    rows.append(row(state, entities.async_get(entity_id)))
+            return None, "chosen", rows, missing
+        area_id = self._owner._area(session.entry_id, request["area"])
+        if area_id is None:
+            return None, "area", [], []
+        rows = [
+            row(state, entry)
+            for state, entry in self._counted()
+            if _area_of(devices, entry) == area_id
+        ]
+        rows.sort(key=lambda light: (light["name"].casefold(), light["entity_id"]))
+        area = areas.async_get_area(area_id)
+        named = {"id": area_id, "name": area.name if area is not None else area_id}
+        return named, "area", rows, []
+
+    def _payload(self, session: PanelSession) -> dict[str, Any] | None:
+        """This panel's lights result, filtered to what its account may read."""
+        resolved = self._resolve(session)
+        if resolved is None:
+            return None
+        area, mode, rows, missing = resolved
+        user = session.connection.user
+        return light_body(
+            area,
+            mode,
+            [light for light in rows if _readable(user, light["entity_id"])][
+                :MAX_AREA_LIGHTS
+            ],
+            [entity_id for entity_id in missing if _readable(user, entity_id)],
+        )
+
+    @callback
+    def _follow(self) -> None:
+        """Follow light states while any panel asks for lights.
+
+        Every light, not only those in a result: Area membership is worked
+        out from the states, so a light whose first state comes after the
+        registry's quiet period, or one that goes away, changes a result.
+        """
+        if not self._sessions():
+            self.detach()
+            return
+        if self._unfollow is None:
+            self._unfollow = self._hass.bus.async_listen(
+                EVENT_STATE_CHANGED,
+                self._membership_changed,
+                event_filter=_light_membership_changed,
+            )
+
+    @callback
+    def _membership_changed(self, _event: Event[EventStateChangedData]) -> None:
+        self._owner.schedule_reproject()
+
+    @callback
+    def _send(self, session: PanelSession) -> None:
+        if (
+            not session_manages(session)
+            or session.lights_in_flight
+            or session.lights_update_disabled
+        ):
+            return
+        payload = self._payload(session)
+        if payload is None or payload["digest"] == session.lights_sent:
+            return
+        session.lights_in_flight = True
+        self._hass.async_create_background_task(
+            self._async_send(session),
+            f"{DOMAIN} {MANAGE_LIGHTS_UPDATE} {session.entry_id}",
+            eager_start=False,
+        )
+
+    async def _async_send(self, session: PanelSession) -> None:
+        """Send what changed until the panel holds the current result.
+
+        ``lights_sent`` is what the panel holds: set only once it takes a
+        send, so a restatement's ``held`` during a send never hides the
+        correction, and a refused send leaves it as it was. A refused result
+        is not sent again until the result changes. A send with no answer
+        may still be taken late, so what the panel holds is then unknown and
+        the current result is sent again, once.
+        """
+        refused: str | None = None
+        unanswered: str | None = None
+        try:
+            while not session.lights_update_disabled:
+                if async_get_sessions(self._hass).get(session.entry_id) is not session:
+                    return
+                payload = self._payload(session)
+                if payload is None or payload["digest"] in (
+                    session.lights_sent,
+                    refused,
+                ):
+                    return
+                try:
+                    await async_manage(
+                        self._hass,
+                        session,
+                        MANAGE_LIGHTS_UPDATE,
+                        args={"lights": payload},
+                        on_outcome=self._taken(session, payload["digest"]),
+                    )
+                except HomeAssistantError as err:
+                    if err.translation_key == _UNKNOWN_COMMAND:
+                        session.lights_update_disabled = True
+                    elif (
+                        err.translation_key == ERR_PANEL_UNAVAILABLE
+                        and unanswered != payload["digest"]
+                    ):
+                        session.lights_sent = None
+                        unanswered = payload["digest"]
+                        continue
+                    refused = payload["digest"]
+                    _LOGGER.debug(
+                        "%s: the panel did not take %s: %s",
+                        session.entry_id,
+                        MANAGE_LIGHTS_UPDATE,
+                        err,
+                    )
+                else:
+                    # What the panel holds is recorded by the outcome callback,
+                    # in reply order; a later stale reply must not be
+                    # overwritten here.
+                    refused = None
+        finally:
+            session.lights_in_flight = False
+
+    def _taken(
+        self, session: PanelSession, digest: str
+    ) -> Callable[[CommandOutcome], None]:
+        """Record what the panel applied, whenever its answer comes.
+
+        A late answer can restore an older list after a newer one was taken
+        (the panel applies pushes independently), so it is what the panel
+        holds, and the current result goes again if it differs.
+        """
+
+        @callback
+        def taken(outcome: CommandOutcome) -> None:
+            if outcome.outcome != OUTCOME_APPLIED:
+                return
+            session.lights_sent = digest
+            self._send(session)
+
+        return taken
+
+    @callback
+    def light_sources(self, user: User) -> list[dict[str, Any]]:
+        """Every light the account may read that could count, for the picker."""
+        devices = dr.async_get(self._hass)
+        areas = ar.async_get(self._hass)
+        rows = [
+            {
+                "entity_id": state.entity_id,
+                "name": _name(state),
+                "area_name": _area_name(areas, _area_of(devices, entry)),
+            }
+            for state, entry in self._counted()
+            if _readable(user, state.entity_id)
+        ]
+        rows.sort(
+            key=lambda row: (
+                not row["area_name"],
+                row["area_name"].casefold(),
+                row["name"].casefold(),
+                row["entity_id"],
+            )
+        )
+        return rows
 
 
 @callback
@@ -969,6 +1362,26 @@ def ws_presence(
     async_get_presence_sources(hass).restate(session, offer)
 
 
+@callback
+@websocket_command(vol.All(LIGHTS_SCHEMA))
+def ws_lights(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """A panel restates which room lights count as presence on its session."""
+    session = async_get_sessions(hass).for_request(msg["session"], connection)
+    if session is None:
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    offer = None
+    if msg["lights"] is not None:
+        offer = lights_offer(msg["lights"])
+        if offer is None:
+            connection.send_error(msg["id"], ERR_INVALID_VALUE, "Unknown lights.")
+            return
+    connection.send_result(msg["id"])
+    async_get_presence_sources(hass).lights.restate(session, offer)
+
+
 def _valid_entity(value: Any, pattern: re.Pattern[str]) -> str:
     if not isinstance(value, str) or pattern.fullmatch(value) is None:
         raise vol.Invalid("invalid entity id")
@@ -992,6 +1405,11 @@ async def ws_ha_read(
         if kind == "presence_sources":
             connection.send_result(
                 msg["id"], {"sources": sources.presence_sources(user)}
+            )
+            return
+        if kind == "light_sources":
+            connection.send_result(
+                msg["id"], {"sources": sources.lights.light_sources(user)}
             )
             return
         if kind == "lux_sources":
@@ -1035,4 +1453,5 @@ async def ws_ha_read(
 def async_setup_presence_commands(hass: HomeAssistant) -> None:
     """Register the panel's presence commands once for the domain."""
     websocket_api.async_register_command(hass, ws_presence)
+    websocket_api.async_register_command(hass, ws_lights)
     websocket_api.async_register_command(hass, ws_ha_read)
