@@ -1,0 +1,427 @@
+"""Room lights count as presence: Panel Assistant says which lights count.
+
+A panel states ``lights`` in its hello when its owner lets room lights count
+as presence. Panel Assistant picks the lights by the presence key rule (chosen
+lights, else the named Area, else the panel's own Area), leaving out every
+panel's screen, indicator lights and hidden lights, and sends each panel only
+the lights its account may read: in the hello reply, then as ``lights.update``
+whenever that changes. The panel follows the lights' on/off itself.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from collections import deque
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
+
+from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.presence_protocol import lights_offer
+from custom_components.panel_assistant.presence_sources import (
+    async_get_presence_sources,
+    light_body,
+)
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
+
+from .test_availability import _load
+from .test_device_name import _device
+from .test_management import MANAGED, Panel, _connect
+from .test_presence_sources import _motion_device, _settled
+from .test_transport import WsClientFactory, _receive
+
+FIXTURE = Path(__file__).parent / "fixtures" / "lights_result_v1.json"
+CEILING = "light.kitchen_ceiling"
+LAMP = "light.kitchen_lamp"
+LED = "light.kitchen_switch_led"
+STRIP = "light.kitchen_strip"
+OWN_SCREEN = "light.alpha_screen"
+OTHER_SCREEN = "light.beta_screen"
+HALL = "light.hall_ceiling"
+PORCH = "light.porch"
+# The rows the pinned fixture carries, as Area mode works them out.
+ROWS = [
+    {
+        "entity_id": CEILING,
+        "name": "Kitchen ceiling",
+        "area_name": "Kitchen",
+        "available": True,
+    },
+    {
+        "entity_id": LAMP,
+        "name": "Kitchen lamp",
+        "area_name": "Kitchen",
+        "available": False,
+    },
+]
+
+
+def _queued(panel: Panel) -> deque[dict[str, Any]]:
+    queued: deque[dict[str, Any]] = vars(panel).setdefault("queued", deque())
+    return queued
+
+
+async def _push(
+    hass: HomeAssistant, panel: Panel, outcome: str = "applied"
+) -> dict[str, Any]:
+    """The next lights push within 5 s of real time, answered ``outcome``.
+
+    Bounded by a thread's sleep: the frozen clock stops the loop's own
+    timeouts, so a push that never comes would otherwise hang the test.
+    """
+    task = asyncio.ensure_future(_next_push(hass, panel, outcome))
+    for _ in range(500):
+        if task.done():
+            return task.result()
+        await hass.async_add_executor_job(time.sleep, 0.01)
+    task.cancel()
+    pytest.fail("no lights.update was sent")
+
+
+async def _next_push(hass: HomeAssistant, panel: Panel, outcome: str) -> dict[str, Any]:
+    """The next lights push, answered ``outcome``; any other is declined."""
+    while True:
+        queued = _queued(panel)
+        message = queued.popleft() if queued else await _receive(panel.client)
+        if message.get("type") != "event":
+            continue
+        event: dict[str, Any] = message["event"]
+        assert event["kind"] == "manage", event
+        ours = event["op"] == "lights.update"
+        answer = outcome if ours else "refused"
+        await panel.client.send_json_auto_id(
+            {
+                "type": "panel_assistant/command_result",
+                "session": panel.token,
+                "command_id": event["command_id"],
+                "outcome": answer,
+                **({} if answer == "applied" else {"code": "unknown_command"}),
+            }
+        )
+        while (reply := await _receive(panel.client))["type"] != "result":
+            _queued(panel).append(reply)
+        await hass.async_block_till_done()
+        if ours:
+            lights: dict[str, Any] = event["args"]["lights"]
+            return lights
+
+
+async def _command(panel: Panel, **fields: Any) -> dict[str, Any]:
+    await panel.client.send_json_auto_id({"session": panel.token, **fields})
+    while (reply := await _receive(panel.client))["type"] != "result":
+        _queued(panel).append(reply)
+    return reply
+
+
+def _light(
+    hass: HomeAssistant,
+    entity_id: str,
+    name: str,
+    state: str,
+    *,
+    platform: str = "zha",
+    device: dr.DeviceEntry | None = None,
+    area_id: str | None = None,
+    **registry: Any,
+) -> None:
+    object_id = entity_id.split(".")[1]
+    entities = er.async_get(hass)
+    entities.async_get_or_create(
+        "light",
+        platform,
+        object_id,
+        suggested_object_id=object_id,
+        device_id=device.id if device is not None else None,
+        **registry,
+    )
+    if area_id is not None:
+        entities.async_update_entity(entity_id, area_id=area_id)
+    hass.states.async_set(entity_id, state, {"friendly_name": name})
+
+
+async def _kitchen(hass: HomeAssistant, user_id: str) -> ar.AreaEntry:
+    """A panel in the Kitchen with every kind of light there and nearby."""
+    entry = await _load(hass, user_id)
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+    devices = dr.async_get(hass)
+    own = _device(hass, entry)
+    devices.async_update_device(own.id, area_id=kitchen.id)
+    # A second panel in the same room, not connected.
+    beta = MockConfigEntry(domain=DOMAIN, title="beta")
+    beta.add_to_hass(hass)
+    other = devices.async_get_or_create(
+        config_entry_id=beta.entry_id,
+        identifiers={(DOMAIN, beta.entry_id)},
+        name="beta",
+    )
+    devices.async_update_device(other.id, area_id=kitchen.id)
+    bulb = _motion_device(hass, kitchen.id, "bulb")
+    # Counted: a bulb in the Area through its device, and a light group in
+    # the Area through its own entity, which has no device.
+    _light(hass, CEILING, "Kitchen ceiling", "on", device=bulb)
+    _light(
+        hass, LAMP, "Kitchen lamp", "unavailable", platform="group", area_id=kitchen.id
+    )
+    # Never counted: an indicator, a hidden light, both panels' screens.
+    _light(
+        hass,
+        LED,
+        "Switch LED",
+        "on",
+        device=bulb,
+        entity_category=EntityCategory.CONFIG,
+    )
+    _light(
+        hass,
+        STRIP,
+        "Strip",
+        "on",
+        device=bulb,
+        hidden_by=er.RegistryEntryHider.USER,
+    )
+    _light(hass, OWN_SCREEN, "Alpha screen", "on", platform=DOMAIN, device=own)
+    _light(hass, OTHER_SCREEN, "Beta screen", "on", platform=DOMAIN, device=other)
+    # Elsewhere: another Area, and no Area at all.
+    _light(hass, HALL, "Hall ceiling", "off", area_id=hall.id)
+    _light(hass, PORCH, "Porch", "off")
+    await hass.async_block_till_done()
+    return kitchen
+
+
+async def test_area_lights_leave_out_screens_indicators_and_hidden_lights(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    kitchen = await _kitchen(hass, hass_admin_user.id)
+
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+
+    # Worked out from the registries alone, so the reply carries it at once.
+    expected = light_body({"id": kitchen.id, "name": "Kitchen"}, "area", ROWS, [])
+    assert panel.result["lights"] == {"version": 1, **expected}
+
+    # A reconnect holding that result is told only that it is current.
+    again = await _connect(
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        lights={"version": 1, "held": expected["digest"]},
+    )
+    assert again.result["lights"] == {"version": 1, "digest": expected["digest"]}
+
+
+async def test_a_change_is_pushed_and_an_unknown_command_stops_pushes(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    kitchen = await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    # Let the registry changes of the panel's own hello settle first.
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    await _settled(hass, lambda: False)
+
+    # The lamp comes back: available now, re-sent after the quiet period.
+    hass.states.async_set(LAMP, "off", {"friendly_name": "Kitchen lamp"})
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    back = await _push(hass, panel)
+    assert [(row["entity_id"], row["available"]) for row in back["lights"]] == [
+        (CEILING, True),
+        (LAMP, True),
+    ]
+
+    # A light moved into the Area is sent too; this panel refuses the op.
+    hall_light = er.async_get(hass).async_update_entity(HALL, area_id=kitchen.id)
+    assert hall_light.area_id == kitchen.id
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    moved = await _push(hass, panel, outcome="refused")
+    assert [row["entity_id"] for row in moved["lights"]] == [HALL, CEILING, LAMP]
+    session = async_get_sessions(hass).get(panel.result["entry_id"])
+    assert session is not None
+    assert session.lights_update_disabled
+
+
+async def test_chosen_lights_name_the_missing_and_null_stops(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, hass_admin_user.id)
+    lights = async_get_presence_sources(hass).lights
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        lights={"version": 1, "sources": [PORCH, "light.gone"]},
+    )
+    chosen = panel.result["lights"]
+    assert (chosen["area"], chosen["mode"], chosen["missing"]) == (
+        None,
+        "chosen",
+        ["light.gone"],
+    )
+    assert [row["entity_id"] for row in chosen["lights"]] == [PORCH]
+
+    # Back to the Area, restated on the session and answered by a push.
+    reply = await _command(panel, type="panel_assistant/lights", lights={"version": 1})
+    assert reply["success"], reply
+    area = await _push(hass, panel)
+    assert area["mode"] == "area"
+    assert [row["entity_id"] for row in area["lights"]] == [CEILING, LAMP]
+
+    # Null stops: a later change is never sent and no light is followed.
+    stop = await _command(panel, type="panel_assistant/lights", lights=None)
+    assert stop["success"], stop
+    hass.states.async_set(LAMP, "off", {"friendly_name": "Kitchen lamp"})
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    await _settled(hass, lambda: False)
+    await _command(panel, type="panel_assistant/ha_read", kind="light_sources")
+    assert not [
+        message
+        for message in _queued(panel)
+        if message.get("type") == "event"
+        and message["event"].get("op") == "lights.update"
+    ]
+    assert lights._followed == frozenset()
+    unknown = await _command(
+        panel, type="panel_assistant/lights", lights={"version": 2}
+    )
+    assert unknown["error"]["code"] == "invalid_value"
+
+
+async def test_a_panel_sees_only_the_lights_its_account_may_read(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    await _kitchen(hass, hass_read_only_user.id)
+    hass_read_only_user.mock_policy({"entities": {"entity_ids": {LAMP: True}}})
+
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        MANAGED,
+        lights={"version": 1, "sources": [CEILING, LAMP, "light.gone"]},
+    )
+    picker = await _command(panel, type="panel_assistant/ha_read", kind="light_sources")
+
+    assert [row["entity_id"] for row in panel.result["lights"]["lights"]] == [LAMP]
+    assert panel.result["lights"]["missing"] == []
+    assert [row["entity_id"] for row in picker["result"]["sources"]] == [LAMP]
+
+
+async def test_the_picker_lists_every_light_that_could_count(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+
+    picker = await _command(panel, type="panel_assistant/ha_read", kind="light_sources")
+
+    # Sorted by Area, Area-less last; no screen, indicator or hidden light.
+    assert picker["result"]["sources"] == [
+        {"entity_id": HALL, "name": "Hall ceiling", "area_name": "Hall"},
+        {"entity_id": CEILING, "name": "Kitchen ceiling", "area_name": "Kitchen"},
+        {"entity_id": LAMP, "name": "Kitchen lamp", "area_name": "Kitchen"},
+        {"entity_id": PORCH, "name": "Porch", "area_name": ""},
+    ]
+
+
+async def test_an_older_app_hello_gets_no_lights_and_lights_never_join_presence(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, hass_admin_user.id)
+
+    older = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+    both = await _connect(
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        presence={"version": 1, "sources": [CEILING]},
+        lights={"version": 1, "sources": [CEILING]},
+    )
+
+    assert "lights" not in older.result
+    assert [row["entity_id"] for row in both.result["lights"]["lights"]] == [CEILING]
+    # A light is never a presence source, so presence has nothing to read.
+    session = async_get_sessions(hass).get(both.result["entry_id"])
+    assert session is not None
+    assert session.presence_request == {"area": None, "sources": (), "held": None}
+
+
+def test_an_unreadable_lights_offer_field_never_costs_the_hello() -> None:
+    lights = [f"light.room_{n:02d}" for n in range(20)]
+
+    assert lights_offer({"version": 2}) is None
+    assert lights_offer({"version": "1"}) is None
+    assert lights_offer(None) is None
+    assert lights_offer(
+        {
+            "version": 1,
+            "area": ["Kitchen"],
+            "sources": [*reversed(lights), "binary_sensor.motion", "light.Bad", 7],
+            "held": "A" * 32,
+        }
+    ) == {"area": None, "sources": tuple(sorted(lights[4:])), "held": None}
+    assert lights_offer({"version": 1, "area": " Hall ", "held": "b" * 32}) == {
+        "area": "Hall",
+        "sources": (),
+        "held": "b" * 32,
+    }
+
+
+def test_the_pinned_fixture_is_the_body_panel_assistant_sends() -> None:
+    raw = FIXTURE.read_bytes()
+    body = light_body(
+        {"id": "kitchen", "name": "Kitchen"},
+        "area",
+        ROWS,
+        ["light.kitchen_pendant"],
+    )
+
+    # Byte for byte: the app pins the same file.
+    assert raw == (json.dumps(body, indent=2) + "\n").encode()
+    parsed = json.loads(raw)
+    digest = parsed.pop("digest")
+    assert light_body(**parsed)["digest"] == digest
