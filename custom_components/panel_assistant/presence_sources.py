@@ -89,7 +89,11 @@ from .presence_protocol import (
     lights_offer,
     presence_offer,
 )
-from .transport_protocol import ERR_INVALID_VALUE, ERR_SESSION_UNKNOWN
+from .transport_protocol import (
+    ERR_INVALID_VALUE,
+    ERR_PANEL_UNAVAILABLE,
+    ERR_SESSION_UNKNOWN,
+)
 from .transport_sessions import (
     PanelSession,
     async_get_sessions,
@@ -1230,9 +1234,12 @@ class LightSources:
         ``lights_sent`` is what the panel holds: set only once it takes a
         send, so a restatement's ``held`` during a send never hides the
         correction, and a refused send leaves it as it was. A refused result
-        is not sent again until the result changes.
+        is not sent again until the result changes. A send with no answer
+        may still be taken late, so what the panel holds is then unknown and
+        the current result is sent again, once.
         """
         refused: str | None = None
+        unanswered: str | None = None
         try:
             while not session.lights_update_disabled:
                 if async_get_sessions(self._hass).get(session.entry_id) is not session:
@@ -1253,6 +1260,13 @@ class LightSources:
                 except HomeAssistantError as err:
                     if err.translation_key == _UNKNOWN_COMMAND:
                         session.lights_update_disabled = True
+                    elif (
+                        err.translation_key == ERR_PANEL_UNAVAILABLE
+                        and unanswered != payload["digest"]
+                    ):
+                        session.lights_sent = None
+                        unanswered = payload["digest"]
+                        continue
                     refused = payload["digest"]
                     _LOGGER.debug(
                         "%s: the panel did not take %s: %s",

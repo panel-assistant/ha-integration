@@ -617,6 +617,41 @@ async def test_lights_are_unfollowed_when_no_session_asks_for_them(
     assert lights._unfollow is None
 
 
+async def test_a_send_taken_late_after_a_timeout_is_corrected(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    kitchen = await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    await _quiet(hass, freezer)
+    # The hall light, on, moves into the Area; its result goes unanswered.
+    hass.states.async_set(HALL, "on", {"friendly_name": "Hall ceiling"})
+    er.async_get(hass).async_update_entity(HALL, area_id=kitchen.id)
+    await _quiet(hass, freezer)
+    first = await _held_push(hass, panel)
+    assert HALL in [row["entity_id"] for row in first["args"]["lights"]["lights"]]
+    freezer.tick(timedelta(seconds=31))
+    async_fire_time_changed(hass)
+    # What the panel holds is unknown now, so the result goes again.
+    again = await _held_push(hass, panel)
+
+    # It moves back out, still on; then the panel takes both sends late.
+    hall = ar.async_get(hass).async_get_area_by_name("Hall")
+    assert hall is not None
+    er.async_get(hass).async_update_entity(HALL, area_id=hall.id)
+    await _quiet(hass, freezer)
+    await panel.reply(first, "applied")
+    await panel.reply(again, "applied")
+
+    current = await _push(hass, panel)
+    assert [row["entity_id"] for row in current["lights"]] == [CEILING, LAMP]
+
+
 def test_an_unreadable_lights_offer_field_never_costs_the_hello() -> None:
     lights = [f"light.room_{n:02d}" for n in range(20)]
 
