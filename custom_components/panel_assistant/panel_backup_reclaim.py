@@ -41,6 +41,7 @@ from .transport_protocol import (
 )
 from .transport_sessions import (
     CommandOutcome,
+    ManagementSessionUnavailable,
     PanelSession,
     async_get_sessions,
     async_manage_outcome,
@@ -211,7 +212,7 @@ class _Pass:
         on_outcome: Callable[[CommandOutcome], None] | None = None,
     ) -> CommandOutcome:
         if not self._current():
-            raise HomeAssistantError("Panel session changed")
+            raise ManagementSessionUnavailable("Panel session changed")
         # Inventory also hashes the entire raw candidate before replying.
         scans_database = op in {
             "backup_reclaim_inventory",
@@ -389,11 +390,17 @@ class _Pass:
                 f"{DOMAIN} settle backup reclaim {self.entry_id}",
             )
 
-        outcome = await self._request(
-            "backup_reclaim_commit",
-            asdict(intent.artifact),
-            on_outcome=observe_outcome,
-        )
+        try:
+            outcome = await self._request(
+                "backup_reclaim_commit",
+                asdict(intent.artifact),
+                on_outcome=observe_outcome,
+            )
+        except ManagementSessionUnavailable:
+            await self.store.async_abandon_reclaim_commit(
+                self.entry_id, intent, dispatch_group
+            )
+            return "retained"
         # The waiter and observer use the same settlement, including when
         # removal closes the session after delivery of the terminal reply.
         settlement = (

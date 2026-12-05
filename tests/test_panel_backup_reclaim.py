@@ -212,6 +212,11 @@ def _ha_archive_files(hass: HomeAssistant, path: Path) -> dict[str, bytes]:
         "removed-save-failed",
         "removed-legacy-pending",
         "removed-before-dispatch",
+        "removed-after-reservation",
+        "removed-at-transport-preflight",
+        "removed-after-retry-reservation",
+        "removed-after-reservation-canceled",
+        "removed-after-send-error",
         "removed-pending-reply",
         "removed-lost-reply",
         "removed-lost-reply-after-save-failure",
@@ -296,13 +301,30 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     sent: list[dict[str, Any]] = []
     results: list[int] = []
     manage_outcome = transport_sessions.async_manage_outcome
-    if late_commit:
+    removed_after_reservation = interruption in {
+        "removed-after-reservation",
+        "removed-at-transport-preflight",
+        "removed-after-retry-reservation",
+        "removed-after-reservation-canceled",
+        "removed-after-send-error",
+    }
+    prior_send = interruption == "removed-after-retry-reservation"
+    at_transport = interruption == "removed-at-transport-preflight"
+    canceled_reservation = interruption == "removed-after-reservation-canceled"
+    send_error = interruption == "removed-after-send-error"
+
+    def send(message: dict[str, Any]) -> None:
+        sent.append(message)
+        if send_error and message.get("event", {}).get("op") == "backup_reclaim_commit":
+            raise OSError("The connection failed after accepting the synthetic frame")
+
+    if late_commit or removed_after_reservation:
         session = transport_sessions.PanelSession(
             entry_id=entry.entry_id,
             did=DID,
             token="synthetic-session",
             connection=SimpleNamespace(
-                subscriptions={}, send_message=sent.append, send_result=results.append
+                subscriptions={}, send_message=send, send_result=results.append
             ),
             subscription_id=1,
             user_id=hass_admin_user.id,
@@ -449,6 +471,42 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     removed_during_commit = interruption == "removed-pending-reply" or lost_reply
     panel_waiting = asyncio.Event()
     finish_command = asyncio.Event()
+    reserve_task: asyncio.Task[Any] | None = None
+    if canceled_reservation:
+        begin_commit = store.async_begin_reclaim_commit
+        write_index = store._store._async_write_data
+
+        async def capture_reservation(*args: Any, **kwargs: Any) -> str | None:
+            nonlocal reserve_task
+            reserve_task = asyncio.current_task()
+            return await begin_commit(*args, **kwargs)
+
+        async def pause_reserved_write(data: dict[str, Any]) -> None:
+            panel = data["data"]["panels"][entry.entry_id]
+            if panel.get("reclaim_dispatched") and not panel_waiting.is_set():
+                panel_waiting.set()
+                await finish_command.wait()
+            await write_index(data)
+
+        monkeypatch.setattr(store, "async_begin_reclaim_commit", capture_reservation)
+        monkeypatch.setattr(store._store, "_async_write_data", pause_reserved_write)
+    elif removed_after_reservation and not (at_transport or send_error):
+        begin_commit = store.async_begin_reclaim_commit
+        reservations = 0
+
+        async def pause_after_reservation(*args: Any, **kwargs: Any) -> str | None:
+            nonlocal reservations
+            group = await begin_commit(*args, **kwargs)
+            assert group is not None
+            reservations += 1
+            if reservations > int(prior_send):
+                panel_waiting.set()
+                await finish_command.wait()
+            return group
+
+        monkeypatch.setattr(
+            store, "async_begin_reclaim_commit", pause_after_reservation
+        )
     requests: list[str] = []
     previews: list[str] = []
     commits: dict[str, int] = {}
@@ -709,7 +767,10 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             reloaded.recovery_custody.verified_path, entry.entry_id, digest
         )
         assert await hass.async_add_executor_job(path.read_bytes) == raw
-        if late_commit:
+        if at_transport:
+            panel_waiting.set()
+            await finish_command.wait()
+        if late_commit or removed_after_reservation:
             return await manage_outcome(hass, session, op, 0, **fields)
         if removed_during_commit:
             panel_waiting.set()
@@ -750,6 +811,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         late_commit
         or removed_legacy_pending
         or removed_before_dispatch
+        or removed_after_reservation
         or removed_during_commit
     ):
         assert await async_setup_component(hass, "websocket_api", {})
@@ -770,6 +832,44 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                 }
             )
             return await admin.receive_json()
+
+        if removed_after_reservation:
+            try:
+                if prior_send:
+                    await hass.async_block_till_done(wait_background_tasks=True)
+                    panel_backup_reclaim.async_wake_reclaim(hass, entry.entry_id)
+                if send_error:
+                    await hass.async_block_till_done(wait_background_tasks=True)
+                else:
+                    await asyncio.wait_for(panel_waiting.wait(), timeout=5)
+                if canceled_reservation:
+                    assert reserve_task is not None
+                    reserve_task.cancel()
+                    finish_command.set()
+                    await hass.async_block_till_done(wait_background_tasks=True)
+                if at_transport:
+                    session.connection.subscriptions.pop(session.subscription_id)()
+                entry._async_set_state(hass, ConfigEntryState.NOT_LOADED, None)
+                await hass.config_entries.async_remove(entry.entry_id)
+                assert hass.config_entries.async_get_entry(entry.entry_id) is None
+            finally:
+                finish_command.set()
+                await hass.async_block_till_done(wait_background_tasks=True)
+            assert [event["event"]["op"] for event in sent if "event" in event] == [
+                "backup_reclaim_commit"
+            ] * int(prior_send or send_error)
+            reloaded = type(store)(hass)
+            await reloaded.async_load()
+            hass.data[DOMAIN][DATA_PANEL_BACKUPS] = reloaded
+            reply = await delete_raw()
+            if prior_send or send_error:
+                assert not reply["success"], reply
+                assert reply["error"]["code"] == "panel_backup_pinned"
+                assert await hass.async_add_executor_job(raw_file.read_bytes) == raw
+            else:
+                assert reply["success"], reply
+                assert not await hass.async_add_executor_job(raw_file.exists)
+            return
 
         if late_commit:
             await hass.async_block_till_done(wait_background_tasks=True)

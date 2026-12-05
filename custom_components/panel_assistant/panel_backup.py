@@ -821,8 +821,34 @@ class PanelBackupStore:
             group = group or uuid4().hex
             dispatched[generation] = (group, pending + 1)
             panel["reclaim_dispatched"] = dispatched
-            await self._async_save(panels)
+            previous = self._panels
+            try:
+                await self._async_save(panels)
+            except asyncio.CancelledError:
+                # A submitted write may complete before propagating cancellation.
+                # Keep the lock while restoring the count for the unsent attempt.
+                if self._panels is panels:
+                    try:
+                        await self._async_save(previous)
+                    except OSError as err:
+                        _LOGGER.warning(
+                            "Could not clear an unsent backup reclaim: %s", err
+                        )
+                raise
             return group
+
+    async def async_abandon_reclaim_commit(
+        self, entry_id: str, intent: ReclaimIntent, dispatch_group: str
+    ) -> None:
+        """Release the reservation for one commit that was never sent."""
+        async with self._lock:
+            if intent not in self.reclaim_intents(entry_id):
+                return
+            panels = self._copy_panels()
+            if _settle_reclaim_attempt(
+                panels[entry_id], intent.artifact.id, dispatch_group
+            ):
+                await self._async_save(panels)
 
     async def async_finish_reclaim(
         self,
@@ -888,17 +914,11 @@ class PanelBackupStore:
             panel = panels[entry_id]
             answered = False
             if dispatch_group is not None and generation is not None:
-                answered = _clear_reclaim_dispatch(panel, generation, dispatch_group)
+                answered = _settle_reclaim_attempt(panel, generation, dispatch_group)
                 if not answered:
                     return  # The dispatch group already settled.
             if panel.get("removed_at") is not None:
                 if answered:
-                    if generation not in _reclaim_dispatches(panel):
-                        panel["reclaim"] = [
-                            pending
-                            for pending in panel["reclaim"]
-                            if pending["artifact"]["id"] != generation
-                        ]
                     await self._async_save(panels)
                 return
             changed = (
@@ -1365,6 +1385,20 @@ def _clear_reclaim_dispatch(
     else:
         del dispatched[generation]
     panel["reclaim_dispatched"] = dispatched
+    return True
+
+
+def _settle_reclaim_attempt(panel: dict[str, Any], generation: str, group: str) -> bool:
+    if not _clear_reclaim_dispatch(panel, generation, group):
+        return False
+    if panel.get("removed_at") is not None and generation not in _reclaim_dispatches(
+        panel
+    ):
+        panel["reclaim"] = [
+            pending
+            for pending in panel["reclaim"]
+            if pending["artifact"]["id"] != generation
+        ]
     return True
 
 

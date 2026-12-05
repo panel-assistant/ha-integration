@@ -278,6 +278,10 @@ class PanelSession:
         self.command_counts[name] = self.command_counts.get(name, 0) + 1
 
 
+class ManagementSessionUnavailable(HomeAssistantError):
+    """The local management preflight ended before sending a command."""
+
+
 @dataclass(slots=True)
 class CommandOutcome:
     """The final outcome a panel reported for one command."""
@@ -780,7 +784,7 @@ async def async_manage_outcome(
     if async_get_sessions(hass).get(session.entry_id) is not session or not (
         session_manages(session)
     ):
-        raise HomeAssistantError(
+        raise ManagementSessionUnavailable(
             translation_domain=DOMAIN, translation_key=ERR_PANEL_UNAVAILABLE
         )
     return await async_deliver(
