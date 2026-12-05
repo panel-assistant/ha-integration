@@ -273,3 +273,12 @@ test('a read answered while an Add is on its way neither hides the added word no
   assert.equal(chipFor($, 'Nocturna').checked, true);
   assert.equal(chipFor($, 'Hey Jarvis').checked, true);
 });
+
+test('a word removed on another card meanwhile says so and keeps the kept ticks', async () => {
+  const { $, hass } = await open(voice({ wake_words: ['okay_nabu'], pipelines: {} }));
+  hass.handlers['panel_assistant/voice/set'] = () => { throw Object.assign(Error('hey_jarvis is no longer kept'), { code: 'wake_word_unavailable' }); };
+  chipFor($, 'Hey Jarvis').checked = true; chipFor($, 'Hey Jarvis').fire('change');
+  await tick(); await tick();
+  assert.equal($('#voice-result').textContent, M.voiceErrorUnavailable);
+  assert.equal(chipFor($, 'Hey Jarvis').checked, false);
+});

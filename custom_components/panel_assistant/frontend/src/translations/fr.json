@@ -321,6 +321,7 @@
     "voiceSaved": "Saved. Every panel takes it now.",
     "voiceAdding": "Downloading and installing on every panel…",
     "voiceErrorLastWord": "Every panel needs at least one wake word.",
+    "voiceErrorUnavailable": "That wake word was removed meanwhile. Reload the page to see the wake words there are.",
     "voiceErrorRefused": "Panel Assistant could not add that wake word: {reason}",
     "voiceImportFiles": "Choose the wake word's .json file and its .tflite file together.",
     "gesturesCard": "Gestes",

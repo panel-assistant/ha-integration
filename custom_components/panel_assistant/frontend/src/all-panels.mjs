@@ -28,7 +28,7 @@ const LETTERS = { 2: 'V', 3: 'D', 4: 'I', 5: 'W', 6: 'E', 7: 'F' };
 const LEVEL_KEYS = { 2: 'levelVerbose', 3: 'levelDebug', 4: 'levelInfo', 5: 'levelWarning', 6: 'levelError', 7: 'levelFatal' };
 const ENDPOINTS = new Set(['udp', 'tcp', 'http']);
 const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSaved', log_destination_invalid: 'errorInvalid' };
-const VOICE_ERRORS = { last_wake_word: 'voiceErrorLastWord', wake_word_refused: 'voiceErrorRefused' };
+const VOICE_ERRORS = { last_wake_word: 'voiceErrorLastWord', wake_word_refused: 'voiceErrorRefused', wake_word_unavailable: 'voiceErrorUnavailable' };
 // The Voice card's advanced parts: the word and pipeline list, adding a word, the stop word.
 const VOICE_ADVANCED = 3;
 const GESTURE_ERRORS = { panel_unavailable: 'gestureErrorPanel', gesture_reset_refused: 'gestureErrorRefused' };

@@ -357,3 +357,53 @@ async def test_uploading_a_word_while_another_is_removed_keeps_both_changes(
     view = (await _send(first, {"type": "panel_assistant/voice"}))["result"]
     assert set(view["wake_words"]) == {"okay_nabu", "hey_pickle"}
     assert _consistent(view, "hey_pickle") and _consistent(view, "hey_donut")
+
+
+async def test_a_stale_card_cannot_choose_a_word_another_card_removed(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    first, second = await hass_ws_client(hass), await hass_ws_client(hass)
+    assert (await _send(first, {"type": SET, "enable": "okay_nabu"}))["success"]
+    assert (await _send(first, _upload("hey_pickle.json")))["success"]
+    # The second card still shows Pickle; the first removes it.
+    assert (await _send(first, {"type": REMOVE, "wake_word": "hey_pickle"}))["success"]
+
+    ticked = await _send(second, {"type": SET, "enable": "hey_pickle"})
+    listed = await _send(
+        second, {"type": SET, "wake_words": ["okay_nabu", "hey_pickle"]}
+    )
+    piped = await _send(
+        second, {"type": SET, "wake_word": "hey_pickle", "pipeline": "pipe_p"}
+    )
+
+    assert ticked["error"]["code"] == "wake_word_unavailable", ticked
+    assert listed["error"]["code"] == "wake_word_unavailable", listed
+    assert piped["error"]["code"] == "invalid_voice", piped
+    assert async_get_shared_settings(hass).voice["wake_words"] == ["okay_nabu"]
+
+
+async def test_a_word_chosen_before_stays_chosen_without_a_kept_model(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    client = await hass_ws_client(hass)
+    shared = async_get_shared_settings(hass)
+    # Seeded from a panel's own model, which Panel Assistant does not keep.
+    await shared.async_set_voice(wake_words=["okay_nabu", "hey_cupboard"])
+
+    listed = await _send(
+        client,
+        {"type": SET, "wake_words": ["okay_nabu", "hey_cupboard", "hey_jarvis"]},
+    )
+    piped = await _send(
+        client, {"type": SET, "wake_word": "hey_cupboard", "pipeline": "pipe_c"}
+    )
+    ghost = await _send(client, {"type": SET, "enable": "hey_ghost"})
+
+    assert listed["success"] and piped["success"], (listed, piped)
+    assert ghost["error"]["code"] == "wake_word_unavailable", ghost
+    assert shared.voice["wake_words"] == ["okay_nabu", "hey_cupboard", "hey_jarvis"]
+    assert shared.voice["pipelines"] == {"hey_cupboard": "pipe_c"}

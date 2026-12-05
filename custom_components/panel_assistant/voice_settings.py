@@ -49,6 +49,7 @@ from .wake_words import (
 ERR_REFUSED: Final = "wake_word_refused"
 ERR_LAST_WORD: Final = "last_wake_word"
 ERR_INVALID: Final = "invalid_voice"
+ERR_UNAVAILABLE: Final = "wake_word_unavailable"
 _WORD_ID: Final = vol.All(str, vol.Match(WAKE_WORD_ID))
 
 
@@ -241,6 +242,25 @@ async def ws_voice_set(
             msg["id"], ERR_LAST_WORD, "Every panel needs at least one wake word."
         )
         return
+    # A word newly chosen must have a model every panel can be sent: bundled,
+    # or kept by Panel Assistant. Checked under the command lock, so a word
+    # removed by another card meanwhile is refused; words already chosen, such
+    # as a panel's own seeded from it, stay without being checked again.
+    voice = shared.voice
+    chosen = set(voice["wake_words"]) if voice is not None else set()
+    asked = msg.get("wake_words") or ([msg["enable"]] if "enable" in msg else [])
+    if new := [word for word in asked if word not in chosen and word not in BUNDLED]:
+        kept = {
+            word.id for word in await async_get_shared_wake_words(hass).async_words()
+        }
+        if missing := [word for word in new if word not in kept]:
+            connection.send_error(
+                msg["id"],
+                ERR_UNAVAILABLE,
+                f"{', '.join(missing)} is no longer kept by Panel Assistant; "
+                "reload to see the wake words there are.",
+            )
+            return
     pipeline = None
     if "wake_word" in msg:
         pipeline = (msg["wake_word"], msg.get("pipeline", ""))
