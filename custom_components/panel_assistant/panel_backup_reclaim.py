@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import re
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Literal
@@ -38,6 +40,8 @@ from .transport_protocol import (
     OUTCOME_REFUSED,
 )
 from .transport_sessions import (
+    CommandOutcome,
+    ManagementSessionUnavailable,
     PanelSession,
     async_get_sessions,
     async_manage_outcome,
@@ -200,9 +204,15 @@ class _Pass:
             and session_manages(self.session)
         )
 
-    async def _ask(self, op: str, args: dict[str, Any]) -> dict[str, Any] | None:
+    async def _request(
+        self,
+        op: str,
+        args: dict[str, Any],
+        *,
+        on_outcome: Callable[[CommandOutcome], None] | None = None,
+    ) -> CommandOutcome:
         if not self._current():
-            raise HomeAssistantError("Panel session changed")
+            raise ManagementSessionUnavailable("Panel session changed")
         # Inventory also hashes the entire raw candidate before replying.
         scans_database = op in {
             "backup_reclaim_inventory",
@@ -220,9 +230,14 @@ class _Pass:
                 ),
                 args=args,
                 wait_for_approval=False,
+                on_outcome=on_outcome,
             )
         except OSError as err:
             raise ReclaimResponseError from err
+        return outcome
+
+    async def _ask(self, op: str, args: dict[str, Any]) -> dict[str, Any] | None:
+        outcome = await self._request(op, args)
         if not self._current():
             raise HomeAssistantError("Panel session changed")
         # A panel without the request, or without a backup store, answers
@@ -358,62 +373,98 @@ class _Pass:
                 if isinstance(err, _InvalidSettingsPreview)
                 else "recovery-unavailable"
             )
-        if intent not in self.store.reclaim_intents(self.entry_id):
-            return "retained"
-        reply = await self._ask("backup_reclaim_commit", asdict(intent.artifact))
-        if reply is None:
-            await self.store.async_note_reclaim(
-                self.entry_id,
-                "retained",
-                "unsupported",
-                digest=digest,
-                generation=intent.artifact.id,
-            )
-            return "retained"
-        status, count, reason = (
-            reply.get("status"),
-            reply.get("bytes"),
-            reply.get("reason"),
+        dispatch_group = await self.store.async_begin_reclaim_commit(
+            self.entry_id, intent
         )
-        if (
-            status == "reclaimed"
-            and type(count) is int
-            and count == intent.artifact.size
-        ):
-            await self.store.async_finish_reclaim(
-                self.entry_id,
-                intent,
-                "reclaimed",
-                reclaimed_bytes=count,
+        if dispatch_group is None:
+            return "retained"
+        terminal: asyncio.Task[_CommitResult | None] | None = None
+
+        @callback
+        def observe_outcome(outcome: CommandOutcome) -> None:
+            nonlocal terminal
+            # The transport calls this once for the matching authenticated
+            # command, even after its original waiter has left.
+            terminal = self.hass.async_create_background_task(
+                self._settle_commit(intent, dispatch_group, outcome),
+                f"{DOMAIN} settle backup reclaim {self.entry_id}",
             )
-            return "settled"
-        if status == "absent" and type(count) is int and count == 0:
-            await self.store.async_finish_reclaim(self.entry_id, intent, "reclaimed")
-            return "settled"
-        if (
-            status == "retained"
-            and type(count) is int
-            and count == 0
-            and isinstance(reason, str)
-            and reason in _RETAINED
-        ):
-            if reason == "changed":
+
+        try:
+            outcome = await self._request(
+                "backup_reclaim_commit",
+                asdict(intent.artifact),
+                on_outcome=observe_outcome,
+            )
+        except ManagementSessionUnavailable:
+            await self.store.async_abandon_reclaim_commit(
+                self.entry_id, intent, dispatch_group
+            )
+            return "retained"
+        # The waiter and observer use the same settlement, including when
+        # removal closes the session after delivery of the terminal reply.
+        settlement = (
+            asyncio.shield(terminal)
+            if terminal is not None
+            else self._settle_commit(intent, dispatch_group, outcome)
+        )
+        if (result := await settlement) is None:
+            raise ReclaimResponseError
+        return result
+
+    async def _settle_commit(
+        self, intent: ReclaimIntent, dispatch_group: str, outcome: CommandOutcome
+    ) -> _CommitResult | None:
+        """Settle an exact artifact result or account for one refused attempt."""
+        reply = outcome.result
+        reason: Any
+        if outcome.code == "unknown_command":
+            reason = "unsupported"
+        elif not isinstance(reply, dict):
+            return None
+        elif outcome.outcome == OUTCOME_REFUSED:
+            reason = reply.get("code")
+        elif outcome.outcome == OUTCOME_APPLIED:
+            status, count, reason = (
+                reply.get("status"),
+                reply.get("bytes"),
+                reply.get("reason"),
+            )
+            if type(count) is not int:
+                return None
+            if status == "reclaimed" and count == intent.artifact.size:
                 await self.store.async_finish_reclaim(
-                    self.entry_id,
-                    intent,
-                    "retained",
-                    reason=reason,
+                    self.entry_id, intent, "reclaimed", reclaimed_bytes=count
                 )
                 return "settled"
-            await self.store.async_note_reclaim(
-                self.entry_id,
-                "retained",
-                reason,
-                digest=digest,
-                generation=intent.artifact.id,
-            )
-            return "retained"
-        raise ReclaimResponseError
+            if status == "absent" and count == 0:
+                await self.store.async_finish_reclaim(
+                    self.entry_id, intent, "reclaimed"
+                )
+                return "settled"
+            if status != "retained" or count != 0:
+                return None
+            if reason == "changed":
+                await self.store.async_finish_reclaim(
+                    self.entry_id, intent, "retained", reason=reason
+                )
+                return "settled"
+        else:
+            return None
+        if not isinstance(reason, str) or (
+            reason not in _RETAINED and outcome.code != "unknown_command"
+        ):
+            return None
+        await self.store.async_note_reclaim(
+            self.entry_id,
+            "retained",
+            reason,
+            digest=intent.artifact.sha256,
+            generation=intent.artifact.id,
+            # The panel can report ambiguity after unlink but before fsync.
+            dispatch_group=dispatch_group if reason != "ambiguous" else None,
+        )
+        return "retained"
 
     async def _try_commit(
         self, intent: ReclaimIntent, *, replaces: ReclaimIntent | None = None

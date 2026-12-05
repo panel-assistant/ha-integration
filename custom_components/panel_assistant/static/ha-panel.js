@@ -4687,14 +4687,14 @@ var De = class {
 		}
 		await this.load();
 	}
-	async #_(e, t) {
-		let n = this.#p;
-		if (window.confirm(s(n.deleteConfirm, { time: I(t.taken_at, this.#f) }))) {
+	async #_(e, t, n) {
+		let r = this.#p;
+		if (window.confirm(s(r.deleteConfirm, { time: I(t, this.#f) }))) {
 			try {
 				await this.#t.hass().callWS({
 					type: `${pe}/delete`,
 					entry_id: e,
-					snapshot_id: t.id
+					...n
 				}), this.#o.set(e, {
 					kind: "ok",
 					key: "deleted",
@@ -4843,7 +4843,7 @@ var De = class {
 			reason: n[me[c.trigger]] ?? c.trigger
 		}) : n.noBackups));
 		let d = Se(e.log);
-		(i || d) && u.append(L("small", {}, d ? s(n[he[d.event]], { time: I(d.at, r) }) : n.notChecked)), e.snapshots.length && u.append(L("small", {}, s(n.spaceUsed, { size: xe(e.stored_bytes, r) }))), e.removed_at && e.delete_after ? u.append(L("small", {}, s(n.removedNote, {
+		(i || d) && u.append(L("small", {}, d ? s(n[he[d.event]], { time: I(d.at, r) }) : n.notChecked)), (e.snapshots.length || e.recovery_files.length) && u.append(L("small", {}, s(n.spaceUsed, { size: xe(e.stored_bytes, r) }))), e.removed_at && e.delete_after ? u.append(L("small", {}, s(n.removedNote, {
 			removed: I(e.removed_at, r, { dateStyle: "medium" }),
 			due: I(e.delete_after, r, { dateStyle: "medium" })
 		}))) : i && !e.automatic_backups_available ? u.append(L("small", {}, n.automaticBackupsUnavailable)) : i && !c && u.append(L("small", {}, n.whenBackedUp));
@@ -4913,7 +4913,7 @@ var De = class {
 		let o = [n[me[t.trigger]] ?? t.trigger];
 		Number.isInteger(t.version_code) && o.push(s(n.appBuild, { build: t.version_code })), o.push(xe(t.archive_size, r)), a.append(L("small", {}, o.join(" · ")));
 		let c = L("div", { class: "fctl" });
-		return c.append(R(n.download, "", () => this.#v(e.entry_id, encodeURIComponent(t.id), `panel-backup-${t.id}.zip`))), e.registered && !e.removed_at && c.append(R(n.restore, "", () => this.#y(e.entry_id, e.entry_id, t.id))), c.append(R(n.delete, "danger", () => this.#_(e.entry_id, t))), i.append(a, c), i;
+		return c.append(R(n.download, "", () => this.#v(e.entry_id, encodeURIComponent(t.id), `panel-backup-${t.id}.zip`))), e.registered && !e.removed_at && c.append(R(n.restore, "", () => this.#y(e.entry_id, e.entry_id, t.id))), c.append(R(n.delete, "danger", () => this.#_(e.entry_id, t.taken_at, { snapshot_id: t.id }))), i.append(a, c), i;
 	}
 	#T(e, t, n) {
 		let r = L("details", { class: "disclosure" });
@@ -4925,7 +4925,7 @@ var De = class {
 			let a = L("div", { class: "frow frow-action" }), o = L("div", { class: "flabel" });
 			o.append(L("span", {}, I(r.stored_at, n)), L("small", {}, `${r.digest.slice(0, 12)} · ${xe(r.size, n)}`));
 			let s = L("div", { class: "fctl" });
-			s.append(R(t.download, "", () => this.#v(e.entry_id, `recovery/${r.digest}`, `panel-recovery-${r.digest}.sqlite`))), a.append(o, s), i.append(a);
+			s.append(R(t.download, "", () => this.#v(e.entry_id, `recovery/${r.digest}`, `panel-recovery-${r.digest}.sqlite`))), r.pinned || s.append(R(t.delete, "danger", () => this.#_(e.entry_id, r.stored_at, { recovery_digest: r.digest }))), a.append(o, s), i.append(a);
 		}
 		return r.append(i), r;
 	}

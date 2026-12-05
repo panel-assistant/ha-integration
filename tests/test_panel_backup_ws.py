@@ -8,32 +8,40 @@ and a real restore first takes a "before restore" snapshot of the target.
 
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
+import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import panel_backup_ws
 from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
-from custom_components.panel_assistant.const import CONF_SESSION_WRITES
+from custom_components.panel_assistant.const import CONF_SESSION_WRITES, DOMAIN
 from custom_components.panel_assistant.panel_backup import (
+    DATA_PANEL_BACKUPS,
     REMOVED_PANEL_DAYS,
     TRIGGER_BEFORE_RESTORE,
     TRIGGER_MANUAL,
     TRIGGER_SCHEDULED,
+    ReclaimArtifact,
+    ReclaimIntent,
     async_get_panel_backups,
     async_setup_panel_backups,
 )
 from tests.backup_helpers import archive_entries
 
-from .test_panel_backup_store import _archive
+from .test_panel_backup_store import _archive, _legacy
 
 
 async def _client(hass: HomeAssistant, hass_ws_client: Any, token: str | None = None):
@@ -111,13 +119,18 @@ async def test_list_reports_cleanup_activity_and_keeps_a_needed_backup(
     assert panel["reclaim"]["reclaimed_bytes"] == 0
 
 
+@pytest.mark.parametrize("inaccessible_neighbor", [False, True])
 async def test_list_keeps_manual_recovery_discoverable_after_panel_removal(
-    hass: HomeAssistant, hass_ws_client: Any, tmp_path: Path
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    inaccessible_neighbor: bool,
 ) -> None:
     store, client = await _client(hass, hass_ws_client)
     source = tmp_path / "panel.sqlite"
 
-    def keep_recovery() -> tuple[str, int]:
+    def keep_recovery(entry_id: str) -> tuple[str, int]:
         with closing(sqlite3.connect(source)) as db, db:
             db.execute("PRAGMA user_version=7")
             db.execute("CREATE TABLE settings (name TEXT)")
@@ -125,10 +138,25 @@ async def test_list_keeps_manual_recovery_discoverable_after_panel_removal(
         digest = sha256(contents).hexdigest()
         custody = store.recovery_custody
         custody.verify_staged(source, digest, len(contents), 7)
-        custody.sync_publication(custody.publish_file("retired", source, digest))
+        custody.sync_publication(custody.publish_file(entry_id, source, digest))
         return digest, len(contents)
 
-    digest, size = await hass.async_add_executor_job(keep_recovery)
+    digest, size = await hass.async_add_executor_job(keep_recovery, "retired")
+    if inaccessible_neighbor:
+        blocked_digest, _ = await hass.async_add_executor_job(keep_recovery, "blocked")
+        blocked_file = Path(
+            hass.config.path(
+                DOMAIN, "backups", "recovery", "blocked", f"{blocked_digest}.sqlite"
+            )
+        )
+        read_stat = Path.stat
+
+        def inaccessible(path: Path, *, follow_symlinks: bool = True):
+            if path == blocked_file:
+                raise PermissionError(13, "recovery metadata is inaccessible", path)
+            return read_stat(path, follow_symlinks=follow_symlinks)
+
+        monkeypatch.setattr(Path, "stat", inaccessible)
     reply = await _call(client, type="panel_assistant/panel_backups")
     assert reply["success"], reply
     (panel,) = reply["result"]["panels"]
@@ -137,6 +165,255 @@ async def test_list_keeps_manual_recovery_discoverable_after_panel_removal(
     assert panel["snapshots"] == []
     (recovery,) = panel["recovery_files"]
     assert (recovery["digest"], recovery["size"]) == (digest, size)
+    assert panel["stored_bytes"] == size
+
+    # A previous version could leave the SQLite file behind after the index
+    # was pruned. The first startup assigns the surviving file a removal hold.
+    reloaded = type(store)(hass)
+    await reloaded.async_load()
+    hass.data[DOMAIN][DATA_PANEL_BACKUPS] = reloaded
+    reply = await _call(client, type="panel_assistant/panel_backups")
+    (panel,) = reply["result"]["panels"]
+    assert panel["delete_after"] is not None
+    assert [file["digest"] for file in panel["recovery_files"]] == [digest]
+
+
+@pytest.mark.parametrize(
+    "orphan",
+    [
+        "raw-only",
+        "old-zip-only",
+        "old-zip-and-raw",
+        "recent-zip-and-raw",
+        "raw-before-zip-import",
+        "zip-due-after-raw",
+        "removed",
+    ],
+)
+async def test_startup_preserves_raw_orphans_independently_of_legacy_zip_age(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    freezer: FrozenDateTimeFactory,
+    orphan: str,
+) -> None:
+    assert await async_setup_component(hass, "websocket_api", {})
+    panel_backup_ws.async_setup_panel_backup_ws(hass)
+    admin = await hass_ws_client(hass)
+    freezer.move_to("2026-11-18T00:00:00Z")
+    entry_id = "retired"
+    directory = Path(hass.config.path(DOMAIN, "backups"))
+    has_raw = orphan != "old-zip-only"
+    if orphan not in {"raw-only", "raw-before-zip-import"}:
+        stamp = {
+            "recent-zip-and-raw": "20261113T000000Z",
+            "zip-due-after-raw": "20261119T000000Z",
+        }.get(orphan, "20261014T000000Z")
+        await hass.async_add_executor_job(
+            _legacy, directory, entry_id, stamp, _archive("synthetic")
+        )
+
+    def seed_sqlite() -> Path:
+        recovery = directory / "recovery" / entry_id
+        recovery.mkdir(parents=True, exist_ok=True)
+        source = recovery / "raw.sqlite"
+        with closing(sqlite3.connect(source)) as db, db:
+            db.execute("PRAGMA user_version=7")
+            db.execute("CREATE TABLE settings (name TEXT)")
+        destination = source.with_name(
+            sha256(source.read_bytes()).hexdigest() + ".sqlite"
+        )
+        source.rename(destination)
+        return destination
+
+    path = await hass.async_add_executor_job(seed_sqlite) if has_raw else None
+    size = (await hass.async_add_executor_job(path.stat)).st_size if path else None
+    if orphan == "removed":
+        entry = MockConfigEntry(domain=DOMAIN, entry_id=entry_id, unique_id="a" * 64)
+        entry.add_to_hass(hass)
+
+    store = await async_setup_panel_backups(hass)
+
+    async def listed() -> list[dict[str, Any]]:
+        reply = await _call(admin, type="panel_assistant/panel_backups")
+        assert reply["success"], reply
+        return reply["result"]["panels"]
+
+    async def reopen():
+        hass.data[DOMAIN].pop(DATA_PANEL_BACKUPS)
+        return await async_setup_panel_backups(hass)
+
+    if orphan == "removed":
+        await hass.config_entries.async_remove(entry_id)
+        assert hass.config_entries.async_get_entry(entry_id) is None
+        freezer.move_to("2026-11-21T00:00:00Z")
+        store = await reopen()
+
+    if orphan == "raw-before-zip-import":
+        freezer.move_to("2026-11-21T00:00:00Z")
+        await hass.async_add_executor_job(
+            _legacy, directory, entry_id, "20261014T000000Z", _archive("synthetic")
+        )
+        store = await reopen()
+
+    if path is None:
+        assert await listed() == []
+        return
+
+    (panel,) = await listed()
+    assert [(f["digest"], f["size"]) for f in panel["recovery_files"]] == [
+        (path.stem, size)
+    ]
+    assert size is not None and size > 0
+    expects_zip = orphan in {"recent-zip-and-raw", "removed", "zip-due-after-raw"}
+    assert bool(panel["snapshots"]) is expects_zip
+    if orphan == "recent-zip-and-raw":
+        assert (panel["removed_at"], panel["delete_after"]) == (
+            "2026-11-13T00:00:00Z",
+            "2026-12-13T00:00:00Z",
+        )
+        freezer.move_to("2026-12-12T00:00:00Z")
+        store = await reopen()
+        (panel,) = await listed()
+        assert panel["snapshots"] and panel["recovery_files"]
+        freezer.move_to("2026-12-13T00:00:00Z")
+        await store.async_prune()
+        (panel,) = await listed()
+        assert not panel["snapshots"]
+        assert [f["digest"] for f in panel["recovery_files"]] == [path.stem]
+        assert (panel["removed_at"], panel["delete_after"]) == (
+            "2026-11-18T00:00:00Z",
+            "2026-12-18T00:00:00Z",
+        )
+    elif orphan == "zip-due-after-raw":
+        assert (panel["removed_at"], panel["delete_after"]) == (
+            "2026-11-19T00:00:00Z",
+            "2026-12-19T00:00:00Z",
+        )
+        freezer.move_to("2026-12-18T00:00:00Z")
+        store = await reopen()
+        (panel,) = await listed()
+        assert panel["snapshots"] and not panel["recovery_files"]
+        assert panel["delete_after"] == "2026-12-19T00:00:00Z"
+        assert not await hass.async_add_executor_job(path.exists)
+        freezer.move_to("2026-12-19T00:00:00Z")
+        await store.async_prune()
+        assert await listed() == []
+        return
+    else:
+        assert (panel["removed_at"], panel["delete_after"]) == (
+            "2026-11-18T00:00:00Z",
+            "2026-12-18T00:00:00Z",
+        )
+
+    freezer.move_to("2026-12-17T00:00:00Z")
+    store = await reopen()
+    (panel,) = await listed()
+    assert panel["delete_after"] == "2026-12-18T00:00:00Z"
+    assert [f["digest"] for f in panel["recovery_files"]] == [path.stem]
+    assert bool(panel["snapshots"]) is (orphan == "removed")
+
+    freezer.move_to("2026-12-18T00:00:00Z")
+    await store.async_prune()
+    assert await listed() == []
+    assert not await hass.async_add_executor_job(path.exists)
+
+
+@pytest.mark.parametrize("failure", [None, "iterdir", "rmdir", "unlink"])
+async def test_delete_recovery_requires_admin_and_an_unpinned_file(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_read_only_access_token: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str | None,
+) -> None:
+    store, admin = await _client(hass, hass_ws_client)
+    reader = await hass_ws_client(hass, hass_read_only_access_token)
+    entry_id = "one"
+    did = "a" * 64
+    snapshot = await store.async_add(
+        entry_id, _archive("1"), trigger=TRIGGER_MANUAL, reclaim_did=did
+    )
+    source = tmp_path / "reclaim.sqlite"
+
+    def prepare_sqlite() -> tuple[str, int]:
+        with closing(sqlite3.connect(source)) as db, db:
+            db.execute("PRAGMA user_version=7")
+            db.execute("CREATE TABLE settings (name TEXT)")
+        contents = source.read_bytes()
+        return sha256(contents).hexdigest(), len(contents)
+
+    digest, size = await hass.async_add_executor_job(prepare_sqlite)
+    intent = ReclaimIntent(
+        did, snapshot.id, ReclaimArtifact(f"superseded-v7-{'b' * 64}", digest, size)
+    )
+    command = {
+        "type": "panel_assistant/panel_backups/delete",
+        "entry_id": entry_id,
+        "recovery_digest": digest,
+    }
+
+    reply = await _call(reader, **command)
+    assert reply["error"]["code"] == "unauthorized"
+
+    sync_started = asyncio.Event()
+    release_sync = Event()
+    sync_publication = store.recovery_custody.sync_publication
+
+    def pause_sync(path: Path) -> None:
+        hass.loop.call_soon_threadsafe(sync_started.set)
+        assert release_sync.wait(5), "Test did not release recovery sync"
+        sync_publication(path)
+
+    monkeypatch.setattr(store.recovery_custody, "sync_publication", pause_sync)
+    publishing = asyncio.create_task(store.async_keep_reclaim(entry_id, intent, source))
+    try:
+        await asyncio.wait_for(sync_started.wait(), timeout=5)
+        reply = await _call(admin, **command)
+        assert reply["error"]["code"] == "panel_backup_pinned"
+    finally:
+        release_sync.set()
+        await publishing
+
+    reply = await _call(admin, **command)
+    assert not reply["success"], reply
+    assert reply["error"]["code"] == "panel_backup_pinned"
+
+    await store.async_finish_reclaim(
+        entry_id, intent, "reclaimed", reclaimed_bytes=size
+    )
+    if failure is None:
+        reply = await _call(admin, **command)
+    else:
+        dest = Path(
+            hass.config.path(
+                DOMAIN, "backups", "recovery", entry_id, f"{digest}.sqlite"
+            )
+        )
+        denied_path = dest if failure == "unlink" else dest.parent
+        original = getattr(Path, failure)
+
+        def denied(path: Path, *args: Any, **kwargs: Any):
+            if path == denied_path:
+                raise PermissionError(
+                    13, "test denied recovery filesystem operation", path
+                )
+            return original(path, *args, **kwargs)
+
+        with monkeypatch.context() as faults:
+            faults.setattr(Path, failure, denied)
+            reply = await _call(admin, **command)
+        if failure == "unlink":
+            assert not reply["success"], reply
+            assert await hass.async_add_executor_job(dest.is_file)
+            reply = await _call(admin, **command)
+    assert reply["success"], reply
+    state = await _call(admin, type="panel_assistant/panel_backups")
+    (panel,) = state["result"]["panels"]
+    assert not panel["recovery_files"]
+    assert [record["id"] for record in panel["snapshots"]] == [snapshot.id]
+    reply = await _call(admin, **command)
+    assert reply["error"]["code"] == "panel_backup_not_found"
 
 
 async def test_only_an_administrator_sees_or_changes_backups(

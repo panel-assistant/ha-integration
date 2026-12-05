@@ -112,6 +112,7 @@ async def ws_panel_backups(
     panels = []
     for entry_id in sorted({*names, *(store.panels() if store else []), *recovery}):
         removed_at, removed_name = store.removed(entry_id) if store else (None, None)
+        recovery_files = recovery.get(entry_id, [])
         panels.append(
             {
                 "entry_id": entry_id,
@@ -125,9 +126,18 @@ async def ws_panel_backups(
                 )
                 if store
                 else None,
-                "stored_bytes": store.stored_bytes(entry_id) if store else 0,
+                "stored_bytes": (store.stored_bytes(entry_id) if store else 0)
+                + sum(file["size"] for file in recovery_files),
                 "reclaim": store.reclaim_activity(entry_id) if store else None,
-                "recovery_files": recovery.get(entry_id, []),
+                "recovery_files": [
+                    {
+                        **file,
+                        "pinned": store.recovery_pinned(entry_id, file["digest"]),
+                    }
+                    for file in recovery_files
+                ]
+                if store
+                else [],
                 "automatic_backups_available": SessionCarrier(
                     hass, entry_id
                 ).supports_unattended_backup,
@@ -193,16 +203,26 @@ async def ws_back_up_now(
     {
         vol.Required("type"): "panel_assistant/panel_backups/delete",
         vol.Required("entry_id"): _ID,
-        vol.Required("snapshot_id"): _ID,
+        vol.Exclusive("snapshot_id", "backup"): _ID,
+        vol.Exclusive("recovery_digest", "backup"): vol.Match(r"^[a-f0-9]{64}$"),
     }
 )
 @async_response
 async def ws_delete(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Delete one snapshot."""
+    """Delete one snapshot or one recovery file."""
     try:
-        await _store(hass).async_delete(msg["entry_id"], msg["snapshot_id"])
+        store = _store(hass)
+        if "recovery_digest" in msg:
+            await store.async_delete_recovery(msg["entry_id"], msg["recovery_digest"])
+        elif "snapshot_id" in msg:
+            await store.async_delete(msg["entry_id"], msg["snapshot_id"])
+        else:
+            connection.send_error(
+                msg["id"], "invalid_format", "Choose a snapshot or a recovery file."
+            )
+            return
     except PanelBackupNotFoundError:
         connection.send_error(
             msg["id"], "panel_backup_not_found", "That backup is no longer kept."
@@ -214,6 +234,10 @@ async def ws_delete(
             "panel_backup_pinned",
             "This backup is still needed for panel backup cleanup.",
         )
+        return
+    except OSError:
+        _LOGGER.exception("Could not delete a panel backup")
+        connection.send_error(msg["id"], "panel_backup_delete_failed", "Delete failed.")
         return
     connection.send_result(msg["id"], {})
 

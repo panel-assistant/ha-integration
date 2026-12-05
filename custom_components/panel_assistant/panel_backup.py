@@ -24,6 +24,7 @@ import logging
 import os
 import re
 import zlib
+from collections import Counter
 from collections.abc import Callable, Iterable
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field, replace
@@ -33,6 +34,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, Final
+from uuid import uuid4
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 from aiohttp import web
@@ -394,6 +396,7 @@ class PanelBackupStore:
         self._configured = set(configured) if configured is not None else None
         self._panels: _Panels = {}
         self._lock = asyncio.Lock()
+        self._recovery_publications: Counter[tuple[str, str]] = Counter()
         #: Called after every saved change, so open views can read it again.
         self.on_change: Callable[[], None] | None = None
         self.on_backup: Callable[[str], None] | None = None
@@ -430,6 +433,13 @@ class PanelBackupStore:
             for record in self._panels.get(entry_id, {}).get("reclaim", [])
         ]
 
+    def recovery_pinned(self, entry_id: str, digest: str) -> bool:
+        """Whether the file is being published or backs an unresolved reclaim."""
+        return self._recovery_publications[entry_id, digest] > 0 or any(
+            intent.artifact.sha256 == digest
+            for intent in self.reclaim_intents(entry_id)
+        )
+
     def reclaim_activity(self, entry_id: str) -> dict[str, Any] | None:
         panel = self._panels.get(entry_id, {})
         activity = panel.get("reclaim_activity")
@@ -452,7 +462,7 @@ class PanelBackupStore:
 
     def delete_after(self, entry_id: str) -> str | None:
         """When a removed panel's snapshots go; None for a panel still set up."""
-        removed_at = self._panels.get(entry_id, {}).get("removed_at")
+        removed_at, _ = self.removed(entry_id)
         if removed_at is None:
             return None
         return _stamp(_parse_time(removed_at) + timedelta(days=REMOVED_PANEL_DAYS))
@@ -460,7 +470,8 @@ class PanelBackupStore:
     def removed(self, entry_id: str) -> tuple[str | None, str | None]:
         """When a removed panel was removed, and its name then; (None, None) if not."""
         panel = self._panels.get(entry_id, {})
-        return panel.get("removed_at"), panel.get("name")
+        date = panel.get("legacy_removed_at") or panel.get("removed_at")
+        return date, panel.get("name")
 
     def stored_bytes(self, entry_id: str) -> int:
         """Bytes on disk of the entries this panel's snapshots hold, each once."""
@@ -494,12 +505,7 @@ class PanelBackupStore:
 
     async def async_load(self) -> None:
         """Load the index and maintain legacy archives and retention where possible."""
-        configured = self._configured
-        if configured is None:
-            configured = {
-                entry.entry_id
-                for entry in self._hass.config_entries.async_entries(DOMAIN)
-            }
+        configured = self._configured_entries()
         async with self._lock:
             stored = await self._store.async_load() or {}
             self._panels = stored.get("panels", {})
@@ -517,10 +523,16 @@ class PanelBackupStore:
                             self._append_log(
                                 panel, record["taken_at"], "imported", record["id"]
                             )
-                    if entry_id not in configured and panel.get("removed_at") is None:
+                    if entry_id not in configured and (
+                        panel.get("removed_at") is None
+                        or panel.get("removed_at_discovered")
+                    ):
                         newest = max(r["taken_at"] for r, _ in records)
-                        panel["removed_at"] = newest
-                if imported:
+                        panel.setdefault("legacy_removed_at", newest)
+                reconciled = await self._async_reconcile_recovery_removals(
+                    panels, configured
+                )
+                if imported or reconciled:
                     await self._async_save(panels)
                     panels = self._copy_panels()
                 await self._async_prune_locked(panels)
@@ -645,33 +657,52 @@ class PanelBackupStore:
                 artifact.version,
             )
         )
+        publication = (entry_id, artifact.sha256)
         async with self._lock:
             self._check_reclaim_capture(entry_id, intent, record, repairing=repairing)
             if not repairing and intent in self.reclaim_intents(entry_id):
                 return
-            destination = await _finish_write(
+            self._recovery_publications[publication] += 1
+            try:
+                destination = await _finish_write(
+                    self._hass.async_add_executor_job(
+                        self.recovery_custody.publish_file,
+                        entry_id,
+                        staged,
+                        artifact.sha256,
+                    )
+                )
+            except BaseException:
+                self._end_recovery_publication(publication)
+                raise
+        try:
+            # A Home Assistant backup can copy the immutable file while fsync
+            # completes. Keep it pinned against owner deletion the whole time.
+            await _finish_write(
                 self._hass.async_add_executor_job(
-                    self.recovery_custody.publish_file,
-                    entry_id,
-                    staged,
-                    artifact.sha256,
+                    self.recovery_custody.sync_publication, destination
                 )
             )
-        # The file is complete and immutable. A concurrent HA backup can copy
-        # it while the directory sync completes, before any new pin is saved.
-        await self._hass.async_add_executor_job(
-            self.recovery_custody.sync_publication, destination
-        )
-        async with self._lock:
-            self._check_reclaim_capture(entry_id, intent, record, repairing=repairing)
-            intents = self.reclaim_intents(entry_id)
-            if repairing or intent in intents:
-                return
-            panels = self._copy_panels()
-            panel = panels[entry_id]
-            panel["reclaim"] = [asdict(pending) for pending in (*intents, intent)]
-            self._reclaim_activity(panel, "pending", digest=artifact.sha256)
-            await self._async_save(panels)
+            async with self._lock:
+                self._check_reclaim_capture(
+                    entry_id, intent, record, repairing=repairing
+                )
+                intents = self.reclaim_intents(entry_id)
+                if repairing or intent in intents:
+                    return
+                panels = self._copy_panels()
+                panel = panels[entry_id]
+                panel["reclaim_dispatched"] = _reclaim_dispatches(panel)
+                panel["reclaim"] = [asdict(pending) for pending in (*intents, intent)]
+                self._reclaim_activity(panel, "pending", digest=artifact.sha256)
+                await self._async_save(panels)
+        finally:
+            self._end_recovery_publication(publication)
+
+    def _end_recovery_publication(self, publication: tuple[str, str]) -> None:
+        self._recovery_publications[publication] -= 1
+        if not self._recovery_publications[publication]:
+            del self._recovery_publications[publication]
 
     def _check_reclaim_capture(
         self,
@@ -777,6 +808,52 @@ class PanelBackupStore:
 
         return await _finish_write(self._hass.async_add_executor_job(_verify))
 
+    async def async_begin_reclaim_commit(
+        self, entry_id: str, intent: ReclaimIntent
+    ) -> str | None:
+        """Pin both copies before sending and return the dispatch group ID."""
+        async with self._lock:
+            if intent not in self.reclaim_intents(entry_id):
+                return None
+            panels = self._copy_panels()
+            panel = panels[entry_id]
+            if panel.get("removed_at") is not None:
+                return None
+            dispatched = _reclaim_dispatches(panel)
+            generation = intent.artifact.id
+            group, pending = dispatched.get(generation, (None, 0))
+            group = group or uuid4().hex
+            dispatched[generation] = (group, pending + 1)
+            panel["reclaim_dispatched"] = dispatched
+            previous = self._panels
+            try:
+                await self._async_save(panels)
+            except asyncio.CancelledError:
+                # A submitted write may complete before propagating cancellation.
+                # Keep the lock while restoring the count for the unsent attempt.
+                if self._panels is panels:
+                    try:
+                        await self._async_save(previous)
+                    except OSError as err:
+                        _LOGGER.warning(
+                            "Could not clear an unsent backup reclaim: %s", err
+                        )
+                raise
+            return group
+
+    async def async_abandon_reclaim_commit(
+        self, entry_id: str, intent: ReclaimIntent, dispatch_group: str
+    ) -> None:
+        """Release the reservation for one commit that was never sent."""
+        async with self._lock:
+            if intent not in self.reclaim_intents(entry_id):
+                return
+            panels = self._copy_panels()
+            if _settle_reclaim_attempt(
+                panels[entry_id], intent.artifact.id, dispatch_group
+            ):
+                await self._async_save(panels)
+
     async def async_finish_reclaim(
         self,
         entry_id: str,
@@ -792,8 +869,9 @@ class PanelBackupStore:
                 return
             panels = self._copy_panels()
             panel = panels[entry_id]
-            panel["reclaim"] = [r for r in panel["reclaim"] if r != asdict(intent)]
             generation = intent.artifact.id
+            _clear_reclaim_dispatch(panel, generation)
+            panel["reclaim"] = [r for r in panel["reclaim"] if r != asdict(intent)]
             panel["reclaim_holds"] = {
                 key: hold
                 for key, hold in panel.get("reclaim_holds", {}).items()
@@ -802,7 +880,11 @@ class PanelBackupStore:
             panel["reclaim_attention"] = sorted(
                 self.reclaim_attention(entry_id) - {generation}
             )
-            if reason == "changed" and self.reclaim_discovery(entry_id) is None:
+            if (
+                reason == "changed"
+                and panel.get("removed_at") is None
+                and self.reclaim_discovery(entry_id) is None
+            ):
                 self._set_reclaim_discovery(panel, intent.did, intent.snapshot_id)
             self._reclaim_activity(
                 panel,
@@ -821,10 +903,11 @@ class PanelBackupStore:
         *,
         digest: str | None = None,
         generation: str | None = None,
+        dispatch_group: str | None = None,
     ) -> None:
         """Record distinct outcomes without flooding the activity log on retry."""
         async with self._lock:
-            if entry_id not in self._panels or self._panels[entry_id].get("removed_at"):
+            if entry_id not in self._panels:
                 return
             if generation is not None and not any(
                 intent.artifact.id == generation
@@ -832,9 +915,19 @@ class PanelBackupStore:
             ):
                 return
             panels = self._copy_panels()
-            panel = self._panel(panels, entry_id)
-            changed = self._reclaim_activity(
-                panel, status, reason=reason, digest=digest
+            panel = panels[entry_id]
+            answered = False
+            if dispatch_group is not None and generation is not None:
+                answered = _settle_reclaim_attempt(panel, generation, dispatch_group)
+                if not answered:
+                    return  # The dispatch group already settled.
+            if panel.get("removed_at") is not None:
+                if answered:
+                    await self._async_save(panels)
+                return
+            changed = (
+                self._reclaim_activity(panel, status, reason=reason, digest=digest)
+                or answered
             )
             if generation is not None:
                 holds = panel.get("reclaim_holds", {})
@@ -895,18 +988,37 @@ class PanelBackupStore:
             self._append_log(panel, _stamp(dt_util.utcnow()), "deleted", snapshot_id)
             await self._async_prune_locked(panels, save=True)
 
-    async def async_mark_removed(self, entry_id: str, name: str | None = None) -> None:
-        """Keep a removed panel's snapshots for REMOVED_PANEL_DAYS, then drop them."""
+    async def async_delete_recovery(self, entry_id: str, digest: str) -> None:
+        """Delete a raw backup that no pending reclaim needs."""
+        from .panel_backup_recovery import RecoveryInvalidError
+
         async with self._lock:
-            if entry_id not in self._panels:
+            if self.recovery_pinned(entry_id, digest):
+                raise PanelBackupPinnedError
+            try:
+                await _finish_write(
+                    self._hass.async_add_executor_job(
+                        self.recovery_custody.delete_file, entry_id, digest
+                    )
+                )
+            except (FileNotFoundError, RecoveryInvalidError) as err:
+                raise PanelBackupNotFoundError from err
+            if self.on_change is not None:
+                self.on_change()
+
+    async def async_mark_removed(self, entry_id: str, name: str | None = None) -> None:
+        """Hold a removed panel's snapshots and recovery files for 30 days."""
+        async with self._lock:
+            if entry_id not in self._panels and entry_id not in (
+                await self._hass.async_add_executor_job(self.recovery_custody.list_all)
+            ):
                 return
             panels = self._copy_panels()
-            panel = panels[entry_id]
-            panel["removed_at"] = _stamp(dt_util.utcnow())
-            panel.pop("reclaim_discovery", None)
-            panel.pop("reclaim", None)
-            panel.pop("reclaim_holds", None)
-            panel.pop("reclaim_attention", None)
+            panel = self._panel(panels, entry_id)
+            if panel.pop("removed_at_discovered", None):
+                panel.pop("removed_at", None)
+            _mark_removed(panel, _stamp(dt_util.utcnow()))
+            panel.pop("legacy_removed_at", None)
             # Its entry is gone, so its name is kept here for the replacement list.
             panel["name"] = name
             await self._async_save(panels)
@@ -932,7 +1044,11 @@ class PanelBackupStore:
     async def async_prune(self) -> None:
         """Apply retention and the removed-panel hold, and sweep loose objects."""
         async with self._lock:
-            await self._async_prune_locked(self._copy_panels(), save=True)
+            panels = self._copy_panels()
+            await self._async_reconcile_recovery_removals(
+                panels, self._configured_entries()
+            )
+            await self._async_prune_locked(panels, save=True)
 
     async def async_hold(self, wait: float, limit: float) -> bool:
         """Stop changes to the snapshot store until ``release`` or ``limit`` seconds.
@@ -971,6 +1087,39 @@ class PanelBackupStore:
             self._hold_cancel = None
 
     # --- internals ----------------------------------------------------------
+
+    def _configured_entries(self) -> set[str]:
+        if self._configured is not None:
+            return self._configured
+        return {
+            entry.entry_id for entry in self._hass.config_entries.async_entries(DOMAIN)
+        }
+
+    async def _async_reconcile_recovery_removals(
+        self, panels: _Panels, configured: set[str]
+    ) -> bool:
+        # A failed index save can leave a removed entry looking live. An older
+        # build could also leave raw recovery files without an index record.
+        # With no durable removal date, start the hold on discovery.
+        tracked = {
+            entry_id for entry_id, panel in panels.items() if panel.get("reclaim")
+        }
+        try:
+            recovery = await self._hass.async_add_executor_job(
+                self.recovery_custody.list_all
+            )
+        except OSError as err:
+            _LOGGER.warning("Could not discover untracked recovery files: %s", err)
+        else:
+            tracked.update(recovery)
+        changed = False
+        for entry_id in tracked - configured:
+            panel = self._panel(panels, entry_id)
+            if panel.get("removed_at") is None:
+                _mark_removed(panel, _stamp(dt_util.utcnow()))
+                panel["removed_at_discovered"] = True
+                changed = True
+        return changed
 
     def _copy_panels(self) -> _Panels:
         # Changes replace list items and panel fields. Existing records are immutable.
@@ -1052,17 +1201,51 @@ class PanelBackupStore:
         before_save: Callable[[], None] | None = None,
     ) -> None:
         now = dt_util.utcnow()
+        hold = timedelta(days=REMOVED_PANEL_DAYS)
         changed = False
         for entry_id in list(panels):
             panel = panels[entry_id]
             removed_at = panel.get("removed_at")
             intents = panel.get("reclaim", [])
+            legacy_removed_at = panel.get("legacy_removed_at")
             if (
-                not intents
-                and removed_at is not None
-                and now - _parse_time(removed_at) >= timedelta(days=REMOVED_PANEL_DAYS)
+                legacy_removed_at is not None
+                and now - _parse_time(legacy_removed_at) >= hold
             ):
-                del panels[entry_id]
+                # ZIP age measures settings retention, never the raw recovery hold.
+                panel.pop("legacy_removed_at")
+                changed = True
+                if removed_at is None:
+                    del panels[entry_id]
+                    continue
+                pinned = {intent["snapshot_id"] for intent in intents}
+                panel["snapshots"] = [
+                    record for record in panel["snapshots"] if record["id"] in pinned
+                ]
+            if removed_at is not None and now - _parse_time(removed_at) >= hold:
+                if any(key[0] == entry_id for key in self._recovery_publications):
+                    continue
+                try:
+                    await _finish_write(
+                        self._hass.async_add_executor_job(
+                            self.recovery_custody.delete_panel_files, entry_id
+                        )
+                    )
+                except OSError as err:
+                    _LOGGER.warning(
+                        "Could not remove expired recovery files for %s: %s",
+                        entry_id,
+                        err,
+                    )
+                    continue
+                if panel.get("legacy_removed_at") is None:
+                    del panels[entry_id]
+                else:
+                    # An imported receipt may be dated after the raw discovery.
+                    del panel["removed_at"]
+                    del panel["removed_at_discovered"]
+                    panel.pop("reclaim", None)
+                    panel.pop("reclaim_dispatched", None)
                 changed = True
                 continue
             kept = retained_snapshot_ids(panel["snapshots"], now)
@@ -1204,6 +1387,65 @@ def _write_object(path: Path, compressed: bytes) -> int:
         os.fsync(handle.fileno())
     os.replace(partial, path)
     return len(compressed)
+
+
+def _reclaim_dispatches(panel: dict[str, Any]) -> dict[str, tuple[str | None, int]]:
+    dispatched = panel.get("reclaim_dispatched")
+    if isinstance(dispatched, dict):
+        return dict(dispatched)
+    if dispatched is None:
+        # The oldest writers did not record which intents might have been sent.
+        dispatched = [pending["artifact"]["id"] for pending in panel.get("reclaim", [])]
+    # Earlier markers represent one or more attempts with no matching callback.
+    return {generation: (None, 1) for generation in dispatched}
+
+
+def _clear_reclaim_dispatch(
+    panel: dict[str, Any], generation: str, group: str | None = None
+) -> bool:
+    dispatched = _reclaim_dispatches(panel)
+    if (current := dispatched.get(generation)) is None:
+        return False
+    current_group, count = current
+    if group is not None and group != current_group:
+        return False
+    if group is not None and count > 1:
+        dispatched[generation] = (group, count - 1)
+    else:
+        del dispatched[generation]
+    panel["reclaim_dispatched"] = dispatched
+    return True
+
+
+def _settle_reclaim_attempt(panel: dict[str, Any], generation: str, group: str) -> bool:
+    if not _clear_reclaim_dispatch(panel, generation, group):
+        return False
+    if panel.get("removed_at") is not None and generation not in _reclaim_dispatches(
+        panel
+    ):
+        panel["reclaim"] = [
+            pending
+            for pending in panel["reclaim"]
+            if pending["artifact"]["id"] != generation
+        ]
+    return True
+
+
+def _mark_removed(panel: dict[str, Any], marked_at: str) -> None:
+    panel["removed_at"] = panel.get("removed_at") or marked_at
+    panel.pop("reclaim_discovery", None)
+    # Removing the entry ends future retries. A request that might already
+    # have left HA still needs both copies until its result or the hold ends.
+    dispatched = _reclaim_dispatches(panel)
+    unsettled = [
+        pending
+        for pending in panel.pop("reclaim", [])
+        if pending["artifact"]["id"] in dispatched
+    ]
+    if unsettled:
+        panel["reclaim"] = unsettled
+    panel.pop("reclaim_holds", None)
+    panel.pop("reclaim_attention", None)
 
 
 def _read_object(path: Path) -> bytes:
