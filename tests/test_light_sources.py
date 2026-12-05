@@ -778,3 +778,40 @@ async def test_an_area_with_more_lights_than_a_panel_keeps_sends_the_first_by_na
     assert len(rows) == MAX_AREA_LIGHTS
     assert rows[0]["entity_id"] == "light.hall_0000"
     assert rows[-1]["entity_id"] == f"light.hall_{MAX_AREA_LIGHTS - 1:04d}"
+
+
+async def test_a_stale_reply_right_behind_the_correction_is_repaired(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    kitchen = await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    await _quiet(hass, freezer)
+    hass.states.async_set(HALL, "on", {"friendly_name": "Hall ceiling"})
+    er.async_get(hass).async_update_entity(HALL, area_id=kitchen.id)
+    await _quiet(hass, freezer)
+    stale = await _held_push(hass, panel)
+    freezer.tick(timedelta(seconds=31))
+    async_fire_time_changed(hass)
+    again = await _held_push(hass, panel)
+    hall = ar.async_get(hass).async_get_area_by_name("Hall")
+    assert hall is not None
+    er.async_get(hass).async_update_entity(HALL, area_id=hall.id)
+    await _quiet(hass, freezer)
+    await panel.reply(again, "applied")
+    correction = await _held_push(hass, panel)
+    assert HALL not in [
+        row["entity_id"] for row in correction["args"]["lights"]["lights"]
+    ]
+
+    # The correction and the first send's late answer arrive back to back,
+    # the stale one last, while the correction's send is still settling.
+    await panel.reply(correction, "applied")
+    await panel.reply(stale, "applied")
+
+    assert await _push(hass, panel) == correction["args"]["lights"]

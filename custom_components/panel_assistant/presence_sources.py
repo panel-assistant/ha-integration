@@ -1281,7 +1281,9 @@ class LightSources:
                         err,
                     )
                 else:
-                    session.lights_sent = payload["digest"]
+                    # What the panel holds is recorded by the outcome callback,
+                    # in reply order; a later stale reply must not be
+                    # overwritten here.
                     refused = None
         finally:
             session.lights_in_flight = False
