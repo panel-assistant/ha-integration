@@ -815,3 +815,59 @@ async def test_a_stale_reply_right_behind_the_correction_is_repaired(
     await panel.reply(stale, "applied")
 
     assert await _push(hass, panel) == correction["args"]["lights"]
+
+
+@pytest.mark.parametrize(
+    "applied_first",
+    [False, True],
+    ids=["restatement-then-applied", "applied-then-restatement"],
+)
+async def test_a_restatement_crossing_an_applied_answer_is_corrected(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    applied_first: bool,
+) -> None:
+    await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    kitchen = panel.result["lights"]
+    reply = await _command(
+        panel, type="panel_assistant/lights", lights={"version": 1, "area": "Hall"}
+    )
+    assert reply["success"], reply
+    hall = await _held_push(hass, panel)
+    assert [row["entity_id"] for row in hall["args"]["lights"]["lights"]] == [HALL]
+
+    # The panel goes back to its own Area, saying it holds the Kitchen result
+    # it held when it asked, while it takes the Hall result: the two cross,
+    # in either order.
+    back = {
+        "type": "panel_assistant/lights",
+        "session": panel.token,
+        "lights": {"version": 1, "held": kitchen["digest"]},
+    }
+    applied = {
+        "type": "panel_assistant/command_result",
+        "session": panel.token,
+        "command_id": hall["command_id"],
+        "outcome": "applied",
+    }
+    messages = (applied, back) if applied_first else (back, applied)
+    for message in messages:
+        await panel.client.send_json_auto_id(message)
+    ids = {message["id"] for message in messages}
+    while ids:
+        response = await _receive(panel.client)
+        if response["type"] != "result":
+            _queued(panel).append(response)
+            continue
+        assert response["success"], response
+        ids.remove(response["id"])
+
+    # It holds the Hall result, so the Kitchen one is sent again.
+    again = await _push(hass, panel)
+    assert again["digest"] == kitchen["digest"]
+    assert CEILING in [row["entity_id"] for row in again["lights"]]

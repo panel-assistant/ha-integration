@@ -1060,8 +1060,17 @@ class LightSources:
 
     @callback
     def restate(self, session: PanelSession, offer: dict[str, Any] | None) -> None:
-        """A request restated mid-session replaces the one its hello made."""
+        """A request restated mid-session replaces the one its hello made.
+
+        Its ``held`` is what the panel held when it sent the restatement; an
+        applied answer that crossed it on the way is newer. Only a ``held``
+        that agrees with what this session recorded is believed; otherwise
+        what the panel holds is unknown and the current result is sent.
+        """
+        recorded = session.lights_sent
         self._take(session, offer)
+        if session.lights_sent != recorded:
+            session.lights_sent = None
         self.converge(session)
 
     @callback
