@@ -940,6 +940,9 @@ class PresenceSources:
             unwatch()
             self._entries.discard(entry_id)
             if self._entries:
+                # Its session no longer counts: stop following lights if it
+                # was the last to ask.
+                self.lights.sessions_changed()
                 return
             for unsubscribe in self._unsubscribe:
                 unsubscribe()

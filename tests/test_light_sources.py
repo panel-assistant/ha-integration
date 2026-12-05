@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.const import EntityCategory
+from homeassistant.const import EVENT_STATE_CHANGED, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
@@ -650,6 +650,30 @@ async def test_a_send_taken_late_after_a_timeout_is_corrected(
 
     current = await _push(hass, panel)
     assert [row["entity_id"] for row in current["lights"]] == [CEILING, LAMP]
+
+
+async def test_lights_are_unfollowed_when_the_last_asking_entry_unloads(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, hass_admin_user.id)
+    await _load(hass, hass_admin_user.id, unique_id="second")
+    lights = async_get_presence_sources(hass).lights
+    baseline = hass.bus.async_listeners().get(EVENT_STATE_CHANGED, 0)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    assert lights._unfollow is not None
+
+    assert await hass.config_entries.async_unload(panel.result["entry_id"])
+    await hass.async_block_till_done()
+
+    # The other entry is still served, but nothing asks for lights.
+    assert async_get_presence_sources(hass)._entries
+    assert lights._unfollow is None
+    assert hass.bus.async_listeners().get(EVENT_STATE_CHANGED, 0) == baseline
 
 
 def test_an_unreadable_lights_offer_field_never_costs_the_hello() -> None:
