@@ -1076,21 +1076,32 @@ class LightSources:
         a hidden or disabled entity."""
         hass = self._hass
         entities = er.async_get(hass)
-        devices = dr.async_get(hass)
-        panels = {entry.entry_id for entry in hass.config_entries.async_entries(DOMAIN)}
+        panels = self._panels()
         out: list[tuple[State, er.RegistryEntry | None]] = []
         for state in hass.states.async_all("light"):
             entry = entities.async_get(state.entity_id)
             if entry is not None:
                 if entry.entity_category is not None or entry.hidden or entry.disabled:
                     continue
-                device = devices.async_get(entry.device_id) if entry.device_id else None
                 # Each panel's screen is a light: two panels in one room
                 # would otherwise hold each other awake.
-                if device is not None and not panels.isdisjoint(device.config_entries):
+                if self._is_panel_light(entry, panels):
                     continue
             out.append((state, entry))
         return out
+
+    def _panels(self) -> set[str]:
+        """Every Panel Assistant config entry, loaded or not."""
+        return {
+            entry.entry_id for entry in self._hass.config_entries.async_entries(DOMAIN)
+        }
+
+    def _is_panel_light(self, entry: er.RegistryEntry | None, panels: set[str]) -> bool:
+        """Whether a light belongs to a panel's device (its screen)."""
+        if entry is None or not entry.device_id:
+            return False
+        device = dr.async_get(self._hass).async_get(entry.device_id)
+        return device is not None and not panels.isdisjoint(device.config_entries)
 
     def _resolve(
         self, session: PanelSession
@@ -1113,11 +1124,16 @@ class LightSources:
 
         if request["sources"]:
             entities = er.async_get(hass)
+            panels = self._panels()
             rows: list[dict[str, Any]] = []
             missing: list[str] = []
             for entity_id in request["sources"]:
                 state = hass.states.get(entity_id)
-                if state is None:
+                # A panel's own screen never counts, even when chosen: it
+                # would hold itself, or another panel, awake.
+                if state is None or self._is_panel_light(
+                    entities.async_get(entity_id), panels
+                ):
                     missing.append(entity_id)
                 else:
                     rows.append(row(state, entities.async_get(entity_id)))

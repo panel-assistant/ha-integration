@@ -290,13 +290,14 @@ async def test_chosen_lights_name_the_missing_and_null_stops(
         hass_ws_client,
         hass_access_token,
         MANAGED,
-        lights={"version": 1, "sources": [PORCH, "light.gone"]},
+        lights={"version": 1, "sources": [OTHER_SCREEN, PORCH, "light.gone"]},
     )
     chosen = panel.result["lights"]
+    # A panel's screen never counts, even when chosen.
     assert (chosen["area"], chosen["mode"], chosen["missing"]) == (
         None,
         "chosen",
-        ["light.gone"],
+        [OTHER_SCREEN, "light.gone"],
     )
     assert [row["entity_id"] for row in chosen["lights"]] == [PORCH]
 
