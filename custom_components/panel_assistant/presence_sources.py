@@ -1217,17 +1217,24 @@ class LightSources:
         )
 
     async def _async_send(self, session: PanelSession) -> None:
-        """Send what changed until the panel holds the current result."""
-        request = session.lights_request
+        """Send what changed until the panel holds the current result.
+
+        ``lights_sent`` is what the panel holds: set only once it takes a
+        send, so a restatement's ``held`` during a send never hides the
+        correction, and a refused send leaves it as it was. A refused result
+        is not sent again until the result changes.
+        """
+        refused: str | None = None
         try:
             while not session.lights_update_disabled:
                 if async_get_sessions(self._hass).get(session.entry_id) is not session:
                     return
                 payload = self._payload(session)
-                if payload is None or payload["digest"] == session.lights_sent:
+                if payload is None or payload["digest"] in (
+                    session.lights_sent,
+                    refused,
+                ):
                     return
-                previous = session.lights_sent
-                session.lights_sent = payload["digest"]
                 try:
                     await async_manage(
                         self._hass,
@@ -1238,17 +1245,16 @@ class LightSources:
                 except HomeAssistantError as err:
                     if err.translation_key == _UNKNOWN_COMMAND:
                         session.lights_update_disabled = True
-                    elif session.lights_sent == payload["digest"]:
-                        session.lights_sent = previous
+                    refused = payload["digest"]
                     _LOGGER.debug(
                         "%s: the panel did not take %s: %s",
                         session.entry_id,
                         MANAGE_LIGHTS_UPDATE,
                         err,
                     )
-                    if session.lights_request is request:
-                        return
-                    request = session.lights_request
+                else:
+                    session.lights_sent = payload["digest"]
+                    refused = None
         finally:
             session.lights_in_flight = False
 

@@ -505,6 +505,88 @@ async def test_a_chosen_light_that_appears_unavailable_or_goes_is_restated(
     assert removed["missing"] == [PORCH]
 
 
+async def _held_push(hass: HomeAssistant, panel: Panel) -> dict[str, Any]:
+    """The next lights push, left unanswered (within 5 s of real time)."""
+
+    async def receive() -> dict[str, Any]:
+        while True:
+            queued = _queued(panel)
+            message = queued.popleft() if queued else await _receive(panel.client)
+            if message.get("type") != "event":
+                continue
+            event: dict[str, Any] = message["event"]
+            if event["op"] == "lights.update":
+                return event
+            await panel.reply(event, "refused", code="unknown_command")
+
+    task = asyncio.ensure_future(receive())
+    for _ in range(500):
+        if task.done():
+            return task.result()
+        await hass.async_add_executor_job(time.sleep, 0.01)
+    task.cancel()
+    pytest.fail("no lights.update was sent")
+
+
+async def test_a_restatement_holding_a_digest_during_a_send_is_corrected(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    await _quiet(hass, freezer)
+    hass.states.async_set(LAMP, "off", {"friendly_name": "Kitchen lamp"})
+    await _quiet(hass, freezer)
+    area = await _held_push(hass, panel)
+
+    # While the Area result is on its way, the panel restates a choice whose
+    # result it says it holds; then it takes the Area result after all.
+    porch = {"entity_id": PORCH, "name": "Porch", "area_name": "", "available": True}
+    chosen = light_body(None, "chosen", [porch], [])
+    reply = await _command(
+        panel,
+        type="panel_assistant/lights",
+        lights={"version": 1, "sources": [PORCH], "held": chosen["digest"]},
+    )
+    assert reply["success"], reply
+    await panel.reply(area, "applied")
+
+    # It now holds the Area result, so the chosen one is sent.
+    assert await _push(hass, panel) == chosen
+
+
+async def test_a_change_during_a_refused_send_is_still_sent(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    await _quiet(hass, freezer)
+    hass.states.async_set(LAMP, "off", {"friendly_name": "Kitchen lamp"})
+    await _quiet(hass, freezer)
+    first = await _held_push(hass, panel)
+    hass.states.async_set(CEILING, "unavailable", {"friendly_name": "Kitchen ceiling"})
+    await _quiet(hass, freezer)
+
+    await panel.reply(first, "refused", code="invalid_value")
+
+    newer = await _push(hass, panel)
+    assert [(row["entity_id"], row["available"]) for row in newer["lights"]] == [
+        (CEILING, False),
+        (LAMP, True),
+    ]
+
+
 def test_an_unreadable_lights_offer_field_never_costs_the_hello() -> None:
     lights = [f"light.room_{n:02d}" for n in range(20)]
 
