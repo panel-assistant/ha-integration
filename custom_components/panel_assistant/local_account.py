@@ -680,7 +680,9 @@ class LocalAccounts:
                 return False
             if row is None:
                 return not managed or self._available
-            return await self._discard(entry_id, row, removal_recorded=True)
+            return await self._discard(
+                entry_id, row, removal_recorded=True, reconcile_removed_siblings=True
+            )
 
     async def async_discard(
         self, entry_id: str, *, refresh_id: str | None = None
@@ -713,7 +715,12 @@ class LocalAccounts:
             return await self._discard(entry_id, row)
 
     async def _discard(
-        self, entry_id: str, row: _Enrollment, *, removal_recorded: bool = False
+        self,
+        entry_id: str,
+        row: _Enrollment,
+        *,
+        removal_recorded: bool = False,
+        reconcile_removed_siblings: bool = False,
     ) -> bool:
         user_id = self._user_id
         if user_id is None:
@@ -723,7 +730,8 @@ class LocalAccounts:
         ):
             return False
         user = await self.hass.auth.async_get_user(user_id)
-        entry_removed = self.hass.config_entries.async_get_entry(entry_id) is None
+        entries = self.hass.config_entries
+        entry_removed = entries.async_get_entry(entry_id) is None
         orphaned = not removal_recorded and entry_removed
         if (
             orphaned
@@ -744,24 +752,26 @@ class LocalAccounts:
         remaining = {
             key: value for key, value in self._bindings.items() if key != entry_id
         }
-        retiring = [
-            did
+        retiring = {
+            key: did
             for key, sibling in remaining.items()
-            if sibling.status == "discarding"
+            if (sibling.status == "discarding" or reconcile_removed_siblings)
             and (did := sibling.did) is not None
-            and self.hass.config_entries.async_get_entry(key) is None
-        ]
-        # A prior auth save failure can leave a removed panel in the journal.
+            and entries.async_get_entry(key) is None
+        }
+        # A failed recovery or auth save can leave an absent panel in the journal.
         last_binding = not remaining or (
             entry_removed and len(retiring) == len(remaining)
         )
         if user is not None and _managed_user(user) and last_binding:
-            for did in retiring:
+            for did in retiring.values():
                 if not await self._async_record_removal(did):
                     return False
             if retiring and (
                 await self.hass.auth.async_get_user(user_id) is not user
                 or not _managed_user(user)
+                or entries.async_get_entry(entry_id) is not None
+                or any(entries.async_get_entry(key) is not None for key in retiring)
             ):
                 return False
             remaining_grants = tuple(user.refresh_tokens.values())
