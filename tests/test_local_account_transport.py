@@ -3,6 +3,7 @@
 import asyncio
 import json
 from dataclasses import replace
+from datetime import timedelta
 from typing import Any
 from unittest.mock import patch
 
@@ -266,10 +267,23 @@ async def test_fresh_panels_switch_independently_and_revoke_only_managed_grants(
     ] is False
     assert await _exchange(http, a_refresh) is None
     assert await _exchange(http, b_refresh) is not None
+    # An inert auth store entry with no enrollment, seeded by the fixture.
+    surplus = RefreshToken(
+        user=managed,
+        client_id=_CLIENT_ID,
+        access_token_expiration=timedelta(minutes=5),
+        id="fixture-surplus-grant",
+        token="fixture",
+        jwt_key="fixture",
+    )
+    managed.refresh_tokens[surplus.id] = surplus
+    hass.auth._store._token_id_to_user_id[surplus.id] = managed.id
+    assert hass.auth.async_get_refresh_token(surplus.id) is surplus
     assert (await hass.config_entries.async_remove(b.entry_id))[
         "require_restart"
     ] is False
     assert await _exchange(http, b_refresh) is None
+    assert hass.auth.async_get_refresh_token(surplus.id) is None
     assert await hass.auth.async_get_user(managed.id) is managed
 
 
@@ -440,6 +454,7 @@ async def test_restored_setup_grant_still_works_for_older_panel_after_cutover(
 ) -> None:
     assert await async_setup_component(hass, "auth", {})
     shared = await hass.auth.async_create_refresh_token(hass_owner_user, _CLIENT_ID)
+    hass.auth.async_set_expiry(shared, enable_expiry=False)
     # After a Core restart, the older entry can be loaded with no remembered
     # session. A fresh panel restored from its backup has the exact same grant.
     older = await _setup(hass, shared, OTHER_DID, fresh=False)
@@ -460,6 +475,7 @@ async def test_restored_setup_grant_still_works_for_older_panel_after_cutover(
     assert (await _hello_as(new_socket, DID, management=False))["success"]
     await hass.async_block_till_done()
     assert fresh.data[CONF_TRANSPORT_USER_ID] == grant["user_id"]
+    assert shared.expire_at is not None
 
     access = await _exchange(http, shared.token)
     assert access is not None

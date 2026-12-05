@@ -3,7 +3,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager, contextmanager, nullcontext
 from dataclasses import replace
 from datetime import timedelta
 from functools import partial
@@ -135,6 +135,28 @@ async def offline_panel(
     await socket.close()
     await hass.async_block_till_done()
     return entry, setup, managed, http
+
+
+async def _enroll_sibling(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    http: Any,
+    previous: RefreshToken,
+) -> tuple[MockConfigEntry, str]:
+    sibling = await _setup(hass, previous, OTHER_DID)
+    access = await _exchange(http, previous.token)
+    assert access is not None
+    socket = await hass_ws_client(hass, access)
+    offer, _ = await _offered(socket, previous, OTHER_DID)
+    grant = _open(offer, previous.token)["refresh_token"]
+    await socket.close()
+    sibling_access = await _exchange(http, grant)
+    assert sibling_access is not None
+    socket = await hass_ws_client(hass, sibling_access)
+    assert (await _hello_as(socket, OTHER_DID, management=False))["success"]
+    await socket.close()
+    await hass.async_block_till_done()
+    return sibling, grant
 
 
 async def test_add_panel_does_not_move_managed_entry_on_public_health(
@@ -376,6 +398,201 @@ async def test_rest_off_add_can_retry_after_crash_before_core_saves_entry(
                 await restarted.async_stop(force=True)
 
 
+@pytest.mark.parametrize("persistent_failure", [False, True])
+async def test_managed_cutover_waits_for_setup_grant_expiry_save(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    hass_owner_user: User,
+    persistent_failure: bool,
+) -> None:
+    assert await async_setup_component(hass, "auth", {})
+    previous = await hass.auth.async_create_refresh_token(
+        hass_owner_user, "http://panel.local:8888/"
+    )
+    with _observe_store_write(hass, "auth") as saved:
+        hass.auth.async_set_expiry(previous, enable_expiry=False)
+        await asyncio.wait_for(saved.wait(), timeout=10)
+
+    entry = await _setup(hass, previous, DID)
+    http = await hass_client_no_auth()
+    access = await _exchange(http, previous.token)
+    assert access is not None
+    socket = await hass_ws_client(hass, access)
+    offer, _ = await _offered(socket, previous, DID)
+    grant = _open(offer, previous.token)
+    await socket.close()
+    managed_access = await _exchange(http, grant["refresh_token"])
+    assert managed_access is not None
+    candidate = await hass_ws_client(hass, managed_access)
+
+    rejected_write = asyncio.Event()
+    write = Store._async_write_data
+
+    async def fail_expiry(store: Store, data: dict) -> None:
+        if (
+            store.hass is hass
+            and store.key == "auth"
+            and (persistent_failure or not rejected_write.is_set())
+            and any(
+                row["id"] == previous.id and row["expire_at"] is not None
+                for row in (data.get("data") or data["data_func"]())["refresh_tokens"]
+            )
+        ):
+            rejected_write.set()
+            raise WriteError("injected setup expiry save failure")
+        await write(store, data)
+
+    with patch.object(Store, "_async_write_data", fail_expiry):
+        reply = await _send(
+            candidate, _hello(did=DID, capabilities=[]), receive_timeout=15
+        )
+        await asyncio.wait_for(rejected_write.wait(), timeout=10)
+        reloaded = await auth_manager_from_config(hass, [], [])
+        saved_previous = reloaded.async_get_refresh_token(previous.id)
+        assert saved_previous is not None
+        if persistent_failure:
+            assert not reply["success"]
+            assert entry.data[CONF_TRANSPORT_USER_ID] == previous.user.id
+            assert saved_previous.expire_at is None
+        else:
+            assert reply["success"]
+            assert entry.data[CONF_TRANSPORT_USER_ID] == grant["user_id"]
+            assert saved_previous.expire_at is not None
+
+    if persistent_failure:
+        await candidate.close()
+        retried = await hass_ws_client(hass, managed_access)
+        assert (
+            await _send(retried, _hello(did=DID, capabilities=[]), receive_timeout=15)
+        )["success"]
+        reloaded = await auth_manager_from_config(hass, [], [])
+        saved_previous = reloaded.async_get_refresh_token(previous.id)
+        assert saved_previous is not None and saved_previous.expire_at is not None
+        assert entry.data[CONF_TRANSPORT_USER_ID] == grant["user_id"]
+
+
+@pytest.mark.parametrize("fault", ["retry", "retiring", "receipt", "receipt-blocked"])
+async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
+    tmp_path: Path,
+    fault: str,
+) -> None:
+    interrupted_sibling = fault != "retry"
+    receipt_fault = fault.startswith("receipt")
+    receipt_blocked = fault == "receipt-blocked"
+    entry, previous, managed, http = offline_panel
+    final_entry = entry
+    sibling_grant_id = None
+    if interrupted_sibling:
+        final_entry, sibling_grant = await _enroll_sibling(
+            hass, hass_ws_client, http, previous
+        )
+        sibling_refresh = hass.auth.async_get_refresh_token_by_token(sibling_grant)
+        assert sibling_refresh is not None
+        sibling_grant_id = sibling_refresh.id
+    enrolled = hass.auth.async_get_refresh_token_by_token(managed)
+    assert enrolled is not None
+    user = enrolled.user
+    surplus = RefreshToken(
+        user=user,
+        client_id=previous.client_id,
+        access_token_expiration=timedelta(minutes=5),
+        id="fixture-unrecorded-grant",
+        token="fixture",
+        jwt_key="fixture",
+    )
+    user.refresh_tokens[surplus.id] = surplus
+    hass.auth._store._token_id_to_user_id[surplus.id] = user.id
+    with _observe_store_write(hass, "auth") as saved:
+        await hass.auth.async_update_user(user)
+        await asyncio.wait_for(saved.wait(), timeout=10)
+    reloaded = await auth_manager_from_config(hass, [], [])
+    assert reloaded.async_get_refresh_token(surplus.id) is not None
+    assert reloaded.async_get_refresh_token(enrolled.id) is not None
+
+    rejected_write = asyncio.Event()
+    write = Store._async_write_data
+
+    async def fail_auth_save(store: Store, data: dict) -> None:
+        if (
+            store.hass is hass
+            and store.key == "auth"
+            and (interrupted_sibling or not rejected_write.is_set())
+            and all(
+                row["id"] != enrolled.id
+                for row in (data.get("data") or data["data_func"]())["refresh_tokens"]
+            )
+        ):
+            rejected_write.set()
+            raise WriteError("injected managed grant removal save failure")
+        await write(store, data)
+
+    async def fail_receipt_save(store: Store, data: dict) -> None:
+        if store.hass is hass and store.key == REMOVED_PANELS_STORAGE_KEY:
+            rejected_write.set()
+            raise WriteError("injected managed recovery save failure")
+        await write(store, data)
+
+    fail_initial_save = fail_receipt_save if receipt_fault else fail_auth_save
+    with (
+        patch.object(Store, "_async_write_data", fail_initial_save),
+        _observe_store_write(hass, "core.config_entries") as saved,
+    ):
+        removal = await hass.config_entries.async_remove(entry.entry_id)
+        assert not removal["require_restart"]
+        await asyncio.wait_for(rejected_write.wait(), timeout=10)
+        await asyncio.wait_for(saved.wait(), timeout=10)
+
+    if interrupted_sibling:
+        assert sibling_grant_id is not None
+        assert hass.config_entries.async_get_entry(entry.entry_id) is None
+        assert hass.config_entries.async_get_entry(final_entry.entry_id) is final_entry
+        assert hass.auth.async_get_refresh_token(sibling_grant_id) is not None
+        reloaded = await auth_manager_from_config(hass, [], [])
+        assert reloaded.async_get_refresh_token(enrolled.id) is not None
+        assert reloaded.async_get_refresh_token(sibling_grant_id) is not None
+        assert reloaded.async_get_refresh_token(surplus.id) is not None
+        if receipt_fault:
+            history = RemovedPanels(hass)
+            await history.async_load()
+            assert DID not in history
+            assert hass.auth.async_get_refresh_token(enrolled.id) is not None
+        final_fault = (
+            patch.object(Store, "_async_write_data", fail_receipt_save)
+            if receipt_blocked
+            else nullcontext()
+        )
+        with final_fault, _observe_store_write(hass, "core.config_entries") as saved:
+            removal = await hass.config_entries.async_remove(final_entry.entry_id)
+            assert not removal["require_restart"]
+            await asyncio.wait_for(saved.wait(), timeout=10)
+
+    await hass.async_add_executor_job(
+        partial(copytree, ignore=ignore_patterns("tmp*")),
+        hass.config.path(".storage"),
+        tmp_path / ".storage",
+    )
+    async with _reopen_core(tmp_path) as restarted:
+        assert not restarted.config_entries.async_entries(DOMAIN)
+        assert DOMAIN not in restarted.config.components
+        grant_ids = [enrolled.id, surplus.id]
+        if sibling_grant_id is not None:
+            grant_ids.append(sibling_grant_id)
+        for grant_id in grant_ids:
+            assert (restarted.auth.async_get_refresh_token(grant_id) is not None) is (
+                receipt_blocked
+            )
+        assert restarted.auth.async_get_refresh_token(previous.id) is not None
+        if receipt_fault:
+            history = RemovedPanels(restarted)
+            await history.async_load()
+            assert history.managed(DID) is not receipt_blocked
+            assert history.managed(OTHER_DID) is not receipt_blocked
+
+
 async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -386,20 +603,8 @@ async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
 ) -> None:
     """Add after restart writes recovery before revoking the removed grant."""
     entry, previous, managed, http = offline_panel
-    sibling = await _setup(hass, previous, OTHER_DID)
-    access = await _exchange(http, previous.token)
-    assert access is not None
-    socket = await hass_ws_client(hass, access)
-    offer, _ = await _offered(socket, previous, OTHER_DID)
-    sibling_grant = _open(offer, previous.token)["refresh_token"]
-    await socket.close()
-    sibling_access = await _exchange(http, sibling_grant)
-    assert sibling_access is not None
-    socket = await hass_ws_client(hass, sibling_access)
-    assert (await _hello_as(socket, OTHER_DID, management=False))["success"]
+    sibling, sibling_grant = await _enroll_sibling(hass, hass_ws_client, http, previous)
     assert sibling.data[CONF_TRANSPORT_USER_ID] == entry.data[CONF_TRANSPORT_USER_ID]
-    await socket.close()
-    await hass.async_block_till_done()
 
     recovery_path = hass.config.path(".storage", REMOVED_PANELS_STORAGE_KEY)
     atomic_write = storage.write_utf8_file_atomic

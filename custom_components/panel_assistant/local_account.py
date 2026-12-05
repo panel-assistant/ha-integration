@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
@@ -23,6 +24,8 @@ from .const import (
     CONF_LOCAL_ACCOUNT_SETUP_DID,
     DOMAIN,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 _STORAGE_KEY = f"{DOMAIN}.local_account"
 _ACCOUNT_NAME = "Panel Assistant"
@@ -151,6 +154,7 @@ def _observe_auth(
     marker: str | None,
     *,
     present: bool,
+    require_expiry: bool,
 ) -> bool:
     """Check a fresh on-disk Core snapshot and expose only the match result."""
     try:
@@ -163,7 +167,8 @@ def _observe_auth(
             if refresh_id is not None:
                 return all(row["id"] != refresh_id for row in tokens)
             return all(
-                row["user_id"] != user_id or row["client_name"] != marker
+                row["user_id"] != user_id
+                or (marker is not None and row["client_name"] != marker)
                 for row in tokens
             )
 
@@ -176,6 +181,7 @@ def _observe_auth(
                 and (marker is None or row["client_name"] == marker)
                 and row["token_type"] == TOKEN_TYPE_NORMAL
                 and row["client_id"] == client_id
+                and (not require_expiry or type(row.get("expire_at")) in (int, float))
             ]
             if len(matches) != 1:
                 return False
@@ -363,11 +369,14 @@ class LocalAccounts:
         marker: str | None = None,
         *,
         present: bool = True,
+        require_expiry: bool = False,
+        retry_user: User | None = None,
     ) -> bool:
+        retry_at = self.hass.loop.time() + _AUTH_TIMEOUT / 2
         try:
             async with asyncio.timeout(_AUTH_TIMEOUT):
-                # Core does not emit an event when its delayed auth save completes.
-                while not await self.hass.async_add_executor_job(  # noqa: ASYNC110
+                # Core emits no event after saving its delayed auth changes.
+                while not await self.hass.async_add_executor_job(
                     lambda: _observe_auth(
                         self._auth_path,
                         user_id,
@@ -375,8 +384,18 @@ class LocalAccounts:
                         refresh_id,
                         marker,
                         present=present,
+                        require_expiry=require_expiry,
                     )
                 ):
+                    if (
+                        retry_user is not None
+                        and self.hass.loop.time() >= retry_at
+                        and self.hass.state
+                        not in {CoreState.stopping, CoreState.final_write}
+                    ):
+                        # A fieldless update reschedules Core's auth save.
+                        await self.hass.auth.async_update_user(retry_user)
+                        retry_user = None
                     await asyncio.sleep(0.1)
         except TimeoutError:
             return False
@@ -580,6 +599,8 @@ class LocalAccounts:
             row = self._bindings[entry_id]
             if not await self._candidate_is_durable(binding, row):
                 return False
+            if not await self._setup_grant_expiry_is_durable(row):
+                return False
             if binding.active:
                 return True
             if not await self._commit(
@@ -588,6 +609,35 @@ class LocalAccounts:
             ):
                 return False
             return await self._candidate_is_durable(binding, row)
+
+    async def _setup_grant_expiry_is_durable(self, row: _Enrollment) -> bool:
+        # Restored panels can still share the setup grant. Enable Core's idle
+        # expiry before the entry moves away from its previous sign-in.
+        auth = self.hass.auth
+        previous = auth.async_get_refresh_token(row.previous_refresh_id)
+        if previous is None:
+            return await self._wait_auth(
+                row.previous_user_id,
+                row.client_id,
+                row.previous_refresh_id,
+                present=False,
+                retry_user=await auth.async_get_user(row.previous_user_id),
+            )
+        if (
+            previous.user.id != row.previous_user_id
+            or previous.token_type != TOKEN_TYPE_NORMAL
+            or previous.client_id != row.client_id
+        ):
+            return False
+        if previous.expire_at is None:
+            auth.async_set_expiry(previous, enable_expiry=True)
+        return await self._wait_auth(
+            row.previous_user_id,
+            row.client_id,
+            row.previous_refresh_id,
+            require_expiry=True,
+            retry_user=previous.user,
+        )
 
     async def _candidate_is_durable(
         self, binding: LocalAccountBinding, row: _Enrollment
@@ -630,7 +680,9 @@ class LocalAccounts:
                 return False
             if row is None:
                 return not managed or self._available
-            return await self._discard(entry_id, row, removal_recorded=True)
+            return await self._discard(
+                entry_id, row, removal_recorded=True, reconcile_removed_siblings=True
+            )
 
     async def async_discard(
         self, entry_id: str, *, refresh_id: str | None = None
@@ -663,7 +715,12 @@ class LocalAccounts:
             return await self._discard(entry_id, row)
 
     async def _discard(
-        self, entry_id: str, row: _Enrollment, *, removal_recorded: bool = False
+        self,
+        entry_id: str,
+        row: _Enrollment,
+        *,
+        removal_recorded: bool = False,
+        reconcile_removed_siblings: bool = False,
     ) -> bool:
         user_id = self._user_id
         if user_id is None:
@@ -673,10 +730,9 @@ class LocalAccounts:
         ):
             return False
         user = await self.hass.auth.async_get_user(user_id)
-        orphaned = (
-            not removal_recorded
-            and self.hass.config_entries.async_get_entry(entry_id) is None
-        )
+        entries = self.hass.config_entries
+        entry_removed = entries.async_get_entry(entry_id) is None
+        orphaned = not removal_recorded and entry_removed
         if (
             orphaned
             and row.did is not None
@@ -693,7 +749,43 @@ class LocalAccounts:
                 if orphaned and row.did is None:
                     return False
                 self.hass.auth.async_remove_refresh_token(refresh)
-        if not await self._wait_auth(
+        remaining = {
+            key: value for key, value in self._bindings.items() if key != entry_id
+        }
+        retiring = {
+            key: did
+            for key, sibling in remaining.items()
+            if (sibling.status == "discarding" or reconcile_removed_siblings)
+            and (did := sibling.did) is not None
+            and entries.async_get_entry(key) is None
+        }
+        # A failed recovery or auth save can leave an absent panel in the journal.
+        last_binding = not remaining or (
+            entry_removed and len(retiring) == len(remaining)
+        )
+        if user is not None and _managed_user(user) and last_binding:
+            for did in retiring.values():
+                if not await self._async_record_removal(did):
+                    return False
+            if retiring and (
+                await self.hass.auth.async_get_user(user_id) is not user
+                or not _managed_user(user)
+                or entries.async_get_entry(entry_id) is not None
+                or any(entries.async_get_entry(key) is not None for key in retiring)
+            ):
+                return False
+            remaining_grants = tuple(user.refresh_tokens.values())
+            if remaining_grants:
+                _LOGGER.warning("Revoking remaining Panel Assistant account grants")
+                for grant in remaining_grants:
+                    self.hass.auth.async_remove_refresh_token(grant)
+            # Verify the whole account on disk before forgetting retiring rows.
+            if not await self._wait_auth(
+                user_id, None, None, present=False, retry_user=user
+            ):
+                return False
+            remaining.clear()
+        elif not await self._wait_auth(
             user_id,
             row.client_id,
             row.refresh_id,
@@ -701,10 +793,7 @@ class LocalAccounts:
             present=False,
         ):
             return False
-        return await self._commit(
-            user_id,
-            {key: value for key, value in self._bindings.items() if key != entry_id},
-        )
+        return await self._commit(user_id, remaining)
 
 
 async def async_local_accounts(
