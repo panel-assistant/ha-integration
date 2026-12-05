@@ -52,6 +52,7 @@ from homeassistant.components.websocket_api.decorators import (
     async_response,
     websocket_command,
 )
+from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import (
     CALLBACK_TYPE,
     CoreState,
@@ -976,6 +977,15 @@ def _light_available(state: State | None) -> bool:
     return state is not None and state.state in (pe.ON, pe.OFF)
 
 
+@callback
+def _light_membership_changed(data: EventStateChangedData) -> bool:
+    """A light appeared, went away, or became available or unavailable."""
+    if not data["entity_id"].startswith("light."):
+        return False
+    old, new = data["old_state"], data["new_state"]
+    return old is None or new is None or _light_available(old) != _light_available(new)
+
+
 def light_body(
     area: dict[str, str] | None,
     mode: str,
@@ -1007,7 +1017,6 @@ class LightSources:
         """Serve under ``owner``, whose entries and quiet period are shared."""
         self._hass = hass
         self._owner = owner
-        self._followed: frozenset[str] = frozenset()
         self._unfollow: CALLBACK_TYPE | None = None
 
     @callback
@@ -1052,11 +1061,10 @@ class LightSources:
 
     @callback
     def detach(self) -> None:
-        """Stop following lights once no entry is served."""
+        """Stop following lights."""
         if self._unfollow is not None:
             self._unfollow()
             self._unfollow = None
-        self._followed = frozenset()
 
     @callback
     def _take(self, session: PanelSession, offer: dict[str, Any] | None) -> None:
@@ -1170,27 +1178,25 @@ class LightSources:
 
     @callback
     def _follow(self) -> None:
-        """Follow every light a panel's result names, and its missing choices."""
-        ids: set[str] = set()
-        for session in self._sessions():
-            if (resolved := self._resolve(session)) is not None:
-                ids.update(light["entity_id"] for light in resolved[2])
-                ids.update(resolved[3])
-        followed = frozenset(ids)
-        if followed == self._followed:
+        """Follow light states while any panel asks for lights.
+
+        Every light, not only those in a result: Area membership is worked
+        out from the states, so a light whose first state comes after the
+        registry's quiet period, or one that goes away, changes a result.
+        """
+        if not self._sessions():
+            self.detach()
             return
-        self.detach()
-        self._followed = followed
-        if followed:
-            self._unfollow = async_track_state_change_event(
-                self._hass, sorted(followed), self._availability_changed
+        if self._unfollow is None:
+            self._unfollow = self._hass.bus.async_listen(
+                EVENT_STATE_CHANGED,
+                self._membership_changed,
+                event_filter=_light_membership_changed,
             )
 
     @callback
-    def _availability_changed(self, event: Event[EventStateChangedData]) -> None:
-        old, new = event.data["old_state"], event.data["new_state"]
-        if _light_available(old) != _light_available(new):
-            self._owner.schedule_reproject()
+    def _membership_changed(self, _event: Event[EventStateChangedData]) -> None:
+        self._owner.schedule_reproject()
 
     @callback
     def _send(self, session: PanelSession) -> None:

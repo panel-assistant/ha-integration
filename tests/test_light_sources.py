@@ -325,7 +325,7 @@ async def test_chosen_lights_name_the_missing_and_null_stops(
         if message.get("type") == "event"
         and message["event"].get("op") == "lights.update"
     ]
-    assert lights._followed == frozenset()
+    assert lights._unfollow is None
     unknown = await _command(
         panel, type="panel_assistant/lights", lights={"version": 2}
     )
@@ -417,6 +417,56 @@ async def test_a_panel_with_no_area_is_told_at_once(
         "version": 1,
         **light_body(None, "area", [], []),
     }
+
+
+async def _quiet(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Past the registry's quiet period, with its work done."""
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    await _settled(hass, lambda: False)
+
+
+async def test_an_area_light_whose_first_state_comes_late_is_sent(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    kitchen = await _kitchen(hass, hass_admin_user.id)
+    # Registered in the Area, but its integration has published no state yet.
+    for entity_id in ("light.kitchen_pendant", "light.kitchen_spot"):
+        er.async_get(hass).async_get_or_create(
+            "light",
+            "zha",
+            entity_id.split(".")[1],
+            suggested_object_id=entity_id.split(".")[1],
+        )
+        er.async_get(hass).async_update_entity(entity_id, area_id=kitchen.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    assert [row["entity_id"] for row in panel.result["lights"]["lights"]] == [
+        CEILING,
+        LAMP,
+    ]
+    await _quiet(hass, freezer)
+
+    # Its first state, well after the quiet period, is off.
+    hass.states.async_set("light.kitchen_pendant", "off", {"friendly_name": "Pendant"})
+    await _quiet(hass, freezer)
+    first = await _push(hass, panel)
+    assert ("light.kitchen_pendant", True) in [
+        (row["entity_id"], row["available"]) for row in first["lights"]
+    ]
+
+    # Another's first state is already on.
+    hass.states.async_set("light.kitchen_spot", "on", {"friendly_name": "Spot"})
+    await _quiet(hass, freezer)
+    lit = await _push(hass, panel)
+    assert ("light.kitchen_spot", True) in [
+        (row["entity_id"], row["available"]) for row in lit["lights"]
+    ]
 
 
 def test_an_unreadable_lights_offer_field_never_costs_the_hello() -> None:
