@@ -1185,7 +1185,7 @@
       "message": "Panel nie zaakceptował słów wybudzających"
     },
     "voice_managed_centrally": {
-      "message": "Wake words are chosen for every panel in Panel Assistant: change them on the All panels Settings tab, in the Voice assistant card"
+      "message": "Słowa budzące wybiera się w Panel Assistant wspólnie dla wszystkich paneli. Aby je zmienić, przejdź do widoku „Wszystkie panele”, otwórz kartę „Ustawienia” i znajdź sekcję „Asystent głosowy”."
     },
     "update_failed_on_panel": {
       "message": "Aktualizacja na panelu {panel} nie została ukończona. {reason}"
@@ -2475,7 +2475,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Przed wystąpieniem błędu aktualizacja była przesyłana z prędkością około {transfer_rate} KB/s.\n\nAby rozwiązać problem:\n1. Uruchom panel ponownie, a następnie wybierz **Spróbuj ponownie**.\n2. Jeśli błąd się powtórzy, sprawdź **Raport dla wsparcia** i wykonaj [kroki odzyskiwania]({repair_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Przed wystąpieniem błędu aktualizacja była przesyłana z prędkością około {transfer_rate} KB/s.\n\nAby rozwiązać problem:\n1. Uruchom panel ponownie, a następnie wybierz **Spróbuj ponownie**. Zobacz [kroki odzyskiwania]({repair_url}).\n2. Jeśli błąd się powtórzy, sprawdź **Raport dla wsparcia** i wykonaj [kroki odzyskiwania]({repair_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
@@ -3584,7 +3584,7 @@
     "abort": {
       "store_prerelease_on": "Wersje wstępne są włączone w sklepie.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
       "store_prerelease_off": "Wersje wstępne są wyłączone w sklepie.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
-      "store_prerelease_off_running_prerelease": "Pre-releases are disabled in the store. This pre-release of Panel Assistant can still offer pre-release panel builds until you install a stable version of Panel Assistant.\n\n[Open Panel Assistant in the store]({store_url})",
+      "store_prerelease_off_running_prerelease": "Wersje wstępne są wyłączone w sklepie. Ta wersja wstępna Panel Assistant może nadal oferować wersje wstępne dla paneli, dopóki nie zainstalujesz stabilnej wersji Panel Assistant.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
       "store_prerelease_disabled": "Na stronie urządzenia HACS rozwiń listę wyłączonych encji i wybierz „Pre-release”. W ustawieniach encji włącz opcję „Encja włączona” i wybierz „Aktualizuj”. Gdy pojawi się przełącznik „Pre-release”, włącz go.\n\n[Otwórz urządzenie HACS]({store_url})",
       "store_prerelease_unknown": "Ustawienie wersji wstępnych w sklepie jest niedostępne.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
       "removed_entry_deleted": "Panel Assistant został usunięty, a panel skasowany z Home Assistant.",
