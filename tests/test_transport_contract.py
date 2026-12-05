@@ -52,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "502dc6575cdd214a3cc0890ea3594e60758c8b97"
-_ANDROID_PRODUCER_REVISION = "c7ecc70a9b65df934133edbab3d3055b44a924da"
+_ANDROID_PRODUCER_REVISION = "728deed20"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "de063717c430b7be6a8975828989f4bd8848fa7e8891783466ae991777c7a33a"
+        == "e68a23b8ee958a5dd33c95f2d29910a76685745741e0ef130801bf9004a9f7a3"
     )
 
 
@@ -278,6 +278,9 @@ _SAMPLES: dict[str, list[Any]] = {
 
 # The value type each sensor the app describes carries.
 _SENSOR_KINDS = {
+    "battery_health": "option",
+    "battery_status": "option",
+    "power_source": "option",
     "diag_boot": "timestamp",
     "diag_ip": "text",
     "diag_wifi_ssid": "text",
@@ -285,6 +288,11 @@ _SENSOR_KINDS = {
     "zigbee_gateway_health": "option",
     **dict.fromkeys(
         (
+            "battery_current",
+            "battery_level",
+            "battery_power",
+            "battery_temperature",
+            "battery_voltage",
             "diag_cpu",
             "diag_memory",
             "diag_soc_temp",
