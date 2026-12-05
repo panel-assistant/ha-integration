@@ -192,6 +192,9 @@ def _ha_archive_files(hass: HomeAssistant, path: Path) -> dict[str, bytes]:
         "lost-result",
         "late-commit-applied",
         "late-commit-wrong-size",
+        "late-commit-retained",
+        "late-commit-retained-with-retry",
+        "late-commit-ambiguous",
         "read-only",
         "wrong-owner",
         "denied-preview",
@@ -773,11 +776,19 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             reply = await delete_raw()
             assert not reply["success"], reply
             assert reply["error"]["code"] == "panel_backup_pinned"
-            (command,) = [
+            retained = interruption.startswith("late-commit-retained")
+            ambiguous = interruption == "late-commit-ambiguous"
+            retry = interruption == "late-commit-retained-with-retry"
+            if retry:
+                panel_backup_reclaim.async_wake_reclaim(hass, entry.entry_id)
+                await hass.async_block_till_done(wait_background_tasks=True)
+            commands = [
                 message["event"]
                 for message in sent
                 if message.get("event", {}).get("op") == "backup_reclaim_commit"
             ]
+            assert len(commands) == 1 + retry
+            command = commands[0]
             expected_size = interruption == "late-commit-applied"
             transport.ws_command_result(
                 hass,
@@ -788,17 +799,29 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                     "session": session.token,
                     "command_id": command["command_id"],
                     "outcome": "applied",
-                    "result": {
-                        "status": "reclaimed",
-                        "bytes": len(raw) if expected_size else len(raw) + 1,
-                    },
+                    "result": (
+                        {
+                            "status": "retained",
+                            "bytes": 0,
+                            "reason": "read-only-storage",
+                        }
+                        if retained
+                        else {
+                            "status": "reclaimed",
+                            "bytes": len(raw) if expected_size else len(raw) + 1,
+                        }
+                    ),
                 },
             )
             assert results == [2]
             assert session.recent_outcomes[-1]["late"] is True
             await hass.async_block_till_done(wait_background_tasks=True)
+            if retained or ambiguous:
+                entry._async_set_state(hass, ConfigEntryState.NOT_LOADED, None)
+                await hass.config_entries.async_remove(entry.entry_id)
+                assert hass.config_entries.async_get_entry(entry.entry_id) is None
             reply = await delete_raw()
-            if expected_size:
+            if expected_size or (retained and not retry):
                 assert reply["success"], reply
                 assert not await hass.async_add_executor_job(raw_file.exists)
             else:
@@ -1394,8 +1417,8 @@ async def test_refused_commit_is_retained_with_the_panels_reason(
     async def nothing(*_: Any) -> None:
         return None
 
-    async def begin_commit(*_: Any) -> bool:
-        return False
+    async def begin_commit(*_: Any) -> str:
+        return "dispatch-group"
 
     artifact = panel_backup_reclaim.ReclaimArtifact(
         f"superseded-v7-{'b' * 64}", "a" * 64, 10

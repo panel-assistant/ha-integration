@@ -34,6 +34,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, Final
+from uuid import uuid4
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 from aiohttp import web
@@ -687,7 +688,7 @@ class PanelBackupStore:
                     return
                 panels = self._copy_panels()
                 panel = panels[entry_id]
-                panel["reclaim_dispatched"] = sorted(_reclaim_dispatches(panel))
+                panel["reclaim_dispatched"] = _reclaim_dispatches(panel)
                 panel["reclaim"] = [asdict(pending) for pending in (*intents, intent)]
                 self._reclaim_activity(panel, "pending", digest=artifact.sha256)
                 await self._async_save(panels)
@@ -805,11 +806,8 @@ class PanelBackupStore:
 
     async def async_begin_reclaim_commit(
         self, entry_id: str, intent: ReclaimIntent
-    ) -> bool | None:
-        """Pin both copies and report any earlier unresolved send.
-
-        None means the request is no longer eligible to send.
-        """
+    ) -> str | None:
+        """Pin both copies before sending and return the dispatch group ID."""
         async with self._lock:
             if intent not in self.reclaim_intents(entry_id):
                 return None
@@ -819,11 +817,12 @@ class PanelBackupStore:
                 return None
             dispatched = _reclaim_dispatches(panel)
             generation = intent.artifact.id
-            if generation in dispatched:
-                return True
-            panel["reclaim_dispatched"] = sorted(dispatched | {generation})
+            group, pending = dispatched.get(generation, (None, 0))
+            group = group or uuid4().hex
+            dispatched[generation] = (group, pending + 1)
+            panel["reclaim_dispatched"] = dispatched
             await self._async_save(panels)
-            return False
+            return group
 
     async def async_finish_reclaim(
         self,
@@ -874,7 +873,7 @@ class PanelBackupStore:
         *,
         digest: str | None = None,
         generation: str | None = None,
-        command_answered: bool = False,
+        dispatch_group: str | None = None,
     ) -> None:
         """Record distinct outcomes without flooding the activity log on retry."""
         async with self._lock:
@@ -887,21 +886,25 @@ class PanelBackupStore:
                 return
             panels = self._copy_panels()
             panel = panels[entry_id]
+            answered = False
+            if dispatch_group is not None and generation is not None:
+                answered = _clear_reclaim_dispatch(panel, generation, dispatch_group)
+                if not answered:
+                    return  # The dispatch group already settled.
             if panel.get("removed_at") is not None:
-                if command_answered and generation is not None:
-                    _clear_reclaim_dispatch(panel, generation)
-                    panel["reclaim"] = [
-                        pending
-                        for pending in panel["reclaim"]
-                        if pending["artifact"]["id"] != generation
-                    ]
+                if answered:
+                    if generation not in _reclaim_dispatches(panel):
+                        panel["reclaim"] = [
+                            pending
+                            for pending in panel["reclaim"]
+                            if pending["artifact"]["id"] != generation
+                        ]
                     await self._async_save(panels)
                 return
-            changed = self._reclaim_activity(
-                panel, status, reason=reason, digest=digest
+            changed = (
+                self._reclaim_activity(panel, status, reason=reason, digest=digest)
+                or answered
             )
-            if command_answered and generation is not None:
-                changed = _clear_reclaim_dispatch(panel, generation) or changed
             if generation is not None:
                 holds = panel.get("reclaim_holds", {})
                 hold = {"status": status, "reason": reason, "recovery_digest": digest}
@@ -1337,19 +1340,31 @@ def _write_object(path: Path, compressed: bytes) -> int:
     return len(compressed)
 
 
-def _reclaim_dispatches(panel: dict[str, Any]) -> set[str]:
+def _reclaim_dispatches(panel: dict[str, Any]) -> dict[str, tuple[str | None, int]]:
     dispatched = panel.get("reclaim_dispatched")
-    if dispatched is not None:
-        return set(dispatched)
-    # Older writers persisted intent without recording its dispatch state.
-    return {pending["artifact"]["id"] for pending in panel.get("reclaim", [])}
+    if isinstance(dispatched, dict):
+        return dict(dispatched)
+    if dispatched is None:
+        # The oldest writers did not record which intents might have been sent.
+        dispatched = [pending["artifact"]["id"] for pending in panel.get("reclaim", [])]
+    # Earlier markers represent one or more attempts with no matching callback.
+    return {generation: (None, 1) for generation in dispatched}
 
 
-def _clear_reclaim_dispatch(panel: dict[str, Any], generation: str) -> bool:
+def _clear_reclaim_dispatch(
+    panel: dict[str, Any], generation: str, group: str | None = None
+) -> bool:
     dispatched = _reclaim_dispatches(panel)
-    if generation not in dispatched:
+    if (current := dispatched.get(generation)) is None:
         return False
-    panel["reclaim_dispatched"] = sorted(dispatched - {generation})
+    current_group, count = current
+    if group is not None and group != current_group:
+        return False
+    if group is not None and count > 1:
+        dispatched[generation] = (group, count - 1)
+    else:
+        del dispatched[generation]
+    panel["reclaim_dispatched"] = dispatched
     return True
 
 
