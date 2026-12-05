@@ -54,8 +54,10 @@ class RecoveryCustody:
         if path.parent.is_symlink() or path.parent.parent.is_symlink():
             raise RecoveryInvalidError
         path.unlink()
-        if not any(path.parent.iterdir()):
-            path.parent.rmdir()
+        # The file is already gone. Empty-directory cleanup is opportunistic.
+        with suppress(OSError):
+            if not any(path.parent.iterdir()):
+                path.parent.rmdir()
 
     def delete_panel_files(self, entry_id: str) -> None:
         """Remove recognised recovery files for a panel whose hold expired."""

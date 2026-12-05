@@ -223,7 +223,9 @@ class _Pass:
             )
         except OSError as err:
             raise ReclaimResponseError from err
-        if not self._current():
+        # A terminal reply is bound to the original command. Settle its
+        # recovery pin even if entry removal ends the session meanwhile.
+        if op != "backup_reclaim_commit" and not self._current():
             raise HomeAssistantError("Panel session changed")
         # A panel without the request, or without a backup store, answers
         # unknown_command; its specific reason rides in result.code.
@@ -358,9 +360,24 @@ class _Pass:
                 if isinstance(err, _InvalidSettingsPreview)
                 else "recovery-unavailable"
             )
-        if intent not in self.store.reclaim_intents(self.entry_id):
+        earlier_dispatch = await self.store.async_begin_reclaim_commit(
+            self.entry_id, intent
+        )
+        if earlier_dispatch is None:
             return "retained"
-        reply = await self._ask("backup_reclaim_commit", asdict(intent.artifact))
+        # A refusal of this attempt says nothing about an earlier lost result.
+        try:
+            reply = await self._ask("backup_reclaim_commit", asdict(intent.artifact))
+        except ReclaimRetainedError as err:
+            await self.store.async_note_reclaim(
+                self.entry_id,
+                "retained",
+                err.reason,
+                digest=digest,
+                generation=intent.artifact.id,
+                command_answered=not earlier_dispatch,
+            )
+            return "retained"
         if reply is None:
             await self.store.async_note_reclaim(
                 self.entry_id,
@@ -368,6 +385,7 @@ class _Pass:
                 "unsupported",
                 digest=digest,
                 generation=intent.artifact.id,
+                command_answered=not earlier_dispatch,
             )
             return "retained"
         status, count, reason = (
@@ -411,6 +429,7 @@ class _Pass:
                 reason,
                 digest=digest,
                 generation=intent.artifact.id,
+                command_answered=not earlier_dispatch,
             )
             return "retained"
         raise ReclaimResponseError

@@ -32,6 +32,7 @@ from custom_components.panel_assistant import (
     panel_backup_durability,
     panel_backup_reclaim,
     panel_backup_recovery,
+    panel_backup_ws,
     transport_sessions,
 )
 from custom_components.panel_assistant import (
@@ -203,6 +204,10 @@ def _ha_archive_files(hass: HomeAssistant, path: Path) -> dict[str, bytes]:
         "slow-raw-read-wrong-digest",
         "removed",
         "removed-save-failed",
+        "removed-before-dispatch",
+        "removed-pending-reply",
+        "removed-lost-reply",
+        "removed-lost-reply-after-save-failure",
         "removed-recovery-inaccessible",
         "newer-settings",
         "newer-settings-missing-raw",
@@ -240,6 +245,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     hass: HomeAssistant,
     hass_client: Any,
     hass_admin_user: Any,
+    hass_ws_client: Any,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     request: pytest.FixtureRequest,
@@ -401,6 +407,12 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
 
         monkeypatch.setattr(store._store, "_async_write_data", refuse_pending_write)
 
+    removed_before_dispatch = interruption == "removed-before-dispatch"
+    removal_save_failed = interruption == "removed-lost-reply-after-save-failure"
+    lost_reply = interruption.startswith("removed-lost-reply")
+    removed_during_commit = interruption == "removed-pending-reply" or lost_reply
+    panel_waiting = asyncio.Event()
+    finish_command = asyncio.Event()
     requests: list[str] = []
     previews: list[str] = []
     commits: dict[str, int] = {}
@@ -639,6 +651,9 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                 return older_refusal
             if during_ha_backup and previous_snapshot is not None:
                 replacement_previewed.set()
+            if removed_before_dispatch:
+                panel_waiting.set()
+                await finish_command.wait()
             return transport_sessions.CommandOutcome(
                 "applied", None, {"ok": True, "dry_run": True}
             )
@@ -658,6 +673,16 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             reloaded.recovery_custody.verified_path, entry.entry_id, digest
         )
         assert await hass.async_add_executor_job(path.read_bytes) == raw
+        if removed_during_commit:
+            panel_waiting.set()
+            await finish_command.wait()
+            if lost_reply:
+                raise HomeAssistantError(
+                    "Connection closed before confirming the result"
+                )
+            return transport_sessions.CommandOutcome(
+                "applied", None, {"status": "reclaimed", "bytes": len(raw)}
+            )
         if commits[generation] == 1:
             if interruption == "lost-result":
                 raise HomeAssistantError("Connection closed after the delete")
@@ -683,6 +708,76 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     monkeypatch.setattr(transport_sessions, "async_manage_outcome", ask)
     monkeypatch.setattr(panel_backup_reclaim, "async_manage_outcome", ask)
     await async_sweep_panel_backups(hass)
+    if removed_before_dispatch or removed_during_commit:
+        assert await async_setup_component(hass, "websocket_api", {})
+        panel_backup_ws.async_setup_panel_backup_ws(hass)
+        admin = await hass_ws_client(hass)
+        raw_file = Path(
+            hass.config.path(
+                DOMAIN, "backups", "recovery", entry.entry_id, f"{digest}.sqlite"
+            )
+        )
+
+        async def delete_raw() -> dict[str, Any]:
+            await admin.send_json_auto_id(
+                {
+                    "type": "panel_assistant/panel_backups/delete",
+                    "entry_id": entry.entry_id,
+                    "recovery_digest": digest,
+                }
+            )
+            return await admin.receive_json()
+
+        try:
+            await asyncio.wait_for(panel_waiting.wait(), timeout=5)
+            entry._async_set_state(hass, ConfigEntryState.NOT_LOADED, None)
+            write_data = store._store._async_write_data
+
+            async def fail_removal_marker(data: dict[str, Any]) -> None:
+                if data["data"]["panels"][entry.entry_id].get("removed_at"):
+                    raise OSError("backup index cannot save the removal marker")
+                await write_data(data)
+
+            with monkeypatch.context() as outage:
+                if removal_save_failed:
+                    outage.setattr(
+                        store._store, "_async_write_data", fail_removal_marker
+                    )
+                await hass.config_entries.async_remove(entry.entry_id)
+            assert hass.config_entries.async_get_entry(entry.entry_id) is None
+            reply = await delete_raw()
+            if removed_before_dispatch:
+                assert reply["success"], reply
+            else:
+                assert reply["error"]["code"] == "panel_backup_pinned"
+                assert await hass.async_add_executor_job(raw_file.read_bytes) == raw
+        finally:
+            finish_command.set()
+            await hass.async_block_till_done(wait_background_tasks=True)
+        if removed_before_dispatch:
+            assert "backup_reclaim_commit" not in requests
+            assert not await hass.async_add_executor_job(raw_file.exists)
+            return
+
+        reloaded = type(store)(hass)
+        await reloaded.async_load()
+        assert reloaded.delete_after(entry.entry_id) is not None
+        hass.data[DOMAIN][DATA_PANEL_BACKUPS] = reloaded
+        reply = await delete_raw()
+        if interruption == "removed-pending-reply":
+            assert reply["success"], reply
+            assert not await hass.async_add_executor_job(raw_file.exists)
+        else:
+            assert reply["error"]["code"] == "panel_backup_pinned"
+            assert await hass.async_add_executor_job(raw_file.read_bytes) == raw
+            now = dt_util.utcnow()
+            with monkeypatch.context() as clock:
+                clock.setattr(
+                    dt_util, "utcnow", lambda: now + timedelta(days=REMOVED_PANEL_DAYS)
+                )
+                await reloaded.async_prune()
+            assert not await hass.async_add_executor_job(raw_file.exists)
+        return
     if interruption == "concurrent":
         try:
             await asyncio.wait_for(custody_started.wait(), timeout=3)
@@ -1202,11 +1297,15 @@ async def test_refused_commit_is_retained_with_the_panels_reason(
     async def nothing(*_: Any) -> None:
         return None
 
+    async def begin_commit(*_: Any) -> bool:
+        return False
+
     artifact = panel_backup_reclaim.ReclaimArtifact(
         f"superseded-v7-{'b' * 64}", "a" * 64, 10
     )
     intent = panel_backup_reclaim.ReclaimIntent(DID, "snap", artifact)
     store = SimpleNamespace(
+        async_begin_reclaim_commit=begin_commit,
         async_note_reclaim=note,
         async_verify_reclaim=nothing,
         reclaim_intents=lambda _: [intent],

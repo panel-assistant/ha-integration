@@ -176,12 +176,14 @@ async def test_list_keeps_manual_recovery_discoverable_after_panel_removal(
     assert [file["digest"] for file in panel["recovery_files"]] == [digest]
 
 
+@pytest.mark.parametrize("failure", [None, "iterdir", "rmdir", "unlink"])
 async def test_delete_recovery_requires_admin_and_an_unpinned_file(
     hass: HomeAssistant,
     hass_ws_client: Any,
     hass_read_only_access_token: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    failure: str | None,
 ) -> None:
     store, admin = await _client(hass, hass_ws_client)
     reader = await hass_ws_client(hass, hass_read_only_access_token)
@@ -238,7 +240,31 @@ async def test_delete_recovery_requires_admin_and_an_unpinned_file(
     await store.async_finish_reclaim(
         entry_id, intent, "reclaimed", reclaimed_bytes=size
     )
-    reply = await _call(admin, **command)
+    if failure is None:
+        reply = await _call(admin, **command)
+    else:
+        dest = Path(
+            hass.config.path(
+                DOMAIN, "backups", "recovery", entry_id, f"{digest}.sqlite"
+            )
+        )
+        denied_path = dest if failure == "unlink" else dest.parent
+        original = getattr(Path, failure)
+
+        def denied(path: Path, *args: Any, **kwargs: Any):
+            if path == denied_path:
+                raise PermissionError(
+                    13, "test denied recovery filesystem operation", path
+                )
+            return original(path, *args, **kwargs)
+
+        with monkeypatch.context() as faults:
+            faults.setattr(Path, failure, denied)
+            reply = await _call(admin, **command)
+        if failure == "unlink":
+            assert not reply["success"], reply
+            assert await hass.async_add_executor_job(dest.is_file)
+            reply = await _call(admin, **command)
     assert reply["success"], reply
     state = await _call(admin, type="panel_assistant/panel_backups")
     (panel,) = state["result"]["panels"]
