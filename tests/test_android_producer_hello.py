@@ -23,7 +23,7 @@ ANDROID_FIXTURE = (
 )
 # Android commit whose export was copied, not the export's older
 # sourceRevision (which identifies the producer implementation).
-ANDROID_INTEGRATION_REVISION = "5cb7d6067002c032d8238bddfc389f6fe0650d2c"
+ANDROID_INTEGRATION_REVISION = "90157d3b903e90fd6beb02fe456bee191791fa89"
 
 
 def check_android_producer_parity(repository: Path, ref: str) -> str:
