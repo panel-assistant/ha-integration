@@ -269,6 +269,12 @@ class PanelSession:
     presence_sent: str | None = field(default=None, repr=False)
     presence_in_flight: bool = field(default=False, repr=False)
     presence_update_disabled: bool = False
+    # The same for the room lights that count as presence (None: it asks for
+    # no lights result); a lights result has no shared key, so none is kept.
+    lights_request: dict[str, Any] | None = field(default=None, repr=False)
+    lights_sent: str | None = field(default=None, repr=False)
+    lights_in_flight: bool = field(default=False, repr=False)
+    lights_update_disabled: bool = False
     # What the panel states it supports without a grant (hello ``features``).
     features: frozenset[str] = frozenset()
     # The last accepted bundle, whether delivery is in progress, and the last
