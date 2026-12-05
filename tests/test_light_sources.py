@@ -219,6 +219,13 @@ async def test_area_lights_leave_out_screens_indicators_and_hidden_lights(
     # Worked out from the registries alone, so the reply carries it at once.
     expected = light_body({"id": kitchen.id, "name": "Kitchen"}, "area", ROWS, [])
     assert panel.result["lights"] == {"version": 1, **expected}
+    # Lights are never presence work: no key, no evidence, no recorder read.
+    presence = async_get_presence_sources(hass).diagnostics()
+    assert (presence["keys"], presence["evidence"], presence["recorder_reads"]) == (
+        0,
+        0,
+        0,
+    )
 
     # A reconnect holding that result is told only that it is current.
     again = await _connect(
@@ -388,6 +395,24 @@ async def test_an_older_app_hello_gets_no_lights_and_lights_never_join_presence(
     session = async_get_sessions(hass).get(both.result["entry_id"])
     assert session is not None
     assert session.presence_request == {"area": None, "sources": (), "held": None}
+
+
+async def test_a_panel_with_no_area_is_told_at_once(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _load(hass, hass_admin_user.id)
+
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+
+    assert panel.result["lights"] == {
+        "version": 1,
+        **light_body(None, "area", [], []),
+    }
 
 
 def test_an_unreadable_lights_offer_field_never_costs_the_hello() -> None:
