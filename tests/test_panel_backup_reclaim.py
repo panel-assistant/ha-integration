@@ -803,9 +803,9 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                         {
                             "status": "retained",
                             "bytes": 0,
-                            "reason": "read-only-storage",
+                            "reason": "ambiguous" if ambiguous else "read-only-storage",
                         }
-                        if retained
+                        if retained or ambiguous
                         else {
                             "status": "reclaimed",
                             "bytes": len(raw) if expected_size else len(raw) + 1,
