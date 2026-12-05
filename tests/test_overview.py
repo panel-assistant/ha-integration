@@ -5,6 +5,7 @@ import asyncio
 import base64
 from dataclasses import replace
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -15,10 +16,12 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
+from custom_components.panel_assistant.client import HaPaneldError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device import panel_display_name
 from custom_components.panel_assistant.hero_images import HERO_INDEX_URL, hero_images
 from custom_components.panel_assistant.overview import overview_cards
+from custom_components.panel_assistant.status import PanelDevice
 
 from .test_embed import (  # noqa: F401 (shared native session fixtures)
     HELLO,
@@ -703,3 +706,88 @@ async def test_a_panel_whose_profile_covers_several_models_shows_its_own(
     await hass.async_block_till_done(wait_background_tasks=True)
     [card] = overview_cards(hass)
     assert card["hero"] is None
+
+
+async def test_an_offline_panel_keeps_the_picture_of_the_model_it_stated(
+    hass: HomeAssistant, entry: MockConfigEntry, hero_index: Any
+) -> None:
+    """A Sonoff NSPanel Pro's card names only the family, which three published
+    models share. The exact model it stated while it answered still picks its
+    picture and square icon after Home Assistant restarts with the panel away."""
+
+    def picture(n: str) -> str:
+        return f"https://assets.panel-assistant.io/published-images/{n * 64}.png"
+
+    def model(model_id: str, title: str, n: str, icon: str) -> dict[str, Any]:
+        return {
+            "id": model_id,
+            "title": title,
+            "heroImageId": "h",
+            "iconImageId": "h",
+            "images": [
+                {
+                    "id": "h",
+                    "alt": title,
+                    "credit": "",
+                    "thumb": picture(n),
+                    "large": picture(n),
+                    "icon": picture(icon),
+                    "width": 800,
+                    "height": 600,
+                }
+            ],
+        }
+
+    hero_index.clear_requests()
+    hero_index.get(
+        HERO_INDEX_URL,
+        json={
+            "revision": "r",
+            "models": [
+                model("sonoff/nspanel-pro-86p", "Sonoff NSPanel Pro 86P", "8", "a"),
+                model("sonoff/nspanel-pro-120p", "Sonoff NSPanel Pro 120P", "1", "b"),
+                model(
+                    "sonoff/nspanel-pro-gen2-86", "Sonoff NSPanel Pro Gen2 86", "2", "c"
+                ),
+            ],
+        },
+    )
+    hero_images(hass).refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    coordinator = entry.runtime_data.coordinator
+    snapshot = coordinator.data
+    assert snapshot.status is not None
+    # The panel answers, naming the family on its card and its exact model.
+    coordinator.async_set_updated_data(
+        replace(
+            snapshot,
+            status=replace(
+                snapshot.status,
+                panel_assistant_device=PanelDevice(
+                    name="Hall", manufacturer="Sonoff", model="NSPanel Pro"
+                ),
+                panel_assistant_hardware={"model_variant": "NSPanel 120P"},
+            ),
+        )
+    )
+    await hass.async_block_till_done()
+    [card] = overview_cards(hass)
+    assert (card["hero"], card["icon"]) == (picture("1"), picture("b"))
+    # Home Assistant restarts while the panel is away: nothing it said survives
+    # but its device card.
+    with (
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+            AsyncMock(side_effect=HaPaneldError("unreachable")),
+        ),
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",
+            AsyncMock(side_effect=HaPaneldError("unreachable")),
+        ),
+    ):
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    [card] = overview_cards(hass)
+    assert card["state"] == "offline"
+    assert (card["manufacturer"], card["model"]) == ("Sonoff", "NSPanel Pro")
+    assert (card["hero"], card["icon"]) == (picture("1"), picture("b"))
