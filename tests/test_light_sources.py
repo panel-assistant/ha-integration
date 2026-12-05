@@ -31,7 +31,10 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.presence_protocol import lights_offer
+from custom_components.panel_assistant.presence_protocol import (
+    MAX_AREA_LIGHTS,
+    lights_offer,
+)
 from custom_components.panel_assistant.presence_sources import (
     async_get_presence_sources,
     light_body,
@@ -451,3 +454,32 @@ def test_the_pinned_fixture_is_the_body_panel_assistant_sends() -> None:
     parsed = json.loads(raw)
     digest = parsed.pop("digest")
     assert light_body(**parsed)["digest"] == digest
+
+
+async def test_an_area_with_more_lights_than_a_panel_keeps_sends_the_first_by_name(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    entry = await _load(hass, hass_admin_user.id)
+    hall = ar.async_get(hass).async_create("Hall")
+    dr.async_get(hass).async_update_device(_device(hass, entry).id, area_id=hall.id)
+    for index in range(MAX_AREA_LIGHTS + 1):
+        _light(
+            hass,
+            f"light.hall_{index:04d}",
+            f"Hall {index:04d}",
+            "off",
+            area_id=hall.id,
+        )
+    await hass.async_block_till_done()
+
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+
+    rows = panel.result["lights"]["lights"]
+    assert len(rows) == MAX_AREA_LIGHTS
+    assert rows[0]["entity_id"] == "light.hall_0000"
+    assert rows[-1]["entity_id"] == f"light.hall_{MAX_AREA_LIGHTS - 1:04d}"

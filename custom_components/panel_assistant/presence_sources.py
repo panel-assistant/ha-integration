@@ -81,6 +81,7 @@ from .presence_protocol import (
     LIGHTS_SCHEMA,
     MANAGE_LIGHTS_UPDATE,
     MANAGE_PRESENCE_UPDATE,
+    MAX_AREA_LIGHTS,
     MAX_PRESENCE_HISTORY_MS,
     PRESENCE_SCHEMA,
     lights_offer,
@@ -1161,7 +1162,9 @@ class LightSources:
         return light_body(
             area,
             mode,
-            [light for light in rows if _readable(user, light["entity_id"])],
+            [light for light in rows if _readable(user, light["entity_id"])][
+                :MAX_AREA_LIGHTS
+            ],
             [entity_id for entity_id in missing if _readable(user, entity_id)],
         )
 

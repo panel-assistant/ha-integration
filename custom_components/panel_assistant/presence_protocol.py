@@ -28,6 +28,9 @@ MANAGE_LIGHTS_UPDATE: Final = "lights.update"
 # The panel's own cap on chosen sources (``MAX_PRESENCE_HA_SOURCES``).
 MAX_PRESENCE_SOURCES: Final = 16
 # The activity chart's longest window, 48 h, plus its 1 h warm-up.
+# The panel keeps at most this many lights of one result (``MAX_LIGHTS``);
+# an Area with more is cut to the first this many by name, then id.
+MAX_AREA_LIGHTS: Final = 1024
 MAX_PRESENCE_HISTORY_MS: Final = 49 * 3_600_000
 MAX_PRESENCE_HISTORY_SOURCES: Final = 64
 HA_READ_KINDS: Final = (
