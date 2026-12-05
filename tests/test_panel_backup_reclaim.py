@@ -33,6 +33,7 @@ from custom_components.panel_assistant import (
     panel_backup_reclaim,
     panel_backup_recovery,
     panel_backup_ws,
+    transport,
     transport_sessions,
 )
 from custom_components.panel_assistant import (
@@ -189,6 +190,8 @@ def _ha_archive_files(hass: HomeAssistant, path: Path) -> dict[str, bytes]:
     "interruption",
     [
         "lost-result",
+        "late-commit-applied",
+        "late-commit-wrong-size",
         "read-only",
         "wrong-owner",
         "denied-preview",
@@ -204,6 +207,7 @@ def _ha_archive_files(hass: HomeAssistant, path: Path) -> dict[str, bytes]:
         "slow-raw-read-wrong-digest",
         "removed",
         "removed-save-failed",
+        "removed-legacy-pending",
         "removed-before-dispatch",
         "removed-pending-reply",
         "removed-lost-reply",
@@ -285,14 +289,42 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         lambda: entry._async_set_state(hass, ConfigEntryState.NOT_LOADED, None)
     )
     entry.runtime_data = SimpleNamespace(coordinator=SimpleNamespace(data=None))
-    session = SimpleNamespace(
-        did=DID,
-        backup_approval_free=True,
-        capabilities=frozenset({"management"}),
-    )
-    sessions = SimpleNamespace(get=lambda entry_id: session)
-    monkeypatch.setattr(transport_sessions, "async_get_sessions", lambda _: sessions)
-    monkeypatch.setattr(panel_backup_reclaim, "async_get_sessions", lambda _: sessions)
+    late_commit = interruption.startswith("late-commit-")
+    sent: list[dict[str, Any]] = []
+    results: list[int] = []
+    manage_outcome = transport_sessions.async_manage_outcome
+    if late_commit:
+        session = transport_sessions.PanelSession(
+            entry_id=entry.entry_id,
+            did=DID,
+            token="synthetic-session",
+            connection=SimpleNamespace(
+                subscriptions={}, send_message=sent.append, send_result=results.append
+            ),
+            subscription_id=1,
+            user_id=hass_admin_user.id,
+            app_version="1.1.0",
+            app_version_code=1,
+            contract_digest="c" * 64,
+            capabilities=frozenset({"management"}),
+            descriptors={},
+            opened_at=dt_util.utcnow(),
+            backup_approval_free=True,
+        )
+        transport_sessions.async_get_sessions(hass).open(session)
+    else:
+        session = SimpleNamespace(
+            did=DID,
+            backup_approval_free=True,
+            capabilities=frozenset({"management"}),
+        )
+        sessions = SimpleNamespace(get=lambda entry_id: session)
+        monkeypatch.setattr(
+            transport_sessions, "async_get_sessions", lambda _: sessions
+        )
+        monkeypatch.setattr(
+            panel_backup_reclaim, "async_get_sessions", lambda _: sessions
+        )
     release_custody = Event()
     custody_started = asyncio.Event()
     replacement_previewed = Event()
@@ -407,6 +439,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
 
         monkeypatch.setattr(store._store, "_async_write_data", refuse_pending_write)
 
+    removed_legacy_pending = interruption == "removed-legacy-pending"
     removed_before_dispatch = interruption == "removed-before-dispatch"
     removal_save_failed = interruption == "removed-lost-reply-after-save-failure"
     lost_reply = interruption.startswith("removed-lost-reply")
@@ -673,6 +706,8 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             reloaded.recovery_custody.verified_path, entry.entry_id, digest
         )
         assert await hass.async_add_executor_job(path.read_bytes) == raw
+        if late_commit:
+            return await manage_outcome(hass, session, op, 0, **fields)
         if removed_during_commit:
             panel_waiting.set()
             await finish_command.wait()
@@ -708,7 +743,12 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     monkeypatch.setattr(transport_sessions, "async_manage_outcome", ask)
     monkeypatch.setattr(panel_backup_reclaim, "async_manage_outcome", ask)
     await async_sweep_panel_backups(hass)
-    if removed_before_dispatch or removed_during_commit:
+    if (
+        late_commit
+        or removed_legacy_pending
+        or removed_before_dispatch
+        or removed_during_commit
+    ):
         assert await async_setup_component(hass, "websocket_api", {})
         panel_backup_ws.async_setup_panel_backup_ws(hass)
         admin = await hass_ws_client(hass)
@@ -728,8 +768,63 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             )
             return await admin.receive_json()
 
+        if late_commit:
+            await hass.async_block_till_done(wait_background_tasks=True)
+            reply = await delete_raw()
+            assert not reply["success"], reply
+            assert reply["error"]["code"] == "panel_backup_pinned"
+            (command,) = [
+                message["event"]
+                for message in sent
+                if message.get("event", {}).get("op") == "backup_reclaim_commit"
+            ]
+            expected_size = interruption == "late-commit-applied"
+            transport.ws_command_result(
+                hass,
+                session.connection,
+                {
+                    "type": "panel_assistant/command_result",
+                    "id": 2,
+                    "session": session.token,
+                    "command_id": command["command_id"],
+                    "outcome": "applied",
+                    "result": {
+                        "status": "reclaimed",
+                        "bytes": len(raw) if expected_size else len(raw) + 1,
+                    },
+                },
+            )
+            assert results == [2]
+            assert session.recent_outcomes[-1]["late"] is True
+            await hass.async_block_till_done(wait_background_tasks=True)
+            reply = await delete_raw()
+            if expected_size:
+                assert reply["success"], reply
+                assert not await hass.async_add_executor_job(raw_file.exists)
+            else:
+                assert not reply["success"], reply
+                assert reply["error"]["code"] == "panel_backup_pinned"
+                assert await hass.async_add_executor_job(raw_file.read_bytes) == raw
+            return
+
         try:
-            await asyncio.wait_for(panel_waiting.wait(), timeout=5)
+            if removed_legacy_pending:
+                await hass.async_block_till_done(wait_background_tasks=True)
+                index = Path(hass.config.path(".storage", STORE_KEY))
+
+                def restore_legacy_index() -> None:
+                    data = json.loads(index.read_text())
+                    panel = data["data"]["panels"][entry.entry_id]
+                    assert panel["reclaim"][0]["artifact"] == artifact
+                    panel.pop("reclaim_dispatched", None)
+                    index.write_text(json.dumps(data))
+
+                await hass.async_add_executor_job(restore_legacy_index)
+                store = type(store)(hass)
+                await store.async_load()
+                hass.data[DOMAIN][DATA_PANEL_BACKUPS] = store
+            else:
+                await asyncio.wait_for(panel_waiting.wait(), timeout=5)
             entry._async_set_state(hass, ConfigEntryState.NOT_LOADED, None)
             write_data = store._store._async_write_data
 
@@ -749,6 +844,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             if removed_before_dispatch:
                 assert reply["success"], reply
             else:
+                assert not reply["success"], reply
                 assert reply["error"]["code"] == "panel_backup_pinned"
                 assert await hass.async_add_executor_job(raw_file.read_bytes) == raw
         finally:
@@ -768,6 +864,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             assert reply["success"], reply
             assert not await hass.async_add_executor_job(raw_file.exists)
         else:
+            assert not reply["success"], reply
             assert reply["error"]["code"] == "panel_backup_pinned"
             assert await hass.async_add_executor_job(raw_file.read_bytes) == raw
             now = dt_util.utcnow()

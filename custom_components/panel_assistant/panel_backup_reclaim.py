@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import re
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Literal
@@ -38,6 +40,7 @@ from .transport_protocol import (
     OUTCOME_REFUSED,
 )
 from .transport_sessions import (
+    CommandOutcome,
     PanelSession,
     async_get_sessions,
     async_manage_outcome,
@@ -200,7 +203,13 @@ class _Pass:
             and session_manages(self.session)
         )
 
-    async def _ask(self, op: str, args: dict[str, Any]) -> dict[str, Any] | None:
+    async def _ask(
+        self,
+        op: str,
+        args: dict[str, Any],
+        *,
+        on_outcome: Callable[[CommandOutcome], None] | None = None,
+    ) -> dict[str, Any] | None:
         if not self._current():
             raise HomeAssistantError("Panel session changed")
         # Inventory also hashes the entire raw candidate before replying.
@@ -220,6 +229,7 @@ class _Pass:
                 ),
                 args=args,
                 wait_for_approval=False,
+                on_outcome=on_outcome,
             )
         except OSError as err:
             raise ReclaimResponseError from err
@@ -365,9 +375,28 @@ class _Pass:
         )
         if earlier_dispatch is None:
             return "retained"
-        # A refusal of this attempt says nothing about an earlier lost result.
+        terminal: asyncio.Task[bool] | None = None
+
+        @callback
+        def observe_outcome(outcome: CommandOutcome) -> None:
+            nonlocal terminal
+            # A refusal of this attempt says nothing about an earlier lost result.
+            if (
+                outcome.outcome == OUTCOME_APPLIED
+                and outcome.code != "unknown_command"
+                and isinstance(outcome.result, dict)
+            ):
+                terminal = self.hass.async_create_background_task(
+                    self._settle_commit(intent, outcome.result),
+                    f"{DOMAIN} settle backup reclaim {self.entry_id}",
+                )
+
         try:
-            reply = await self._ask("backup_reclaim_commit", asdict(intent.artifact))
+            reply = await self._ask(
+                "backup_reclaim_commit",
+                asdict(intent.artifact),
+                on_outcome=observe_outcome,
+            )
         except ReclaimRetainedError as err:
             await self.store.async_note_reclaim(
                 self.entry_id,
@@ -388,41 +417,21 @@ class _Pass:
                 command_answered=not earlier_dispatch,
             )
             return "retained"
-        status, count, reason = (
-            reply.get("status"),
-            reply.get("bytes"),
-            reply.get("reason"),
+        settlement = (
+            asyncio.shield(terminal)
+            if terminal is not None
+            else self._settle_commit(intent, reply)
         )
-        if (
-            status == "reclaimed"
-            and type(count) is int
-            and count == intent.artifact.size
-        ):
-            await self.store.async_finish_reclaim(
-                self.entry_id,
-                intent,
-                "reclaimed",
-                reclaimed_bytes=count,
-            )
+        if await settlement:
             return "settled"
-        if status == "absent" and type(count) is int and count == 0:
-            await self.store.async_finish_reclaim(self.entry_id, intent, "reclaimed")
-            return "settled"
+        reason = reply.get("reason")
         if (
-            status == "retained"
-            and type(count) is int
-            and count == 0
+            reply.get("status") == "retained"
+            and type(reply.get("bytes")) is int
+            and reply["bytes"] == 0
             and isinstance(reason, str)
             and reason in _RETAINED
         ):
-            if reason == "changed":
-                await self.store.async_finish_reclaim(
-                    self.entry_id,
-                    intent,
-                    "retained",
-                    reason=reason,
-                )
-                return "settled"
             await self.store.async_note_reclaim(
                 self.entry_id,
                 "retained",
@@ -433,6 +442,31 @@ class _Pass:
             )
             return "retained"
         raise ReclaimResponseError
+
+    async def _settle_commit(
+        self, intent: ReclaimIntent, reply: dict[str, Any]
+    ) -> bool:
+        """Release only the exact intent a conclusive reply settled."""
+        status, count, reason = (
+            reply.get("status"),
+            reply.get("bytes"),
+            reply.get("reason"),
+        )
+        if type(count) is not int:
+            return False
+        if status == "reclaimed" and count == intent.artifact.size:
+            await self.store.async_finish_reclaim(
+                self.entry_id, intent, "reclaimed", reclaimed_bytes=count
+            )
+        elif status == "absent" and count == 0:
+            await self.store.async_finish_reclaim(self.entry_id, intent, "reclaimed")
+        elif status == "retained" and count == 0 and reason == "changed":
+            await self.store.async_finish_reclaim(
+                self.entry_id, intent, "retained", reason=reason
+            )
+        else:
+            return False
+        return True
 
     async def _try_commit(
         self, intent: ReclaimIntent, *, replaces: ReclaimIntent | None = None

@@ -687,6 +687,7 @@ class PanelBackupStore:
                     return
                 panels = self._copy_panels()
                 panel = panels[entry_id]
+                panel["reclaim_dispatched"] = sorted(_reclaim_dispatches(panel))
                 panel["reclaim"] = [asdict(pending) for pending in (*intents, intent)]
                 self._reclaim_activity(panel, "pending", digest=artifact.sha256)
                 await self._async_save(panels)
@@ -816,7 +817,7 @@ class PanelBackupStore:
             panel = panels[entry_id]
             if panel.get("removed_at") is not None:
                 return None
-            dispatched = set(panel.get("reclaim_dispatched", []))
+            dispatched = _reclaim_dispatches(panel)
             generation = intent.artifact.id
             if generation in dispatched:
                 return True
@@ -839,9 +840,9 @@ class PanelBackupStore:
                 return
             panels = self._copy_panels()
             panel = panels[entry_id]
-            panel["reclaim"] = [r for r in panel["reclaim"] if r != asdict(intent)]
             generation = intent.artifact.id
             _clear_reclaim_dispatch(panel, generation)
+            panel["reclaim"] = [r for r in panel["reclaim"] if r != asdict(intent)]
             panel["reclaim_holds"] = {
                 key: hold
                 for key, hold in panel.get("reclaim_holds", {}).items()
@@ -1336,15 +1337,19 @@ def _write_object(path: Path, compressed: bytes) -> int:
     return len(compressed)
 
 
+def _reclaim_dispatches(panel: dict[str, Any]) -> set[str]:
+    dispatched = panel.get("reclaim_dispatched")
+    if dispatched is not None:
+        return set(dispatched)
+    # Older writers persisted intent without recording its dispatch state.
+    return {pending["artifact"]["id"] for pending in panel.get("reclaim", [])}
+
+
 def _clear_reclaim_dispatch(panel: dict[str, Any], generation: str) -> bool:
-    dispatched = panel.get("reclaim_dispatched", [])
+    dispatched = _reclaim_dispatches(panel)
     if generation not in dispatched:
         return False
-    remaining = [item for item in dispatched if item != generation]
-    if remaining:
-        panel["reclaim_dispatched"] = remaining
-    else:
-        panel.pop("reclaim_dispatched")
+    panel["reclaim_dispatched"] = sorted(dispatched - {generation})
     return True
 
 
@@ -1353,7 +1358,7 @@ def _mark_removed(panel: dict[str, Any], marked_at: str) -> None:
     panel.pop("reclaim_discovery", None)
     # Removing the entry ends future retries. A request that might already
     # have left HA still needs both copies until its result or the hold ends.
-    dispatched = set(panel.get("reclaim_dispatched", []))
+    dispatched = _reclaim_dispatches(panel)
     unsettled = [
         pending
         for pending in panel.pop("reclaim", [])
