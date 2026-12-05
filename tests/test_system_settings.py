@@ -279,6 +279,7 @@ def test_seeding_takes_what_most_panels_use_but_keeps_adb_open() -> None:
             _panel(
                 "b", ui_language="de", notifications_enabled=True, adb_keep_off=True
             ),
+            _panel("e", adb_keep_off=True),
             _panel(
                 "d",
                 notifications_enabled=True,
@@ -291,7 +292,7 @@ def test_seeding_takes_what_most_panels_use_but_keeps_adb_open() -> None:
         "ui_language": "de",
         "notifications_enabled": True,
         "dashboard_network_warning": True,
-        # Two On, one Off: the update must not close ADB on the Off panel.
+        # Three On, two Off: the update must not close ADB on an Off panel.
         "adb_keep_off": False,
     }
 
