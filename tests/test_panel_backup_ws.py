@@ -20,8 +20,10 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import panel_backup_ws
 from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
@@ -39,7 +41,7 @@ from custom_components.panel_assistant.panel_backup import (
 )
 from tests.backup_helpers import archive_entries
 
-from .test_panel_backup_store import _archive
+from .test_panel_backup_store import _archive, _legacy
 
 
 async def _client(hass: HomeAssistant, hass_ws_client: Any, token: str | None = None):
@@ -174,6 +176,146 @@ async def test_list_keeps_manual_recovery_discoverable_after_panel_removal(
     (panel,) = reply["result"]["panels"]
     assert panel["delete_after"] is not None
     assert [file["digest"] for file in panel["recovery_files"]] == [digest]
+
+
+@pytest.mark.parametrize(
+    "orphan",
+    [
+        "raw-only",
+        "old-zip-only",
+        "old-zip-and-raw",
+        "recent-zip-and-raw",
+        "raw-before-zip-import",
+        "zip-due-after-raw",
+        "removed",
+    ],
+)
+async def test_startup_preserves_raw_orphans_independently_of_legacy_zip_age(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    freezer: FrozenDateTimeFactory,
+    orphan: str,
+) -> None:
+    assert await async_setup_component(hass, "websocket_api", {})
+    panel_backup_ws.async_setup_panel_backup_ws(hass)
+    admin = await hass_ws_client(hass)
+    freezer.move_to("2026-11-18T00:00:00Z")
+    entry_id = "retired"
+    directory = Path(hass.config.path(DOMAIN, "backups"))
+    has_raw = orphan != "old-zip-only"
+    if orphan not in {"raw-only", "raw-before-zip-import"}:
+        stamp = {
+            "recent-zip-and-raw": "20261113T000000Z",
+            "zip-due-after-raw": "20261119T000000Z",
+        }.get(orphan, "20261014T000000Z")
+        await hass.async_add_executor_job(
+            _legacy, directory, entry_id, stamp, _archive("synthetic")
+        )
+
+    def seed_sqlite() -> Path:
+        recovery = directory / "recovery" / entry_id
+        recovery.mkdir(parents=True, exist_ok=True)
+        source = recovery / "raw.sqlite"
+        with closing(sqlite3.connect(source)) as db, db:
+            db.execute("PRAGMA user_version=7")
+            db.execute("CREATE TABLE settings (name TEXT)")
+        destination = source.with_name(
+            sha256(source.read_bytes()).hexdigest() + ".sqlite"
+        )
+        source.rename(destination)
+        return destination
+
+    path = await hass.async_add_executor_job(seed_sqlite) if has_raw else None
+    size = (await hass.async_add_executor_job(path.stat)).st_size if path else None
+    if orphan == "removed":
+        entry = MockConfigEntry(domain=DOMAIN, entry_id=entry_id, unique_id="a" * 64)
+        entry.add_to_hass(hass)
+
+    store = await async_setup_panel_backups(hass)
+
+    async def listed() -> list[dict[str, Any]]:
+        reply = await _call(admin, type="panel_assistant/panel_backups")
+        assert reply["success"], reply
+        return reply["result"]["panels"]
+
+    async def reopen():
+        hass.data[DOMAIN].pop(DATA_PANEL_BACKUPS)
+        return await async_setup_panel_backups(hass)
+
+    if orphan == "removed":
+        await hass.config_entries.async_remove(entry_id)
+        assert hass.config_entries.async_get_entry(entry_id) is None
+        freezer.move_to("2026-11-21T00:00:00Z")
+        store = await reopen()
+
+    if orphan == "raw-before-zip-import":
+        freezer.move_to("2026-11-21T00:00:00Z")
+        await hass.async_add_executor_job(
+            _legacy, directory, entry_id, "20261014T000000Z", _archive("synthetic")
+        )
+        store = await reopen()
+
+    if path is None:
+        assert await listed() == []
+        return
+
+    (panel,) = await listed()
+    assert [(f["digest"], f["size"]) for f in panel["recovery_files"]] == [
+        (path.stem, size)
+    ]
+    assert size is not None and size > 0
+    expects_zip = orphan in {"recent-zip-and-raw", "removed", "zip-due-after-raw"}
+    assert bool(panel["snapshots"]) is expects_zip
+    if orphan == "recent-zip-and-raw":
+        assert (panel["removed_at"], panel["delete_after"]) == (
+            "2026-11-13T00:00:00Z",
+            "2026-12-13T00:00:00Z",
+        )
+        freezer.move_to("2026-12-12T00:00:00Z")
+        store = await reopen()
+        (panel,) = await listed()
+        assert panel["snapshots"] and panel["recovery_files"]
+        freezer.move_to("2026-12-13T00:00:00Z")
+        await store.async_prune()
+        (panel,) = await listed()
+        assert not panel["snapshots"]
+        assert [f["digest"] for f in panel["recovery_files"]] == [path.stem]
+        assert (panel["removed_at"], panel["delete_after"]) == (
+            "2026-11-18T00:00:00Z",
+            "2026-12-18T00:00:00Z",
+        )
+    elif orphan == "zip-due-after-raw":
+        assert (panel["removed_at"], panel["delete_after"]) == (
+            "2026-11-19T00:00:00Z",
+            "2026-12-19T00:00:00Z",
+        )
+        freezer.move_to("2026-12-18T00:00:00Z")
+        store = await reopen()
+        (panel,) = await listed()
+        assert panel["snapshots"] and not panel["recovery_files"]
+        assert panel["delete_after"] == "2026-12-19T00:00:00Z"
+        assert not await hass.async_add_executor_job(path.exists)
+        freezer.move_to("2026-12-19T00:00:00Z")
+        await store.async_prune()
+        assert await listed() == []
+        return
+    else:
+        assert (panel["removed_at"], panel["delete_after"]) == (
+            "2026-11-18T00:00:00Z",
+            "2026-12-18T00:00:00Z",
+        )
+
+    freezer.move_to("2026-12-17T00:00:00Z")
+    store = await reopen()
+    (panel,) = await listed()
+    assert panel["delete_after"] == "2026-12-18T00:00:00Z"
+    assert [f["digest"] for f in panel["recovery_files"]] == [path.stem]
+    assert bool(panel["snapshots"]) is (orphan == "removed")
+
+    freezer.move_to("2026-12-18T00:00:00Z")
+    await store.async_prune()
+    assert await listed() == []
+    assert not await hass.async_add_executor_job(path.exists)
 
 
 @pytest.mark.parametrize("failure", [None, "iterdir", "rmdir", "unlink"])

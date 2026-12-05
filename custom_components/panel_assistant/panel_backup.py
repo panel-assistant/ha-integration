@@ -462,7 +462,7 @@ class PanelBackupStore:
 
     def delete_after(self, entry_id: str) -> str | None:
         """When a removed panel's snapshots go; None for a panel still set up."""
-        removed_at = self._panels.get(entry_id, {}).get("removed_at")
+        removed_at, _ = self.removed(entry_id)
         if removed_at is None:
             return None
         return _stamp(_parse_time(removed_at) + timedelta(days=REMOVED_PANEL_DAYS))
@@ -470,7 +470,8 @@ class PanelBackupStore:
     def removed(self, entry_id: str) -> tuple[str | None, str | None]:
         """When a removed panel was removed, and its name then; (None, None) if not."""
         panel = self._panels.get(entry_id, {})
-        return panel.get("removed_at"), panel.get("name")
+        date = panel.get("legacy_removed_at") or panel.get("removed_at")
+        return date, panel.get("name")
 
     def stored_bytes(self, entry_id: str) -> int:
         """Bytes on disk of the entries this panel's snapshots hold, each once."""
@@ -522,9 +523,12 @@ class PanelBackupStore:
                             self._append_log(
                                 panel, record["taken_at"], "imported", record["id"]
                             )
-                    if entry_id not in configured and panel.get("removed_at") is None:
+                    if entry_id not in configured and (
+                        panel.get("removed_at") is None
+                        or panel.get("removed_at_discovered")
+                    ):
                         newest = max(r["taken_at"] for r, _ in records)
-                        _mark_removed(panel, newest)
+                        panel.setdefault("legacy_removed_at", newest)
                 reconciled = await self._async_reconcile_recovery_removals(
                     panels, configured
                 )
@@ -1011,7 +1015,10 @@ class PanelBackupStore:
                 return
             panels = self._copy_panels()
             panel = self._panel(panels, entry_id)
+            if panel.pop("removed_at_discovered", None):
+                panel.pop("removed_at", None)
             _mark_removed(panel, _stamp(dt_util.utcnow()))
+            panel.pop("legacy_removed_at", None)
             # Its entry is gone, so its name is kept here for the replacement list.
             panel["name"] = name
             await self._async_save(panels)
@@ -1110,6 +1117,7 @@ class PanelBackupStore:
             panel = self._panel(panels, entry_id)
             if panel.get("removed_at") is None:
                 _mark_removed(panel, _stamp(dt_util.utcnow()))
+                panel["removed_at_discovered"] = True
                 changed = True
         return changed
 
@@ -1193,14 +1201,28 @@ class PanelBackupStore:
         before_save: Callable[[], None] | None = None,
     ) -> None:
         now = dt_util.utcnow()
+        hold = timedelta(days=REMOVED_PANEL_DAYS)
         changed = False
         for entry_id in list(panels):
             panel = panels[entry_id]
             removed_at = panel.get("removed_at")
             intents = panel.get("reclaim", [])
-            if removed_at is not None and now - _parse_time(removed_at) >= timedelta(
-                days=REMOVED_PANEL_DAYS
+            legacy_removed_at = panel.get("legacy_removed_at")
+            if (
+                legacy_removed_at is not None
+                and now - _parse_time(legacy_removed_at) >= hold
             ):
+                # ZIP age measures settings retention, never the raw recovery hold.
+                panel.pop("legacy_removed_at")
+                changed = True
+                if removed_at is None:
+                    del panels[entry_id]
+                    continue
+                pinned = {intent["snapshot_id"] for intent in intents}
+                panel["snapshots"] = [
+                    record for record in panel["snapshots"] if record["id"] in pinned
+                ]
+            if removed_at is not None and now - _parse_time(removed_at) >= hold:
                 if any(key[0] == entry_id for key in self._recovery_publications):
                     continue
                 try:
@@ -1216,7 +1238,14 @@ class PanelBackupStore:
                         err,
                     )
                     continue
-                del panels[entry_id]
+                if panel.get("legacy_removed_at") is None:
+                    del panels[entry_id]
+                else:
+                    # An imported receipt may be dated after the raw discovery.
+                    del panel["removed_at"]
+                    del panel["removed_at_discovered"]
+                    panel.pop("reclaim", None)
+                    panel.pop("reclaim_dispatched", None)
                 changed = True
                 continue
             kept = retained_snapshot_ids(panel["snapshots"], now)
