@@ -14,6 +14,7 @@ an owed setup with no update Repair and no pass running is never hidden.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 from unittest.mock import AsyncMock
@@ -583,3 +584,45 @@ async def test_a_failed_update_is_one_repair_at_every_step(
 ) -> None:
     for step in steps:
         await step(panel)
+
+
+@pytest.mark.parametrize("ending", ["finished", "failed", "cancelled"])
+async def test_a_pass_waiting_for_the_grant_repair_follows_how_it_ends(
+    panel: Panel, ending: str
+) -> None:
+    """The pass waits for the update's grant repair, whatever ends it.
+
+    Finished or failed, the pass then runs. Cancelled (the entry unloading),
+    it leaves the debt recorded, and the next setup raises its Repair.
+    """
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    release = asyncio.Event()
+
+    async def grant_repair() -> None:
+        await release.wait()
+        if ending == "failed":
+            raise RuntimeError("the grant repair failed")
+
+    repair = asyncio.ensure_future(grant_repair())
+    device_setup.async_start(panel.hass, panel.entry, after=repair)
+    for _ in range(5):
+        await asyncio.sleep(0)
+    assert panel.attempt.await_count == 0
+    if ending == "cancelled":
+        repair.cancel()
+    else:
+        release.set()
+    await asyncio.wait((repair,))
+    await panel.hass.async_block_till_done(wait_background_tasks=True)
+    if ending == "failed":
+        assert isinstance(repair.exception(), RuntimeError)
+
+    if ending == "cancelled":
+        assert panel.attempt.await_count == 0
+        assert panel.owed() == device_setup.OWED_UPDATE
+        assert panel.visible() == set()
+        await panel.restart()
+        assert panel.visible() == {SETUP}
+    else:
+        assert panel.attempt.await_count == 1
+        await _nothing_owed(panel)
