@@ -890,13 +890,11 @@ async def async_attempt(
             "then select Submit."
         )
         network = uses_network_adb or getattr(err, "via_network_adb", False)
-        if (
-            not network
-            and isinstance(err, adb.InstallAdbError)
-            and "local_route" not in current
-        ):
+        if not network and current["route"] == "local" and "local_route" not in current:
             # Failed on the local route after it was chosen: say where.
-            current["local_route"] = local_adb.failure_note(err)
+            current["local_route"] = "after the route opened: " + (
+                local_adb.failure_note(err)
+            )
         if (
             isinstance(err, adb.InstallAdbError)
             and err.code is adb.InstallAdbErrorCode.TARGET_UNREACHABLE

@@ -98,7 +98,8 @@ def failure_note(err: BaseException) -> str:
         kind = f"{kind} {_code(err.refusal)}"
     elif isinstance(code, adb.InstallAdbErrorCode):
         kind = f"{kind} {code.value}"
-    cause = err.__cause__
+    # A cause suppressed with ``from None`` is still the error that caused it.
+    cause = err.__cause__ or err.__context__
     return f"{step}; {kind}" + (
         f"; caused by {type(cause).__name__}" if cause is not None else ""
     )
@@ -335,11 +336,17 @@ class LocalAdbCommands:
             if outcome.code == "busy" or result.get("code") == "busy":
                 # A held helper lock (the app answers failed/busy) clears by
                 # itself; callers defer, as the shell's failed flock did.
-                raise typed.LocalCommandRefused("busy")
+                busy = typed.LocalCommandRefused("busy")
+                busy.local_step = f"adb.cmd {verb}: busy"  # type: ignore[attr-defined]
+                raise busy
             raise _failure(
                 f"adb.cmd {verb}", f"{_code(outcome.outcome)} {_code(outcome.code)}"
             )
-        return typed.bounded_fields(outcome.result)
+        try:
+            return typed.bounded_fields(outcome.result)
+        except adb.InstallAdbError as err:
+            err.local_step = f"adb.cmd {verb}: malformed answer"  # type: ignore[attr-defined]
+            raise
 
 
 def commands_for(
@@ -448,8 +455,11 @@ async def _bootstrap(
         except adb.InstallAdbError as err:
             err.local_step = "network bootstrap: failed"  # type: ignore[attr-defined]
             raise
-        if not launched:
-            why.append("network bootstrap: not run (the panel is rootless)")
+        why.append(
+            "network bootstrap: launched"
+            if launched
+            else "network bootstrap: not run (the panel is rootless)"
+        )
         return build if launched else None
     except (AdbCredentialError, InstallNetworkError) as err:
         why.append(f"network bootstrap: not run ({type(err).__name__})")

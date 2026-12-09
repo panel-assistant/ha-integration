@@ -31,8 +31,13 @@ from .test_deferred_admin import PACKAGE, panel  # noqa: F401
 from .test_device_setup_network_fallback import (
     _confirm_with_session,
     _local_session_panel,
+    _shell_reply,
 )
-from .test_device_setup_trigger import _open_setup_repair, sent  # noqa: F401
+from .test_device_setup_trigger import (  # noqa: F401
+    _open_setup_repair,
+    _shell_answer,
+    sent,
+)
 from .test_transport import WsClientFactory
 
 NOT_READY = {
@@ -110,7 +115,8 @@ async def test_recovery_that_never_answers_after_the_bootstrap_is_named(
     assert result["type"] == "form"
     body = await _sent_report(hass, flow, aioclient_mock)
     note = (
-        "adb.ready: ready false, build none; recovery readiness: not ready after "
+        "adb.ready: ready false, build none; network bootstrap: launched; "
+        "recovery readiness: not ready after "
         "the network bootstrap (ready false, build none); "
         "InstallAdbError target_unreachable"
     )
@@ -226,3 +232,63 @@ async def test_a_request_the_session_never_answered_names_its_cause(
         "InstallAdbError target_unreachable; caused by HomeAssistantError"
     ) in body
     await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_a_step_that_fails_after_the_route_opened_is_named(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """The route proved the panel; the pass's next shell failed on it."""
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    shells: list[str] = []
+
+    async def fail_after_identity(event: dict[str, Any]) -> None:
+        if event["op"] == "adb.ready":
+            await connected.answer(
+                event,
+                "applied",
+                result={"ready": True, "managed": True, "recovery_hold": False},
+            )
+            return
+        command = event["args"]["command"]
+        shells.append(command)
+        # The route's identity proof is two shells; the pass's own fails.
+        answer = _shell_answer(command) if len(shells) <= 2 else None
+        if answer is None:
+            await connected.answer(event, "failed", code="failed")
+            return
+        await connected.answer(event, "applied", result=_shell_reply(answer))
+
+    await _confirm_with_session(hass, flow, connected, fail_after_identity, [])
+    assert len(shells) == 3
+    body = await _sent_report(hass, flow, aioclient_mock)
+    assert "events[0].route: local" in body
+    assert (
+        "events[0].local_route: after the route opened: adb.shell: failed failed; "
+        "InstallAdbError target_unreachable"
+    ) in body
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+def test_a_helper_refusal_reaches_the_note_only_as_a_code() -> None:
+    """The transport checks the app's codes; a helper's refusal is its own text.
+
+    Only a value shaped like a code is kept; anything else is ``other``.
+    """
+    from custom_components.panel_assistant.local_adb import failure_note
+    from custom_components.panel_assistant.local_commands import LocalCommandRefused
+
+    for refusal, shown in (("busy", "busy"), ("Not a code: /data/x", "other")):
+        err = LocalCommandRefused(refusal)
+        err.local_step = "adb.cmd PA_ADMIN: refused"  # type: ignore[attr-defined]
+        assert failure_note(err) == (
+            f"adb.cmd PA_ADMIN: refused; LocalCommandRefused {shown}"
+        )
