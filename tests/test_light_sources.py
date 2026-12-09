@@ -871,3 +871,34 @@ async def test_a_restatement_crossing_an_applied_answer_is_corrected(
     again = await _push(hass, panel)
     assert again["digest"] == kitchen["digest"]
     assert CEILING in [row["entity_id"] for row in again["lights"]]
+
+
+async def test_an_answer_for_a_restated_request_with_the_same_result_is_not_its_holding(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    await _quiet(hass, freezer)
+    hass.states.async_set(LAMP, "off", {"friendly_name": "Kitchen lamp"})
+    await _quiet(hass, freezer)
+    older = await _held_push(hass, panel)
+
+    # While that push is on its way, the panel names its own Area outright:
+    # the same result, but the panel keeps results per request, so it holds
+    # nothing for the new one. The older push's answer comes after.
+    reply = await _command(
+        panel,
+        type="panel_assistant/lights",
+        lights={"version": 1, "area": "Kitchen", "held": None},
+    )
+    assert reply["success"], reply
+    await panel.reply(older, "applied")
+
+    again = await _push(hass, panel)
+    assert again["digest"] == older["args"]["lights"]["digest"]

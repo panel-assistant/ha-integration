@@ -1270,7 +1270,9 @@ class LightSources:
                         session,
                         MANAGE_LIGHTS_UPDATE,
                         args={"lights": payload},
-                        on_outcome=self._taken(session, payload["digest"]),
+                        on_outcome=self._taken(
+                            session, session.lights_request, payload["digest"]
+                        ),
                     )
                 except HomeAssistantError as err:
                     if err.translation_key == _UNKNOWN_COMMAND:
@@ -1298,20 +1300,25 @@ class LightSources:
             session.lights_in_flight = False
 
     def _taken(
-        self, session: PanelSession, digest: str
+        self, session: PanelSession, request: dict[str, Any] | None, digest: str
     ) -> Callable[[CommandOutcome], None]:
         """Record what the panel applied, whenever its answer comes.
 
         A late answer can restore an older list after a newer one was taken
         (the panel applies pushes independently), so it is what the panel
-        holds, and the current result goes again if it differs.
+        holds, and the current result goes again if it differs. The panel
+        keeps a result under the request it was sent for: an answer to a send
+        made for a request since restated says nothing about what the current
+        one holds, even when both resolve to the same result, so it is not
+        recorded and the current result is sent.
         """
 
         @callback
         def taken(outcome: CommandOutcome) -> None:
             if outcome.outcome != OUTCOME_APPLIED:
                 return
-            session.lights_sent = digest
+            if session.lights_request is request:
+                session.lights_sent = digest
             self._send(session)
 
         return taken
