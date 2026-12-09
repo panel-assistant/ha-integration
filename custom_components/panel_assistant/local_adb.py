@@ -10,6 +10,7 @@ import math
 import re
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, replace
+from enum import StrEnum
 from secrets import token_hex
 from typing import Any
 
@@ -565,7 +566,12 @@ async def _bootstrap(
         )
         return prepared if launched else None
     except (AdbCredentialError, InstallNetworkError) as err:
-        why.append(f"network bootstrap: not run ({type(err).__name__})")
+        code = getattr(err, "code", None)
+        why.append(
+            f"network bootstrap: not run ({type(err).__name__}"
+            + (f" {code.value}" if isinstance(code, StrEnum) else "")
+            + ")"
+        )
         return None
 
 

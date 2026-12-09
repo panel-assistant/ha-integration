@@ -1081,7 +1081,8 @@ async def async_attempt(
             and current_try["route"] == "local"
             and "local_route" not in current_try
         ):
-            # Failed on the local route after it was chosen: say where.
+            # Failed on the local route after it was chosen: say where, before
+            # any return, a pending approval's included.
             current_try["local_route"] = "after the route opened: " + (
                 local_adb.failure_note(err)
             )
