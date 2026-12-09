@@ -406,6 +406,32 @@ async def test_the_card_read_seeds_and_only_system_panels_are_sent_them(
     assert shared.revision == revision + 1
 
 
+async def test_voice_and_system_settings_ride_one_apply(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """The Voice card's own path and the central groups share one revision."""
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        values=_stored("de"),
+        fields=("renderer_central", "system_central", "voice_central"),
+    )
+    shared = async_get_shared_settings(hass)
+    assert await shared.async_set_voice(wake_words=["okay_nabu"])
+    reply = await _admin(hass, hass_ws_client, {"type": GET})
+    assert reply["success"], reply
+    await _settle(hass)
+
+    last = panel.ops(APPLY)[-1]["args"]
+    assert last["revision"] == shared.revision
+    assert last["settings"]["system"] == reply["result"]["values"]
+    assert last["settings"]["voice"]["wake_words"] == ["okay_nabu"]
+
+
 async def test_a_hello_after_the_delay_seeds_the_system_settings(
     hass: HomeAssistant,
     entry: MockConfigEntry,
