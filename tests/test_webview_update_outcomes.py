@@ -18,9 +18,13 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant import repairs_webview
+from custom_components.panel_assistant import device_setup, repairs_webview
 from custom_components.panel_assistant.client import CannotConnectError
-from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
+from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP_OWED,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+)
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     async_failure_events,
@@ -701,3 +705,25 @@ async def test_webview_offer_does_not_answer_a_request_for_another_build(
     assert raised.value.translation_key == "update_unavailable"
     assert sent == []
     entity._delivery.async_deliver_build.assert_not_awaited()
+
+
+async def test_a_webview_only_update_finishes_the_setup_an_earlier_update_left_owed(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Installing the WebView an update left behind completes that update."""
+    entity, _client, entry, _issue_id = _native(hass)
+    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
+    _app_current(entity, observation())
+    attempt = AsyncMock(return_value={"did": "a" * 64, "package": "p"})
+    monkeypatch.setattr(device_setup, "async_attempt", attempt)
+
+    async def manage(_hass: Any, _session: Any, operation: str, **_: Any) -> Any:
+        if operation == "webview.observe":
+            return observation()
+        return observation("installed", eligible=False)
+
+    await _install(hass, entity, entry, manage)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    entity._delivery.async_deliver_build.assert_not_awaited()
+    attempt.assert_awaited_once()
+    assert CONF_DEVICE_SETUP_OWED not in entry.data

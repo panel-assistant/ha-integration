@@ -783,9 +783,11 @@ class InstallerFailureFlow(RepairsFlow):
                         verified_success=True,
                         webview_completed=True,
                     )
-                    return "_update_completed"
                 finally:
                     release_panel_operation(self.hass, entry_id)
+                # The update is confirmed: finish the setup it left owed.
+                _start_owed_setup(self.hass, entry_id)
+                return "_update_completed"
             if (
                 state is not None
                 and state.state == STATE_OFF
@@ -796,7 +798,9 @@ class InstallerFailureFlow(RepairsFlow):
                     # A missing offer is not proof that the saved app target landed.
                     return "retry_cannot_prove_safe"
                 # The panel reached the saved target and nothing newer is offered;
-                # asking Home Assistant to install would only be refused.
+                # asking Home Assistant to install would only be refused. What
+                # the update left owed is finished now.
+                _start_owed_setup(self.hass, entry_id)
                 return None
             current_retry = (
                 isinstance(offered, str)
@@ -872,6 +876,20 @@ class InstallerFailureFlow(RepairsFlow):
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
             self._retry_reason = await _async_error_message(self.hass, err)
             return "retry_failed_reason"
+
+
+@callback
+def _start_owed_setup(hass: HomeAssistant, entry_id: str) -> None:
+    """Run the device setup pass a confirmed update left owed.
+
+    Try again is the owner's request for the whole update, its last step
+    included; a pass that cannot finish leaves the setup Repair.
+    """
+    from .device_setup import async_start
+
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is not None:
+        async_start(hass, entry)
 
 
 async def _async_error_message(hass: HomeAssistant, err: Exception) -> str | None:

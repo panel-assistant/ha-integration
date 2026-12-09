@@ -98,7 +98,10 @@ from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
 )
-from custom_components.panel_assistant.repairs_failure import panel_failure_issue_id
+from custom_components.panel_assistant.repairs_failure import (
+    async_record_update_failure,
+    panel_failure_issue_id,
+)
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
@@ -2045,3 +2048,57 @@ async def test_a_lan_update_runs_the_device_setup_pass_once_after_its_grant_repa
     assert attempt.await_args.kwargs == {}
     assert panel.entry.data[CONF_DEVICE_SETUP] == SETUP_RECORD
     assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+
+
+async def test_a_retried_update_hides_the_setup_repair_while_its_grant_repair_runs(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+    signer: PythonRSASigner,  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    """The update confirms itself before the pass it owes can start.
+
+    The pass waits for the grant repair, but counts as running from the
+    moment the update ends, so Finish setting up never flashes up meanwhile.
+    """
+    panel = await _lan_grant_repair_panel(hass, monkeypatch, key, signer, tmp_path)
+    device_setup.async_follow_update_repairs(hass)
+    hass.config_entries.async_update_entry(
+        panel.entry, data={**panel.entry.data, CONF_ADDRESS: "192.168.1.23"}
+    )
+    await async_record_update_failure(
+        hass, panel.entry.entry_id, panel.entry.title, VERSION, RuntimeError("failed")
+    )
+    update_issue = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
+    setup_issue = device_setup.device_setup_issue_id(panel.entry.entry_id)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, update_issue) is not None
+    repair = panel_update.async_repair_update_permissions
+    repairing = asyncio.Event()
+    finish_repair = asyncio.Event()
+
+    async def held_repair(*args: Any, **kwargs: Any) -> None:
+        repairing.set()
+        await finish_repair.wait()
+        await repair(*args, **kwargs)
+
+    attempt = AsyncMock(return_value=SETUP_RECORD)
+    monkeypatch.setattr(panel_update, "async_repair_update_permissions", held_repair)
+    monkeypatch.setattr(device_setup, "async_attempt", attempt)
+
+    await panel.entity.async_install(None, False)
+    async with asyncio.timeout(5):
+        await repairing.wait()
+    for _ in range(3):
+        await asyncio.sleep(0)
+    registry = ir.async_get(hass)
+    assert registry.async_get_issue(DOMAIN, update_issue) is None
+    assert registry.async_get_issue(DOMAIN, setup_issue) is None
+    attempt.assert_not_awaited()
+
+    finish_repair.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    attempt.assert_awaited_once()
+    assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+    assert registry.async_get_issue(DOMAIN, setup_issue) is None

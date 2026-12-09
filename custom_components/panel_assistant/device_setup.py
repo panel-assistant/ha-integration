@@ -13,6 +13,11 @@ An operation records that it owes the pass (``CONF_DEVICE_SETUP_OWED``) before
 it starts it, and the pass removes that record when it finishes. A pass the
 panel cannot finish within its bounded wait, or one a restart or reload
 interrupted, becomes one Repair, which runs it again only when confirmed.
+
+An update that failed owes the pass as its last step, so while the panel's
+update Repair is open that Repair is the only one: its Try again finishes the
+setup too. The setup Repair appears when the update Repair closes with the
+pass still owed and nothing about to run it.
 """
 
 from __future__ import annotations
@@ -28,9 +33,9 @@ from typing import Any
 import voluptuous as vol
 from adb_shell.adb_device_async import AdbDeviceAsync
 from homeassistant.components.repairs import RepairsFlowResult
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
@@ -42,7 +47,12 @@ from .const import (
     DOMAIN,
     help_url,
 )
-from .panel_operations import claim_panel_operation, release_panel_operation
+from .panel_operations import (
+    async_when_released,
+    claim_panel_operation,
+    panel_operation_active,
+    release_panel_operation,
+)
 from .repairs_send import SEND_STEPS, RepairReportFlow
 
 # How long an operation's pass waits for the panel to be ready: the same
@@ -74,6 +84,16 @@ class SetupApprovalPending(Exception):
 def device_setup_issue_id(entry_id: str) -> str:
     """One Repair per panel."""
     return f"{ISSUE_DEVICE_SETUP}_{entry_id}"
+
+
+def _update_repair_visible(hass: HomeAssistant, entry_id: str) -> bool:
+    """Whether the panel's update Repair, of any kind, is open."""
+    from .repairs_failure import panel_failure_issue_id
+
+    issue = ir.async_get(hass).async_get_issue(
+        DOMAIN, panel_failure_issue_id(f"update:{entry_id}")
+    )
+    return issue is not None and issue.active and issue.dismissed_version is None
 
 
 def _learn_more_url() -> str:
@@ -159,15 +179,24 @@ def async_stop_asking(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 @callback
-def async_start(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Run the pass an operation recorded as owed, once, with a bounded wait."""
+def async_start(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    *,
+    after: asyncio.Task[Any] | None = None,
+) -> None:
+    """Run the pass an operation recorded as owed, once, with a bounded wait.
+
+    ``after`` is work the pass must not overlap (an update's grant repair): the
+    pass counts as running from now and starts its tries when that ends.
+    """
     if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry.entry_id):
         # A running pass sees the newer request through its generation.
         return
     run = _runs(hass).setdefault(entry.entry_id, _Run())
     run.task = entry.async_create_background_task(
         hass,
-        _async_run(hass, entry.entry_id, run),
+        _async_run(hass, entry.entry_id, run, after),
         f"{DOMAIN} device setup for {entry.title}",
     )
 
@@ -207,9 +236,16 @@ def async_reconcile(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 @callback
 def async_raise_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Ask the owner to confirm the pass the panel was not ready for."""
+    """Ask the owner to confirm the pass the panel was not ready for.
+
+    Not while the panel's update Repair is open: that one problem keeps one
+    Repair, and its Try again runs the pass.
+    """
     from .device import panel_display_name
 
+    if _update_repair_visible(hass, entry.entry_id):
+        ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
+        return
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -228,6 +264,53 @@ def async_raise_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 @callback
+def _async_settle(hass: HomeAssistant, entry_id: str) -> None:
+    """Fold the setup Repair into an open update Repair, or show it alone.
+
+    Shown once the update Repair has gone (confirmed, cleared or retried) with
+    the pass still owed and nothing about to run it: no pass running, and no
+    operation that may start one when it ends.
+    """
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None:
+        return
+    if _update_repair_visible(hass, entry_id):
+        ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry_id))
+        return
+    if (
+        CONF_DEVICE_SETUP_OWED not in entry.data
+        or entry.state is not ConfigEntryState.LOADED
+        or _running(hass, entry_id)
+    ):
+        return
+    if panel_operation_active(hass, entry_id):
+        # An update that confirmed itself starts the pass it owes as it ends.
+        async_when_released(hass, entry_id, lambda: _async_settle(hass, entry_id))
+        return
+    async_raise_issue(hass, entry)
+
+
+@callback
+def async_follow_update_repairs(hass: HomeAssistant) -> CALLBACK_TYPE:
+    """Keep each panel's setup Repair in step with its update Repair."""
+    from .repairs_failure import ISSUE_INSTALLER_FAILURE, panel_failure_issue_id
+
+    @callback
+    def changed(event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
+        issue_id = event.data["issue_id"]
+        if event.data["domain"] != DOMAIN or not issue_id.startswith(
+            f"{ISSUE_INSTALLER_FAILURE}_"
+        ):
+            return
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            if panel_failure_issue_id(f"update:{entry.entry_id}") == issue_id:
+                _async_settle(hass, entry.entry_id)
+                return
+
+    return hass.bus.async_listen(ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, changed)
+
+
+@callback
 def _async_finished(
     hass: HomeAssistant, entry: ConfigEntry, record: dict[str, Any], settled: bool
 ) -> None:
@@ -242,9 +325,20 @@ def _async_finished(
         hass.config_entries.async_update_entry(entry, data=data)
 
 
-async def _async_run(hass: HomeAssistant, entry_id: str, run: _Run) -> None:
+async def _async_run(
+    hass: HomeAssistant,
+    entry_id: str,
+    run: _Run,
+    after: asyncio.Task[Any] | None = None,
+) -> None:
     """Try the pass a bounded number of times, then leave the Repair."""
     try:
+        if after is not None:
+            await asyncio.wait((after,))
+            if after.cancelled():
+                # Unloaded meanwhile: what is owed stays recorded, and the
+                # entry's next setup turns it into the Repair.
+                return
         attempt = 0
         while attempt < SETUP_ATTEMPTS:
             if attempt:

@@ -797,14 +797,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if owed is False or owner is None:
             return
-        if isinstance(owed, asyncio.Task) and not owed.done():
-            # A repair cancelled by an unload leaves what is owed recorded;
-            # the entry's next setup turns it into the Repair.
-            owed.add_done_callback(
-                lambda task: None if task.cancelled() else async_start(self.hass, owner)
-            )
-            return
-        async_start(self.hass, owner)
+        # A repair cancelled by an unload leaves what is owed recorded; the
+        # entry's next setup turns it into the Repair.
+        async_start(
+            self.hass,
+            owner,
+            after=owed if isinstance(owed, asyncio.Task) and not owed.done() else None,
+        )
 
     async def _async_install_claimed(self, version: str | None) -> None:
         """Start one exact admitted offer, then follow the expected panel restart."""
@@ -1016,6 +1015,10 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self.hass, self._entry_id, allow_legacy=True
         )
         if reason in (None, "webview_download_deferred"):
+            owner = self.hass.config_entries.async_get_entry(self._entry_id)
+            if owner is not None and CONF_DEVICE_SETUP_OWED in owner.data:
+                # This finishes the update that left the pass owed: run it.
+                self._setup_owed = True
             if installed is not None:
                 await async_clear_update_failure_if_installed(
                     self.hass,

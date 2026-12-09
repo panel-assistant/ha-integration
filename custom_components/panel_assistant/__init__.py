@@ -36,6 +36,7 @@ from .device import (
     panel_display_name,
     panel_reported_name,
 )
+from .device_setup import async_follow_update_repairs
 from .device_setup import async_forget_entry as async_forget_device_setup
 from .device_setup import async_reconcile as async_reconcile_device_setup
 from .embed import (
@@ -124,6 +125,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             DOMAIN,
             CONF_NATIVE_ENTITIES,
         )
+    # Before the saved Repairs return, so a restored update Repair folds in
+    # the setup Repair of the same panel.
+    async_follow_update_repairs(hass)
     await async_reconcile_issues(hass)
     # Before the commands exist, so no hello is answered without them.
     await async_load_removed_panels(hass)
