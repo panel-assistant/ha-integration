@@ -60,10 +60,16 @@ class Panel:
     """One panel entry, its two Repairs, and the owner's actions on them."""
 
     def __init__(
-        self, hass: HomeAssistant, client: Any, monkeypatch: pytest.MonkeyPatch
+        self,
+        hass: HomeAssistant,
+        client: Any,
+        ws_client: Any,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         self.hass = hass
         self.client = client
+        self._ws_client = ws_client
+        self._ws: Any = None
         self.entry = MockConfigEntry(
             domain=DOMAIN,
             title="Portal",
@@ -236,6 +242,27 @@ class Panel:
         assert (await self._step(menu, {}))["type"] == "create_entry"
         await self.settle()
 
+    async def _ignore_update(self, ignore: bool) -> None:
+        """The Repairs list's Ignore (or Unignore) on the update Repair."""
+        if self._ws is None:
+            self._ws = await self._ws_client(self.hass)
+        await self._ws.send_json_auto_id(
+            {
+                "type": "repairs/ignore_issue",
+                "domain": DOMAIN,
+                "issue_id": panel_failure_issue_id(f"update:{self.entry.entry_id}"),
+                "ignore": ignore,
+            }
+        )
+        assert (await self._ws.receive_json())["success"]
+        await self.settle()
+
+    async def ignore_update(self) -> None:
+        await self._ignore_update(True)
+
+    async def unignore_update(self) -> None:
+        await self._ignore_update(False)
+
     async def look_and_close(self) -> None:
         """Open the update Repair and close the dialog without choosing anything."""
         menu = await self._open(UPDATE)
@@ -266,12 +293,15 @@ class Panel:
 
 @pytest.fixture
 async def panel(
-    hass: HomeAssistant, hass_client: Any, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant,
+    hass_client: Any,
+    hass_ws_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[Panel]:
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
     await hass.async_block_till_done()
-    rig = Panel(hass, await hass_client(), monkeypatch)
+    rig = Panel(hass, await hass_client(), hass_ws_client, monkeypatch)
     yield rig
     # The stand-in entry has no runtime for Home Assistant to unload.
     rig.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
@@ -487,6 +517,27 @@ ROWS: dict[str, tuple[Step, ...]] = {
     "look-and-close": (
         FAILED,
         Panel.look_and_close,
+        _shows(UPDATE),
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    # An ignored update Repair hides nothing: the setup it left owed shows
+    # until the owner shows the update Repair again, which folds it back.
+    "ignore-update-then-unignore": (
+        FAILED,
+        Panel.ignore_update,
+        _shows(SETUP),
+        Panel.unignore_update,
+        _shows(UPDATE),
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    "ignore-update-then-restart": (
+        FAILED,
+        Panel.ignore_update,
+        Panel.restart,
+        _shows(SETUP),
+        Panel.unignore_update,
         _shows(UPDATE),
         _try_again("create_entry"),
         _nothing_owed,
