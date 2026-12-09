@@ -63,8 +63,61 @@ def approval_pending(err: BaseException) -> bool:
     )
 
 
-def _failure() -> adb.InstallAdbError:
-    return adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_UNREACHABLE)
+def _failure(step: str = "", detail: str = "") -> adb.InstallAdbError:
+    """The local route did not answer as it must.
+
+    ``step`` and ``detail`` say where, for the setup Repair's report. Both are
+    fixed vocabulary or a code checked by ``_code``: never peer text.
+    """
+    err = adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_UNREACHABLE)
+    if step:
+        err.local_step = f"{step}: {detail}" if detail else step  # type: ignore[attr-defined]
+    return err
+
+
+_CODE = re.compile(r"[a-z][a-z0-9_-]{0,39}")
+
+
+def _code(value: object) -> str:
+    """A wire code as the report may carry it; anything else is ``other``."""
+    return value if isinstance(value, str) and _CODE.fullmatch(value) else "other"
+
+
+def failure_note(err: BaseException) -> str:
+    """Where the local route failed and why, in the report's fixed words.
+
+    The step, the error's class and code, and the class of the error that
+    caused it (an unanswered request, a malformed reply).
+    """
+    from .local_commands import LocalCommandRefused
+
+    step = getattr(err, "local_step", None) or "unknown step"
+    code = getattr(err, "code", None)
+    kind = type(err).__name__
+    if isinstance(err, LocalCommandRefused):
+        kind = f"{kind} {_code(err.refusal)}"
+    elif isinstance(code, adb.InstallAdbErrorCode):
+        kind = f"{kind} {code.value}"
+    cause = err.__cause__
+    return f"{step}; {kind}" + (
+        f"; caused by {type(cause).__name__}" if cause is not None else ""
+    )
+
+
+def _ready_note(result: dict[str, Any], build: str | None = None) -> str:
+    """The panel's readiness answer: ready, and which helper build answered."""
+    observed = result.get("build_id", ...)
+    return f"ready {str(result.get('ready')).lower()}, build " + (
+        "not reported"
+        if observed is ...
+        else "none"
+        if observed is None
+        else "current"
+        if build is not None and observed == build
+        else "other"
+        if build is not None
+        else "reported"
+    )
 
 
 def session_for(hass: HomeAssistant, entry: ConfigEntry) -> PanelSession | None:
@@ -91,7 +144,7 @@ async def _request(
     approval: bool = True,
 ) -> dict[str, Any]:
     if session_for(hass, entry) is not session:
-        raise _failure()
+        raise _failure(op, "the session changed")
     try:
         outcome = await async_manage_outcome(
             hass,
@@ -105,7 +158,7 @@ async def _request(
             wait_for_approval=approval,
         )
     except HomeAssistantError as err:
-        raise _failure() from err
+        raise _failure(op, f"no answer ({_code(err.translation_key)})") from err
     if (
         op == "adb.ready"
         and args == {"include_build_id": True}
@@ -115,8 +168,10 @@ async def _request(
         # Older apps reject any ready arguments. Only their explicit read-only
         # shape refusal permits a same-session retry without optional metadata.
         return await _request(hass, entry, session, op, {}, wait_seconds)
-    if outcome.outcome != OUTCOME_APPLIED or not isinstance(outcome.result, dict):
-        raise _failure()
+    if outcome.outcome != OUTCOME_APPLIED:
+        raise _failure(op, f"{_code(outcome.outcome)} {_code(outcome.code)}")
+    if not isinstance(outcome.result, dict):
+        raise _failure(op, "malformed answer")
     return outcome.result
 
 
@@ -142,7 +197,7 @@ async def async_shell(
         or type(timeout_ms) is not int
         or not 1 <= timeout_ms <= 180000
     ):
-        raise _failure()
+        raise _failure("adb.shell", "not offered" if session is None else "invalid")
     result = await _request(
         hass,
         entry,
@@ -161,13 +216,23 @@ async def async_shell(
         or not isinstance(result["stdout_b64"], str)
         or len(result["stdout_b64"]) > 43692
     ):
-        raise _failure()
+        exit_code = result.get("exit_code")
+        raise _failure(
+            "adb.shell",
+            f"exit code {exit_code}"
+            if type(exit_code) is int and exit_code != 0
+            else "timed out"
+            if result.get("timed_out") is True
+            else "output truncated"
+            if result.get("truncated") is True
+            else "malformed answer",
+        )
     try:
         body = base64.b64decode(result["stdout_b64"], validate=True)
     except (ValueError, binascii.Error) as err:
-        raise _failure() from err
+        raise _failure("adb.shell", "malformed answer") from err
     if len(body) > 32768:
-        raise _failure()
+        raise _failure("adb.shell", "malformed answer")
     return body
 
 
@@ -237,7 +302,7 @@ class LocalAdbCommands:
             or CAPABILITY_LOCAL_ADB_COMMANDS not in session.capabilities
             or session.local_adb_commands_disabled
         ):
-            raise _failure()
+            raise _failure(f"adb.cmd {verb}", "typed commands not offered")
         try:
             outcome = await async_manage_outcome(
                 self.hass,
@@ -249,25 +314,31 @@ class LocalAdbCommands:
                 wait_for_approval=self.approval,
             )
         except HomeAssistantError as err:
-            raise _failure() from err
+            raise _failure(
+                f"adb.cmd {verb}", f"no answer ({_code(err.translation_key)})"
+            ) from err
         if outcome.outcome == OUTCOME_REFUSED:
             if outcome.code == typed.REFUSAL_UNKNOWN_COMMAND:
                 # A backstop only: the capability promised the command.
                 session.local_adb_commands_disabled = True
             result = outcome.result if isinstance(outcome.result, dict) else {}
             helper = result.get("code")
-            raise typed.LocalCommandRefused(
+            refused = typed.LocalCommandRefused(
                 helper
                 if isinstance(helper, str) and helper
                 else str(outcome.code or "refused")
             )
+            refused.local_step = f"adb.cmd {verb}: refused"  # type: ignore[attr-defined]
+            raise refused
         if outcome.outcome != OUTCOME_APPLIED:
             result = outcome.result if isinstance(outcome.result, dict) else {}
             if outcome.code == "busy" or result.get("code") == "busy":
                 # A held helper lock (the app answers failed/busy) clears by
                 # itself; callers defer, as the shell's failed flock did.
                 raise typed.LocalCommandRefused("busy")
-            raise _failure()
+            raise _failure(
+                f"adb.cmd {verb}", f"{_code(outcome.outcome)} {_code(outcome.code)}"
+            )
         return typed.bounded_fields(outcome.result)
 
 
@@ -290,17 +361,25 @@ def _ready(result: dict[str, Any]) -> bool:
     required = {"ready", "managed", "recovery_hold"}
     optional = {"security_unverified", "build_id"}
     if not required <= result.keys() or result.keys() - required - optional:
-        raise _failure()
+        raise _failure("adb.ready", "malformed answer")
     if any(type(result[key]) is not bool for key in result if key != "build_id"):
-        raise _failure()
+        raise _failure("adb.ready", "malformed answer")
     if "build_id" in result:
         build = result["build_id"]
         if not (
             (isinstance(build, str) and re.fullmatch(r"[0-9a-f]{64}", build))
             or (build is None and result["ready"] is False)
         ):
-            raise _failure()
+            raise _failure("adb.ready", "malformed answer")
     return result["ready"] is True
+
+
+def _prepared(result: dict[str, Any]) -> tuple[str, str, str]:
+    try:
+        return local_adb_bootstrap.prepared_asset(result)
+    except adb.InstallAdbError as err:
+        err.local_step = "adb.prepare: malformed answer"  # type: ignore[attr-defined]
+        raise
 
 
 async def _bootstrap(
@@ -309,8 +388,13 @@ async def _bootstrap(
     session: PanelSession,
     address: PanelAddress,
     prepared: tuple[str, str, str] | None = None,
+    why: list[str] | None = None,
 ) -> str | None:
-    """Keep the original admitted network route until independent recovery works."""
+    """Keep the original admitted network route until independent recovery works.
+
+    When it does not run, ``why`` receives the reason in the report's words.
+    """
+    why = [] if why is None else why
     from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
     from .install_network import (
         InstallNetworkError,
@@ -322,6 +406,11 @@ async def _bootstrap(
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     snapshot = getattr(coordinator, "data", None)
     if snapshot is None or getattr(coordinator, "identity_mismatch", False):
+        why.append(
+            "network bootstrap: not run ("
+            + ("no panel health" if snapshot is None else "the identity differs")
+            + ")"
+        )
         return None
     try:
         credential = await async_get_durable_adb_credential(hass)
@@ -329,26 +418,41 @@ async def _bootstrap(
             hass, address, snapshot.health, entry.unique_id
         )
         if pinned is None:
+            why.append("network bootstrap: not run (no proved address)")
             return None
         probe = await async_probe_install_target(pinned.pinned, credential.signer)
         target = probe.adb_target(pinned.pinned)
         if target is None or probe.state is not InstallTargetState.INSTALLED:
+            why.append(
+                f"network bootstrap: not run (network ADB answered {probe.state.value})"
+            )
             return None
-        require_recovery_identity(hass, entry, target)
+        try:
+            require_recovery_identity(hass, entry, target)
+        except adb.InstallAdbError as err:
+            err.local_step = "network bootstrap: another panel answered"  # type: ignore[attr-defined]
+            raise
         if prepared is None:
             result = await _request(hass, entry, session, "adb.prepare", {}, 30)
-            prepared = local_adb_bootstrap.prepared_asset(result)
+            prepared = _prepared(result)
         path, sha, build = prepared
         await async_revalidate_install_target(hass, pinned)
-        launched = await local_adb_bootstrap.async_bootstrap(
-            target,
-            credential.signer,
-            path,
-            sha,
-            before_mutation=lambda: session_for(hass, entry) is session,
-        )
+        try:
+            launched = await local_adb_bootstrap.async_bootstrap(
+                target,
+                credential.signer,
+                path,
+                sha,
+                before_mutation=lambda: session_for(hass, entry) is session,
+            )
+        except adb.InstallAdbError as err:
+            err.local_step = "network bootstrap: failed"  # type: ignore[attr-defined]
+            raise
+        if not launched:
+            why.append("network bootstrap: not run (the panel is rootless)")
         return build if launched else None
-    except AdbCredentialError, InstallNetworkError:
+    except (AdbCredentialError, InstallNetworkError) as err:
+        why.append(f"network bootstrap: not run ({type(err).__name__})")
         return None
 
 
@@ -359,9 +463,10 @@ async def _async_start_recovery(
     address: PanelAddress,
     prepared: tuple[str, str, str] | None,
     legacy: bool,
+    why: list[str] | None = None,
 ) -> bool:
     """Bootstrap over network ADB, then require the launched build to answer."""
-    build = await _bootstrap(hass, entry, session, address, prepared)
+    build = await _bootstrap(hass, entry, session, address, prepared, why)
     if build is None:
         return False
     try:
@@ -375,7 +480,11 @@ async def _async_start_recovery(
             ):
                 return True
             await asyncio.sleep(0.2)
-        raise _failure()
+        # The launch was reported, yet its build never answered ready.
+        raise _failure(
+            "recovery readiness",
+            f"not ready after the network bootstrap ({_ready_note(ready, build)})",
+        )
     except adb.InstallAdbError as err:
         # Network ADB already launched recovery: callers must not open it again.
         err.network_opened = True  # type: ignore[attr-defined]
@@ -408,24 +517,49 @@ async def async_target(
     address: PanelAddress,
     *,
     approval: bool = True,
+    note: dict[str, str] | None = None,
 ) -> adb.AdbInstallTarget | None:
     """Prove actual readiness and physical identity before selecting local I/O.
 
-    ``approval`` applies to every shell the returned target carries.
+    ``approval`` applies to every shell the returned target carries. When the
+    local route is not used, ``note["local_route"]`` says why, for the setup
+    Repair's report: the step, the panel's readiness answer and the error.
     """
+    answer: list[str] = []
+    try:
+        target = await _async_target(hass, entry, address, approval, answer)
+    except adb.InstallAdbError as err:
+        if note is not None:
+            note["local_route"] = "; ".join((*answer, failure_note(err)))
+        raise
+    if target is None and note is not None:
+        note["local_route"] = "; ".join(answer)
+    return target
+
+
+async def _async_target(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    address: PanelAddress,
+    approval: bool,
+    answer: list[str],
+) -> adb.AdbInstallTarget | None:
     session = session_for(hass, entry)
     if session is None:
+        answer.append("not offered by the panel's session")
         return None
     ready = await _request(
         hass, entry, session, "adb.ready", {"include_build_id": True}, 10
     )
     is_ready = _ready(ready)
+    answer.append(f"adb.ready: {_ready_note(ready)}")
     legacy = "build_id" not in ready
     prepared = None
     if is_ready and not legacy:
-        prepared = local_adb_bootstrap.prepared_asset(
+        prepared = _prepared(
             await _request(hass, entry, session, "adb.prepare", {}, 30)
         )
+        answer[-1] = f"adb.ready: {_ready_note(ready, prepared[2])}"
         if ready["build_id"] != prepared[2]:
             # Explicitly reopen the original route before replacing its recovery
             # owner. The root bootstrap still pins and revalidates this panel.
@@ -433,7 +567,7 @@ async def async_target(
             is_ready = False
     bootstrapped = not is_ready
     if bootstrapped and not await _async_start_recovery(
-        hass, entry, session, address, prepared, legacy
+        hass, entry, session, address, prepared, legacy, answer
     ):
         return None
     try:
@@ -448,7 +582,9 @@ async def async_target(
             session.local_adb_identity is not None
             and session.local_adb_identity != identity
         ):
-            raise adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_CHANGED)
+            changed = adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_CHANGED)
+            changed.local_step = "local identity: another panel answered"  # type: ignore[attr-defined]
+            raise changed
         record_identity(hass, entry, session, identity)
     except adb.InstallAdbError as err:
         if bootstrapped:
@@ -467,7 +603,7 @@ async def _typed_identity(
         observed = typed.identity_from_fields(fields)
         typed.root_mode_from_fields(fields)
     except adb._MalformedAdbResponse as err:
-        raise _failure() from err
+        raise _failure(f"adb.cmd {typed.VERB_IDENTITY}", "malformed answer") from err
     return adb.AdbInstallTarget(
         address,
         observed.serial,
@@ -519,7 +655,7 @@ async def _shell_identity(
             target,
         )
     except adb._MalformedAdbResponse as err:
-        raise _failure() from err
+        raise _failure("adb.shell identity", "malformed answer") from err
     return target
 
 
@@ -529,10 +665,10 @@ async def async_recover(
     """Request independent network recovery; callers still prove its identity."""
     session = session_for(hass, entry)
     if session is None:
-        raise _failure()
+        raise _failure("adb.recover", "not offered by the panel's session")
     result = await _request(hass, entry, session, "adb.recover", {}, 30, approval)
     if set(result) != {"enabled"} or result["enabled"] is not True:
-        raise _failure()
+        raise _failure("adb.recover", "malformed answer")
 
 
 async def async_hand_back_home(hass: HomeAssistant, entry: ConfigEntry) -> None:

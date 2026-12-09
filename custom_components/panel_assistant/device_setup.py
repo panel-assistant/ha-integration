@@ -647,11 +647,13 @@ def _not_finished(
         attempt
     )
     if _owes_this_try(entry):
+        local_route = attempt.get("local_route")
         _LAST_ATTEMPT[entry.entry_id] = (
             _debt(entry),
             {
                 "at": dt_util.utcnow().isoformat(),
                 "reason": reason,
+                **({"local_route": local_route} if local_route else {}),
                 **({"admin": dict(admin)} if admin is not None else {}),
             },
         )
@@ -759,8 +761,13 @@ async def async_attempt(
         async with asyncio.timeout(None if session is not None else 45) as scope:
             manager = await async_get_install_job_manager(hass)
             try:
+                # The note says, in the report, why the local route was not used.
                 target = await local_adb.async_target(
-                    hass, entry, coordinator.client.address, approval=approval
+                    hass,
+                    entry,
+                    coordinator.client.address,
+                    approval=approval,
+                    note=current,
                 )
             except adb.InstallAdbError as err:
                 if (
@@ -774,7 +781,7 @@ async def async_attempt(
                     "Device setup on %s: the local setup route failed (%s); "
                     "trying network ADB",
                     entry.title,
-                    err,
+                    current.get("local_route", err),
                 )
                 target = None
                 fell_back = True
@@ -883,6 +890,13 @@ async def async_attempt(
             "then select Submit."
         )
         network = uses_network_adb or getattr(err, "via_network_adb", False)
+        if (
+            not network
+            and isinstance(err, adb.InstallAdbError)
+            and "local_route" not in current
+        ):
+            # Failed on the local route after it was chosen: say where.
+            current["local_route"] = local_adb.failure_note(err)
         if (
             isinstance(err, adb.InstallAdbError)
             and err.code is adb.InstallAdbErrorCode.TARGET_UNREACHABLE

@@ -1,0 +1,228 @@
+"""The setup Repair's report says why the local setup route was not used.
+
+PA #38 follow-up: the reports of a rooted panel whose session offers local
+ADB said only ``local route: InstallAdbError: target_unreachable`` or named
+network ADB alone. Each try now carries ``local_route``: the step that failed,
+the panel's readiness answer, the error's class and code and the class of the
+error that caused it. Every case confirms the Repair and sends its report, as
+the Repairs dialog does, against the stand-in panel and session the fallback
+tests use.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import AsyncMock
+
+import pytest
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMocker,
+)
+
+from custom_components.panel_assistant import (
+    adb_protocol,
+    local_adb_bootstrap,
+    provisioning,
+)
+from custom_components.panel_assistant.support_report import SUPPORT_REPORT_SEND_URL
+
+from .test_deferred_admin import PACKAGE, panel  # noqa: F401
+from .test_device_setup_network_fallback import (
+    _confirm_with_session,
+    _local_session_panel,
+)
+from .test_device_setup_trigger import _open_setup_repair, sent  # noqa: F401
+from .test_transport import WsClientFactory
+
+NOT_READY = {
+    "ready": False,
+    "managed": True,
+    "recovery_hold": False,
+    "build_id": None,
+}
+SHA = "a" * 64
+BUILD = "b" * 64
+
+
+@pytest.fixture
+def network_adb_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The pinned network route answers as a panel with network debugging off."""
+    monkeypatch.setattr(
+        provisioning,
+        "async_probe_install_target",
+        AsyncMock(
+            return_value=provisioning.InstallTargetProbe(
+                provisioning.InstallTargetState.ADB_UNREACHABLE
+            )
+        ),
+    )
+
+
+async def _sent_report(
+    hass: HomeAssistant, flow: Any, aioclient_mock: AiohttpClientMocker
+) -> str:
+    """Send the Repair's report as the owner would; the body that went."""
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": "PA-482913"})
+    await flow.async_step_send_report()
+    result = await flow.async_step_send_report({})
+    assert result["step_id"] == "report_sent"
+    return aioclient_mock.mock_calls[-1][2].decode("utf-8")
+
+
+async def test_recovery_that_never_answers_after_the_bootstrap_is_named(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PA-631738: the bootstrap reported a launch; no build ever answered ready."""
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    monkeypatch.setattr(
+        local_adb_bootstrap, "async_bootstrap", AsyncMock(return_value=True)
+    )
+
+    async def recovery_never_ready(event: dict[str, Any]) -> None:
+        if event["op"] == "adb.ready":
+            await connected.answer(event, "applied", result=NOT_READY)
+            return
+        assert event["op"] == "adb.prepare"
+        await connected.answer(
+            event,
+            "applied",
+            result={
+                "path": f"/data/user/0/{PACKAGE}/cache/adb-recovery/helper-{SHA}",
+                "sha256": SHA,
+                "build_id": BUILD,
+            },
+        )
+
+    result = await _confirm_with_session(
+        hass, flow, connected, recovery_never_ready, []
+    )
+    assert result["type"] == "form"
+    body = await _sent_report(hass, flow, aioclient_mock)
+    note = (
+        "adb.ready: ready false, build none; recovery readiness: not ready after "
+        "the network bootstrap (ready false, build none); "
+        "InstallAdbError target_unreachable"
+    )
+    assert f"events[0].local_route: {note}" in body
+    assert f"device_setup.newest_attempt.local_route: {note}" in body
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_a_bootstrap_network_adb_cannot_reach_is_named(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    aioclient_mock: AiohttpClientMocker,
+    network_adb_closed: None,
+) -> None:
+    """PA-212542: recovery not ready and network ADB closed, so no bootstrap ran.
+
+    The local route returned no target and raised nothing, so before this the
+    report named only the network route.
+    """
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    ops: list[str] = []
+
+    async def recovery_not_ready(event: dict[str, Any]) -> None:
+        await connected.answer(event, "applied", result=NOT_READY)
+
+    result = await _confirm_with_session(hass, flow, connected, recovery_not_ready, ops)
+    assert result["type"] == "form"
+    assert [op for op in ops if op != "snapshot"] == ["adb.ready"]
+    body = await _sent_report(hass, flow, aioclient_mock)
+    assert "events[0].route: network" in body
+    assert (
+        "events[0].local_route: adb.ready: ready false, build none; network "
+        "bootstrap: not run (network ADB answered adb_unreachable)"
+    ) in body
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_a_refused_readiness_request_names_its_code(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The app refused ``adb.ready``; the fallback found network ADB closed too."""
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    monkeypatch.setattr(
+        adb_protocol.AdbDeviceAsync, "connect", AsyncMock(return_value=False)
+    )
+
+    async def refuse(event: dict[str, Any]) -> None:
+        await connected.answer(event, "refused", code="unknown_command")
+
+    await _confirm_with_session(hass, flow, connected, refuse, [])
+    body = await _sent_report(hass, flow, aioclient_mock)
+    assert (
+        "events[0].local_route: adb.ready: refused unknown_command; "
+        "InstallAdbError target_unreachable"
+    ) in body
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_a_request_the_session_never_answered_names_its_cause(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    aioclient_mock: AiohttpClientMocker,
+    network_adb_closed: None,
+) -> None:
+    """The session closed under the identity shell: the cause's class is kept.
+
+    Nobody was asked to approve it, so the try fell back to network ADB, which
+    is closed: the report names both.
+    """
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+
+    async def close_under_the_shell(event: dict[str, Any]) -> None:
+        if event["op"] == "adb.ready":
+            await connected.answer(
+                event,
+                "applied",
+                result={"ready": True, "managed": True, "recovery_hold": False},
+            )
+            return
+        assert event["op"] == "adb.shell"
+        await connected.client.close()
+
+    await _confirm_with_session(hass, flow, connected, close_under_the_shell, [])
+    body = await _sent_report(hass, flow, aioclient_mock)
+    assert "events[0].route: network" in body
+    assert (
+        "events[0].local_route: adb.ready: ready true, build not reported; "
+        "adb.shell: no answer (panel_unavailable); "
+        "InstallAdbError target_unreachable; caused by HomeAssistantError"
+    ) in body
+    await hass.config_entries.async_unload(panel.entry.entry_id)
