@@ -80,6 +80,10 @@ ODM_COMPILE = [
     " 18101  16524       01:10 root         cmd package compile -f -m speed "
     "cloud.shelly.stargate",
 ]
+# Between two `sleep 1` children the script has no child at all.
+ODM_GAP = [
+    "  8690      1       00:06 root         sh /system/bin/check_stargate_update.sh 1",
+]
 # Stall run 2: the script loops on `sleep 1` with no receiver.
 ODM_STALL = [
     "  8690      1       00:05 root         sh /system/bin/check_stargate_update.sh 1",
@@ -167,6 +171,8 @@ async def panel(
         resend_resolves=True,
         observed_update=None,
         update_observations=0,
+        garble_broadcast=False,
+        after_start=None,
     )
 
     async def get_health(_client: HaPaneldClient) -> PanelHealth:
@@ -322,6 +328,8 @@ async def panel(
             state.am.append((time.monotonic(), line))
             if line.startswith("start ") and state.start_works:
                 state.main_activity = True
+                if state.after_start is not None:
+                    state.after_start()
             elif (
                 line.startswith("broadcast ")
                 and state.main_activity
@@ -378,7 +386,11 @@ async def panel(
             elif "HAPANELD_UPDATE_BEGIN" in command:
                 yield await shell(command, advance=True)
             elif "HAPANELD_STARGATE_BEGIN" in command:
-                yield await shell(command)
+                output = await shell(command)
+                # The broadcast went out but its answer was lost.
+                if state.garble_broadcast and "am broadcast" in command:
+                    output = b"garbled\n"
+                yield output
             else:
                 assert "input keyevent 3" in command
                 yield await shell(command)
@@ -838,8 +850,10 @@ async def test_the_end_of_the_update_refreshes_and_clears_the_repair(
         (ODM_STALL, [VERIFY_LOG], UPDATE_ZIP),
         # The stock script names the zip as its argument.
         (STOCK_STALL, [], "/cache/update.zip"),
+        # Stalled while its broadcast child is still listed.
+        (ODM_WAIT, [VERIFY_LOG], UPDATE_ZIP),
     ],
-    ids=["odm", "stock"],
+    ids=["odm", "stock", "broadcast_child"],
 )
 async def test_a_stall_with_stargate_shown_is_sent_the_check_again(
     panel: Any,
@@ -976,14 +990,132 @@ async def test_home_is_never_sent_while_an_update_runs(
 
 
 async def test_close_cancels_the_update_watch(
-    panel: Any, update: Any, hass: HomeAssistant
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # A long poll: only cancellation ends the watch at once.
+    monkeypatch.setattr(vendor_recovery, "_UPDATE_POLL_SECONDS", 30.0)
     panel.state.phases = [ODM_STALL]
     await panel.shutdown()
-    await _until(lambda: panel.state.update_observations >= 2)
+    await _until(lambda: panel.state.update_observations >= 1)
+    watch = panel.coordinator._vendor_recovery._update_task
     panel.stop()
     await asyncio.sleep(0.05)
-    seen = panel.state.update_observations
-    await asyncio.sleep(0.2)
-    assert panel.state.update_observations == seen
+    assert watch.done()
     assert _sent(panel) == []
+
+
+async def test_a_broadcast_whose_answer_is_lost_still_counts_as_an_attempt(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.resend_resolves = False
+    state.garble_broadcast = True
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    seen = state.update_observations
+    await _until(lambda: state.update_observations >= seen + 20)
+    assert _sent(panel) == [SIGNATURE + UPDATE_ZIP] * 2
+
+
+@pytest.mark.parametrize(
+    ("between", "sends"),
+    [
+        # A sample between `sleep 1` children keeps the wait going.
+        (ODM_GAP, 1),
+        # An apply sample ends it, so alternating never reaches the bound.
+        (ODM_APPLY, 0),
+    ],
+    ids=["gap", "apply"],
+)
+async def test_only_a_contrary_sample_restarts_the_stuck_bound(
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    between: list[str],
+    sends: int,
+) -> None:
+    state = panel.state
+    # One second per sample: the bound is three unbroken wait samples.
+    _stuck_after(monkeypatch, 3)
+    monkeypatch.setattr(
+        vendor_recovery, "_monotonic", lambda: float(state.update_observations)
+    )
+    state.vendor_log = [VERIFY_LOG]
+    # Three wait samples, then the other, ten times, then the script ends.
+    # Three in a row span two seconds, under the bound; the attempt's read
+    # and its guarded shell need the wait samples after the one that is stuck.
+    state.phases = [ODM_STALL, ODM_STALL, ODM_STALL, between] * 10 + [[]]
+    await panel.shutdown()
+    await _until(lambda: update.refreshes)
+    assert len(_sent(panel)) == sends
+
+
+async def test_an_operation_starting_mid_attempt_stops_the_send(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    # Each action re-checks the guards: an update operation that starts after
+    # MainActivity was started keeps the check from being sent.
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.main_activity = False
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+
+    def operation() -> None:
+        panel.entry.runtime_data.update_coordinator.data.operation = SimpleNamespace(
+            running=True
+        )
+
+    state.after_start = operation
+    await panel.shutdown()
+    await _until(lambda: _sent(panel))
+    seen = state.update_observations
+    await _until(lambda: state.update_observations >= seen + 10)
+    assert _sent(panel) == ["start -n cloud.shelly.stargate/.activities.MainActivity"]
+    assert state.homes == 0
+
+
+@pytest.mark.parametrize("guard", ["operation", "busy", "install", "address"])
+async def test_the_watch_acts_only_while_the_panel_is_free(
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant,
+    guard: str,
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_APPLY]
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 1)
+    # Block after the handover, then let the script stall.
+    runtime = panel.entry.runtime_data
+    if guard == "operation":
+        runtime.update_coordinator.data.operation = SimpleNamespace(running=True)
+    elif guard == "busy":
+        assert claim_panel_operation(hass, panel.entry.entry_id)
+    elif guard == "install":
+        state.active_install = True
+    else:
+        hass.config_entries.async_update_entry(
+            panel.entry, data={CONF_ADDRESS: "192.168.1.24"}
+        )
+    state.phases, state.phase = [ODM_STALL], 0
+    await asyncio.sleep(0.3)
+    assert _sent(panel) == []
+    assert _issue(hass, panel) is None
+    if guard == "address":
+        return
+    # Released, the first attempt is still available.
+    if guard == "operation":
+        runtime.update_coordinator.data.operation = None
+    elif guard == "busy":
+        release_panel_operation(hass, panel.entry.entry_id)
+    else:
+        state.active_install = False
+    await _until(lambda: update.refreshes)
+    assert _sent(panel) == [SIGNATURE + UPDATE_ZIP]

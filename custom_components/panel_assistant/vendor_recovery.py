@@ -17,6 +17,7 @@ import asyncio
 import logging
 import re
 import shlex
+import time
 from collections.abc import Coroutine
 from dataclasses import dataclass
 from secrets import token_hex
@@ -111,7 +112,16 @@ _CONFIRM_SECONDS = 15.0
 # and then applies takes about 10.3 min. Fifteen minutes covers both.
 _UPDATE_WATCH_SECONDS = 900.0
 _UPDATE_ATTEMPTS = 2
+# The clock the stuck bound is measured on.
+_monotonic = time.monotonic
+# Connecting and authenticating one ADB session, chosen rather than measured;
+# the shell's own read is added to it.
 _UPDATE_READ_SECONDS = 15.0
+# Between output chunks of one read (ps, dumpsys, logcat); chosen, as the
+# recovery's own 2 s read is for a lighter shell.
+_SHELL_READ_SECONDS = 5.0
+# A vendor action's shell exits with this when its guard refuses it.
+_GUARD_REFUSED = 3
 _ROW = re.compile(r"\s*(\d+)\s+(\d+)\s+\S+\s+(\S+)\s+(.*?)\s*")
 _SCRIPT = re.compile(r"sh (?:/\S*/)?check_stargate_update\.sh(?: (\S+))?")
 _VERIFYING = re.compile(
@@ -703,7 +713,6 @@ class VendorRecovery:
 
     async def _update_watch(self, context: _Context, boot: str) -> None:
         hass = self._coordinator.hass
-        loop = asyncio.get_running_loop()
         waiting: tuple[float, int | None] | None = None
         try:
             async with asyncio.timeout(_UPDATE_WATCH_SECONDS):
@@ -721,8 +730,8 @@ class VendorRecovery:
                         # Only a contrary reading breaks the wait: a failed
                         # read, or the gap between `sleep 1` children, does not.
                         if waiting is None or waiting[1] != seen.pid:
-                            waiting = (loop.time(), seen.pid)
-                        if loop.time() - waiting[0] >= _UPDATE_STUCK_SECONDS:
+                            waiting = (_monotonic(), seen.pid)
+                        if _monotonic() - waiting[0] >= _UPDATE_STUCK_SECONDS:
                             await self._stuck(context, seen)
                     await asyncio.sleep(_UPDATE_POLL_SECONDS)
         except TimeoutError:
@@ -808,7 +817,7 @@ class VendorRecovery:
 
     async def _read_update(self, context: _Context) -> _Update | None:
         nonce = token_hex(16)
-        result = await self._adb(
+        _dispatched, result = await self._adb(
             context, _update_command(nonce), "UPDATE", nonce, mutate=False
         )
         if result is None or result[1] != 0:
@@ -821,7 +830,12 @@ class VendorRecovery:
     async def _stargate(
         self, context: _Context, seen: _Update, action: str, *, absent: bool = False
     ) -> bool:
-        """Run one vendor action while the same stalled script still runs."""
+        """Run one vendor action while the same stalled script still runs.
+
+        False only when nothing was sent: refused before the shell, or by its
+        guard. A shell that was sent but gave no usable answer may have acted,
+        so it counts as sent.
+        """
         checks = [
             f'[ "$(cat /proc/sys/kernel/random/boot_id)" = {shlex.quote(seen.boot)} ]',
             f"{_PS} | grep -qE '^ *{seen.pid} +[0-9]+ +[0-9:-]+ +root +{_SCRIPT_ARGS}'",
@@ -832,18 +846,24 @@ class VendorRecovery:
         command = "; ".join(
             [
                 f"echo HAPANELD_STARGATE_BEGIN:{nonce}",
-                f"if {' && '.join(checks)}; then {action}; else false; fi",
+                f"if {' && '.join(checks)}; then {action}; "
+                f"else (exit {_GUARD_REFUSED}); fi",
                 f"echo HAPANELD_STARGATE_END:{nonce}:$?",
             ]
         )
-        result = await self._adb(context, command, "STARGATE", nonce, mutate=True)
-        return result is not None and result[1] == 0
+        dispatched, result = await self._adb(
+            context, command, "STARGATE", nonce, mutate=True
+        )
+        return dispatched and (result is None or result[1] != _GUARD_REFUSED)
 
     async def _adb(
         self, context: _Context, command: str, prefix: str, nonce: str, *, mutate: bool
-    ) -> tuple[list[str], int] | None:
-        """One connection, one shell. This X2i can stall a second shell on one
-        connection during an update, so every read reconnects."""
+    ) -> tuple[bool, tuple[list[str], int] | None]:
+        """One connection, one shell: whether it was sent, and its answer.
+
+        This X2i can stall a second shell on one connection during an update,
+        so every read reconnects.
+        """
         coordinator = self._coordinator
         hass = coordinator.hass
 
@@ -853,10 +873,14 @@ class VendorRecovery:
             return self._current(context, connected=None)
 
         device = None
+        dispatched = False
+        # An action's shell may wait on `am`, which waits for the receiver:
+        # give it the confirm bound the check is allowed to take.
+        read = _CONFIRM_SECONDS if mutate else _SHELL_READ_SECONDS
         try:
-            async with asyncio.timeout(_UPDATE_READ_SECONDS):
+            async with asyncio.timeout(_UPDATE_READ_SECONDS + read):
                 if not allowed():
-                    return None
+                    return False, None
                 pinned = await async_pin_install_target(
                     hass, coordinator.client.address
                 )
@@ -869,7 +893,7 @@ class VendorRecovery:
                         context.address, pinned.pinned.stored_value
                     )
                 ):
-                    return None
+                    return False, None
                 device = await adb._async_connect(
                     adb.AdbInstallTarget(pinned.pinned, "", "", "", 0),
                     credential.signer,
@@ -882,14 +906,15 @@ class VendorRecovery:
                             context.address, pinned.pinned.stored_value
                         )
                     ):
-                        return None
+                        return False, None
                 if not allowed():
-                    return None
-                body = await adb._async_shell(device, command, read_timeout=5)
-                return adb._parse_single_section(body, prefix=prefix, nonce=nonce)
+                    return False, None
+                dispatched = True
+                body = await adb._async_shell(device, command, read_timeout=read)
+                return True, adb._parse_single_section(body, prefix=prefix, nonce=nonce)
         except _ADB_FAILURES:
             _LOGGER.debug("Shelly update watch could not reach the panel")
-            return None
+            return dispatched, None
         finally:
             await adb._async_close(device)
 
