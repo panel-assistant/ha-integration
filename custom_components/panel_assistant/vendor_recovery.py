@@ -5,6 +5,10 @@ uptime and HOME there, so a connected panel sees no network ADB and no HTTP
 from it. Network ADB is used only by the recovery itself, after the vendor
 has force-stopped the app and its session has ended. No Shelly model the
 watch covers has a privileged helper, so that is the ADB recovery exception.
+
+A Shelly firmware update stops the app too. Recovery never sends HOME while
+the vendor's update script runs; it hands over to a bounded update watch that
+restarts a stalled signature check, or raises a Repair when it cannot.
 """
 
 from __future__ import annotations
@@ -21,11 +25,13 @@ from uuid import UUID
 
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 
 from . import adb_protocol as adb
 from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
 from .app_identity import EQUIVALENT_HOME_COMPONENTS, LAUNCH_COMPONENTS
 from .client import CannotConnectError, HaPaneldError
+from .const import DOMAIN, help_url
 from .home_chooser import HOME_QUERY
 from .install_jobs import async_get_install_job_manager
 from .install_network import (
@@ -56,6 +62,199 @@ _START = re.compile(r"Start proc (\d+):([^/\s]+)/")
 # Stargate force-stops third-party apps in its shutdown hook and then exits,
 # so by the time recovery reads the log its process is usually gone.
 _VENDOR_DEATH = re.compile(rf"Process {re.escape(_VENDOR)} \(pid (\d+)\) has died\b.*")
+
+# A Shelly firmware update (bench X2i, 2026-12-04). The vendor's root script
+# broadcasts CHECK_FILE_SIGNATURE and loops on `sleep 1` until Stargate writes
+# the result. Stargate registers that receiver only while its MainActivity
+# exists, so a broadcast sent while it is gone or recreating waits for ever
+# (stock script) or for 300 s before failing (the odm script, argv `1`).
+_UPDATE_PROPERTY = "cloud.shelly.update_arrived"
+_SIGNATURE_ACTION = "cloud.shelly.intent.action.CHECK_FILE_SIGNATURE"
+_STARGATE_MAIN = f"{_VENDOR}/.activities.MainActivity"
+# The column set run on the panel; its header says ELAPSED.
+_PS = "ps -A -o PID,PPID,ETIME,USER,ARGS"
+_SCRIPT_ARGS = r"sh (/[^ ]*/)?check_stargate_update\.sh( |$)"
+_SCRIPT_ROW = rf"^ *[0-9]+ +[0-9]+ +[0-9:-]+ +root +{_SCRIPT_ARGS}"
+_MAIN_ACTIVITY = (
+    r"cloud\.shelly\.stargate/(cloud\.shelly\.stargate)?\.activities\.MainActivity"
+)
+_MAIN_COUNT = (
+    f"dumpsys activity activities | grep -F 'Hist #' | grep -cE '{_MAIN_ACTIVITY}'"
+)
+# One line for recovery: the property and the number of running scripts.
+_UPDATE_PROBE = (
+    f"printf 'update=%s:%s\\n' \"$(getprop {_UPDATE_PROPERTY})\" "
+    f"\"$({_PS} | grep -cE '{_SCRIPT_ROW}')\""
+)
+# The HOME shell repeats it: no navigation while an update attempt runs.
+_NO_UPDATE = (
+    f"[ \"$(getprop {_UPDATE_PROPERTY})\" != 1 ] && ! {_PS} | grep -qE '{_SCRIPT_ROW}'"
+)
+# Healthy signature waits measured 1.25 s and 1.4 s (three runs); the stall
+# of run 2 was confirmed after 60 s. Sixty seconds is over forty times the
+# healthy wait, and leaves both attempts, each at most _ACTIVITY_WAIT_SECONDS
+# + _SETTLE_SECONDS + _CONFIRM_SECONDS = 30 s plus its reads, inside the odm
+# script's 300 s VERIFY_TIMEOUT: 60 + 2 x (30 + reads) is about 140 s.
+_UPDATE_STUCK_SECONDS = 60.0
+# Twelve or more samples inside the stuck bound; one ADB connection each.
+_UPDATE_POLL_SECONDS = 5.0
+# Steps inside an attempt; the stalled `sleep 1` child went within 2 s.
+_STEP_POLL_SECONDS = 2.0
+# MainActivity was listed at once after `am start` (stall run 2).
+_ACTIVITY_WAIT_SECONDS = 10.0
+# The re-send that worked followed Stargate's start by 5 s (stall run 2).
+_SETTLE_SECONDS = 5.0
+# The check passed 4.8 s after the re-send that worked; a re-send with no
+# receiver showed no effect in 15 s.
+_CONFIRM_SECONDS = 15.0
+# Healthy updates took 3.5 to 5.3 min; an odm stall that runs its 300 s bound
+# and then applies takes about 10.3 min. Fifteen minutes covers both.
+_UPDATE_WATCH_SECONDS = 900.0
+_UPDATE_ATTEMPTS = 2
+_UPDATE_READ_SECONDS = 15.0
+_ROW = re.compile(r"\s*(\d+)\s+(\d+)\s+\S+\s+(\S+)\s+(.*?)\s*")
+_SCRIPT = re.compile(r"sh (?:/\S*/)?check_stargate_update\.sh(?: (\S+))?")
+_VERIFYING = re.compile(
+    r"ShellyWallDisplay\s*: Verifying whole-file signature of (\S+?)\u2026?\s*$"
+)
+_SAFE_PATH = re.compile(r"/[A-Za-z0-9._/-]+")
+ISSUE_UPDATE_STUCK = "shelly_update_stuck"
+_ADB_FAILURES = (
+    AdbCredentialError,
+    InstallJobError,
+    InstallNetworkError,
+    HaPaneldError,
+    adb.InstallAdbError,
+    adb._MalformedAdbResponse,
+    adb._UnsafeAdbPacket,
+    *adb._ADB_EXCEPTIONS,
+    ValueError,
+    TimeoutError,
+)
+
+
+def update_issue_id(entry_id: str) -> str:
+    """One stuck-update issue per configured panel."""
+    return f"{ISSUE_UPDATE_STUCK}_{entry_id}"
+
+
+def _raise_update_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    from .device import panel_display_name
+
+    learn_more_url = help_url("repair", issue=ISSUE_UPDATE_STUCK)
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        update_issue_id(entry.entry_id),
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_UPDATE_STUCK,
+        learn_more_url=learn_more_url,
+        translation_placeholders={
+            "panel": panel_display_name(hass, entry),
+            "learn_more_url": learn_more_url,
+        },
+        data={"entry_id": entry.entry_id},
+    )
+
+
+def async_delete_update_issue(hass: HomeAssistant, entry_id: str) -> None:
+    """Withdraw the issue once no update script runs, or the panel is unloaded."""
+    ir.async_delete_issue(hass, DOMAIN, update_issue_id(entry_id))
+
+
+@dataclass(frozen=True, slots=True)
+class _Update:
+    """One reading of a Shelly update attempt over ADB."""
+
+    boot: str
+    main: bool
+    # ended, applying, waiting, or between (a script with no child).
+    phase: str
+    pid: int | None
+    path: str | None
+
+
+def _update_running(line: str) -> bool:
+    match = re.fullmatch(r"update=(.*):(\d+)", line)
+    if match is None:
+        raise ValueError("invalid update probe")
+    return match[1] == "1" or int(match[2]) > 0
+
+
+def _update_command(nonce: str) -> str:
+    return "; ".join(
+        [
+            f"echo HAPANELD_UPDATE_BEGIN:{nonce}",
+            "cat /proc/sys/kernel/random/boot_id || exit 1",
+            f"printf 'prop=%s\\n' \"$(getprop {_UPDATE_PROPERTY})\"",
+            f"printf 'main=%s\\n' \"$({_MAIN_COUNT})\"",
+            "printf 'log=%s\\n' \"$(logcat -d -s ShellyWallDisplay "
+            "| grep -F 'Verifying whole-file signature of ' | tail -n 1)\"",
+            f"p=$({_PS}) || exit 1",
+            f"s=$(printf '%s\\n' \"$p\" | grep -E '{_SCRIPT_ROW}')",
+            "[ -z \"$s\" ] || printf '%s\\n' \"$s\" | sed 's/^/script=/'",
+            # Each script's children, by their PPID column.
+            "for i in $(printf '%s\\n' \"$s\" | sed -E 's/^ *([0-9]+) .*/\\1/'); "
+            'do printf \'%s\\n\' "$p" | grep -E "^ *[0-9]+ +$i " '
+            "| sed 's/^/child=/'; done",
+            f"echo HAPANELD_UPDATE_END:{nonce}:$?",
+        ]
+    )
+
+
+def _update(lines: list[str]) -> _Update:
+    if (
+        len(lines) < 4
+        or str(UUID(lines[0])) != lines[0]
+        or not lines[1].startswith("prop=")
+        or not re.fullmatch(r"main=\d+", lines[2])
+        or not lines[3].startswith("log=")
+    ):
+        raise ValueError("incomplete update observation")
+    scripts: list[tuple[int, str, str]] = []
+    children: list[tuple[int, str]] = []
+    for line in lines[4:]:
+        kind, _, row = line.partition("=")
+        match = _ROW.fullmatch(row)
+        if match is None or kind not in ("script", "child"):
+            raise ValueError("invalid process row")
+        if kind == "script":
+            scripts.append((int(match[1]), match[3], match[4]))
+        else:
+            children.append((int(match[2]), match[4]))
+    verifying = _VERIFYING.search(lines[3])
+    path = verifying[1] if verifying else None
+    main = int(lines[2][5:]) > 0
+    if not scripts:
+        return _Update(lines[0], main, "ended", None, None)
+    pid, user, args = scripts[0]
+    script = _SCRIPT.fullmatch(args)
+    if user != "root" or script is None:
+        raise ValueError("invalid update script")
+    # The odm script logs the zip; the stock script carries it as argv.
+    if path is None and script[1] is not None and script[1].startswith("/"):
+        path = script[1]
+    if path is not None and (not _SAFE_PATH.fullmatch(path) or ".." in path.split("/")):
+        path = None
+    own = [child for parent, child in children if parent == pid]
+    if any(child == "sleep 1" or _SIGNATURE_ACTION in child for child in own):
+        phase = "waiting"
+    elif own:
+        phase = "applying"
+    else:
+        phase = "between"
+    return _Update(lines[0], main, phase, pid, path)
+
+
+def _moved_on(seen: _Update, now: _Update) -> bool:
+    """Whether the signature wait ``seen`` has ended by ``now``."""
+    return (
+        now.boot != seen.boot
+        or now.pid != seen.pid
+        or now.phase in ("ended", "applying")
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +326,7 @@ def _observation(nonce: str, package: str, *, logs: bool = False) -> str:
     if logs:
         # Retain all process reassignments, including other packages, to reject
         # recycled actor PIDs. Missing history at the arm cursor refuses recovery.
+        commands.append(_UPDATE_PROBE)
         commands.append(
             "logcat -d -v monotonic -s ActivityManager:I "
             "| grep -E 'Start proc |Force stopping |"
@@ -246,8 +446,15 @@ class VendorRecovery:
         self._key: tuple[str, str, str, str] | None = None
         self._witness: _Witness | None = None
         self._closed = False
+        # The update watch outlives session churn: the app restarts mid-update.
+        self._update_task: asyncio.Task[None] | None = None
+        self._attempts: dict[tuple[str, int | None], int] = {}
 
-    def _current(self, context: _Context, *, connected: bool) -> bool:
+    def _current(self, context: _Context, *, connected: bool | None) -> bool:
+        """Whether ``context`` still names this entry, address and panel.
+
+        ``connected`` None leaves the session out: the update watch.
+        """
         coordinator = self._coordinator
         entry = coordinator.hass.config_entries.async_get_entry(context.entry.entry_id)
         sessions = async_get_sessions(coordinator.hass)
@@ -260,8 +467,13 @@ class VendorRecovery:
             and entry.data[CONF_ADDRESS] == context.address
             and coordinator.client.address.stored_value == context.address
             and not coordinator.identity_mismatch
-            and (session is context.session if connected else session is None)
-            and sessions.latest(context.entry.entry_id) is context.session
+            and (
+                connected is None
+                or (
+                    (session is context.session if connected else session is None)
+                    and sessions.latest(context.entry.entry_id) is context.session
+                )
+            )
         )
 
     def observe(self, snapshot: PanelSnapshot | None) -> None:
@@ -323,6 +535,8 @@ class VendorRecovery:
         self._witness = None
         if self._task is not None:
             self._task.cancel()
+        if self._update_task is not None:
+            self._update_task.cancel()
 
     async def _arm(self, context: _Context) -> None:
         hass = self._coordinator.hass
@@ -392,7 +606,7 @@ class VendorRecovery:
                 lines, status = adb._parse_single_section(
                     body, prefix="RECOVERY", nonce=nonce
                 )
-                if len(lines) < 6:
+                if len(lines) < 7:
                     return
                 # Monotonic log rendering can move slightly between logcat
                 # invocations. Sample uptime after the scan, and compare the
@@ -400,7 +614,16 @@ class VendorRecovery:
                 boot, now, home, vendor_pid, stopped = _read(
                     [lines[0], lines[-1], *lines[2:5]]
                 )
-                stop = _vendor_stop(lines[5:-1], witness, now, vendor_pid)
+                if _update_running(lines[5]):
+                    # A Shelly update stops the app on purpose: never HOME.
+                    # The watch needs only this panel's identity; the stop,
+                    # HOME and stopped state belong to the update now.
+                    if status == 0 and boot == witness.boot and self._allowed(context):
+                        self._watch_update(context, boot)
+                    return
+                if status == 0 and boot == witness.boot:
+                    async_delete_update_issue(hass, entry_id)
+                stop = _vendor_stop(lines[6:-1], witness, now, vendor_pid)
                 # The boot id the app stated over its session binds this ADB
                 # endpoint to the same physical panel in the same boot.
                 if (
@@ -428,7 +651,8 @@ class VendorRecovery:
                 command = "; ".join(
                     [
                         f"echo HAPANELD_LAUNCH_BEGIN:{nonce}",
-                        f"if [ \"$({HOME_QUERY})\" = '{home}' ] && "
+                        f"if {_NO_UPDATE} && "
+                        f"[ \"$({HOME_QUERY})\" = '{home}' ] && "
                         f"dumpsys package {context.package} "
                         "| grep '^ *User 0:.* installed=true' "
                         "| grep -q ' stopped=true' && "
@@ -469,12 +693,212 @@ class VendorRecovery:
                 if claimed:
                     release_panel_operation(hass, entry_id)
 
-    def _allowed(self, context: _Context) -> bool:
+    def _watch_update(self, context: _Context, boot: str) -> None:
+        """Watch one update attempt; one watch at a time, untracked by Core."""
+        if self._update_task is not None and not self._update_task.done():
+            return
+        self._update_task = self._coordinator.hass.async_create_background_task(
+            self._update_watch(context, boot), "Shelly update watch"
+        )
+
+    async def _update_watch(self, context: _Context, boot: str) -> None:
+        hass = self._coordinator.hass
+        loop = asyncio.get_running_loop()
+        waiting: tuple[float, int | None] | None = None
+        try:
+            async with asyncio.timeout(_UPDATE_WATCH_SECONDS):
+                while self._current(context, connected=None):
+                    seen = await self._read_update(context)
+                    if seen is not None and (
+                        seen.boot != boot or seen.phase == "ended"
+                    ):
+                        async_delete_update_issue(hass, context.entry.entry_id)
+                        await self._coordinator.async_request_refresh()
+                        return
+                    if seen is not None and seen.phase == "applying":
+                        waiting = None
+                    elif seen is not None and seen.phase == "waiting":
+                        # Only a contrary reading breaks the wait: a failed
+                        # read, or the gap between `sleep 1` children, does not.
+                        if waiting is None or waiting[1] != seen.pid:
+                            waiting = (loop.time(), seen.pid)
+                        if loop.time() - waiting[0] >= _UPDATE_STUCK_SECONDS:
+                            await self._stuck(context, seen)
+                    await asyncio.sleep(_UPDATE_POLL_SECONDS)
+        except TimeoutError:
+            _LOGGER.debug("Shelly update watch reached its bound")
+
+    async def _stuck(self, context: _Context, seen: _Update) -> None:
+        hass = self._coordinator.hass
+        key = (seen.boot, seen.pid)
+        attempts = self._attempts.get(key, 0)
+        if attempts >= _UPDATE_ATTEMPTS or seen.path is None:
+            if self._allowed(context, connected=None):
+                _raise_update_issue(hass, context.entry)
+            return
+        outcome = await self._attempt(context, seen)
+        if outcome is None:
+            return  # Nothing was sent; the next poll tries again.
+        self._attempts[key] = attempts + 1
+        if outcome:
+            _LOGGER.info(
+                "Restarted the stalled Shelly update check on %s",
+                context.entry.title,
+            )
+            async_delete_update_issue(hass, context.entry.entry_id)
+        elif attempts + 1 >= _UPDATE_ATTEMPTS and self._allowed(
+            context, connected=None
+        ):
+            _raise_update_issue(hass, context.entry)
+
+    async def _attempt(self, context: _Context, seen: _Update) -> bool | None:
+        """Start MainActivity if absent, settle, send the check again.
+
+        True when the wait ended, False when it did not after a mutation, and
+        None when nothing was sent.
+        """
+        from .panel_operations import claim_panel_operation, release_panel_operation
+
+        hass = self._coordinator.hass
+        entry_id = context.entry.entry_id
+        loop = asyncio.get_running_loop()
+        if not self._allowed(context, connected=None) or not claim_panel_operation(
+            hass, entry_id
+        ):
+            return None
+        started = False
+        try:
+            if not seen.main:
+                if not await self._stargate(
+                    context, seen, f"am start -n {_STARGATE_MAIN}", absent=True
+                ):
+                    return None
+                started = True
+                deadline = loop.time() + _ACTIVITY_WAIT_SECONDS
+                while True:
+                    await asyncio.sleep(_STEP_POLL_SECONDS)
+                    now = await self._read_update(context)
+                    if now is not None and now.main:
+                        break
+                    if loop.time() >= deadline:
+                        return False
+                # Stargate registers the receiver in MainActivity.onCreate.
+                await asyncio.sleep(_SETTLE_SECONDS)
+            now = await self._read_update(context)
+            if now is None:
+                return False if started else None
+            if _moved_on(seen, now):
+                return True if started else None
+            if not now.main or not await self._stargate(
+                context,
+                seen,
+                f"am broadcast -a {_SIGNATURE_ACTION} "
+                f"-e file {shlex.quote(seen.path or '')}",
+            ):
+                return False if started else None
+            deadline = loop.time() + _CONFIRM_SECONDS
+            while loop.time() < deadline:
+                await asyncio.sleep(_STEP_POLL_SECONDS)
+                now = await self._read_update(context)
+                if now is not None and _moved_on(seen, now):
+                    return True
+            return False
+        finally:
+            release_panel_operation(hass, entry_id)
+
+    async def _read_update(self, context: _Context) -> _Update | None:
+        nonce = token_hex(16)
+        result = await self._adb(
+            context, _update_command(nonce), "UPDATE", nonce, mutate=False
+        )
+        if result is None or result[1] != 0:
+            return None
+        try:
+            return _update(result[0])
+        except ValueError:
+            return None
+
+    async def _stargate(
+        self, context: _Context, seen: _Update, action: str, *, absent: bool = False
+    ) -> bool:
+        """Run one vendor action while the same stalled script still runs."""
+        checks = [
+            f'[ "$(cat /proc/sys/kernel/random/boot_id)" = {shlex.quote(seen.boot)} ]',
+            f"{_PS} | grep -qE '^ *{seen.pid} +[0-9]+ +[0-9:-]+ +root +{_SCRIPT_ARGS}'",
+        ]
+        if absent:
+            checks.append(f'[ "$({_MAIN_COUNT})" = 0 ]')
+        nonce = token_hex(16)
+        command = "; ".join(
+            [
+                f"echo HAPANELD_STARGATE_BEGIN:{nonce}",
+                f"if {' && '.join(checks)}; then {action}; else false; fi",
+                f"echo HAPANELD_STARGATE_END:{nonce}:$?",
+            ]
+        )
+        result = await self._adb(context, command, "STARGATE", nonce, mutate=True)
+        return result is not None and result[1] == 0
+
+    async def _adb(
+        self, context: _Context, command: str, prefix: str, nonce: str, *, mutate: bool
+    ) -> tuple[list[str], int] | None:
+        """One connection, one shell. This X2i can stall a second shell on one
+        connection during an update, so every read reconnects."""
+        coordinator = self._coordinator
+        hass = coordinator.hass
+
+        def allowed() -> bool:
+            if mutate:
+                return self._allowed(context, connected=None)
+            return self._current(context, connected=None)
+
+        device = None
+        try:
+            async with asyncio.timeout(_UPDATE_READ_SECONDS):
+                if not allowed():
+                    return None
+                pinned = await async_pin_install_target(
+                    hass, coordinator.client.address
+                )
+                manager = await async_get_install_job_manager(hass)
+                credential = await async_get_durable_adb_credential(hass)
+                await async_revalidate_install_target(hass, pinned)
+                if not allowed() or (
+                    mutate
+                    and await manager.async_find_active(
+                        context.address, pinned.pinned.stored_value
+                    )
+                ):
+                    return None
+                device = await adb._async_connect(
+                    adb.AdbInstallTarget(pinned.pinned, "", "", "", 0),
+                    credential.signer,
+                    authorize=False,
+                )
+                if mutate:
+                    fresh = await async_get_durable_adb_credential(hass)
+                    if fresh.generation_id != credential.generation_id or (
+                        await manager.async_find_active(
+                            context.address, pinned.pinned.stored_value
+                        )
+                    ):
+                        return None
+                if not allowed():
+                    return None
+                body = await adb._async_shell(device, command, read_timeout=5)
+                return adb._parse_single_section(body, prefix=prefix, nonce=nonce)
+        except _ADB_FAILURES:
+            _LOGGER.debug("Shelly update watch could not reach the panel")
+            return None
+        finally:
+            await adb._async_close(device)
+
+    def _allowed(self, context: _Context, *, connected: bool | None = False) -> bool:
         runtime = getattr(context.entry, "runtime_data", None)
         update = getattr(getattr(runtime, "update_coordinator", None), "data", None)
         operation = getattr(update, "operation", None)
         return (
-            self._current(context, connected=False)
+            self._current(context, connected=connected)
             and self._coordinator.restart_notice is None
             and not (operation is not None and operation.running)
         )

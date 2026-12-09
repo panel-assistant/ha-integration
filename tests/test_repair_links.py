@@ -156,6 +156,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "cannot_reach_home_assistant",
         "permissions_turned_off",
         "device_setup_unfinished",
+        "shelly_update_stuck",
         # Links to the internal Backups tab and uses the generic public page.
         "panel_backup_reclaim_attention",
     }

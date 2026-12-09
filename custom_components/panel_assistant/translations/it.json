@@ -1303,6 +1303,10 @@
       "title": "Facoltativo: configura la prossimità su {panel}.",
       "description": "{panel} non può riattivarsi con un gesto della mano finché il sensore di prossimità non è configurato. Il rilevamento di prossimità è facoltativo. Puoi sempre riattivare il pannello toccando lo schermo.\n\nPer risolvere:\n1. Apri la [configurazione della prossimità]({configure_url}) e seleziona «Configura prossimità sul pannello».\n2. Mettiti davanti a {panel} e segui le istruzioni sul suo schermo (circa un minuto). La riparazione scompare automaticamente quando viene salvata la calibrazione.\n3. Se non vuoi riattivare {panel} con un gesto della mano, disattiva l’interruttore «Riattivazione con un gesto della mano» oppure seleziona «Ignora».\n\n[Scopri di più]({learn_more_url})"
     },
+    "shelly_update_stuck": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not get the check to run again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Restart {panel} by switching it off and on, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
     "voice_microphone_silent": {
       "title": "L'assistente vocale su {panel} non è in ascolto.",
       "fix_flow": {

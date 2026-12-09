@@ -1303,6 +1303,10 @@
       "title": "Opcional: configura la proximidad en {panel}.",
       "description": "{panel} no puede activarse al pasar la mano hasta que se configure su sensor de proximidad. La función de proximidad es opcional. Siempre puedes reactivar el panel con solo tocar la pantalla.\n\nPara solucionarlo:\n1. Abre la [configuración de proximidad]({configure_url}) y selecciona «Configurar proximidad en el panel».\n2. Ponte delante de {panel} y sigue las instrucciones de su pantalla (aproximadamente un minuto). El aviso de reparación desaparece automáticamente cuando se guarda la calibración.\n3. Si no quieres que {panel} se reactive al pasar la mano, desactiva el interruptor «Reactivar al pasar la mano» o selecciona «Ignorar».\n\n[Más información]({learn_more_url})"
     },
+    "shelly_update_stuck": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not get the check to run again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Restart {panel} by switching it off and on, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
     "voice_microphone_silent": {
       "title": "El asistente de voz de {panel} no está escuchando.",
       "fix_flow": {

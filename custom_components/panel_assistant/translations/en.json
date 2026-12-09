@@ -1303,6 +1303,10 @@
       "title": "Optional: set up proximity on {panel}.",
       "description": "{panel} cannot wake on a wave until its proximity sensor is set up. Proximity is optional: touching the screen always wakes the panel.\n\nTo fix:\n1. Open [proximity setup]({configure_url}) and select Set up proximity on panel.\n2. Stand in front of {panel} and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake {panel} with a wave, turn off its Wake on wave switch or select Ignore instead.\n\n[Learn more]({learn_more_url})"
     },
+    "shelly_update_stuck": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not get the check to run again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Restart {panel} by switching it off and on, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
     "voice_microphone_silent": {
       "title": "The voice assistant on {panel} is not listening.",
       "fix_flow": {

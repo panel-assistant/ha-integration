@@ -1303,6 +1303,10 @@
       "title": "Opcjonalnie skonfiguruj czujnik zbliżeniowy na panelu {panel}.",
       "description": "Panelu {panel} nie można wybudzić machnięciem, dopóki jego czujnik zbliżeniowy nie zostanie skonfigurowany. Korzystanie z czujnika zbliżeniowego jest opcjonalne. Panel zawsze można wybudzić dotknięciem ekranu.\n\nAby rozwiązać problem:\n1. Otwórz [konfigurację czujnika zbliżeniowego]({configure_url}) i wybierz „Skonfiguruj czujnik zbliżeniowy na panelu”.\n2. Stań przed panelem {panel} i postępuj zgodnie z instrukcjami na jego ekranie (około minuty). Ten problem zniknie automatycznie po zapisaniu kalibracji.\n3. Jeśli nie chcesz wybudzać panelu {panel} machnięciem, wyłącz przełącznik „Wybudzanie machnięciem” tego panelu lub wybierz „Ignoruj”.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
+    "shelly_update_stuck": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not get the check to run again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Restart {panel} by switching it off and on, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
     "voice_microphone_silent": {
       "title": "Asystent głosowy na {panel} nie nasłuchuje.",
       "fix_flow": {

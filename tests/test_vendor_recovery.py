@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import os
 import re
 import shlex
+import time
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,6 +20,7 @@ from adb_shell.exceptions import DeviceAuthError
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -51,6 +54,53 @@ DID = "d" * 64
 PACKAGE = "io.panelassistant.android"
 HOME = f"{PACKAGE}/.DashboardActivity"
 BOOT = "fb44645c-76bf-4550-a94e-b510ef9e8c67"
+
+# Shelly firmware update rows from the bench X2i (2026-12-04), verbatim from
+# `ps -A -o PID,PPID,ETIME,USER,ARGS`, whose header says ELAPSED.
+PS_HEADER = "   PID   PPID     ELAPSED USER         ARGS                       "
+STARGATE_ROW = " 17148    296  9-18:17:05 system       cloud.shelly.stargate"
+UPDATE_ZIP = "/data/stargate_update/work/update.zip"
+# A healthy signature wait: the security package's odm script (argv `1`) with
+# its broadcast child and Stargate alive.
+ODM_WAIT = [
+    STARGATE_ROW,
+    " 16524      1       00:01 root         sh /system/bin/check_stargate_update.sh 1",
+    " 16557  16524       00:00 root         sh /system/bin/am broadcast -a "
+    f"cloud.shelly.intent.action.CHECK_FILE_SIGNATURE -e file {UPDATE_ZIP}",
+]
+ODM_APPLY = [
+    STARGATE_ROW,
+    " 16524      1       00:04 root         sh /system/bin/check_stargate_update.sh 1",
+    " 16586  16524       00:01 root         unzip -d "
+    f"/data/stargate_update/work/extract {UPDATE_ZIP}",
+]
+# The longest apply phase compiles Stargate while Stargate is gone.
+ODM_COMPILE = [
+    " 16524      1       02:51 root         sh /system/bin/check_stargate_update.sh 1",
+    " 18101  16524       01:10 root         cmd package compile -f -m speed "
+    "cloud.shelly.stargate",
+]
+# Stall run 2: the script loops on `sleep 1` with no receiver.
+ODM_STALL = [
+    "  8690      1       00:05 root         sh /system/bin/check_stargate_update.sh 1",
+    "  8900   8690       00:01 root         sleep 1",
+]
+# The stock script (2026-11-14) carries the zip as its argument.
+STOCK_STALL = [
+    STARGATE_ROW,
+    "  7311      1     2-03:14 root         sh /system/bin/check_stargate_update.sh "
+    "/cache/update.zip",
+    "  9902   7311       00:00 root         sleep 1",
+]
+VERIFY_LOG = (
+    "2026-12-04 19:23:43.146 +0000 16551 16551 E ShellyWallDisplay: "
+    f"Verifying whole-file signature of {UPDATE_ZIP}\u2026"
+)
+HIST_STARGATE = (
+    "      * Hist #0: ActivityRecord{12a36f4 u0 "
+    "cloud.shelly.stargate/.activities.MainActivity t1013}"
+)
+SIGNATURE = "broadcast -a cloud.shelly.intent.action.CHECK_FILE_SIGNATURE -e file "
 
 
 @pytest.fixture
@@ -104,6 +154,19 @@ async def panel(
         after_stop=[],
         session_boot=None,
         session_home=None,
+        # A Shelly update in progress: `ps` rows per watch observation, the
+        # update property, Stargate's MainActivity, its log, and `am` calls.
+        update_prop="",
+        phases=[[]],
+        phase=0,
+        main_activity=True,
+        vendor_log=[],
+        am=[],
+        am_seen=0,
+        start_works=True,
+        resend_resolves=True,
+        observed_update=None,
+        update_observations=0,
     )
 
     async def get_health(_client: HaPaneldClient) -> PanelHealth:
@@ -164,11 +227,19 @@ async def panel(
         ),
     )
 
-    async def shell(command: str) -> bytes:
+    def rows() -> list[str]:
+        return state.phases[min(state.phase, len(state.phases) - 1)]
+
+    async def shell(command: str, *, advance: bool = False) -> bytes:
         # Execute production observation/navigation programs against platform stubs.
+        current = rows()
+        if advance:
+            state.phase += 1
+            state.update_observations += 1
         bins = tmp_path / "bin"
         bins.mkdir(exist_ok=True)
         effects = tmp_path / "home-effects"
+        am_effects = tmp_path / "am-effects"
         users = (
             [
                 "    User 0: ceDataInode=1957 installed=true hidden=false "
@@ -189,17 +260,39 @@ async def panel(
             "cut": "echo " + str(state.now),
             "pidof": "echo " + str(state.vendor_pid),
             "cmd": "printf '%s\\n' " + shlex.quote(state.final_home or state.home),
-            "dumpsys": "printf '%s\\n' "
-            + " ".join(shlex.quote(line) for line in users),
-            "logcat": "printf '%s\\n' "
+            "dumpsys": "case \"$1\" in activity) printf '%s\\n' "
+            + " ".join(
+                shlex.quote(line)
+                for line in [
+                    f"    mResumedActivity: ActivityRecord{{554c298 u0 {HOME} t1012}}",
+                    f"      * Hist #0: ActivityRecord{{554c298 u0 {HOME} t1012}}",
+                    *([HIST_STARGATE] if state.main_activity else []),
+                ]
+            )
+            + ";; *) printf '%s\\n' "
+            + " ".join(shlex.quote(line) for line in users)
+            + ";; esac",
+            "logcat": "case \"$*\" in *ShellyWallDisplay*) printf '%s\\n' "
+            + " ".join(shlex.quote(line) for line in state.vendor_log)
+            + ";; *) printf '%s\\n' "
             + " ".join(
                 shlex.quote(line.replace("101.000", "101.087"))
                 for line in [
                     *state.logs,
                     *([state.final_stop] if state.final_stop else []),
                 ]
-            ),
+            )
+            + ";; esac",
             "input": "echo HOME >> " + shlex.quote(str(effects)),
+            "getprop": 'case "$1" in cloud.shelly.update_arrived) echo '
+            + shlex.quote(state.update_prop)
+            + ";; esac",
+            # The panel's toybox `ps`, in the column set the evidence used.
+            "ps": "printf '%s\\n' "
+            + " ".join(shlex.quote(line) for line in [PS_HEADER, *current]),
+            "am": 'echo "$*" >> '
+            + shlex.quote(str(am_effects))
+            + "; echo 'Broadcast completed: result=0'",
         }
         for name, script in scripts.items():
             path = bins / name
@@ -213,12 +306,30 @@ async def panel(
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-        output, error = await process.communicate()
+        try:
+            output, error = await process.communicate()
+        except asyncio.CancelledError:
+            # A cancelled watch leaves no child behind for the next test.
+            await process.wait()
+            raise
         assert not error
         state.homes = len(effects.read_text().splitlines()) if effects.exists() else 0
         if state.homes:
             state.stopped = False
             state.online = True
+        sent = am_effects.read_text().splitlines() if am_effects.exists() else []
+        for line in sent[state.am_seen :]:
+            state.am.append((time.monotonic(), line))
+            if line.startswith("start ") and state.start_works:
+                state.main_activity = True
+            elif (
+                line.startswith("broadcast ")
+                and state.main_activity
+                and state.resend_resolves
+            ):
+                # Stargate answers; the script moves on to apply, then ends.
+                state.phases, state.phase = [ODM_APPLY, []], 0
+        state.am_seen = len(sent)
         return output
 
     class Device:
@@ -253,12 +364,21 @@ async def panel(
                     str(state.vendor_pid),
                     f"  User 0: installed=true stopped={str(state.stopped).lower()}",
                 ]
+                if "check_stargate_update" in command:
+                    scripts = sum("check_stargate_update" in row for row in rows())
+                    lines.append(
+                        state.observed_update or f"update={state.update_prop}:{scripts}"
+                    )
                 if "logcat" in command:
                     lines.extend(state.logs)
                     lines.append(f"{state.now:.2f}")
                 yield _single_output(
                     "RECOVERY", nonce, [] if state.malformed else lines, 0
                 )
+            elif "HAPANELD_UPDATE_BEGIN" in command:
+                yield await shell(command, advance=True)
+            elif "HAPANELD_STARGATE_BEGIN" in command:
+                yield await shell(command)
             else:
                 assert "input keyevent 3" in command
                 yield await shell(command)
@@ -593,3 +713,277 @@ async def test_a_connected_shelly_panel_sees_no_adb_from_the_watch(
     await panel.shutdown()
     assert attempts == [("192.168.1.23", 5555)]
     assert panel.state.homes == 0
+
+
+# A Shelly firmware update in progress: never HOME, watch it, recover a stall.
+
+STUCK_ISSUE = "shelly_update_stuck"
+
+
+async def _until(check: Any) -> None:
+    """Let the background watch run until ``check`` holds, for at most 10 s."""
+    for _ in range(1000):
+        if check():
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("condition not reached")
+
+
+def _sent(panel: Any) -> list[str]:
+    return [line for _when, line in panel.state.am]
+
+
+def _issue(hass: HomeAssistant, panel: Any) -> ir.IssueEntry | None:
+    return ir.async_get(hass).async_get_issue(
+        DOMAIN, f"{STUCK_ISSUE}_{panel.entry.entry_id}"
+    )
+
+
+@pytest.fixture
+async def update(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """Fast bounds, a refresh counter, and an update that starts at the stop."""
+    # Absent names are tolerated so that a missing watch fails on behaviour.
+    for name, value in {
+        "_UPDATE_POLL_SECONDS": 0.01,
+        "_STEP_POLL_SECONDS": 0.01,
+        "_SETTLE_SECONDS": 0.0,
+        "_ACTIVITY_WAIT_SECONDS": 1.0,
+        "_CONFIRM_SECONDS": 0.3,
+    }.items():
+        monkeypatch.setattr(vendor_recovery, name, value, raising=False)
+    refreshes: list[None] = []
+    original = panel.coordinator.async_request_refresh
+
+    async def refresh() -> None:
+        refreshes.append(None)
+        await original()
+
+    monkeypatch.setattr(panel.coordinator, "async_request_refresh", refresh)
+    panel.state.update_prop = "1"
+    yield SimpleNamespace(refreshes=refreshes)
+    # Retire the background watch before the panel fixture's teardown.
+    watch = panel.coordinator._vendor_recovery._update_task
+    panel.stop()
+    if watch is not None:
+        with contextlib.suppress(asyncio.CancelledError):
+            await watch
+
+
+def _stuck_after(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
+    monkeypatch.setattr(
+        vendor_recovery, "_UPDATE_STUCK_SECONDS", seconds, raising=False
+    )
+
+
+async def test_a_healthy_signature_wait_is_left_alone(
+    panel: Any, update: Any, hass: HomeAssistant
+) -> None:
+    # The measured bound stands: one healthy wait sample is never stuck, so
+    # nothing is sent although the zip is known.
+    panel.state.vendor_log = [VERIFY_LOG]
+    panel.state.phases = [ODM_WAIT, ODM_WAIT, ODM_APPLY, ODM_APPLY, []]
+    await panel.shutdown()
+    await _until(lambda: update.refreshes)
+    assert _sent(panel) == []
+    assert panel.state.homes == 0
+    assert not any("input keyevent 3" in c for c in panel.state.commands)
+    assert _issue(hass, panel) is None
+
+
+async def test_the_apply_phase_is_left_alone(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    # Children that are not the signature wait are the update applying,
+    # however long, even with Stargate gone and a zero stuck bound.
+    _stuck_after(monkeypatch, 0)
+    panel.state.main_activity = False
+    panel.state.vendor_log = [VERIFY_LOG]
+    panel.state.phases = [ODM_APPLY, ODM_COMPILE, ODM_COMPILE, ODM_COMPILE, []]
+    await panel.shutdown()
+    await _until(lambda: update.refreshes)
+    assert panel.state.update_observations >= 5
+    assert _sent(panel) == []
+    assert panel.state.homes == 0
+    assert _issue(hass, panel) is None
+
+
+async def test_the_end_of_the_update_refreshes_and_clears_the_repair(
+    panel: Any, update: Any, hass: HomeAssistant
+) -> None:
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        f"{STUCK_ISSUE}_{panel.entry.entry_id}",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=STUCK_ISSUE,
+    )
+    panel.state.phases = [ODM_APPLY, []]
+    await panel.shutdown()
+    await _until(lambda: update.refreshes)
+    assert len(update.refreshes) == 1
+    assert _issue(hass, panel) is None
+    assert _sent(panel) == []
+    # The watch has ended: no further observations.
+    seen = panel.state.update_observations
+    await asyncio.sleep(0.1)
+    assert panel.state.update_observations == seen
+    assert panel.state.homes == 0
+
+
+@pytest.mark.parametrize(
+    ("rows", "log", "path"),
+    [
+        # The odm script's argv is `1`; the zip comes from its own log line.
+        (ODM_STALL, [VERIFY_LOG], UPDATE_ZIP),
+        # The stock script names the zip as its argument.
+        (STOCK_STALL, [], "/cache/update.zip"),
+    ],
+    ids=["odm", "stock"],
+)
+async def test_a_stall_with_stargate_shown_is_sent_the_check_again(
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    rows: list[str],
+    log: list[str],
+    path: str,
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    panel.state.phases = [rows]
+    panel.state.vendor_log = log
+    with caplog.at_level("INFO", logger=vendor_recovery.__name__):
+        await panel.shutdown()
+        await _until(lambda: update.refreshes)
+    # MainActivity is there, so its receiver is: the re-send alone.
+    assert _sent(panel) == [SIGNATURE + path]
+    assert _issue(hass, panel) is None
+    infos = [
+        r
+        for r in caplog.records
+        if r.name == vendor_recovery.__name__ and r.levelname == "INFO"
+    ]
+    assert len(infos) == 1 and "Shelly update" in infos[0].getMessage()
+    assert panel.state.homes == 0
+
+
+@pytest.mark.parametrize("reconnect", [False, True])
+async def test_a_stall_without_stargate_starts_it_settles_and_sends_again(
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    reconnect: bool,
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    monkeypatch.setattr(vendor_recovery, "_SETTLE_SECONDS", 0.2, raising=False)
+    state = panel.state
+    state.main_activity = False
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_COMPILE] if reconnect else [ODM_STALL]
+    with caplog.at_level("INFO", logger=vendor_recovery.__name__):
+        await panel.shutdown()
+        if reconnect:
+            # The app restarts mid-update: the watch does not need it gone.
+            await _until(lambda: state.update_observations >= 1)
+            panel.sessions.open(replace(panel.session, token="session-back"))
+            await hass.async_block_till_done()
+            state.phases, state.phase = [ODM_STALL], 0
+        await _until(lambda: update.refreshes)
+    sent = _sent(panel)
+    assert sent == [
+        "start -n cloud.shelly.stargate/.activities.MainActivity",
+        SIGNATURE + UPDATE_ZIP,
+    ]
+    # Stargate's receiver registers in MainActivity.onCreate: settle first.
+    assert state.am[1][0] - state.am[0][0] >= 0.2
+    assert _issue(hass, panel) is None
+    infos = [
+        r
+        for r in caplog.records
+        if r.name == vendor_recovery.__name__ and r.levelname == "INFO"
+    ]
+    assert len(infos) == 1
+    assert state.homes == 0
+
+
+async def test_a_stall_that_never_answers_gets_two_attempts_then_a_repair(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.resend_resolves = False
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    issue = _issue(hass, panel)
+    assert not issue.is_fixable
+    assert issue.severity is ir.IssueSeverity.WARNING
+    assert issue.translation_key == STUCK_ISSUE
+    assert issue.data == {"entry_id": panel.entry.entry_id}
+    assert issue.learn_more_url
+    # It keeps watching, without a third attempt.
+    seen = state.update_observations
+    await _until(lambda: state.update_observations >= seen + 20)
+    assert _sent(panel) == [SIGNATURE + UPDATE_ZIP] * 2
+    # A later observation with no script clears the Repair.
+    state.phases, state.phase = [[]], 0
+    await _until(lambda: update.refreshes)
+    assert _issue(hass, panel) is None
+    assert state.homes == 0
+
+
+async def test_a_stall_with_no_known_zip_raises_the_repair_and_sends_nothing(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    panel.state.main_activity = False
+    panel.state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    seen = panel.state.update_observations
+    await _until(lambda: panel.state.update_observations >= seen + 10)
+    assert _sent(panel) == []
+    assert panel.state.homes == 0
+
+
+@pytest.mark.parametrize("guard", ["observation", "shell_script", "shell_property"])
+async def test_home_is_never_sent_while_an_update_runs(
+    panel: Any, update: Any, hass: HomeAssistant, guard: str
+) -> None:
+    state = panel.state
+    state.phases = [ODM_STALL]
+    if guard == "shell_script":
+        # The script starts after the observation: the HOME shell refuses.
+        state.update_prop = ""
+        state.observed_update = "update=:0"
+    elif guard == "shell_property":
+        state.phases = [[]]
+        state.observed_update = "update=:0"
+    await panel.shutdown()
+    await hass.async_block_till_done()
+    assert state.homes == 0
+    if guard == "observation":
+        # Refused in Python: no navigation command is even sent.
+        assert not any("input keyevent 3" in c for c in state.commands)
+        await _until(lambda: state.update_observations >= 1)
+    else:
+        assert any("input keyevent 3" in c for c in state.commands)
+
+
+async def test_close_cancels_the_update_watch(
+    panel: Any, update: Any, hass: HomeAssistant
+) -> None:
+    panel.state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: panel.state.update_observations >= 2)
+    panel.stop()
+    await asyncio.sleep(0.05)
+    seen = panel.state.update_observations
+    await asyncio.sleep(0.2)
+    assert panel.state.update_observations == seen
+    assert _sent(panel) == []

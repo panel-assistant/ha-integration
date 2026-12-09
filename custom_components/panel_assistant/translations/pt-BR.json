@@ -1303,6 +1303,10 @@
       "title": "Se quiser, configure o sensor de proximidade em {panel}.",
       "description": "{panel} não pode despertar com um aceno até que seu sensor de proximidade seja configurado. O uso do sensor de proximidade é opcional. Tocar na tela sempre desperta o painel.\n\nPara corrigir:\n1. Abra a [configuração de proximidade]({configure_url}) e selecione “Configurar proximidade no painel”.\n2. Fique em frente a {panel} e siga as instruções na tela dele (cerca de um minuto). Este reparo desaparece automaticamente quando a calibração é salva.\n3. Se não quiser despertar {panel} com um aceno, desligue o interruptor “Ativar tela ao acenar” desse painel ou selecione “Ignorar”.\n\n[Saiba mais]({learn_more_url})"
     },
+    "shelly_update_stuck": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not get the check to run again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Restart {panel} by switching it off and on, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
     "voice_microphone_silent": {
       "title": "O assistente de voz em {panel} não está ouvindo.",
       "fix_flow": {

@@ -1303,6 +1303,10 @@
       "title": "За бажанням налаштуйте датчик наближення на панелі {panel}.",
       "description": "Панель {panel} не можна пробудити помахом руки, доки не налаштовано її датчик наближення. Використовувати датчик наближення необов’язково. Панель завжди можна пробудити дотиком до екрана.\n\nЩоб виправити:\n1. Відкрийте [налаштування датчика наближення]({configure_url}) і виберіть «Налаштувати датчик наближення на панелі».\n2. Станьте перед панеллю {panel} і виконайте вказівки на її екрані (це займе близько хвилини). Після збереження калібрування це повідомлення зникне автоматично.\n3. Якщо не хочете пробуджувати панель {panel} помахом руки, вимкніть її перемикач «Пробудження помахом» або виберіть «Ігнорувати».\n\n[Докладніше]({learn_more_url})"
     },
+    "shelly_update_stuck": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not get the check to run again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Restart {panel} by switching it off and on, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
     "voice_microphone_silent": {
       "title": "Голосовий помічник на {panel} не слухає.",
       "fix_flow": {

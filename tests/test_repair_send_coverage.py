@@ -62,6 +62,8 @@ NOT_YET_REPORTING = {
     "ha_certificate_untrusted",
     "ha_certificate_untrusted_owner",
     "panel_backup_reclaim_attention",
+    # A stalled Shelly update that recovery could not restart; not fixable.
+    "shelly_update_stuck",
 }
 
 

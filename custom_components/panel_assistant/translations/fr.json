@@ -1303,6 +1303,10 @@
       "title": "Facultatif : configurez la proximité sur {panel}.",
       "description": "{panel} ne peut pas se réveiller d’un geste tant que son capteur de proximité n’est pas configuré. La détection de proximité est facultative. Vous pouvez toujours réveiller le panneau en touchant l’écran.\n\nPour corriger le problème :\n1. Ouvrez la [configuration de la proximité]({configure_url}) et sélectionnez « Configurer la proximité sur le panneau ».\n2. Placez-vous devant {panel} et suivez les instructions à l’écran (environ une minute). Cette alerte disparaît automatiquement une fois l’étalonnage enregistré.\n3. Si vous ne souhaitez pas réveiller {panel} d’un geste, désactivez l’interrupteur « Réveil par geste de la main » ou sélectionnez « Ignorer ».\n\n[En savoir plus]({learn_more_url})"
     },
+    "shelly_update_stuck": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not get the check to run again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Restart {panel} by switching it off and on, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
     "voice_microphone_silent": {
       "title": "L'assistant vocal de {panel} n'écoute pas.",
       "fix_flow": {

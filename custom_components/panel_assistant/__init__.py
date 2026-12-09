@@ -616,6 +616,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     if entry.runtime_data.voice_setup is not None:
         await entry.runtime_data.voice_setup()
     async_delete_microphone_issue(hass, entry.entry_id)
+    vendor_recovery.async_delete_update_issue(hass, entry.entry_id)
     async_delete_wake_word_issues(hass, entry)
     unloaded = await hass.config_entries.async_unload_platforms(
         entry, entry.runtime_data.platforms

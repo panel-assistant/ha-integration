@@ -1303,6 +1303,10 @@
       "title": "可选：在 {panel} 上设置接近传感器。",
       "description": "{panel} 的接近传感器尚未设置，无法通过挥手唤醒。接近感应为可选功能，触摸屏幕始终可以唤醒面板。\n\n解决方法：\n1. 打开[接近传感器设置]({configure_url})，选择“在面板上设置接近传感器”。\n2. 站在 {panel} 前，按照屏幕上的说明操作（约一分钟）。保存校准结果后，此修复项会自动关闭。\n3. 如果不想挥手唤醒 {panel}，请关闭该面板的“挥手唤醒”开关，或选择“忽略”。\n\n[了解更多]({learn_more_url})"
     },
+    "shelly_update_stuck": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not get the check to run again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Restart {panel} by switching it off and on, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
     "voice_microphone_silent": {
       "title": "{panel} 上的语音助手未在聆听。",
       "fix_flow": {
