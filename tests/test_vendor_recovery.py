@@ -173,6 +173,7 @@ async def panel(
         update_observations=0,
         garble_broadcast=False,
         after_start=None,
+        resumed=HOME,
     )
 
     async def get_health(_client: HaPaneldClient) -> PanelHealth:
@@ -270,7 +271,8 @@ async def panel(
             + " ".join(
                 shlex.quote(line)
                 for line in [
-                    f"    mResumedActivity: ActivityRecord{{554c298 u0 {HOME} t1012}}",
+                    "    mResumedActivity: ActivityRecord{554c298 u0 "
+                    f"{state.resumed} t1012}}",
                     f"      * Hist #0: ActivityRecord{{554c298 u0 {HOME} t1012}}",
                     *([HIST_STARGATE] if state.main_activity else []),
                 ]
@@ -1119,3 +1121,90 @@ async def test_the_watch_acts_only_while_the_panel_is_free(
         state.active_install = False
     await _until(lambda: update.refreshes)
     assert _sent(panel) == [SIGNATURE + UPDATE_ZIP]
+
+
+@pytest.mark.parametrize(
+    ("front", "prop", "homes"),
+    [
+        # Stargate was left in front: the dashboard is handed back once.
+        ("cloud.shelly.stargate/.activities.MainActivity", "", 1),
+        # The system already brought the app back, as healthy runs saw.
+        (HOME, "", 0),
+        # The HOME shell repeats the update guard.
+        ("cloud.shelly.stargate/.activities.MainActivity", "1", 0),
+    ],
+    ids=["stargate_in_front", "app_in_front", "property_still_set"],
+)
+async def test_the_dashboard_is_handed_back_when_the_update_ends(
+    panel: Any, update: Any, front: str, prop: str, homes: int
+) -> None:
+    state = panel.state
+    state.update_prop = prop
+    state.resumed = front
+    state.phases = [ODM_APPLY, []]
+    await panel.shutdown()
+    await _until(lambda: update.refreshes)
+    await asyncio.sleep(0.05)
+    assert state.homes == homes
+    sent = sum("input keyevent 3" in c for c in state.commands)
+    assert sent == (0 if front == HOME else 1)
+
+
+async def test_the_watch_outlives_its_bound_while_the_repair_is_raised(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    monkeypatch.setattr(vendor_recovery, "_CONFIRM_SECONDS", 0.05)
+    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.5)
+    state = panel.state
+    state.resend_resolves = False
+    state.phases = [STOCK_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    # Past the watch's bound, the stock script still waits.
+    await asyncio.sleep(0.7)
+    seen = state.update_observations
+    await _until(lambda: state.update_observations >= seen + 5)
+    state.phases, state.phase = [[]], 0
+    await _until(lambda: update.refreshes)
+    assert _issue(hass, panel) is None
+
+
+async def test_closing_withdraws_the_repair_and_a_late_poll_cannot_raise_it(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    panel.state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    panel.stop()
+    await asyncio.sleep(0.1)
+    assert _issue(hass, panel) is None
+
+
+async def test_the_recovery_probe_counts_a_real_update_script_row(
+    panel: Any, update: Any
+) -> None:
+    # The probe runs through the shell: a root script row alone, with the
+    # property already cleared, keeps HOME from even being sent.
+    state = panel.state
+    state.real_format = True
+    state.update_prop = ""
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 1)
+    assert not any("input keyevent 3" in c for c in state.commands)
+    assert state.homes == 0
+
+
+async def test_the_recovery_probe_sees_no_update_without_a_script_row(
+    panel: Any, update: Any
+) -> None:
+    state = panel.state
+    state.real_format = True
+    state.update_prop = ""
+    # Stargate and the app run; no update script does.
+    state.phases = [[STARGATE_ROW]]
+    await panel.shutdown()
+    assert state.homes == 1
+    assert state.update_observations == 0

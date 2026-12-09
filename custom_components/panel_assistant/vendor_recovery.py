@@ -79,6 +79,7 @@ _SCRIPT_ROW = rf"^ *[0-9]+ +[0-9]+ +[0-9:-]+ +root +{_SCRIPT_ARGS}"
 _MAIN_ACTIVITY = (
     r"cloud\.shelly\.stargate/(cloud\.shelly\.stargate)?\.activities\.MainActivity"
 )
+_RESUMED = "dumpsys activity activities | grep -F mResumedActivity | head -n 1"
 _MAIN_COUNT = (
     f"dumpsys activity activities | grep -F 'Hist #' | grep -cE '{_MAIN_ACTIVITY}'"
 )
@@ -184,6 +185,8 @@ class _Update:
     phase: str
     pid: int | None
     path: str | None
+    # The resumed activity's line from dumpsys.
+    top: str
 
 
 def _update_running(line: str) -> bool:
@@ -202,6 +205,7 @@ def _update_command(nonce: str) -> str:
             f"printf 'main=%s\\n' \"$({_MAIN_COUNT})\"",
             "printf 'log=%s\\n' \"$(logcat -d -s ShellyWallDisplay "
             "| grep -F 'Verifying whole-file signature of ' | tail -n 1)\"",
+            f"printf 'top=%s\\n' \"$({_RESUMED})\"",
             f"p=$({_PS}) || exit 1",
             f"s=$(printf '%s\\n' \"$p\" | grep -E '{_SCRIPT_ROW}')",
             "[ -z \"$s\" ] || printf '%s\\n' \"$s\" | sed 's/^/script=/'",
@@ -216,16 +220,17 @@ def _update_command(nonce: str) -> str:
 
 def _update(lines: list[str]) -> _Update:
     if (
-        len(lines) < 4
+        len(lines) < 5
         or str(UUID(lines[0])) != lines[0]
         or not lines[1].startswith("prop=")
         or not re.fullmatch(r"main=\d+", lines[2])
         or not lines[3].startswith("log=")
+        or not lines[4].startswith("top=")
     ):
         raise ValueError("incomplete update observation")
     scripts: list[tuple[int, str, str]] = []
     children: list[tuple[int, str]] = []
-    for line in lines[4:]:
+    for line in lines[5:]:
         kind, _, row = line.partition("=")
         match = _ROW.fullmatch(row)
         if match is None or kind not in ("script", "child"):
@@ -238,7 +243,7 @@ def _update(lines: list[str]) -> _Update:
     path = verifying[1] if verifying else None
     main = int(lines[2][5:]) > 0
     if not scripts:
-        return _Update(lines[0], main, "ended", None, None)
+        return _Update(lines[0], main, "ended", None, None, lines[4])
     pid, user, args = scripts[0]
     script = _SCRIPT.fullmatch(args)
     if user != "root" or script is None:
@@ -255,7 +260,7 @@ def _update(lines: list[str]) -> _Update:
         phase = "applying"
     else:
         phase = "between"
-    return _Update(lines[0], main, phase, pid, path)
+    return _Update(lines[0], main, phase, pid, path, lines[4])
 
 
 def _moved_on(seen: _Update, now: _Update) -> bool:
@@ -547,6 +552,11 @@ class VendorRecovery:
             self._task.cancel()
         if self._update_task is not None:
             self._update_task.cancel()
+        # Withdrawn after the cancel: a closed watch can no longer raise it.
+        if self._coordinator._entry_id is not None:
+            async_delete_update_issue(
+                self._coordinator.hass, self._coordinator._entry_id
+            )
 
     async def _arm(self, context: _Context) -> None:
         hass = self._coordinator.hass
@@ -629,7 +639,16 @@ class VendorRecovery:
                     # The watch needs only this panel's identity; the stop,
                     # HOME and stopped state belong to the update now.
                     if status == 0 and boot == witness.boot and self._allowed(context):
-                        self._watch_update(context, boot)
+                        # The HOME read over ADB, accepted as the recovery
+                        # accepts it, is the one a later hand-back may press.
+                        self._watch_update(
+                            context,
+                            boot,
+                            home
+                            if home in _homes(context.package)
+                            and _long_component(home) == _long_component(witness.home)
+                            else None,
+                        )
                     return
                 if status == 0 and boot == witness.boot:
                     async_delete_update_issue(hass, entry_id)
@@ -703,39 +722,92 @@ class VendorRecovery:
                 if claimed:
                     release_panel_operation(hass, entry_id)
 
-    def _watch_update(self, context: _Context, boot: str) -> None:
+    def _watch_update(self, context: _Context, boot: str, home: str | None) -> None:
         """Watch one update attempt; one watch at a time, untracked by Core."""
         if self._update_task is not None and not self._update_task.done():
             return
         self._update_task = self._coordinator.hass.async_create_background_task(
-            self._update_watch(context, boot), "Shelly update watch"
+            self._update_watch(context, boot, home), "Shelly update watch"
         )
 
-    async def _update_watch(self, context: _Context, boot: str) -> None:
+    async def _update_watch(
+        self, context: _Context, boot: str, home: str | None
+    ) -> None:
         hass = self._coordinator.hass
+        registry = ir.async_get(hass)
+        issue_id = update_issue_id(context.entry.entry_id)
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + _UPDATE_WATCH_SECONDS
         waiting: tuple[float, int | None] | None = None
+        while self._current(context, connected=None):
+            # The bound ends a watch, but never while its Repair stands: the
+            # script ending is what withdraws it.
+            if (
+                loop.time() >= deadline
+                and registry.async_get_issue(DOMAIN, issue_id) is None
+            ):
+                _LOGGER.debug("Shelly update watch reached its bound")
+                return
+            seen = await self._read_update(context)
+            if seen is not None and (seen.boot != boot or seen.phase == "ended"):
+                async_delete_update_issue(hass, context.entry.entry_id)
+                if (
+                    seen.boot == boot
+                    and home is not None
+                    and f" {context.package}/" not in seen.top
+                ):
+                    # Healthy updates end with the system starting
+                    # the app by HOME; one left behind Stargate is
+                    # handed back once, under the recovery's guards.
+                    await self._hand_back(context, boot, home)
+                await self._coordinator.async_request_refresh()
+                return
+            if seen is not None and seen.phase == "applying":
+                waiting = None
+            elif seen is not None and seen.phase == "waiting":
+                # Only a contrary reading breaks the wait: a failed
+                # read, or the gap between `sleep 1` children, does not.
+                if waiting is None or waiting[1] != seen.pid:
+                    waiting = (_monotonic(), seen.pid)
+                if _monotonic() - waiting[0] >= _UPDATE_STUCK_SECONDS:
+                    await self._stuck(context, seen)
+            await asyncio.sleep(_UPDATE_POLL_SECONDS)
+
+    async def _hand_back(self, context: _Context, boot: str, home: str) -> None:
+        """Send HOME once after the update, if the app is not in front."""
+        from .panel_operations import claim_panel_operation, release_panel_operation
+
+        hass = self._coordinator.hass
+        entry_id = context.entry.entry_id
+        if not self._allowed(context, connected=None) or not claim_panel_operation(
+            hass, entry_id
+        ):
+            return
         try:
-            async with asyncio.timeout(_UPDATE_WATCH_SECONDS):
-                while self._current(context, connected=None):
-                    seen = await self._read_update(context)
-                    if seen is not None and (
-                        seen.boot != boot or seen.phase == "ended"
-                    ):
-                        async_delete_update_issue(hass, context.entry.entry_id)
-                        await self._coordinator.async_request_refresh()
-                        return
-                    if seen is not None and seen.phase == "applying":
-                        waiting = None
-                    elif seen is not None and seen.phase == "waiting":
-                        # Only a contrary reading breaks the wait: a failed
-                        # read, or the gap between `sleep 1` children, does not.
-                        if waiting is None or waiting[1] != seen.pid:
-                            waiting = (_monotonic(), seen.pid)
-                        if _monotonic() - waiting[0] >= _UPDATE_STUCK_SECONDS:
-                            await self._stuck(context, seen)
-                    await asyncio.sleep(_UPDATE_POLL_SECONDS)
-        except TimeoutError:
-            _LOGGER.debug("Shelly update watch reached its bound")
+            nonce = token_hex(16)
+            # The shell repeats every navigation guard: the same boot, no
+            # update running, the HOME the app stated, and the app not in front.
+            command = "; ".join(
+                [
+                    f"echo HAPANELD_LAUNCH_BEGIN:{nonce}",
+                    '[ "$(cat /proc/sys/kernel/random/boot_id)" = '
+                    f"{shlex.quote(boot)} ] && {_NO_UPDATE} && "
+                    f"[ \"$({HOME_QUERY})\" = '{home}' ] && "
+                    f"! {_RESUMED} | grep -qF ' {context.package}/' "
+                    "&& input keyevent 3",
+                    f"echo HAPANELD_LAUNCH_END:{nonce}:$?",
+                ]
+            )
+            _dispatched, result = await self._adb(
+                context, command, "LAUNCH", nonce, mutate=True
+            )
+            if result is not None and result[1] == 0:
+                _LOGGER.info(
+                    "Sent HOME to %s after its Shelly update ended",
+                    context.entry.title,
+                )
+        finally:
+            release_panel_operation(hass, entry_id)
 
     async def _stuck(self, context: _Context, seen: _Update) -> None:
         hass = self._coordinator.hass
