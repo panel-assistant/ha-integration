@@ -403,6 +403,12 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
     try:
         await asyncio.wait_for(admitted.wait(), 5)
         await _dismiss_adb_update_report(hass, client, entry)
+        # Finish setting up, opened while the report is dismissed; the
+        # refusal then brings the update Repair back beside the open dialog.
+        device_setup.async_raise_issue(hass, entry)
+        url = await _open_repair(
+            client, device_setup.device_setup_issue_id(entry.entry_id)
+        )
     finally:
         resume.set()
         with pytest.raises(HomeAssistantError) as refused:
@@ -414,8 +420,6 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
         side_effect=InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
     )
     monkeypatch.setattr(local_adb, "async_target", target)
-    device_setup.async_raise_issue(hass, entry)
-    url = await _open_repair(client, device_setup.device_setup_issue_id(entry.entry_id))
     response = await client.post(url, json={})
     assert response.status == 200
     assert (await response.json())["errors"] == {"base": "panel_update_unverified"}

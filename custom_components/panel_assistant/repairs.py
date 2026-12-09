@@ -954,10 +954,13 @@ class InstallerFailureFlow(RepairsFlow):
                 coordinator = getattr(
                     getattr(entry, "runtime_data", None), "coordinator", None
                 )
-                if goal is not None and isinstance(
-                    coordinator, HaPaneldDataUpdateCoordinator
-                ):
-                    await coordinator.async_refresh()
+                if goal is None:
+                    # The update is confirmed: finish the setup it left owed.
+                    _start_owed_setup(self.hass, entry_id)
+                elif isinstance(coordinator, HaPaneldDataUpdateCoordinator):
+                    await _async_refresh_then_finish_setup(
+                        self.hass, self.issue_id, entry_id, coordinator
+                    )
                 return "_update_completed"
             if (
                 state is not None
@@ -972,21 +975,20 @@ class InstallerFailureFlow(RepairsFlow):
                     coordinator = getattr(
                         getattr(entry, "runtime_data", None), "coordinator", None
                     )
-                    if isinstance(coordinator, HaPaneldDataUpdateCoordinator):
-                        await coordinator.async_refresh()
-                        if (
-                            ir.async_get(self.hass).async_get_issue(
-                                DOMAIN, self.issue_id
-                            )
-                            is None
-                        ):
-                            return "_update_completed"
+                    if isinstance(
+                        coordinator, HaPaneldDataUpdateCoordinator
+                    ) and await _async_refresh_then_finish_setup(
+                        self.hass, self.issue_id, entry_id, coordinator
+                    ):
+                        return "_update_completed"
                     return "retry_failed"
                 if not app_reached:
                     # A missing offer is not proof that the saved app target landed.
                     return "retry_cannot_prove_safe"
                 # The panel reached the saved target and nothing newer is offered;
-                # asking Home Assistant to install would only be refused.
+                # asking Home Assistant to install would only be refused. What
+                # the update left owed is finished now.
+                _start_owed_setup(self.hass, entry_id)
                 return None
             saved_artifact = previous.get("artifact")
             pin: tuple[str, ReleaseArtifact] | None = None
@@ -1088,6 +1090,49 @@ class InstallerFailureFlow(RepairsFlow):
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
             self._retry_reason = await _async_error_message(self.hass, err)
             return "retry_failed_reason"
+
+
+@callback
+def _start_owed_setup(
+    hass: HomeAssistant, entry_id: str, *, after: asyncio.Task[Any] | None = None
+) -> None:
+    """Run the device setup pass a confirmed update left owed.
+
+    Try again is the owner's request for the whole update, its last step
+    included; a pass that cannot finish leaves the setup Repair.
+    """
+    from .device_setup import async_start
+
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is not None:
+        async_start(hass, entry, after=after)
+
+
+async def _async_refresh_then_finish_setup(
+    hass: HomeAssistant,
+    issue_id: str,
+    entry_id: str,
+    coordinator: HaPaneldDataUpdateCoordinator,
+) -> bool:
+    """Confirm a saved APK through a refresh, then finish the setup it left owed.
+
+    Only the panel's own proof in that refresh resolves the update Repair. The
+    pass counts as running from now, so Finish setting up never shows while
+    the refresh resolves it; it starts its tries only if the update Repair
+    went, and otherwise that Repair keeps what is owed. Returns whether it went.
+    """
+
+    async def confirm() -> bool:
+        await coordinator.async_refresh()
+        return ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+    # Not started eagerly: the pass is marked running before the refresh
+    # can resolve the Repair.
+    confirmed = hass.async_create_task(
+        confirm(), f"{DOMAIN} confirm {issue_id}", eager_start=False
+    )
+    _start_owed_setup(hass, entry_id, after=confirmed)
+    return await asyncio.shield(confirmed)
 
 
 async def _async_error_message(hass: HomeAssistant, err: Exception) -> str | None:

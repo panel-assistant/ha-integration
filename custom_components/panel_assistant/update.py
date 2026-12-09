@@ -812,14 +812,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if owed is False or owner is None or CONF_DEVICE_SETUP_OWED not in owner.data:
             return
-        if isinstance(owed, asyncio.Task) and not owed.done():
-            # A repair cancelled by an unload leaves what is owed recorded;
-            # the entry's next setup turns it into the Repair.
-            owed.add_done_callback(
-                lambda task: None if task.cancelled() else async_start(self.hass, owner)
-            )
-            return
-        async_start(self.hass, owner)
+        # A repair cancelled by an unload leaves what is owed recorded; the
+        # entry's next setup turns it into the Repair.
+        async_start(
+            self.hass,
+            owner,
+            after=owed if isinstance(owed, asyncio.Task) and not owed.done() else None,
+        )
 
     async def _async_install_claimed(self, version: str | None) -> None:
         """Start one exact admitted offer, then follow the expected panel restart."""
@@ -1072,6 +1071,20 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                     verified_success=True,
                     webview_completed=True,
                 )
+            owner = self.hass.config_entries.async_get_entry(self._entry_id)
+            snapshot = self.coordinator.data
+            if (
+                owner is not None
+                and CONF_DEVICE_SETUP_OWED in owner.data
+                and not await async_setup_update_pending(
+                    self.hass,
+                    self._entry_id,
+                    snapshot.health if snapshot is not None else None,
+                )
+            ):
+                # This finishes the update that left the pass owed: run it.
+                # An APK still unverified keeps it with the update Repair.
+                self._setup_owed = True
             await self.coordinator.async_request_refresh()
             return
         error = _update_error(

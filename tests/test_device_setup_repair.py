@@ -14,6 +14,7 @@ import pytest
 from adb_shell import constants as adb_constants
 from adb_shell.adb_message import AdbMessage  # type: ignore[import-untyped]
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
@@ -42,6 +43,7 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.entry_issues import async_reconcile_issues
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 from custom_components.panel_assistant.install_jobs import async_get_install_job_manager
 from custom_components.panel_assistant.panel_operations import (
@@ -837,7 +839,10 @@ async def test_setup_waits_for_saved_apk_build(
         assert not (panel.directory / "admin").exists()
         assert entry.data[CONF_DEVICE_SETUP] == RECORDED
         assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
-        assert issue is not None
+        # A pass that gives up beside the update's open Repair leaves the
+        # setup to that Repair's Try again rather than a second Repair.
+        folded = caller == "operation" and install_reason is not None
+        assert (issue is None) is folded
 
 
 async def test_stop_asking_during_home_prevents_admin_grant(
@@ -1169,10 +1174,13 @@ async def test_successor_completion_after_update_report_dismissal(
         await runtime_coordinator.async_refresh()
         assert runtime_coordinator.data.health.version_code == 1
         assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
-        assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is not None
+        # One problem, one Repair: the update's takes in the owed setup.
+        assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
         if clear_report:
             await _dismiss_update_report(client, failure_issue)
             assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
+            # Cleared while the APK is unverified: Finish setting up takes over.
+            assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is not None
 
         running_code = 3
         await runtime_coordinator.async_refresh()
@@ -1255,8 +1263,29 @@ async def test_finish_setup_reopens_a_hidden_unverified_update(
     sent: list[str],  # noqa: F811
     update_report: str,
 ) -> None:
-    setup_issue = await _prepare_repair(panel)
+    await _prepare_repair(panel)
     hass, entry = panel.hass, panel.entry
+    # As Panel Assistant's setup does: the setup Repair follows the update's.
+    device_setup.async_follow_update_repairs(hass)
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    try:
+        await _reopen_hidden_unverified_update(
+            panel, hass_client, hass_ws_client, monkeypatch, sent, update_report
+        )
+    finally:
+        entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+async def _reopen_hidden_unverified_update(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    hass_ws_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    sent: list[str],  # noqa: F811
+    update_report: str,
+) -> None:
+    hass, entry = panel.hass, panel.entry
+    setup_issue = device_setup.device_setup_issue_id(entry.entry_id)
     stage = AsyncMock()
     commit = AsyncMock()
     monkeypatch.setattr(HaPaneldClient, "async_stage_apk", stage)
@@ -1266,6 +1295,10 @@ async def test_finish_setup_reopens_a_hidden_unverified_update(
     if update_report != "none":
         update_issue = await _record_unknown_update(hass, entry)
         assert issues.async_get_issue(DOMAIN, update_issue) is not None
+        # One problem, one Repair: the update's takes in the setup it owes.
+        assert issues.async_get_issue(DOMAIN, setup_issue) is None
+    if update_report == "visible":
+        return
     if update_report == "dismissed":
         await _dismiss_update_report(client, update_issue)
         assert issues.async_get_issue(DOMAIN, update_issue) is None
@@ -1309,11 +1342,87 @@ async def test_finish_setup_reopens_a_hidden_unverified_update(
         assert restored.created == ignored.created
     assert await async_setup_update_pending(hass, entry.entry_id)
     assert CONF_DEVICE_SETUP_OWED in entry.data
-    assert issues.async_get_issue(DOMAIN, setup_issue) is not None
+    # Back to one Repair: the reopened update's Try again finishes the setup.
+    assert issues.async_get_issue(DOMAIN, setup_issue) is None
     assert panel.state.connections == 0
     assert sent == []
     stage.assert_not_awaited()
     commit.assert_not_awaited()
+
+
+async def test_a_restart_with_an_unverified_update_shows_one_repair_at_a_time(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    sent: list[str],  # noqa: F811
+) -> None:
+    """The order an owner saw fail on main.
+
+    A panel's update APK was submitted and never verified, and Home Assistant
+    restarted. The update Repair came back from the failure store and the
+    entry's setup raised Finish setting up beside it; Finish setting up was
+    refused because the update was unverified. Now only the update Repair
+    shows. Clearing its error hands over to Finish setting up, which still
+    refuses to run on the unverified APK and leads back to the update.
+    """
+    hass, entry = panel.hass, panel.entry
+    assert await async_setup_component(hass, "repairs", {})
+    hass.config.components.add(DOMAIN)
+    _prepare(panel, "no_record")
+    entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE}
+    )
+    await panel.coordinator.async_refresh()
+    build = ReleaseArtifact(
+        "build-2", "1.0.0", "panel.apk", "https://example.test/panel.apk", "0" * 64
+    )
+    await async_record_apk_submission(hass, entry.entry_id, "1.0.0 build 2", build)
+    update_issue = panel_failure_issue_id(f"update:{entry.entry_id}")
+    setup_issue = device_setup.device_setup_issue_id(entry.entry_id)
+    issues = ir.async_get(hass)
+    client = await hass_client()
+
+    # Home Assistant starts: the listener, then the saved Repairs, then the entry.
+    device_setup.async_follow_update_repairs(hass)
+    await async_reconcile_issues(hass)
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    try:
+        device_setup.async_reconcile(hass, entry)
+        assert issues.async_get_issue(DOMAIN, update_issue) is not None
+        assert issues.async_get_issue(DOMAIN, setup_issue) is None
+
+        await _dismiss_update_report(client, update_issue)
+        assert issues.async_get_issue(DOMAIN, update_issue) is None
+        assert issues.async_get_issue(DOMAIN, setup_issue) is not None
+
+        response = await client.post(
+            "/api/repairs/issues/fix",
+            json={"handler": DOMAIN, "issue_id": setup_issue},
+        )
+        menu = await response.json()
+        assert "reopen_update" in menu["menu_options"], menu
+        url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+        response = await client.post(url, json={"next_step_id": "confirm_setup"})
+        assert (await response.json())["step_id"] == "confirm_setup"
+        response = await client.post(url, json={})
+        assert (await response.json())["errors"] == {"base": "panel_update_pending"}
+        assert panel.state.connections == 0
+        assert _changing(sent) == []
+        assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
+
+        response = await client.post(
+            "/api/repairs/issues/fix",
+            json={"handler": DOMAIN, "issue_id": setup_issue},
+        )
+        url = f"/api/repairs/issues/fix/{(await response.json())['flow_id']}"
+        response = await client.post(url, json={"next_step_id": "reopen_update"})
+        result = await response.json()
+        assert result["errors"] == {"base": "panel_update_unverified"}
+        assert issues.async_get_issue(DOMAIN, update_issue) is not None
+        assert issues.async_get_issue(DOMAIN, setup_issue) is None
+        assert panel.state.connections == 0
+    finally:
+        entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
 @pytest.mark.parametrize("already_running", [True, False], ids=["live", "stale-menu"])
