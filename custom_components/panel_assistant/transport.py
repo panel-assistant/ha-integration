@@ -766,6 +766,11 @@ def _accept_hello(
             and type(msg.get("renderer_central")) is int
             and msg["renderer_central"] == 1
         ),
+        system_central=(
+            CAPABILITY_MANAGEMENT in capabilities
+            and type(msg.get("system_central")) is int
+            and msg["system_central"] == 1
+        ),
     )
     if (bluetooth := msg.get("bluetooth")) is not None:
         from .bluetooth_proxy import hello_grant

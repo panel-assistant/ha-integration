@@ -24,12 +24,16 @@ Assistant starts with such a panel connected. From then on every panel
 sending the hello field ``voice_central`` receives them in each apply; a panel
 that cannot follow them is sent none and keeps its own.
 
-The built-in renderer settings (``renderer``, see ``renderer_settings``) start
-unseeded: nothing is sent, and every panel keeps its own. They are seeded once
-from the values most panels that can follow them use, at the first of the All
-panels card's first read and such a panel's hello once ten minutes have passed
-since Home Assistant started. Only a panel sending the hello field
-``renderer_central`` is sent them; it keeps any value it chose itself.
+
+Each group of central settings (``central_settings``: the built-in renderer
+settings, ``renderer``, and the System settings, ``system``) starts unseeded:
+nothing is sent, and every panel keeps its own. A group is seeded once from
+the values most panels that can follow it use, at the first of its All panels
+card's first read and such a panel's hello once ten minutes have passed since
+Home Assistant started. Only a panel sending the group's hello field
+(``renderer_central``, ``system_central``) is sent it; it keeps any value it
+chose itself. Every group rides the one revision, so a refused delivery is
+sent again the same way whichever group changed.
 """
 
 from __future__ import annotations
@@ -84,14 +88,15 @@ OP_APPLY: Final = "shared_settings.apply"
 # Why a panel that cannot take the change in its session is asked to reconnect.
 REASON_LOG_POLICY_CHANGED: Final = "log_policy_changed"
 DEFAULT_LOGS: Final[dict[str, Any]] = {"destination": None, "sources": {"app": 5}}
+# When an unseeded group of central settings may seed itself from a panel's hello.
+SEED_DELAY: Final = 600.0
+RENDERER_SEED_DELAY: Final = SEED_DELAY
 # When unseeded voice settings seed themselves without the card being read.
 VOICE_SEED_DELAY: Final = 600.0
 VOICE_TOPIC: Final = "voice"
 MAX_VOICE_WAKE_WORDS: Final = 32
 MAX_PIPELINE_ID: Final = 64
 _CONFIG_VALUES: Final = "config.values"
-# When unseeded renderer settings may seed themselves from a panel's hello.
-RENDERER_SEED_DELAY: Final = 600.0
 # A panel that did not take the current revision is sent it again in its
 # session, after this many seconds, doubling up to the cap.
 RETRY_FIRST: Final = 5.0
@@ -272,6 +277,11 @@ class SharedSettings:
         # refused, or a gesture queued before the change) and reports what that
         # map chose; only what it took may run.
         self._held: dict[str, dict[str, set[str]]] = {}
+        # Per group of central settings (``central_settings``), its values;
+        # None while unseeded, when none are sent.
+        self._central: dict[str, dict[str, Any] | None] = {}
+        self._seeded_at: dict[str, str | None] = {}
+        self._seed_locks: dict[str, asyncio.Lock] = {}
         # None while unseeded: then no panel is sent voice settings.
         self._voice: dict[str, Any] | None = None
         self._seed_lock = asyncio.Lock()
@@ -287,16 +297,9 @@ class SharedSettings:
         # removing a kept word drops it from the chosen words with its model.
         # Taken before the locks above; panels are sent the result after.
         self.voice_command_lock = asyncio.Lock()
-        # Set once the delay after start has passed: a panel reporting its
-        # voice from then on seeds unseeded settings.
-        self._seed_due = False
-        # The built-in renderer settings; None while unseeded, when none are sent.
-        self._renderer: dict[str, Any] | None = None
-        self._renderer_seeded_at: str | None = None
-        self._renderer_seed_lock = asyncio.Lock()
         # Set once the delay after start has passed: a following panel's hello
-        # from then on seeds unseeded renderer settings.
-        self._renderer_seed_due = False
+        # from then on seeds its unseeded groups.
+        self._seed_due = False
         # Per panel entry, the pending resend of the current revision and how
         # many have gone before it.
         self._retry: dict[str, CALLBACK_TYPE] = {}
@@ -357,7 +360,12 @@ class SharedSettings:
     @property
     def renderer(self) -> dict[str, Any] | None:
         """The built-in renderer settings as sent; None while unseeded."""
-        return None if self._renderer is None else dict(self._renderer)
+        return self.central("renderer")
+
+    def central(self, name: str) -> dict[str, Any] | None:
+        """A group's central settings as sent; None while unseeded."""
+        values = self._central.get(name)
+        return None if values is None else dict(values)
 
     def granted(self, entry_id: str, trigger: str, action: str) -> bool:
         """Return whether a panel acknowledged a map binding a trigger to an action."""
@@ -383,8 +391,9 @@ class SharedSettings:
         # Only what a panel is sent; when it was seeded and who differed are not.
         if (voice := self.voice) is not None:
             settings["voice"] = voice
-        if self._renderer is not None:
-            settings["renderer"] = dict(self._renderer)
+        for name, values in self._central.items():
+            if values is not None:
+                settings[name] = dict(values)
         return settings
 
     async def async_load(self) -> None:
@@ -436,7 +445,7 @@ class SharedSettings:
         except vol.Invalid:
             _LOGGER.warning("Ignoring invalid saved voice settings; they are unseeded")
             self._voice = None
-        self._adopt_renderer(settings.get("renderer"), raw.get("renderer_seeded_at"))
+        self._adopt_central(settings, raw)
         self._installation, self._revision, self._logs = installation, revision, logs
         return True
 
@@ -455,8 +464,12 @@ class SharedSettings:
                 }
                 for entry_id, triggers in self._held.items()
             },
-            # Never delivered: when the renderer settings were seeded.
-            "renderer_seeded_at": self._renderer_seeded_at,
+            # Never delivered: when each group was seeded.
+            **{
+                f"{name}_seeded_at": self._seeded_at.get(name)
+                for name, values in self._central.items()
+                if values is not None
+            },
         }
 
     async def _async_save(self) -> None:
@@ -587,79 +600,83 @@ class SharedSettings:
 
         self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, stopping)
 
-    def _adopt_renderer(self, saved: Any, seeded_at: Any) -> None:
-        from .renderer_settings import valid_renderer
+    def _adopt_central(self, settings: dict[str, Any], raw: dict[str, Any]) -> None:
+        from .central_settings import groups
 
-        if saved is None:
-            return
-        try:
-            self._renderer = valid_renderer(saved)
-        except vol.Invalid:
-            _LOGGER.warning(
-                "Ignoring invalid saved renderer settings; they are unseeded"
+        for group in groups():
+            saved = settings.get(group.name)
+            if saved is None:
+                continue
+            try:
+                self._central[group.name] = group.valid(saved)
+            except vol.Invalid:
+                _LOGGER.warning(
+                    "Ignoring invalid saved %s settings; they are unseeded", group.name
+                )
+                continue
+            seeded_at = raw.get(f"{group.name}_seeded_at")
+            self._seeded_at[group.name] = (
+                seeded_at if isinstance(seeded_at, str) else None
             )
-            return
-        self._renderer_seeded_at = seeded_at if isinstance(seeded_at, str) else None
 
-    async def async_set_renderer(self, key: str, value: Any) -> bool:
-        """Set one renderer value for every panel and deliver it; False when unchanged.
+    async def async_set(self, name: str, key: str, value: Any) -> bool:
+        """Set one value of a group for every panel and deliver it.
 
-        Unseeded settings are seeded by the owner's first choice: the
-        defaults with that value.
+        False when unchanged. Unseeded settings are seeded by the owner's
+        first choice: the defaults with that value.
         """
-        from .renderer_settings import DEFAULTS, valid_renderer
+        from .central_settings import group
 
-        current = self._renderer if self._renderer is not None else dict(DEFAULTS)
-        changed = valid_renderer({**current, key: value})
-        if changed == self._renderer:
+        each = group(name)
+        values = self._central.get(name)
+        current = values if values is not None else dict(each.defaults)
+        changed = each.valid({**current, key: value})
+        if changed == values:
             # Saving the same value again resends it to any panel that has
             # not taken the current revision, such as one that refused it.
             self._redeliver_unconfirmed()
             return False
-        await self._async_adopt_renderer(changed)
+        await self._async_adopt(name, changed)
         return True
 
-    async def _async_adopt_renderer(self, renderer: dict[str, Any]) -> None:
-        from .renderer_settings import TOPIC
-
-        if self._renderer is None:
-            self._renderer_seeded_at = dt_util.utcnow().isoformat()
-        self._renderer = renderer
+    async def _async_adopt(self, name: str, values: dict[str, Any]) -> None:
+        if self._central.get(name) is None:
+            self._seeded_at[name] = dt_util.utcnow().isoformat()
+        self._central[name] = values
         self._revision += 1
         await self._async_save()
         self._deliver(logs_changed=False)
-        async_sidebar_changed(self._hass, TOPIC)
+        async_sidebar_changed(self._hass, name)
 
-    async def async_seed_renderer(self) -> bool:
-        """Seed the renderer settings from the panels that can follow them, once.
+    async def async_seed(self, name: str) -> bool:
+        """Seed a group from the panels that can follow it, once.
 
         False when already seeded, or when no such panel is connected.
         """
-        from .renderer_settings import async_read_panels, seed_renderer
+        from .central_settings import async_read_panels, group
 
-        async with self._renderer_seed_lock:
-            if self._renderer is not None:
+        each = group(name)
+        async with self._seed_locks.setdefault(name, asyncio.Lock()):
+            if self._central.get(name) is not None:
                 return False
-            panels = await async_read_panels(self._hass)
-            seeded = seed_renderer(panels)
-            if seeded is None or self._renderer is not None:
+            panels = await async_read_panels(self._hass, each)
+            seeded = each.seed(panels)
+            if seeded is None or self._central.get(name) is not None:
                 return False
-            _LOGGER.info(
-                "Built-in renderer settings seeded from %d panels", len(panels)
-            )
-            await self._async_adopt_renderer(seeded)
+            _LOGGER.info("Central %s settings seeded from %d panels", name, len(panels))
+            await self._async_adopt(name, seeded)
             return True
 
     @callback
-    def schedule_renderer_seed(self) -> None:
-        """Let a following panel seed the renderer settings after the delay."""
+    def schedule_seed(self) -> None:
+        """Let a following panel seed its unseeded groups after the delay."""
 
         @callback
         def due(_now: Any) -> None:
-            self._renderer_seed_due = True
-            self._request_renderer_seed()
+            self._seed_due = True
+            self._request_seed()
 
-        cancel = async_call_later(self._hass, RENDERER_SEED_DELAY, due)
+        cancel = async_call_later(self._hass, SEED_DELAY, due)
 
         @callback
         def stopping(_event: Any) -> None:
@@ -760,17 +777,18 @@ class SharedSettings:
             return True
 
     @callback
-    def _request_renderer_seed(self) -> None:
-        from .renderer_settings import follows_renderer
+    def _request_seed(self) -> None:
+        from .central_settings import groups
 
         sessions = async_get_sessions(self._hass)
-        if self._renderer is None and any(
-            follows_renderer(sessions.get(entry.entry_id))
-            for entry in self._hass.config_entries.async_entries(DOMAIN)
-        ):
-            self._hass.async_create_background_task(
-                self.async_seed_renderer(), f"{DOMAIN} renderer seed"
-            )
+        for each in groups():
+            if self._central.get(each.name) is None and any(
+                each.follows(sessions.get(entry.entry_id))
+                for entry in self._hass.config_entries.async_entries(DOMAIN)
+            ):
+                self._hass.async_create_background_task(
+                    self.async_seed(each.name), f"{DOMAIN} {each.name} seed"
+                )
 
     @callback
     def _deliver(self, *, logs_changed: bool) -> None:
@@ -800,8 +818,8 @@ class SharedSettings:
     def converge(self, session: PanelSession) -> None:
         """After hello: send the current revision when the panel's differs."""
         offer = session.shared_settings_offer
-        if self._renderer is None and self._renderer_seed_due:
-            self._request_renderer_seed()
+        if self._seed_due:
+            self._request_seed()
         if offer is None or not _served(session):
             return
         if offer.get("id") == self.token and offer.get("revision") == self._revision:
@@ -857,8 +875,14 @@ class SharedSettings:
         # Only to a panel that follows them; absence tells it to use its own.
         if (voice := self.voice) is not None and session.voice_central:
             args["settings"]["voice"] = voice
-        if self._renderer is not None and session.renderer_central:
-            args["settings"]["renderer"] = dict(self._renderer)
+        # Each group only to a panel that follows it; absence tells it to use
+        # its own values.
+        from .central_settings import groups
+
+        for each in groups():
+            values = self._central.get(each.name)
+            if values is not None and getattr(session, each.status_key) is True:
+                args["settings"][each.name] = dict(values)
         return args
 
     async def _async_send(
@@ -1013,4 +1037,4 @@ async def async_setup_shared_settings(hass: HomeAssistant) -> None:
     await shared.async_load()
     hass.data.setdefault(DOMAIN, {})[DATA_SHARED_SETTINGS] = shared
     shared.schedule_voice_seed()
-    shared.schedule_renderer_seed()
+    shared.schedule_seed()
