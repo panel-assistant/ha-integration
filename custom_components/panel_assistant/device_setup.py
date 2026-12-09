@@ -741,11 +741,13 @@ async def async_attempt(
                 admin.get("readback"),
             )
         if owing is not None and debt is not None and _debt(owing) is debt:
+            local_route = current_try.get("local_route")
             _LAST_ATTEMPT[entry_id] = (
                 debt,
                 {
                     "at": dt_util.utcnow().isoformat(),
                     "reason": detail,
+                    **({"local_route": local_route} if local_route else {}),
                     **({"admin": dict(admin)} if admin is not None else {}),
                 },
             )
@@ -853,6 +855,7 @@ async def async_attempt(
             require_current_attempt()
             kept: list[local_adb.RootlessRoute] = []
             try:
+                # The note says, in the report, why the local route was not used.
                 target = await local_adb.async_target(
                     hass,
                     entry,
@@ -860,6 +863,7 @@ async def async_attempt(
                     approval=approval,
                     before_write=require_current_attempt,
                     keep_rootless=kept.append,
+                    note=current_try,
                 )
             except adb.InstallAdbError as err:
                 if (
@@ -873,7 +877,7 @@ async def async_attempt(
                     "Device setup on %s: the local setup route failed (%s); "
                     "trying network ADB",
                     entry.title,
-                    err,
+                    current_try.get("local_route", err),
                 )
                 target = None
                 fell_back = True
@@ -1072,6 +1076,13 @@ async def async_attempt(
     ) as err:
         # Admin readback alone cannot finish a pass whose vendor I/O failed.
         network = network or getattr(err, "via_network_adb", False)
+        if (
+            not network
+            and isinstance(err, adb.InstallAdbError)
+            and "local_route" not in current_try
+        ):
+            # Failed on the local route after it was chosen: say where.
+            current_try["local_route"] = local_adb.failure_note(err)
         route = "network ADB" if network else "local route"
         detail = f"{route}: {type(err).__name__}: {err}"
         refusal = _helper_refusal(err, claiming)
