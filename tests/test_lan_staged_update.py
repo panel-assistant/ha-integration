@@ -31,7 +31,7 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
@@ -2065,6 +2065,15 @@ async def test_a_retried_update_hides_the_setup_repair_while_its_grant_repair_ru
     """
     panel = await _lan_grant_repair_panel(hass, monkeypatch, key, signer, tmp_path)
     device_setup.async_follow_update_repairs(hass)
+    setup_issue = device_setup.device_setup_issue_id(panel.entry.entry_id)
+    raised: list[str] = []
+
+    @callback
+    def follow(event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
+        if event.data["issue_id"] == setup_issue and event.data["action"] == "create":
+            raised.append(setup_issue)
+
+    hass.bus.async_listen(ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, follow)
     hass.config_entries.async_update_entry(
         panel.entry, data={**panel.entry.data, CONF_ADDRESS: "192.168.1.23"}
     )
@@ -2072,7 +2081,6 @@ async def test_a_retried_update_hides_the_setup_repair_while_its_grant_repair_ru
         hass, panel.entry.entry_id, panel.entry.title, VERSION, RuntimeError("failed")
     )
     update_issue = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
-    setup_issue = device_setup.device_setup_issue_id(panel.entry.entry_id)
     assert ir.async_get(hass).async_get_issue(DOMAIN, update_issue) is not None
     repair = panel_update.async_repair_update_permissions
     repairing = asyncio.Event()
@@ -2102,3 +2110,4 @@ async def test_a_retried_update_hides_the_setup_repair_while_its_grant_repair_ru
     attempt.assert_awaited_once()
     assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
     assert registry.async_get_issue(DOMAIN, setup_issue) is None
+    assert raised == [], "Finish setting up showed while the pass was owed and due"

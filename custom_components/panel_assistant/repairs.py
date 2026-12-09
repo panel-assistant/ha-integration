@@ -626,6 +626,15 @@ class InstallerFailureFlow(RepairsFlow):
             return self.async_show_form(
                 step_id="clear_error", data_schema=vol.Schema({})
             )
+        events = await async_failure_events(self.hass, self.issue_id)
+        entry_id = update_failure_entry_id(self.issue_id, events)
+        entry = self.hass.config_entries.async_get_entry(entry_id) if entry_id else None
+        update = next((e for e in reversed(events) if e.get("kind") == "update"), None)
+        if entry is not None and update is not None:
+            # Written before Core deletes the Repair, whose removal settles.
+            from .device_setup import async_await_update
+
+            async_await_update(self.hass, entry, update)
         await async_clear_failure(self.hass, self.issue_id)
         return self.async_create_entry(data={})
 

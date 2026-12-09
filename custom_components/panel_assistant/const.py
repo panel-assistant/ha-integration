@@ -113,6 +113,10 @@ DEVICE_SETUP_ADOPT = "adopt"
 # update ("update"), and removed when its device setup pass finishes. An entry
 # without it never gets the pass unless the owner confirms its Repair.
 CONF_DEVICE_SETUP_OWED = "device_setup_owed"
+# The build a failed update named, kept when the owner clears its Repair before
+# the panel is seen on it: the update is not confirmed, so the pass it owes
+# waits for that build. Removed with the debt, or when a new operation owes it.
+CONF_DEVICE_SETUP_AWAITS = "device_setup_awaits"
 # Set together, only when an install Panel Assistant ran succeeds, and each
 # cleared once its default from the panel's previous setup is applied: the
 # card's Area and the offer of left-over apps. Updates and skips never set them.

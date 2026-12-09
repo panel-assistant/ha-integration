@@ -37,6 +37,7 @@ from .build_feed import (
 )
 from .client import HaPaneldError, UpdateRejectedError, _version_key
 from .const import (
+    CONF_DEVICE_SETUP_AWAITS,
     CONF_DEVICE_SETUP_OWED,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
@@ -1015,10 +1016,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self.hass, self._entry_id, allow_legacy=True
         )
         if reason in (None, "webview_download_deferred"):
-            owner = self.hass.config_entries.async_get_entry(self._entry_id)
-            if owner is not None and CONF_DEVICE_SETUP_OWED in owner.data:
-                # This finishes the update that left the pass owed: run it.
-                self._setup_owed = True
             if installed is not None:
                 await async_clear_update_failure_if_installed(
                     self.hass,
@@ -1028,6 +1025,15 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                     verified_success=True,
                     webview_completed=True,
                 )
+            owner = self.hass.config_entries.async_get_entry(self._entry_id)
+            if (
+                owner is not None
+                and CONF_DEVICE_SETUP_OWED in owner.data
+                # A cleared update whose build the panel does not run yet.
+                and CONF_DEVICE_SETUP_AWAITS not in owner.data
+            ):
+                # This finishes the update that left the pass owed: run it.
+                self._setup_owed = True
             await self.coordinator.async_request_refresh()
             return
         error = _update_error(

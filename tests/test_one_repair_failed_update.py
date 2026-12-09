@@ -3,19 +3,21 @@
 An update that fails before its last step leaves two things owed: the update
 itself, and the device setup pass that ends every update. While the update is
 not confirmed, only its Repair shows; its Try again finishes the setup too, and
-"Finish setting up" appears only once the update is confirmed (or its error
-cleared) and the setup alone is owed.
+"Finish setting up" appears only once the update is confirmed and the setup
+alone is owed. Clearing or ignoring the update Repair is not confirming it.
 
 Each row starts from a failed update and walks the owner through the Repairs
 the way Home Assistant does, through its Repairs API, so Core's own deletion
-of a finished Repair runs. After every step no panel shows both Repairs, and
-an owed setup with no update Repair and no pass running is never hidden.
+of a finished Repair runs. After every step no panel shows both Repairs,
+"Finish setting up" never shows for an unconfirmed update, and an owed setup
+for a confirmed one with no pass running is never hidden.
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -30,11 +32,16 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import device_setup
 from custom_components.panel_assistant import repairs as panel_repairs
+from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP_AWAITS,
     CONF_DEVICE_SETUP_OWED,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     update_unique_id,
+)
+from custom_components.panel_assistant.coordinator import (
+    HaPaneldDataUpdateCoordinator,
 )
 from custom_components.panel_assistant.entry_issues import async_reconcile_issues
 from custom_components.panel_assistant.panel_operations import (
@@ -49,6 +56,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.status import PanelStatus
 
 RECORD = {"did": "d" * 64, "package": "p", "version_code": 1500, "root": False}
 INSTALLED = "1.0.6 build 1400"
@@ -145,13 +153,25 @@ class Panel:
     def owed(self) -> str | None:
         return self.entry.data.get(CONF_DEVICE_SETUP_OWED)
 
+    def confirmed(self) -> bool:
+        """No update Repair in any state (ignored too), and none cleared unseen."""
+        return (
+            ir.async_get(self.hass).async_get_issue(
+                DOMAIN, panel_failure_issue_id(f"update:{self.entry.entry_id}")
+            )
+            is None
+            and CONF_DEVICE_SETUP_AWAITS not in self.entry.data
+        )
+
     async def settle(self) -> None:
         await self.hass.async_block_till_done(wait_background_tasks=True)
         shown = self.visible()
         assert shown != {UPDATE, SETUP}, "one problem shows two Repairs"
+        if SETUP in shown:
+            assert self.confirmed(), "Finish setting up for an unconfirmed update"
         if (
             self.owed() is not None
-            and UPDATE not in shown
+            and self.confirmed()
             and device_setup._running(self.hass, self.entry.entry_id) is None
             and not panel_operation_active(self.hass, self.entry.entry_id)
             and self.entry.state is ConfigEntryState.LOADED
@@ -182,9 +202,9 @@ class Panel:
         device_setup.async_mark_owed(self.hass, self.entry, device_setup.OWED_UPDATE)
         await self.restart()
 
-    async def setup_repair_then_failed_update(self) -> None:
+    async def setup_repair_then_failed_update(self, owed: str = "install") -> None:
         """A pass already left its Repair, then the owner's next update failed."""
-        device_setup.async_mark_owed(self.hass, self.entry, device_setup.OWED_INSTALL)
+        device_setup.async_mark_owed(self.hass, self.entry, owed)
         device_setup.async_raise_issue(self.hass, self.entry)
         assert self.visible() == {SETUP}
         await async_record_update_failure(
@@ -291,6 +311,25 @@ class Panel:
         )
         await self.settle()
 
+    async def panel_reports_old_build(self) -> None:
+        """The poll sees the panel still on the build it had before the update."""
+        await async_clear_update_failure_if_installed(
+            self.hass, self.entry.entry_id, "1.0.6", 1400
+        )
+        await self.settle()
+
+    async def reinstall(self) -> None:
+        """The owner installs the app again: the install owes its own pass."""
+        device_setup.async_request(self.hass, self.entry, device_setup.OWED_INSTALL)
+        await self.settle()
+
+    async def install_from_update_entity(self) -> None:
+        """The owner installs the offered build from the panel's update control."""
+        await self.hass.services.async_call(
+            "update", "install", {"entity_id": self.entity_id}, blocking=True
+        )
+        await self.settle()
+
 
 @pytest.fixture
 async def panel(
@@ -342,6 +381,18 @@ async def _idle(panel: Panel) -> None:
 async def _unloaded(panel: Panel) -> None:
     """The entry is not set up (the panel was offline when Home Assistant started)."""
     panel.entry.mock_state(panel.hass, ConfigEntryState.SETUP_RETRY)
+
+
+async def _setting_up(panel: Panel) -> None:
+    """Home Assistant sets the entry up: its reconcile runs before it is loaded."""
+    panel.entry.mock_state(panel.hass, ConfigEntryState.SETUP_IN_PROGRESS)
+    device_setup.async_reconcile(panel.hass, panel.entry)
+    await panel.settle()
+
+
+async def _loaded(panel: Panel) -> None:
+    panel.entry.mock_state(panel.hass, ConfigEntryState.LOADED)
+    await panel.settle()
 
 
 async def _set_up_again(panel: Panel) -> None:
@@ -399,6 +450,12 @@ FAILED = Panel.fails_after_delivery
 RESTARTED = Panel.restart_interrupted_update
 FOLDED = Panel.setup_repair_then_failed_update
 
+
+async def _folded_after_update(panel: Panel) -> None:
+    """An earlier update's pass left its Repair; the next update then failed."""
+    await panel.setup_repair_then_failed_update(device_setup.OWED_UPDATE)
+
+
 ROWS: dict[str, tuple[Step, ...]] = {
     # Try again installs the update; its own pass finishes or leaves the Repair.
     "try-again-installs": (
@@ -440,28 +497,37 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _try_again("create_entry"),
         _nothing_owed,
     ),
-    # Try again cannot go ahead: the update Repair stays the only one.
+    # Try again cannot go ahead: the update Repair stays the only one, and
+    # clearing it confirms nothing.
     "try-again-held-then-cleared": (
         FAILED,
         _gone,
         _try_again("form"),
         _shows(UPDATE),
         Panel.clear_error,
+        _shows(),
+        Panel.panel_reports_target,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
     ),
-    # Clear error first: the setup alone is owed, and its Repair works.
-    "clear-error-then-finish": (
+    # Clear error first: nothing shows until the panel is seen on the build;
+    # then the setup alone is owed, and its Repair works.
+    "clear-error-then-panel-reaches-target": (
         FAILED,
         Panel.clear_error,
+        _shows(),
+        Panel.panel_reports_old_build,
+        _shows(),
+        Panel.panel_reports_target,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
     ),
-    "clear-error-then-finish-not-ready-then-ready": (
+    "clear-error-then-target-then-finish-not-ready-then-ready": (
         FAILED,
         Panel.clear_error,
+        Panel.panel_reports_target,
         _not_ready,
         _finish("form"),
         _shows(SETUP),
@@ -469,9 +535,10 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _finish("create_entry"),
         _nothing_owed,
     ),
-    "clear-error-then-stop-asking": (
+    "clear-error-then-target-then-stop-asking": (
         FAILED,
         Panel.clear_error,
+        Panel.panel_reports_target,
         Panel.stop_asking,
         _nothing_owed,
     ),
@@ -479,8 +546,37 @@ ROWS: dict[str, tuple[Step, ...]] = {
         FAILED,
         Panel.clear_error,
         Panel.restart,
+        _shows(),
+        Panel.panel_reports_target,
         _shows(SETUP),
         _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # After Clear error the update control is the way back: its install owes
+    # and runs the pass, or a new failure raises the update Repair again.
+    "clear-error-then-install-from-update-control": (
+        FAILED,
+        Panel.clear_error,
+        _shows(),
+        Panel.install_from_update_entity,
+        _nothing_owed,
+    ),
+    "clear-error-then-reinstall-not-ready": (
+        FAILED,
+        Panel.clear_error,
+        _not_ready,
+        Panel.reinstall,
+        _shows(SETUP),
+        _ready,
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "clear-error-then-fails-again": (
+        FAILED,
+        Panel.clear_error,
+        FAILED,
+        _shows(UPDATE),
+        _try_again("create_entry"),
         _nothing_owed,
     ),
     # The panel reaches the build on its own: no pass runs unasked.
@@ -508,6 +604,31 @@ ROWS: dict[str, tuple[Step, ...]] = {
         FAILED,
         _unloaded,
         Panel.clear_error,
+        Panel.panel_reports_target,
+        _shows(),
+        _set_up_again,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # The update is confirmed after the entry's reconcile but before it is
+    # loaded: the setup Repair shows once setup ends, or at the next setup.
+    "confirmed-while-setting-up": (
+        FAILED,
+        _setting_up,
+        _shows(UPDATE),
+        Panel.panel_reports_target,
+        _shows(),
+        _loaded,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "confirmed-while-setting-up-then-setup-fails": (
+        FAILED,
+        _setting_up,
+        Panel.panel_reports_target,
+        _unloaded,
         _shows(),
         _set_up_again,
         _shows(SETUP),
@@ -522,12 +643,12 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _try_again("create_entry"),
         _nothing_owed,
     ),
-    # An ignored update Repair hides nothing: the setup it left owed shows
-    # until the owner shows the update Repair again, which folds it back.
+    # Ignoring the update Repair confirms nothing: no Repair shows until the
+    # owner shows it again, or the panel is seen on the build.
     "ignore-update-then-unignore": (
         FAILED,
         Panel.ignore_update,
-        _shows(SETUP),
+        _shows(),
         Panel.unignore_update,
         _shows(UPDATE),
         _try_again("create_entry"),
@@ -537,10 +658,20 @@ ROWS: dict[str, tuple[Step, ...]] = {
         FAILED,
         Panel.ignore_update,
         Panel.restart,
-        _shows(SETUP),
+        _shows(),
         Panel.unignore_update,
         _shows(UPDATE),
         _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    "ignore-update-then-panel-reaches-target": (
+        FAILED,
+        Panel.ignore_update,
+        Panel.panel_reports_old_build,
+        _shows(),
+        Panel.panel_reports_target,
+        _shows(SETUP),
+        _finish("create_entry"),
         _nothing_owed,
     ),
     # A restart in the middle of the update raises the update Repair alone.
@@ -557,6 +688,8 @@ ROWS: dict[str, tuple[Step, ...]] = {
         RESTARTED,
         Panel.clear_error,
         Panel.restart,
+        _shows(),
+        Panel.panel_reports_target,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
@@ -568,11 +701,23 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _try_again("create_entry"),
         _nothing_owed,
     ),
+    # An install's pass is for the build already running: clearing the
+    # later update's Repair leaves it to its own Repair.
     "setup-repair-then-failed-update-cleared": (
         FOLDED,
         Panel.clear_error,
         _shows(SETUP),
         _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # An earlier update's pass now waits with the failed update's build; the
+    # update control finishes both.
+    "update-setup-repair-then-failed-update-cleared": (
+        _folded_after_update,
+        _shows(UPDATE),
+        Panel.clear_error,
+        _shows(),
+        Panel.install_from_update_entity,
         _nothing_owed,
     ),
 }
@@ -626,3 +771,65 @@ async def test_a_pass_waiting_for_the_grant_repair_follows_how_it_ends(
     else:
         assert panel.attempt.await_count == 1
         await _nothing_owed(panel)
+
+
+async def test_the_health_poll_confirms_a_cleared_update_by_its_build(
+    hass: HomeAssistant,
+) -> None:
+    """With no update Repair left, the poll still watches the cleared update's build.
+
+    Until the panel reports that build, Finish setting up stays hidden; once
+    it does, the update is confirmed and the setup Repair shows.
+    """
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Portal", data={CONF_ADDRESS: "panel.local"}
+    )
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
+    device_setup.async_await_update(hass, entry, {"target_version": TARGET})
+    client = SimpleNamespace(
+        address="panel.local",
+        async_get_health=AsyncMock(),
+        async_get_status=AsyncMock(return_value=PanelStatus(0, 0)),
+        async_get_version_code=AsyncMock(),
+    )
+    coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)  # type: ignore[arg-type]
+    setup_issue = device_setup.device_setup_issue_id(entry.entry_id)
+
+    for version, code in (("1.0.6", 1400), ("1.0.7", 1500)):
+        client.async_get_health.return_value = PanelHealth(
+            version=version,
+            version_code=code,
+            panel_id="alpha",
+            build=str(code),
+            config_hash="abcd",
+            protocol=(5, 5),
+        )
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        await hass.async_block_till_done()
+        shown = ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is not None
+        assert shown is (code == 1500)
+        assert (CONF_DEVICE_SETUP_AWAITS in entry.data) is (code == 1400)
+    assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
+    entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+async def test_a_poll_for_another_panel_does_not_confirm_a_cleared_update(
+    panel: Panel,
+) -> None:
+    """A health answer that no longer belongs to this entry confirms nothing."""
+    await panel.fails_after_delivery()
+    await panel.clear_error()
+    for current in (False, True):
+        await async_clear_update_failure_if_installed(
+            panel.hass,
+            panel.entry.entry_id,
+            "1.0.7",
+            1500,
+            is_current=lambda current=current: current,
+        )
+        await panel.settle()
+        assert (CONF_DEVICE_SETUP_AWAITS in panel.entry.data) is not current
+        assert panel.visible() == ({SETUP} if current else set())

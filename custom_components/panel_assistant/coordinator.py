@@ -40,6 +40,7 @@ from .client import (
 )
 from .const import (
     CONF_DEVICE_SETUP,
+    CONF_DEVICE_SETUP_AWAITS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MAX_STATUS_RESPONSE_BYTES,
@@ -706,7 +707,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         )
 
         issue_id = panel_failure_issue_id(f"update:{self._entry_id}")
-        if ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is None:
+        entry = self._entry()
+        if (
+            ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is None
+            # A cleared update's pass still waits for the panel to reach its build.
+            and (entry is None or CONF_DEVICE_SETUP_AWAITS not in entry.data)
+        ):
             return
         installed_code = health.version_code
         if installed_code is None and allow_http:

@@ -21,7 +21,12 @@ from homeassistant.helpers.storage import Store
 
 from .build_feed import parse_build_request
 from .client import InvalidResponseError, is_newer_stable_version, is_version_at_least
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN, help_url
+from .const import (
+    CONF_DEVICE_SETUP_AWAITS,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+    help_url,
+)
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
 from .support_report import (
@@ -639,40 +644,14 @@ async def async_clear_update_failure_if_installed(
             None,
         )
         cleared_event = previous
-        if (
-            previous is not None
-            and previous.get("webview_pending")
-            and not webview_completed
-        ):
-            return False
-        target = previous.get("target_version") if previous is not None else None
-        if not isinstance(target, str):
-            if previous is None:
-                return verified_success
-            before = previous.get("observed_before")
-            if "observed_before" in previous:
-                if isinstance(before, list) and len(before) == 2:
-                    old_version, old_code = before
-                    if isinstance(old_version, str) and (
-                        is_newer_stable_version(installed_version, old_version)
-                        or (
-                            installed_version == old_version
-                            and isinstance(old_code, int)
-                            and installed_code is not None
-                            and installed_code > old_code
-                        )
-                    ):
-                        return True
-                return verified_success
-            return verified_success or (
-                verified_current_code is not None
-                and installed_code is not None
-                and installed_code >= verified_current_code
-            )
-        target_code = parse_build_request(target)
-        if target_code is not None:
-            return installed_code is not None and installed_code >= target_code
-        return is_version_at_least(installed_version, target) is True
+        return update_event_reached(
+            previous,
+            installed_version,
+            installed_code,
+            verified_success=verified_success,
+            verified_current_code=verified_current_code,
+            webview_completed=webview_completed,
+        )
 
     def cleared() -> None:
         if (
@@ -702,6 +681,69 @@ async def async_clear_update_failure_if_installed(
         ir.async_delete_issue(hass, DOMAIN, issue_id)
 
     await _failure_store(hass).clear(issue_id, cleared, reached)
+    entry = hass.config_entries.async_get_entry(entry_id)
+    awaited = entry.data.get(CONF_DEVICE_SETUP_AWAITS) if entry is not None else None
+    if (
+        entry is not None
+        and isinstance(awaited, dict)
+        and (is_current is None or is_current())
+        and update_event_reached(
+            awaited,
+            installed_version,
+            installed_code,
+            verified_success=verified_success,
+            verified_current_code=verified_current_code,
+        )
+    ):
+        from .device_setup import async_awaited_update_confirmed
+
+        async_awaited_update_confirmed(hass, entry)
+
+
+def update_event_reached(
+    previous: dict[str, Any] | None,
+    installed_version: str,
+    installed_code: int | None,
+    *,
+    verified_success: bool = False,
+    verified_current_code: int | None = None,
+    webview_completed: bool = False,
+) -> bool:
+    """Whether the panel runs the build a failed update named: it is confirmed."""
+    if (
+        previous is not None
+        and previous.get("webview_pending")
+        and not webview_completed
+    ):
+        return False
+    target = previous.get("target_version") if previous is not None else None
+    if not isinstance(target, str):
+        if previous is None:
+            return verified_success
+        before = previous.get("observed_before")
+        if "observed_before" in previous:
+            if isinstance(before, list) and len(before) == 2:
+                old_version, old_code = before
+                if isinstance(old_version, str) and (
+                    is_newer_stable_version(installed_version, old_version)
+                    or (
+                        installed_version == old_version
+                        and isinstance(old_code, int)
+                        and installed_code is not None
+                        and installed_code > old_code
+                    )
+                ):
+                    return True
+            return verified_success
+        return verified_success or (
+            verified_current_code is not None
+            and installed_code is not None
+            and installed_code >= verified_current_code
+        )
+    target_code = parse_build_request(target)
+    if target_code is not None:
+        return installed_code is not None and installed_code >= target_code
+    return is_version_at_least(installed_version, target) is True
 
 
 async def async_failure_events(
