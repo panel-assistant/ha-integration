@@ -994,6 +994,9 @@
       "kiosk_lock": {
         "name": "将 Android 锁定到仪表盘"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "网络 ADB"
       },

@@ -994,6 +994,9 @@
       "kiosk_lock": {
         "name": "Blokada Androida na pulpicie"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "ADB przez sieć"
       },

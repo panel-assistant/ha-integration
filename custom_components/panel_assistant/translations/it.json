@@ -994,6 +994,9 @@
       "kiosk_lock": {
         "name": "Blocca Android sulla plancia"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "ADB di rete"
       },

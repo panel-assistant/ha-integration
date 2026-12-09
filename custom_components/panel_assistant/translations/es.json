@@ -994,6 +994,9 @@
       "kiosk_lock": {
         "name": "Bloquear Android en el panel de control"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "ADB por red"
       },

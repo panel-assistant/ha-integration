@@ -994,6 +994,9 @@
       "kiosk_lock": {
         "name": "Закріплення Android на інформаційній панелі"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "Мережевий ADB"
       },

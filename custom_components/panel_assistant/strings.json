@@ -986,6 +986,9 @@
       "kiosk_lock": {
         "name": "Android dashboard lock"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "Network ADB"
       },

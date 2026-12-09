@@ -521,6 +521,14 @@
       "attributes": []
     },
     {
+      "channel": "microphone_mute",
+      "family": null,
+      "platform": "switch",
+      "translation_key": "microphone_mute",
+      "unique_suffix": "microphone_mute",
+      "attributes": []
+    },
+    {
       "channel": "network_adb",
       "family": null,
       "platform": "switch",

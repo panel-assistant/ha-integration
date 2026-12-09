@@ -11,6 +11,7 @@ import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.icon import async_get_icons
 from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -364,6 +365,73 @@ async def test_each_platform_sends_its_typed_value(
         (r["channel"], r["outcome"], r["code"], r["late"]) for r in commands["recent"]
     ] == [("camera_enabled" if suffix == "camera" else suffix, "applied", None, False)]
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+
+
+# The microphone mute switch as a panel with a microphone describes it: a
+# control shown with the panel's controls, not a configuration setting.
+MICROPHONE_MUTE: dict[str, Any] = {
+    "channel": "microphone_mute",
+    "platform": "switch",
+    "translation_key": "microphone_mute",
+    "unique_suffix": "microphone_mute",
+    "entity_category": None,
+    "enabled_default": True,
+}
+
+
+async def test_microphone_mute_is_a_switch_that_mutes_and_follows_the_panel(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """On mutes the panel's microphone; the state is what the panel reports."""
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        channels=[
+            *(item for item in DESCRIPTORS if item["channel"] != "microphone_mute"),
+            MICROPHONE_MUTE,
+        ],
+    )
+    assert panel.result["channels"]["unknown"] == []
+    registered = _native_entries(hass, native.entry_id)[f"{DID}_microphone_mute"]
+    assert (registered.domain, registered.entity_category) == ("switch", None)
+    entity_id = registered.entity_id
+
+    async def report(muted: bool) -> None:
+        observation = {"channel": "microphone_mute", "state": "known", "value": muted}
+        response = await _send(
+            panel.client, _report(panel.token, "delta", [observation])
+        )
+        assert response["success"], response
+        assert response["result"]["rejected"] == []
+        await hass.async_block_till_done()
+
+    await report(False)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == "off"
+    assert state.attributes["friendly_name"] == "alpha Microphone mute"
+    # The frontend shows a microphone, crossed out while muted.
+    icons = await async_get_icons(hass, "entity", {DOMAIN})
+    assert icons[DOMAIN]["switch"][registered.translation_key] == {
+        "default": "mdi:microphone",
+        "state": {"on": "mdi:microphone-off"},
+    }
+
+    for service, muted in (("turn_on", True), ("turn_off", False)):
+        call = _call(hass, "switch", service, {"entity_id": entity_id})
+        command = await panel.command()
+        assert command["channel"] == "microphone_mute"
+        assert command["value"] is muted
+        ack = await panel.answer(command["command_id"], "applied")
+        assert ack["success"], ack
+        async with asyncio.timeout(5):
+            assert await call is None
+        await report(muted)
+        assert hass.states.get(entity_id).state == ("on" if muted else "off")
 
 
 async def test_superseded_returns_and_values_stay_out_of_diagnostics(
