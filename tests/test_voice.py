@@ -26,6 +26,7 @@ from custom_components.panel_assistant.client import HaPaneldError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device import panel_display_name
 from custom_components.panel_assistant.identity import CONF_INSTALL_IDENTITY
+from custom_components.panel_assistant.shared_settings import async_get_shared_settings
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.voice import (
     PIPELINE_COLORS,
@@ -1187,3 +1188,65 @@ async def test_the_end_event_says_how_the_turn_ended(
     await panel.client.send_bytes(bytes([handler]))
 
     assert (await _turn_events(panel, run_id))[-1] == tail
+
+
+async def test_central_voice_settings_refuse_the_satellites_own_wake_word_choice(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+) -> None:
+    _panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    await async_get_shared_settings(hass).async_set_voice(wake_words=["okay_nabu"])
+    admin = await hass_ws_client(hass)
+    with patch(
+        "custom_components.panel_assistant.client.HaPaneldClient.async_set_voice_wake_words",
+        AsyncMock(),
+    ) as written:
+        response = await _send(
+            admin,
+            {
+                "type": "assist_satellite/set_wake_words",
+                "entity_id": entity_id,
+                "wake_word_ids": ["hey_jarvis"],
+            },
+        )
+    assert response["success"] is False, response
+    # Translated, and names where the words are chosen instead.
+    assert "All panels" in response["error"]["message"], response
+    written.assert_not_awaited()
+
+
+async def test_a_central_word_still_installing_is_not_offered_as_active(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+) -> None:
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    reported = await panel.configure(
+        active=["okay_nabu", "nocturna"], central=True, missing=["nocturna"]
+    )
+    assert reported["success"], reported
+    # A word neither held nor installing is still refused.
+    refused = await panel.configure(active=["okay_nabu", "nocturna"], missing=[])
+    assert refused["success"] is False
+    assert (
+        await panel.configure(
+            active=["okay_nabu", "nocturna"], central=True, missing=["nocturna"]
+        )
+    )["success"]
+    await hass.async_block_till_done()
+    voice = async_get_sessions(hass).get(entry.entry_id).voice
+    assert (voice.central, voice.missing) == (True, ("nocturna",))
+    admin = await hass_ws_client(hass)
+    configuration = await _send(
+        admin,
+        {
+            "type": "assist_satellite/get_configuration",
+            "entity_id": _satellite(hass, entry),
+        },
+    )
+    assert configuration["result"]["active_wake_words"] == ["okay_nabu"]

@@ -47,6 +47,7 @@ from .client import HaPaneldError, PanelSessionRequiredError
 from .const import DOMAIN
 from .duck import RoomDuck
 from .rest_api_fallback import paired_session_required
+from .shared_settings import async_shared_settings
 from .transport_protocol import CAPABILITY_VOICE, ERR_PANEL_UNAVAILABLE, MANAGE_SETTINGS
 from .transport_sessions import (
     PanelSession,
@@ -357,7 +358,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 )
                 for word in voice.wake_words
             ],
-            active_wake_words=list(voice.active),
+            # A central wake word still installing is not one it can listen for.
+            active_wake_words=list(voice.listening),
             # Zero means no limit, but Core's selector compares against it, so
             # the limit is every wake word the panel has.
             max_active_wake_words=max(1, len(voice.wake_words)),
@@ -366,9 +368,17 @@ class PanelAssistSatellite(AssistSatelliteEntity):
     async def async_set_configuration(
         self, config: AssistSatelliteConfiguration
     ) -> None:
-        """Write the active wake words to the panel's own settings."""
+        """Write the active wake words to the panel's own settings.
+
+        Refused while Panel Assistant holds central voice settings: every panel
+        then listens for the words chosen in All panels.
+        """
         entry = self.platform.config_entry
         assert entry is not None
+        if (shared := async_shared_settings(self.hass)) is not None and shared.voice:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="voice_managed_centrally"
+            )
         wake_words = list(config.active_wake_words)
         session = async_get_sessions(self.hass).get(entry.entry_id)
         try:

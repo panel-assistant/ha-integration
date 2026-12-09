@@ -107,6 +107,10 @@ def panel_device_info(
             info["hw_version"] = " · ".join(str(part) for part in parts if part)
         if hardware.get("serial_number"):
             info["serial_number"] = str(hardware["serial_number"])
+        if hardware.get("model_variant"):
+            # The exact model, where the panel's profile covers several, so
+            # the Overview still knows it while the panel is away.
+            info["model_id"] = str(hardware["model_variant"])
         macs = hardware.get("network_macs")
         if isinstance(macs, list):
             info["connections"] = {(dr.CONNECTION_NETWORK_MAC, mac) for mac in macs}
@@ -181,6 +185,7 @@ def async_refresh_panel_device(
         in (
             "manufacturer",
             "model",
+            "model_id",
             "sw_version",
             "hw_version",
             "serial_number",

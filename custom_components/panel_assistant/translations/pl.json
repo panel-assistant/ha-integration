@@ -726,17 +726,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Poziom hałasu w pomieszczeniu",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Powód",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Oczekiwanie na pierwszy odczyt",
+              "not_shared": "Panel tego nie udostępnia",
+              "not_readable": "Panel nie może tego odczytać",
+              "not_on_wifi": "Brak połączenia przez Wi-Fi",
+              "turned_off": "Wyłączone",
+              "not_ready": "Niegotowe"
             }
           }
         }
@@ -920,7 +920,7 @@
         "name": "Głośność"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Adaptacyjna głośność w cichym pomieszczeniu"
       }
     },
     "select": {
@@ -1042,10 +1042,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Czujnik hałasu w pomieszczeniu"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Adaptacyjna głośność mowy"
       }
     },
     "text": {
@@ -1183,6 +1183,9 @@
     },
     "voice_wake_words_rejected": {
       "message": "Panel nie zaakceptował słów wybudzających"
+    },
+    "voice_managed_centrally": {
+      "message": "Słowa budzące wybiera się w Panel Assistant wspólnie dla wszystkich paneli. Aby je zmienić, przejdź do widoku „Wszystkie panele”, otwórz kartę „Ustawienia” i znajdź sekcję „Asystent głosowy”."
     },
     "update_failed_on_panel": {
       "message": "Aktualizacja na panelu {panel} nie została ukończona. {reason}"
@@ -2472,7 +2475,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Przed wystąpieniem błędu aktualizacja była przesyłana z prędkością około {transfer_rate} KB/s.\n\nAby rozwiązać problem:\n1. Uruchom panel ponownie, a następnie wybierz **Spróbuj ponownie**.\n2. Jeśli błąd się powtórzy, sprawdź **Raport dla wsparcia** i wykonaj [kroki odzyskiwania]({repair_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Przed wystąpieniem błędu aktualizacja była przesyłana z prędkością około {transfer_rate} KB/s.\n\nAby rozwiązać problem:\n1. Uruchom panel ponownie, a następnie wybierz **Spróbuj ponownie**. Zobacz [kroki odzyskiwania]({repair_url}).\n2. Jeśli błąd się powtórzy, sprawdź **Raport dla wsparcia** i wykonaj [kroki odzyskiwania]({repair_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
@@ -3581,6 +3584,7 @@
     "abort": {
       "store_prerelease_on": "Wersje wstępne są włączone w sklepie.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
       "store_prerelease_off": "Wersje wstępne są wyłączone w sklepie.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
+      "store_prerelease_off_running_prerelease": "Wersje wstępne są wyłączone w sklepie. Ta wersja wstępna Panel Assistant może nadal oferować wersje wstępne dla paneli, dopóki nie zainstalujesz stabilnej wersji Panel Assistant.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
       "store_prerelease_disabled": "Na stronie urządzenia HACS rozwiń listę wyłączonych encji i wybierz „Pre-release”. W ustawieniach encji włącz opcję „Encja włączona” i wybierz „Aktualizuj”. Gdy pojawi się przełącznik „Pre-release”, włącz go.\n\n[Otwórz urządzenie HACS]({store_url})",
       "store_prerelease_unknown": "Ustawienie wersji wstępnych w sklepie jest niedostępne.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
       "removed_entry_deleted": "Panel Assistant został usunięty, a panel skasowany z Home Assistant.",

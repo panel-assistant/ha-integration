@@ -726,17 +726,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "室内噪声水平",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "正在等待首次读数",
+              "not_shared": "面板未共享",
+              "not_readable": "面板无法读取",
+              "not_on_wifi": "未通过 Wi-Fi 连接",
+              "turned_off": "已关闭",
+              "not_ready": "未就绪"
             }
           }
         }
@@ -920,7 +920,7 @@
         "name": "音量"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "安静房间中的自适应音量"
       }
     },
     "select": {
@@ -1042,10 +1042,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "室内噪声传感器"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "自适应语音音量"
       }
     },
     "text": {
@@ -1168,6 +1168,9 @@
     },
     "voice_wake_words_rejected": {
       "message": "面板未接受唤醒词"
+    },
+    "voice_managed_centrally": {
+      "message": "Panel Assistant 会为所有面板统一设置唤醒词。要修改唤醒词，请前往“所有面板”的“设置”选项卡，在“语音助手”卡片中修改。"
     },
     "voice_panel_not_connected": {
       "message": "面板未连接"
@@ -2472,7 +2475,7 @@
         "step": {
           "init": {
             "title": "解决面板错误",
-            "description": "更新传输在失败前的速度约为 {transfer_rate} KB/s。\n\n解决方法：\n1. 重启面板，然后选择 **重试**。\n2. 如果再次失败，请查看 **支持报告** 并按照[恢复步骤]({repair_url})操作。\n\n[了解更多]({learn_more_url})",
+            "description": "更新传输在失败前的速度约为 {transfer_rate} KB/s。\n\n解决方法：\n1. 重启面板，然后选择 **重试**。请参阅[恢复步骤]({repair_url})。\n2. 如果再次失败，请查看 **支持报告** 并按照[恢复步骤]({repair_url})操作。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "authorize_adb": "允许更新",
@@ -3169,8 +3172,8 @@
           "removal_busy": "另一项操作正在更改此面板。未移除任何内容；请在该操作完成后重试。",
           "removal_adb_unreachable": "Home Assistant 无法通过 Android Debug Bridge（端口 5555）连接到面板。未移除任何内容。请确认面板已开启且网络调试仍处于启用状态，然后重试。",
           "removal_adb_lease": "未移除任何内容。面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-          "removal_adb_lease_switch_now": "未移除任何内容。面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-          "removal_adb_lease_switch": "未移除任何内容。面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "removal_adb_lease_switch_now": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。然后重试。或者恢复面板与 Home Assistant 自身端口的连接，然后重试即可。",
+          "removal_adb_lease_switch": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接，然后重试即可。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
           "removal_adb_authorization": "面板尚未接受此 Home Assistant 实例的 Android Debug Bridge 连接。未移除任何内容。请先选择“允许更新”，然后重试。",
           "removal_panel_changed": "此面板的地址现在由另一台设备响应。未移除任何内容。",
           "removal_approval_required": "此面板需要批准才能交还主屏幕的控制权。未做任何更改，Panel Assistant 仍已安装。请在面板上批准请求，然后再次提交。",
@@ -3559,8 +3562,8 @@
       "removal_busy": "另一项操作正在更改此面板。未移除任何内容；请在该操作完成后重试。",
       "removal_adb_unreachable": "Home Assistant 无法通过 Android Debug Bridge（端口 5555）连接到面板。未移除任何内容。请确认面板已开启且网络调试仍处于启用状态，然后重试。",
       "removal_adb_lease": "未移除任何内容。面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-      "removal_adb_lease_switch_now": "未移除任何内容。面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-      "removal_adb_lease_switch": "未移除任何内容。面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+      "removal_adb_lease_switch_now": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。然后重试。或者恢复面板与 Home Assistant 自身端口的连接，然后重试即可。",
+      "removal_adb_lease_switch": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接，然后重试即可。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
       "removal_adb_authorization": "面板尚未接受此 Home Assistant 实例的 Android Debug Bridge 连接。未移除任何内容。请先选择“允许更新”，然后重试。",
       "removal_adb_authorization_unavailable": "面板尚未授权此 Home Assistant 实例使用 Android 调试桥。未移除任何内容。请检查面板是否已开机且能响应，然后重试。",
       "removal_panel_changed": "此面板的地址现在由另一台设备响应。未移除任何内容。",
@@ -3581,6 +3584,7 @@
     "abort": {
       "store_prerelease_on": "商店已启用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "store_prerelease_off": "商店已禁用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
+      "store_prerelease_off_running_prerelease": "商店已禁用预发布版本。 此 Panel Assistant 预发布版本仍可能提供面板的预发布版本，直到你安装稳定版 Panel Assistant。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "store_prerelease_disabled": "在 HACS 设备页面展开已禁用的实体列表，然后打开“Pre-release”。在其设置中打开“已启用”，然后选择“更新”。出现“Pre-release”开关后，将其打开。\n\n[打开 HACS 设备]({store_url})",
       "store_prerelease_unknown": "无法读取商店的预发布设置。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "removed_entry_deleted": "已移除 Panel Assistant，并已从 Home Assistant 删除该面板。",

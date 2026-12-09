@@ -160,11 +160,11 @@ export class PanelBackups {
     await this.load();
   }
 
-  async #delete(entryId, snapshot) {
+  async #delete(entryId, takenAt, target) {
     const m = this.#m;
-    if (!window.confirm(formatFrontendMessage(m.deleteConfirm, { time: backupTime(snapshot.taken_at, this.#language) }))) return;
+    if (!window.confirm(formatFrontendMessage(m.deleteConfirm, { time: backupTime(takenAt, this.#language) }))) return;
     try {
-      await this.#host.hass().callWS({ type: `${PREFIX}/delete`, entry_id: entryId, snapshot_id: snapshot.id });
+      await this.#host.hass().callWS({ type: `${PREFIX}/delete`, entry_id: entryId, ...target });
       this.#status.set(entryId, { kind: 'ok', key: 'deleted', values: {} });
     } catch (error) {
       const key = error?.code === 'panel_backup_pinned' ? 'backupPinned'
@@ -278,7 +278,7 @@ export class PanelBackups {
         ? formatFrontendMessage(m[CHECKS[check.event]], { time: backupTime(check.at, language) })
         : m.notChecked));
     }
-    if (panel.snapshots.length) label.append(el('small', {}, formatFrontendMessage(m.spaceUsed, { size: backupSize(panel.stored_bytes, language) })));
+    if (panel.snapshots.length || panel.recovery_files.length) label.append(el('small', {}, formatFrontendMessage(m.spaceUsed, { size: backupSize(panel.stored_bytes, language) })));
     if (panel.removed_at && panel.delete_after) {
       label.append(el('small', {}, formatFrontendMessage(m.removedNote, {
         removed: backupTime(panel.removed_at, language, { dateStyle: 'medium' }), due: backupTime(panel.delete_after, language, { dateStyle: 'medium' }),
@@ -383,7 +383,7 @@ export class PanelBackups {
       encodeURIComponent(snapshot.id), `panel-backup-${snapshot.id}.zip`)));
     // A removed panel has nothing to restore onto; its backups are offered on other panels instead.
     if (panel.registered && !panel.removed_at) control.append(button(m.restore, '', () => this.#preview(panel.entry_id, panel.entry_id, snapshot.id)));
-    control.append(button(m.delete, 'danger', () => this.#delete(panel.entry_id, snapshot)));
+    control.append(button(m.delete, 'danger', () => this.#delete(panel.entry_id, snapshot.taken_at, { snapshot_id: snapshot.id })));
     row.append(label, control);
     return row;
   }
@@ -405,6 +405,8 @@ export class PanelBackups {
       const control = el('div', { class: 'fctl' });
       control.append(button(m.download, '', () => this.#download(panel.entry_id,
         `recovery/${file.digest}`, `panel-recovery-${file.digest}.sqlite`)));
+      if (!file.pinned) control.append(button(m.delete, 'danger',
+        () => this.#delete(panel.entry_id, file.stored_at, { recovery_digest: file.digest })));
       row.append(label, control);
       rows.append(row);
     }

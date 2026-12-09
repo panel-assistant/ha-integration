@@ -726,17 +726,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Raumgeräuschpegel",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Grund",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Warten auf den ersten Messwert",
+              "not_shared": "Vom Panel nicht freigegeben",
+              "not_readable": "Das Panel kann den Wert nicht lesen",
+              "not_on_wifi": "Nicht über Wi-Fi verbunden",
+              "turned_off": "Ausgeschaltet",
+              "not_ready": "Nicht bereit"
             }
           }
         }
@@ -920,7 +920,7 @@
         "name": "Lautstärke"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Adaptive Lautstärke in einem ruhigen Raum"
       }
     },
     "select": {
@@ -1042,10 +1042,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Raumgeräuschsensor"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Adaptive Sprachlautstärke"
       }
     },
     "text": {
@@ -1168,6 +1168,9 @@
     },
     "voice_wake_words_rejected": {
       "message": "Das Panel hat die Aktivierungswörter nicht angenommen"
+    },
+    "voice_managed_centrally": {
+      "message": "Die Aktivierungswörter werden in Panel Assistant für alle Panels festgelegt. Du kannst sie unter „Alle Panels“ im Tab „Einstellungen“ in der Karte „Sprachassistent“ ändern"
     },
     "voice_panel_not_connected": {
       "message": "Das Panel ist nicht verbunden"
@@ -2472,7 +2475,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Die Übertragung der Aktualisierung lief vor dem Fehler mit etwa {transfer_rate} KB/s.\n\nSo beheben Sie das Problem:\n1. Starten Sie das Panel neu und wählen Sie **Erneut versuchen**.\n2. Prüfen Sie bei einem erneuten Fehler **Supportbericht** und folgen Sie den [Schritten zur Wiederherstellung]({repair_url}).\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "Die Übertragung der Aktualisierung lief vor dem Fehler mit etwa {transfer_rate} KB/s.\n\nSo beheben Sie das Problem:\n1. Starten Sie das Panel neu und wählen Sie **Erneut versuchen**. Siehe [Schritte zur Wiederherstellung]({repair_url}).\n2. Prüfen Sie bei einem erneuten Fehler **Supportbericht** und folgen Sie den [Schritten zur Wiederherstellung]({repair_url}).\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -3169,7 +3172,7 @@
           "removal_busy": "Ein anderer Vorgang verändert dieses Panel bereits. Es wurde nichts entfernt; versuche es erneut, wenn er abgeschlossen ist.",
           "removal_adb_unreachable": "Home Assistant konnte das Panel nicht über die Android Debug Bridge (Port 5555) erreichen. Es wurde nichts entfernt. Prüfe, ob das Panel eingeschaltet und das Debugging über das Netzwerk noch aktiviert ist, und versuche es erneut.",
           "removal_adb_lease": "Es wurde nichts entfernt. Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf diesem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant), und versuche es dann erneut; mehr ist nicht nötig. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet. Wenn das Panel im Hardened-Modus ist, wechsle zuerst direkt am Panel zurück in den Relaxed-Modus. Danach kannst du „Netzwerk-ADB“ auf der Einstellungsseite des Panels (Port 8888) einschalten.",
-          "removal_adb_lease_switch_now": "Es wurde nichts entfernt. Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant), und versuche es dann erneut; mehr ist nicht nötig. Oder aktiviere auf der eigenen Einstellungsseite des Panels (Port 8888) Network ADB unter System (eine erweiterte Einstellung); das Panel erlaubt dies jetzt, da es seit einigen Minuten keine Verbindung zu Home Assistant hat. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
+          "removal_adb_lease_switch_now": "Es wurde nichts entfernt. Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf dem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Aktiviere auf der Einstellungsseite des Panels (Port 8888) unter System die erweiterte Einstellung Netzwerk-ADB (Network ADB), um den Zugriff wiederherzustellen. Das Panel erlaubt dies jetzt. Wenn Keep ADB off dort aktiv ist, wird diese Einstellung dadurch ausgeschaltet. Versuche es dann erneut. Alternativ kannst du dem Panel wieder Zugriff auf Home Assistant über dessen eigenen Port ermöglichen und es dann erneut versuchen. Weitere Schritte sind dafür nicht nötig.",
           "removal_adb_lease_switch": "Es wurde nichts entfernt. Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant), und versuche es dann erneut; mehr ist nicht nötig. Oder aktiviere auf der eigenen Einstellungsseite des Panels (Port 8888) Network ADB unter System (eine erweiterte Einstellung); das Panel erlaubt dies, sobald es seit einigen Minuten keine Verbindung zu Home Assistant hat, also in etwa weiteren {minutes} Minuten. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
           "removal_adb_authorization": "Das Panel hat diese Home Assistant-Instanz für die Android Debug Bridge noch nicht akzeptiert. Es wurde nichts entfernt. Wähle zuerst „Updates erlauben“ und versuche es dann erneut.",
           "removal_panel_changed": "Unter der Adresse dieses Panels antwortet jetzt ein anderes Gerät. Es wurde nichts entfernt.",
@@ -3559,7 +3562,7 @@
       "removal_busy": "Ein anderer Vorgang verändert dieses Panel bereits. Es wurde nichts entfernt; versuche es erneut, wenn er abgeschlossen ist.",
       "removal_adb_unreachable": "Home Assistant konnte das Panel nicht über die Android Debug Bridge (Port 5555) erreichen. Es wurde nichts entfernt. Prüfe, ob das Panel eingeschaltet und das Debugging über das Netzwerk noch aktiviert ist, und versuche es erneut.",
       "removal_adb_lease": "Es wurde nichts entfernt. Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf diesem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant), und versuche es dann erneut; mehr ist nicht nötig. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet. Wenn das Panel im Hardened-Modus ist, wechsle zuerst direkt am Panel zurück in den Relaxed-Modus. Danach kannst du „Netzwerk-ADB“ auf der Einstellungsseite des Panels (Port 8888) einschalten.",
-      "removal_adb_lease_switch_now": "Es wurde nichts entfernt. Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant), und versuche es dann erneut; mehr ist nicht nötig. Oder aktiviere auf der eigenen Einstellungsseite des Panels (Port 8888) Network ADB unter System (eine erweiterte Einstellung); das Panel erlaubt dies jetzt, da es seit einigen Minuten keine Verbindung zu Home Assistant hat. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
+      "removal_adb_lease_switch_now": "Es wurde nichts entfernt. Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf dem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Aktiviere auf der Einstellungsseite des Panels (Port 8888) unter System die erweiterte Einstellung Netzwerk-ADB (Network ADB), um den Zugriff wiederherzustellen. Das Panel erlaubt dies jetzt. Wenn Keep ADB off dort aktiv ist, wird diese Einstellung dadurch ausgeschaltet. Versuche es dann erneut. Alternativ kannst du dem Panel wieder Zugriff auf Home Assistant über dessen eigenen Port ermöglichen und es dann erneut versuchen. Weitere Schritte sind dafür nicht nötig.",
       "removal_adb_lease_switch": "Es wurde nichts entfernt. Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant), und versuche es dann erneut; mehr ist nicht nötig. Oder aktiviere auf der eigenen Einstellungsseite des Panels (Port 8888) Network ADB unter System (eine erweiterte Einstellung); das Panel erlaubt dies, sobald es seit einigen Minuten keine Verbindung zu Home Assistant hat, also in etwa weiteren {minutes} Minuten. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
       "removal_adb_authorization": "Das Panel hat diese Home Assistant-Instanz für die Android Debug Bridge noch nicht akzeptiert. Es wurde nichts entfernt. Wähle zuerst „Updates erlauben“ und versuche es dann erneut.",
       "removal_adb_authorization_unavailable": "Das Panel hat diese Instanz von Home Assistant nicht für die Android Debug Bridge zugelassen. Es wurde nichts entfernt. Prüfe, ob das Panel eingeschaltet ist und antwortet, und versuche es dann erneut.",
@@ -3581,6 +3584,7 @@
     "abort": {
       "store_prerelease_on": "Vorabversionen sind im Store aktiviert.\n\n[Panel Assistant im Store öffnen]({store_url})",
       "store_prerelease_off": "Vorabversionen sind im Store deaktiviert.\n\n[Panel Assistant im Store öffnen]({store_url})",
+      "store_prerelease_off_running_prerelease": "Vorabversionen sind im Store deaktiviert. Diese Vorabversion von Panel Assistant kann weiterhin Vorabversionen für Panels anbieten, bis du eine stabile Version von Panel Assistant installierst.\n\n[Panel Assistant im Store öffnen]({store_url})",
       "store_prerelease_disabled": "Öffne auf der HACS-Geräteseite die Liste der deaktivierten Entitäten und wähle „Pre-release“. Schalte in den Einstellungen der Entität „Aktiviert“ ein und wähle „Aktualisieren“. Schalte anschließend den Schalter „Pre-release“ ein, sobald er angezeigt wird.\n\n[HACS-Gerät öffnen]({store_url})",
       "store_prerelease_unknown": "Die Einstellung für Vorabversionen im Store ist nicht verfügbar.\n\n[Panel Assistant im Store öffnen]({store_url})",
       "removed_entry_deleted": "Panel Assistant wurde entfernt und das Panel aus Home Assistant gelöscht.",

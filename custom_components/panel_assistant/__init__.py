@@ -218,6 +218,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .gesture_actions import async_setup_gestures
 
     async_setup_gestures(hass)
+    from .voice_settings import async_setup_voice_settings
+
+    async_setup_voice_settings(hass)
+
     from .central_settings import async_setup_central
 
     async_setup_central(hass)

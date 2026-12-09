@@ -2,7 +2,9 @@
 
 The hello's ``presence`` offer, the ``presence.update`` push, and the
 ``panel_assistant/presence`` and ``panel_assistant/ha_read`` commands (native
-transport protocol section 28; see ``presence_sources.py``). Pure: nothing
+transport protocol section 28), and their twins for the room lights that count
+as presence: the ``lights`` offer, ``lights.update`` and ``panel_assistant/lights``
+(section 30; see ``presence_sources.py``). Pure: nothing
 here reads Home Assistant. Kept apart from ``transport_protocol.py``, which
 imports the offer for its hello schema.
 """
@@ -18,11 +20,17 @@ from .const import DOMAIN
 
 COMMAND_PRESENCE: Final = f"{DOMAIN}/presence"
 COMMAND_HA_READ: Final = f"{DOMAIN}/ha_read"
+COMMAND_LIGHTS: Final = f"{DOMAIN}/lights"
 # Tells the panel its changed presence result, as ``args: {"presence": ...}``.
 MANAGE_PRESENCE_UPDATE: Final = "presence.update"
+# Tells the panel its changed lights result, as ``args: {"lights": ...}``.
+MANAGE_LIGHTS_UPDATE: Final = "lights.update"
 # The panel's own cap on chosen sources (``MAX_PRESENCE_HA_SOURCES``).
 MAX_PRESENCE_SOURCES: Final = 16
 # The activity chart's longest window, 48 h, plus its 1 h warm-up.
+# The panel keeps at most this many lights of one result (``MAX_LIGHTS``);
+# an Area with more is cut to the first this many by name, then id.
+MAX_AREA_LIGHTS: Final = 1024
 MAX_PRESENCE_HISTORY_MS: Final = 49 * 3_600_000
 MAX_PRESENCE_HISTORY_SOURCES: Final = 64
 HA_READ_KINDS: Final = (
@@ -30,9 +38,11 @@ HA_READ_KINDS: Final = (
     "lux_sources",
     "lux_history",
     "presence_history",
+    "light_sources",
 )
 _MAX_STRING_LENGTH: Final = 255
 _PRESENCE_SOURCE = re.compile(r"^binary_sensor\.[a-z0-9_]+$")
+_LIGHT_SOURCE = re.compile(r"^light\.[a-z0-9_]+$")
 _DIGEST = re.compile(r"^[0-9a-f]{32}$")
 _SESSION_TOKEN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
@@ -53,6 +63,15 @@ def presence_offer(value: Any) -> dict[str, Any] | None:
     an unreadable Area name or digest is none, unreadable source ids are
     dropped, and sources past the panel's own cap are not read.
     """
+    return _offer(value, _PRESENCE_SOURCE)
+
+
+def lights_offer(value: Any) -> dict[str, Any] | None:
+    """The panel's room-light inputs, read as leniently as ``presence_offer``."""
+    return _offer(value, _LIGHT_SOURCE)
+
+
+def _offer(value: Any, pattern: re.Pattern[str]) -> dict[str, Any] | None:
     if not (
         isinstance(value, dict)
         and type(value.get("version")) is int
@@ -65,11 +84,7 @@ def presence_offer(value: Any) -> dict[str, Any] | None:
     sources: list[str] = []
     if isinstance(raw, list):
         for item in raw[: MAX_PRESENCE_SOURCES * 4]:
-            if (
-                _plain(item)
-                and _PRESENCE_SOURCE.fullmatch(item)
-                and item not in sources
-            ):
+            if _plain(item) and pattern.fullmatch(item) and item not in sources:
                 sources.append(item)
     held = value.get("held")
     if not (isinstance(held, str) and _DIGEST.fullmatch(held)):
@@ -118,6 +133,16 @@ PRESENCE_SCHEMA: Final = vol.Schema(
         vol.Required("session"): _token,
         # Null stops: the panel no longer uses Home Assistant presence.
         vol.Required("presence"): vol.Any(None, dict),
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+LIGHTS_SCHEMA: Final = vol.Schema(
+    {
+        vol.Required("type"): COMMAND_LIGHTS,
+        vol.Required("session"): _token,
+        # Null stops: no room light counts as presence on the panel any more.
+        vol.Required("lights"): vol.Any(None, dict),
     },
     extra=vol.REMOVE_EXTRA,
 )

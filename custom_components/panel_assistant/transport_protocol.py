@@ -26,7 +26,7 @@ from .address import normalize_interface_address
 from .client import is_valid_discovery_id, is_valid_panel_version
 from .const import DOMAIN, MAX_ANDROID_INTEGER
 from .contract import CONTRACT
-from .presence_protocol import presence_offer
+from .presence_protocol import lights_offer, presence_offer
 from .support_report import SUPPORT_REPORT_MARKER
 
 COMMAND_HELLO: Final = f"{DOMAIN}/hello"
@@ -586,6 +586,11 @@ HELLO_SCHEMA: Final = vol.Schema(
         # Granted only for exactly 1 (protocol section 29); kept as sent, so
         # another value is no grant rather than a refused hello.
         vol.Optional("wake_clips"): object,
+        # ``1`` from a management session that follows the central voice
+        # settings in ``shared_settings.apply`` (see ``shared_settings.py``). A
+        # field rather than a capability: released integrations refuse a hello
+        # offering more than sixteen capabilities.
+        vol.Optional("voice_central"): object,
         # ``1`` from a management session that follows the central built-in
         # renderer settings in ``shared_settings.apply``. A field rather than a
         # capability: released integrations refuse a hello offering more than
@@ -598,6 +603,9 @@ HELLO_SCHEMA: Final = vol.Schema(
         # The panel's Auto sleep inputs; its presence asks for a presence
         # result (see ``presence_sources.py``).
         vol.Optional("presence"): presence_offer,
+        # The room lights that count as presence; its presence asks for a
+        # lights result (see ``presence_sources.py``).
+        vol.Optional("lights"): lights_offer,
         vol.Optional("bluetooth"): _bluetooth_offer,
         # What the sidebar's screen view can do on the panel now: show its
         # screen, and send taps to it. Absent from older apps.

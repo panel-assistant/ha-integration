@@ -163,7 +163,7 @@ test('each served page, and only a page, is told the sidebar takes its moves', a
   fromWindow(frame, { type: 'panel-assistant-wait' });
   assert.deepEqual(frame.posted.filter(([message]) => message.type === 'panel-assistant-moves'), []);
   served($('#frame'), '');
-  assert.deepEqual(frame.posted.filter(([message]) => message.type === 'panel-assistant-moves'), [[{ type: 'panel-assistant-moves' }, '*']]);
+  assert.deepEqual(frame.posted.filter(([message]) => message.type === 'panel-assistant-moves'), [[{ type: 'panel-assistant-moves', opens: ['panel-assistant-open-all'] }, '*']]);
 });
 
 test('a card a route named stays in the address across a new session, for a reload or a later Back', async t => {
@@ -195,4 +195,19 @@ test('a page opened in a fresh frame of the same session is not failed by the ea
   assert.equal(sessions(subs)[0].unsubscribed, 0);
   assert.equal($('#failure').hidden, true, 'the earlier frame\'s silence fails nothing');
   assert.equal($('#frame').hidden, false);
+});
+
+test('a served page\'s link to an All panels tab opens that tab, heard only from the frame and only for a tab', async t => {
+  const { $, subs } = await mounted(t, '/one');
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  served($('#frame'), '');
+  const before = pushed.length;
+  fromWindow(frameWindow(), { type: 'panel-assistant-open-all', tab: 'settings' }); await tick();
+  assert.deepEqual(entries(before), [], 'another window');
+  for (const tab of ['voice', '../config', undefined]) fromWindow($('#frame').contentWindow, { type: 'panel-assistant-open-all', tab });
+  await tick();
+  assert.deepEqual(entries(before), [], 'not a tab of All panels');
+  fromWindow($('#frame').contentWindow, { type: 'panel-assistant-open-all', tab: 'settings' }); await tick();
+  assert.deepEqual(entries(before), ['/panel-assistant/all/settings']);
+  assert.equal($('#all-settings').hidden, false);
 });

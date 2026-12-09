@@ -398,7 +398,7 @@
         "name": "Volume"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Volume adaptativo em ambiente silencioso"
       }
     },
     "select": {
@@ -951,17 +951,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Nível de ruído do ambiente",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Aguardando a primeira leitura",
+              "not_shared": "Não compartilhado pelo painel",
+              "not_readable": "O painel não consegue ler",
+              "not_on_wifi": "Não conectado via Wi-Fi",
+              "turned_off": "Desativado",
+              "not_ready": "Não está pronto"
             }
           }
         }
@@ -1034,10 +1034,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Sensor de ruído do ambiente"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Volume de voz adaptativo"
       }
     },
     "text": {
@@ -1168,6 +1168,9 @@
     },
     "voice_wake_words_rejected": {
       "message": "O painel não aceitou as palavras de ativação"
+    },
+    "voice_managed_centrally": {
+      "message": "As palavras de ativação são configuradas para todos os painéis no Panel Assistant. Para alterá-las, abra a aba “Configurações” em “Todos os painéis” e use o cartão “Assistente de voz”"
     },
     "voice_panel_not_connected": {
       "message": "O painel não está conectado"
@@ -3581,6 +3584,7 @@
     "abort": {
       "store_prerelease_on": "As versões de pré-lançamento estão ativadas na loja.\n\n[Abrir o Panel Assistant na loja]({store_url})",
       "store_prerelease_off": "As versões de pré-lançamento estão desativadas na loja.\n\n[Abrir o Panel Assistant na loja]({store_url})",
+      "store_prerelease_off_running_prerelease": "As versões de pré-lançamento estão desativadas na loja. Esta versão de pré-lançamento do Panel Assistant ainda pode oferecer versões de pré-lançamento para painéis até você instalar uma versão estável do Panel Assistant.\n\n[Abrir o Panel Assistant na loja]({store_url})",
       "store_prerelease_disabled": "Entre as entidades desabilitadas na página do dispositivo HACS, abra Pre-release. Nas configurações da entidade, ligue a opção Habilitado e selecione Atualizar. Quando o interruptor Pre-release aparecer, ligue-o.\n\n[Abrir dispositivo HACS]({store_url})",
       "store_prerelease_unknown": "A configuração de versões de pré-lançamento da loja está indisponível.\n\n[Abrir o Panel Assistant na loja]({store_url})",
       "removed_entry_deleted": "O Panel Assistant foi removido e o painel foi excluído do Home Assistant.",

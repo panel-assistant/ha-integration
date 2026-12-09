@@ -70,6 +70,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
 from .repairs_microphone import async_reconcile_microphone_issue
+from .shared_settings import async_shared_settings
 from .transport_protocol import (
     _CONTROL_CHARACTERS,
     CAPABILITY_VOICE,
@@ -183,6 +184,19 @@ class VoiceConfiguration:
     pipelines: Mapping[str, str]
     # Absent from panels that predate the microphone check.
     microphone: MicrophoneCheck | None = None
+    # Whether the values are Panel Assistant's central voice settings rather
+    # than the panel's own; False from panels that cannot follow them.
+    central: bool = False
+    # Central wake words the panel does not hold yet (a model still installing).
+    missing: tuple[str, ...] = ()
+
+    @property
+    def listening(self) -> tuple[str, ...]:
+        """The active wake words the panel holds, so can listen for."""
+        held = {word.id for word in self.wake_words}
+        return tuple(
+            wake_word_id for wake_word_id in self.active if wake_word_id in held
+        )
 
     def phrase(self, wake_word_id: str | None) -> str | None:
         """Return the phrase of one wake word."""
@@ -233,7 +247,8 @@ def _microphone(value: Any) -> MicrophoneCheck | None:
 
 def _configuration_consistent(msg: dict[str, Any]) -> dict[str, Any]:
     ids = [item["id"] for item in msg["wake_words"]]
-    if len(set(ids)) != len(ids) or not set(msg["active"]) <= set(ids):
+    # A central wake word still installing is active but not held yet.
+    if len(set(ids)) != len(ids) or not set(msg["active"]) <= {*ids, *msg["missing"]}:
         raise vol.Invalid("active wake words must be among the available ones")
     return msg
 
@@ -250,6 +265,8 @@ VOICE_CONFIGURATION_SCHEMA: Final = vol.All(
             vol.Required("active"): _bounded_list(MAX_WAKE_WORDS, _code),
             vol.Optional("pipelines", default=dict): _pipelines,
             vol.Optional("microphone", default=None): _microphone,
+            vol.Optional("central", default=False): bool,
+            vol.Optional("missing", default=list): _bounded_list(MAX_WAKE_WORDS, _code),
         },
         extra=vol.REMOVE_EXTRA,
     ),
@@ -471,11 +488,15 @@ def ws_voice_configuration(
         active=tuple(msg["active"]),
         pipelines=msg["pipelines"],
         microphone=msg["microphone"],
+        central=msg["central"],
+        missing=tuple(msg["missing"]),
     )
     async_get_sessions(hass).mark_changed(session)
     if (entry := hass.config_entries.async_get_entry(session.entry_id)) is not None:
         async_reconcile_microphone_issue(hass, entry, session.voice)
         async_get_shared_wake_words(hass).converge(entry.entry_id)
+        if (shared := async_shared_settings(hass)) is not None:
+            shared.voice_reported(session)
     connection.send_result(msg["id"], {})
 
 

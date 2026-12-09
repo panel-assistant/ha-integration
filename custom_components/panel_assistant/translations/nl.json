@@ -726,17 +726,17 @@
         }
       },
       "room_noise_level": {
-        "name": "Room noise level",
+        "name": "Geluidsniveau in de ruimte",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Reden",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Wacht op de eerste meting",
+              "not_shared": "Niet gedeeld door het paneel",
+              "not_readable": "Het paneel kan dit niet uitlezen",
+              "not_on_wifi": "Niet verbonden via Wi-Fi",
+              "turned_off": "Uitgeschakeld",
+              "not_ready": "Niet gereed"
             }
           }
         }
@@ -920,7 +920,7 @@
         "name": "Volume"
       },
       "adaptive_volume_quiet": {
-        "name": "Adaptive volume in a quiet room"
+        "name": "Adaptief volume in een stille ruimte"
       }
     },
     "select": {
@@ -1042,10 +1042,10 @@
         }
       },
       "room_noise_sensor": {
-        "name": "Room noise sensor"
+        "name": "Sensor voor omgevingsgeluid"
       },
       "adaptive_volume": {
-        "name": "Adaptive voice volume"
+        "name": "Adaptief spraakvolume"
       }
     },
     "text": {
@@ -1183,6 +1183,9 @@
     },
     "voice_wake_words_rejected": {
       "message": "Het paneel heeft de activeringswoorden niet geaccepteerd"
+    },
+    "voice_managed_centrally": {
+      "message": "Je stelt de activeringswoorden voor alle panelen in via Panel Assistant. Ga naar het tabblad ‘Instellingen’ onder ‘Alle panelen’ en wijzig ze in de kaart ‘Spraakassistent’"
     },
     "update_failed_on_panel": {
       "message": "De update op {panel} is niet voltooid. {reason}"
@@ -2472,7 +2475,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "De update werd vóór de fout met ongeveer {transfer_rate} KB/s overgedragen.\n\nZo lost u dit op:\n1. Start het paneel opnieuw op en selecteer **Opnieuw proberen**.\n2. Controleer bij een nieuwe fout **Ondersteuningsrapport** en volg de [herstelstappen]({repair_url}).\n\n[Meer informatie]({learn_more_url})",
+            "description": "De update werd vóór de fout met ongeveer {transfer_rate} KB/s overgedragen.\n\nZo lost u dit op:\n1. Start het paneel opnieuw op en selecteer **Opnieuw proberen**. Zie de [herstelstappen]({repair_url}).\n2. Controleer bij een nieuwe fout **Ondersteuningsrapport** en volg de [herstelstappen]({repair_url}).\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -3169,7 +3172,7 @@
           "removal_busy": "Een andere bewerking wijzigt dit paneel al. Er is niets weggehaald; probeer het opnieuw als die klaar is.",
           "removal_adb_unreachable": "Home Assistant kon het paneel niet bereiken via de Android Debug Bridge (poort 5555). Er is niets weggehaald. Controleer of het paneel aan staat en foutopsporing via het netwerk nog is ingeschakeld, en probeer het opnieuw.",
           "removal_adb_lease": "Er is niets verwijderd. De app op het paneel heeft geantwoord, maar Android Debug Bridge is op dit paneel uitgeschakeld en het paneel kan Home Assistant niet bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant) en probeer het daarna opnieuw; verder is er niets nodig. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant. Als de Hardened-modus actief is, schakel dan eerst op het paneel zelf terug naar de Relaxed-modus, waarna je ‘Netwerk-ADB’ kunt inschakelen op de instellingenpagina van het paneel (poort 8888).",
-          "removal_adb_lease_switch_now": "Er is niets verwijderd. De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant) en probeer het daarna opnieuw; verder is er niets nodig. Of schakel op de eigen instellingenpagina van het paneel (poort 8888) Network ADB in onder Systeem (een geavanceerde instelling); het paneel staat dit nu toe omdat het al enkele minuten geen verbinding met Home Assistant heeft. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
+          "removal_adb_lease_switch_now": "Er is niets verwijderd. De app op het paneel heeft geantwoord, maar Android Debug Bridge staat uit en het paneel kan Home Assistant niet bereiken. Open de eigen instellingenpagina van het paneel (poort 8888) en schakel **Netwerk-ADB** in onder **Systeem**, bij de geavanceerde instellingen. Het paneel staat dit nu toe. Als **Keep ADB off** aanstaat, schakel je die instelling hiermee uit. Probeer het daarna opnieuw. Je kunt ook de verbinding van het paneel met de eigen poort van Home Assistant herstellen en het dan opnieuw proberen. Meer is niet nodig.",
           "removal_adb_lease_switch": "Er is niets verwijderd. De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant) en probeer het daarna opnieuw; verder is er niets nodig. Of schakel op de eigen instellingenpagina van het paneel (poort 8888) Network ADB in onder Systeem (een geavanceerde instelling); het paneel staat dit toe zodra het enkele minuten geen verbinding met Home Assistant heeft gehad, over ongeveer {minutes} minuten. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
           "removal_adb_authorization": "Het paneel heeft deze Home Assistant-instantie nog niet geaccepteerd voor de Android Debug Bridge. Er is niets weggehaald. Kies eerst ‘Updates toestaan’ en probeer het daarna opnieuw.",
           "removal_panel_changed": "Op het adres van dit paneel antwoordt nu een ander apparaat. Er is niets weggehaald.",
@@ -3559,7 +3562,7 @@
       "removal_busy": "Een andere bewerking wijzigt dit paneel al. Er is niets weggehaald; probeer het opnieuw als die klaar is.",
       "removal_adb_unreachable": "Home Assistant kon het paneel niet bereiken via de Android Debug Bridge (poort 5555). Er is niets weggehaald. Controleer of het paneel aan staat en foutopsporing via het netwerk nog is ingeschakeld, en probeer het opnieuw.",
       "removal_adb_lease": "Er is niets verwijderd. De app op het paneel heeft geantwoord, maar Android Debug Bridge is op dit paneel uitgeschakeld en het paneel kan Home Assistant niet bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant) en probeer het daarna opnieuw; verder is er niets nodig. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant. Als de Hardened-modus actief is, schakel dan eerst op het paneel zelf terug naar de Relaxed-modus, waarna je ‘Netwerk-ADB’ kunt inschakelen op de instellingenpagina van het paneel (poort 8888).",
-      "removal_adb_lease_switch_now": "Er is niets verwijderd. De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant) en probeer het daarna opnieuw; verder is er niets nodig. Of schakel op de eigen instellingenpagina van het paneel (poort 8888) Network ADB in onder Systeem (een geavanceerde instelling); het paneel staat dit nu toe omdat het al enkele minuten geen verbinding met Home Assistant heeft. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
+      "removal_adb_lease_switch_now": "Er is niets verwijderd. De app op het paneel heeft geantwoord, maar Android Debug Bridge staat uit en het paneel kan Home Assistant niet bereiken. Open de eigen instellingenpagina van het paneel (poort 8888) en schakel **Netwerk-ADB** in onder **Systeem**, bij de geavanceerde instellingen. Het paneel staat dit nu toe. Als **Keep ADB off** aanstaat, schakel je die instelling hiermee uit. Probeer het daarna opnieuw. Je kunt ook de verbinding van het paneel met de eigen poort van Home Assistant herstellen en het dan opnieuw proberen. Meer is niet nodig.",
       "removal_adb_lease_switch": "Er is niets verwijderd. De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant) en probeer het daarna opnieuw; verder is er niets nodig. Of schakel op de eigen instellingenpagina van het paneel (poort 8888) Network ADB in onder Systeem (een geavanceerde instelling); het paneel staat dit toe zodra het enkele minuten geen verbinding met Home Assistant heeft gehad, over ongeveer {minutes} minuten. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
       "removal_adb_authorization": "Het paneel heeft deze Home Assistant-instantie nog niet geaccepteerd voor de Android Debug Bridge. Er is niets weggehaald. Kies eerst ‘Updates toestaan’ en probeer het daarna opnieuw.",
       "removal_adb_authorization_unavailable": "Het paneel heeft deze Home Assistant-instantie niet geaccepteerd voor de Android Debug Bridge. Er is niets verwijderd. Controleer of het paneel aanstaat en reageert en probeer het daarna opnieuw.",
@@ -3581,6 +3584,7 @@
     "abort": {
       "store_prerelease_on": "Voorlopige versies zijn ingeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
       "store_prerelease_off": "Voorlopige versies zijn uitgeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
+      "store_prerelease_off_running_prerelease": "Voorlopige versies zijn uitgeschakeld in de winkel. Deze voorlopige versie van Panel Assistant kan nog voorlopige versies voor panelen aanbieden totdat je een stabiele versie van Panel Assistant installeert.\n\n[Panel Assistant openen in de winkel]({store_url})",
       "store_prerelease_disabled": "Open op de HACS-apparaatpagina de lijst met uitgeschakelde entiteiten en kies ‘Pre-release’. Zet in de entiteitsinstellingen ‘Ingeschakeld’ aan en kies ‘Bijwerken’. Zet vervolgens de schakelaar ‘Pre-release’ aan zodra die verschijnt.\n\n[HACS-apparaat openen]({store_url})",
       "store_prerelease_unknown": "De winkelinstelling voor voorlopige versies is niet beschikbaar.\n\n[Panel Assistant openen in de winkel]({store_url})",
       "removed_entry_deleted": "Panel Assistant is weggehaald en het paneel is uit Home Assistant gewist.",

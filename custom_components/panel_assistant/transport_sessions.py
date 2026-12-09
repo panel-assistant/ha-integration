@@ -81,10 +81,19 @@ SIDEBAR_SESSION: Final = "session"
 SIDEBAR_CATALOG: Final = "catalog"
 # What a sidebar tab shows that changes outside the panel list: the fleet log
 # policy, the known-panel search switch, the profile library, the kept panel
-# backups, the fleet gesture map, the built-in renderer settings and the
-# System settings.
+# backups, the fleet gesture map, the voice settings, the built-in renderer
+# settings and the System settings.
 SIDEBAR_TOPICS: Final = frozenset(
-    {"logs", "search", "profiles", "backups", "gestures", "renderer", "system"}
+    {
+        "logs",
+        "search",
+        "profiles",
+        "backups",
+        "gestures",
+        "voice",
+        "renderer",
+        "system",
+    }
 )
 
 
@@ -130,7 +139,7 @@ def signal_observations(entry_id: str) -> str:
 
 
 def signal_gesture(entry_id: str) -> str:
-    """Dispatcher signal for a panel's counted gesture, with its resolved action."""
+    """Signal a counted gesture with its resolved action and session user ID."""
     return f"{DOMAIN}_gesture_{entry_id}"
 
 
@@ -221,6 +230,9 @@ class PanelSession:
     # Whether this session may hand wake clips to Panel Assistant (section 29).
     wake_clips: bool = False
     notification_audio: bool = False
+    # Whether this session follows the central voice settings (hello field
+    # ``voice_central``, only with ``management``).
+    voice_central: bool = False
     # Whether this session follows the central built-in renderer settings
     # (hello field ``renderer_central``, only with ``management``).
     renderer_central: bool = False
@@ -269,6 +281,12 @@ class PanelSession:
     presence_sent: str | None = field(default=None, repr=False)
     presence_in_flight: bool = field(default=False, repr=False)
     presence_update_disabled: bool = False
+    # The same for the room lights that count as presence (None: it asks for
+    # no lights result); a lights result has no shared key, so none is kept.
+    lights_request: dict[str, Any] | None = field(default=None, repr=False)
+    lights_sent: str | None = field(default=None, repr=False)
+    lights_in_flight: bool = field(default=False, repr=False)
+    lights_update_disabled: bool = False
     # What the panel states it supports without a grant (hello ``features``).
     features: frozenset[str] = frozenset()
     # The last accepted bundle, whether delivery is in progress, and the last
@@ -280,6 +298,10 @@ class PanelSession:
     def count(self, name: str) -> None:
         """Count one command fact for diagnostics."""
         self.command_counts[name] = self.command_counts.get(name, 0) + 1
+
+
+class ManagementSessionUnavailable(HomeAssistantError):
+    """The local management preflight ended before sending a command."""
 
 
 @dataclass(slots=True)
@@ -784,7 +806,7 @@ async def async_manage_outcome(
     if async_get_sessions(hass).get(session.entry_id) is not session or not (
         session_manages(session)
     ):
-        raise HomeAssistantError(
+        raise ManagementSessionUnavailable(
             translation_domain=DOMAIN, translation_key=ERR_PANEL_UNAVAILABLE
         )
     return await async_deliver(
