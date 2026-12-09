@@ -880,6 +880,16 @@ async def async_attempt(
         OSError,
         TimeoutError,
     ) as err:
+        if (
+            not (uses_network_adb or getattr(err, "via_network_adb", False))
+            and current["route"] == "local"
+            and "local_route" not in current
+        ):
+            # Failed on the local route after it was chosen: say where, before
+            # any return, a pending approval's included.
+            current["local_route"] = "after the route opened: " + (
+                local_adb.failure_note(err)
+            )
         # Admin readback alone cannot finish a pass whose vendor I/O failed.
         if not approval and local_adb.approval_pending(err):
             # Kept with the other tries: the Repair raised next reports it.
@@ -890,11 +900,6 @@ async def async_attempt(
             "then select Submit."
         )
         network = uses_network_adb or getattr(err, "via_network_adb", False)
-        if not network and current["route"] == "local" and "local_route" not in current:
-            # Failed on the local route after it was chosen: say where.
-            current["local_route"] = "after the route opened: " + (
-                local_adb.failure_note(err)
-            )
         if (
             isinstance(err, adb.InstallAdbError)
             and err.code is adb.InstallAdbErrorCode.TARGET_UNREACHABLE

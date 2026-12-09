@@ -11,6 +11,7 @@ tests use.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -29,6 +30,7 @@ from custom_components.panel_assistant.support_report import SUPPORT_REPORT_SEND
 
 from .test_deferred_admin import PACKAGE, panel  # noqa: F401
 from .test_device_setup_network_fallback import (
+    _answer_session,
     _confirm_with_session,
     _local_session_panel,
     _shell_reply,
@@ -292,3 +294,96 @@ def test_a_helper_refusal_reaches_the_note_only_as_a_code() -> None:
         assert failure_note(err) == (
             f"adb.cmd PA_ADMIN: refused; LocalCommandRefused {shown}"
         )
+
+
+async def test_a_pin_the_bootstrap_could_not_use_keeps_its_code(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A network failure before the bootstrap keeps its stable code."""
+    from custom_components.panel_assistant import install_network
+
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    monkeypatch.setattr(
+        install_network,
+        "async_pin_entry_target",
+        AsyncMock(
+            side_effect=install_network.InstallNetworkError(
+                install_network.InstallNetworkErrorCode.PINNED_TARGET_REMOVED
+            )
+        ),
+    )
+
+    async def recovery_not_ready(event: dict[str, Any]) -> None:
+        await connected.answer(event, "applied", result=NOT_READY)
+
+    await _confirm_with_session(hass, flow, connected, recovery_not_ready, [])
+    body = await _sent_report(hass, flow, aioclient_mock)
+    assert (
+        "events[0].local_route: adb.ready: ready false, build none; network "
+        "bootstrap: not run (InstallNetworkError pinned_target_removed)"
+    ) in body
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_an_operation_stopped_by_an_approval_after_the_route_opened_says_so(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """The pass's own shell asks for approval and nobody waits for it.
+
+    The try kept for the Repair's report still names the step on the route.
+    """
+    from custom_components.panel_assistant import device_setup
+
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    shells: list[str] = []
+
+    async def approve_identity_then_ask(event: dict[str, Any]) -> None:
+        if event["op"] == "adb.ready":
+            await connected.answer(
+                event,
+                "applied",
+                result={"ready": True, "managed": True, "recovery_hold": False},
+            )
+            return
+        command = event["args"]["command"]
+        shells.append(command)
+        answer = _shell_answer(command) if len(shells) <= 2 else None
+        if answer is None:
+            await connected.answer(event, "pending_approval")
+            return
+        await connected.answer(event, "applied", result=_shell_reply(answer))
+
+    responder = asyncio.create_task(
+        _answer_session(connected, approve_identity_then_ask, [])
+    )
+    try:
+        async with asyncio.timeout(20):
+            device_setup.async_start(hass, panel.entry)
+            await hass.async_block_till_done(wait_background_tasks=True)
+    finally:
+        responder.cancel()
+    assert len(shells) == 3
+    tries = device_setup.recent_tries(panel.entry.entry_id)
+    assert tries[-1]["reason"].startswith("approval pending on the panel")
+    assert tries[-1]["route"] == "local"
+    assert tries[-1]["local_route"] == (
+        "after the route opened: adb.shell: no answer (approval_pending); "
+        "InstallAdbError target_unreachable; caused by HomeAssistantError"
+    )
+    await hass.config_entries.async_unload(panel.entry.entry_id)
