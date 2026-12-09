@@ -21,6 +21,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant import device_setup, repairs_webview
 from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP_AWAITS,
     CONF_DEVICE_SETUP_OWED,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
@@ -742,6 +743,37 @@ async def test_a_webview_only_update_finishes_the_setup_an_earlier_update_left_o
     entity._delivery.async_deliver_build.assert_not_awaited()
     attempt.assert_awaited_once()
     assert CONF_DEVICE_SETUP_OWED not in entry.data
+
+
+async def test_a_webview_only_update_leaves_the_setup_to_a_cleared_update(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The WebView alone does not confirm an update whose Repair was cleared.
+
+    That update named an app build the panel has not been seen running, so
+    its setup waits for a poll that sees it.
+    """
+    entity, _client, entry, _issue_id = _native(hass)
+    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
+    awaited = {"target_version": "9.9.9 build 999999"}
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_DEVICE_SETUP_AWAITS: awaited}
+    )
+    _app_current(entity, observation())
+    attempt = AsyncMock(return_value={"did": "a" * 64, "package": "p"})
+    monkeypatch.setattr(device_setup, "async_attempt", attempt)
+
+    async def manage(_hass: Any, _session: Any, operation: str, **_: Any) -> Any:
+        if operation == "webview.observe":
+            return observation()
+        return observation("installed", eligible=False)
+
+    await _install(hass, entity, entry, manage)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    entity._delivery.async_deliver_build.assert_not_awaited()
+    attempt.assert_not_awaited()
+    assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
+    assert entry.data[CONF_DEVICE_SETUP_AWAITS] == awaited
 
 
 async def test_a_webview_only_update_leaves_the_setup_to_an_unverified_apk(

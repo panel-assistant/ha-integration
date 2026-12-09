@@ -1071,6 +1071,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                     verified_success=True,
                     webview_completed=True,
                 )
+            from .device_setup import update_unconfirmed
+
             owner = self.hass.config_entries.async_get_entry(self._entry_id)
             snapshot = self.coordinator.data
             if (
@@ -1081,9 +1083,11 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                     self._entry_id,
                     snapshot.health if snapshot is not None else None,
                 )
+                and not update_unconfirmed(self.hass, self._entry_id)
             ):
                 # This finishes the update that left the pass owed: run it.
-                # An APK still unverified keeps it with the update Repair.
+                # An app build still unconfirmed (an unverified APK, or one
+                # the owner cleared before the panel ran it) keeps the pass.
                 self._setup_owed = True
             await self.coordinator.async_request_refresh()
             return

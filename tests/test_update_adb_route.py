@@ -61,6 +61,7 @@ from custom_components.panel_assistant.client import (
     normalize_address,
 )
 from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP_AWAITS,
     CONF_DEVICE_SETUP_OWED,
     CONF_SESSION_WRITES,
     DOMAIN,
@@ -352,11 +353,24 @@ async def test_adb_update_result_fences_only_unresolved_builds_in_finish_setup(
         side_effect=InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
     )
     monkeypatch.setattr(local_adb, "async_target", target)
+    setup_issue = device_setup.device_setup_issue_id(entry.entry_id)
     device_setup.async_raise_issue(hass, entry)
-    url = await _open_repair(client, device_setup.device_setup_issue_id(entry.entry_id))
-    response = await client.post(url, json={})
-    assert response.status == 200
-    assert (await response.json())["errors"] == {"base": setup_error}
+    if setup_error == "panel_update_pending":
+        # An APK is still unverified, so clearing the report confirmed
+        # nothing: Finish setting up waits, and the install's pass is fenced.
+        assert CONF_DEVICE_SETUP_AWAITS in entry.data
+        assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
+        monkeypatch.setattr(device_setup, "SETUP_ATTEMPTS", 1)
+        device_setup.async_start(hass, entry)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        tries = device_setup.recent_tries(entry.entry_id)
+        assert tries[-1]["reason"] == "an admitted app update is still pending"
+        assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
+    else:
+        url = await _open_repair(client, setup_issue)
+        response = await client.post(url, json={})
+        assert response.status == 200
+        assert (await response.json())["errors"] == {"base": setup_error}
     assert target.await_count == (0 if setup_error == "panel_update_pending" else 1)
     assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_INSTALL
     if prior_build is not None:
@@ -400,30 +414,35 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
     route.adb_install.side_effect = refused_attempt
     client = await hass_client()
     install = asyncio.create_task(route.entity.async_install(None, False))
+    setup_issue = device_setup.device_setup_issue_id(entry.entry_id)
     try:
         await asyncio.wait_for(admitted.wait(), 5)
         await _dismiss_adb_update_report(hass, client, entry)
-        # Finish setting up, opened while the report is dismissed; the
-        # refusal then brings the update Repair back beside the open dialog.
+        # Dismissed while the new APK is admitted: that confirms nothing, so
+        # Finish setting up stays hidden.
         device_setup.async_raise_issue(hass, entry)
-        url = await _open_repair(
-            client, device_setup.device_setup_issue_id(entry.entry_id)
-        )
+        assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
     finally:
         resume.set()
         with pytest.raises(HomeAssistantError) as refused:
             await install
     assert refused.value.translation_key == "update_rejected"
 
+    # The refusal withdraws only its own APK: the earlier ambiguous one of
+    # the same build still fences the pass.
+    assert await async_setup_update_pending(hass, entry.entry_id, health)
     monkeypatch.setattr(route.entity.coordinator, "async_refresh", AsyncMock())
     target = AsyncMock(
         side_effect=InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
     )
     monkeypatch.setattr(local_adb, "async_target", target)
-    response = await client.post(url, json={})
-    assert response.status == 200
-    assert (await response.json())["errors"] == {"base": "panel_update_unverified"}
+    monkeypatch.setattr(device_setup, "SETUP_ATTEMPTS", 1)
+    device_setup.async_start(hass, entry)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    tries = device_setup.recent_tries(entry.entry_id)
+    assert tries[-1]["reason"] == "an admitted app update is still pending"
     target.assert_not_awaited()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
     assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_INSTALL
 
 

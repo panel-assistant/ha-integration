@@ -66,6 +66,7 @@ from .repairs_failure import (
     adb_authorization_issue_id,
     async_clear_failure,
     async_clear_update_failure_if_installed,
+    async_cleared_update_goal,
     async_compact_support_report,
     async_delete_issue_and_report,
     async_failure_events,
@@ -768,9 +769,20 @@ class InstallerFailureFlow(RepairsFlow):
                 step_id="clear_error", data_schema=vol.Schema({})
             )
         try:
+            # Read before the clear removes it: the update stays unconfirmed.
+            cleared = await async_cleared_update_goal(self.hass, self.issue_id)
             await async_clear_failure(self.hass, self.issue_id)
         except UpdateReportStorageError:
             return await self.async_step_support_report(storage_error=True)
+        if cleared is not None:
+            from .device_setup import async_await_update
+
+            entry_id, awaited, apk_pending = cleared
+            entry = self.hass.config_entries.async_get_entry(entry_id)
+            if entry is not None:
+                # Recorded before Core deletes this Repair as the flow ends,
+                # so the setup Repair stays folded into the cleared update.
+                async_await_update(self.hass, entry, awaited, apk_pending)
         return self.async_create_entry(data={})
 
     async def async_step_retry(
@@ -1118,13 +1130,16 @@ async def _async_refresh_then_finish_setup(
 
     Only the panel's own proof in that refresh resolves the update Repair. The
     pass counts as running from now, so Finish setting up never shows while
-    the refresh resolves it; it starts its tries only if the update Repair
-    went, and otherwise that Repair keeps what is owed. Returns whether it went.
+    the refresh resolves it; it starts its tries only if that confirmed the
+    update, and otherwise the update keeps what is owed. An owner who cleared
+    or ignored the Repair meanwhile dismissed it; that confirms nothing.
+    Returns whether the update was confirmed.
     """
+    from .device_setup import update_unconfirmed
 
     async def confirm() -> bool:
         await coordinator.async_refresh()
-        return ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+        return not update_unconfirmed(hass, entry_id)
 
     # Not started eagerly: the pass is marked running before the refresh
     # can resolve the Repair.

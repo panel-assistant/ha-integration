@@ -39,6 +39,7 @@ from custom_components.panel_assistant.client import (
 )
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
+    CONF_DEVICE_SETUP_AWAITS,
     CONF_DEVICE_SETUP_OWED,
     DOMAIN,
 )
@@ -810,12 +811,16 @@ async def test_setup_waits_for_saved_apk_build(
     address = panel.coordinator.client.address.stored_value
     assert await manager.async_find_active(address, address) is None
 
+    # The pass runs once the panel runs the saved build. Finish setting up,
+    # opened before the update failed, also waits for the update's own
+    # Repair to confirm it.
+    ran = reached_build and not (caller == "repair" and install_reason is not None)
     if caller == "repair":
         response = await client.post(url, json={})
         assert response.status == 200
         result = await response.json()
-        assert result["type"] == ("create_entry" if reached_build else "form")
-        if not reached_build:
+        assert result["type"] == ("create_entry" if ran else "form")
+        if not ran:
             blocker = (
                 "panel_update_unverified"
                 if install_reason is not None
@@ -829,7 +834,7 @@ async def test_setup_waits_for_saved_apk_build(
             await hass.async_block_till_done(wait_background_tasks=True)
 
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
-    if reached_build:
+    if ran:
         assert (panel.directory / "admin").exists()
         assert entry.data[CONF_DEVICE_SETUP]["version_code"] == 9001
         assert CONF_DEVICE_SETUP_OWED not in entry.data
@@ -1179,8 +1184,10 @@ async def test_successor_completion_after_update_report_dismissal(
         if clear_report:
             await _dismiss_update_report(client, failure_issue)
             assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
-            # Cleared while the APK is unverified: Finish setting up takes over.
-            assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is not None
+            # Cleared while the APK is unverified: that confirms nothing, so
+            # Finish setting up waits for the panel to run the update's build.
+            assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
+            assert CONF_DEVICE_SETUP_AWAITS in entry.data
 
         running_code = 3
         await runtime_coordinator.async_refresh()
@@ -1188,6 +1195,7 @@ async def test_successor_completion_after_update_report_dismissal(
         assert runtime_coordinator.data.status.device_setup_complete
         assert set(operations) <= {"snapshot", "status"}
         assert CONF_DEVICE_SETUP_OWED not in entry.data
+        assert CONF_DEVICE_SETUP_AWAITS not in entry.data
         assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
         assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
     finally:
@@ -1255,7 +1263,7 @@ async def _dismiss_update_report(client: Any, issue_id: str) -> None:
 
 
 @pytest.mark.parametrize("update_report", ["none", "visible", "dismissed", "ignored"])
-async def test_finish_setup_reopens_a_hidden_unverified_update(
+async def test_finish_setup_waits_for_a_hidden_unverified_update(
     panel: Any,  # noqa: F811
     hass_client: Any,
     hass_ws_client: Any,
@@ -1263,20 +1271,25 @@ async def test_finish_setup_reopens_a_hidden_unverified_update(
     sent: list[str],  # noqa: F811
     update_report: str,
 ) -> None:
+    """A dismissed update is not a confirmed one.
+
+    Whether the owner cleared or ignored the update's Repair, Finish setting
+    up stays folded into the unverified update, and nothing reaches the panel.
+    """
     await _prepare_repair(panel)
     hass, entry = panel.hass, panel.entry
     # As Panel Assistant's setup does: the setup Repair follows the update's.
     device_setup.async_follow_update_repairs(hass)
     entry.mock_state(hass, ConfigEntryState.LOADED)
     try:
-        await _reopen_hidden_unverified_update(
+        await _hidden_unverified_update(
             panel, hass_client, hass_ws_client, monkeypatch, sent, update_report
         )
     finally:
         entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
-async def _reopen_hidden_unverified_update(
+async def _hidden_unverified_update(
     panel: Any,  # noqa: F811
     hass_client: Any,
     hass_ws_client: Any,
@@ -1292,17 +1305,30 @@ async def _reopen_hidden_unverified_update(
     monkeypatch.setattr(HaPaneldClient, "async_commit_apk", commit)
     client = await hass_client()
     issues = ir.async_get(hass)
-    if update_report != "none":
-        update_issue = await _record_unknown_update(hass, entry)
-        assert issues.async_get_issue(DOMAIN, update_issue) is not None
-        # One problem, one Repair: the update's takes in the setup it owes.
-        assert issues.async_get_issue(DOMAIN, setup_issue) is None
-    if update_report == "visible":
+    if update_report == "none":
+        # The setup Repair alone has no way to an update.
+        response = await client.post(
+            "/api/repairs/issues/fix",
+            json={"handler": DOMAIN, "issue_id": setup_issue},
+        )
+        menu = await response.json()
+        assert menu["menu_options"] == [
+            "confirm_setup",
+            "send_report",
+            "support_report",
+            "stop_asking",
+        ]
         return
+    update_issue = await _record_unknown_update(hass, entry)
+    assert issues.async_get_issue(DOMAIN, update_issue) is not None
+    # One problem, one Repair: the update's takes in the setup it owes.
+    assert issues.async_get_issue(DOMAIN, setup_issue) is None
     if update_report == "dismissed":
         await _dismiss_update_report(client, update_issue)
         assert issues.async_get_issue(DOMAIN, update_issue) is None
-        assert await async_setup_update_pending(hass, entry.entry_id)
+        assert entry.data[CONF_DEVICE_SETUP_AWAITS] == {
+            "target_version": "1.0.0 build 2"
+        }
     if update_report == "ignored":
         ws = await hass_ws_client(hass)
         await ws.send_json_auto_id(
@@ -1316,34 +1342,10 @@ async def _reopen_hidden_unverified_update(
         assert (await ws.receive_json())["success"]
         ignored = issues.async_get_issue(DOMAIN, update_issue)
         assert ignored is not None and ignored.dismissed_version is not None
-
-    response = await client.post(
-        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": setup_issue}
-    )
-    assert response.status == 200
-    menu = await response.json()
-    hidden = update_report in {"dismissed", "ignored"}
-    assert ("reopen_update" in menu["menu_options"]) is hidden
-    if not hidden:
-        return
-
-    url = f"/api/repairs/issues/fix/{menu['flow_id']}"
-    response = await client.post(url, json={"next_step_id": "reopen_update"})
-    assert response.status == 200
-    result = await response.json()
-    assert result["type"] == "form"
-    assert result["step_id"] == "confirm_setup"
-    assert result["errors"] == {"base": "panel_update_unverified"}
-    restored = issues.async_get_issue(DOMAIN, update_issue)
-    assert restored is not None
-    assert restored.translation_key == "installer_failure_update_panel"
-    assert restored.dismissed_version is None
-    if update_report == "ignored":
-        assert restored.created == ignored.created
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, setup_issue) is None
     assert await async_setup_update_pending(hass, entry.entry_id)
     assert CONF_DEVICE_SETUP_OWED in entry.data
-    # Back to one Repair: the reopened update's Try again finishes the setup.
-    assert issues.async_get_issue(DOMAIN, setup_issue) is None
     assert panel.state.connections == 0
     assert sent == []
     stage.assert_not_awaited()
@@ -1361,13 +1363,14 @@ async def test_a_restart_with_an_unverified_update_shows_one_repair_at_a_time(
     restarted. The update Repair came back from the failure store and the
     entry's setup raised Finish setting up beside it; Finish setting up was
     refused because the update was unverified. Now only the update Repair
-    shows. Clearing its error hands over to Finish setting up, which still
-    refuses to run on the unverified APK and leads back to the update.
+    shows. Clearing its error confirms nothing: no Repair shows until a poll
+    finds the panel running the APK, and then Finish setting up runs.
     """
     hass, entry = panel.hass, panel.entry
     assert await async_setup_component(hass, "repairs", {})
     hass.config.components.add(DOMAIN)
     _prepare(panel, "no_record")
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
     entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE}
@@ -1393,36 +1396,79 @@ async def test_a_restart_with_an_unverified_update_shows_one_repair_at_a_time(
 
         await _dismiss_update_report(client, update_issue)
         assert issues.async_get_issue(DOMAIN, update_issue) is None
-        assert issues.async_get_issue(DOMAIN, setup_issue) is not None
+        assert issues.async_get_issue(DOMAIN, setup_issue) is None
 
-        response = await client.post(
-            "/api/repairs/issues/fix",
-            json={"handler": DOMAIN, "issue_id": setup_issue},
-        )
-        menu = await response.json()
-        assert "reopen_update" in menu["menu_options"], menu
-        url = f"/api/repairs/issues/fix/{menu['flow_id']}"
-        response = await client.post(url, json={"next_step_id": "confirm_setup"})
-        assert (await response.json())["step_id"] == "confirm_setup"
-        response = await client.post(url, json={})
-        assert (await response.json())["errors"] == {"base": "panel_update_pending"}
+        # The poll finds the panel still on its old build.
+        await panel.coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, setup_issue) is None
         assert panel.state.connections == 0
         assert _changing(sent) == []
-        assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
 
+        panel.state.health = replace(
+            panel.state.health, version="1.0.0", build="2", version_code=2
+        )
+        await panel.coordinator.async_refresh()
+        assert CONF_DEVICE_SETUP_AWAITS not in entry.data
+        assert issues.async_get_issue(DOMAIN, setup_issue) is not None
         response = await client.post(
             "/api/repairs/issues/fix",
             json={"handler": DOMAIN, "issue_id": setup_issue},
         )
         url = f"/api/repairs/issues/fix/{(await response.json())['flow_id']}"
-        response = await client.post(url, json={"next_step_id": "reopen_update"})
-        result = await response.json()
-        assert result["errors"] == {"base": "panel_update_unverified"}
-        assert issues.async_get_issue(DOMAIN, update_issue) is not None
+        response = await client.post(url, json={"next_step_id": "confirm_setup"})
+        assert (await response.json())["step_id"] == "confirm_setup"
+        response = await client.post(url, json={})
+        assert (await response.json())["type"] == "create_entry"
+        assert CONF_DEVICE_SETUP_OWED not in entry.data
         assert issues.async_get_issue(DOMAIN, setup_issue) is None
-        assert panel.state.connections == 0
     finally:
         entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+async def test_an_open_finish_dialog_waits_for_a_cleared_update(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+) -> None:
+    """Finish setting up, opened before an update failed, waits for that update.
+
+    The update delivered no APK, so nothing else fences the pass: clearing its
+    Repair leaves the build it named unconfirmed until the panel runs it.
+    """
+    client, url, setup_issue = await _repair(panel, hass_client)
+    hass, entry = panel.hass, panel.entry
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            CONF_DEVICE_SETUP: RECORDED,
+            CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE,
+        },
+    )
+    await async_record_update_failure(
+        hass,
+        entry.entry_id,
+        entry.title,
+        "1.0.0 build 9001",
+        RuntimeError("download timed out"),
+    )
+    update_issue = panel_failure_issue_id(f"update:{entry.entry_id}")
+    await _dismiss_update_report(client, update_issue)
+    assert not await async_setup_update_pending(hass, entry.entry_id)
+
+    response = await client.post(url, json={})
+    result = await response.json()
+    assert result["errors"] == {"base": "panel_update_pending"}
+    assert panel.state.connections == 0
+    assert entry.data[CONF_DEVICE_SETUP] == RECORDED
+
+    # The panel now runs the build: the Repair's own refresh confirms it.
+    panel.state.health = replace(panel.state.health, version_code=9001)
+    response = await client.post(url, json={})
+    assert (await response.json())["type"] == "create_entry"
+    assert CONF_DEVICE_SETUP_OWED not in entry.data
+    assert CONF_DEVICE_SETUP_AWAITS not in entry.data
+    assert entry.data[CONF_DEVICE_SETUP]["version_code"] == 9001
+    assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
 
 
 @pytest.mark.parametrize("already_running", [True, False], ids=["live", "stale-menu"])
@@ -1458,15 +1504,13 @@ async def test_finish_setup_does_not_report_a_running_update_as_failed(
         )
         assert response.status == 200
         menu = await response.json()
-        assert ("reopen_update" in menu["menu_options"]) is (not already_running)
         url = f"/api/repairs/issues/fix/{menu['flow_id']}"
-        if already_running:
-            response = await client.post(url, json={"next_step_id": "confirm_setup"})
-            assert (await response.json())["step_id"] == "confirm_setup"
-            response = await client.post(url, json={})
-        else:
+        if not already_running:
+            # The dialog was opened from a list shown before the update ran.
             assert claim_panel_operation(hass, entry.entry_id)
-            response = await client.post(url, json={"next_step_id": "reopen_update"})
+        response = await client.post(url, json={"next_step_id": "confirm_setup"})
+        assert (await response.json())["step_id"] == "confirm_setup"
+        response = await client.post(url, json={})
         assert response.status == 200
         assert (await response.json())["errors"] == {"base": "panel_busy"}
         assert issues.async_get_issue(DOMAIN, update_issue) is None

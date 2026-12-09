@@ -14,12 +14,14 @@ it starts it, and the pass removes that record when it finishes. A pass the
 panel cannot finish within its bounded wait, or one a restart or reload
 interrupted, becomes one Repair, which runs it again only when confirmed.
 
-An update that failed owes the pass as its last step, so while the panel's
-update Repair is open that Repair is the only one: its Try again finishes the
-setup too. The setup Repair appears when the update Repair closes with the
-pass still owed and nothing about to run it. If the owner closed it while the
-panel had not proved it runs the update's APK, the pass still waits for that
-proof, and the setup Repair offers the way back to the update Repair.
+An update that failed owes the pass as its last step, so the setup Repair
+appears only once that update is confirmed: while its Repair exists, open or
+ignored, that Repair is the only one, and its Try again finishes the setup
+too. Clearing the update Repair's error is not confirmation either. The entry
+then keeps the build the update named (``CONF_DEVICE_SETUP_AWAITS``) until a
+poll finds the panel running it, and only then does the setup Repair appear.
+Until then the update control, which offers the build again, is the way on;
+its install owes and runs the pass afresh.
 """
 
 from __future__ import annotations
@@ -44,6 +46,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_DEVICE_SETUP,
+    CONF_DEVICE_SETUP_AWAITS,
     CONF_DEVICE_SETUP_OWED,
     CONF_INSTALL_APPS_PENDING,
     CONF_INSTALL_AREA_PENDING,
@@ -94,14 +97,41 @@ def device_setup_issue_id(entry_id: str) -> str:
     return f"{ISSUE_DEVICE_SETUP}_{entry_id}"
 
 
-def _update_repair_visible(hass: HomeAssistant, entry_id: str) -> bool:
-    """Whether the panel's update Repair, of any kind, is open."""
+def _update_issue(hass: HomeAssistant, entry_id: str) -> ir.IssueEntry | None:
+    """The panel's update Repair, of any kind, open or ignored."""
     from .repairs_failure import panel_failure_issue_id
 
-    issue = ir.async_get(hass).async_get_issue(
+    return ir.async_get(hass).async_get_issue(
         DOMAIN, panel_failure_issue_id(f"update:{entry_id}")
     )
-    return issue is not None and issue.active and issue.dismissed_version is None
+
+
+def update_unconfirmed(hass: HomeAssistant, entry_id: str) -> bool:
+    """Whether the panel's last update still waits for confirmation.
+
+    Its Repair exists, open or ignored, or the owner cleared that Repair's
+    error before the panel ran the build it named.
+    """
+    entry = hass.config_entries.async_get_entry(entry_id)
+    return _update_issue(hass, entry_id) is not None or (
+        entry is not None and CONF_DEVICE_SETUP_AWAITS in entry.data
+    )
+
+
+def _without_awaited(data: Any) -> dict[str, Any]:
+    """Entry data no longer waiting for a cleared update."""
+    return {
+        key: value for key, value in data.items() if key != CONF_DEVICE_SETUP_AWAITS
+    }
+
+
+def _without_debt(data: Any) -> dict[str, Any]:
+    """Entry data with the owed pass, and the update it waits for, settled."""
+    return {
+        key: value
+        for key, value in data.items()
+        if key not in (CONF_DEVICE_SETUP_OWED, CONF_DEVICE_SETUP_AWAITS)
+    }
 
 
 def _learn_more_url() -> str:
@@ -145,6 +175,8 @@ def async_mark_owed(hass: HomeAssistant, entry: ConfigEntry, reason: str) -> Non
     if data.get(CONF_DEVICE_SETUP_OWED) != OWED_INSTALL:
         # The first reason recorded stays; both owe the same pass.
         data[CONF_DEVICE_SETUP_OWED] = reason
+    # A new install or update no longer waits for the one the owner cleared.
+    data.pop(CONF_DEVICE_SETUP_AWAITS, None)
     if reason == OWED_INSTALL:
         # Only a successful install applies the previous setup's defaults.
         data[CONF_INSTALL_AREA_PENDING] = data[CONF_INSTALL_APPS_PENDING] = True
@@ -160,10 +192,7 @@ def async_withdraw_owed(hass: HomeAssistant, entry: ConfigEntry, reason: str) ->
     """An operation that recorded the pass and then changed nothing takes it back."""
     if entry.data.get(CONF_DEVICE_SETUP_OWED) != reason:
         return
-    hass.config_entries.async_update_entry(
-        entry,
-        data={k: v for k, v in entry.data.items() if k != CONF_DEVICE_SETUP_OWED},
-    )
+    hass.config_entries.async_update_entry(entry, data=_without_debt(entry.data))
     _debt_settled(entry.entry_id)
     _forget_tries(entry.entry_id)
 
@@ -177,10 +206,7 @@ def async_stop_asking(hass: HomeAssistant, entry: ConfigEntry) -> None:
     nothing owed at its next try and stops.
     """
     if CONF_DEVICE_SETUP_OWED in entry.data:
-        hass.config_entries.async_update_entry(
-            entry,
-            data={k: v for k, v in entry.data.items() if k != CONF_DEVICE_SETUP_OWED},
-        )
+        hass.config_entries.async_update_entry(entry, data=_without_debt(entry.data))
     run = _running(hass, entry.entry_id)
     if run is not None:
         run.generation += 1
@@ -201,7 +227,7 @@ def async_start(
     ``after`` is work the pass must not overlap (an update's grant repair, or
     the refresh that confirms a retried update): the pass counts as running
     from now and starts its tries when that ends. Work that answers False did
-    not confirm the update, and its Repair keeps what is owed.
+    not confirm the update, which keeps what is owed.
     """
     if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry.entry_id):
         # A running pass sees the newer request through its generation.
@@ -265,10 +291,7 @@ def async_observe_completion(
         or not coordinator.reports_device_setup_complete
     ):
         return False
-    hass.config_entries.async_update_entry(
-        entry,
-        data={k: v for k, v in entry.data.items() if k != CONF_DEVICE_SETUP_OWED},
-    )
+    hass.config_entries.async_update_entry(entry, data=_without_debt(entry.data))
     ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
     _debt_settled(entry.entry_id)
     _forget_tries(entry.entry_id)
@@ -279,12 +302,12 @@ def async_observe_completion(
 def async_raise_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Ask the owner to confirm the pass the panel was not ready for.
 
-    Not while the panel's update Repair is open: that one problem keeps one
-    Repair, and its Try again runs the pass.
+    Not while the panel's update is unconfirmed: that one problem keeps one
+    Repair, the update's, and its Try again runs the pass.
     """
     from .device import panel_display_name
 
-    if _update_repair_visible(hass, entry.entry_id):
+    if update_unconfirmed(hass, entry.entry_id):
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
         return
     ir.async_create_issue(
@@ -320,16 +343,16 @@ def _current_entry(
 
 @callback
 def _async_settle(hass: HomeAssistant, entry_id: str) -> None:
-    """Fold the setup Repair into an open update Repair, or show it alone.
+    """Fold the setup Repair into an unconfirmed update, or show it alone.
 
-    Shown once the update Repair has gone (confirmed, cleared or retried) with
-    the pass still owed and nothing about to run it: no pass running, and no
-    operation that may start one when it ends.
+    Shown once the update is confirmed with the pass still owed and nothing
+    about to run it: no pass running, and no operation that may start one
+    when it ends.
     """
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is None:
         return
-    if _update_repair_visible(hass, entry_id):
+    if update_unconfirmed(hass, entry_id):
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry_id))
         return
     if (
@@ -359,10 +382,68 @@ def async_follow_update_repairs(hass: HomeAssistant) -> CALLBACK_TYPE:
             return
         for entry in hass.config_entries.async_entries(DOMAIN):
             if panel_failure_issue_id(f"update:{entry.entry_id}") == issue_id:
+                if (
+                    event.data["action"] == "create"
+                    and CONF_DEVICE_SETUP_AWAITS in entry.data
+                ):
+                    # A new failed update's Repair waits for its own build.
+                    hass.config_entries.async_update_entry(
+                        entry, data=_without_awaited(entry.data)
+                    )
                 _async_settle(hass, entry.entry_id)
                 return
 
     return hass.bus.async_listen(ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, changed)
+
+
+@callback
+def async_await_update(
+    hass: HomeAssistant, entry: ConfigEntry, awaited: dict[str, Any], apk_pending: bool
+) -> None:
+    """The owner cleared the update Repair's error before the update was confirmed.
+
+    Clearing it dismisses the Repair; it does not confirm the update. The pass
+    that update owes stays hidden until the panel runs the build it named.
+    A debt an install left is the install's own, unless an APK the panel has
+    not proved keeps every pass fenced: then it waits for the same build.
+    """
+    owed = entry.data.get(CONF_DEVICE_SETUP_OWED)
+    if owed is None or (owed != OWED_UPDATE and not apk_pending):
+        return
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_DEVICE_SETUP_AWAITS: awaited}
+    )
+
+
+async def async_confirm_awaited_update(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    health: Any,
+    is_current: Callable[[], bool] | None = None,
+) -> None:
+    """A poll confirms the update the owner cleared once the panel runs its build.
+
+    Judged as the update's own report is (``update_target_reached``), and, as
+    the pass itself is fenced, with no APK left that the running app does not
+    match. The setup Repair then shows if the pass is still owed.
+    """
+    from .repairs_failure import async_setup_update_pending, update_target_reached
+
+    awaited = entry.data.get(CONF_DEVICE_SETUP_AWAITS)
+    if not isinstance(awaited, dict) or not update_target_reached(
+        awaited, health.version, health.version_code
+    ):
+        return
+    if await async_setup_update_pending(hass, entry.entry_id, health):
+        return
+    if (
+        (is_current is not None and not is_current())
+        or hass.config_entries.async_get_entry(entry.entry_id) is not entry
+        or entry.data.get(CONF_DEVICE_SETUP_AWAITS) != awaited
+    ):
+        return
+    hass.config_entries.async_update_entry(entry, data=_without_awaited(entry.data))
+    _async_settle(hass, entry.entry_id)
 
 
 @callback
@@ -380,7 +461,7 @@ def _async_finished(
         return False
     data = {**entry.data, CONF_DEVICE_SETUP: record}
     if settled:
-        data.pop(CONF_DEVICE_SETUP_OWED, None)
+        data = _without_debt(data)
         _forget_tries(entry_id)
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry_id))
         _debt_settled(entry_id)
@@ -404,8 +485,9 @@ async def _async_run(
                 # entry's next setup turns it into the Repair.
                 return
             if after.exception() is None and after.result() is False:
-                # Not confirmed: the update Repair keeps what is owed, unless
-                # the owner closed it meanwhile. Settled once this run ends.
+                # Not confirmed: the update keeps what is owed. Settled once
+                # this run ends, in case its Repair went meanwhile, cleared
+                # with nothing left to wait for.
                 hass.loop.call_soon(_async_settle, hass, entry_id)
                 return
         attempt = 0
@@ -891,6 +973,15 @@ async def async_attempt(
             and async_observe_completion(hass, entry, submitting=run)
         ):
             return None
+    if approval and update_unconfirmed(hass, entry_id):
+        # Finish setting up opened before the update failed or was cleared:
+        # it waits for that update, as its Repair would have.
+        return blocked(
+            "panel_update_unverified"
+            if _update_issue(hass, entry_id) is not None
+            else "panel_update_pending",
+            "the update this setup ends is not confirmed",
+        )
     if coordinator.identity_mismatch:
         return blocked(
             "panel_identity_changed", "the panel reports a different identity"
@@ -935,7 +1026,7 @@ async def async_attempt(
             if await async_setup_update_pending(hass, entry_id, health):
                 return blocked(
                     "panel_update_unverified"
-                    if _update_repair_visible(hass, entry_id)
+                    if _update_issue(hass, entry_id) is not None
                     else "panel_update_pending",
                     "an admitted app update is still pending",
                 )
@@ -1257,55 +1348,18 @@ class DeviceSetupFlow(RepairReportFlow):
     ) -> RepairsFlowResult:
         # Core passes issue metadata here; only a chosen option acts.
         from .device import panel_display_name
-        from .repairs_failure import async_setup_update_pending
 
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await self.async_step_confirm_setup()
-        options = ["confirm_setup", *SEND_STEPS, "stop_asking"]
-        if (
-            CONF_DEVICE_SETUP_OWED in entry.data
-            and await async_setup_update_pending(self.hass, self._entry_id)
-            and not panel_operation_active(self.hass, self._entry_id)
-            and not _update_repair_visible(self.hass, self._entry_id)
-        ):
-            options.insert(1, "reopen_update")
         return self.async_show_menu(
             step_id="init",
-            menu_options=options,
+            menu_options=["confirm_setup", *SEND_STEPS, "stop_asking"],
             description_placeholders={
                 "panel": panel_display_name(self.hass, entry),
                 "learn_more_url": _learn_more_url(),
             },
         )
-
-    async def async_step_reopen_update(
-        self, user_input: dict[str, Any] | None = None
-    ) -> RepairsFlowResult:
-        """Open the saved update's Retry route without attempting panel setup."""
-        from .repairs_failure import (
-            UpdateReportStorageError,
-            async_restore_update_failure,
-        )
-
-        error: str | None
-        try:
-            await async_restore_update_failure(
-                self.hass, self._entry_id, owner_requested=True
-            )
-        except UpdateReportStorageError:
-            error = "panel_update_pending"
-        else:
-            if panel_operation_active(self.hass, self._entry_id):
-                error = "panel_busy"
-            elif _update_repair_visible(self.hass, self._entry_id):
-                error = "panel_update_unverified"
-            else:
-                error = None
-        entry = self.hass.config_entries.async_get_entry(self._entry_id)
-        if entry is None or entry.domain != DOMAIN:
-            return await self.async_step_confirm_setup()
-        return self._show_confirmation(entry, {"base": error} if error else {})
 
     async def async_step_stop_asking(
         self, user_input: dict[str, Any] | None = None
