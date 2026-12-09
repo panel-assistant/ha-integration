@@ -1078,11 +1078,13 @@ async def async_attempt(
         network = network or getattr(err, "via_network_adb", False)
         if (
             not network
-            and isinstance(err, adb.InstallAdbError)
+            and current_try["route"] == "local"
             and "local_route" not in current_try
         ):
             # Failed on the local route after it was chosen: say where.
-            current_try["local_route"] = local_adb.failure_note(err)
+            current_try["local_route"] = "after the route opened: " + (
+                local_adb.failure_note(err)
+            )
         route = "network ADB" if network else "local route"
         detail = f"{route}: {type(err).__name__}: {err}"
         refusal = _helper_refusal(err, claiming)
