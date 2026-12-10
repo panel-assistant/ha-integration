@@ -1333,6 +1333,8 @@ async def async_clear_update_failure_if_installed(
     # A record can exist without its Repair (an update still running, or one
     # restored at startup), so the record decides, not the registry.
     cleared_event: dict[str, Any] | None = None
+    # The panel proved it runs the APK this update delivered.
+    apk_delivered = False
     proved_record: dict[str, Any] | None = None
     store = _failure_store(hass)
 
@@ -1370,7 +1372,7 @@ async def async_clear_update_failure_if_installed(
     prior_cancellations = caller.cancelling() if caller is not None else 0
 
     def reached(record: dict[str, Any]) -> bool:
-        nonlocal cleared_event
+        nonlocal cleared_event, apk_delivered
         # The shield lets the write settle, but a cancellation requested
         # before publication retires its proof even before the caller resumes.
         if caller is not None and caller.cancelling() > prior_cancellations:
@@ -1407,6 +1409,7 @@ async def async_clear_update_failure_if_installed(
                 )
             if not proved:
                 return False
+            apk_delivered = True
             # The APK's proof is its own build's alone: every update recorded
             # before it still needs its build, and so does a later one that
             # sent no APK. A later APK attempt is the saved APK's to govern.
@@ -1424,6 +1427,12 @@ async def async_clear_update_failure_if_installed(
         )
 
     def cleared() -> None:
+        if apk_delivered and (entry := hass.config_entries.async_get_entry(entry_id)):
+            from .device_setup import async_replace_awaited
+
+            # A delivered later build replaces the cleared update awaited, as
+            # the live install's own success does.
+            async_replace_awaited(hass, entry)
         if (
             not verified_success
             and cleared_event is not None
