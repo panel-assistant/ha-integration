@@ -65,6 +65,7 @@ from .repairs_failure import (
     UpdateReportStorageError,
     adb_authorization_issue_id,
     async_clear_failure,
+    async_clear_judged_failure,
     async_clear_update_failure_if_installed,
     async_compact_support_report,
     async_delete_issue_and_report,
@@ -444,6 +445,8 @@ class InstallerFailureFlow(RepairsFlow):
         self._retry_task: asyncio.Task[str | None] | None = None
         # The owner-facing message of the error that ended the latest retry.
         self._retry_reason: str | None = None
+        # The report the latest retry judged; its success clears only that.
+        self._retry_judged: list[Any] = []
         self._initial_issue_key: str | None = None
         self._adb_authorization = AdbAuthorization()
         self._sent_reference: str | None = None
@@ -831,9 +834,14 @@ class InstallerFailureFlow(RepairsFlow):
             return self.async_create_entry(data={})
         if reason is None:
             try:
-                await async_clear_failure(self.hass, self.issue_id)
+                cleared = await async_clear_judged_failure(
+                    self.hass, self.issue_id, self._retry_judged
+                )
             except UpdateReportStorageError:
                 return await self.async_step_support_report(storage_error=True)
+            if not cleared:
+                # A newer failure joined the report meanwhile: it stays.
+                return await self.async_step_init()
             return self.async_create_entry(data={})
         if reason == "retry_failed_reason" and self._retry_reason is None:
             reason = "retry_failed"
@@ -860,6 +868,7 @@ class InstallerFailureFlow(RepairsFlow):
     async def _async_retry(self) -> str | None:
         self._retry_reason = None
         events = await async_failure_events(self.hass, self.issue_id)
+        self._retry_judged = list(events)
         previous = next(
             (
                 event

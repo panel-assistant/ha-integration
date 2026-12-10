@@ -1563,3 +1563,45 @@ async def test_a_failure_recorded_while_clear_error_submits_stays_awaited(
     await panel.poll()
     assert SETUP not in panel.visible(), "build 1500 cannot confirm the update to 1600"
     assert panel.owed() == device_setup.OWED_UPDATE
+
+
+@pytest.mark.parametrize("newer_failure", [False, True], ids=["alone", "newer-failure"])
+async def test_try_again_keeps_a_failure_recorded_while_it_ran(
+    panel: Panel, newer_failure: bool
+) -> None:
+    """Try again's success clears only the report it judged.
+
+    A later update's failure recorded while Try again reaches the old build
+    keeps its Repair, so that build cannot raise Finish setting up.
+    """
+    panel.ready = False
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await panel.fails_before_delivery()
+    panel.runs(TARGET)
+    assert panel.visible() == {UPDATE}
+    menu = await panel._open(UPDATE)
+
+    async def later_failure() -> None:
+        await async_record_update_failure(
+            panel.hass,
+            panel.entry.entry_id,
+            panel.entry.title,
+            "1.0.8 build 1600",
+            RuntimeError("download timed out"),
+        )
+
+    store = _failure_store(panel.hass)
+    async with store.lock:
+        retry = asyncio.create_task(panel._step(menu, {"next_step_id": "retry"}))
+        await asyncio.sleep(0.05)
+        if newer_failure:
+            later = asyncio.create_task(later_failure())
+            await asyncio.sleep(0.05)
+    result = await retry
+    if newer_failure:
+        await later
+    await panel.settle()
+    if result["type"] == "progress":
+        await panel._step(menu, {})
+        await panel.settle()
+    assert panel.visible() == ({UPDATE} if newer_failure else {SETUP})

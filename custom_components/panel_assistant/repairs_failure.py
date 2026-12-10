@@ -1547,6 +1547,30 @@ async def async_clear_failure(
     return goal
 
 
+async def async_clear_judged_failure(
+    hass: HomeAssistant, issue_id: str, judged: list[Any]
+) -> bool:
+    """Clear the report a retry judged; False when a newer failure joined it."""
+    unchanged = True
+
+    def updates(events: Any) -> list[Any]:
+        if not isinstance(events, list):
+            return []
+        return [
+            event
+            for event in events
+            if isinstance(event, dict) and event.get("kind") == "update"
+        ]
+
+    def same(record: dict[str, Any]) -> bool:
+        nonlocal unchanged
+        unchanged = updates(record.get("events")) == updates(judged)
+        return unchanged
+
+    await _failure_store(hass).clear(issue_id, when=same, dismiss_report=True)
+    return unchanged
+
+
 async def async_delete_issue_and_report(hass: HomeAssistant, issue_id: str) -> None:
     """Delete a Repair together with any failure report saved for it."""
     await _failure_store(hass).clear(
