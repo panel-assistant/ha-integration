@@ -421,6 +421,9 @@ async def _async_run(
                 # entry's next setup turns it into the Repair.
                 return
         attempt = 0
+        # Try again starts the pass while its update Repair still stands; an
+        # update Repair that appears after the pass started holds it instead.
+        held: bool | None = None
         while attempt < SETUP_ATTEMPTS:
             if attempt:
                 await asyncio.sleep(SETUP_RETRY_SECONDS)
@@ -428,6 +431,11 @@ async def _async_run(
             entry = hass.config_entries.async_get_entry(entry_id)
             if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
                 # Removed, or the Repair finished it meanwhile.
+                return
+            if held is None:
+                held = update_unconfirmed(hass, entry)
+            elif not held and update_unconfirmed(hass, entry):
+                # A later update failed meanwhile: its Repair runs the pass.
                 return
             coordinator = _coordinator(entry)
             if coordinator is None:
@@ -448,6 +456,8 @@ async def _async_run(
             if record is None:
                 continue
             settled = generation == run.generation
+            if not held and update_unconfirmed(hass, entry):
+                return
             if hass.config_entries.async_get_entry(entry_id) is entry:
                 _async_finished(hass, entry, record, settled)
             if settled:
