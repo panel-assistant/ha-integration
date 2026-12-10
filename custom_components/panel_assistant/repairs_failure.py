@@ -1212,6 +1212,19 @@ def update_target_reached(
     return is_version_at_least(installed_version, target.removeprefix("v")) is True
 
 
+def names_app_build(event: dict[str, Any]) -> bool:
+    """Whether a failed update names an app build the panel must reach.
+
+    A pending WebView the provider recovered names none: no target, and no
+    build the panel ran before. It proves no build, and needs none.
+    """
+    return not (
+        event.get("webview_pending")
+        and not isinstance(event.get("target_version"), str)
+        and "observed_before" not in event
+    )
+
+
 def updates_reached(
     updates: list[Any],
     installed_version: str,
@@ -1225,7 +1238,7 @@ def updates_reached(
     A later WebView-only failure names only the build already running, so it
     never confirms the app build an earlier failed update still needs.
     """
-    return bool(updates) and all(
+    return all(
         isinstance(update, dict)
         and update_target_reached(
             update,
@@ -1267,6 +1280,7 @@ async def async_cleared_update_goal(
             if key in event
         }
         for event in updates
+        if names_app_build(event)
     ]
     return entry_id, awaited, bool(_unresolved_apk_updates(events))
 
@@ -1360,36 +1374,42 @@ async def async_clear_update_failure_if_installed(
             return False
         previous = saved_apk_update(events) or _latest_update(events)
         cleared_event = previous
-        if (
-            previous is not None
-            and previous.get("webview_pending")
-            and not webview_completed
-        ):
-            return False
-        if previous is not None and requires_app_completion_proof(
-            hass, issue_id, previous
-        ):
-            if not app_completed:
-                return record is proved_record and not panel_operation_active(
-                    hass, entry_id
-                )
-            return _matches_failed_app(
-                previous,
-                installed_version,
-                installed_code,
-                installed_package,
-                verified_successor,
-                verified_stable_code,
-            )
         if previous is None:
             return verified_success
+        if previous.get("webview_pending") and not webview_completed:
+            return False
+        updates = [
+            event
+            for event in events
+            if isinstance(event, dict) and event.get("kind") == "update"
+        ]
+        if requires_app_completion_proof(hass, issue_id, previous):
+            if not app_completed:
+                proved = record is proved_record and not panel_operation_active(
+                    hass, entry_id
+                )
+            else:
+                proved = _matches_failed_app(
+                    previous,
+                    installed_version,
+                    installed_code,
+                    installed_package,
+                    verified_successor,
+                    verified_stable_code,
+                )
+            if not proved:
+                return False
+            # The APK's proof is its own build's alone: an earlier update the
+            # report names still needs its build. A retry recorded after the
+            # APK delivered nothing, and the APK's outcome governs it.
+            updates = [
+                event
+                for event in updates[: updates.index(previous)]
+                if event.get("target_version") != previous.get("target_version")
+            ]
         # Every build the report's updates named, not the newest alone.
         return updates_reached(
-            [
-                event
-                for event in events
-                if isinstance(event, dict) and event.get("kind") == "update"
-            ],
+            updates,
             installed_version,
             installed_code,
             verified_success=verified_success,

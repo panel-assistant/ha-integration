@@ -750,6 +750,21 @@ def _webview_only_update_failed_on(installed: str, *, pending: bool = True) -> S
 _webview_only_update_fails = _webview_only_update_failed_on(INSTALLED)
 
 
+async def _provider_recovered_webview_failed(panel: Panel) -> None:
+    """The panel's WebView provider ended an update's WebView step unfinished:
+    the recovered failure names no app build."""
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        None,
+        RuntimeError("The app is installed; its WebView update is unfinished"),
+        webview_pending=True,
+    )
+    await panel.settle()
+
+
 async def _try_again_proves_nothing(panel: Panel) -> None:
     """Try again cannot prove the update landed: it holds and runs no pass."""
     tries = panel.attempt.await_count
@@ -1180,6 +1195,18 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _never_shown(SETUP),
         _nothing_owed,
     ),
+    # A recovered WebView failure names no app build: once cleared, the next
+    # poll confirms the update and Finish setting up shows.
+    "provider-recovered-webview-cleared": (
+        _provider_recovered_webview_failed,
+        _shows(UPDATE),
+        CLEAR,
+        _shows(),
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
     # A restart in the middle of the update raises the update Repair alone.
     "restart-during-update": (
         RESTARTED,
@@ -1407,3 +1434,42 @@ async def test_the_pass_runs_and_logs_when_the_work_it_waited_for_fails(
     ]
     panel.attempt.assert_awaited_once()
     await _nothing_owed(panel)
+
+
+async def test_an_apk_proof_never_confirms_another_update_build(panel: Panel) -> None:
+    """The panel's proof that it runs a typed APK confirms that APK's build only.
+
+    An earlier update to a higher build failed before it delivered anything;
+    its build is still needed before the update Repair clears.
+    """
+    higher = "1.0.8 build 1600"
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        higher,
+        RuntimeError("download timed out before dispatch"),
+    )
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        TARGET,
+        RuntimeError("The app is installed; its WebView update is unfinished"),
+        artifact=asdict(APK),
+        webview_pending=True,
+        app_verified=True,
+    )
+    await panel.settle()
+    assert panel.visible() == {UPDATE}
+    panel.runs(TARGET)
+    home = AsyncMock(return_value=HOME_READY)
+    await panel.entry.runtime_data.coordinator._async_clear_update_failure(
+        panel.health, webview_completed=True, read_home_proof=home
+    )
+    home.assert_awaited_once()
+    await panel.settle()
+    assert panel.visible() == {UPDATE}, "HOME from build 1500 cannot prove build 1600"
+    assert panel.owed() == device_setup.OWED_UPDATE
+    panel.attempt.assert_not_awaited()
