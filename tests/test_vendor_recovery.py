@@ -40,6 +40,7 @@ from custom_components.panel_assistant.coordinator import (
 )
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
+    panel_operation_active,
     release_panel_operation,
 )
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
@@ -1730,16 +1731,17 @@ async def test_an_attempt_gives_back_the_panel_operation_on_every_exit(
         # Close the panel while the attempt waits out its settle period.
         monkeypatch.setattr(vendor_recovery, "_SETTLE_SECONDS", 30.0)
     await panel.shutdown()
+    entry_id = panel.entry.entry_id
     if ending == "cancelled":
         await _until(lambda: any(line.startswith("start ") for line in _sent(panel)))
-        await asyncio.sleep(0.05)
-        assert not claim_panel_operation(hass, panel.entry.entry_id)
+        assert panel_operation_active(hass, entry_id)
+        watch = panel.coordinator._vendor_recovery._update_task
         panel.stop()
-        await asyncio.sleep(0.05)
+        await _until(watch.done)
     elif ending == "success":
         await _until(lambda: update.refreshes)
     else:
         await _until(lambda: _issue(hass, panel) is not None)
-        await asyncio.sleep(0.05)
-    assert claim_panel_operation(hass, panel.entry.entry_id)
+    await _until(lambda: not panel_operation_active(hass, entry_id))
+    assert claim_panel_operation(hass, entry_id)
     release_panel_operation(hass, panel.entry.entry_id)
