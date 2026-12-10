@@ -804,22 +804,28 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
         After the grant repair, so the two never send ADB work at once, and
         after this install released the panel, so the pass is not refused as
-        busy by the update that asked for it.
+        busy by the update that asked for it. Not while the update is
+        unconfirmed: its Repair's Try again, or the poll that confirms it,
+        runs the pass.
         """
-        from .device_setup import async_start
+        from .device_setup import async_start, update_unconfirmed
 
         owed, self._setup_owed = self._setup_owed, False
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
-        if owed is False or owner is None or CONF_DEVICE_SETUP_OWED not in owner.data:
+        if (
+            owed is False
+            or owner is None
+            or CONF_DEVICE_SETUP_OWED not in owner.data
+            or update_unconfirmed(self.hass, self._entry_id)
+        ):
             return
-        if isinstance(owed, asyncio.Task) and not owed.done():
-            # A repair cancelled by an unload leaves what is owed recorded;
-            # the entry's next setup turns it into the Repair.
-            owed.add_done_callback(
-                lambda task: None if task.cancelled() else async_start(self.hass, owner)
-            )
-            return
-        async_start(self.hass, owner)
+        # A repair cancelled by an unload leaves what is owed recorded; the
+        # entry's next setup turns it into the Repair.
+        async_start(
+            self.hass,
+            owner,
+            after=owed if isinstance(owed, asyncio.Task) and not owed.done() else None,
+        )
 
     async def _async_install_claimed(self, version: str | None) -> None:
         """Start one exact admitted offer, then follow the expected panel restart."""
@@ -1063,15 +1069,38 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self.hass, self._entry_id, allow_legacy=True
         )
         if reason in (None, "webview_download_deferred"):
-            if installed is not None:
+            if self.coordinator.data is not None:
+                # No app was delivered, so this proves no app build: a failed
+                # update clears only once the panel runs the build it needed.
+                health = self.coordinator.data.health
                 await async_clear_update_failure_if_installed(
                     self.hass,
                     self._entry_id,
-                    installed.partition(" build ")[0],
-                    parse_build_request(installed),
-                    verified_success=True,
+                    health.version,
+                    health.version_code,
                     webview_completed=True,
                 )
+            owner = self.hass.config_entries.async_get_entry(self._entry_id)
+            snapshot = self.coordinator.data
+            if owner is not None and snapshot is not None:
+                from .device_setup import async_confirm_awaited_update
+
+                # The build an update the owner cleared named may be the one
+                # running: judged as the poll judges it.
+                await async_confirm_awaited_update(self.hass, owner, snapshot.health)
+            if (
+                owner is not None
+                and CONF_DEVICE_SETUP_OWED in owner.data
+                and not await async_setup_update_pending(
+                    self.hass,
+                    self._entry_id,
+                    snapshot.health if snapshot is not None else None,
+                )
+            ):
+                # This finishes the update that left the pass owed: run it,
+                # unless that update is unconfirmed (``_start_owed_setup``).
+                # An APK still unverified keeps it with the update Repair.
+                self._setup_owed = True
             await self.coordinator.async_request_refresh()
             return
         error = _update_error(

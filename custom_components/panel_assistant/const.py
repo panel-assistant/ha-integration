@@ -119,6 +119,10 @@ DEVICE_SETUP_ADOPT = "adopt"
 # update ("update"), and removed when its device setup pass finishes. An entry
 # without it never gets the pass unless the owner confirms its Repair.
 CONF_DEVICE_SETUP_OWED = "device_setup_owed"
+# The build of an update whose Repair the owner cleared before Home Assistant
+# confirmed it: {"target_version", "observed_before"}, as its failure report
+# saved them. The pass that update owes waits until the panel runs that build.
+CONF_DEVICE_SETUP_AWAITS = "device_setup_awaits"
 # Set together, only when an install Panel Assistant ran succeeds, and each
 # cleared once its default from the panel's previous setup is applied: the
 # card's Area and the offer of left-over apps. Updates and skips never set them.

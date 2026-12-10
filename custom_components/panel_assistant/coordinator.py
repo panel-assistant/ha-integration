@@ -1376,8 +1376,30 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     ) -> None:
         """Withdraw a failed-update repair once the panel runs the build it named.
 
-        The current health observation supplies the running build number.
+        The current health observation supplies the running build number. Then
+        an update whose Repair the owner cleared is confirmed the same way.
         """
+        await self._async_withdraw_update_failure(
+            health,
+            is_current=is_current,
+            webview_completed=webview_completed,
+            read_home_proof=read_home_proof,
+            setup_revision=setup_revision,
+        )
+        if (entry := self._entry()) is not None:
+            from .device_setup import async_confirm_awaited_update
+
+            await async_confirm_awaited_update(self.hass, entry, health, is_current)
+
+    async def _async_withdraw_update_failure(
+        self,
+        health: PanelHealth,
+        *,
+        is_current: Callable[[], bool] | None = None,
+        webview_completed: bool = False,
+        read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
+        setup_revision: int | None = None,
+    ) -> None:
         if self._entry_id is None:
             return
         from .repairs_failure import (

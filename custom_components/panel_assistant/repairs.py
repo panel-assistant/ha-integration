@@ -32,11 +32,11 @@ from .client import (
     InvalidAddressError,
     InvalidResponseError,
     is_valid_discovery_id,
-    is_version_at_least,
     normalize_address,
 )
 from .config_flow import AdbAuthorization, async_authorize_adb_form
 from .const import (
+    CONF_DEVICE_SETUP_AWAITS,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     help_url,
@@ -65,6 +65,7 @@ from .repairs_failure import (
     UpdateReportStorageError,
     adb_authorization_issue_id,
     async_clear_failure,
+    async_clear_judged_failure,
     async_clear_update_failure_if_installed,
     async_compact_support_report,
     async_delete_issue_and_report,
@@ -78,6 +79,7 @@ from .repairs_failure import (
     saved_apk_update,
     saved_panel_install_reason,
     update_failure_entry_id,
+    updates_reached,
 )
 from .repairs_permission import (
     ISSUE_PANEL_PERMISSIONS,
@@ -442,6 +444,8 @@ class InstallerFailureFlow(RepairsFlow):
         self._retry_task: asyncio.Task[str | None] | None = None
         # The owner-facing message of the error that ended the latest retry.
         self._retry_reason: str | None = None
+        # The report the latest retry judged; its success clears only that.
+        self._retry_judged: list[Any] = []
         self._initial_issue_key: str | None = None
         self._adb_authorization = AdbAuthorization()
         self._sent_reference: str | None = None
@@ -768,9 +772,19 @@ class InstallerFailureFlow(RepairsFlow):
                 step_id="clear_error", data_schema=vol.Schema({})
             )
         try:
-            await async_clear_failure(self.hass, self.issue_id)
+            # What it clears stays unconfirmed: read in the same step.
+            cleared = await async_clear_failure(self.hass, self.issue_id)
         except UpdateReportStorageError:
             return await self.async_step_support_report(storage_error=True)
+        if cleared is not None:
+            from .device_setup import async_await_update
+
+            entry_id, awaited, apk_pending = cleared
+            entry = self.hass.config_entries.async_get_entry(entry_id)
+            if entry is not None:
+                # Recorded before Core deletes this Repair as the flow ends,
+                # so the setup Repair stays folded into the cleared update.
+                async_await_update(self.hass, entry, awaited, apk_pending)
         return self.async_create_entry(data={})
 
     async def async_step_retry(
@@ -819,9 +833,14 @@ class InstallerFailureFlow(RepairsFlow):
             return self.async_create_entry(data={})
         if reason is None:
             try:
-                await async_clear_failure(self.hass, self.issue_id)
+                cleared = await async_clear_judged_failure(
+                    self.hass, self.issue_id, self._retry_judged
+                )
             except UpdateReportStorageError:
                 return await self.async_step_support_report(storage_error=True)
+            if not cleared:
+                # A newer failure joined the report meanwhile: it stays.
+                return await self.async_step_init()
             return self.async_create_entry(data={})
         if reason == "retry_failed_reason" and self._retry_reason is None:
             reason = "retry_failed"
@@ -848,6 +867,7 @@ class InstallerFailureFlow(RepairsFlow):
     async def _async_retry(self) -> str | None:
         self._retry_reason = None
         events = await async_failure_events(self.hass, self.issue_id)
+        self._retry_judged = list(events)
         previous = next(
             (
                 event
@@ -897,26 +917,17 @@ class InstallerFailureFlow(RepairsFlow):
                 else None
             )
             target = previous.get("target_version")
-            target_code = (
-                parse_build_request(target) if isinstance(target, str) else None
-            )
-            installed_code = (
-                parse_build_request(installed) if isinstance(installed, str) else None
-            )
-            app_reached = isinstance(installed, str) and (
-                target is None
-                or (
-                    target_code is not None
-                    and installed_code is not None
-                    and installed_code >= target_code
-                )
-                or (
-                    target_code is None
-                    and is_version_at_least(
-                        installed.partition(" build ")[0], target.removeprefix("v")
-                    )
-                    is True
-                )
+            # The rule the health poll confirms the update by: every build the
+            # Repair's updates named, and any an earlier cleared Repair's
+            # update still awaits; one that named no build needs one newer
+            # than the panel ran before it.
+            owner = self.hass.config_entries.async_get_entry(entry_id)
+            awaited = owner.data.get(CONF_DEVICE_SETUP_AWAITS) if owner else None
+            app_reached = isinstance(installed, str) and updates_reached(
+                [event for event in events if event.get("kind") == "update"]
+                + (awaited if isinstance(awaited, list) else []),
+                installed.partition(" build ")[0],
+                parse_build_request(installed),
             )
             if (
                 previous.get("webview_pending")
@@ -954,10 +965,15 @@ class InstallerFailureFlow(RepairsFlow):
                 coordinator = getattr(
                     getattr(entry, "runtime_data", None), "coordinator", None
                 )
-                if goal is not None and isinstance(
-                    coordinator, HaPaneldDataUpdateCoordinator
-                ):
-                    await coordinator.async_refresh()
+                if goal is None:
+                    # The update is confirmed: finish the setup it left owed,
+                    # and confirm a build an earlier cleared update awaited.
+                    _start_owed_setup(self.hass, entry_id)
+                    _confirm_awaited(self.hass, entry_id)
+                elif isinstance(coordinator, HaPaneldDataUpdateCoordinator):
+                    await _async_refresh_then_finish_setup(
+                        self.hass, self.issue_id, entry_id, coordinator
+                    )
                 return "_update_completed"
             if (
                 state is not None
@@ -972,21 +988,22 @@ class InstallerFailureFlow(RepairsFlow):
                     coordinator = getattr(
                         getattr(entry, "runtime_data", None), "coordinator", None
                     )
-                    if isinstance(coordinator, HaPaneldDataUpdateCoordinator):
-                        await coordinator.async_refresh()
-                        if (
-                            ir.async_get(self.hass).async_get_issue(
-                                DOMAIN, self.issue_id
-                            )
-                            is None
-                        ):
-                            return "_update_completed"
+                    if isinstance(
+                        coordinator, HaPaneldDataUpdateCoordinator
+                    ) and await _async_refresh_then_finish_setup(
+                        self.hass, self.issue_id, entry_id, coordinator
+                    ):
+                        return "_update_completed"
                     return "retry_failed"
                 if not app_reached:
                     # A missing offer is not proof that the saved app target landed.
                     return "retry_cannot_prove_safe"
                 # The panel reached the saved target and nothing newer is offered;
-                # asking Home Assistant to install would only be refused.
+                # asking Home Assistant to install would only be refused. What
+                # the update left owed is finished now, and a build an earlier
+                # cleared update awaited is confirmed with it.
+                _start_owed_setup(self.hass, entry_id)
+                _confirm_awaited(self.hass, entry_id)
                 return None
             saved_artifact = previous.get("artifact")
             pin: tuple[str, ReleaseArtifact] | None = None
@@ -1088,6 +1105,59 @@ class InstallerFailureFlow(RepairsFlow):
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
             self._retry_reason = await _async_error_message(self.hass, err)
             return "retry_failed_reason"
+
+
+@callback
+def _confirm_awaited(hass: HomeAssistant, entry_id: str) -> None:
+    """Try again's reach rule counted the builds a cleared update awaits."""
+    from .device_setup import async_try_again_confirmed_awaited
+
+    async_try_again_confirmed_awaited(hass, entry_id)
+
+
+def _start_owed_setup(
+    hass: HomeAssistant, entry_id: str, *, after: asyncio.Task[Any] | None = None
+) -> None:
+    """Run the device setup pass a confirmed update left owed.
+
+    Try again is the owner's request for the whole update, its last step
+    included; a pass that cannot finish leaves the setup Repair.
+    """
+    from .device_setup import async_start
+
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is not None:
+        async_start(hass, entry, after=after)
+
+
+async def _async_refresh_then_finish_setup(
+    hass: HomeAssistant,
+    issue_id: str,
+    entry_id: str,
+    coordinator: HaPaneldDataUpdateCoordinator,
+) -> bool:
+    """Confirm a saved APK through a refresh, then finish the setup it left owed.
+
+    Only the panel's own proof in that refresh resolves the update Repair. The
+    pass counts as running from now, so Finish setting up never shows while
+    the refresh resolves it; it starts its tries only if that confirmed the
+    update, and otherwise the update keeps what is owed. An owner who cleared
+    or ignored the Repair meanwhile dismissed it; that confirms nothing.
+    Returns whether the update was confirmed.
+    """
+    from .device_setup import update_unconfirmed
+
+    async def confirm() -> bool:
+        await coordinator.async_refresh()
+        return not update_unconfirmed(hass, entry_id)
+
+    # Not started eagerly: the pass is marked running before the refresh
+    # can resolve the Repair.
+    confirmed = hass.async_create_task(
+        confirm(), f"{DOMAIN} confirm {issue_id}", eager_start=False
+    )
+    _start_owed_setup(hass, entry_id, after=confirmed)
+    return await asyncio.shield(confirmed)
 
 
 async def _async_error_message(hass: HomeAssistant, err: Exception) -> str | None:
