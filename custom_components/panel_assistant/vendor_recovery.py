@@ -18,7 +18,7 @@ import logging
 import re
 import shlex
 import time
-from collections.abc import Coroutine
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from secrets import token_hex
 from typing import TYPE_CHECKING, Any
@@ -27,6 +27,7 @@ from uuid import UUID
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
 
 from . import adb_protocol as adb
 from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
@@ -83,14 +84,33 @@ _RESUMED = "dumpsys activity activities | grep -F mResumedActivity | head -n 1"
 _MAIN_COUNT = (
     f"dumpsys activity activities | grep -F 'Hist #' | grep -cE '{_MAIN_ACTIVITY}'"
 )
-# One line for recovery: the property and the number of running scripts.
+# One line for recovery: whether getprop and ps answered (0 each), the
+# number of running scripts, and the property. Any non-empty property is an
+# update starting or running: the stock script stores its file path there.
 _UPDATE_PROBE = (
-    f"printf 'update=%s:%s\\n' \"$(getprop {_UPDATE_PROPERTY})\" "
-    f"\"$({_PS} | grep -cE '{_SCRIPT_ROW}')\""
+    f"hp_u=$(getprop {_UPDATE_PROPERTY}) && hp_g=0 || hp_g=1; "
+    f"hp_p=$({_PS}) && hp_q=0 || hp_q=1; "
+    'printf \'update=%s%s:%s:%s\\n\' "$hp_g" "$hp_q" '
+    f'"$(printf \'%s\\n\' "$hp_p" | grep -cE \'{_SCRIPT_ROW}\')" "$hp_u"'
 )
-# The HOME shell repeats it: no navigation while an update attempt runs.
+# The HOME shell repeats it: no navigation while an update attempt starts or
+# runs, nor when either read fails.
 _NO_UPDATE = (
-    f"[ \"$(getprop {_UPDATE_PROPERTY})\" != 1 ] && ! {_PS} | grep -qE '{_SCRIPT_ROW}'"
+    f'hp_u=$(getprop {_UPDATE_PROPERTY}) && [ -z "$hp_u" ] && '
+    f"hp_p=$({_PS}) && ! printf '%s\\n' \"$hp_p\" | grep -qE '{_SCRIPT_ROW}'"
+)
+# No screen-lock credential, read as uid shell without verifying one (a
+# verify can count as a failed attempt). Android 11 prints one CredentialType
+# line per user (bench X2i: `CredentialType: None`); none, or any other
+# value, is a lock: a stock update can reboot the panel, and a locked panel
+# cannot start the app after a reboot until someone unlocks it.
+_NO_CREDENTIAL = (
+    "hp_l=$(dumpsys lock_settings | grep -F 'CredentialType:') && "
+    "! printf '%s\\n' \"$hp_l\" | grep -qvE '^ *CredentialType: None$'"
+)
+_VERIFY_LOG = (
+    "logcat -d -v epoch -s ShellyWallDisplay "
+    "| grep -F 'Verifying whole-file signature of ' | tail -n 1"
 )
 # Healthy signature waits measured 1.25 s and 1.4 s (three runs); the stall
 # of run 2 was confirmed after 60 s. Sixty seconds is over forty times the
@@ -123,13 +143,23 @@ _UPDATE_READ_SECONDS = 15.0
 _SHELL_READ_SECONDS = 5.0
 # A vendor action's shell exits with this when its guard refuses it.
 _GUARD_REFUSED = 3
-_ROW = re.compile(r"\s*(\d+)\s+(\d+)\s+\S+\s+(\S+)\s+(.*?)\s*")
+_ROW = re.compile(r"\s*(\d+)\s+(\d+)\s+(\S+)\s+(\S+)\s+(.*?)\s*")
 _SCRIPT = re.compile(r"sh (?:/\S*/)?check_stargate_update\.sh(?: (\S+))?")
 _VERIFYING = re.compile(
     r"ShellyWallDisplay\s*: Verifying whole-file signature of (\S+?)\u2026?\s*$"
 )
 _SAFE_PATH = re.compile(r"/[A-Za-z0-9._/-]+")
+_SAFE_ARG = re.compile(r"[A-Za-z0-9._/-]+")
+_ETIME = re.compile(r"(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)")
 ISSUE_UPDATE_STUCK = "shelly_update_stuck"
+# Why the Repair stands: both attempts failed, the file is unknown, or a
+# screen lock kept recovery from acting. Each has its own wording.
+_REASON_KEYS = {
+    "failed": ISSUE_UPDATE_STUCK,
+    "unknown_file": f"{ISSUE_UPDATE_STUCK}_unknown_file",
+    "locked": f"{ISSUE_UPDATE_STUCK}_locked",
+}
+_STORE_VERSION = 1
 _ADB_FAILURES = (
     AdbCredentialError,
     InstallJobError,
@@ -149,7 +179,7 @@ def update_issue_id(entry_id: str) -> str:
     return f"{ISSUE_UPDATE_STUCK}_{entry_id}"
 
 
-def _raise_update_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
+def _raise_update_issue(hass: HomeAssistant, entry: ConfigEntry, reason: str) -> None:
     from .device import panel_display_name
 
     learn_more_url = help_url("repair", issue=ISSUE_UPDATE_STUCK)
@@ -160,7 +190,7 @@ def _raise_update_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
         is_fixable=False,
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
-        translation_key=ISSUE_UPDATE_STUCK,
+        translation_key=_REASON_KEYS[reason],
         learn_more_url=learn_more_url,
         translation_placeholders={
             "panel": panel_display_name(hass, entry),
@@ -181,19 +211,42 @@ class _Update:
 
     boot: str
     main: bool
-    # ended, applying, waiting, or between (a script with no child).
+    # ended; starting (the property, no script yet); applying; waiting; or
+    # between (a script with no child).
     phase: str
     pid: int | None
     path: str | None
     # The resumed activity's line from dumpsys.
     top: str
+    # The script's argument: the file (stock) or `1` (the odm script).
+    arg: str | None
+    # A screen-lock credential is set, or could not be read.
+    locked: bool
 
 
-def _update_running(line: str) -> bool:
-    match = re.fullmatch(r"update=(.*):(\d+)", line)
+def _update_running(line: str) -> bool | None:
+    """Whether an update starts or runs; None when a read failed."""
+    match = re.fullmatch(r"update=([01])([01]):(\d+):(.*)", line)
     if match is None:
         raise ValueError("invalid update probe")
-    return match[1] == "1" or int(match[2]) > 0
+    if match[1] != "0" or match[2] != "0":
+        return None
+    return match[4] != "" or int(match[3]) > 0
+
+
+def _etime(text: str) -> int | None:
+    match = _ETIME.fullmatch(text)
+    if match is None:
+        return None
+    days, hours, minutes, seconds = (int(part or 0) for part in match.groups())
+    return ((days * 24 + hours) * 60 + minutes) * 60 + seconds
+
+
+def _ere(text: str) -> str:
+    """A safe path or argument as a literal extended regular expression."""
+    if not _SAFE_ARG.fullmatch(text):
+        raise ValueError("unsafe argument")
+    return text.replace(".", "[.]")
 
 
 def _update_command(nonce: str) -> str:
@@ -201,11 +254,13 @@ def _update_command(nonce: str) -> str:
         [
             f"echo HAPANELD_UPDATE_BEGIN:{nonce}",
             "cat /proc/sys/kernel/random/boot_id || exit 1",
-            f"printf 'prop=%s\\n' \"$(getprop {_UPDATE_PROPERTY})\"",
+            f"hp_u=$(getprop {_UPDATE_PROPERTY}) || exit 1",
+            "printf 'prop=%s\\n' \"$hp_u\"",
             f"printf 'main=%s\\n' \"$({_MAIN_COUNT})\"",
-            "printf 'log=%s\\n' \"$(logcat -d -s ShellyWallDisplay "
-            "| grep -F 'Verifying whole-file signature of ' | tail -n 1)\"",
+            f"printf 'log=%s\\n' \"$({_VERIFY_LOG})\"",
             f"printf 'top=%s\\n' \"$({_RESUMED})\"",
+            "printf 'now=%s\\n' \"$(date +%s)\"",
+            f"if {_NO_CREDENTIAL}; then echo cred=none; else echo cred=set; fi",
             f"p=$({_PS}) || exit 1",
             f"s=$(printf '%s\\n' \"$p\" | grep -E '{_SCRIPT_ROW}')",
             "[ -z \"$s\" ] || printf '%s\\n' \"$s\" | sed 's/^/script=/'",
@@ -220,37 +275,55 @@ def _update_command(nonce: str) -> str:
 
 def _update(lines: list[str]) -> _Update:
     if (
-        len(lines) < 5
+        len(lines) < 7
         or str(UUID(lines[0])) != lines[0]
         or not lines[1].startswith("prop=")
         or not re.fullmatch(r"main=\d+", lines[2])
         or not lines[3].startswith("log=")
         or not lines[4].startswith("top=")
+        or not re.fullmatch(r"now=\d+", lines[5])
+        or lines[6] not in ("cred=none", "cred=set")
     ):
         raise ValueError("incomplete update observation")
-    scripts: list[tuple[int, str, str]] = []
+    scripts: list[tuple[int, str, str, str]] = []
     children: list[tuple[int, str]] = []
-    for line in lines[5:]:
+    for line in lines[7:]:
         kind, _, row = line.partition("=")
         match = _ROW.fullmatch(row)
         if match is None or kind not in ("script", "child"):
             raise ValueError("invalid process row")
         if kind == "script":
-            scripts.append((int(match[1]), match[3], match[4]))
+            scripts.append((int(match[1]), match[4], match[5], match[3]))
         else:
-            children.append((int(match[2]), match[4]))
-    verifying = _VERIFYING.search(lines[3])
-    path = verifying[1] if verifying else None
+            children.append((int(match[2]), match[5]))
     main = int(lines[2][5:]) > 0
+    locked = lines[6] != "cred=none"
     if not scripts:
-        return _Update(lines[0], main, "ended", None, None, lines[4])
-    pid, user, args = scripts[0]
+        phase = "starting" if lines[1][5:] else "ended"
+        return _Update(lines[0], main, phase, None, None, lines[4], None, locked)
+    pid, user, args, elapsed = scripts[0]
     script = _SCRIPT.fullmatch(args)
     if user != "root" or script is None:
         raise ValueError("invalid update script")
-    # The odm script logs the zip; the stock script carries it as argv.
-    if path is None and script[1] is not None and script[1].startswith("/"):
-        path = script[1]
+    arg = script[1]
+    path = None
+    if arg is not None and arg.startswith("/"):
+        # The stock script carries its file as its argument.
+        path = arg
+    elif arg == "1":
+        # The odm script only logs it: a line from before this script
+        # started belongs to an earlier attempt. ETIME truncates to whole
+        # seconds, so the script started within a second before now - ETIME.
+        verifying = _VERIFYING.search(lines[3])
+        logged = re.match(r"log=\s*(\d+)\.\d+\s", lines[3])
+        age = _etime(elapsed)
+        if (
+            verifying is not None
+            and logged is not None
+            and age is not None
+            and int(logged[1]) >= int(lines[5][4:]) - age - 1
+        ):
+            path = verifying[1]
     if path is not None and (not _SAFE_PATH.fullmatch(path) or ".." in path.split("/")):
         path = None
     own = [child for parent, child in children if parent == pid]
@@ -260,16 +333,23 @@ def _update(lines: list[str]) -> _Update:
         phase = "applying"
     else:
         phase = "between"
-    return _Update(lines[0], main, phase, pid, path, lines[4])
+    return _Update(lines[0], main, phase, pid, path, lines[4], arg, locked)
 
 
-def _moved_on(seen: _Update, now: _Update) -> bool:
-    """Whether the signature wait ``seen`` has ended by ``now``."""
-    return (
+def _outcome(seen: _Update, now: _Update) -> str | None:
+    """How the signature wait ``seen`` stands at ``now``; None: still waiting.
+
+    Success only when the same script, in the same boot, has left its wait.
+    """
+    if (
         now.boot != seen.boot
         or now.pid != seen.pid
-        or now.phase in ("ended", "applying")
-    )
+        or now.phase in ("ended", "starting")
+    ):
+        return "ended"
+    if now.phase in ("applying", "between"):
+        return "success"
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -316,7 +396,8 @@ class _Context:
     entry: ConfigEntry
     did: str
     address: str
-    session: PanelSession
+    # None for a watch resumed after Home Assistant restarted.
+    session: PanelSession | None
     package: str
 
 
@@ -463,7 +544,10 @@ class VendorRecovery:
         self._closed = False
         # The update watch outlives session churn: the app restarts mid-update.
         self._update_task: asyncio.Task[None] | None = None
+        self._resume_task: asyncio.Task[None] | None = None
         self._attempts: dict[tuple[str, int | None], int] = {}
+        # The persisted record of the watched attempt (P11), as last saved.
+        self._record: dict[str, Any] | None = None
 
     def _current(self, context: _Context, *, connected: bool | None) -> bool:
         """Whether ``context`` still names this entry, address and panel.
@@ -552,6 +636,9 @@ class VendorRecovery:
             self._task.cancel()
         if self._update_task is not None:
             self._update_task.cancel()
+        if self._resume_task is not None:
+            self._resume_task.cancel()
+        # The persisted record stays: a restart resumes it.
         # Withdrawn after the cancel: a closed watch can no longer raise it.
         if self._coordinator._entry_id is not None:
             async_delete_update_issue(
@@ -560,6 +647,8 @@ class VendorRecovery:
 
     async def _arm(self, context: _Context) -> None:
         hass = self._coordinator.hass
+        if context.session is None:
+            return  # Only a resumed update watch has no session.
         # The app's own statement over its session: no ADB, no HTTP. An app too
         # old to answer leaves the watch unarmed.
         try:
@@ -634,7 +723,10 @@ class VendorRecovery:
                 boot, now, home, vendor_pid, stopped = _read(
                     [lines[0], lines[-1], *lines[2:5]]
                 )
-                if _update_running(lines[5]):
+                running = _update_running(lines[5])
+                if running is None:
+                    return  # The update state is unknown: never HOME.
+                if running:
                     # A Shelly update stops the app on purpose: never HOME.
                     # The watch needs only this panel's identity; the stop,
                     # HOME and stopped state belong to the update now.
@@ -722,16 +814,93 @@ class VendorRecovery:
                 if claimed:
                     release_panel_operation(hass, entry_id)
 
-    def _watch_update(self, context: _Context, boot: str, home: str | None) -> None:
+    def _watch_update(
+        self, context: _Context, boot: str, home: str | None, pid: int | None = None
+    ) -> None:
         """Watch one update attempt; one watch at a time, untracked by Core."""
         if self._update_task is not None and not self._update_task.done():
             return
         self._update_task = self._coordinator.hass.async_create_background_task(
-            self._update_watch(context, boot, home), "Shelly update watch"
+            self._update_watch(context, boot, home, pid), "Shelly update watch"
         )
 
+    def resume(self) -> None:
+        """Resume a persisted update attempt once the entry follows its session."""
+        if self._coordinator._entry_id is None or self._closed:
+            return
+        self._resume_task = self._coordinator.hass.async_create_background_task(
+            self._resume(self._coordinator._entry_id), "Shelly update resume"
+        )
+
+    def _store(self, entry_id: str) -> Store[dict[str, Any]]:
+        return Store(
+            self._coordinator.hass, _STORE_VERSION, f"{DOMAIN}.shelly_update.{entry_id}"
+        )
+
+    async def _resume(self, entry_id: str) -> None:
+        hass = self._coordinator.hass
+        record = await self._store(entry_id).async_load()
+        if record is None:
+            return
+        entry = hass.config_entries.async_get_entry(entry_id)
+        try:
+            boot, did, address = record["boot"], record["did"], record["address"]
+            package, home, pid = record["package"], record["home"], record["pid"]
+            attempts, reason = record["attempts"], record["reason"]
+            if (
+                not isinstance(boot, str)
+                or str(UUID(boot)) != boot
+                or package not in LAUNCH_COMPONENTS
+                or not (home is None or home in _homes(package))
+                or not (pid is None or (isinstance(pid, int) and pid > 0))
+                or not isinstance(attempts, int)
+                or not 0 <= attempts <= _UPDATE_ATTEMPTS
+                or not (reason is None or reason in _REASON_KEYS)
+            ):
+                raise ValueError("invalid record")
+        except KeyError, TypeError, ValueError:
+            await self._clear(entry_id)
+            return
+        if (
+            entry is None
+            or entry.unique_id != did
+            or entry.data[CONF_ADDRESS] != address
+        ):
+            await self._clear(entry_id)
+            return
+        context = _Context(entry, did, address, None, package)
+        if not self._current(context, connected=None):
+            return
+        self._record = record
+        if pid is not None:
+            key = (boot, pid)
+            self._attempts[key] = max(self._attempts.get(key, 0), attempts)
+        if reason is not None and self._allowed(context, connected=None):
+            _raise_update_issue(hass, entry, reason)
+        # A different boot is seen by the watch's first read: it ends there.
+        self._watch_update(context, boot, home, pid)
+
+    async def _save(self, context: _Context, **changes: Any) -> None:
+        record = {**(self._record or {}), **changes}
+        if record != self._record:
+            self._record = record
+            await self._store(context.entry.entry_id).async_save(record)
+
+    async def _clear(self, entry_id: str) -> None:
+        self._record = None
+        await self._store(entry_id).async_remove()
+
+    async def _end(self, context: _Context) -> None:
+        """The attempt is over: withdraw its Repair and forget its record."""
+        async_delete_update_issue(self._coordinator.hass, context.entry.entry_id)
+        await self._clear(context.entry.entry_id)
+
+    async def _raise(self, context: _Context, reason: str) -> None:
+        _raise_update_issue(self._coordinator.hass, context.entry, reason)
+        await self._save(context, reason=reason)
+
     async def _update_watch(
-        self, context: _Context, boot: str, home: str | None
+        self, context: _Context, boot: str, home: str | None, pid: int | None
     ) -> None:
         hass = self._coordinator.hass
         registry = ir.async_get(hass)
@@ -739,18 +908,29 @@ class VendorRecovery:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + _UPDATE_WATCH_SECONDS
         waiting: tuple[float, int | None] | None = None
+        # The script this watch has seen; a property alone is an update starting.
+        script = pid
+        if self._record is None or self._record.get("boot") != boot:
+            self._record = None
+            await self._save(
+                context,
+                did=context.did,
+                address=context.address,
+                package=context.package,
+                boot=boot,
+                home=home,
+                pid=pid,
+                attempts=0,
+                reason=None,
+            )
         while self._current(context, connected=None):
-            # The bound ends a watch, but never while its Repair stands: the
-            # script ending is what withdraws it.
-            if (
-                loop.time() >= deadline
-                and registry.async_get_issue(DOMAIN, issue_id) is None
-            ):
-                _LOGGER.debug("Shelly update watch reached its bound")
-                return
             seen = await self._read_update(context)
-            if seen is not None and (seen.boot != boot or seen.phase == "ended"):
-                async_delete_update_issue(hass, context.entry.entry_id)
+            if seen is not None and (
+                seen.boot != boot
+                or seen.phase == "ended"
+                or (seen.phase == "starting" and script is not None)
+            ):
+                await self._end(context)
                 if (
                     seen.boot == boot
                     and home is not None
@@ -762,6 +942,21 @@ class VendorRecovery:
                     await self._hand_back(context, boot, home)
                 await self._coordinator.async_request_refresh()
                 return
+            # The bound ends a watch, but never while its Repair stands and
+            # the panel still answers: the script ending withdraws it then.
+            if loop.time() >= deadline and (
+                seen is None or registry.async_get_issue(DOMAIN, issue_id) is None
+            ):
+                _LOGGER.debug("Shelly update watch reached its bound")
+                await self._end(context)
+                return
+            if seen is not None and seen.pid is not None and seen.pid != script:
+                script = seen.pid
+                await self._save(
+                    context,
+                    pid=script,
+                    attempts=self._attempts.get((boot, script), 0),
+                )
             if seen is not None and seen.phase == "applying":
                 waiting = None
             elif seen is not None and seen.phase == "waiting":
@@ -810,82 +1005,120 @@ class VendorRecovery:
             release_panel_operation(hass, entry_id)
 
     async def _stuck(self, context: _Context, seen: _Update) -> None:
-        hass = self._coordinator.hass
         key = (seen.boot, seen.pid)
         attempts = self._attempts.get(key, 0)
-        if attempts >= _UPDATE_ATTEMPTS or seen.path is None:
+        reason = None
+        if attempts >= _UPDATE_ATTEMPTS:
+            reason = "failed"
+        elif seen.locked:
+            reason = "locked"
+        elif seen.path is None:
+            reason = "unknown_file"
+        if reason is not None:
             if self._allowed(context, connected=None):
-                _raise_update_issue(hass, context.entry)
+                await self._raise(context, reason)
             return
-        outcome = await self._attempt(context, seen)
-        if outcome is None:
-            return  # Nothing was sent; the next poll tries again.
-        self._attempts[key] = attempts + 1
-        if outcome:
+        outcome = await self._attempt(context, seen, attempts)
+        if outcome == "success":
             _LOGGER.info(
                 "Restarted the stalled Shelly update check on %s",
                 context.entry.title,
             )
-            async_delete_update_issue(hass, context.entry.entry_id)
-        elif attempts + 1 >= _UPDATE_ATTEMPTS and self._allowed(
-            context, connected=None
+            async_delete_update_issue(self._coordinator.hass, context.entry.entry_id)
+            await self._save(context, reason=None)
+        elif outcome == "ended":
+            _LOGGER.info(
+                "The stalled Shelly update on %s ended without a signature outcome",
+                context.entry.title,
+            )
+        elif (
+            outcome == "failed"
+            and attempts + 1 >= _UPDATE_ATTEMPTS
+            and self._allowed(context, connected=None)
         ):
-            _raise_update_issue(hass, context.entry)
+            await self._raise(context, "failed")
 
-    async def _attempt(self, context: _Context, seen: _Update) -> bool | None:
+    async def _attempt(
+        self, context: _Context, seen: _Update, attempts: int
+    ) -> str | None:
         """Start MainActivity if absent, settle, send the check again.
 
-        True when the wait ended, False when it did not after a mutation, and
-        None when nothing was sent.
+        "success" when the same script left its wait, "ended" when it or the
+        boot ended first, "failed" when neither followed a send, and None
+        when nothing was sent. The attempt is counted and persisted before
+        anything is sent, and given back only when nothing was.
         """
         from .panel_operations import claim_panel_operation, release_panel_operation
 
         hass = self._coordinator.hass
         entry_id = context.entry.entry_id
-        loop = asyncio.get_running_loop()
         if not self._allowed(context, connected=None) or not claim_panel_operation(
             hass, entry_id
         ):
             return None
-        started = False
-        try:
-            if not seen.main:
-                if not await self._stargate(
-                    context, seen, f"am start -n {_STARGATE_MAIN}", absent=True
-                ):
-                    return None
-                started = True
-                deadline = loop.time() + _ACTIVITY_WAIT_SECONDS
-                while True:
-                    await asyncio.sleep(_STEP_POLL_SECONDS)
-                    now = await self._read_update(context)
-                    if now is not None and now.main:
-                        break
-                    if loop.time() >= deadline:
-                        return False
-                # Stargate registers the receiver in MainActivity.onCreate.
-                await asyncio.sleep(_SETTLE_SECONDS)
-            now = await self._read_update(context)
-            if now is None:
-                return False if started else None
-            if _moved_on(seen, now):
-                return True if started else None
-            if not now.main or not await self._stargate(
-                context,
-                seen,
-                f"am broadcast -a {_SIGNATURE_ACTION} "
-                f"-e file {shlex.quote(seen.path or '')}",
-            ):
-                return False if started else None
-            deadline = loop.time() + _CONFIRM_SECONDS
-            while loop.time() < deadline:
-                await asyncio.sleep(_STEP_POLL_SECONDS)
-                now = await self._read_update(context)
-                if now is not None and _moved_on(seen, now):
-                    return True
+        key = (seen.boot, seen.pid)
+        sent = False
+
+        async def act(action: str, *, absent: bool = False) -> bool:
+            nonlocal sent
+            self._attempts[key] = attempts + 1
+            await self._save(context, attempts=attempts + 1)
+            if await self._stargate(context, seen, action, absent=absent):
+                sent = True
+                return True
             return False
+
+        try:
+            outcome = await self._attempt_steps(context, seen, act)
         finally:
             release_panel_operation(hass, entry_id)
+        if not sent:
+            self._attempts[key] = attempts
+            await self._save(context, attempts=attempts)
+            return None
+        return outcome
+
+    async def _attempt_steps(
+        self,
+        context: _Context,
+        seen: _Update,
+        act: Callable[..., Coroutine[Any, Any, bool]],
+    ) -> str | None:
+        loop = asyncio.get_running_loop()
+        started = False
+        if not seen.main:
+            if not await act(f"am start -n {_STARGATE_MAIN}", absent=True):
+                return None
+            started = True
+            deadline = loop.time() + _ACTIVITY_WAIT_SECONDS
+            while True:
+                await asyncio.sleep(_STEP_POLL_SECONDS)
+                now = await self._read_update(context)
+                if now is not None and now.main:
+                    break
+                if loop.time() >= deadline:
+                    return "failed"
+            # Stargate registers the receiver in MainActivity.onCreate.
+            await asyncio.sleep(_SETTLE_SECONDS)
+        now = await self._read_update(context)
+        if now is None:
+            return "failed" if started else None
+        moved = _outcome(seen, now)
+        if moved == "ended" or now.phase == "applying":
+            # It moved on before the send: credit the start, if any.
+            return (moved or "success") if started else None
+        if not now.main or not await act(
+            f"am broadcast -a {_SIGNATURE_ACTION} "
+            f"-e file {shlex.quote(seen.path or '')}"
+        ):
+            return "failed" if started else None
+        deadline = loop.time() + _CONFIRM_SECONDS
+        while loop.time() < deadline:
+            await asyncio.sleep(_STEP_POLL_SECONDS)
+            now = await self._read_update(context)
+            if now is not None and (moved := _outcome(seen, now)) is not None:
+                return moved
+        return "failed"
 
     async def _read_update(self, context: _Context) -> _Update | None:
         nonce = token_hex(16)
@@ -902,16 +1135,41 @@ class VendorRecovery:
     async def _stargate(
         self, context: _Context, seen: _Update, action: str, *, absent: bool = False
     ) -> bool:
-        """Run one vendor action while the same stalled script still runs.
+        """Run one vendor action while the same stalled script still waits.
 
         False only when nothing was sent: refused before the shell, or by its
         guard. A shell that was sent but gave no usable answer may have acted,
         so it counts as sent.
         """
+        if seen.pid is None or seen.arg is None or seen.path is None:
+            return False
+        try:
+            arg, path = _ere(seen.arg), _ere(seen.path)
+        except ValueError:
+            return False
+        pid = seen.pid
+        rows = "printf '%s\\n' \"$hp_p\""
+        wait = (
+            rf"^ *[0-9]+ +{pid} +[0-9:-]+ +root +(sleep 1|(sh )?(/[^ ]*/)?am "
+            rf"broadcast -a {_ere(_SIGNATURE_ACTION)} -e file [^ ]+) *$"
+        )
+        # The same boot, no screen lock, the same script with the same
+        # argument, and only its signature wait as its child: `sleep 1` or
+        # the broadcast. A child that is anything else is the update applying.
         checks = [
             f'[ "$(cat /proc/sys/kernel/random/boot_id)" = {shlex.quote(seen.boot)} ]',
-            f"{_PS} | grep -qE '^ *{seen.pid} +[0-9]+ +[0-9:-]+ +root +{_SCRIPT_ARGS}'",
+            _NO_CREDENTIAL,
+            f"hp_p=$({_PS})",
+            f"{rows} | grep -qE '^ *{pid} +[0-9]+ +[0-9:-]+ +root +"
+            rf"sh (/[^ ]*/)?check_stargate_update\.sh {arg} *$'",
+            f"hp_c=$({rows} | grep -E '^ *[0-9]+ +{pid} ')",
+            f"! printf '%s\\n' \"$hp_c\" | grep -qvE '{wait}'",
         ]
+        if seen.arg != seen.path:
+            # The odm script's file is the one its latest log line names.
+            checks.append(
+                f"{_VERIFY_LOG} | grep -qE 'signature of {path}([^A-Za-z0-9._/-]|$)'"
+            )
         if absent:
             checks.append(f'[ "$({_MAIN_COUNT})" = 0 ]')
         nonce = token_hex(16)

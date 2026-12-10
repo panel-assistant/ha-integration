@@ -96,15 +96,43 @@ STOCK_STALL = [
     "/cache/update.zip",
     "  9902   7311       00:00 root         sleep 1",
 ]
+# The panel's clock at the stall-run-2 sample, and at the healthy window's.
+STALL_EPOCH = 1796417335
+WINDOW_EPOCH = 1796412222
+# The odm script's log line, as `logcat -v epoch` renders it: stall run 2
+# logged it at 20:48:53.55, 2.3 s before the sample at STALL_EPOCH.
 VERIFY_LOG = (
-    "2026-12-04 19:23:43.146 +0000 16551 16551 E ShellyWallDisplay: "
+    "1796417332.709  8691  8691 E ShellyWallDisplay: "
     f"Verifying whole-file signature of {UPDATE_ZIP}\u2026"
 )
+# The healthy window's line, 19:23:43.146 against its sample at WINDOW_EPOCH.
+VERIFY_LOG_WINDOW = (
+    "1796412220.589 16551 16551 E ShellyWallDisplay: "
+    f"Verifying whole-file signature of {UPDATE_ZIP}\u2026"
+)
+# The same line from an earlier attempt, five minutes before this script.
+VERIFY_LOG_STALE = (
+    "1796417030.112  7001  7001 E ShellyWallDisplay: "
+    f"Verifying whole-file signature of {UPDATE_ZIP}\u2026"
+)
+# `dumpsys lock_settings` on the bench X2i (Android 11, 2026-11-19).
+LOCK_NONE = ["    SP Handle: 0", "    Quality: 0", "    CredentialType: None"]
+LOCK_PIN = ["    SP Handle: 4f1c", "    Quality: 131072", "    CredentialType: Pin"]
 HIST_STARGATE = (
     "      * Hist #0: ActivityRecord{12a36f4 u0 "
     "cloud.shelly.stargate/.activities.MainActivity t1013}"
 )
 SIGNATURE = "broadcast -a cloud.shelly.intent.action.CHECK_FILE_SIGNATURE -e file "
+
+
+def applying(script: list[str]) -> list[str]:
+    """The same script, now with an unzip child: it left its wait."""
+    pid = script[0].split()[0]
+    return [
+        *script,
+        f" 16586 {pid:>6}       00:01 root         unzip -d "
+        f"/data/stargate_update/work/extract {UPDATE_ZIP}",
+    ]
 
 
 @pytest.fixture
@@ -174,6 +202,16 @@ async def panel(
         garble_broadcast=False,
         after_start=None,
         resumed=HOME,
+        epoch=STALL_EPOCH,
+        lock_lines=list(LOCK_NONE),
+        getprop_fails=False,
+        ps_fails=False,
+        # What an action shell sees, when it differs from the last reading.
+        dispatch_rows=None,
+        dispatch_log=None,
+        lock_on_broadcast=False,
+        # What a re-send that Stargate answers leads to: apply, exit, between.
+        resend_outcome="apply",
     )
 
     async def get_health(_client: HaPaneldClient) -> PanelHealth:
@@ -237,9 +275,19 @@ async def panel(
     def rows() -> list[str]:
         return state.phases[min(state.phase, len(state.phases) - 1)]
 
-    async def shell(command: str, *, advance: bool = False) -> bytes:
+    async def shell(
+        command: str, *, advance: bool = False, dispatch: bool = False
+    ) -> bytes:
         # Execute production observation/navigation programs against platform stubs.
         current = rows()
+        vendor_log = state.vendor_log
+        if dispatch:
+            if state.dispatch_rows is not None:
+                current = state.dispatch_rows
+            if state.dispatch_log is not None:
+                vendor_log = state.dispatch_log
+            if state.lock_on_broadcast and "am broadcast" in command:
+                state.lock_lines = list(LOCK_PIN)
         if advance:
             state.phase += 1
             state.update_observations += 1
@@ -267,7 +315,9 @@ async def panel(
             "cut": "echo " + str(state.now),
             "pidof": "echo " + str(state.vendor_pid),
             "cmd": "printf '%s\\n' " + shlex.quote(state.final_home or state.home),
-            "dumpsys": "case \"$1\" in activity) printf '%s\\n' "
+            "dumpsys": "case \"$1\" in lock_settings) printf '%s\\n' "
+            + " ".join(shlex.quote(line) for line in state.lock_lines)
+            + ";; activity) printf '%s\\n' "
             + " ".join(
                 shlex.quote(line)
                 for line in [
@@ -281,7 +331,7 @@ async def panel(
             + " ".join(shlex.quote(line) for line in users)
             + ";; esac",
             "logcat": "case \"$*\" in *ShellyWallDisplay*) printf '%s\\n' "
-            + " ".join(shlex.quote(line) for line in state.vendor_log)
+            + " ".join(shlex.quote(line) for line in vendor_log)
             + ";; *) printf '%s\\n' "
             + " ".join(
                 shlex.quote(line.replace("101.000", "101.087"))
@@ -292,12 +342,17 @@ async def panel(
             )
             + ";; esac",
             "input": "echo HOME >> " + shlex.quote(str(effects)),
-            "getprop": 'case "$1" in cloud.shelly.update_arrived) echo '
+            "getprop": "exit 1"
+            if state.getprop_fails
+            else 'case "$1" in cloud.shelly.update_arrived) echo '
             + shlex.quote(state.update_prop)
             + ";; esac",
             # The panel's toybox `ps`, in the column set the evidence used.
-            "ps": "printf '%s\\n' "
+            "ps": "exit 1"
+            if state.ps_fails
+            else "printf '%s\\n' "
             + " ".join(shlex.quote(line) for line in [PS_HEADER, *current]),
+            "date": f"echo {state.epoch}",
             "am": 'echo "$*" >> '
             + shlex.quote(str(am_effects))
             + "; echo 'Broadcast completed: result=0'",
@@ -337,8 +392,16 @@ async def panel(
                 and state.main_activity
                 and state.resend_resolves
             ):
-                # Stargate answers; the script moves on to apply, then ends.
-                state.phases, state.phase = [ODM_APPLY, []], 0
+                # Stargate answers. The same script moves on to apply, then
+                # ends; or it exits; or its next sample falls between steps.
+                script = [row for row in rows() if "check_stargate_update" in row]
+                if state.resend_outcome == "exit":
+                    state.phases, state.update_prop = [[]], ""
+                elif state.resend_outcome == "between":
+                    state.phases = [script, script, []]
+                else:
+                    state.phases = [applying(script), []]
+                state.phase = 0
         state.am_seen = len(sent)
         return output
 
@@ -377,7 +440,8 @@ async def panel(
                 if "check_stargate_update" in command:
                     scripts = sum("check_stargate_update" in row for row in rows())
                     lines.append(
-                        state.observed_update or f"update={state.update_prop}:{scripts}"
+                        state.observed_update
+                        or f"update=00:{scripts}:{state.update_prop}"
                     )
                 if "logcat" in command:
                     lines.extend(state.logs)
@@ -388,7 +452,7 @@ async def panel(
             elif "HAPANELD_UPDATE_BEGIN" in command:
                 yield await shell(command, advance=True)
             elif "HAPANELD_STARGATE_BEGIN" in command:
-                output = await shell(command)
+                output = await shell(command, dispatch=True)
                 # The broadcast went out but its answer was lost.
                 if state.garble_broadcast and "am broadcast" in command:
                     output = b"garbled\n"
@@ -794,7 +858,8 @@ async def test_a_healthy_signature_wait_is_left_alone(
 ) -> None:
     # The measured bound stands: one healthy wait sample is never stuck, so
     # nothing is sent although the zip is known.
-    panel.state.vendor_log = [VERIFY_LOG]
+    panel.state.epoch = WINDOW_EPOCH
+    panel.state.vendor_log = [VERIFY_LOG_WINDOW]
     panel.state.phases = [ODM_WAIT, ODM_WAIT, ODM_APPLY, ODM_APPLY, []]
     await panel.shutdown()
     await _until(lambda: update.refreshes)
@@ -846,16 +911,18 @@ async def test_the_end_of_the_update_refreshes_and_clears_the_repair(
 
 
 @pytest.mark.parametrize(
-    ("rows", "log", "path"),
+    ("rows", "log", "path", "epoch"),
     [
         # The odm script's argv is `1`; the zip comes from its own log line.
-        (ODM_STALL, [VERIFY_LOG], UPDATE_ZIP),
+        (ODM_STALL, [VERIFY_LOG], UPDATE_ZIP, STALL_EPOCH),
         # The stock script names the zip as its argument.
-        (STOCK_STALL, [], "/cache/update.zip"),
+        (STOCK_STALL, [], "/cache/update.zip", STALL_EPOCH),
+        # Its own argument wins over a logged path.
+        (STOCK_STALL, [VERIFY_LOG], "/cache/update.zip", STALL_EPOCH),
         # Stalled while its broadcast child is still listed.
-        (ODM_WAIT, [VERIFY_LOG], UPDATE_ZIP),
+        (ODM_WAIT, [VERIFY_LOG_WINDOW], UPDATE_ZIP, WINDOW_EPOCH),
     ],
-    ids=["odm", "stock", "broadcast_child"],
+    ids=["odm", "stock", "stock_over_log", "broadcast_child"],
 )
 async def test_a_stall_with_stargate_shown_is_sent_the_check_again(
     panel: Any,
@@ -866,8 +933,10 @@ async def test_a_stall_with_stargate_shown_is_sent_the_check_again(
     rows: list[str],
     log: list[str],
     path: str,
+    epoch: int,
 ) -> None:
     _stuck_after(monkeypatch, 0)
+    panel.state.epoch = epoch
     panel.state.phases = [rows]
     panel.state.vendor_log = log
     with caplog.at_level("INFO", logger=vendor_recovery.__name__):
@@ -976,10 +1045,10 @@ async def test_home_is_never_sent_while_an_update_runs(
     if guard == "shell_script":
         # The script starts after the observation: the HOME shell refuses.
         state.update_prop = ""
-        state.observed_update = "update=:0"
+        state.observed_update = "update=00:0:"
     elif guard == "shell_property":
         state.phases = [[]]
-        state.observed_update = "update=:0"
+        state.observed_update = "update=00:0:"
     await panel.shutdown()
     await hass.async_block_till_done()
     assert state.homes == 0
@@ -1208,3 +1277,227 @@ async def test_the_recovery_probe_sees_no_update_without_a_script_row(
     await panel.shutdown()
     assert state.homes == 1
     assert state.update_observations == 0
+
+
+# The rework: credential gate, live file, dispatch phase, HOME states,
+# outcomes, ADB loss, the persisted record and per-reason Repairs.
+
+
+@pytest.mark.parametrize("lock", [LOCK_PIN, []], ids=["pin", "unreadable"])
+async def test_a_screen_lock_raises_the_locked_repair_and_sends_nothing(
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant,
+    lock: list[str],
+) -> None:
+    # The stock updater can reboot on a tzdata change: never act on a panel
+    # that a PIN would then strand. An unreadable answer counts as locked.
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.lock_lines = lock
+    state.main_activity = False
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    seen = state.update_observations
+    await _until(lambda: state.update_observations >= seen + 10)
+    assert _issue(hass, panel).translation_key == f"{STUCK_ISSUE}_locked"
+    assert _sent(panel) == []
+
+
+async def test_a_lock_set_just_before_the_send_stops_it_on_the_panel(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.lock_on_broadcast = True
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 10)
+    assert _sent(panel) == []
+
+
+async def test_a_log_line_older_than_the_script_is_not_its_file(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.vendor_log = [VERIFY_LOG_STALE]
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    seen = state.update_observations
+    await _until(lambda: state.update_observations >= seen + 10)
+    assert _issue(hass, panel).translation_key == f"{STUCK_ISSUE}_unknown_file"
+    assert _sent(panel) == []
+
+
+@pytest.mark.parametrize("change", ["unzip_child", "other_file"])
+async def test_the_send_is_refused_unless_the_live_script_still_waits_on_it(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    # The last reading saw the wait; the panel, when the action runs, does not.
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    if change == "unzip_child":
+        state.dispatch_rows = applying(ODM_STALL[:1])
+    else:
+        state.dispatch_log = [
+            VERIFY_LOG.replace(UPDATE_ZIP, "/data/stargate_update/work/other.zip")
+        ]
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 15)
+    assert _sent(panel) == []
+
+
+@pytest.mark.parametrize(
+    "guard", ["path_property", "getprop_fails", "ps_fails", "probe_unknown"]
+)
+async def test_home_is_refused_while_the_update_state_is_unknown_or_starting(
+    panel: Any, update: Any, hass: HomeAssistant, guard: str
+) -> None:
+    state = panel.state
+    state.phases = [[]]
+    if guard == "path_property":
+        # The stock script's property names its file before the script runs.
+        state.update_prop = "/cache/update.zip"
+        state.observed_update = "update=00:0:"
+    elif guard == "probe_unknown":
+        # The recovery's own probe cannot read the property: no HOME at all.
+        state.real_format = True
+        state.update_prop = ""
+        state.getprop_fails = True
+    else:
+        state.update_prop = ""
+        state.observed_update = "update=00:0:"
+        state.getprop_fails = guard == "getprop_fails"
+        state.ps_fails = guard == "ps_fails"
+    await panel.shutdown()
+    await hass.async_block_till_done()
+    assert state.homes == 0
+    homes = sum("input keyevent 3" in c for c in state.commands)
+    assert homes == (0 if guard == "probe_unknown" else 1)
+
+
+async def test_a_property_without_a_script_is_an_update_starting(
+    panel: Any, update: Any
+) -> None:
+    state = panel.state
+    state.phases = [[], [], [], ODM_APPLY, []]
+    await panel.shutdown()
+    await _until(lambda: update.refreshes)
+    # The watch ended only once a script came and went.
+    assert state.update_observations == 5
+
+
+async def test_an_update_that_never_starts_ends_at_the_bound(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.3)
+    state = panel.state
+    state.phases = [[]]
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 1)
+    watch = panel.coordinator._vendor_recovery._update_task
+    await _until(watch.done)
+    assert state.update_observations >= 5
+    assert update.refreshes == []
+    assert not any("input keyevent 3" in c for c in state.commands)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "message"),
+    [
+        ("exit", "ended without a signature outcome"),
+        ("between", "Restarted the stalled Shelly update check"),
+    ],
+)
+async def test_success_is_claimed_only_when_the_same_script_leaves_its_wait(
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    outcome: str,
+    message: str,
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.resend_outcome = outcome
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    with caplog.at_level("INFO", logger=vendor_recovery.__name__):
+        await panel.shutdown()
+        await _until(lambda: update.refreshes)
+    infos = [
+        r.getMessage()
+        for r in caplog.records
+        if r.name == vendor_recovery.__name__ and r.levelname == "INFO"
+    ]
+    assert len(infos) == 1 and message in infos[0]
+    assert _sent(panel) == [SIGNATURE + UPDATE_ZIP]
+
+
+async def test_losing_adb_past_the_bound_ends_the_watch_and_its_repair(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.5)
+    state = panel.state
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    state.authorized = False
+    watch = panel.coordinator._vendor_recovery._update_task
+    await _until(watch.done)
+    assert _issue(hass, panel) is None
+
+
+async def test_a_restart_inside_an_attempt_resumes_its_watch_and_budget(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    monkeypatch.setattr(vendor_recovery, "_CONFIRM_SECONDS", 1.0)
+    state = panel.state
+    state.resend_resolves = False
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: len(_sent(panel)) == 1)
+    # Home Assistant restarts inside the first attempt's confirm window.
+    watch = panel.coordinator._vendor_recovery._update_task
+    panel.stop()
+    with contextlib.suppress(asyncio.CancelledError):
+        await watch
+    await hass.async_block_till_done()
+    restarted = HaPaneldDataUpdateCoordinator(
+        hass, panel.coordinator.client, panel.entry.entry_id
+    )
+    stop = restarted.async_follow_session()
+    try:
+        await _until(lambda: _issue(hass, panel) is not None)
+        # One attempt was left: exactly one more send, then the Repair.
+        assert _sent(panel) == [SIGNATURE + UPDATE_ZIP] * 2
+        assert _issue(hass, panel).translation_key == STUCK_ISSUE
+        # The script ends: the record and the Repair go.
+        state.phases, state.phase = [[]], 0
+        state.update_prop = ""
+        resumed = restarted._vendor_recovery._update_task
+        await _until(resumed.done)
+        assert _issue(hass, panel) is None
+    finally:
+        stop()
+        await restarted.async_shutdown()
+    # Nothing is left to resume.
+    again = HaPaneldDataUpdateCoordinator(
+        hass, panel.coordinator.client, panel.entry.entry_id
+    )
+    stop = again.async_follow_session()
+    await asyncio.sleep(0.2)
+    assert again._vendor_recovery._update_task is None
+    stop()
+    await again.async_shutdown()

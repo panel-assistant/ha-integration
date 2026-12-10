@@ -64,6 +64,8 @@ NOT_YET_REPORTING = {
     "panel_backup_reclaim_attention",
     # A stalled Shelly update that recovery could not restart; not fixable.
     "shelly_update_stuck",
+    "shelly_update_stuck_locked",
+    "shelly_update_stuck_unknown_file",
 }
 
 

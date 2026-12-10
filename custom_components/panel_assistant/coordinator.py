@@ -660,6 +660,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             self.hass, signal_session_changed(self._entry_id), _changed
         )
         self._vendor_recovery.observe(self.data)
+        # A Shelly update attempt that was watched before a restart.
+        self._vendor_recovery.resume()
 
         def stop_following() -> None:
             loss.close()
