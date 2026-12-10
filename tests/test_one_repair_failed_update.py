@@ -726,6 +726,40 @@ async def _recovered_update_failed(panel: Panel) -> None:
     await panel.settle()
 
 
+def _webview_only_update_failed_on(installed: str, *, pending: bool = True) -> Step:
+    """A WebView-only update fails: it names the app build already running.
+
+    The panel refused the WebView (not pending), or its install is still owed.
+    """
+
+    async def fails(panel: Panel) -> None:
+        await async_record_update_failure(
+            panel.hass,
+            panel.entry.entry_id,
+            panel.entry.title,
+            installed,
+            RuntimeError("The app is installed; its WebView update is unfinished"),
+            webview_pending=pending,
+        )
+        panel.show_update(installed=installed, offered=installed)
+        await panel.settle()
+
+    return fails
+
+
+_webview_only_update_fails = _webview_only_update_failed_on(INSTALLED)
+
+
+async def _try_again_proves_nothing(panel: Panel) -> None:
+    """Try again cannot prove the update landed: it holds and runs no pass."""
+    tries = panel.attempt.await_count
+    result = await panel.try_again()
+    assert result["type"] == "form", result
+    assert result["errors"] == {"base": "retry_cannot_prove_safe"}
+    assert panel.attempt.await_count == tries
+    assert panel.owed() == device_setup.OWED_UPDATE
+
+
 async def _on_a_newer_build_with_nothing_offered(panel: Panel) -> None:
     panel.health = RUNNING[TARGET]
     panel.show_update(installed=TARGET, offered=TARGET)
@@ -1055,6 +1089,84 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _no_pass_ran,
         _on_a_newer_build_with_nothing_offered,
         _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    # A later WebView-only failure names only the running build: it never
+    # stands in for the app build the earlier update still needs, cleared or
+    # not, through the poll, Clear error or Try again.
+    "clear-error-then-webview-only-fails-then-cleared": (
+        FAILED,
+        CLEAR,
+        _webview_only_update_fails,
+        _shows(UPDATE),
+        CLEAR,
+        POLL,
+        _shows(),
+        _at_target,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "webview-only-fails-after-update-then-cleared": (
+        FAILED,
+        _webview_only_update_fails,
+        CLEAR,
+        POLL,
+        _shows(),
+        _at_target,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "webview-only-fails-after-update-then-webview-current": (
+        FAILED,
+        _webview_only_update_fails,
+        POLL,
+        _shows(UPDATE),
+        _try_again_proves_nothing,
+        _shows(UPDATE),
+        _at_target,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # Try again on the later WebView Repair needs the cleared update's build
+    # too: on the old build it proves nothing; on the cleared build it
+    # finishes the WebView step, or confirms the build, and runs the pass.
+    "clear-error-then-webview-only-fails-then-try-again": (
+        FAILED,
+        CLEAR,
+        _webview_only_update_fails,
+        _try_again_proves_nothing,
+        _shows(UPDATE),
+        _at_target,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "clear-error-then-webview-only-fails-then-try-again-at-target": (
+        FAILED,
+        CLEAR,
+        _webview_only_update_failed_on(TARGET),
+        _mark,
+        _try_again("create_entry"),
+        _never_shown(SETUP),
+        _nothing_owed,
+    ),
+    "clear-error-then-webview-refused-then-try-again": (
+        FAILED,
+        CLEAR,
+        _webview_only_update_failed_on(INSTALLED, pending=False),
+        _try_again_proves_nothing,
+        _shows(UPDATE),
+        _on_a_newer_build_with_nothing_offered,
+        _mark,
+        _try_again("create_entry"),
+        _never_shown(SETUP),
         _nothing_owed,
     ),
     # A restart in the middle of the update raises the update Repair alone.

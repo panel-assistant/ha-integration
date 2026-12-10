@@ -18,8 +18,8 @@ An update that failed owes the pass as its last step, so the setup Repair
 appears only once that update is confirmed: while its Repair exists, open or
 ignored, that Repair is the only one, and its Try again finishes the setup
 too. Clearing the update Repair's error is not confirmation either. The entry
-then keeps the build the update named (``CONF_DEVICE_SETUP_AWAITS``) until a
-poll finds the panel running it, and only then does the setup Repair appear.
+then keeps every build the update named (``CONF_DEVICE_SETUP_AWAITS``) until a
+poll finds the panel running them, and only then does the setup Repair appear.
 Until then the update control, which offers the build again, is the way on;
 its install owes and runs the pass afresh.
 """
@@ -410,14 +410,8 @@ def async_follow_update_repairs(hass: HomeAssistant) -> CALLBACK_TYPE:
             return
         for entry in hass.config_entries.async_entries(DOMAIN):
             if panel_failure_issue_id(f"update:{entry.entry_id}") == issue_id:
-                if (
-                    event.data["action"] == "create"
-                    and CONF_DEVICE_SETUP_AWAITS in entry.data
-                ):
-                    # A new failed update's Repair waits for its own build.
-                    hass.config_entries.async_update_entry(
-                        entry, data=_without_awaited(entry.data)
-                    )
+                # A new failed update's Repair keeps the builds a cleared one
+                # awaits: a WebView-only failure names only the running build.
                 _async_settle(hass, entry.entry_id)
                 return
 
@@ -426,21 +420,50 @@ def async_follow_update_repairs(hass: HomeAssistant) -> CALLBACK_TYPE:
 
 @callback
 def async_await_update(
-    hass: HomeAssistant, entry: ConfigEntry, awaited: dict[str, Any], apk_pending: bool
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    builds: list[dict[str, Any]],
+    apk_pending: bool,
 ) -> None:
     """The owner cleared the update Repair's error before the update was confirmed.
 
     Clearing it dismisses the Repair; it does not confirm the update. The pass
-    that update owes stays hidden until the panel runs the build it named.
-    A debt an install left is the install's own, unless an APK the panel has
-    not proved keeps every pass fenced: then it waits for the same build.
+    that update owes stays hidden until the panel runs every build it named,
+    and every build an earlier cleared Repair named: a later WebView-only
+    failure names only the build already running. A debt an install left is
+    the install's own, unless an APK the panel has not proved keeps every pass
+    fenced: then it waits for the same builds.
     """
     owed = entry.data.get(CONF_DEVICE_SETUP_OWED)
     if owed is None or (owed != OWED_UPDATE and not apk_pending):
         return
+    previous = entry.data.get(CONF_DEVICE_SETUP_AWAITS)
+    awaited = list(previous) if isinstance(previous, list) else []
+    for build in builds:
+        if build not in awaited:
+            awaited.append(build)
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_DEVICE_SETUP_AWAITS: awaited}
     )
+
+
+@callback
+def async_try_again_reached_awaited(
+    hass: HomeAssistant, entry_id: str, version: str, code: int | None
+) -> None:
+    """Try again proved the panel runs every build a cleared update awaits.
+
+    Called once the pass it runs is started, so the settle sees it running.
+    """
+    from .repairs_failure import updates_reached
+
+    entry = hass.config_entries.async_get_entry(entry_id)
+    awaited = entry.data.get(CONF_DEVICE_SETUP_AWAITS) if entry else None
+    if entry is None or not isinstance(awaited, list):
+        return
+    if updates_reached(awaited, version, code):
+        hass.config_entries.async_update_entry(entry, data=_without_awaited(entry.data))
+        _async_settle(hass, entry_id)
 
 
 async def async_confirm_awaited_update(
@@ -451,14 +474,15 @@ async def async_confirm_awaited_update(
 ) -> None:
     """A poll confirms the update the owner cleared once the panel runs its build.
 
-    Judged as the update's own report is (``update_target_reached``), and, as
-    the pass itself is fenced, with no APK left that the running app does not
-    match. The setup Repair then shows if the pass is still owed.
+    Judged as the update's own report is (``updates_reached``: every build it
+    named), and, as the pass itself is fenced, with no APK left that the
+    running app does not match. The setup Repair then shows if the pass is
+    still owed.
     """
-    from .repairs_failure import async_setup_update_pending, update_target_reached
+    from .repairs_failure import async_setup_update_pending, updates_reached
 
     awaited = entry.data.get(CONF_DEVICE_SETUP_AWAITS)
-    if not isinstance(awaited, dict) or not update_target_reached(
+    if not isinstance(awaited, list) or not updates_reached(
         awaited, health.version, health.version_code
     ):
         return

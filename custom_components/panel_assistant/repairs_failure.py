@@ -1212,12 +1212,38 @@ def update_target_reached(
     return is_version_at_least(installed_version, target.removeprefix("v")) is True
 
 
+def updates_reached(
+    updates: list[Any],
+    installed_version: str,
+    installed_code: int | None,
+    *,
+    verified_success: bool = False,
+    verified_current_code: int | None = None,
+) -> bool:
+    """Whether the panel's app reached every build these failed updates named.
+
+    A later WebView-only failure names only the build already running, so it
+    never confirms the app build an earlier failed update still needs.
+    """
+    return bool(updates) and all(
+        isinstance(update, dict)
+        and update_target_reached(
+            update,
+            installed_version,
+            installed_code,
+            verified_success=verified_success,
+            verified_current_code=verified_current_code,
+        )
+        for update in updates
+    )
+
+
 async def async_cleared_update_goal(
     hass: HomeAssistant, issue_id: str
-) -> tuple[str, dict[str, Any], bool] | None:
+) -> tuple[str, list[dict[str, Any]], bool] | None:
     """What an update Repair the owner clears leaves unconfirmed.
 
-    Its panel's entry, the build its report names (the fields
+    Its panel's entry, every build its report's updates name (the fields
     ``update_target_reached`` reads), and whether an APK the panel has not
     proved it runs is among its goals.
     """
@@ -1227,12 +1253,21 @@ async def async_cleared_update_goal(
     if not isinstance(events, list):
         return None
     entry_id = update_failure_entry_id(issue_id, events)
-    event = saved_apk_update(events) or _latest_update(events)
-    if entry_id is None or event is None:
+    updates = [
+        event
+        for event in events
+        if isinstance(event, dict) and event.get("kind") == "update"
+    ]
+    if entry_id is None or not updates:
         return None
-    awaited: dict[str, Any] = {
-        key: event[key] for key in ("target_version", "observed_before") if key in event
-    }
+    awaited = [
+        {
+            key: event[key]
+            for key in ("target_version", "observed_before")
+            if key in event
+        }
+        for event in updates
+    ]
     return entry_id, awaited, bool(_unresolved_apk_updates(events))
 
 
@@ -1346,8 +1381,15 @@ async def async_clear_update_failure_if_installed(
                 verified_successor,
                 verified_stable_code,
             )
-        return update_target_reached(
-            previous,
+        if previous is None:
+            return verified_success
+        # Every build the report's updates named, not the newest alone.
+        return updates_reached(
+            [
+                event
+                for event in events
+                if isinstance(event, dict) and event.get("kind") == "update"
+            ],
             installed_version,
             installed_code,
             verified_success=verified_success,

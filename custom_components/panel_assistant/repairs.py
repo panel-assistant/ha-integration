@@ -36,6 +36,7 @@ from .client import (
 )
 from .config_flow import AdbAuthorization, async_authorize_adb_form
 from .const import (
+    CONF_DEVICE_SETUP_AWAITS,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     help_url,
@@ -78,7 +79,7 @@ from .repairs_failure import (
     saved_apk_update,
     saved_panel_install_reason,
     update_failure_entry_id,
-    update_target_reached,
+    updates_reached,
 )
 from .repairs_permission import (
     ISSUE_PANEL_PERMISSIONS,
@@ -909,10 +910,15 @@ class InstallerFailureFlow(RepairsFlow):
                 else None
             )
             target = previous.get("target_version")
-            # The rule the health poll confirms the update by: an update that
-            # named no build needs one newer than the panel ran before it.
-            app_reached = isinstance(installed, str) and update_target_reached(
-                previous,
+            # The rule the health poll confirms the update by: every build the
+            # Repair's updates named, and any an earlier cleared Repair's
+            # update still awaits; one that named no build needs one newer
+            # than the panel ran before it.
+            owner = self.hass.config_entries.async_get_entry(entry_id)
+            awaited = owner.data.get(CONF_DEVICE_SETUP_AWAITS) if owner else None
+            app_reached = isinstance(installed, str) and updates_reached(
+                [event for event in events if event.get("kind") == "update"]
+                + (awaited if isinstance(awaited, list) else []),
                 installed.partition(" build ")[0],
                 parse_build_request(installed),
             )
@@ -953,8 +959,10 @@ class InstallerFailureFlow(RepairsFlow):
                     getattr(entry, "runtime_data", None), "coordinator", None
                 )
                 if goal is None:
-                    # The update is confirmed: finish the setup it left owed.
+                    # The update is confirmed: finish the setup it left owed,
+                    # and confirm a build an earlier cleared update awaited.
                     _start_owed_setup(self.hass, entry_id)
+                    _awaited_reached(self.hass, entry_id, installed)
                 elif isinstance(coordinator, HaPaneldDataUpdateCoordinator):
                     await _async_refresh_then_finish_setup(
                         self.hass, self.issue_id, entry_id, coordinator
@@ -985,8 +993,10 @@ class InstallerFailureFlow(RepairsFlow):
                     return "retry_cannot_prove_safe"
                 # The panel reached the saved target and nothing newer is offered;
                 # asking Home Assistant to install would only be refused. What
-                # the update left owed is finished now.
+                # the update left owed is finished now, and a build an earlier
+                # cleared update awaited is confirmed with it.
                 _start_owed_setup(self.hass, entry_id)
+                _awaited_reached(self.hass, entry_id, installed)
                 return None
             saved_artifact = previous.get("artifact")
             pin: tuple[str, ReleaseArtifact] | None = None
@@ -1104,6 +1114,18 @@ def _start_owed_setup(
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is not None:
         async_start(hass, entry, after=after)
+
+
+def _awaited_reached(hass: HomeAssistant, entry_id: str, installed: str) -> None:
+    """Try again reached every build: drop those a cleared update awaited."""
+    from .device_setup import async_try_again_reached_awaited
+
+    async_try_again_reached_awaited(
+        hass,
+        entry_id,
+        installed.partition(" build ")[0],
+        parse_build_request(installed),
+    )
 
 
 async def _async_refresh_then_finish_setup(

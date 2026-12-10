@@ -1333,9 +1333,9 @@ async def _hidden_unverified_update(
     if update_report == "dismissed":
         await _dismiss_update_report(client, update_issue)
         assert issues.async_get_issue(DOMAIN, update_issue) is None
-        assert entry.data[CONF_DEVICE_SETUP_AWAITS] == {
-            "target_version": "1.0.0 build 2"
-        }
+        assert entry.data[CONF_DEVICE_SETUP_AWAITS] == [
+            {"target_version": "1.0.0 build 2"}
+        ]
     if update_report == "ignored":
         ws = await hass_ws_client(hass)
         await ws.send_json_auto_id(
