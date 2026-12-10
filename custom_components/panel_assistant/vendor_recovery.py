@@ -941,7 +941,7 @@ class VendorRecovery:
         registry = ir.async_get(hass)
         issue_id = update_issue_id(context.entry.entry_id)
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + _UPDATE_WATCH_SECONDS
+        started = loop.time()
         waiting: tuple[float, int | None] | None = None
         lost = 0
         # The script this watch has seen; a property alone is an update starting.
@@ -981,7 +981,7 @@ class VendorRecovery:
                 return
             # The bound ends a watch, but never while its Repair stands and
             # the panel still answers: the script ending withdraws it then.
-            if loop.time() >= deadline and (
+            if loop.time() >= started + _UPDATE_WATCH_SECONDS and (
                 lost >= _UPDATE_LOST_READS
                 or registry.async_get_issue(DOMAIN, issue_id) is None
             ):

@@ -438,24 +438,27 @@ async def panel(
             path = bins / name
             path.write_text("#!/bin/sh\n" + script + "\n")
             path.chmod(0o700)
-        process = await asyncio.create_subprocess_exec(
-            "/bin/sh",
-            "-c",
-            command,
-            env={**os.environ, "PATH": str(bins) + ":/usr/bin:/bin"},
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-        # One communicate() owns the child's pipes and exit: cancelling it
-        # and then waiting again let a late pipe close resolve a finished
-        # waiter at teardown (InvalidStateError on Python 3.14).
-        run = asyncio.ensure_future(process.communicate())
+
+        async def shell() -> tuple[bytes, bytes]:
+            process = await asyncio.create_subprocess_exec(
+                "/bin/sh",
+                "-c",
+                command,
+                env={**os.environ, "PATH": str(bins) + ":/usr/bin:/bin"},
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            return await process.communicate()
+
+        # Start and reap each child in one task that a cancelled watch never
+        # interrupts: on Python 3.14 a cancel while asyncio is still connecting
+        # the pipes resolves the exit waiter twice (InvalidStateError at
+        # teardown). The fake shells end on their own, so a cancelled watch
+        # waits for its child and leaves none behind for the next test.
+        run = asyncio.ensure_future(shell())
         try:
             output, error = await asyncio.shield(run)
         except asyncio.CancelledError:
-            # A cancelled watch leaves no child behind for the next test.
-            with contextlib.suppress(ProcessLookupError):
-                process.kill()
             with contextlib.suppress(Exception):
                 await run
             raise
@@ -1161,8 +1164,9 @@ async def test_close_cancels_the_update_watch(
     await _until(lambda: panel.state.update_observations >= 1)
     watch = panel.coordinator._vendor_recovery._update_task
     panel.stop()
-    await asyncio.sleep(0.05)
-    assert watch.done()
+    # Well inside the 30 s poll, so only the cancel can end it.
+    await _until(watch.done)
+    assert watch.cancelled()
     assert _sent(panel) == []
 
 
@@ -1340,14 +1344,13 @@ async def test_the_watch_outlives_its_bound_while_the_repair_is_raised(
 ) -> None:
     _stuck_after(monkeypatch, 0)
     monkeypatch.setattr(vendor_recovery, "_CONFIRM_SECONDS", 0.05)
-    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.5)
     state = panel.state
     state.resend_resolves = False
     state.phases = [STOCK_STALL]
     await panel.shutdown()
     await _until(lambda: _issue(hass, panel) is not None)
     # Past the watch's bound, the stock script still waits.
-    await asyncio.sleep(0.7)
+    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.0)
     seen = state.update_observations
     await _until(lambda: state.update_observations >= seen + 5)
     state.phases, state.phase = [[]], 0
@@ -1514,14 +1517,15 @@ async def test_a_property_without_a_script_is_an_update_starting(
 async def test_an_update_that_never_starts_ends_at_the_bound(
     panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.3)
     state = panel.state
     state.phases = [[]]
     await panel.shutdown()
-    await _until(lambda: state.update_observations >= 1)
+    # Inside its bound the watch keeps reading an update that never starts.
+    await _until(lambda: state.update_observations >= 5)
     watch = panel.coordinator._vendor_recovery._update_task
+    assert not watch.done()
+    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.0)
     await _until(watch.done)
-    assert state.update_observations >= 5
     assert update.refreshes == []
     assert not any("input keyevent 3" in c for c in state.commands)
 
@@ -1562,11 +1566,11 @@ async def test_losing_adb_past_the_bound_ends_the_watch_and_its_repair(
     panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
 ) -> None:
     _stuck_after(monkeypatch, 0)
-    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.5)
     state = panel.state
     state.phases = [ODM_STALL]
     await panel.shutdown()
     await _until(lambda: _issue(hass, panel) is not None)
+    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.0)
     state.authorized = False
     watch = panel.coordinator._vendor_recovery._update_task
     await _until(watch.done)
@@ -1651,12 +1655,11 @@ async def test_a_read_lost_past_the_bound_keeps_the_repair(
     # This X2i drops a shell now and then: two lost reads past the bound do
     # not withdraw a Repair while the script still waits.
     _stuck_after(monkeypatch, 0)
-    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.3)
     state = panel.state
     state.phases = [ODM_STALL]
     await panel.shutdown()
     await _until(lambda: _issue(hass, panel) is not None)
-    await asyncio.sleep(0.4)
+    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.0)
     state.fail_reads = 2
     seen = state.update_observations
     await _until(lambda: state.update_observations >= seen + 10)
