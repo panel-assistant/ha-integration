@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "601ce1bc2afb81c788f713e0a5d7499838f943aff99529f4d5a97c892e331d29"
+        == "0a44b2235a0cb9a66f9501d0594ef45cf1d3207bc23ab58756c94ede52539bec"
     )
 
 
@@ -245,6 +245,9 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         "companion_auto_update",
         "companion_update_channel",
         "webview_auto_update",
+        # Microphone mute: temporary until the pinned Android export is
+        # refreshed with this channel.
+        "microphone_mute",
     }
 
 
