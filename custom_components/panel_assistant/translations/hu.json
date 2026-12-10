@@ -986,6 +986,9 @@
       "kiosk_lock": {
         "name": "Android zárolása az irányítópulton"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "Hálózati ADB"
       },

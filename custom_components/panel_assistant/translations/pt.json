@@ -986,6 +986,9 @@
       "kiosk_lock": {
         "name": "Bloqueio do painel de controlo no Android"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "ADB pela rede"
       },

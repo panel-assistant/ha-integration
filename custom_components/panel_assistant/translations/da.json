@@ -986,6 +986,9 @@
       "kiosk_lock": {
         "name": "Android-lås for betjeningspanelet"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "Netværks-ADB"
       },

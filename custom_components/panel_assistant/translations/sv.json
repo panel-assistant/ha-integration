@@ -986,6 +986,9 @@
       "kiosk_lock": {
         "name": "Lås kontrollpanelen i Android"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "Nätverks-ADB"
       },

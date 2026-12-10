@@ -986,6 +986,9 @@
       "kiosk_lock": {
         "name": "Android 儀表板鎖定"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "網路 ADB"
       },

@@ -986,6 +986,9 @@
       "kiosk_lock": {
         "name": "Androidin kojelautalukitus"
       },
+      "microphone_mute": {
+        "name": "Microphone mute"
+      },
       "network_adb": {
         "name": "ADB verkossa"
       },
