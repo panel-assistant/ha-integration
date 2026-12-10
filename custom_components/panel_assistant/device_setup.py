@@ -413,6 +413,11 @@ async def _async_run(
     after: asyncio.Task[Any] | None = None,
 ) -> None:
     """Try the pass a bounded number of times, then leave the Repair."""
+    # Try again starts the pass while its update Repair still stands; an
+    # update Repair that appears after the pass started holds it instead.
+    # Judged as the caller starts the pass, before any wait for grants.
+    start = hass.config_entries.async_get_entry(entry_id)
+    held = start is not None and update_unconfirmed(hass, start)
     try:
         if after is not None:
             await asyncio.wait((after,))
@@ -421,9 +426,6 @@ async def _async_run(
                 # entry's next setup turns it into the Repair.
                 return
         attempt = 0
-        # Try again starts the pass while its update Repair still stands; an
-        # update Repair that appears after the pass started holds it instead.
-        held: bool | None = None
         while attempt < SETUP_ATTEMPTS:
             if attempt:
                 await asyncio.sleep(SETUP_RETRY_SECONDS)
@@ -432,9 +434,7 @@ async def _async_run(
             if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
                 # Removed, or the Repair finished it meanwhile.
                 return
-            if held is None:
-                held = update_unconfirmed(hass, entry)
-            elif not held and update_unconfirmed(hass, entry):
+            if not held and update_unconfirmed(hass, entry):
                 # A later update failed meanwhile: its Repair runs the pass.
                 return
             coordinator = _coordinator(entry)
