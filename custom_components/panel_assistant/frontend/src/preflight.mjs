@@ -85,10 +85,14 @@ export function readIdentity(s, f = fail) {
 /** Root SU means presence only: this never executes su or proves UID0. */
 export function readRootMode(s, f = fail) {
   const uid = one(s.UID, null, f), secure = one(s.SECURE, ['0', '1'], f);
-  const debuggable = one(s.DEBUGGABLE, ['0', '1'], f), su = one(s.SU, ['absent', 'present'], f);
+  // DEBUGGABLE is read for shape only: it does not decide the mode.
+  one(s.DEBUGGABLE, ['0', '1'], f);
+  const su = one(s.SU, ['absent', 'present'], f);
   if (uid === '0') return 'root_adbd';
   if (uid === '2000' && su === 'present') return 'root_su';
-  if (uid === '2000' && secure === '1' && debuggable === '0' && su === 'absent') return 'rootless';
+  // ro.debuggable=1 with shell adbd, ro.secure=1 and no su is an unrooted userdebug build
+  // (rooted debugging off): rootless. Keep this rule identical to adb_protocol._parse_root_mode.
+  if (uid === '2000' && secure === '1' && su === 'absent') return 'rootless';
   f('root_state_ambiguous');
 }
 function isPackagePath(line) { return fullMatch(/^package:\/[^ \t]+$/, line); }
