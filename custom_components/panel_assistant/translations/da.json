@@ -1303,6 +1303,18 @@
       "title": "Valgfrit: Indstil nærhedssensoren på {panel}.",
       "description": "{panel} kan ikke vækkes med en håndbevægelse, før nærhedssensoren er konfigureret. Nærhedssensoren er valgfri. Berøring af skærmen vækker altid panelet.\n\nSådan løser du det:\n1. Åbn [konfiguration af nærhedssensor]({configure_url}), og vælg Konfigurér nærhedssensor på panelet (Set up proximity on panel).\n2. Stil dig foran {panel}, og følg anvisningerne på skærmen. Det tager cirka ét minut. Denne reparation forsvinder, når kalibreringen er gemt.\n3. Hvis du ikke vil vække {panel} med en håndbevægelse, skal du slå Væk ved håndbevægelse (Wake on wave) fra eller vælge Ignorér.\n\n[Læs mere]({learn_more_url})"
     },
+    "shelly_update_stuck": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
+    "shelly_update_stuck_unknown_file": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
+    "shelly_update_stuck_locked": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
     "voice_microphone_silent": {
       "title": "Stemmeassistenten på {panel} lytter ikke.",
       "fix_flow": {

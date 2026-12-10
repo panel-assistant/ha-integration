@@ -1303,6 +1303,18 @@
       "title": "選用設定：設定 {panel} 的近距離感測功能。",
       "description": "{panel} 必須先設定近距離感測器，才能揮手喚醒面板。近距離感測是選用功能，你隨時可觸碰螢幕來喚醒面板。\n\n修復方式：\n1. 開啟[近距離感測設定]({configure_url})，選取「在面板上設定近距離感測（Set up proximity on panel）」。\n2. 站在 {panel} 前，依照畫面指示操作，約需一分鐘。儲存校正結果後，這項修復事項會自動消失。\n3. 如果你不想揮手喚醒 {panel}，請關閉「揮手喚醒（Wake on wave）」開關或選取「忽略」。\n\n[瞭解詳情]({learn_more_url})"
     },
+    "shelly_update_stuck": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
+    "shelly_update_stuck_unknown_file": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
+    "shelly_update_stuck_locked": {
+      "title": "A Shelly update on {panel} is stuck.",
+      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+    },
     "voice_microphone_silent": {
       "title": "{panel} 上的語音助理未在聆聽。",
       "fix_flow": {
