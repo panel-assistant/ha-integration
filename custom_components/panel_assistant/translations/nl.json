@@ -161,7 +161,7 @@
     "error": {
       "reconnect_pending": "Home Assistant wacht tot het paneel de configuratie heeft afgerond en met de nieuwe aanmelding verbinding maakt.",
       "panel_setup_not_finished": "Het paneel is nog niet klaar met instellen. Rond de instelpagina af en selecteer daarna opnieuw Verzenden.",
-      "panel_setup_refused": "Het paneel weigerde te zeggen of de configuratie voltooid is. Het antwoord was: {refusal}. Selecteer Verzenden om het opnieuw te proberen.",
+      "panel_setup_refused": "Het paneel weigerde te zeggen of de configuratie voltooid is. Het antwoord was: {refusal}. Gebruik de verzendknop om het opnieuw te proberen.",
       "old_app_installed": "Op dit paneel draait nog de oude ha-paneld-app. Volg de [veilige herstelstappen]({old_app_help_url}): exporteer de instellingen, verwijder de oude app, verwijder de bestaande Panel Assistant-vermelding indien aanwezig en voeg het paneel daarna toe met de huidige versie van Panel Assistant. Rond de installatie op het paneel af en selecteer Verzenden in Home Assistant, importeer de instellingen en meld je daarna opnieuw aan bij Home Assistant. Controleer het importvoorbeeld; MQTT-instellingen worden niet overgenomen.",
       "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
       "invalid_address": "Voer een hostnaam of een IP-adres in zonder het URL-schema of een pad.",
@@ -186,7 +186,7 @@
       "cannot_resolve_release": "Er is een installatiekandidaat gevonden, maar Home Assistant kon de geselecteerde Panel Assistant-release niet vinden en verifiëren. Er is geen APK gedownload of geïnstalleerd. Controleer of Home Assistant verbinding heeft met internet en, als je een releasekandidaat test, of precies die tag is gepubliceerd met de bijbehorende ondertekende bestanden. Er wordt geen andere release in de plaats gezet.",
       "invalid_release_candidate": "Kies een versie uit de lijst.",
       "install_candidate_changed": "De identiteit van het paneel of de schone pakketstatus is na het voorbeeld veranderd. Er is geen installatietaak aangemaakt. Begin opnieuw nadat je het paneel hebt gecontroleerd.",
-      "installed_artifact_mismatch": "De geïnstalleerde app is niet byte-voor-byte identiek aan de release die je hebt gekozen, dus Home Assistant heeft deze niet overschreven; kies precies die release of volg de stappen op {recovery_address}.",
+      "installed_artifact_mismatch": "De geïnstalleerde app is niet byte-voor-byte identiek aan de release die je hebt gekozen, dus Home Assistant heeft deze niet overschreven. Kies de exacte release van de geïnstalleerde app of volg de stappen op {recovery_address}.",
       "install_plan_rejected": "Het paneel en de ondertekende release konden niet worden gekoppeld tot een veilig installatieplan. Er is geen installatietaak aangemaakt.",
       "install_receipt_error": "Home Assistant kon het installatiebewijs niet veilig laden of opslaan. Er is geen nieuwe paneelactie toegestaan.",
       "install_finalization_busy": "Een ander installatievenster rondt dit paneel nog af. Wacht tot het klaar is en probeer het daarna zo nodig nog eens.",
@@ -1214,7 +1214,7 @@
         "step": {
           "commission_permissions": {
             "title": "Machtigingen controleren",
-            "description": "Door ontbrekende Android-machtigingen werken sommige functies op {panel} niet.\n\nOm dit op te lossen:\n1. Volg op het paneel de [handleiding voor Android-machtigingen]({permissions_url}): sta onder Instellingen → Apps → Panel Assistant camera, microfoon en meldingen toe waar vermeld.\n2. Sta onder Speciale app-toegang Systeeminstellingen aanpassen en Weergeven over andere apps toe; schakel onder Toegankelijkheid Panel Assistant in.\n3. Kom hier terug en selecteer Verzenden om opnieuw te controleren.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Door ontbrekende Android-machtigingen werken sommige functies op {panel} niet.\n\nOm dit op te lossen:\n1. Volg op het paneel de [handleiding voor Android-machtigingen]({permissions_url}): sta onder Instellingen → Apps → Panel Assistant camera, microfoon en meldingen toe waar vermeld.\n2. Sta onder Speciale app-toegang Systeeminstellingen aanpassen en Weergeven over andere apps toe; schakel onder Toegankelijkheid Panel Assistant in.\n3. Kom hier terug en gebruik de verzendknop om opnieuw te controleren.\n\n[Meer informatie]({learn_more_url})"
           },
           "init": {
             "title": "Machtigingen vragen aandacht",
@@ -1245,8 +1245,8 @@
           }
         },
         "error": {
-          "permissions_missing": "Er ontbreekt nog een machtiging. Voltooi de stappen op het paneel en selecteer daarna opnieuw Verzenden.",
-          "permissions_unreadable": "Home Assistant kon niet alle vereiste machtigingen controleren. Controleer of het paneel verbonden is en selecteer daarna opnieuw Verzenden.",
+          "permissions_missing": "Er ontbreekt nog een machtiging. Voltooi de stappen op het paneel en gebruik daarna opnieuw de verzendknop.",
+          "permissions_unreadable": "Home Assistant kon niet alle vereiste machtigingen controleren. Controleer of het paneel verbonden is en gebruik daarna opnieuw de verzendknop.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         },
         "abort": {
@@ -1651,7 +1651,7 @@
           },
           "clear_error": {
             "title": "Fout wissen",
-            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Selecteer **Verzenden** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de **verzendknop** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
@@ -2323,7 +2323,7 @@
           },
           "clear_error": {
             "title": "Fout wissen",
-            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Selecteer **Verzenden** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de **verzendknop** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
@@ -2331,7 +2331,7 @@
           },
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Selecteer **Verzenden**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -2515,7 +2515,7 @@
           },
           "clear_error": {
             "title": "Fout wissen",
-            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Selecteer **Verzenden** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de **verzendknop** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
@@ -2523,7 +2523,7 @@
           },
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Selecteer **Verzenden**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -2611,7 +2611,7 @@
           },
           "clear_error": {
             "title": "Fout wissen",
-            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Selecteer **Verzenden** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de **verzendknop** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
@@ -2619,7 +2619,7 @@
           },
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Selecteer **Verzenden**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -2705,7 +2705,7 @@
           },
           "clear_error": {
             "title": "Fout wissen",
-            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Selecteer **Verzenden** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de **verzendknop** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
@@ -2794,7 +2794,7 @@
           },
           "report_sent": {
             "title": "Rapport verzonden",
-            "description": "Het rapport is verzonden. Je referentiecode is **{reference}**.\n\nOm dit op te lossen:\n1. [Open een GitHub-melding waarin deze referentiecode al is ingevuld]({issue_url}) en beschrijf wat je aan het doen was. Alleen de ontwikkelaar kan het rapport lezen. Vermeld daarom {reference} ook als je dit probleem op GitHub bespreekt of er op Discord over schrijft.\n2. Kies **Verzenden** om terug te gaan naar het menu.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Het rapport is verzonden. Je referentiecode is **{reference}**.\n\nOm dit op te lossen:\n1. [Open een GitHub-melding waarin deze referentiecode al is ingevuld]({issue_url}) en beschrijf wat je aan het doen was. Alleen de ontwikkelaar kan het rapport lezen. Vermeld daarom {reference} ook als je dit probleem op GitHub bespreekt of er op Discord over schrijft.\n2. Gebruik de **verzendknop** om terug te gaan naar het menu.\n\n[Meer informatie]({learn_more_url})"
           },
           "support_report": {
             "title": "Ondersteuningsrapport",
@@ -2951,7 +2951,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Home Assistant mag {panel} nog niet bijwerken.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Kies **Updates toestaan**, selecteer daarna **Verzenden** en geef toestemming in de melding op {panel}.\n\n[Meer informatie]({learn_more_url})",
+            "description": "Home Assistant mag {panel} nog niet bijwerken.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Kies **Updates toestaan**, gebruik daarna de **verzendknop** en geef toestemming in de melding op {panel}.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2991,7 +2991,7 @@
           },
           "clear_error": {
             "title": "Fout wissen",
-            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Selecteer **Verzenden** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de **verzendknop** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
@@ -2999,7 +2999,7 @@
           },
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Selecteer **Verzenden**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -3047,7 +3047,7 @@
         "step": {
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant kan pas updates op {panel} installeren als je de ADB-verbinding ervan toestaat.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}) en selecteer daarna Verzenden om het toestemmingsverzoek te versturen.\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n3. Wacht hier tot de toestemming is afgerond; Android kan Home Assistant een computer noemen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant kan pas updates op {panel} installeren als je de ADB-verbinding ervan toestaat.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}) en gebruik daarna de verzendknop om het toestemmingsverzoek te versturen.\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n3. Wacht hier tot de toestemming is afgerond; Android kan Home Assistant een computer noemen.\n\n[Meer informatie]({learn_more_url})"
           },
           "init": {
             "title": "Updates toestaan",
@@ -3124,7 +3124,7 @@
           },
           "authorize_adb": {
             "title": "Home Assistant toestaan op {panel}",
-            "description": "Panel Assistant kan pas van {panel} worden verwijderd als het paneel de ADB-verbinding van Home Assistant toestaat.\n\nOm te verwijderen:\n1. Lees de [herstelstappen]({recovery_url}) en selecteer daarna Verzenden om het goedkeuringsverzoek te versturen.\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n3. Wacht hier; de vraag over verwijderen verschijnt opnieuw zodra het paneel de verbinding toestaat.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Panel Assistant kan pas van {panel} worden verwijderd als het paneel de ADB-verbinding van Home Assistant toestaat.\n\nOm te verwijderen:\n1. Lees de [herstelstappen]({recovery_url}) en gebruik daarna de verzendknop om het goedkeuringsverzoek te versturen.\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n3. Wacht hier; de vraag over verwijderen verschijnt opnieuw zodra het paneel de verbinding toestaat.\n\n[Meer informatie]({learn_more_url})"
           },
           "confirm": {
             "title": "Panel Assistant van {panel} halen",
@@ -3497,7 +3497,7 @@
       },
       "authorize_adb": {
         "title": "Geef Home Assistant toestemming op het paneel",
-        "description": "Klik op ‘Verzenden’ en kijk dan naar het scherm van {panel}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android kan Home Assistant een computer noemen."
+        "description": "Gebruik de verzendknop en kijk dan naar het scherm van {panel}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android kan Home Assistant een computer noemen."
       },
       "remove_app": {
         "title": "Panel Assistant van {panel} halen",

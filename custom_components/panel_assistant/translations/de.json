@@ -161,7 +161,7 @@
     "error": {
       "reconnect_pending": "Home Assistant wartet darauf, dass das Panel die Einrichtung abschließt und sich mit der neuen Anmeldung verbindet.",
       "panel_setup_not_finished": "Das Panel hat seine Einrichtung noch nicht abgeschlossen. Schließe die Einrichtung auf der Einrichtungsseite ab und wähle dann erneut OK.",
-      "panel_setup_refused": "Das Panel hat die Auskunft verweigert, ob seine Einrichtung abgeschlossen ist. Seine Antwort: {refusal}. Wähle Absenden, um es erneut zu versuchen.",
+      "panel_setup_refused": "Das Panel hat die Auskunft verweigert, ob seine Einrichtung abgeschlossen ist. Seine Antwort: {refusal}. Wähle „OK“, um es erneut zu versuchen.",
       "old_app_installed": "Auf diesem Panel läuft noch die alte ha-paneld-App. Befolge die [Schritte zur sicheren Wiederherstellung]({old_app_help_url}): Exportiere ihre Einstellungen, deinstalliere die alte App, entferne ihren vorhandenen Panel Assistant-Eintrag, falls vorhanden, und füge das Panel dann mit dem aktuellen Panel Assistant hinzu. Schließe die Einrichtung des Panels ab und wähle Absenden in Home Assistant. Importiere die Einstellungen und melde dich dann erneut bei Home Assistant an. Prüfe die Importvorschau; MQTT-Einstellungen werden nicht übernommen.",
       "cannot_connect": "Es konnte keine Verbindung zu einem gültigen Funktionsstatus-Endpunkt von Panel Assistant hergestellt werden.",
       "invalid_address": "Gib einen Hostnamen oder eine IP-Adresse ohne URL-Schema oder Pfad ein.",

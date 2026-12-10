@@ -161,7 +161,7 @@
     "error": {
       "reconnect_pending": "Home Assistant attend que le panneau termine sa configuration et se connecte avec sa nouvelle session.",
       "panel_setup_not_finished": "Le panneau n’a pas encore terminé sa configuration. Complétez la page de configuration, puis sélectionnez à nouveau Valider.",
-      "panel_setup_refused": "Le panneau a refusé d’indiquer si sa configuration est terminée. Il a répondu : {refusal}. Sélectionnez Envoyer pour réessayer.",
+      "panel_setup_refused": "Le panneau a refusé d’indiquer si sa configuration est terminée. Il a répondu : {refusal}. Sélectionnez Valider pour réessayer.",
       "old_app_installed": "Ce panneau utilise encore l’ancienne application ha-paneld. Suivez les [étapes de récupération sécurisée]({old_app_help_url}) : exportez ses paramètres, désinstallez l’ancienne application, supprimez son entrée Panel Assistant si elle existe, puis ajoutez-le avec la version actuelle de Panel Assistant. Terminez la configuration du panneau et sélectionnez Valider dans Home Assistant, importez les paramètres, puis reconnectez-vous à Home Assistant. Vérifiez l’aperçu de l’importation ; les paramètres MQTT ne sont pas transférés.",
       "cannot_connect": "Impossible de se connecter à un point de terminaison d'état Panel Assistant valide.",
       "invalid_address": "Saisissez un nom d'hôte ou une adresse IP sans schéma d'URL ni chemin.",
