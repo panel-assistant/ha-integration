@@ -276,3 +276,16 @@ def test_seed_voice_pipeline_is_first_non_blank_by_panel_name(pipelines):
     voice, _ = ss.seed_voice(panels)
     first = next((p for p in pipelines if p.strip()), None)
     assert voice["pipelines"] == ({"w": first} if first is not None else {})
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="A whitespace-only pipeline from an earlier panel hides a later real one.",
+)
+def test_seed_voice_whitespace_pipeline_does_not_hide_a_later_real_one():
+    panels = [
+        ss.VoicePanel("e0", "a", ("w",), {"w": " "}, None),
+        ss.VoicePanel("e1", "b", ("w",), {"w": "p"}, None),
+    ]
+    voice, _ = ss.seed_voice(panels)
+    assert voice["pipelines"] == {"w": "p"}

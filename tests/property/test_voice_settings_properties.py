@@ -10,6 +10,7 @@ import re
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 import voluptuous as vol
 from hypothesis import assume, given
 from hypothesis import strategies as st
@@ -273,3 +274,13 @@ def test_status_names_missing_words_by_phrase(rows, phrases):
     assert {k: sorted(v) for k, v in got.items()} == {
         k: sorted(v) for k, v in expected.items()
     }
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="The id pattern ends with a dollar sign, so a trailing newline passes.",
+)
+def test_word_id_with_trailing_newline_is_refused():
+    """An id outside ``[a-z][a-z0-9_]{0,63}`` is refused, newline included."""
+    with pytest.raises(vol.Invalid):
+        vs._WORD_ID("a\n")
