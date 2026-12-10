@@ -1556,3 +1556,20 @@ async def test_a_read_lost_past_the_bound_keeps_the_repair(
     await _until(lambda: state.update_observations >= seen + 10)
     assert _issue(hass, panel) is not None
     assert not panel.coordinator._vendor_recovery._update_task.done()
+
+
+def test_every_stuck_update_reason_has_english_words() -> None:
+    """Each Repair reason shows its own English title and description."""
+    import json
+
+    strings = json.loads(
+        (Path(vendor_recovery.__file__).parent / "strings.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    keys = set(vendor_recovery._REASON_KEYS.values())
+    assert len(keys) == len(vendor_recovery._REASON_KEYS)
+    for key in keys:
+        issue = strings["issues"][key]
+        assert issue["title"].strip()
+        assert issue["description"].strip()

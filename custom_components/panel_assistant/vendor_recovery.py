@@ -186,6 +186,8 @@ def _raise_update_issue(hass: HomeAssistant, entry: ConfigEntry, reason: str) ->
     from .device import panel_display_name
 
     learn_more_url = help_url("repair", issue=ISSUE_UPDATE_STUCK)
+    # Every key in _REASON_KEYS has English text (test_vendor_recovery).
+    translation_key = _REASON_KEYS[reason]
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -193,7 +195,7 @@ def _raise_update_issue(hass: HomeAssistant, entry: ConfigEntry, reason: str) ->
         is_fixable=False,
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
-        translation_key=_REASON_KEYS[reason],
+        translation_key=translation_key,
         learn_more_url=learn_more_url,
         translation_placeholders={
             "panel": panel_display_name(hass, entry),
