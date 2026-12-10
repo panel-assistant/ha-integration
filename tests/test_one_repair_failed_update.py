@@ -1473,3 +1473,54 @@ async def test_an_apk_proof_never_confirms_another_update_build(panel: Panel) ->
     assert panel.visible() == {UPDATE}, "HOME from build 1500 cannot prove build 1600"
     assert panel.owed() == device_setup.OWED_UPDATE
     panel.attempt.assert_not_awaited()
+
+
+async def test_a_clear_saved_before_the_upgrade_keeps_finish_setting_up_hidden(
+    panel: Panel,
+) -> None:
+    await panel.restart_with_unverified_apk()
+    issue_id = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
+    # Recreate the preceding main version's persisted Clear error result.
+    await async_clear_failure(panel.hass, issue_id)
+    ir.async_delete_issue(panel.hass, DOMAIN, issue_id)
+    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
+    assert await async_setup_update_pending(
+        panel.hass, panel.entry.entry_id, panel.health
+    )
+    await async_reconcile_issues(panel.hass)
+    device_setup.async_reconcile(panel.hass, panel.entry)
+    await panel.hass.async_block_till_done(wait_background_tasks=True)
+    assert panel.visible() == set()
+
+
+async def test_an_apk_proof_never_confirms_a_later_update_build(panel: Panel) -> None:
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        TARGET,
+        RuntimeError("The app is installed; its WebView update is unfinished"),
+        artifact=asdict(APK),
+        webview_pending=True,
+        app_verified=True,
+    )
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        "1.0.8 build 1600",
+        RuntimeError("download timed out before dispatch"),
+    )
+    await panel.settle()
+    assert panel.visible() == {UPDATE}
+    panel.runs(TARGET)
+    await panel.entry.runtime_data.coordinator._async_clear_update_failure(
+        panel.health,
+        webview_completed=True,
+        read_home_proof=AsyncMock(return_value=HOME_READY),
+    )
+    await panel.settle()
+    assert panel.visible() == {UPDATE}, (
+        "HOME from build 1500 cannot prove a later build 1600"
+    )

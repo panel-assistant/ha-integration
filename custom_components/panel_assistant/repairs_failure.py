@@ -35,7 +35,7 @@ from .client import (
     is_newer_stable_version,
     is_version_at_least,
 )
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN, help_url
+from .const import CONF_DEVICE_SETUP_AWAITS, CONF_TRANSPORT_USER_ID, DOMAIN, help_url
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
 from .panel_operations import panel_operation_active
@@ -1273,7 +1273,12 @@ async def async_cleared_update_goal(
     ]
     if entry_id is None or not updates:
         return None
-    awaited = [
+    return entry_id, _awaited_builds(updates), bool(_unresolved_apk_updates(events))
+
+
+def _awaited_builds(updates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The builds a cleared report's updates leave the panel to reach."""
+    return [
         {
             key: event[key]
             for key in ("target_version", "observed_before")
@@ -1282,7 +1287,6 @@ async def async_cleared_update_goal(
         for event in updates
         if names_app_build(event)
     ]
-    return entry_id, awaited, bool(_unresolved_apk_updates(events))
 
 
 async def async_setup_update_pending(
@@ -1399,10 +1403,9 @@ async def async_clear_update_failure_if_installed(
                 )
             if not proved:
                 return False
-            # The APK's proof is its own build's alone: an earlier update the
-            # report names still needs its build. A retry recorded after the
-            # APK delivered nothing, and the APK's outcome governs it.
-            updates = updates[: updates.index(previous)]
+            # The APK's proof is its own build's alone: every other update the
+            # report names, before or after it, still needs its build.
+            updates = [event for event in updates if event is not previous]
         # Every build the report's updates named, not the newest alone.
         return updates_reached(
             updates,
@@ -1562,6 +1565,33 @@ async def async_update_failure_entry_ids(hass: HomeAssistant) -> set[str]:
     return {entry_id for entry_id in named if entry_id is not None}
 
 
+def _await_cleared_before_upgrade(
+    hass: HomeAssistant, entry_id: str, record: dict[str, Any]
+) -> None:
+    """Carry a Clear error saved before cleared updates waited for their builds.
+
+    The version that saved it kept its APK fence on the stored report alone;
+    the pass now waits on the entry, as a Clear error records it today.
+    """
+    from .device_setup import async_await_update
+
+    entry = hass.config_entries.async_get_entry(entry_id)
+    events = record.get("events")
+    if (
+        entry is None
+        or CONF_DEVICE_SETUP_AWAITS in entry.data
+        or not isinstance(events, list)
+        or not _unresolved_apk_updates(events)
+    ):
+        return
+    updates = [
+        event
+        for event in events
+        if isinstance(event, dict) and event.get("kind") == "update"
+    ]
+    async_await_update(hass, entry, _awaited_builds(updates), True)
+
+
 async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> None:
     """Restore a Repair when its report outlived the registry's delayed save."""
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
@@ -1572,6 +1602,7 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
         record = records.get(issue_id, {})
         if record.get("owner_cleared") is True:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
+            _await_cleared_before_upgrade(hass, entry_id, record)
             return
         if issue is not None and issue.translation_key not in {
             "installer_failure_update",
