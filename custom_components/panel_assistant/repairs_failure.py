@@ -1402,11 +1402,7 @@ async def async_clear_update_failure_if_installed(
             # The APK's proof is its own build's alone: an earlier update the
             # report names still needs its build. A retry recorded after the
             # APK delivered nothing, and the APK's outcome governs it.
-            updates = [
-                event
-                for event in updates[: updates.index(previous)]
-                if event.get("target_version") != previous.get("target_version")
-            ]
+            updates = updates[: updates.index(previous)]
         # Every build the report's updates named, not the newest alone.
         return updates_reached(
             updates,
