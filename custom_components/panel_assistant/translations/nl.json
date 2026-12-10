@@ -112,7 +112,7 @@
       },
       "install_result": {
         "title": "De paneelconfiguratie afronden",
-        "description": "Panel Assistant {version} is geïnstalleerd op {address}.\n\nSelecteer Verzenden om alleen de laatste controles van de identiteit en de werking opnieuw uit te voeren. Deze controles lezen alleen gegevens. Er wordt geen installatiestap herhaald.\n\nRond daarna de configuratie van het paneel af op het scherm van het paneel zelf of via de link naar de configuratiepagina die dit venster daarna toont. Sta ADB toe op het paneel als daarom wordt gevraagd."
+        "description": "Panel Assistant {version} is geïnstalleerd op {address}.\n\nGebruik de verzendknop om alleen de laatste controles van de identiteit en de werking opnieuw uit te voeren. Deze controles lezen alleen gegevens. Er wordt geen installatiestap herhaald.\n\nRond daarna de configuratie van het paneel af op het scherm van het paneel zelf of via de link naar de configuratiepagina die dit venster daarna toont. Sta ADB toe op het paneel als daarom wordt gevraagd."
       },
       "install_unfinished": {
         "title": "Dit paneel heeft een onvoltooide installatie",
@@ -134,7 +134,7 @@
       },
       "panel_setup_check": {
         "title": "Rond de configuratie van het paneel af",
-        "description": "De configuratiepagina staat op het scherm van het paneel zelf. Je kunt de [configuratiepagina]({setup_url}) ook hier openen vanaf een apparaat in hetzelfde netwerk als het paneel. Selecteer Verzenden om opnieuw te controleren. Zodra de configuratie is afgerond, gaat dit automatisch verder."
+        "description": "De configuratiepagina staat op het scherm van het paneel zelf. Je kunt de [configuratiepagina]({setup_url}) ook hier openen vanaf een apparaat in hetzelfde netwerk als het paneel. Gebruik de verzendknop om opnieuw te controleren. Zodra de configuratie is afgerond, gaat dit automatisch verder."
       }
     },
     "progress": {
@@ -988,7 +988,7 @@
         "step": {
           "commission_permissions": {
             "title": "Machtigingen controleren",
-            "description": "Door ontbrekende Android-machtigingen werken sommige functies op {panel} niet.\n\nOm dit op te lossen:\n1. Volg op het paneel de [handleiding voor Android-machtigingen]({permissions_url}): sta onder Instellingen → Apps → Panel Assistant camera, microfoon en meldingen toe waar vermeld.\n2. Sta onder Speciale app-toegang Systeeminstellingen aanpassen en Weergeven over andere apps toe; schakel onder Toegankelijkheid Panel Assistant in.\n3. Kom hier terug en selecteer Verzenden om opnieuw te controleren.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Door ontbrekende Android-machtigingen werken sommige functies op {panel} niet.\n\nOm dit op te lossen:\n1. Volg op het paneel de [handleiding voor Android-machtigingen]({permissions_url}): sta onder Instellingen → Apps → Panel Assistant camera, microfoon en meldingen toe waar vermeld.\n2. Sta onder Speciale app-toegang Systeeminstellingen aanpassen en Weergeven over andere apps toe; schakel onder Toegankelijkheid Panel Assistant in.\n3. Kom hier terug en gebruik de verzendknop om opnieuw te controleren.\n\n[Meer informatie]({learn_more_url})"
           },
           "init": {
             "title": "Machtigingen vragen aandacht",
@@ -1443,7 +1443,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1503,7 +1503,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1563,7 +1563,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1623,7 +1623,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1683,7 +1683,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1743,7 +1743,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1803,7 +1803,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1863,7 +1863,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1923,7 +1923,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -1983,7 +1983,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -2043,7 +2043,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -2109,7 +2109,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
@@ -2178,7 +2178,7 @@
           },
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Selecteer **Verzenden**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -2194,7 +2194,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
@@ -2263,7 +2263,7 @@
           },
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Selecteer **Verzenden**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -2279,7 +2279,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
           "invalid_install_address": "Voer alleen de hostnaam of het IP-adres van het paneel in.",
@@ -2357,7 +2357,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
@@ -2427,7 +2427,7 @@
           },
           "report_sent": {
             "title": "Rapport verzonden",
-            "description": "Het rapport is verzonden. Je referentiecode is **{reference}**.\n\nOm dit op te lossen:\n1. [Open een GitHub-melding waarin deze referentiecode al is ingevuld]({issue_url}) en beschrijf wat je aan het doen was. Alleen de ontwikkelaar kan het rapport lezen. Vermeld daarom {reference} ook als je dit probleem op GitHub bespreekt of er op Discord over schrijft.\n2. Kies **Verzenden** om terug te gaan naar het menu.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Het rapport is verzonden. Je referentiecode is **{reference}**.\n\nOm dit op te lossen:\n1. [Open een GitHub-melding waarin deze referentiecode al is ingevuld]({issue_url}) en beschrijf wat je aan het doen was. Alleen de ontwikkelaar kan het rapport lezen. Vermeld daarom {reference} ook als je dit probleem op GitHub bespreekt of er op Discord over schrijft.\n2. Gebruik de **verzendknop** om terug te gaan naar het menu.\n\n[Meer informatie]({learn_more_url})"
           },
           "support_report": {
             "title": "Ondersteuningsrapport",
@@ -2621,7 +2621,7 @@
           },
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Selecteer **Verzenden**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -2637,7 +2637,7 @@
           "retry_update_unavailable": "De updatebediening van het paneel is niet beschikbaar. Controleer de verbinding en probeer opnieuw.",
           "retry_finalization": "De app is klaar, maar Home Assistant kon het toevoegen van het paneel niet afronden. Probeer opnieuw.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, selecteer dan Verzenden en vervolgens Fout wissen.",
+          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
@@ -2669,7 +2669,7 @@
         "step": {
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant kan pas updates op {panel} installeren als je de ADB-verbinding ervan toestaat.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}) en selecteer daarna Verzenden om het toestemmingsverzoek te versturen.\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n3. Wacht hier tot de toestemming is afgerond; Android kan Home Assistant een computer noemen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant kan pas updates op {panel} installeren als je de ADB-verbinding ervan toestaat.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}) en gebruik daarna de verzendknop om het toestemmingsverzoek te versturen.\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n3. Wacht hier tot de toestemming is afgerond; Android kan Home Assistant een computer noemen.\n\n[Meer informatie]({learn_more_url})"
           },
           "init": {
             "title": "Updates toestaan",
@@ -2746,7 +2746,7 @@
           },
           "authorize_adb": {
             "title": "Home Assistant toestaan op {panel}",
-            "description": "Panel Assistant kan pas van {panel} worden verwijderd als het paneel de ADB-verbinding van Home Assistant toestaat.\n\nOm te verwijderen:\n1. Lees de [herstelstappen]({recovery_url}) en selecteer daarna Verzenden om het goedkeuringsverzoek te versturen.\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n3. Wacht hier; de vraag over verwijderen verschijnt opnieuw zodra het paneel de verbinding toestaat.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Panel Assistant kan pas van {panel} worden verwijderd als het paneel de ADB-verbinding van Home Assistant toestaat.\n\nOm te verwijderen:\n1. Lees de [herstelstappen]({recovery_url}) en gebruik daarna de verzendknop om het goedkeuringsverzoek te versturen.\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n3. Wacht hier; de vraag over verwijderen verschijnt opnieuw zodra het paneel de verbinding toestaat.\n\n[Meer informatie]({learn_more_url})"
           },
           "confirm": {
             "title": "Panel Assistant van {panel} halen",
@@ -3067,7 +3067,7 @@
       },
       "authorize_adb": {
         "title": "Geef Home Assistant toestemming op het paneel",
-        "description": "Klik op ‘Verzenden’ en kijk dan naar het scherm van {panel}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android kan Home Assistant een computer noemen."
+        "description": "Gebruik de verzendknop en kijk dan naar het scherm van {panel}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android kan Home Assistant een computer noemen."
       },
       "updates": {
         "title": "Paneelupdates",

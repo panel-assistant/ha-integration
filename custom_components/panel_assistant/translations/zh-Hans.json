@@ -18,7 +18,7 @@
     "step": {
       "user": {
         "title": "设置面板",
-        "description": "添加网络中的面板，或在连接到这台计算机的面板上安装 Panel Assistant。",
+        "description": "添加您网络中的面板，或在通过 USB 连接到这台计算机的面板上安装 Panel Assistant。",
         "menu_options": {
           "add_panel": "添加网络中的面板",
           "install_usb": "在这台计算机上通过 USB 安装"
@@ -2573,7 +2573,7 @@
           "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
-          "cannot_connect": "无法连接列出的所有面板；请检查其连接并重试。",
+          "cannot_connect": "列出的面板中至少有一台无法连接。请检查各面板的连接后重试。",
           "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         }
       }
