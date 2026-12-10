@@ -508,18 +508,28 @@ async def _recovered_update_failed(panel: Panel) -> None:
     await panel.settle()
 
 
-async def _webview_only_update_fails(panel: Panel) -> None:
-    """A WebView-only update fails: it names the app build already running."""
-    await async_record_update_failure(
-        panel.hass,
-        panel.entry.entry_id,
-        panel.entry.title,
-        INSTALLED,
-        RuntimeError("The app is installed; its WebView update is unfinished"),
-        webview_pending=True,
-    )
-    panel.show_update(installed=INSTALLED, offered=INSTALLED)
-    await panel.settle()
+def _webview_only_update_failed_on(installed: str, *, pending: bool = True) -> Step:
+    """A WebView-only update fails: it names the app build already running.
+
+    The panel refused the WebView (not pending), or its install is still owed.
+    """
+
+    async def fails(panel: Panel) -> None:
+        await async_record_update_failure(
+            panel.hass,
+            panel.entry.entry_id,
+            panel.entry.title,
+            installed,
+            RuntimeError("The app is installed; its WebView update is unfinished"),
+            webview_pending=pending,
+        )
+        panel.show_update(installed=installed, offered=installed)
+        await panel.settle()
+
+    return fails
+
+
+_webview_only_update_fails = _webview_only_update_failed_on(INSTALLED)
 
 
 async def _try_again_proves_nothing(panel: Panel) -> None:
@@ -870,6 +880,51 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _shows(UPDATE),
         _poll_sees_its_webview_current("1.0.7", 1500),
         _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # Try again on the later WebView Repair needs the cleared update's build
+    # too: on the old build it proves nothing; on the cleared build it
+    # finishes the WebView step, or confirms the build, and runs the pass.
+    "clear-error-then-webview-only-fails-then-try-again": (
+        FAILED,
+        Panel.clear_error,
+        _webview_only_update_fails,
+        _try_again_proves_nothing,
+        _shows(UPDATE),
+        _poll_sees_its_webview_current("1.0.7", 1500),
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "clear-error-then-webview-only-fails-then-try-again-at-target": (
+        FAILED,
+        Panel.clear_error,
+        _webview_only_update_failed_on(TARGET),
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    "clear-error-then-webview-refused-then-try-again": (
+        FAILED,
+        Panel.clear_error,
+        _webview_only_update_failed_on(INSTALLED, pending=False),
+        _try_again_proves_nothing,
+        _shows(UPDATE),
+        _on_a_newer_build_with_nothing_offered,
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    # Try again confirms the cleared build with the panel's: a pass that then
+    # cannot finish leaves Finish setting up at once.
+    "clear-error-then-webview-refused-then-try-again-setup-not-ready": (
+        FAILED,
+        Panel.clear_error,
+        _webview_only_update_failed_on(INSTALLED, pending=False),
+        _on_a_newer_build_with_nothing_offered,
+        _not_ready,
+        _try_again("create_entry"),
+        _shows(SETUP),
+        _ready,
         _finish("create_entry"),
         _nothing_owed,
     ),
