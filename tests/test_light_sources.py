@@ -902,3 +902,46 @@ async def test_an_answer_for_a_restated_request_with_the_same_result_is_not_its_
 
     again = await _push(hass, panel)
     assert again["digest"] == older["args"]["lights"]["digest"]
+
+
+@pytest.mark.parametrize(
+    ("outcome", "restated_area"),
+    [("failed", "Kitchen"), ("applied", "Kitchen"), ("failed", "Hall")],
+)
+async def test_an_older_requests_outcome_never_settles_a_restated_one(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    outcome: str,
+    restated_area: str,
+) -> None:
+    kitchen = await _kitchen(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+    await _quiet(hass, freezer)
+    hass.states.async_set(HALL, "on", {"friendly_name": "Hall ceiling"})
+    er.async_get(hass).async_update_entity(HALL, area_id=kitchen.id)
+    await _quiet(hass, freezer)
+    older = await _held_push(hass, panel)
+    assert HALL in [row["entity_id"] for row in older["args"]["lights"]["lights"]]
+
+    # The panel restates its request while that push is on its way, then
+    # answers the push for the request it was sent for: the panel can refuse
+    # it because its request moved on before the push was stored.
+    reply = await _command(
+        panel,
+        type="panel_assistant/lights",
+        lights={"version": 1, "area": restated_area, "held": None},
+    )
+    assert reply["success"], reply
+    await panel.reply(
+        older, outcome, **({"code": "failed"} if outcome == "failed" else {})
+    )
+
+    current = await _push(hass, panel)
+    assert current["area"]["name"] == restated_area
+    counted = [row["entity_id"] for row in current["lights"]]
+    assert (HALL in counted) is (restated_area == "Kitchen")
