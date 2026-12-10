@@ -159,7 +159,13 @@ def test_feed_older_build_refused(a: str, b: str, ca: int, cb: int) -> None:
     assert up.version_allowed(a, ca, b, cb, feed=True) is False
 
 
-@given(a=names, b=names, ca=code, cb=code, feed=st.booleans())
+pre_1_0 = st.one_of(
+    st.builds(lambda b, c: f"0.{b}.{c}", num, num),
+    st.builds(lambda b, c, n: f"0.{b}.{c}-rc{n}", num, num, st.integers(1, 30)),
+)
+
+
+@given(a=names, b=pre_1_0, ca=code, cb=code, feed=st.booleans())
 def test_pre_1_0_installed_allows_any_parseable_build(
     a: str, b: str, ca: int, cb: int, feed: bool
 ) -> None:
@@ -167,7 +173,6 @@ def test_pre_1_0_installed_allows_any_parseable_build(
 
     Promised by ``version_allowed`` (installed core below 1.0.0 returns True).
     """
-    assume(tuple(int(p) for p in b.split("-")[0].split(".")) < (1, 0, 0))
     assert up.version_allowed(a, ca, b, cb, feed=feed) is True
 
 

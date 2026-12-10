@@ -1,11 +1,11 @@
 """Hypothesis settings for the property tests.
 
-Three profiles. ``default`` (local runs) and ``ci`` (chosen when ``CI`` is set) are
-derandomized, so the suite gives the same answer on every run and cannot turn flaky
-for other changes, and stop at 50 examples a test so the property suite adds
-seconds, not minutes, to every run; ``deep`` searches randomly and harder, for hunting by hand
-(``HYPOTHESIS_PROFILE=deep``). None sets a deadline: shared runners are
-too uneven for per-example timing to mean anything.
+Three profiles. ``default`` (local runs) and ``ci`` (chosen when ``CI`` is set)
+are derandomized, so the suite gives the same answer on every run and cannot turn
+flaky for other changes, and stop at 50 examples a test so the property suite adds
+seconds, not minutes, to every run. ``deep`` searches randomly and harder, for
+hunting by hand (``HYPOTHESIS_PROFILE=deep``). None sets a deadline: shared
+runners are too uneven for per-example timing to mean anything.
 """
 
 import os
