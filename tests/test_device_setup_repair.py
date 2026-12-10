@@ -95,6 +95,8 @@ async def _prepare_repair(panel: Any) -> str:  # noqa: F811
         entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL}
     )
     await panel.coordinator.async_refresh()
+    # Home Assistant follows every update Repair from its start.
+    device_setup.async_follow_update_repairs(hass)
     device_setup.async_raise_issue(hass, entry)
     return device_setup.device_setup_issue_id(entry.entry_id)
 
@@ -819,14 +821,14 @@ async def test_setup_waits_for_saved_apk_build(
         response = await client.post(url, json={})
         assert response.status == 200
         result = await response.json()
-        assert result["type"] == ("create_entry" if ran else "form")
-        if not ran:
-            blocker = (
-                "panel_update_unverified"
-                if install_reason is not None
-                else "panel_update_pending"
-            )
-            assert result["errors"] == {"base": blocker}
+        if install_reason is not None:
+            # The dialog is older than the update Repair: it sends nothing.
+            assert result["type"] == "abort", result
+            assert result["reason"] == "update_unconfirmed"
+        else:
+            assert result["type"] == ("create_entry" if ran else "form")
+            if not ran:
+                assert result["errors"] == {"base": "panel_update_pending"}
     else:
         monkeypatch.setattr(device_setup, "SETUP_ATTEMPTS", 1)
         device_setup.async_start(hass, entry)
@@ -844,10 +846,9 @@ async def test_setup_waits_for_saved_apk_build(
         assert not (panel.directory / "admin").exists()
         assert entry.data[CONF_DEVICE_SETUP] == RECORDED
         assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
-        # A pass that gives up beside the update's open Repair leaves the
-        # setup to that Repair's Try again rather than a second Repair.
-        folded = caller == "operation" and install_reason is not None
-        assert (issue is None) is folded
+        # Beside the update's open Repair the setup is that Repair's Try
+        # again, and Finish setting up does not show.
+        assert (issue is None) is (install_reason is not None)
 
 
 async def test_stop_asking_during_home_prevents_admin_grant(
@@ -984,7 +985,8 @@ async def test_clearing_update_repair_preserves_unverified_setup_debt(
     update_issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
     pre_response = await client.post(setup_url, json={})
     pre_result = await pre_response.json()
-    assert pre_result["errors"] == {"base": "panel_update_unverified"}
+    assert pre_result["type"] == "abort", pre_result
+    assert pre_result["reason"] == "update_unconfirmed"
     assert not (panel.directory / "admin").exists()
 
     response = await client.post(
@@ -1005,11 +1007,18 @@ async def test_clearing_update_repair_preserves_unverified_setup_debt(
     assert ir.async_get(hass).async_get_issue(DOMAIN, update_issue_id) is None
 
     if reached_build:
-        panel.state.health = replace(panel.state.health, version_code=9001)
-
-    response = await client.post(setup_url, json={})
-    assert response.status == 200
-    result = await response.json()
+        # A poll finds the build: Finish setting up comes back and finishes.
+        entry.mock_state(hass, ConfigEntryState.LOADED)
+        try:
+            panel.state.health = replace(panel.state.health, version_code=9001)
+            await panel.coordinator.async_refresh()
+            setup_url = await _open_repair(client, issue_id)
+            response = await client.post(setup_url, json={})
+            result = await response.json()
+        finally:
+            entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+    else:
+        await panel.coordinator.async_refresh()
     setup_issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
     assert ir.async_get(hass).async_get_issue(DOMAIN, update_issue_id) is None
     if reached_build:
@@ -1019,11 +1028,11 @@ async def test_clearing_update_repair_preserves_unverified_setup_debt(
         assert setup_issue is None
         assert (panel.directory / "admin").exists()
     else:
-        assert result["type"] == "form"
-        assert result["errors"] == {"base": "panel_update_pending"}
         assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
         assert entry.data[CONF_DEVICE_SETUP] == RECORDED
-        assert setup_issue is not None
+        # Cleared, not confirmed: Finish setting up stays folded away.
+        assert setup_issue is None
+        assert CONF_DEVICE_SETUP_AWAITS in entry.data
         assert panel.state.connections == 0
         assert not (panel.directory / "admin").exists()
 
@@ -1278,8 +1287,6 @@ async def test_finish_setup_waits_for_a_hidden_unverified_update(
     """
     await _prepare_repair(panel)
     hass, entry = panel.hass, panel.entry
-    # As Panel Assistant's setup does: the setup Repair follows the update's.
-    device_setup.async_follow_update_repairs(hass)
     entry.mock_state(hass, ConfigEntryState.LOADED)
     try:
         await _hidden_unverified_update(
@@ -1457,16 +1464,27 @@ async def test_an_open_finish_dialog_waits_for_a_cleared_update(
 
     response = await client.post(url, json={})
     result = await response.json()
-    assert result["errors"] == {"base": "panel_update_pending"}
+    # The open dialog sends nothing and keeps what is owed for the update.
+    assert result["type"] == "abort", result
+    assert result["reason"] == "update_unconfirmed"
     assert panel.state.connections == 0
     assert entry.data[CONF_DEVICE_SETUP] == RECORDED
+    assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
 
-    # The panel now runs the build: the Repair's own refresh confirms it.
-    panel.state.health = replace(panel.state.health, version_code=9001)
-    response = await client.post(url, json={})
-    assert (await response.json())["type"] == "create_entry"
+    # The panel now runs the build: a poll confirms it, and Finish setting
+    # up comes back and finishes.
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    try:
+        panel.state.health = replace(panel.state.health, version_code=9001)
+        await panel.coordinator.async_refresh()
+        assert CONF_DEVICE_SETUP_AWAITS not in entry.data
+        assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is not None
+        url = await _open_repair(client, setup_issue)
+        response = await client.post(url, json={})
+        assert (await response.json())["type"] == "create_entry"
+    finally:
+        entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
     assert CONF_DEVICE_SETUP_OWED not in entry.data
-    assert CONF_DEVICE_SETUP_AWAITS not in entry.data
     assert entry.data[CONF_DEVICE_SETUP]["version_code"] == 9001
     assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
 
@@ -1484,9 +1502,6 @@ async def test_finish_setup_does_not_report_a_running_update_as_failed(
     update_issue = panel_failure_issue_id(f"update:{entry.entry_id}")
     if already_running:
         assert claim_panel_operation(hass, entry.entry_id)
-    else:
-        await _record_unknown_update(hass, entry)
-        await _dismiss_update_report(client, update_issue)
     try:
         if already_running:
             build = ReleaseArtifact(
@@ -1559,6 +1574,10 @@ async def test_http_signed_successor_settles_setup_receipt(
     panel.state.health = replace(panel.state.health, build="3", version_code=3)
     await panel.coordinator.async_refresh()
     assert panel.coordinator.data.health.version_code == 3
+    if dismiss:
+        # This one poll confirms the update the owner cleared, only where the
+        # panel proved it runs the build.
+        assert (CONF_DEVICE_SETUP_AWAITS in entry.data) is not home_ready
     response = await client.post(setup_url, json={})
     assert response.status == 200
     result = await response.json()
@@ -1569,7 +1588,9 @@ async def test_http_signed_successor_settles_setup_receipt(
         assert issues.async_get_issue(DOMAIN, setup_issue) is None
         assert any(call.kwargs.get("home_proof") for call in status.await_args_list)
     else:
-        assert result["errors"] == {"base": "panel_update_pending"}
+        # Still unconfirmed: the dialog sends nothing and keeps the debt.
+        assert result["type"] == "abort", result
+        assert result["reason"] == "update_unconfirmed"
         assert panel.state.connections == 0
         assert CONF_DEVICE_SETUP_OWED in entry.data
     assert await async_setup_update_pending(hass, entry.entry_id) is (not home_ready)

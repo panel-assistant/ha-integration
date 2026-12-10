@@ -31,7 +31,7 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
@@ -2086,6 +2086,17 @@ async def test_a_retried_update_hides_the_setup_repair_while_its_grant_repair_ru
     attempt = AsyncMock(return_value=SETUP_RECORD)
     monkeypatch.setattr(panel_update, "async_repair_update_permissions", held_repair)
     monkeypatch.setattr(device_setup, "async_attempt", attempt)
+    # Every change to Finish setting up's Repair, from the retry to the end.
+    setup_changes: list[str] = []
+
+    @callback
+    def follow_setup(event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
+        if event.data["domain"] == DOMAIN and event.data["issue_id"] == setup_issue:
+            setup_changes.append(event.data["action"])
+
+    stop_following = hass.bus.async_listen(
+        ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, follow_setup
+    )
 
     await panel.entity.async_install(None, False)
     async with asyncio.timeout(5):
@@ -2099,6 +2110,7 @@ async def test_a_retried_update_hides_the_setup_repair_while_its_grant_repair_ru
 
     finish_repair.set()
     await hass.async_block_till_done(wait_background_tasks=True)
+    stop_following()
     attempt.assert_awaited_once()
     assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
-    assert registry.async_get_issue(DOMAIN, setup_issue) is None
+    assert setup_changes == [], "Finish setting up showed during the retry"

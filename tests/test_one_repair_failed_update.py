@@ -20,6 +20,7 @@ setup with a confirmed update and no pass running is never hidden.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import asdict
 from typing import Any
@@ -561,6 +562,34 @@ async def _set_up_again(panel: Panel) -> None:
     await panel.settle()
 
 
+async def _setting_up(panel: Panel) -> None:
+    """Home Assistant sets the entry up again, and its setup looks at what is
+    owed before it forwards the platforms."""
+    panel.entry.mock_state(panel.hass, ConfigEntryState.NOT_LOADED)
+    panel.entry.mock_state(panel.hass, ConfigEntryState.SETUP_IN_PROGRESS)
+    device_setup.async_reconcile(panel.hass, panel.entry)
+    await panel.settle()
+
+
+async def _setup_ends(panel: Panel) -> None:
+    """Core marks the entry loaded; the entry's own setup does not look again."""
+    panel.entry.mock_state(panel.hass, ConfigEntryState.LOADED)
+    await panel.settle()
+
+
+async def _stale_poll(panel: Panel) -> None:
+    """A poll whose answer is no longer this panel's by the time it is judged."""
+    await panel.entry.runtime_data.coordinator._async_clear_update_failure(
+        panel.health, webview_completed=True, is_current=lambda: False
+    )
+    await panel.settle()
+
+
+async def _reports_setup_complete(panel: Panel) -> None:
+    """The panel app reports, on its own, that its device setup is done."""
+    panel.entry.runtime_data.coordinator.reports_device_setup_complete = True
+
+
 async def _webview_owed(panel: Panel) -> None:
     """The saved failure is the WebView step, with the app on its new build."""
     await _failure_store(panel.hass).clear(
@@ -641,7 +670,65 @@ def _shows(*kinds: str) -> Step:
 
 async def _nothing_owed(panel: Panel) -> None:
     assert panel.owed() is None
+    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
     assert panel.visible() == set()
+
+
+def _setup_dialog_open_when_the_update_fails(choice: str) -> Step:
+    """Finish setting up was open when the next update failed; the owner acts in it.
+
+    The dialog is older than the update Repair it folded into: it sends
+    nothing and keeps what is owed for that Repair's Try again.
+    """
+
+    async def stale(panel: Panel) -> None:
+        device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+        device_setup.async_raise_issue(panel.hass, panel.entry)
+        menu = await panel._open(SETUP)
+        if choice == "submit":
+            await panel._step(menu, {"next_step_id": "confirm_setup"})
+        await async_record_update_failure(
+            panel.hass,
+            panel.entry.entry_id,
+            panel.entry.title,
+            TARGET,
+            RuntimeError("download timed out"),
+        )
+        await panel.settle()
+        assert panel.visible() == {UPDATE}
+        body = {} if choice == "submit" else {"next_step_id": choice}
+        result = await panel._step(menu, body)
+        assert result["type"] == "abort", result
+        assert result["reason"] == "update_unconfirmed"
+        await _no_pass_ran(panel)
+
+    return stale
+
+
+async def _no_pass_ran(panel: Panel) -> None:
+    assert panel.attempt.await_count == 0
+    assert panel.owed() == device_setup.OWED_UPDATE
+    await panel.settle()
+
+
+async def _recovered_update_failed(panel: Panel) -> None:
+    """A restart lost the update's target; the build the panel ran before was kept."""
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        None,
+        RuntimeError("observation timed out"),
+        observed_before=("1.0.6", 1400),
+    )
+    panel.show_update(installed=INSTALLED, offered=INSTALLED)
+    await panel.settle()
+
+
+async def _on_a_newer_build_with_nothing_offered(panel: Panel) -> None:
+    panel.health = RUNNING[TARGET]
+    panel.show_update(installed=TARGET, offered=TARGET)
 
 
 FAILED = Panel.fails_after_delivery
@@ -761,6 +848,37 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _never_shown(SETUP),
         _nothing_owed,
     ),
+    # Its install is a new update: Finish setting up waits for no other.
+    "clear-error-then-update-control-not-ready": (
+        FAILED,
+        CLEAR,
+        _not_ready,
+        Panel.install_from_update_control,
+        _shows(SETUP),
+        _ready,
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # Only a poll still current confirms the build.
+    "clear-error-then-stale-poll": (
+        FAILED,
+        CLEAR,
+        _at_target,
+        _stale_poll,
+        _shows(),
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # The panel finishing its setup itself settles the wait with the debt.
+    "clear-error-then-panel-reports-setup-done": (
+        FAILED,
+        CLEAR,
+        _reports_setup_complete,
+        Panel.restart,
+        _nothing_owed,
+    ),
     "clear-error-then-restart": (
         FAILED,
         CLEAR,
@@ -857,6 +975,68 @@ ROWS: dict[str, tuple[Step, ...]] = {
         POLL,
         _shows(SETUP),
         _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # The update is confirmed while Home Assistant sets the entry up, after
+    # its setup looked: Finish setting up shows once the entry is loaded.
+    "update-confirmed-while-entry-sets-up": (
+        FAILED,
+        _setting_up,
+        _shows(UPDATE),
+        _at_target,
+        POLL,
+        _shows(),
+        _setup_ends,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "cleared-update-confirmed-while-entry-sets-up": (
+        FAILED,
+        CLEAR,
+        _setting_up,
+        _shows(),
+        _at_target,
+        POLL,
+        _shows(),
+        _setup_ends,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # A Finish setting up dialog left open when the update failed sends
+    # nothing; the update Repair that now holds the pass still finishes it.
+    "setup-dialog-open-then-update-fails-then-stop-asking": (
+        _setup_dialog_open_when_the_update_fails("stop_asking"),
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    "setup-dialog-open-then-update-fails-then-finish": (
+        _setup_dialog_open_when_the_update_fails("confirm_setup"),
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    "setup-dialog-open-then-update-fails-then-submit": (
+        _setup_dialog_open_when_the_update_fails("submit"),
+        CLEAR,
+        _shows(),
+        _at_target,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # An update that named no build is confirmed only by a build newer than
+    # the one the panel ran before it: Try again on that old build proves
+    # nothing and runs no pass.
+    "recovered-update-try-again-on-the-old-build": (
+        _recovered_update_failed,
+        _shows(UPDATE),
+        _try_again("form"),
+        _shows(UPDATE),
+        _no_pass_ran,
+        _on_a_newer_build_with_nothing_offered,
+        _try_again("create_entry"),
         _nothing_owed,
     ),
     # A restart in the middle of the update raises the update Repair alone.
@@ -1063,3 +1243,26 @@ async def test_a_failed_update_is_one_repair_at_every_step(
 ) -> None:
     for step in steps:
         await step(panel)
+
+
+async def test_the_pass_runs_and_logs_when_the_work_it_waited_for_fails(
+    panel: Panel, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An update's grant repair that raises is logged, and the pass still runs."""
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+
+    async def grant_repair() -> None:
+        raise RuntimeError("grant repair broke")
+
+    after = panel.hass.async_create_task(grant_repair(), eager_start=False)
+    device_setup.async_start(panel.hass, panel.entry, after=after)
+    await panel.settle()
+    assert [
+        record
+        for record in caplog.records
+        if record.levelno == logging.WARNING
+        and record.exc_info is not None
+        and str(record.exc_info[1]) == "grant repair broke"
+    ]
+    panel.attempt.assert_awaited_once()
+    await _nothing_owed(panel)

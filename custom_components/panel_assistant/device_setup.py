@@ -82,6 +82,8 @@ _DATA_RUNS = "device_setup_runs"
 # creates that entry without ``async_on_create_entry``, so its first setup
 # starts the pass the install owes.
 _DATA_START_AT_SETUP = "device_setup_start_at_setup"
+# Entry ids whose settle waits for Core to finish setting the entry up.
+_DATA_SETTLE_WHEN_SET_UP = "device_setup_settle_when_set_up"
 
 
 class SetupApprovalPending(Exception):
@@ -355,17 +357,43 @@ def _async_settle(hass: HomeAssistant, entry_id: str) -> None:
     if update_unconfirmed(hass, entry_id):
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry_id))
         return
-    if (
-        CONF_DEVICE_SETUP_OWED not in entry.data
-        or entry.state is not ConfigEntryState.LOADED
-        or _running(hass, entry_id)
-    ):
+    if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry_id):
+        return
+    if entry.state is ConfigEntryState.SETUP_IN_PROGRESS:
+        # Confirmed after the entry's setup looked, before Core loaded it.
+        _async_settle_when_set_up(hass, entry)
+        return
+    if entry.state is not ConfigEntryState.LOADED:
         return
     if panel_operation_active(hass, entry_id):
         # An update that confirmed itself starts the pass it owes as it ends.
         async_when_released(hass, entry_id, lambda: _async_settle(hass, entry_id))
         return
     async_raise_issue(hass, entry)
+
+
+@callback
+def _async_settle_when_set_up(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Settle again once Core has finished setting the entry up, loaded or not."""
+    waiting: set[str] = hass.data.setdefault(DOMAIN, {}).setdefault(
+        _DATA_SETTLE_WHEN_SET_UP, set()
+    )
+    if entry.entry_id in waiting:
+        return
+    waiting.add(entry.entry_id)
+
+    @callback
+    def changed() -> None:
+        if entry.state is ConfigEntryState.SETUP_IN_PROGRESS:
+            return
+        if entry.entry_id not in waiting:
+            return
+        waiting.discard(entry.entry_id)
+        # Core is calling its listeners from this list: leave it whole.
+        hass.loop.call_soon(stop)
+        _async_settle(hass, entry.entry_id)
+
+    stop = entry.async_on_state_change(changed)
 
 
 @callback
@@ -484,7 +512,14 @@ async def _async_run(
                 # Unloaded meanwhile: what is owed stays recorded, and the
                 # entry's next setup turns it into the Repair.
                 return
-            if after.exception() is None and after.result() is False:
+            if (error := after.exception()) is not None:
+                # The pass still runs, as it does after any work it waited for.
+                _LOGGER.warning(
+                    "Work device setup waited for failed on %s",
+                    entry_id,
+                    exc_info=error,
+                )
+            elif after.result() is False:
                 # Not confirmed: the update keeps what is owed. Settled once
                 # this run ends, in case its Repair went meanwhile, cleared
                 # with nothing left to wait for.
@@ -1024,11 +1059,10 @@ async def async_attempt(
     try:
         async with asyncio.timeout(None if session is not None else 45) as scope:
             if await async_setup_update_pending(hass, entry_id, health):
+                # Only Finish setting up shows the key, and it answered
+                # above while the update's Repair exists.
                 return blocked(
-                    "panel_update_unverified"
-                    if _update_issue(hass, entry_id) is not None
-                    else "panel_update_pending",
-                    "an admitted app update is still pending",
+                    "panel_update_pending", "an admitted app update is still pending"
                 )
             manager = await async_get_install_job_manager(hass)
             require_current_attempt()
@@ -1366,7 +1400,11 @@ class DeviceSetupFlow(RepairReportFlow):
     ) -> RepairsFlowResult:
         """Leave the panel as it is; nothing is sent to it."""
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
-        if entry is None or entry.domain != DOMAIN:
+        if (
+            entry is None
+            or entry.domain != DOMAIN
+            or update_unconfirmed(self.hass, entry.entry_id)
+        ):
             return await self.async_step_confirm_setup()
         async_stop_asking(self.hass, entry)
         return self.async_create_entry(data={})
@@ -1380,6 +1418,18 @@ class DeviceSetupFlow(RepairReportFlow):
             return self.async_abort(
                 reason="entry_removed",
                 description_placeholders={"learn_more_url": _learn_more_url()},
+            )
+        if update_unconfirmed(self.hass, entry.entry_id):
+            # A dialog opened before the update failed or was cleared: the pass
+            # now belongs to that update, and what is owed stays for it.
+            from .device import panel_display_name
+
+            return self.async_abort(
+                reason="update_unconfirmed",
+                description_placeholders={
+                    "panel": panel_display_name(self.hass, entry),
+                    "learn_more_url": _learn_more_url(),
+                },
             )
         errors: dict[str, str] = {}
         if user_input is not None:

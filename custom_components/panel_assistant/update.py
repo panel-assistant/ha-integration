@@ -804,13 +804,20 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
         After the grant repair, so the two never send ADB work at once, and
         after this install released the panel, so the pass is not refused as
-        busy by the update that asked for it.
+        busy by the update that asked for it. Not while the update is
+        unconfirmed: its Repair's Try again, or the poll that confirms it,
+        runs the pass.
         """
-        from .device_setup import async_start
+        from .device_setup import async_start, update_unconfirmed
 
         owed, self._setup_owed = self._setup_owed, False
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
-        if owed is False or owner is None or CONF_DEVICE_SETUP_OWED not in owner.data:
+        if (
+            owed is False
+            or owner is None
+            or CONF_DEVICE_SETUP_OWED not in owner.data
+            or update_unconfirmed(self.hass, self._entry_id)
+        ):
             return
         # A repair cancelled by an unload leaves what is owed recorded; the
         # entry's next setup turns it into the Repair.
@@ -1071,10 +1078,14 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                     verified_success=True,
                     webview_completed=True,
                 )
-            from .device_setup import update_unconfirmed
-
             owner = self.hass.config_entries.async_get_entry(self._entry_id)
             snapshot = self.coordinator.data
+            if owner is not None and snapshot is not None:
+                from .device_setup import async_confirm_awaited_update
+
+                # The build an update the owner cleared named may be the one
+                # running: judged as the poll judges it.
+                await async_confirm_awaited_update(self.hass, owner, snapshot.health)
             if (
                 owner is not None
                 and CONF_DEVICE_SETUP_OWED in owner.data
@@ -1083,11 +1094,10 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                     self._entry_id,
                     snapshot.health if snapshot is not None else None,
                 )
-                and not update_unconfirmed(self.hass, self._entry_id)
             ):
-                # This finishes the update that left the pass owed: run it.
-                # An app build still unconfirmed (an unverified APK, or one
-                # the owner cleared before the panel ran it) keeps the pass.
+                # This finishes the update that left the pass owed: run it,
+                # unless that update is unconfirmed (``_start_owed_setup``).
+                # An APK still unverified keeps it with the update Repair.
                 self._setup_owed = True
             await self.coordinator.async_request_refresh()
             return

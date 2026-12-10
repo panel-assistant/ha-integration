@@ -1209,7 +1209,7 @@ def update_target_reached(
     target_code = parse_build_request(target)
     if target_code is not None:
         return installed_code is not None and installed_code >= target_code
-    return is_version_at_least(installed_version, target) is True
+    return is_version_at_least(installed_version, target.removeprefix("v")) is True
 
 
 async def async_cleared_update_goal(

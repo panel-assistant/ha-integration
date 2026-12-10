@@ -723,42 +723,43 @@ async def test_webview_offer_does_not_answer_a_request_for_another_build(
     entity._delivery.async_deliver_build.assert_not_awaited()
 
 
+@pytest.mark.parametrize(
+    ("earlier", "build"),
+    [
+        (None, None),
+        ("cleared", "0.9.10"),
+        ("cleared", "0.9.11"),
+        ("repair", "0.9.10"),
+        ("repair", "0.9.11"),
+    ],
+    ids=[
+        "no-earlier-update",
+        "cleared-update-reached",
+        "cleared-update-not-reached",
+        "update-repair-reached",
+        "update-repair-not-reached",
+    ],
+)
 async def test_a_webview_only_update_finishes_the_setup_an_earlier_update_left_owed(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    earlier: str | None,
+    build: str | None,
 ) -> None:
-    """Installing the WebView an update left behind completes that update."""
-    entity, _client, entry, _issue_id = _native(hass)
-    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
-    _app_current(entity, observation())
-    attempt = AsyncMock(return_value={"did": "a" * 64, "package": "p"})
-    monkeypatch.setattr(device_setup, "async_attempt", attempt)
+    """Installing the WebView an update left behind completes that update.
 
-    async def manage(_hass: Any, _session: Any, operation: str, **_: Any) -> Any:
-        if operation == "webview.observe":
-            return observation()
-        return observation("installed", eligible=False)
-
-    await _install(hass, entity, entry, manage)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    entity._delivery.async_deliver_build.assert_not_awaited()
-    attempt.assert_awaited_once()
-    assert CONF_DEVICE_SETUP_OWED not in entry.data
-
-
-async def test_a_webview_only_update_leaves_the_setup_to_a_cleared_update(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The WebView alone does not confirm an update whose Repair was cleared.
-
-    That update named an app build the panel has not been seen running, so
-    its setup waits for a poll that sees it.
+    Not one whose app build the panel does not run yet, whether its Repair is
+    still saved or the owner cleared it: that update is unconfirmed, so its
+    pass waits.
     """
-    entity, _client, entry, _issue_id = _native(hass)
+    entity, _client, entry, issue_id = _native(hass)
     device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
-    awaited = {"target_version": "9.9.9 build 999999"}
-    hass.config_entries.async_update_entry(
-        entry, data={**entry.data, CONF_DEVICE_SETUP_AWAITS: awaited}
-    )
+    if earlier == "cleared":
+        device_setup.async_await_update(hass, entry, {"target_version": build}, False)
+    elif earlier == "repair":
+        await async_record_update_failure(
+            hass, entry.entry_id, entry.title, build, RuntimeError("update interrupted")
+        )
     _app_current(entity, observation())
     attempt = AsyncMock(return_value={"did": "a" * 64, "package": "p"})
     monkeypatch.setattr(device_setup, "async_attempt", attempt)
@@ -771,9 +772,50 @@ async def test_a_webview_only_update_leaves_the_setup_to_a_cleared_update(
     await _install(hass, entity, entry, manage)
     await hass.async_block_till_done(wait_background_tasks=True)
     entity._delivery.async_deliver_build.assert_not_awaited()
+    saved = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    if build == "0.9.11":
+        attempt.assert_not_awaited()
+        assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
+        assert (CONF_DEVICE_SETUP_AWAITS in entry.data) is (earlier == "cleared")
+        assert (saved is not None) is (earlier == "repair")
+        return
+    attempt.assert_awaited_once()
+    assert saved is None
+    assert CONF_DEVICE_SETUP_OWED not in entry.data
+    assert CONF_DEVICE_SETUP_AWAITS not in entry.data
+
+
+async def test_an_app_update_whose_webview_step_failed_leaves_the_pass_to_its_repair(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The app landed, its WebView step did not: the update is unconfirmed.
+
+    Its grant repair still runs; the pass waits for the update Repair's Try
+    again, which finishes the WebView step first.
+    """
+    entity, _client, entry, issue_id = _native(hass, feed=True)
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    grant = AsyncMock()
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.update.async_repair_update_permissions",
+        grant,
+    )
+    attempt = AsyncMock(return_value={"did": "a" * 64, "package": "p"})
+    monkeypatch.setattr(device_setup, "async_attempt", attempt)
+
+    async def manage(_hass: Any, _session: Any, operation: str, **_: Any) -> Any:
+        if operation == "webview.observe":
+            return observation()
+        return observation("submitted_unknown")
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _install(hass, entity, entry, manage)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert raised.value.translation_key == "update_webview_unfinished"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    grant.assert_awaited_once()
     attempt.assert_not_awaited()
     assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
-    assert entry.data[CONF_DEVICE_SETUP_AWAITS] == awaited
 
 
 async def test_a_webview_only_update_leaves_the_setup_to_an_unverified_apk(
