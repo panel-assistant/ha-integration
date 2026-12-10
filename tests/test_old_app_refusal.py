@@ -115,10 +115,10 @@ async def test_a_configured_old_app_panel_gets_manual_recovery_guidance(
         "remove this panel's existing Panel Assistant entry",
         "Add the panel",
         "Finish the panel's setup page",
-        "Submit in Home Assistant",
+        "submit the form in Home Assistant",
         "Import settings",
         "sign in to Home Assistant again",
-        "select Reconnect next to Browser sign-in",
+        "reconnect the browser",
     )
     offsets = [guidance.index(step) for step in steps]
     assert offsets == sorted(offsets)
