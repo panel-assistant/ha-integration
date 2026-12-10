@@ -891,3 +891,78 @@ async def test_a_webview_only_install_never_confirms_a_recovered_app_update(
         attempt.await_count,
         entry.data.get(CONF_DEVICE_SETUP_OWED),
     ) == ((True, 0, device_setup.OWED_UPDATE) if before == 102 else (False, 1, None))
+
+
+@pytest.mark.parametrize(
+    "recovered", [False, True], ids=["known-app-control", "provider-recovered"]
+)
+async def test_a_webview_only_update_finishes_a_provider_recovered_webview(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, recovered: bool
+) -> None:
+    entity, client, entry, issue_id = _native(hass)
+    coordinator = entity.coordinator
+    coordinator._entry_id = entry.entry_id
+    client.address = normalize_address(entry.data[CONF_ADDRESS])
+    _app_current(entity, observation())
+    client.async_get_health = AsyncMock(
+        return_value=replace(coordinator.data.health, discovery_id=entry.unique_id)
+    )
+    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
+    if recovered:
+        client.async_get_status.return_value = status(observation("submitted_unknown"))
+        await coordinator.async_refresh()
+    else:
+        await async_record_update_failure(
+            hass,
+            entry.entry_id,
+            entry.title,
+            "0.9.10 build 102",
+            RuntimeError("The app is installed; its WebView update is unfinished"),
+            webview_pending=True,
+        )
+    events = await async_failure_events(hass, issue_id)
+    assert events[-1].get("target_version") == (
+        None if recovered else "0.9.10 build 102"
+    )
+    assert "observed_before" not in events[-1]
+    assert events[-1].get("webview_pending") is True
+    setup_id = device_setup.device_setup_issue_id(entry.entry_id)
+    registry = ir.async_get(hass)
+    assert registry.async_get_issue(DOMAIN, issue_id).active
+    assert registry.async_get_issue(DOMAIN, setup_id) is None
+    _app_current(entity, observation())
+    attempt = AsyncMock(return_value=None)
+    monkeypatch.setattr(device_setup, "async_attempt", attempt)
+    monkeypatch.setattr(device_setup, "SETUP_RETRY_SECONDS", 0)
+    client.async_get_status.return_value = status(
+        observation("installed", eligible=False)
+    )
+    operations: list[str] = []
+
+    async def manage(_hass: Any, _session: Any, operation: str, **_: Any) -> Any:
+        operations.append(operation)
+        if operation == "webview.observe":
+            return observation()
+        assert operation == "webview.install"
+        return observation("installed", eligible=False)
+
+    assert entity.latest_version.endswith(" + WebView")
+    await _install(hass, entity, entry, manage)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert operations == ["webview.observe", "webview.install"]
+    entity._delivery.async_deliver_build.assert_not_awaited()
+    issue = registry.async_get_issue(DOMAIN, issue_id)
+    setup_issue = registry.async_get_issue(DOMAIN, setup_id)
+    outcome = {
+        "visible_update_repair": issue is not None and issue.active,
+        "visible_setup_repair": setup_issue is not None and setup_issue.active,
+        "setup_attempted": attempt.await_count > 0,
+        "setup_still_owed": entry.data.get(CONF_DEVICE_SETUP_OWED),
+    }
+    assert outcome == {
+        "visible_update_repair": False,
+        "visible_setup_repair": True,
+        "setup_attempted": True,
+        "setup_still_owed": device_setup.OWED_UPDATE,
+    }

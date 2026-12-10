@@ -1239,16 +1239,20 @@ def updates_reached(
     """Whether the panel's app reached every build these failed updates named.
 
     A later WebView-only failure names only the build already running, so it
-    never confirms the app build an earlier failed update still needs.
+    never confirms the app build an earlier failed update still needs. One
+    that names no app build (``names_app_build``) needs none.
     """
     return all(
         isinstance(update, dict)
-        and update_target_reached(
-            update,
-            installed_version,
-            installed_code,
-            verified_success=verified_success,
-            verified_current_code=verified_current_code,
+        and (
+            not names_app_build(update)
+            or update_target_reached(
+                update,
+                installed_version,
+                installed_code,
+                verified_success=verified_success,
+                verified_current_code=verified_current_code,
+            )
         )
         for update in updates
     )

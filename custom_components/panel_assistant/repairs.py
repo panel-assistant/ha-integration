@@ -75,7 +75,6 @@ from .repairs_failure import (
     async_record_webview_completion,
     async_report_snapshot,
     async_retry_install_job,
-    names_app_build,
     requires_app_completion_proof,
     saved_apk_update,
     saved_panel_install_reason,
@@ -925,11 +924,7 @@ class InstallerFailureFlow(RepairsFlow):
             owner = self.hass.config_entries.async_get_entry(entry_id)
             awaited = owner.data.get(CONF_DEVICE_SETUP_AWAITS) if owner else None
             app_reached = isinstance(installed, str) and updates_reached(
-                [
-                    event
-                    for event in events
-                    if event.get("kind") == "update" and names_app_build(event)
-                ]
+                [event for event in events if event.get("kind") == "update"]
                 + (awaited if isinstance(awaited, list) else []),
                 installed.partition(" build ")[0],
                 parse_build_request(installed),
