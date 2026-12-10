@@ -1409,7 +1409,8 @@ async def async_clear_update_failure_if_installed(
                 )
             if not proved:
                 return False
-            apk_delivered = True
+            # A later update's own report, not the cleared one it replaces.
+            apk_delivered = record.get("owner_cleared") is not True
             # The APK's proof is its own build's alone: every update recorded
             # before it still needs its build, and so does a later one that
             # sent no APK. A later APK attempt is the saved APK's to govern.
@@ -1430,8 +1431,8 @@ async def async_clear_update_failure_if_installed(
         if apk_delivered and (entry := hass.config_entries.async_get_entry(entry_id)):
             from .device_setup import async_replace_awaited
 
-            # A delivered later build replaces the cleared update awaited, as
-            # the live install's own success does.
+            # A later update's APK the panel proved it runs replaces the
+            # cleared update awaited, whether its install returned or timed out.
             async_replace_awaited(hass, entry)
         if (
             not verified_success

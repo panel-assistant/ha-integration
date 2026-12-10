@@ -990,7 +990,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             # or unload during that step still leaves the Repair.
             delivered = True
             self._setup_owed = True
-            self._replace_awaited()
             await async_record_update_bundle(
                 self.hass,
                 self._entry_id,
@@ -1130,14 +1129,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             return False
         async_mark_owed(self.hass, owner, OWED_UPDATE, replace_awaited=False)
         return added
-
-    def _replace_awaited(self) -> None:
-        """The delivered build replaces the cleared update still awaited."""
-        from .device_setup import async_replace_awaited
-
-        owner = self.hass.config_entries.async_get_entry(self._entry_id)
-        if owner is not None:
-            async_replace_awaited(self.hass, owner)
 
     async def _async_settle_failed_setup(self, added: bool) -> None:
         if await async_setup_update_pending(self.hass, self._entry_id):
