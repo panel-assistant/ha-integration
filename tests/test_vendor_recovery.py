@@ -1708,3 +1708,38 @@ async def test_a_raised_repair_clears_when_the_same_script_starts_applying(
     state.phases, state.phase = [applying(ODM_STALL[:1])] * 200, 0
     await _until(lambda: _issue(hass, panel) is None)
     assert state.phase < 200
+
+
+@pytest.mark.parametrize("ending", ["success", "failure", "cancelled"])
+async def test_an_attempt_gives_back_the_panel_operation_on_every_exit(
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant,
+    ending: str,
+) -> None:
+    # The attempt holds the panel operation; every exit releases it.
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.main_activity = False
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    if ending == "failure":
+        state.resend_resolves = False
+    elif ending == "cancelled":
+        # Close the panel while the attempt waits out its settle period.
+        monkeypatch.setattr(vendor_recovery, "_SETTLE_SECONDS", 30.0)
+    await panel.shutdown()
+    if ending == "cancelled":
+        await _until(lambda: any(line.startswith("start ") for line in _sent(panel)))
+        await asyncio.sleep(0.05)
+        assert not claim_panel_operation(hass, panel.entry.entry_id)
+        panel.stop()
+        await asyncio.sleep(0.05)
+    elif ending == "success":
+        await _until(lambda: update.refreshes)
+    else:
+        await _until(lambda: _issue(hass, panel) is not None)
+        await asyncio.sleep(0.05)
+    assert claim_panel_operation(hass, panel.entry.entry_id)
+    release_panel_operation(hass, panel.entry.entry_id)
