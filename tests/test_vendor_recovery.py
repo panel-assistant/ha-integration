@@ -234,6 +234,10 @@ async def panel(
         dispatch_activity_status=0,
         # `dumpsys activity` exit status when the hand-back's HOME shell runs.
         launch_activity_status=0,
+        # What that dump prints instead of the activity stack, when set.
+        launch_activity_lines=None,
+        # What the dump prints when the start's shell runs, when set.
+        start_activity_lines=None,
         # What a re-send that Stargate answers leads to: apply, exit, between,
         # or gap (the same wait, sampled between two `sleep 1` children).
         resend_outcome="apply",
@@ -321,8 +325,12 @@ async def panel(
         activity_status = 0
         if dispatch and "am broadcast" in command:
             activity_status = state.dispatch_activity_status
+        activity_lines = None
         if "input keyevent 3" in command and "HAPANELD_LAUNCH_BEGIN" in command:
             activity_status = state.launch_activity_status
+            activity_lines = state.launch_activity_lines
+        if dispatch and "am start" in command:
+            activity_lines = state.start_activity_lines
         if dispatch and "am broadcast" in command and state.dispatch_main is not None:
             main_activity = state.dispatch_main
         # /proc/<pid>/stat for each update script: field 22 is its start in
@@ -384,12 +392,16 @@ async def panel(
             + f"; exit {state.lock_status};; activity) printf '%s\\n' "
             + " ".join(
                 shlex.quote(line)
-                for line in [
-                    "    mResumedActivity: ActivityRecord{554c298 u0 "
-                    f"{state.resumed} t1012}}",
-                    f"      * Hist #0: ActivityRecord{{554c298 u0 {HOME} t1012}}",
-                    *([HIST_STARGATE] if main_activity else []),
-                ]
+                for line in (
+                    activity_lines
+                    if activity_lines is not None
+                    else [
+                        "    mResumedActivity: ActivityRecord{554c298 u0 "
+                        f"{state.resumed} t1012}}",
+                        f"      * Hist #0: ActivityRecord{{554c298 u0 {HOME} t1012}}",
+                        *([HIST_STARGATE] if main_activity else []),
+                    ]
+                )
             )
             + f"; exit {activity_status}"
             + ";; *) printf '%s\\n' "
@@ -434,11 +446,18 @@ async def panel(
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
+        # One communicate() owns the child's pipes and exit: cancelling it
+        # and then waiting again let a late pipe close resolve a finished
+        # waiter at teardown (InvalidStateError on Python 3.14).
+        run = asyncio.ensure_future(process.communicate())
         try:
-            output, error = await process.communicate()
+            output, error = await asyncio.shield(run)
         except asyncio.CancelledError:
             # A cancelled watch leaves no child behind for the next test.
-            await process.wait()
+            with contextlib.suppress(ProcessLookupError):
+                process.kill()
+            with contextlib.suppress(Exception):
+                await run
             raise
         assert not error
         state.homes = len(effects.read_text().splitlines()) if effects.exists() else 0
@@ -1265,32 +1284,48 @@ async def test_the_watch_acts_only_while_the_panel_is_free(
 
 
 @pytest.mark.parametrize(
-    ("front", "prop", "dump_exit", "homes"),
+    ("front", "prop", "dump_exit", "dump", "homes"),
     [
         # Stargate was left in front: the dashboard is handed back once.
-        ("cloud.shelly.stargate/.activities.MainActivity", "", 0, 1),
+        ("cloud.shelly.stargate/.activities.MainActivity", "", 0, None, 1),
         # The system already brought the app back, as healthy runs saw.
-        (HOME, "", 0, 0),
+        (HOME, "", 0, None, 0),
         # The HOME shell repeats the update guard.
-        ("cloud.shelly.stargate/.activities.MainActivity", "1", 0, 0),
+        ("cloud.shelly.stargate/.activities.MainActivity", "1", 0, None, 0),
         # The dump behind the foreground read failed: an unknown foreground
         # is not permission to interrupt the screen.
-        ("cloud.shelly.stargate/.activities.MainActivity", "", 1, 0),
+        ("cloud.shelly.stargate/.activities.MainActivity", "", 1, None, 0),
+        # A Binder error that still exits 0 names no resumed activity.
+        (
+            "cloud.shelly.stargate/.activities.MainActivity",
+            "",
+            0,
+            ["Can't find service: activity"],
+            0,
+        ),
     ],
     ids=[
         "stargate_in_front",
         "app_in_front",
         "property_still_set",
         "foreground_unreadable",
+        "foreground_missing",
     ],
 )
 async def test_the_dashboard_is_handed_back_when_the_update_ends(
-    panel: Any, update: Any, front: str, prop: str, dump_exit: int, homes: int
+    panel: Any,
+    update: Any,
+    front: str,
+    prop: str,
+    dump_exit: int,
+    dump: list[str] | None,
+    homes: int,
 ) -> None:
     state = panel.state
     state.update_prop = prop
     state.resumed = front
     state.launch_activity_status = dump_exit
+    state.launch_activity_lines = dump
     state.phases = [ODM_APPLY, []]
     await panel.shutdown()
     await _until(lambda: update.refreshes)
@@ -1783,4 +1818,21 @@ async def test_a_failed_activity_dump_at_the_send_is_no_receiver(
     await panel.shutdown()
     await _until(lambda: state.update_observations >= 30)
     assert not [line for line in _sent(panel) if line.startswith("broadcast ")]
+    assert _issue(hass, panel) is None
+
+
+async def test_a_dump_without_an_activity_stack_starts_nothing(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    # MainActivity looked absent; the start's own dump is a Binder error that
+    # exits 0. No stack is no evidence it is absent: nothing is started.
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.main_activity = False
+    state.start_activity_lines = ["Can't find service: activity"]
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 30)
+    assert _sent(panel) == []
     assert _issue(hass, panel) is None

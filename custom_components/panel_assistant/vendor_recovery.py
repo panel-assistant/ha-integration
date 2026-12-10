@@ -81,10 +81,13 @@ _MAIN_ACTIVITY = (
     r"cloud\.shelly\.stargate/(cloud\.shelly\.stargate)?\.activities\.MainActivity"
 )
 _RESUMED = "dumpsys activity activities | grep -F mResumedActivity | head -n 1"
-# The HOME shell's foreground read: the dump must succeed, or HOME is refused.
+# The HOME shell's foreground read: the dump must succeed and name a resumed
+# activity, or HOME is refused. A Binder error can exit 0 with no record.
 _RESUMED_READ = (
     "hp_r=$(dumpsys activity activities) && "
-    "hp_t=$(printf '%s\\n' \"$hp_r\" | grep -F mResumedActivity | head -n 1)"
+    "hp_t=$(printf '%s\\n' \"$hp_r\" | grep -F mResumedActivity | head -n 1) && "
+    "printf '%s\\n' \"$hp_t\" | grep -qE "
+    "'mResumedActivity: ActivityRecord[{][0-9a-f]+ u[0-9]+ [A-Za-z0-9_.]+/'"
 )
 # Empty, not a count, when dumpsys fails: a partial dump proves nothing.
 # Action shells read the dump into hp_a first and test it with _MAIN_LISTED.
@@ -1241,7 +1244,12 @@ class VendorRecovery:
             # A failed dump refuses either way. Stargate's receiver lives
             # only while MainActivity does.
             checks.append("hp_a=$(dumpsys activity activities)")
-            checks.append(_MAIN_LISTED if present else f"! {_MAIN_LISTED}")
+            if present:
+                checks.append(_MAIN_LISTED)
+            else:
+                # Absent only from a dump that lists an activity stack at all.
+                checks.append("printf '%s\\n' \"$hp_a\" | grep -qF 'Hist #'")
+                checks.append(f"! {_MAIN_LISTED}")
         nonce = token_hex(16)
         command = "; ".join(
             [
