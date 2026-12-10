@@ -430,6 +430,9 @@ async def test_microphone_mute_is_a_switch_that_mutes_and_follows_the_panel(
         assert ack["success"], ack
         async with asyncio.timeout(5):
             assert await call is None
+        await hass.async_block_till_done()
+        # Applied is not reported: the switch keeps the prior state until telemetry.
+        assert hass.states.get(entity_id).state == ("off" if muted else "on")
         await report(muted)
         assert hass.states.get(entity_id).state == ("on" if muted else "off")
 
