@@ -19,8 +19,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import blob, wake_words
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.repairs import async_create_fix_flow
 from tests.loop_io_guard import LoopIoGuard
-from tests.test_repair_links import assert_repair_links
+from tests.test_repair_links import assert_repair_links, repair_text_as_read
 
 from .test_embed import (  # noqa: F401  (fixtures)
     HEALTH,
@@ -359,9 +360,22 @@ async def test_a_panel_that_refuses_the_model_raises_a_repair_and_is_not_asked_a
     # A refusal is a failure, so its Repair offers Send to the developer.
     assert issue.is_fixable
     assert_repair_links(issue)
-    assert issue.translation_placeholders["reason"] == (
-        "the model was not accepted by the wake-word engine"
+    reason = "the model was not accepted by the wake-word engine"
+    assert issue.translation_placeholders["reason"] == reason
+
+    flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
+    flow.hass, flow.issue_id, flow.handler = hass, issue.issue_id, DOMAIN
+    menu = await flow.async_step_init(issue.data)
+    assert menu["type"] == "menu"
+    assert {"send_report", "support_report"} <= set(menu["menu_options"])
+    description = await repair_text_as_read(
+        hass, issue.issue_id, "step.init.description", menu
     )
+    assert reason in description
+    assert "same microWakeWord download" in description
+    assert "If the files match and the panel still refuses the model" in description
+    assert "copy a support report or send it to the developer" in description
+
     await _report(hall)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(_imports(hall)) == 1

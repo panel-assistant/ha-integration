@@ -148,6 +148,8 @@ async def _connect(
     entry: MockConfigEntry,
     remote: str | None = MOVED,
     protocol: dict[str, int] | None = None,
+    *,
+    http_port: int | None = None,
 ) -> Any:
     """Open the panel's session, connecting from the given address."""
     # The test socket connects from loopback; the panel connects from wherever
@@ -160,7 +162,10 @@ async def _connect(
 
     with patch.object(ActiveConnection, "__init__", _init):
         client = await hass_ws_client(hass, token)
-    await _open(client, **({"protocol": protocol} if protocol else {}))
+    hello: dict[str, Any] = {"protocol": protocol} if protocol else {}
+    if http_port is not None:
+        hello["http_port"] = http_port
+    await _open(client, **hello)
     session = async_get_sessions(hass).get(entry.entry_id)
     assert session is not None
     assert session.remote == remote
@@ -620,23 +625,34 @@ async def test_unverified_session_address_is_refused_and_reported(
     assert _state(hass, UPDATE_ENTITY) != STATE_UNAVAILABLE
 
 
+@pytest.mark.parametrize(
+    ("http_port", "checked_address"),
+    [(None, MOVED), (8890, STORED)],
+    ids=["other-host", "same-host-reported-port"],
+)
 async def test_a_blocked_panel_is_not_told_it_moved(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
+    http_port: int | None,
+    checked_address: str,
 ) -> None:
-    """Neither address answers: the Repair says so, and restoring access comes first.
+    """Tell the owner what was checked, even when only the port differs."""
+    with patch.object(
+        HaPaneldClient, "async_get_health", AsyncMock(side_effect=CannotConnectError())
+    ):
+        await _connect(
+            hass,
+            hass_ws_client,
+            hass_read_only_access_token,
+            entry,
+            http_port=http_port,
+        )
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
 
-    A firewall that lets the panel reach Home Assistant but not back looks like
-    this; the panel has not moved, and adding it again fails behind it.
-    """
-    await _connect(hass, hass_ws_client, hass_read_only_access_token, entry)
-
-    await _poll(
-        hass, entry, {STORED: CannotConnectError(), MOVED: CannotConnectError()}
-    )
-
+    assert _state(hass, STATUS_ENTITY) == "connected"
     issue = _issue(hass, entry)
     assert issue is not None
     assert issue.translation_key == ISSUE_PANEL_ADDRESS_UNVERIFIED
@@ -650,8 +666,9 @@ async def test_a_blocked_panel_is_not_told_it_moved(
         .split("\n1. ", 1)
     )
     assert "moved" not in title
-    assert STORED in title and MOVED in title
-    assert STORED in opening and MOVED in opening
+    assert STORED in title and f"also checked {checked_address}" in title
+    assert STORED in opening and f"also checked {checked_address}" in opening
+    assert "same address with a different port" in opening
     first, remaining = steps.split("\n2. ", 1)
     firewall, readd = remaining.split("\n3. ", 1)
     assert "powered on" in first and "current network address" in first
