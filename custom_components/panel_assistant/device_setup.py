@@ -448,20 +448,14 @@ def async_await_update(
 
 
 @callback
-def async_try_again_reached_awaited(
-    hass: HomeAssistant, entry_id: str, version: str, code: int | None
-) -> None:
+def async_try_again_confirmed_awaited(hass: HomeAssistant, entry_id: str) -> None:
     """Try again proved the panel runs every build a cleared update awaits.
 
-    Called once the pass it runs is started, so the settle sees it running.
+    Its reach rule counted those builds. Called once the pass it runs is
+    started, so the settle sees it running.
     """
-    from .repairs_failure import updates_reached
-
     entry = hass.config_entries.async_get_entry(entry_id)
-    awaited = entry.data.get(CONF_DEVICE_SETUP_AWAITS) if entry else None
-    if entry is None or not isinstance(awaited, list):
-        return
-    if updates_reached(awaited, version, code):
+    if entry is not None and CONF_DEVICE_SETUP_AWAITS in entry.data:
         hass.config_entries.async_update_entry(entry, data=_without_awaited(entry.data))
         _async_settle(hass, entry_id)
 

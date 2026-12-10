@@ -962,7 +962,7 @@ class InstallerFailureFlow(RepairsFlow):
                     # The update is confirmed: finish the setup it left owed,
                     # and confirm a build an earlier cleared update awaited.
                     _start_owed_setup(self.hass, entry_id)
-                    _awaited_reached(self.hass, entry_id, installed)
+                    _confirm_awaited(self.hass, entry_id)
                 elif isinstance(coordinator, HaPaneldDataUpdateCoordinator):
                     await _async_refresh_then_finish_setup(
                         self.hass, self.issue_id, entry_id, coordinator
@@ -996,7 +996,7 @@ class InstallerFailureFlow(RepairsFlow):
                 # the update left owed is finished now, and a build an earlier
                 # cleared update awaited is confirmed with it.
                 _start_owed_setup(self.hass, entry_id)
-                _awaited_reached(self.hass, entry_id, installed)
+                _confirm_awaited(self.hass, entry_id)
                 return None
             saved_artifact = previous.get("artifact")
             pin: tuple[str, ReleaseArtifact] | None = None
@@ -1101,6 +1101,13 @@ class InstallerFailureFlow(RepairsFlow):
 
 
 @callback
+def _confirm_awaited(hass: HomeAssistant, entry_id: str) -> None:
+    """Try again's reach rule counted the builds a cleared update awaits."""
+    from .device_setup import async_try_again_confirmed_awaited
+
+    async_try_again_confirmed_awaited(hass, entry_id)
+
+
 def _start_owed_setup(
     hass: HomeAssistant, entry_id: str, *, after: asyncio.Task[Any] | None = None
 ) -> None:
@@ -1114,18 +1121,6 @@ def _start_owed_setup(
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is not None:
         async_start(hass, entry, after=after)
-
-
-def _awaited_reached(hass: HomeAssistant, entry_id: str, installed: str) -> None:
-    """Try again reached every build: drop those a cleared update awaited."""
-    from .device_setup import async_try_again_reached_awaited
-
-    async_try_again_reached_awaited(
-        hass,
-        entry_id,
-        installed.partition(" build ")[0],
-        parse_build_request(installed),
-    )
 
 
 async def _async_refresh_then_finish_setup(

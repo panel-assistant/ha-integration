@@ -1157,6 +1157,17 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _never_shown(SETUP),
         _nothing_owed,
     ),
+    "clear-error-then-webview-only-fails-then-try-again-at-target-not-ready": (
+        FAILED,
+        CLEAR,
+        _webview_only_update_failed_on(TARGET),
+        _not_ready,
+        _try_again("create_entry"),
+        _shows(SETUP),
+        _ready,
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
     "clear-error-then-webview-refused-then-try-again": (
         FAILED,
         CLEAR,
