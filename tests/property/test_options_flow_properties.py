@@ -1,0 +1,183 @@
+"""Property tests for the step logic of ``panel_assistant.options_flow``.
+
+Covers the Configure menu composition, the voice step's option merge and form
+default, the steps that close by echoing the entry options, the pre-release
+abort reasons and the cancellation of the onboarding wait on close. The flow
+is driven through plain fake objects, with no running Home Assistant.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+from hypothesis import given
+from hypothesis import strategies as st
+
+from custom_components.panel_assistant.client import PanelHealth
+from custom_components.panel_assistant.const import (
+    CONF_DUCK_PLAYERS,
+    CONF_TRANSPORT_USER_ID,
+)
+from custom_components.panel_assistant.options_flow import HaPaneldOptionsFlow
+
+STEPS = HaPaneldOptionsFlow
+
+option_values = st.one_of(st.none(), st.booleans(), st.integers(), st.text(max_size=8))
+extra_options = st.dictionaries(
+    st.text(min_size=1, max_size=8).filter(lambda k: k != CONF_DUCK_PLAYERS),
+    option_values,
+    max_size=5,
+)
+
+
+def make_flow(*, options=None, data=None, health=False, source=None, **extra):
+    """Build a stand-in for the flow object the unbound steps are called on."""
+    coordinator = SimpleNamespace(
+        data=SimpleNamespace(health=MagicMock(spec=PanelHealth) if health else None)
+    )
+    entry = SimpleNamespace(
+        options=options or {},
+        data=data or {},
+        runtime_data=SimpleNamespace(coordinator=coordinator),
+    )
+    flow = SimpleNamespace(
+        config_entry=entry,
+        context={"source": source},
+        async_show_menu=lambda **kw: ("menu", kw),
+        async_show_form=lambda **kw: ("form", kw),
+        async_create_entry=lambda **kw: ("entry", kw),
+        async_abort=lambda **kw: ("abort", kw),
+        _panel_report_reference=None,
+        **extra,
+    )
+    flow._current_panel_health = lambda: HaPaneldOptionsFlow._current_panel_health(flow)
+    return flow
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+@given(
+    onboarded=st.booleans(),
+    health=st.booleans(),
+    user_input=st.one_of(st.none(), st.just({})),
+)
+def test_menu_composition(onboarded, health, user_input):
+    """The menu always offers the fixed steps, ends on remove_app, lists
+    onboarding first only for an unbound panel and authorize_adb only while
+    the panel answers (options_flow.async_step_init)."""
+    data = {CONF_TRANSPORT_USER_ID: "u"} if onboarded else {}
+    flow = make_flow(data=data, health=health)
+    kind, kw = run(STEPS.async_step_init(flow, user_input))
+    options = kw["menu_options"]
+    assert kind == "menu"
+    assert len(options) == len(set(options))
+    assert {"updates", "voice", "send_report", "support_report"} <= set(options)
+    assert options[-1] == "remove_app"
+    assert ("onboarding" in options) == (not onboarded)
+    if not onboarded:
+        assert options[0] == "onboarding"
+    assert ("authorize_adb" in options) == health
+
+
+@given(
+    options=extra_options,
+    value=st.booleans(),
+    initial=st.one_of(st.none(), st.booleans()),
+)
+def test_voice_step_merges_without_mutating(options, value, initial):
+    """Submitting the voice step stores the chosen duck setting beside every
+    other option and leaves the entry's own options untouched
+    (options_flow.async_step_voice)."""
+    options = dict(options)
+    if initial is not None:
+        options[CONF_DUCK_PLAYERS] = initial
+    before = dict(options)
+    flow = make_flow(options=options)
+    kind, kw = run(STEPS.async_step_voice(flow, {CONF_DUCK_PLAYERS: value}))
+    assert kind == "entry"
+    assert kw["data"] == {**before, CONF_DUCK_PLAYERS: value}
+    assert options == before
+
+
+@given(options=extra_options, initial=st.one_of(st.none(), st.booleans()))
+def test_voice_form_default_follows_saved_option(options, initial):
+    """The voice form defaults to the saved setting and to on when none was
+    saved (options_flow.async_step_voice)."""
+    options = dict(options)
+    if initial is not None:
+        options[CONF_DUCK_PLAYERS] = initial
+    flow = make_flow(options=options)
+    kind, kw = run(STEPS.async_step_voice(flow, None))
+    assert kind == "form"
+    (key,) = kw["data_schema"].schema
+    assert key.schema == CONF_DUCK_PLAYERS
+    assert key.default() == (True if initial is None else initial)
+
+
+@given(options=extra_options)
+def test_closing_steps_echo_a_copy_of_options(options):
+    """Steps that only close echo the entry options as a fresh copy, so
+    saving never alters them (options_flow.async_step_owner_report and
+    async_step_report_sent)."""
+    for name in ("async_step_report_sent", "async_step_owner_report"):
+        flow = make_flow(options=options)
+        flow._panel_report_reference = None
+        kind, kw = run(getattr(STEPS, name)(flow, {}))
+        assert kind == "entry"
+        assert kw["data"] == options
+        assert kw["data"] is not options
+
+
+@given(options=extra_options, user_input=st.one_of(st.none(), st.just({})))
+def test_report_sent_without_ref_closes(options, user_input):
+    """With no stored reference the report-sent step closes the flow instead
+    of showing an empty form (options_flow.async_step_report_sent)."""
+    flow = make_flow(options=options)
+    kind, kw = run(STEPS.async_step_report_sent(flow, user_input))
+    assert kind == "entry"
+    assert kw["data"] == options
+
+
+@given(
+    state=st.text(min_size=1, max_size=8),
+    running_prerelease=st.booleans(),
+    url=st.text(max_size=12),
+)
+def test_updates_abort_reason(state, running_prerelease, url):
+    """The updates step aborts with store_prerelease_<state>, switching to the
+    running-prerelease reason only when the store setting is off and a
+    prerelease is running (options_flow.async_step_updates)."""
+    flow = make_flow()
+    flow.hass = object()
+    with (
+        patch(
+            "custom_components.panel_assistant.options_flow.store_prerelease",
+            return_value={"state": state, "url": url},
+        ),
+        patch(
+            "custom_components.panel_assistant.options_flow.prereleases_allowed",
+            return_value=running_prerelease,
+        ),
+    ):
+        kind, kw = run(STEPS.async_step_updates(flow, None))
+    expected = f"store_prerelease_{state}"
+    if state == "off" and running_prerelease:
+        expected = "store_prerelease_off_running_prerelease"
+    assert kind == "abort"
+    assert kw["reason"] == expected
+    assert kw["description_placeholders"] == {"store_url": url}
+
+
+@given(done=st.booleans(), has_waiter=st.booleans())
+def test_async_remove_cancels_only_a_live_wait(done, has_waiter):
+    """Closing the dialog cancels the onboarding wait only while it is still
+    running (options_flow.async_remove)."""
+    waiter = MagicMock()
+    waiter.done.return_value = done
+    flow = SimpleNamespace(_onboarding_waiter=waiter if has_waiter else None)
+    STEPS.async_remove(flow)
+    assert waiter.cancel.called == (has_waiter and not done)
