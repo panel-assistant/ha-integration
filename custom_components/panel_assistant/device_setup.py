@@ -135,15 +135,24 @@ def _coordinator(entry: ConfigEntry) -> Any:
 
 
 @callback
-def async_mark_owed(hass: HomeAssistant, entry: ConfigEntry, reason: str) -> None:
+def async_mark_owed(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    reason: str,
+    *,
+    replace_awaited: bool = True,
+) -> None:
     """Record that the owner's install or update owes this panel the pass.
 
     Written before the pass starts, so a restart or reload before it finishes
-    leaves the Repair rather than a pass nobody owes.
+    leaves the Repair rather than a pass nobody owes. ``replace_awaited`` is
+    False for an update not yet delivered: until it is, the cleared update
+    that was still awaited stays awaited.
     """
     data = dict(entry.data)
-    # A new operation replaces the cleared update that was still awaited.
-    data.pop(CONF_DEVICE_SETUP_AWAITS, None)
+    if replace_awaited:
+        # A delivered operation replaces the cleared update still awaited.
+        data.pop(CONF_DEVICE_SETUP_AWAITS, None)
     if data.get(CONF_DEVICE_SETUP_OWED) != OWED_INSTALL:
         # The first reason recorded stays; both owe the same pass.
         data[CONF_DEVICE_SETUP_OWED] = reason

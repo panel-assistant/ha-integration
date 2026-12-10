@@ -916,7 +916,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         # Recorded before delivery: the panel may install the build before it
         # reports it, so a restart in between still leaves the Repair. A
         # delivery that fails while Home Assistant runs takes it back.
-        owed_by_delivery = self._record_setup_owed()
+        owed_by_delivery = self._record_setup_owed(replace_awaited=False)
         delivered = False
         try:
             if feed is not None:
@@ -1047,7 +1047,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         )
         raise error
 
-    def _record_setup_owed(self) -> bool:
+    def _record_setup_owed(self, *, replace_awaited: bool = True) -> bool:
         """Record the pass on the entry; True when this update added the record."""
         from .device_setup import OWED_UPDATE, async_mark_owed
 
@@ -1055,7 +1055,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         if owner is None:
             return False
         added = CONF_DEVICE_SETUP_OWED not in owner.data
-        async_mark_owed(self.hass, owner, OWED_UPDATE)
+        async_mark_owed(self.hass, owner, OWED_UPDATE, replace_awaited=replace_awaited)
         return added
 
     def _withdraw_setup_owed(self, added: bool) -> None:
