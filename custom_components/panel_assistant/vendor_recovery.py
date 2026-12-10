@@ -81,8 +81,14 @@ _MAIN_ACTIVITY = (
     r"cloud\.shelly\.stargate/(cloud\.shelly\.stargate)?\.activities\.MainActivity"
 )
 _RESUMED = "dumpsys activity activities | grep -F mResumedActivity | head -n 1"
+# Empty, not a count, when dumpsys fails: a partial dump proves nothing.
+# Action shells read the dump into hp_a first and test it with _MAIN_LISTED.
+_MAIN_LISTED = (
+    f"printf '%s\\n' \"$hp_a\" | grep -F 'Hist #' | grep -qE '{_MAIN_ACTIVITY}'"
+)
 _MAIN_COUNT = (
-    f"dumpsys activity activities | grep -F 'Hist #' | grep -cE '{_MAIN_ACTIVITY}'"
+    "hp_a=$(dumpsys activity activities) && printf '%s\\n' \"$hp_a\" "
+    f"| grep -F 'Hist #' | grep -cE '{_MAIN_ACTIVITY}'"
 )
 # One line for recovery: whether getprop and ps answered (0 each), the
 # number of running scripts, and the property. Any non-empty property is an
@@ -102,12 +108,13 @@ _NO_UPDATE = (
 # No screen-lock credential, read as uid shell without verifying one (a
 # verify can count as a failed attempt). Android 11 prints one CredentialType
 # line per user (bench X2i: `CredentialType: None`). It fails closed: a dump
-# that exits non-zero, a user count that fails, fewer CredentialType lines
-# than users, or any other value is a lock: a stock update can reboot the
-# panel, and a locked panel cannot start the app until someone unlocks it.
+# or user listing that exits non-zero, fewer CredentialType lines than
+# users, or any other value is a lock: a stock update can reboot the panel,
+# and a locked panel cannot start the app until someone unlocks it.
 _NO_CREDENTIAL = (
     "hp_d=$(dumpsys lock_settings) && "
-    "hp_n=$(pm list users | grep -c 'UserInfo{') && "
+    "hp_m=$(pm list users) && "
+    "hp_n=$(printf '%s\\n' \"$hp_m\" | grep -c 'UserInfo{') && "
     "hp_l=$(printf '%s\\n' \"$hp_d\" | grep -F 'CredentialType:') && "
     '[ "$(printf \'%s\\n\' "$hp_l" | grep -c .)" = "$hp_n" ] && '
     "! printf '%s\\n' \"$hp_l\" | grep -qvE '^ *CredentialType: None$'"
@@ -1224,11 +1231,11 @@ class VendorRecovery:
                 "printf '%s\\n' \"$hp_v\" | "
                 "awk -v s=\"$hp_s\" 'NR == 1 {ok = $1 * 100 >= s} END {exit !ok}'",
             ]
-        if absent:
-            checks.append(f'[ "$({_MAIN_COUNT})" = 0 ]')
-        if present:
-            # Stargate's receiver lives only while MainActivity does.
-            checks.append(f'[ "$({_MAIN_COUNT})" -gt 0 ]')
+        if absent or present:
+            # A failed dump refuses either way. Stargate's receiver lives
+            # only while MainActivity does.
+            checks.append("hp_a=$(dumpsys activity activities)")
+            checks.append(_MAIN_LISTED if present else f"! {_MAIN_LISTED}")
         nonce = token_hex(16)
         command = "; ".join(
             [

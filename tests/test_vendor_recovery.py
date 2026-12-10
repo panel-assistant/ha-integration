@@ -224,11 +224,14 @@ async def panel(
         # `dumpsys lock_settings` exit status, and users `pm list users` lists.
         lock_status=0,
         users=1,
+        pm_status=0,
         # The script's start in clock ticks since boot, when a test fixes it;
         # otherwise derived from the sample clock and the row's ETIME.
         script_start=None,
         # Whether Stargate's MainActivity is listed when the broadcast runs.
         dispatch_main=None,
+        # `dumpsys activity` exit status when the broadcast's shell runs.
+        dispatch_activity_status=0,
         # What a re-send that Stargate answers leads to: apply, exit, between,
         # or gap (the same wait, sampled between two `sleep 1` children).
         resend_outcome="apply",
@@ -313,6 +316,9 @@ async def panel(
             if state.lock_on_broadcast and "am broadcast" in command:
                 state.lock_lines = list(LOCK_PIN)
         main_activity = state.main_activity
+        activity_status = 0
+        if dispatch and "am broadcast" in command:
+            activity_status = state.dispatch_activity_status
         if dispatch and "am broadcast" in command and state.dispatch_main is not None:
             main_activity = state.dispatch_main
         # /proc/<pid>/stat for each update script: field 22 is its start in
@@ -365,7 +371,8 @@ async def panel(
             + "".join(
                 f" '\tUserInfo{{{user}:Owner:c13}} running'"
                 for user in range(state.users)
-            ),
+            )
+            + f"; exit {state.pm_status}",
             "pidof": "echo " + str(state.vendor_pid),
             "cmd": "printf '%s\\n' " + shlex.quote(state.final_home or state.home),
             "dumpsys": "case \"$1\" in lock_settings) printf '%s\\n' "
@@ -380,6 +387,7 @@ async def panel(
                     *([HIST_STARGATE] if main_activity else []),
                 ]
             )
+            + f"; exit {activity_status}"
             + ";; *) printf '%s\\n' "
             + " ".join(shlex.quote(line) for line in users)
             + ";; esac",
@@ -1629,7 +1637,7 @@ def test_every_stuck_update_reason_has_english_words() -> None:
 # re-checked when the action runs, and a Repair cleared on apply.
 
 
-@pytest.mark.parametrize("read", ["status", "partial"])
+@pytest.mark.parametrize("read", ["status", "partial", "users_status"])
 async def test_a_failed_or_partial_lock_read_counts_as_a_lock(
     panel: Any,
     update: Any,
@@ -1643,8 +1651,11 @@ async def test_a_failed_or_partial_lock_read_counts_as_a_lock(
     state = panel.state
     if read == "status":
         state.lock_status = 1
-    else:
+    elif read == "partial":
         state.users = 2
+    else:
+        # The user listing printed one user, then failed: it may be partial.
+        state.pm_status = 1
     state.phases = [STOCK_STALL]
     await panel.shutdown()
     await _until(lambda: _issue(hass, panel) is not None)
@@ -1745,3 +1756,18 @@ async def test_an_attempt_gives_back_the_panel_operation_on_every_exit(
     await _until(lambda: not panel_operation_active(hass, entry_id))
     assert claim_panel_operation(hass, entry_id)
     release_panel_operation(hass, panel.entry.entry_id)
+
+
+async def test_a_failed_activity_dump_at_the_send_is_no_receiver(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    # The dump listed MainActivity, then failed: a partial dump proves nothing.
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.dispatch_activity_status = 1
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 30)
+    assert not [line for line in _sent(panel) if line.startswith("broadcast ")]
+    assert _issue(hass, panel) is None
