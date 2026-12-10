@@ -99,8 +99,9 @@ STOCK_STALL = [
 # The panel's clock at the stall-run-2 sample, and at the healthy window's.
 STALL_EPOCH = 1796417335
 WINDOW_EPOCH = 1796412222
-# The odm script's log line, as `logcat -v epoch` renders it: stall run 2
-# logged it at 20:48:53.55, 2.3 s before the sample at STALL_EPOCH.
+# The odm script's log line, as `logcat -v monotonic` renders it (seconds
+# since boot); the fixture keeps the sample clock on the same scale. Stall run
+# 2 logged it 2.3 s before the sample at STALL_EPOCH.
 VERIFY_LOG = (
     "1796417332.709  8691  8691 E ShellyWallDisplay: "
     f"Verifying whole-file signature of {UPDATE_ZIP}\u2026"
@@ -123,6 +124,15 @@ HIST_STARGATE = (
     "cloud.shelly.stargate/.activities.MainActivity t1013}"
 )
 SIGNATURE = "broadcast -a cloud.shelly.intent.action.CHECK_FILE_SIGNATURE -e file "
+
+
+def vendor_recovery_etime(text: str) -> int:
+    """Seconds in a toybox ETIME column: [[dd-]hh:]mm:ss."""
+    days, _, clock = text.rpartition("-")
+    seconds = 0
+    for part in clock.split(":"):
+        seconds = seconds * 60 + int(part)
+    return seconds + int(days or 0) * 86400
 
 
 def applying(script: list[str]) -> list[str]:
@@ -210,6 +220,14 @@ async def panel(
         dispatch_rows=None,
         dispatch_log=None,
         lock_on_broadcast=False,
+        # `dumpsys lock_settings` exit status, and users `pm list users` lists.
+        lock_status=0,
+        users=1,
+        # The script's start in clock ticks since boot, when a test fixes it;
+        # otherwise derived from the sample clock and the row's ETIME.
+        script_start=None,
+        # Whether Stargate's MainActivity is listed when the broadcast runs.
+        dispatch_main=None,
         # What a re-send that Stargate answers leads to: apply, exit, between,
         # or gap (the same wait, sampled between two `sleep 1` children).
         resend_outcome="apply",
@@ -233,6 +251,8 @@ async def panel(
 
     monkeypatch.setattr(vendor_recovery, "async_get_durable_adb_credential", credential)
     monkeypatch.setattr(vendor_recovery, "_GRACE_SECONDS", 0)
+    proc = tmp_path / "proc"
+    monkeypatch.setattr(vendor_recovery, "_PROC", str(proc), raising=False)
     observed: list[str] = []
 
     async def manage(
@@ -291,6 +311,28 @@ async def panel(
                 vendor_log = state.dispatch_log
             if state.lock_on_broadcast and "am broadcast" in command:
                 state.lock_lines = list(LOCK_PIN)
+        main_activity = state.main_activity
+        if dispatch and "am broadcast" in command and state.dispatch_main is not None:
+            main_activity = state.dispatch_main
+        # /proc/<pid>/stat for each update script: field 22 is its start in
+        # clock ticks (100 a second) since boot, on the same clock as the
+        # monotonic log line.
+        for row in current:
+            if "check_stargate_update" not in row:
+                continue
+            pid, _ppid, elapsed = row.split()[:3]
+            start = state.script_start
+            if start is None:
+                age = vendor_recovery_etime(elapsed)
+                start = round((state.epoch - age - 0.5) * 100)
+            stat = tmp_path / "proc" / pid / "stat"
+            stat.parent.mkdir(parents=True, exist_ok=True)
+            fields = ["S", "1", pid, "0", "0", "-1", *["0"] * 13, "1", "0"]
+            stat.write_text(
+                f"{pid} (sh) "
+                + " ".join([*fields[:19], str(start), *fields[19:]])
+                + "\n"
+            )
         if advance:
             state.phase += 1
             state.update_observations += 1
@@ -315,19 +357,26 @@ async def panel(
         ]
         scripts = {
             "cat": "echo " + shlex.quote(state.boot),
-            "cut": "echo " + str(state.now),
+            "cut": 'case "$*" in */proc/uptime*) echo '
+            + str(state.now)
+            + ';; *) exec /usr/bin/cut "$@";; esac',
+            "pm": "printf '%s\\n' Users:"
+            + "".join(
+                f" '\tUserInfo{{{user}:Owner:c13}} running'"
+                for user in range(state.users)
+            ),
             "pidof": "echo " + str(state.vendor_pid),
             "cmd": "printf '%s\\n' " + shlex.quote(state.final_home or state.home),
             "dumpsys": "case \"$1\" in lock_settings) printf '%s\\n' "
             + " ".join(shlex.quote(line) for line in state.lock_lines)
-            + ";; activity) printf '%s\\n' "
+            + f"; exit {state.lock_status};; activity) printf '%s\\n' "
             + " ".join(
                 shlex.quote(line)
                 for line in [
                     "    mResumedActivity: ActivityRecord{554c298 u0 "
                     f"{state.resumed} t1012}}",
                     f"      * Hist #0: ActivityRecord{{554c298 u0 {HOME} t1012}}",
-                    *([HIST_STARGATE] if state.main_activity else []),
+                    *([HIST_STARGATE] if main_activity else []),
                 ]
             )
             + ";; *) printf '%s\\n' "
@@ -1573,3 +1622,89 @@ def test_every_stuck_update_reason_has_english_words() -> None:
         issue = strings["issues"][key]
         assert issue["title"].strip()
         assert issue["description"].strip()
+
+
+# A lock read that fails closed, the receiver and the log line
+# re-checked when the action runs, and a Repair cleared on apply.
+
+
+@pytest.mark.parametrize("read", ["status", "partial"])
+async def test_a_failed_or_partial_lock_read_counts_as_a_lock(
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant,
+    read: str,
+) -> None:
+    # A dump that failed, or that lists fewer credentials than users, can
+    # still print `CredentialType: None`: neither proves the panel unlocked.
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    if read == "status":
+        state.lock_status = 1
+    else:
+        state.users = 2
+    state.phases = [STOCK_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    seen = state.update_observations
+    await _until(lambda: state.update_observations >= seen + 10)
+    assert _issue(hass, panel).translation_key == f"{STUCK_ISSUE}_locked"
+    assert _sent(panel) == []
+
+
+async def test_a_receiver_gone_by_the_send_is_not_sent_and_costs_no_attempt(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    # The reading saw MainActivity; by the broadcast's own shell it is gone.
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.dispatch_main = False
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 30)
+    assert not [line for line in _sent(panel) if line.startswith("broadcast ")]
+    assert _issue(hass, panel) is None
+
+
+@pytest.mark.parametrize("where", ["reading", "dispatch"])
+async def test_a_log_line_from_before_the_script_start_is_never_sent(
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant,
+    where: str,
+) -> None:
+    # The sample clock and ETIME would admit the line; the script's own start
+    # in /proc, on the log's clock, says it came from an earlier attempt.
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    if where == "reading":
+        state.script_start = 179641733300  # 0.3 s after the logged line
+    else:
+        state.dispatch_log = [VERIFY_LOG_STALE]
+    await panel.shutdown()
+    await _until(lambda: state.update_observations >= 15)
+    assert _sent(panel) == []
+    if where == "reading":
+        assert _issue(hass, panel).translation_key == f"{STUCK_ISSUE}_unknown_file"
+
+
+async def test_a_raised_repair_clears_when_the_same_script_starts_applying(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.lock_lines = list(LOCK_PIN)
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    # The owner unlocked it; the same script moved on to apply.
+    state.lock_lines = list(LOCK_NONE)
+    state.phases, state.phase = [applying(ODM_STALL[:1])] * 200, 0
+    await _until(lambda: _issue(hass, panel) is None)
+    assert state.phase < 200

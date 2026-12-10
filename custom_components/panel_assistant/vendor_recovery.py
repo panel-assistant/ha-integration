@@ -101,15 +101,19 @@ _NO_UPDATE = (
 )
 # No screen-lock credential, read as uid shell without verifying one (a
 # verify can count as a failed attempt). Android 11 prints one CredentialType
-# line per user (bench X2i: `CredentialType: None`); none, or any other
-# value, is a lock: a stock update can reboot the panel, and a locked panel
-# cannot start the app after a reboot until someone unlocks it.
+# line per user (bench X2i: `CredentialType: None`). It fails closed: a dump
+# that exits non-zero, a user count that fails, fewer CredentialType lines
+# than users, or any other value is a lock: a stock update can reboot the
+# panel, and a locked panel cannot start the app until someone unlocks it.
 _NO_CREDENTIAL = (
-    "hp_l=$(dumpsys lock_settings | grep -F 'CredentialType:') && "
+    "hp_d=$(dumpsys lock_settings) && "
+    "hp_n=$(pm list users | grep -c 'UserInfo{') && "
+    "hp_l=$(printf '%s\\n' \"$hp_d\" | grep -F 'CredentialType:') && "
+    '[ "$(printf \'%s\\n\' "$hp_l" | grep -c .)" = "$hp_n" ] && '
     "! printf '%s\\n' \"$hp_l\" | grep -qvE '^ *CredentialType: None$'"
 )
 _VERIFY_LOG = (
-    "logcat -d -v epoch -s ShellyWallDisplay "
+    "logcat -d -v monotonic -s ShellyWallDisplay "
     "| grep -F 'Verifying whole-file signature of ' | tail -n 1"
 )
 # Healthy signature waits measured 1.25 s and 1.4 s (three runs); the stall
@@ -153,7 +157,9 @@ _VERIFYING = re.compile(
 )
 _SAFE_PATH = re.compile(r"/[A-Za-z0-9._/-]+")
 _SAFE_ARG = re.compile(r"[A-Za-z0-9._/-]+")
-_ETIME = re.compile(r"(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)")
+# Where each script's start is read: field 22 of /proc/<pid>/stat, clock
+# ticks (100 a second on Android) since boot, the monotonic log's clock.
+_PROC = "/proc"
 ISSUE_UPDATE_STUCK = "shelly_update_stuck"
 # Why the Repair stands: both attempts failed, the file is unknown, or a
 # screen lock kept recovery from acting. Each has its own wording.
@@ -239,19 +245,16 @@ def _update_running(line: str) -> bool | None:
     return match[4] != "" or int(match[3]) > 0
 
 
-def _etime(text: str) -> int | None:
-    match = _ETIME.fullmatch(text)
-    if match is None:
-        return None
-    days, hours, minutes, seconds = (int(part or 0) for part in match.groups())
-    return ((days * 24 + hours) * 60 + minutes) * 60 + seconds
-
-
 def _ere(text: str) -> str:
     """A safe path or argument as a literal extended regular expression."""
     if not _SAFE_ARG.fullmatch(text):
         raise ValueError("unsafe argument")
     return text.replace(".", "[.]")
+
+
+def _start_ticks(pid: str) -> str:
+    """Shell: a process's start in clock ticks since boot (stat field 22)."""
+    return f"sed 's/.*) //' {_PROC}/{pid}/stat | cut -d' ' -f20"
 
 
 def _update_command(nonce: str) -> str:
@@ -264,14 +267,14 @@ def _update_command(nonce: str) -> str:
             f"printf 'main=%s\\n' \"$({_MAIN_COUNT})\"",
             f"printf 'log=%s\\n' \"$({_VERIFY_LOG})\"",
             f"printf 'top=%s\\n' \"$({_RESUMED})\"",
-            "printf 'now=%s\\n' \"$(date +%s)\"",
             f"if {_NO_CREDENTIAL}; then echo cred=none; else echo cred=set; fi",
             f"p=$({_PS}) || exit 1",
             f"s=$(printf '%s\\n' \"$p\" | grep -E '{_SCRIPT_ROW}')",
             "[ -z \"$s\" ] || printf '%s\\n' \"$s\" | sed 's/^/script=/'",
             # Each script's children, by their PPID column.
             "for i in $(printf '%s\\n' \"$s\" | sed -E 's/^ *([0-9]+) .*/\\1/'); "
-            'do printf \'%s\\n\' "$p" | grep -E "^ *[0-9]+ +$i " '
+            f'do printf \'start=%s:%s\\n\' "$i" "$({_start_ticks("$i")})"; '
+            'printf \'%s\\n\' "$p" | grep -E "^ *[0-9]+ +$i " '
             "| sed 's/^/child=/'; done",
             f"echo HAPANELD_UPDATE_END:{nonce}:$?",
         ]
@@ -280,33 +283,41 @@ def _update_command(nonce: str) -> str:
 
 def _update(lines: list[str]) -> _Update:
     if (
-        len(lines) < 7
+        len(lines) < 6
         or str(UUID(lines[0])) != lines[0]
         or not lines[1].startswith("prop=")
         or not re.fullmatch(r"main=\d+", lines[2])
         or not lines[3].startswith("log=")
         or not lines[4].startswith("top=")
-        or not re.fullmatch(r"now=\d+", lines[5])
-        or lines[6] not in ("cred=none", "cred=set")
+        or lines[5] not in ("cred=none", "cred=set")
     ):
         raise ValueError("incomplete update observation")
-    scripts: list[tuple[int, str, str, str]] = []
+    scripts: list[tuple[int, str, str]] = []
     children: list[tuple[int, str]] = []
-    for line in lines[7:]:
+    starts: dict[int, int] = {}
+    for line in lines[6:]:
         kind, _, row = line.partition("=")
+        if kind == "start":
+            # An unreadable start leaves the script's logged file unknown.
+            start = re.fullmatch(r"(\d+):(\d*)", row)
+            if start is None:
+                raise ValueError("invalid script start")
+            if start[2]:
+                starts[int(start[1])] = int(start[2])
+            continue
         match = _ROW.fullmatch(row)
         if match is None or kind not in ("script", "child"):
             raise ValueError("invalid process row")
         if kind == "script":
-            scripts.append((int(match[1]), match[4], match[5], match[3]))
+            scripts.append((int(match[1]), match[4], match[5]))
         else:
             children.append((int(match[2]), match[5]))
     main = int(lines[2][5:]) > 0
-    locked = lines[6] != "cred=none"
+    locked = lines[5] != "cred=none"
     if not scripts:
         phase = "starting" if lines[1][5:] else "ended"
         return _Update(lines[0], main, phase, None, None, lines[4], None, locked)
-    pid, user, args, elapsed = scripts[0]
+    pid, user, args = scripts[0]
     script = _SCRIPT.fullmatch(args)
     if user != "root" or script is None:
         raise ValueError("invalid update script")
@@ -317,16 +328,16 @@ def _update(lines: list[str]) -> _Update:
         path = arg
     elif arg == "1":
         # The odm script only logs it: a line from before this script
-        # started belongs to an earlier attempt. ETIME truncates to whole
-        # seconds, so the script started within a second before now - ETIME.
+        # started belongs to an earlier attempt. Both times are on the
+        # monotonic clock: the log in milliseconds, the start in ticks.
         verifying = _VERIFYING.search(lines[3])
-        logged = re.match(r"log=\s*(\d+)\.\d+\s", lines[3])
-        age = _etime(elapsed)
+        logged = re.match(r"log=\s*(\d+)\.(\d{3})\s", lines[3])
+        began = starts.get(pid)
         if (
             verifying is not None
             and logged is not None
-            and age is not None
-            and int(logged[1]) >= int(lines[5][4:]) - age - 1
+            and began is not None
+            and int(logged[1]) * 1000 + int(logged[2]) >= began * 10
         ):
             path = verifying[1]
     if path is not None and (not _SAFE_PATH.fullmatch(path) or ".." in path.split("/")):
@@ -971,6 +982,12 @@ class VendorRecovery:
                 )
             if seen is not None and seen.phase == "applying":
                 waiting = None
+                if (self._record or {}).get("reason") is not None or (
+                    registry.async_get_issue(DOMAIN, issue_id) is not None
+                ):
+                    # The same script moved on: the stall it reported is over.
+                    async_delete_update_issue(hass, context.entry.entry_id)
+                    await self._save(context, reason=None)
             elif seen is not None and seen.phase == "waiting":
                 # Only a contrary reading breaks the wait: a failed
                 # read, or the gap between `sleep 1` children, does not.
@@ -1071,11 +1088,15 @@ class VendorRecovery:
         key = (seen.boot, seen.pid)
         sent = False
 
-        async def act(action: str, *, absent: bool = False) -> bool:
+        async def act(
+            action: str, *, absent: bool = False, present: bool = False
+        ) -> bool:
             nonlocal sent
             self._attempts[key] = attempts + 1
             await self._save(context, attempts=attempts + 1)
-            if await self._stargate(context, seen, action, absent=absent):
+            if await self._stargate(
+                context, seen, action, absent=absent, present=present
+            ):
                 sent = True
                 return True
             return False
@@ -1121,7 +1142,8 @@ class VendorRecovery:
             return (moved or "success") if started else None
         if not now.main or not await act(
             f"am broadcast -a {_SIGNATURE_ACTION} "
-            f"-e file {shlex.quote(seen.path or '')}"
+            f"-e file {shlex.quote(seen.path or '')}",
+            present=True,
         ):
             return "failed" if started else None
         deadline = loop.time() + _CONFIRM_SECONDS
@@ -1152,7 +1174,13 @@ class VendorRecovery:
             return None
 
     async def _stargate(
-        self, context: _Context, seen: _Update, action: str, *, absent: bool = False
+        self,
+        context: _Context,
+        seen: _Update,
+        action: str,
+        *,
+        absent: bool = False,
+        present: bool = False,
     ) -> bool:
         """Run one vendor action while the same stalled script still waits.
 
@@ -1185,12 +1213,22 @@ class VendorRecovery:
             f"! printf '%s\\n' \"$hp_c\" | grep -qvE '{wait}'",
         ]
         if seen.arg != seen.path:
-            # The odm script's file is the one its latest log line names.
-            checks.append(
-                f"{_VERIFY_LOG} | grep -qE 'signature of {path}([^A-Za-z0-9._/-]|$)'"
-            )
+            # The odm script's file is the one its latest log line names,
+            # logged after this script started (monotonic clock both).
+            checks += [
+                f"hp_s=$({_start_ticks(str(pid))})",
+                '[ -n "$hp_s" ]',
+                f"hp_v=$({_VERIFY_LOG})",
+                "printf '%s\\n' \"$hp_v\" | "
+                f"grep -qE 'signature of {path}([^A-Za-z0-9._/-]|$)'",
+                "printf '%s\\n' \"$hp_v\" | "
+                "awk -v s=\"$hp_s\" 'NR == 1 {ok = $1 * 100 >= s} END {exit !ok}'",
+            ]
         if absent:
             checks.append(f'[ "$({_MAIN_COUNT})" = 0 ]')
+        if present:
+            # Stargate's receiver lives only while MainActivity does.
+            checks.append(f'[ "$({_MAIN_COUNT})" -gt 0 ]')
         nonce = token_hex(16)
         command = "; ".join(
             [
