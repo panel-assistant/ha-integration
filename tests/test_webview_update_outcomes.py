@@ -740,7 +740,7 @@ async def test_a_webview_only_update_finishes_the_setup_an_earlier_update_left_o
     entity, _client, entry, issue_id = _native(hass)
     device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
     if earlier == "cleared":
-        device_setup.async_await_update(hass, entry, {"target_version": build})
+        device_setup.async_await_update(hass, entry, [{"target_version": build}])
     elif earlier == "repair":
         await async_record_update_failure(
             hass, entry.entry_id, entry.title, build, RuntimeError("update interrupted")

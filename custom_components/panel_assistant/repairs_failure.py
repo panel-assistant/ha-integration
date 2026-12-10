@@ -635,17 +635,16 @@ async def async_clear_update_failure_if_installed(
         events = record.get("events", [])
         if not isinstance(events, list):
             return False
-        previous = next(
-            (
-                event
-                for event in reversed(events)
-                if isinstance(event, dict) and event.get("kind") == "update"
-            ),
-            None,
-        )
-        cleared_event = previous
-        return update_event_reached(
-            previous,
+        updates = [
+            event
+            for event in events
+            if isinstance(event, dict) and event.get("kind") == "update"
+        ]
+        cleared_event = updates[-1] if updates else None
+        if not updates:
+            return verified_success
+        return updates_reached(
+            updates,
             installed_version,
             installed_code,
             verified_success=verified_success,
@@ -685,9 +684,9 @@ async def async_clear_update_failure_if_installed(
     awaited = entry.data.get(CONF_DEVICE_SETUP_AWAITS) if entry is not None else None
     if (
         entry is not None
-        and isinstance(awaited, dict)
+        and isinstance(awaited, list)
         and (is_current is None or is_current())
-        and update_event_reached(
+        and updates_reached(
             awaited,
             installed_version,
             installed_code,
@@ -698,6 +697,36 @@ async def async_clear_update_failure_if_installed(
         from .device_setup import async_awaited_update_confirmed
 
         async_awaited_update_confirmed(hass, entry)
+
+
+def updates_reached(
+    updates: list[Any],
+    installed_version: str,
+    installed_code: int | None,
+    *,
+    verified_success: bool = False,
+    verified_current_code: int | None = None,
+    webview_completed: bool = False,
+) -> bool:
+    """Whether the panel runs every app build these failed updates named.
+
+    A later WebView-only failure names only the build already running, so it
+    never confirms the app build an earlier failed update still needs. The
+    newest alone says whether the WebView step is still owed: each update
+    retries it, and a bundle's placeholder is followed by its own outcome.
+    """
+    return bool(updates) and all(
+        isinstance(update, dict)
+        and update_event_reached(
+            update,
+            installed_version,
+            installed_code,
+            verified_success=verified_success,
+            verified_current_code=verified_current_code,
+            webview_completed=webview_completed or index < len(updates) - 1,
+        )
+        for index, update in enumerate(updates)
+    )
 
 
 def update_event_reached(

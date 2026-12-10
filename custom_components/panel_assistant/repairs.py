@@ -71,8 +71,8 @@ from .repairs_failure import (
     async_record_sent_report,
     async_report_snapshot,
     async_retry_install_job,
-    update_event_reached,
     update_failure_entry_id,
+    updates_reached,
 )
 from .repairs_permission import (
     ISSUE_PANEL_PERMISSIONS,
@@ -629,12 +629,12 @@ class InstallerFailureFlow(RepairsFlow):
         events = await async_failure_events(self.hass, self.issue_id)
         entry_id = update_failure_entry_id(self.issue_id, events)
         entry = self.hass.config_entries.async_get_entry(entry_id) if entry_id else None
-        update = next((e for e in reversed(events) if e.get("kind") == "update"), None)
-        if entry is not None and update is not None:
+        updates = [e for e in events if e.get("kind") == "update"]
+        if entry is not None and updates:
             # Written before Core deletes the Repair, whose removal settles.
             from .device_setup import async_await_update
 
-            async_await_update(self.hass, entry, update)
+            async_await_update(self.hass, entry, updates)
         await async_clear_failure(self.hass, self.issue_id)
         return self.async_create_entry(data={})
 
@@ -746,10 +746,11 @@ class InstallerFailureFlow(RepairsFlow):
                 if state
                 else None
             )
-            # The rule the health poll confirms the update by: an update that
-            # named no build needs one newer than the panel ran before it.
-            app_reached = isinstance(installed, str) and update_event_reached(
-                previous,
+            # The rule the health poll confirms the update by: every build the
+            # Repair's updates named; one that named no build needs one newer
+            # than the panel ran before it.
+            app_reached = isinstance(installed, str) and updates_reached(
+                [event for event in events if event.get("kind") == "update"],
                 installed.partition(" build ")[0],
                 parse_build_request(installed),
                 webview_completed=True,

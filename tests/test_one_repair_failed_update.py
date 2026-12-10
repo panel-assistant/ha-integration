@@ -508,6 +508,40 @@ async def _recovered_update_failed(panel: Panel) -> None:
     await panel.settle()
 
 
+async def _webview_only_update_fails(panel: Panel) -> None:
+    """A WebView-only update fails: it names the app build already running."""
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        INSTALLED,
+        RuntimeError("The app is installed; its WebView update is unfinished"),
+        webview_pending=True,
+    )
+    panel.show_update(installed=INSTALLED, offered=INSTALLED)
+    await panel.settle()
+
+
+async def _try_again_proves_nothing(panel: Panel) -> None:
+    """Try again cannot prove the update landed: it holds and runs no pass."""
+    tries = panel.attempt.await_count
+    result = await panel.try_again()
+    assert result["type"] == "form", result
+    assert result["errors"] == {"base": "retry_cannot_prove_safe"}
+    assert panel.attempt.await_count == tries
+    assert panel.owed() == device_setup.OWED_UPDATE
+
+
+def _poll_sees_its_webview_current(version: str, code: int) -> Step:
+    async def poll(panel: Panel) -> None:
+        await async_clear_update_failure_if_installed(
+            panel.hass, panel.entry.entry_id, version, code, webview_completed=True
+        )
+        await panel.settle()
+
+    return poll
+
+
 async def _on_a_newer_build_with_nothing_offered(panel: Panel) -> None:
     panel.show_update(installed=TARGET, offered=TARGET)
 
@@ -800,6 +834,45 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _try_again("create_entry"),
         _nothing_owed,
     ),
+    # A later WebView-only failure names only the running build: it never
+    # stands in for the app build the earlier update still needs, cleared or
+    # not, through the poll, Clear error or Try again.
+    "clear-error-then-webview-only-fails-then-cleared": (
+        FAILED,
+        Panel.clear_error,
+        _webview_only_update_fails,
+        _shows(UPDATE),
+        Panel.clear_error,
+        Panel.panel_reports_old_build,
+        _shows(),
+        Panel.panel_reports_target,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "webview-only-fails-after-update-then-cleared": (
+        FAILED,
+        _webview_only_update_fails,
+        Panel.clear_error,
+        Panel.panel_reports_old_build,
+        _shows(),
+        Panel.panel_reports_target,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "webview-only-fails-after-update-then-webview-current": (
+        FAILED,
+        _webview_only_update_fails,
+        _poll_sees_its_webview_current("1.0.6", 1400),
+        _shows(UPDATE),
+        _try_again_proves_nothing,
+        _shows(UPDATE),
+        _poll_sees_its_webview_current("1.0.7", 1500),
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
     # An earlier update's pass now waits with the failed update's build; the
     # update control finishes both.
     "update-setup-repair-then-failed-update-cleared": (
@@ -877,7 +950,7 @@ async def test_the_health_poll_confirms_a_cleared_update_by_its_build(
     entry.add_to_hass(hass)
     entry.mock_state(hass, ConfigEntryState.LOADED)
     device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
-    device_setup.async_await_update(hass, entry, {"target_version": TARGET})
+    device_setup.async_await_update(hass, entry, [{"target_version": TARGET}])
     client = SimpleNamespace(
         address="panel.local",
         async_get_health=AsyncMock(),

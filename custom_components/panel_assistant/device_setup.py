@@ -326,19 +326,27 @@ def _async_settle_when_set_up(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 @callback
 def async_await_update(
-    hass: HomeAssistant, entry: ConfigEntry, event: dict[str, Any]
+    hass: HomeAssistant, entry: ConfigEntry, events: list[dict[str, Any]]
 ) -> None:
-    """The owner cleared an update's Repair: its pass waits for the build it named.
+    """The owner cleared an update's Repair: its pass waits for the builds it named.
 
     Clearing is not confirming. Only a debt this update left waits; one an
     install left is for the build already running, and stays the owner's.
+    Every build waits, one an earlier cleared Repair named too: a later
+    WebView-only failure names only the build already running.
     """
     if entry.data.get(CONF_DEVICE_SETUP_OWED) != OWED_UPDATE:
         return
-    # Only the app build: the pass does not depend on the WebView.
-    awaited = {
-        key: event[key] for key in ("target_version", "observed_before") if key in event
-    }
+    awaited = list(entry.data.get(CONF_DEVICE_SETUP_AWAITS, []))
+    for event in events:
+        # Only the app build: the pass does not depend on the WebView.
+        build = {
+            key: event[key]
+            for key in ("target_version", "observed_before")
+            if key in event
+        }
+        if build not in awaited:
+            awaited.append(build)
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_DEVICE_SETUP_AWAITS: awaited}
     )
@@ -346,7 +354,7 @@ def async_await_update(
 
 @callback
 def async_awaited_update_confirmed(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """The panel runs the build a cleared update named: the pass it owes shows."""
+    """The panel runs every build a cleared update named: the pass it owes shows."""
     hass.config_entries.async_update_entry(
         entry,
         data={k: v for k, v in entry.data.items() if k != CONF_DEVICE_SETUP_AWAITS},
