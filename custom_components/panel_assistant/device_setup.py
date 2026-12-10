@@ -87,7 +87,7 @@ def device_setup_issue_id(entry_id: str) -> str:
     return f"{ISSUE_DEVICE_SETUP}_{entry_id}"
 
 
-def _update_unconfirmed(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+def update_unconfirmed(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Whether the panel's last update is not yet confirmed.
 
     Its Repair, of any kind, still exists (an ignored one too: ignoring is not
@@ -253,7 +253,7 @@ def async_raise_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """
     from .device import panel_display_name
 
-    if _update_unconfirmed(hass, entry):
+    if update_unconfirmed(hass, entry):
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
         return
     ir.async_create_issue(
@@ -284,7 +284,7 @@ def _async_settle(hass: HomeAssistant, entry_id: str) -> None:
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is None:
         return
-    if _update_unconfirmed(hass, entry):
+    if update_unconfirmed(hass, entry):
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry_id))
         return
     if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry_id):
@@ -1204,7 +1204,11 @@ class DeviceSetupFlow(RepairReportFlow):
     ) -> RepairsFlowResult:
         """Leave the panel as it is; nothing is sent to it."""
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
-        if entry is None or entry.domain != DOMAIN:
+        if (
+            entry is None
+            or entry.domain != DOMAIN
+            or update_unconfirmed(self.hass, entry)
+        ):
             return await self.async_step_confirm_setup()
         async_stop_asking(self.hass, entry)
         return self.async_create_entry(data={})
@@ -1220,6 +1224,16 @@ class DeviceSetupFlow(RepairReportFlow):
             return self.async_abort(
                 reason="entry_removed",
                 description_placeholders={"learn_more_url": _learn_more_url()},
+            )
+        if update_unconfirmed(self.hass, entry):
+            # A dialog opened before the update failed: the pass now belongs
+            # to the update's Repair, and what is owed stays for its Try again.
+            return self.async_abort(
+                reason="update_unconfirmed",
+                description_placeholders={
+                    "panel": panel_display_name(self.hass, entry),
+                    "learn_more_url": _learn_more_url(),
+                },
             )
         errors: dict[str, str] = {}
         reason = ""

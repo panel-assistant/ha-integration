@@ -2950,7 +2950,8 @@
         },
         "abort": {
           "entry_removed": "Dieses Panel ist nicht mehr in Home Assistant eingerichtet. Es wurde nichts an das Panel gesendet.\n\nSo behebst du das Problem:\n1. Lies die [Hilfe zu Reparaturen]({learn_more_url}).\n2. Füge das Panel erneut hinzu, wenn du es noch verwendest.\n\n[Mehr erfahren]({learn_more_url})",
-          "report_cleared": "Das Problem besteht nicht mehr. Es gibt daher nichts mehr zu senden.\n\nSo behebst du das Problem:\n1. Lies, [wie Supportberichte verwendet werden]({guide_url}).\n2. Öffne die Reparaturen erneut, falls das Problem wieder auftritt.\n\n[Mehr erfahren]({learn_more_url})"
+          "report_cleared": "Das Problem besteht nicht mehr. Es gibt daher nichts mehr zu senden.\n\nSo behebst du das Problem:\n1. Lies, [wie Supportberichte verwendet werden]({guide_url}).\n2. Öffne die Reparaturen erneut, falls das Problem wieder auftritt.\n\n[Mehr erfahren]({learn_more_url})",
+          "update_unconfirmed": "The update on {panel} did not complete, so this step now runs with it. Nothing was sent to {panel}.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Close this dialog, then select **Try again** in the Repair **The update on {panel} did not complete**. If that Repair is gone, install the update again from Home Assistant Updates.\n\n[Learn more]({learn_more_url})"
         }
       }
     },

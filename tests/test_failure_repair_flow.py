@@ -512,7 +512,8 @@ async def test_superseded_update_repair_retries_current_offer(
 @pytest.mark.parametrize(
     ("target", "installed", "clears"),
     [
-        (None, "0.9.9-rc3", True),
+        # Named no build and kept none from before: nothing proves it landed.
+        (None, "0.9.9-rc3", False),
         ("0.9.10 build 102", "0.9.10 build 101", False),
         ("0.9.10 build 102", "0.9.10", False),
         ("0.9.10 build 102", "0.9.10 build 102", True),

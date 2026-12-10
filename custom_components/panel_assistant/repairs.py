@@ -33,7 +33,6 @@ from .client import (
     InvalidAddressError,
     InvalidResponseError,
     is_valid_discovery_id,
-    is_version_at_least,
     normalize_address,
 )
 from .config_flow import AdbAuthorization, async_authorize_adb_form
@@ -72,6 +71,7 @@ from .repairs_failure import (
     async_record_sent_report,
     async_report_snapshot,
     async_retry_install_job,
+    update_event_reached,
     update_failure_entry_id,
 )
 from .repairs_permission import (
@@ -746,25 +746,13 @@ class InstallerFailureFlow(RepairsFlow):
                 if state
                 else None
             )
-            target = previous.get("target_version")
-            target_code = (
-                parse_build_request(target) if isinstance(target, str) else None
-            )
-            installed_code = (
-                parse_build_request(installed) if isinstance(installed, str) else None
-            )
-            app_reached = isinstance(installed, str) and (
-                target is None
-                or (
-                    target_code is not None
-                    and installed_code is not None
-                    and installed_code >= target_code
-                )
-                or (
-                    target_code is None
-                    and is_version_at_least(installed.partition(" build ")[0], target)
-                    is True
-                )
+            # The rule the health poll confirms the update by: an update that
+            # named no build needs one newer than the panel ran before it.
+            app_reached = isinstance(installed, str) and update_event_reached(
+                previous,
+                installed.partition(" build ")[0],
+                parse_build_request(installed),
+                webview_completed=True,
             )
             if (
                 previous.get("webview_pending")

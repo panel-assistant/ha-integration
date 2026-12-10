@@ -37,7 +37,6 @@ from .build_feed import (
 )
 from .client import HaPaneldError, UpdateRejectedError, _version_key
 from .const import (
-    CONF_DEVICE_SETUP_AWAITS,
     CONF_DEVICE_SETUP_OWED,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
@@ -790,13 +789,14 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
         After the grant repair, so the two never send ADB work at once, and
         after this install released the panel, so the pass is not refused as
-        busy by the update that asked for it.
+        busy by the update that asked for it. Not while the update is
+        unconfirmed: its Repair's Try again runs the pass.
         """
-        from .device_setup import async_start
+        from .device_setup import async_start, update_unconfirmed
 
         owed, self._setup_owed = self._setup_owed, False
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
-        if owed is False or owner is None:
+        if owed is False or owner is None or update_unconfirmed(self.hass, owner):
             return
         # A repair cancelled by an unload leaves what is owed recorded; the
         # entry's next setup turns it into the Repair.
@@ -1026,12 +1026,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                     webview_completed=True,
                 )
             owner = self.hass.config_entries.async_get_entry(self._entry_id)
-            if (
-                owner is not None
-                and CONF_DEVICE_SETUP_OWED in owner.data
-                # A cleared update whose build the panel does not run yet.
-                and CONF_DEVICE_SETUP_AWAITS not in owner.data
-            ):
+            if owner is not None and CONF_DEVICE_SETUP_OWED in owner.data:
                 # This finishes the update that left the pass owed: run it.
                 self._setup_owed = True
             await self.coordinator.async_request_refresh()

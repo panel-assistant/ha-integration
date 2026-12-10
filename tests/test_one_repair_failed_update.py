@@ -456,6 +456,62 @@ async def _folded_after_update(panel: Panel) -> None:
     await panel.setup_repair_then_failed_update(device_setup.OWED_UPDATE)
 
 
+def _setup_dialog_open_when_the_update_fails(choice: str) -> Step:
+    """Finish setting up was open when the next update failed; the owner acts in it.
+
+    The dialog is older than the update Repair it folded into: it sends
+    nothing and keeps what is owed for that Repair's Try again.
+    """
+
+    async def stale(panel: Panel) -> None:
+        device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+        device_setup.async_raise_issue(panel.hass, panel.entry)
+        menu = await panel._open(SETUP)
+        if choice == "submit":
+            await panel._step(menu, {"next_step_id": "confirm_setup"})
+        await async_record_update_failure(
+            panel.hass,
+            panel.entry.entry_id,
+            panel.entry.title,
+            TARGET,
+            RuntimeError("download timed out"),
+        )
+        await panel.settle()
+        assert panel.visible() == {UPDATE}
+        body = {} if choice == "submit" else {"next_step_id": choice}
+        result = await panel._step(menu, body)
+        assert result["type"] == "abort", result
+        assert result["reason"] == "update_unconfirmed"
+        await _no_pass_ran(panel)
+
+    return stale
+
+
+async def _no_pass_ran(panel: Panel) -> None:
+    assert panel.attempt.await_count == 0
+    assert panel.owed() == device_setup.OWED_UPDATE
+    await panel.settle()
+
+
+async def _recovered_update_failed(panel: Panel) -> None:
+    """A restart lost the update's target; the build the panel ran before was kept."""
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        None,
+        RuntimeError("observation timed out"),
+        observed_before=("1.0.6", 1400),
+    )
+    panel.show_update(installed=INSTALLED, offered=INSTALLED)
+    await panel.settle()
+
+
+async def _on_a_newer_build_with_nothing_offered(panel: Panel) -> None:
+    panel.show_update(installed=TARGET, offered=TARGET)
+
+
 ROWS: dict[str, tuple[Step, ...]] = {
     # Try again installs the update; its own pass finishes or leaves the Repair.
     "try-again-installs": (
@@ -708,6 +764,40 @@ ROWS: dict[str, tuple[Step, ...]] = {
         Panel.clear_error,
         _shows(SETUP),
         _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # A Finish setting up dialog left open when the update failed sends
+    # nothing; the update Repair that now holds the pass still finishes it.
+    "setup-dialog-open-then-update-fails-then-stop-asking": (
+        _setup_dialog_open_when_the_update_fails("stop_asking"),
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    "setup-dialog-open-then-update-fails-then-finish": (
+        _setup_dialog_open_when_the_update_fails("confirm_setup"),
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    "setup-dialog-open-then-update-fails-then-submit": (
+        _setup_dialog_open_when_the_update_fails("submit"),
+        Panel.clear_error,
+        _shows(),
+        Panel.panel_reports_target,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # An update that named no build is confirmed only by a build newer than
+    # the one the panel ran before it: Try again on that old build proves
+    # nothing and runs no pass.
+    "recovered-update-try-again-on-the-old-build": (
+        _recovered_update_failed,
+        _shows(UPDATE),
+        _try_again("form"),
+        _shows(UPDATE),
+        _no_pass_ran,
+        _on_a_newer_build_with_nothing_offered,
+        _try_again("create_entry"),
         _nothing_owed,
     ),
     # An earlier update's pass now waits with the failed update's build; the

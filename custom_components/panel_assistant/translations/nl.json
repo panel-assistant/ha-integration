@@ -2950,7 +2950,8 @@
         },
         "abort": {
           "entry_removed": "Dit paneel is niet meer geconfigureerd in Home Assistant. Er is niets naar het paneel verzonden.\n\nOm dit op te lossen:\n1. Lees [de hulp bij Reparaties]({learn_more_url}).\n2. Voeg het paneel opnieuw toe als je het nog gebruikt.\n\n[Meer informatie]({learn_more_url})",
-          "report_cleared": "Het probleem is verdwenen, dus er is niets meer om te versturen.\n\nOm dit op te lossen:\n1. Lees [hoe ondersteuningsrapporten worden gebruikt]({guide_url}).\n2. Open Reparaties opnieuw als het probleem terugkomt.\n\n[Meer informatie]({learn_more_url})"
+          "report_cleared": "Het probleem is verdwenen, dus er is niets meer om te versturen.\n\nOm dit op te lossen:\n1. Lees [hoe ondersteuningsrapporten worden gebruikt]({guide_url}).\n2. Open Reparaties opnieuw als het probleem terugkomt.\n\n[Meer informatie]({learn_more_url})",
+          "update_unconfirmed": "The update on {panel} did not complete, so this step now runs with it. Nothing was sent to {panel}.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Close this dialog, then select **Try again** in the Repair **The update on {panel} did not complete**. If that Repair is gone, install the update again from Home Assistant Updates.\n\n[Learn more]({learn_more_url})"
         }
       }
     },

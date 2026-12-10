@@ -2950,7 +2950,8 @@
         },
         "abort": {
           "entry_removed": "Ця панель більше не налаштована в Home Assistant. На неї нічого не було надіслано.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Додайте панель знову, якщо ви досі нею користуєтеся.\n\n[Докладніше]({learn_more_url})",
-          "report_cleared": "Ця проблема зникла, тому надсилати вже нічого.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Якщо проблема повториться, знову відкрийте розділ «Виправлення проблем».\n\n[Докладніше]({learn_more_url})"
+          "report_cleared": "Ця проблема зникла, тому надсилати вже нічого.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Якщо проблема повториться, знову відкрийте розділ «Виправлення проблем».\n\n[Докладніше]({learn_more_url})",
+          "update_unconfirmed": "The update on {panel} did not complete, so this step now runs with it. Nothing was sent to {panel}.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Close this dialog, then select **Try again** in the Repair **The update on {panel} did not complete**. If that Repair is gone, install the update again from Home Assistant Updates.\n\n[Learn more]({learn_more_url})"
         }
       }
     },
