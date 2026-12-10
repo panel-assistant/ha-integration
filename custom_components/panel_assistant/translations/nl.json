@@ -1197,19 +1197,19 @@
   "issues": {
     "panel_backup_reclaim_attention": {
       "title": "Oude back-up van het paneel kon niet worden verwijderd",
-      "description": "Home Assistant heeft een geverifieerde herstelkopie. De oude back-up blijft op {panel} staan omdat het paneel heeft gemeld dat zijn opslag alleen-lezen is.\n\nZo los je dit op:\n1. Open [Back-ups]({backups_url}) in Home Assistant om de herstelkopie te vinden.\n2. Volg de instructies van de paneelfabrikant om schrijven naar de opslag weer mogelijk te maken.\n3. Verbind {panel} opnieuw met Home Assistant. Panel Assistant probeert de back-up automatisch opnieuw te verwijderen."
+      "description": "This warning can wait if {panel} is working as expected, since the cleanup only removes an old backup that still takes up space.\n\nHome Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Follow the panel manufacturer's instructions to make its storage writable.\n3. Reconnect {panel} to Home Assistant. Panel Assistant will retry automatically."
     },
     "permissions_turned_off": {
       "title": "Sommige appmachtigingen zijn uitgeschakeld op {panel}.",
-      "description": "Iemand heeft in de Android-instellingen op {panel} de machtigingen voor {features} voor de paneelapp uitgeschakeld. Home Assistant respecteert die keuze bij het installeren of bijwerken van de app. Functies die deze machtigingen nodig hebben, werken pas weer als je ze op het paneel inschakelt. Deze reparatie verdwijnt automatisch zodra Home Assistant de app opnieuw installeert of bijwerkt en vaststelt dat alle machtigingen zijn ingeschakeld.\n\nOm dit op te lossen\n1. Volg op het paneel de [handleiding voor Android-machtigingen]({permissions_url}) en geef Panel Assistant toestemming voor {features}.\n2. Als je die machtigingen bewust hebt uitgeschakeld, kies dan **Negeer**."
+      "description": "If your dashboard is working, this can wait until you need the functions that need these Android permissions ({features}).\n\nHome Assistant respects the permissions turned off in Android settings on {panel} when it installs or updates the app. This Repair clears the next time Home Assistant installs or updates the app and finds those permissions turned on.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow those permissions for Panel Assistant.\n2. To keep your choices, select Ignore. This hides the Repair and leaves the permissions off."
     },
     "panel_app_too_old": {
       "title": "{panel} heeft app {required_version} nodig",
-      "description": "Home Assistant kan {panel} niet zien of bedienen omdat app {version} dit verbindingsprotocol niet ondersteunt.\n\nOm dit op te lossen:\n1. Open [Updates]({updates_url}) en installeer een compatibele app-update voor {panel}, als die wordt aangeboden.\n2. Wacht tot het paneel opnieuw verbinding maakt."
+      "description": "If the dashboard on {panel} still works, you can leave it up, but update the app before you rely on Home Assistant to see or control the panel.\n\nApp {version} cannot use the connection this version of Panel Assistant requires.\n\n1. Open [Updates]({updates_url}) and install the update for this panel, if one is offered.\n2. Wait for the panel to reconnect."
     },
     "old_app_needs_090": {
       "title": "Op {panel} draait nog de oude app",
-      "description": "Panel Assistant kan {panel} niet installeren of bijwerken zolang de oude ha-paneld-app er nog op draait.\n\nZo los je dit op:\n1. Volg de [veilige herstelstappen]({recovery_url}): exporteer de instellingen vanaf de pagina Installeren van de oude app, verwijder de oude app (io.github.maxlyth.hapaneld) en verwijder daarna de bestaande Panel Assistant-vermelding voor dit paneel indien aanwezig.\n2. Voeg het paneel toe met de huidige versie van Panel Assistant. Rond de configuratiepagina op het paneel af en selecteer daarna Verzenden in Home Assistant.\n3. Importeer de instellingen op de pagina Installeren van de nieuwe app en controleer de wijzigingen voordat je ze toepast. Meld je daarna opnieuw aan bij Home Assistant: selecteer op Configureren, onder Verbinding met Home Assistant, Opnieuw verbinden naast Aanmelden via browser.\n\nSelecteer vóór het verwijderen Startscherm herstellen op de pagina Installeren van de oude app als je die hebt gebruikt om apps van de fabrikant te beperken. Houd netwerk-ADB op poort 5555 ingeschakeld voor de nieuwe installatie. MQTT-instellingen worden niet overgenomen. Oude standaardwaarden kunnen nieuwe vervangen; controleer daarna de spraakassistent en het entiteitsfilter op Configureren."
+      "description": "If {panel}'s dashboard is still working, you can keep using it and leave this until you need to manage the panel with Panel Assistant.\n\nPanel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's Install page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then select Submit in Home Assistant.\n3. Import settings on the new app's Install page, reviewing the changes before applying them. Then sign in to Home Assistant again: on Configure, under Home Assistant connection, select Reconnect next to Browser sign-in.\n\nBefore uninstalling, select Restore the home screen on the old app's Install page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter on Configure afterwards."
     },
     "panel_permissions": {
       "title": "De machtigingen op {panel} vragen aandacht.",
@@ -1217,11 +1217,11 @@
         "step": {
           "commission_permissions": {
             "title": "Machtigingen controleren",
-            "description": "Door ontbrekende Android-machtigingen werken sommige functies op {panel} niet.\n\nOm dit op te lossen:\n1. Volg op het paneel de [handleiding voor Android-machtigingen]({permissions_url}): sta onder Instellingen → Apps → Panel Assistant camera, microfoon en meldingen toe waar vermeld.\n2. Sta onder Speciale app-toegang Systeeminstellingen aanpassen en Weergeven over andere apps toe; schakel onder Toegankelijkheid Panel Assistant in.\n3. Kom hier terug en gebruik de verzendknop om opnieuw te controleren.\n\n[Meer informatie]({learn_more_url})"
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}). In Settings → Apps → Panel Assistant, allow **Camera** to view video from the panel, **Microphone** to use the voice assistant and **Notifications** to show Panel Assistant notifications, where listed.\n2. Under Special app access, allow **Modify system settings** so Panel Assistant can adjust screen brightness and **Display over other apps** so it can show controls such as its navigation bar over other apps. Under Accessibility, enable **Panel Assistant** so it can use Android navigation actions such as Back and perform screen gestures.\n3. Return here and select Submit to check again.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Machtigingen vragen aandacht",
-            "description": "Door ontbrekende Android-machtigingen werken sommige functies op {panel} niet.\n\nOm dit op te lossen:\n1. Lees de [hulp bij Reparaties]({learn_more_url}).\n2. Kies **Machtigingen controleren** om de stappen te bekijken. Helpen die niet, kies dan **Naar de ontwikkelaar sturen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. Select **Check permissions** for the steps on your panel and to check again after you make changes.\n2. Select **Send to the developer** if the steps do not help, or **Support report** to copy a report yourself.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "commission_permissions": "Machtigingen controleren",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1264,7 +1264,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "De paneel-app op {panel} stopte halverwege het terugzetten van een back-up, dus sommige instellingen of paneelstatus uit de back-up kunnen ontbreken.\n\nOm dit op te lossen:\n1. Open het [tabblad Installeren]({install_url}) op de pagina van het paneel in de Panel Assistant-zijbalk.\n2. Zet dezelfde back-up opnieuw terug.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If {panel} still works for what you need, this can wait until you want the rest of the backup restored.\n\nThe panel app on {panel} stopped part way through restoring a backup, so some settings or panel state from the backup may be missing.\n\nTo fix:\n1. Open the [Install tab]({install_url}) on the panel's page in the Panel Assistant sidebar.\n2. Restore the same backup again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -1301,19 +1301,19 @@
     },
     "panel_proximity_setup": {
       "title": "Optioneel: stel nabijheid in op {panel}.",
-      "description": "{panel} kan pas door zwaaien worden gewekt als de nabijheidssensor is ingesteld. Nabijheidsdetectie is optioneel. Je kunt het paneel altijd wekken door het scherm aan te raken.\n\nOm dit op te lossen:\n1. Open de [nabijheidsinstellingen]({configure_url}) en kies ‘Nabijheid instellen op paneel’.\n2. Ga voor {panel} staan en volg de aanwijzingen op het scherm (ongeveer een minuut). Deze reparatie verdwijnt automatisch zodra de kalibratie is opgeslagen.\n3. Wil je {panel} niet wekken door te zwaaien? Zet dan de schakelaar ‘Wekken door zwaaien’ van dit paneel uit of kies ‘Negeer’.\n\n[Meer informatie]({learn_more_url})"
+      "description": "You can still wake {panel} by touching the screen, so setup can wait until you want to wake it with a wave.\n\n1. Open [proximity setup]({configure_url}) and select Set up proximity on panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn off its Wake on wave switch or select Ignore.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "De spraakassistent op {panel} luistert niet.",
@@ -1321,7 +1321,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "De spraakassistent op {panel} luistert niet omdat bij de microfooncontrole alleen stilte is opgenomen.\n\nOm dit op te lossen:\n1. Open de [spraakinstellingen]({configure_url}).\n2. Schakel Spraakassistent uit en weer in om opnieuw te controleren.\n3. Probeer een andere [Audiobron]({audio_source_url}) als de controle nog steeds mislukt.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check recorded only silence.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -1362,7 +1362,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "De spraakassistent op {panel} luistert niet omdat de microfooncontrole geen audio heeft ontvangen.\n\nOm dit op te lossen:\n1. Open de [spraakinstellingen]({configure_url}).\n2. Schakel Spraakassistent uit en weer in om opnieuw te controleren.\n3. Probeer een andere [Audiobron]({audio_source_url}) als de controle nog steeds mislukt.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -1403,7 +1403,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "De spraakassistent op {panel} luistert niet omdat de microfooncontrole geen audio heeft ontvangen ({detail}).\n\nOm dit op te lossen:\n1. Open de [spraakinstellingen]({configure_url}).\n2. Schakel Spraakassistent uit en weer in om opnieuw te controleren.\n3. Probeer een andere [Audiobron]({audio_source_url}) als de controle nog steeds mislukt.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio ({detail}).\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -1440,7 +1440,7 @@
     },
     "wake_word_kept": {
       "title": "{panel} heeft zijn eigen activeringswoord {wake_word} behouden.",
-      "description": "{panel} gebruikt een eigen model voor {wake_word} in plaats van het gedeelde model.\n\nOm dit op te lossen:\n1. [Open de activeringswoorden]({configure_url}).\n2. Als je het gedeelde model wilt gebruiken, importeer dan het .json-manifest en het .tflite-bestand ervan; hier importeren vervangt de gedeelde kopie en kan andere panelen bijwerken."
+      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels."
     },
     "wake_word_refused": {
       "title": "{panel} kon het activeringswoord {wake_word} niet installeren.",
@@ -1448,7 +1448,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "{panel} kon het gedeelde activeringswoord {wake_word} niet toevoegen: {reason}.\n\nOm dit op te lossen:\n1. [Open de activeringswoorden]({configure_url}).\n2. Verhelp het gemelde probleem en importeer daarna een compatibel microWakeWord .json-manifest en .tflite-model; hier importeren vervangt de gedeelde kopie en kan andere panelen bijwerken.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. [Open wake words]({configure_url}) and check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. If the message says the name is already in use, check the wake words already on that panel before importing. Importing here replaces the shared copy and can update other panels.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -1485,7 +1485,7 @@
     },
     "volume_number_removed": {
       "title": "{panel} heeft geen apart volumegetal meer",
-      "description": "Automatiseringen of scripts kunnen dit verwijderde volumenummer niet meer gebruiken om het volume op {panel} in te stellen:\n\n```text\n{entity}\n```\n\nOm dit op te lossen:\n1. Open [Automatiseringen]({automations_url}) of [Scripts]({scripts_url}) en zoek deze automatiseringen of scripts:\n\n   ```text\n   {users}\n   ```\n\n2. Vervang acties voor het verwijderde nummer door `media_player.volume_set` voor de mediaspeler van dit paneel, met `volume_level` van 0 tot 1 (0.5 is 50%).\n3. Sla je wijzigingen op en negeer daarna deze reparatie."
+      "description": "If you already control volume with the media player on {panel}, this can wait until you need an automation or script that used the separate volume control.\n\nAutomations or scripts can no longer use this removed volume number to set the volume on {panel}:\n\n```text\n{entity}\n```\n\nTo fix:\n1. Open [Automations]({automations_url}) or [Scripts]({scripts_url}) and find these automations or scripts:\n\n   ```text\n   {users}\n   ```\n\n2. Replace actions for the removed number with `media_player.volume_set` on this panel’s media player, using `volume_level` from 0 to 1 (0.5 is 50%).\n3. Save your changes, then ignore this Repair."
     },
     "restart_required": {
       "title": "Herstart Home Assistant om de update van Panel Assistant af te ronden",
@@ -1493,7 +1493,7 @@
         "step": {
           "confirm_restart": {
             "title": "Home Assistant herstarten",
-            "description": "Home Assistant voert nog Panel Assistant {loaded} uit, dus de geïnstalleerde build {installed} is nog niet actief.\n\nOm dit op te lossen:\n1. Bekijk zo nodig [Panel Assistant]({integration_url}) en kom daarna hier terug.\n2. Klik op de verzendknop om Home Assistant nu opnieuw te starten.\n\n[Meer informatie]({learn_more_url})"
+            "description": "You can keep using Panel Assistant {loaded} and restart Home Assistant when a brief interruption is convenient.\n\nThe installed build {installed} becomes active after Home Assistant restarts.\n\n1. Review [Panel Assistant]({integration_url}) if needed, then return here.\n2. Select Submit to restart Home Assistant now.\n\n[Learn more]({learn_more_url})"
           }
         }
       }
@@ -1504,15 +1504,15 @@
         "step": {
           "confirm_bind": {
             "title": "Paneelgebruiker bevestigen",
-            "description": "{panel} kan pas als {user} verbinden als je dit account bevestigt.\n\nOm dit op te lossen:\n1. [Controleer de aanmelding van het paneel]({configure_url}).\n2. Klik alleen op de verzendknop als je {user} voor dit paneel hebt ingesteld; het zou daarna opnieuw verbinding moeten maken.\n3. Herken je het verzoek niet, sluit dan dit dialoogvenster en negeer het probleem: iedereen die is aangemeld, kan een paneelverbinding aanvragen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "{panel} cannot use Home Assistant as {user} until you confirm the account, and you can leave the request alone if you did not set it up.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Select **Submit** only if you set up {user} for this panel. The panel should then reconnect.\n3. If you do not recognise the request, close this dialog and ignore the issue. Anyone signed in can request a panel connection.\n\n[Learn more]({learn_more_url})"
           },
           "confirm_rebind": {
             "title": "Paneelgebruiker wijzigen",
-            "description": "{user} heeft gevraagd om als {panel} te verbinden, dat momenteel {bound_user} accepteert.\n\nOm dit op te lossen:\n1. [Controleer de aanmelding van het paneel]({configure_url}).\n2. Klik alleen op de verzendknop als je het account ervan hebt gewijzigd naar {user}; daarna wordt {bound_user} niet meer geaccepteerd.\n3. Sluit anders dit dialoogvenster en negeer het probleem: dit kan een overnamepoging zijn.\n\n[Meer informatie]({learn_more_url})"
+            "description": "You can leave this request alone if {panel} works with {bound_user}, because Home Assistant refuses the connection from {user} until you approve the change.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Select **Submit** only if you changed the panel’s account to {user}. Home Assistant will then accept the new account and stop accepting {bound_user} for this panel.\n3. Otherwise, close this dialog and ignore the issue. This may be a takeover attempt.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Paneelgebruiker bevestigen",
-            "description": "{panel} heeft gevraagd om verbinding te maken met Home Assistant via een account dat je moet bevestigen.\n\nOm dit op te lossen:\n1. Lees de [hulp bij Reparaties]({learn_more_url}).\n2. Kies **Controleren en bevestigen** om het verzoek te controleren. Klopt er iets niet, kies dan **Naar de ontwikkelaar sturen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "You can leave this request alone if {panel} already works with the account you want, but the account asking to connect needs an administrator’s approval.\n\n1. Select **Review and confirm** to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or select **Send to the developer**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "Controleren en bevestigen",
               "confirm_rebind": "Controleren en bevestigen",
@@ -1556,7 +1556,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "{panel} kan geen app-updates ontvangen, hoewel de andere functies blijven werken.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen voor updates voor dit paneel]({recovery_url}).\n2. Herstel de foutopsporingstoegang of maak opnieuw verbinding via USB als de stappen dat vereisen.\n3. Ga terug naar Updates in Home Assistant zodra deze reparatie verdwijnt.\n\n[Meer informatie]({learn_more_url})",
+            "description": "This Repair affects app updates for {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Check that the panel is on its usual network and that the address in Home Assistant matches the address in your router’s connected devices.\n2. Follow the [update recovery steps for this panel]({recovery_url}), which explain whether to continue in Home Assistant or connect the panel by USB.\n3. This Repair clears when the panel can receive updates again. Return to Home Assistant Updates after it clears.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -1592,12 +1592,12 @@
       }
     },
     "merged_panel_identity": {
-      "title": "Maak de samengevoegde panelen weer apart: {panels}",
+      "title": "Home Assistant sees these panels as one device ({panels})",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "{panels} delen één apparaatidentiteit, dus hun native verbindingen worden geweigerd en er worden geen entiteiten verplaatst.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten]({integration_url}).\n2. Werk de app op elk betrokken paneel bij zodat elk paneel een eigen identiteit heeft.\n3. Verwijder daarna het samengevoegde apparaat en laat de panelen zich opnieuw registreren.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Separate the panels",
+            "description": "If the wall dashboards still work, you can leave the panels running until you need their controls in Home Assistant.\n\nHome Assistant is treating {panels} as the same panel, so it refuses their connections and leaves their existing entities where they are.\n\n1. [Open Panel Assistant devices]({integration_url}) and check the affected panels.\n2. Update the app on every affected panel so Home Assistant can tell them apart.\n3. Then delete the shared device from Home Assistant. For a device listed under Panel Assistant, delete its setup on the integration page. This removes the device’s controls and sensors, its settings in Home Assistant, the list of dashboards used for entity filtering, its storage history and its wake recordings. Home Assistant revokes its sign-in if it manages that account. The app and its settings stay on the panel, and existing backups are held for 30 days.\n4. Add the panels again separately. Home Assistant creates the supported controls and sensors again once the panels are set up and reconnect.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -1637,8 +1637,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "De installatie of update is niet voltooid.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this install or update error until convenient.\n\nHome Assistant could not confirm that the installation finished.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to see the recorded error. After checking that error, select **Try again** to retry the installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1677,7 +1677,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -1697,8 +1697,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Home Assistant kon geen verbinding maken met het paneel om Panel Assistant te installeren.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Geef op het paneel toestemming aan Home Assistant als daarom wordt gevraagd en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not prepare or obtain approval for its installation connection.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Look for a permission prompt on the panel and approve Home Assistant if prompted, then select **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1737,7 +1737,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -1757,8 +1757,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Panel Assistant kon niet worden geïnstalleerd omdat het paneel niet door de veiligheidscontroles kwam.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en verhelp de mislukte veiligheidscontrole voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that it is the panel you meant to install on.\n2. Select **Support report** here and look for the check that stopped installation. If you cannot tell what to do from the report, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1797,7 +1797,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -1817,8 +1817,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Panel Assistant is niet geïnstalleerd omdat de release of de controles bij het klaarzetten ervan zijn afgewezen.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Controleer de geselecteerde release en de verbinding en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant rejected the installation file or could not prepare it safely on the panel.\n\n1. Select **Support report** here and look for the file or transfer error.\n2. If the report does not explain what to do next, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1857,7 +1857,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -1877,8 +1877,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Home Assistant kon het overdragen of installeren van Panel Assistant niet voltooien.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Herstel de verbinding van het paneel en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If your panel still works as expected, you can keep using it and leave this installation Repair until convenient.\n\nHome Assistant could not complete the connection or transfer needed to install Panel Assistant.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Open Panel Assistant on the panel if it is already installed, then select **Try again** here. If it fails again, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1917,7 +1917,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -1937,8 +1937,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Android heeft de installatie van Panel Assistant geweigerd.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en verhelp de Android-fout voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation was refused before it completed.\n\n1. Check the panel's screen for an installation message and open its Android storage settings to check for free space.\n2. Select **Support report** here to see what Home Assistant recorded. If it does not explain what to do next, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1977,7 +1977,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -1997,8 +1997,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Panel Assistant is geïnstalleerd maar niet gestart.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Open Panel Assistant op het paneel en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. On the panel, open Panel Assistant from the app list.\n2. If it opens, select **Try again** here. If it will not open, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -2037,7 +2037,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -2057,8 +2057,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Panel Assistant is gestart, maar Home Assistant kon niet bevestigen dat de app goed werkt.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Open Panel Assistant op het paneel, herstel de verbinding en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant shows your dashboard, you can keep using it and leave this check until convenient.\n\nThe app started, but Home Assistant could not confirm that it was ready.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel, then select **Try again** here. If it fails again, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -2097,7 +2097,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -2117,8 +2117,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Home Assistant kan niet bepalen of de installatie het paneel heeft gewijzigd.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en controleer het paneel voordat je het opnieuw probeert. Installeer de app niet opnieuw, verwijder de app niet en reset het paneel niet zolang de toestand van het paneel onbekend is.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient while installation stays paused.\n\nThe installation may have changed the panel before contact was lost.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message.\n2. Select **Support report** here for the recorded error. Do not reinstall, uninstall or reset the app while its state is unknown. If you cannot tell what happened, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -2157,7 +2157,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -2177,8 +2177,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Een nieuwe installatie is geblokkeerd totdat Home Assistant het paneel kan verifiëren.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en zorg dat het paneel weer kan worden geverifieerd voordat je het opnieuw probeert. Installeer de app niet opnieuw en reset deze niet.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave further installation paused until convenient.\n\nHome Assistant has blocked another installation because it could not confirm the panel's app after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel and select **Support report** here to read the last check that failed. Do not reinstall or reset the app. If the check still fails, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -2217,7 +2217,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -2237,8 +2237,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Panel Assistant is geïnstalleerd op het paneel, maar Home Assistant kon het niet bereiken op poort 8888.\n\nZo los je dit op:\n1. Sta in de firewall- of VLAN-regels van je netwerk toe dat Home Assistant het paneel op poort 8888 bereikt ([hulp]({repair_url})).\n2. Voeg het paneel opnieuw toe met hetzelfde adres en selecteer hier **Fout wissen**.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Check the panel's current network address against the address you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then select **Clear error** here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -2277,7 +2277,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -2297,8 +2297,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Home Assistant kon niet bevestigen dat het bijwerken van Panel Assistant is voltooid.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Herstel de verbinding van het paneel, bekijk **Ondersteuningsrapport** en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here for the recorded error, then **Try again** after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Paneelfout oplossen",
-            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2354,7 +2354,7 @@
           "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nDit gaat vanzelf verder zodra toestemming is gegeven.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -2393,8 +2393,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Home Assistant kon niet bevestigen dat de update van Panel Assistant is voltooid.\n\nOm dit op te lossen:\n1. Lees de [herstelhandleiding]({repair_url}).\n2. {panel_install_guidance}\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. {panel_install_guidance}\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Paneelfout oplossen",
-            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2450,7 +2450,7 @@
           "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nDit gaat vanzelf verder zodra toestemming is gegeven.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -2489,8 +2489,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "De update werd vóór de fout met ongeveer {transfer_rate} KB/s overgedragen.\n\nZo lost u dit op:\n1. Start het paneel opnieuw op en selecteer **Opnieuw proberen**. Zie de [herstelstappen]({repair_url}).\n2. Controleer bij een nieuwe fout **Ondersteuningsrapport** en volg de [herstelstappen]({repair_url}).\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then select **Try again**. See the [recovery steps]({repair_url}).\n2. If it fails again, check **Support report** and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Paneelfout oplossen",
-            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2546,7 +2546,7 @@
           "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nDit gaat vanzelf verder zodra toestemming is gegeven.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -2585,8 +2585,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "De paneelapp is geïnstalleerd, maar de update van de WebView (browserengine) ervan is niet voltooid.\n\n{webview_guidance}\n\nOm dit op te lossen:\n1. Volg de [WebView-updatehandleiding voor je model]({webview_guide_url}).\n2. Selecteer **Ondersteuningsrapport** om de opgeslagen oorzaak van het paneel te bekijken voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and select **Support report** for the recorded cause before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Paneelfout oplossen",
-            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2642,7 +2642,7 @@
           "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nDit gaat vanzelf verder zodra toestemming is gegeven.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -2680,8 +2680,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "De nieuwe poging is niet voltooid, dus de opgeslagen fout en het rapport blijven beschikbaar.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en controleer de gemelde oorzaak voordat je het opnieuw probeert. Deze fout wissen geeft geen toestemming voor een installatie.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nRetry did not complete, so the error and report remain available.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here and read the recorded error before retrying. Clearing this error does not authorize an installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Paneelfout oplossen",
-            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2731,7 +2731,7 @@
           "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -2755,7 +2755,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "{panel} is verbonden, maar het opgeslagen adres {address} is niet bereikbaar voor bewerkingen die dat adres nodig hebben.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten]({integration_url}).\n2. Als het paneel een ander adres heeft, voeg het dan opnieuw toe met het huidige adres.\n3. Herstel anders de toegang tot {address}; dit probleem verdwijnt zodra dat adres als dit paneel antwoordt.\n\n[Meer informatie]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses its network address, such as opening its settings directly.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with {address}.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the address is the same, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -2796,7 +2796,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "{panel} is verbonden, maar Home Assistant kan het niet bereiken op het opgeslagen adres {address}, of op {session_address}, het adres dat de verbinding meldt. Voor sommige acties moet een van beide bereikbaar zijn.\n\nZo los je dit op:\n1. Zorg dat Home Assistant het paneel weer kan bereiken op {address}. Mogelijk blokkeert een firewall de verbinding. Dit verdwijnt zodra het paneel antwoordt, zoals te zien bij [Panel Assistant-apparaten]({integration_url}).\n2. Als het paneel een ander adres heeft gekregen, voeg het daar opnieuw toe met het huidige adres.\n\n[Meer informatie]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses the panel’s network address, such as opening its settings directly.\n\nHome Assistant could not verify the panel at its saved address {address} or at {session_address}, the address from its current connection.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with the addresses above.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the saved address is correct, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -2832,12 +2832,12 @@
       }
     },
     "panel_identity_mismatch": {
-      "title": "Controleer het adres van {panel}",
+      "title": "Home Assistant can’t confirm the panel at {panel}’s address",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "{address} antwoordde niet als {panel}, dus de bediening ervan is gepauzeerd.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten]({integration_url}).\n2. Controleer het huidige adres van het paneel.\n3. Als het adres is gewijzigd, voeg het paneel dan opnieuw toe met dat adres.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel’s network address",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, use **Send to the developer** to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -2873,12 +2873,12 @@
       }
     },
     "panel_link_shared": {
-      "title": "{panel} is opnieuw geïnstalleerd maar deelt zijn apparaatkoppeling",
+      "title": "Home Assistant can’t tell which setup belongs to {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "{panel} is opnieuw geïnstalleerd op {address}, maar deelt een apparaatkoppeling met {others}, dus de bediening ervan is gepauzeerd.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten]({integration_url}).\n2. Verwijder {others} alleen als die niet meer in gebruik zijn; {panel} sluit zich daarna vanzelf weer aan.\n3. Als die panelen nog in gebruik zijn, voeg dan {panel} opnieuw toe.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check which setup belongs to the panel",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls after the reinstall because the panel at {address} also matches the setup for {others}.\n\n1. [Open Panel Assistant devices]({integration_url}) and check whether {others} are still in use.\n2. Delete those device setups from Panel Assistant in Home Assistant only if they are no longer in use. This removes their devices, controls, sensors, Home Assistant settings, dashboard lists for entity filtering, storage history and wake recordings, and revokes any panel sign-ins managed by Home Assistant. Their on-panel apps and settings stay in place, and existing backups are held for 30 days. {panel} then rejoins automatically.\n3. If any of those panels are still in use, add {panel} again instead.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -2914,16 +2914,16 @@
       }
     },
     "panel_identity_confirmation": {
-      "title": "Bestaande instellingen van {panel} behouden",
+      "title": "Confirm that {panel} should keep its Home Assistant setup",
       "fix_flow": {
         "step": {
           "confirm_identity": {
-            "title": "Configuraties behouden",
-            "description": "De vermelde panelen moeten worden bevestigd voordat hun bestaande configuraties onder hun nieuwe apparaatidentiteiten behouden kunnen blijven.\n\nOm dit op te lossen:\n1. [Controleer de Panel Assistant-apparaten]({integration_url}) aan de hand van deze lijst.\n2. Bevestig alleen als elk paneel bij de bestaande configuratie ervan hoort.\n3. Klik één keer op de verzendknop om alle vermelde configuraties te behouden.\n\n{panels}\n\n[Meer informatie]({learn_more_url})"
+            "title": "Keep the existing Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\n1. In [Panel Assistant devices]({integration_url}), check that each name and network address below belongs to the panel you set up.\n2. Select **Submit** once only if every panel matches its existing setup. Home Assistant will keep those setups, including their controls and sensors.\n\n{panels}\n\n[Learn more]({learn_more_url})"
           },
           "init": {
-            "title": "Bestaande configuraties behouden",
-            "description": "Panel Assistant heeft je bevestiging nodig om de bestaande configuraties van de panelen in de volgende stap onder hun nieuwe apparaatidentiteiten te behouden.\n\nOm dit op te lossen:\n1. Lees de [hulp bij Reparaties]({learn_more_url}).\n2. Kies **Controleren en bevestigen** om de panelen te bekijken. Klopt er iets niet, kies dan **Naar de ontwikkelaar sturen**.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Confirm the panels’ Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\nA panel app update can make a panel look like a new device to Home Assistant. Confirming lets each panel keep its existing setup and entities in Home Assistant.\n\n1. Select **Review and confirm** to check which panels are affected.\n2. Select **Send to the developer** if something looks wrong.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_identity": "Controleren en bevestigen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -2965,8 +2965,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Paneelfout oplossen",
-            "description": "Home Assistant mag {panel} nog niet bijwerken.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Kies **Updates toestaan**, gebruik daarna de **verzendknop** en geef toestemming in de melding op {panel}.\n\n[Meer informatie]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If {panel} is working as expected, you can keep using it and allow updates when you next need one.\n\nHome Assistant is not yet allowed to update the panel.\n\n1. Choose **Allow updates**, then select **Submit** and approve the prompt on {panel}.\n2. Return to this Repair and select **Try again** to retry the update.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Paneelfout oplossen",
-            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -3022,7 +3022,7 @@
           "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nDit gaat vanzelf verder zodra toestemming is gegeven.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "De gekozen release komt niet meer overeen met de opgeslagen release. Kies een nieuwe installatiepoging.",
           "retry_credential_changed": "De ADB-inloggegevens van Home Assistant zijn gewijzigd. Controleer het paneel voordat je opnieuw probeert.",
           "retry_panel_ambiguous": "De geïnstalleerde app op het paneel kon niet worden gecontroleerd. Er is geen nieuwe installatie gestart.",
@@ -3062,11 +3062,11 @@
         "step": {
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant kan pas updates op {panel} installeren als je de ADB-verbinding ervan toestaat.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}) en gebruik daarna de verzendknop om het toestemmingsverzoek te versturen.\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n3. Wacht hier tot de toestemming is afgerond; Android kan Home Assistant een computer noemen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then select **Submit** to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. This step grants Home Assistant access through the Android Debug Bridge (ADB). Start the update separately when you are ready.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Updates toestaan",
-            "description": "Pas als je Home Assistant toestemming geeft om via ADB verbinding te maken, kan het updates op {panel} installeren.\n\nOm dit op te lossen:\n1. Lees de [hulp bij Reparaties]({learn_more_url}).\n2. Kies **Updates toestaan** om het toestemmingsverzoek te versturen. Helpt het niet om toestemming te geven, kies dan **Naar de ontwikkelaar sturen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "This request affects updates to the Panel Assistant app on {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Select **Allow updates** to review how to ask the panel to approve Home Assistant’s connection.\n2. Select **Send to the developer** if the panel does not show an approval request after you submit it or approval does not help.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "authorize_adb": "Updates toestaan",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -3122,28 +3122,29 @@
     },
     "another_home_assistant": {
       "title": "{panel} is aangemeld bij een andere Home Assistant",
-      "description": "{panel} is hier toegevoegd, maar is nog aangemeld bij een andere Home Assistant.\n\nOm dit op te lossen:\n1. [Open de Home Assistant-verbinding van het paneel]({configure_url}).\n2. Als je het hier wilt verbinden, voer dan het adres van deze Home Assistant in en sla het op.\n3. Maak opnieuw verbinding en meld je aan met het account dat je voor het paneel wilt gebruiken; behoud anders de huidige server en negeer deze reparatie."
+      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. [Open the panel’s Home Assistant connection settings]({configure_url}).\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair."
     },
     "remove_from_panel": {
-      "title": "Panel Assistant van {panel} halen",
+      "title": "Confirm removal of Panel Assistant from {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Panel Assistant: weghalen/houden",
+            "title": "Keep Panel Assistant or confirm removal",
             "menu_options": {
               "confirm": "Panel Assistant verwijderen",
               "keep_app": "Panel Assistant behouden",
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport"
-            }
+            },
+            "description": "Requesting removal leaves {panel} as it is, so you can wait until you are ready to remove Panel Assistant.\n\nChoose **Remove Panel Assistant** to review what removal changes, or **Keep Panel Assistant** to cancel the request."
           },
           "authorize_adb": {
             "title": "Home Assistant toestaan op {panel}",
-            "description": "Panel Assistant kan pas van {panel} worden verwijderd als het paneel de ADB-verbinding van Home Assistant toestaat.\n\nOm te verwijderen:\n1. Lees de [herstelstappen]({recovery_url}) en gebruik daarna de verzendknop om het goedkeuringsverzoek te versturen.\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n3. Wacht hier; de vraag over verwijderen verschijnt opnieuw zodra het paneel de verbinding toestaat.\n\n[Meer informatie]({learn_more_url})"
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then select **Submit** to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**. This grants Home Assistant access through the Android Debug Bridge (ADB).\n3. Wait here for approval to finish. You will return to the removal question.\n\n[Learn more]({learn_more_url})"
           },
           "confirm": {
             "title": "Panel Assistant van {panel} halen",
-            "description": "Panel Assistant herstelt het startscherm van het paneel en de apps en instellingen van de fabrikant die het heeft gewijzigd, de-installeert daarna zichzelf en verwijdert dit paneel uit Home Assistant. Zijn instellingen op het paneel worden verwijderd.\n\nOm te verwijderen:\n1. Lees [welke gevolgen verwijderen voor dit paneel kan hebben]({risks_url}). Sommige panelen verliezen de toegang tot Android-instellingen of foutopsporing via het netwerk, waardoor het mogelijk niet meer lukt om de app opnieuw te installeren zonder het paneel open te maken.\n2. Klik op de verzendknop om het verwijderen te bevestigen.\n\nAls je de app niet meer wilt verwijderen, sluit je dit dialoogvenster en kies je in plaats daarvan Panel Assistant behouden; dat verandert niets op het paneel.\n\n[Meer informatie]({learn_more_url})"
+            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Select **Submit** to confirm removal.\n\nIf you want to keep the app, close this dialog and choose **Keep Panel Assistant** to cancel the request.\n\n[Learn more]({learn_more_url})"
           },
           "send_report": {
             "title": "Naar de ontwikkelaar sturen",
@@ -3211,7 +3212,7 @@
     },
     "entity_filter_not_converged": {
       "title": "{panel} heeft zijn entiteitsfilter niet geaccepteerd",
-      "description": "{panel} weigert al minstens 30 minuten dezelfde update van het entiteitsfilter of kan die niet toepassen. Het behoudt zijn huidige set entiteiten.\n\nOm dit op te lossen:\n1. Open de [entiteitsinstellingen]({entities_url}) van {panel} en controleer de filter- en verbindingsstatus."
+      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. Open [Entities]({entities_url}) and search for one entity you expected the change to add or remove. Look for it under **Current subscribed entities** to see whether the panel receives it now."
     },
     "dashboard_unfiltered": {
       "title": "{panel} toont zijn dashboard zonder entiteitfilter",
@@ -3219,7 +3220,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "{panel} heeft zijn dashboard met alle entiteiten geopend, omdat het entiteitsfilter niet op tijd klaar was. Het blijft het proberen en gaat vanzelf terug naar het gefilterde dashboard.\n\nOm dit op te lossen:\n1. Open de [entiteitsinstellingen]({entities_url}) van {panel} om te zien waarop het wacht.\n2. Als het om een beslissing of een nieuwe aanmelding vraagt, volg dan de stappen daar.\n\n[Meer informatie]({learn_more_url})",
+            "description": "{panel} is showing its dashboard without limiting which Home Assistant entities it receives, so this can wait if the dashboard is working for you.\n\nThe panel opened the dashboard after it ran out of time to prepare its filter. It keeps trying and returns to the filtered dashboard when the filter is ready.\n\n1. Open [Entities]({entities_url}) to see what the panel is waiting for.\n2. If it asks for a decision or a new sign-in, follow its steps there.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -3264,7 +3265,7 @@
           },
           "init": {
             "title": "Roottoegang verloren",
-            "description": "{panel} had na het opstarten roottoegang, maar root reageert niet meer.\n\nOm dit op te lossen:\n1. Lees de [aanwijzingen voor opnieuw opstarten]({learn_more_url}).\n2. Kies **Paneel opnieuw opstarten** om de roottoegang te herstellen. Blijft het probleem terugkomen, kies dan **Naar de ontwikkelaar sturen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can wait to restart until you need a feature that relies on root access, such as some app installs.\n\n{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Select **Restart the panel** to check whether root answers after a restart, or **Send to the developer** if it keeps happening.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_restart": "Paneel opnieuw opstarten",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -3310,7 +3311,7 @@
         "step": {
           "init": {
             "title": "Voltooi de paneelconfiguratie",
-            "description": "De laatste stap van de installatie of update van {panel} kon niet worden voltooid op het paneel. Die stap stelt Panel Assistant in als startscherm als daar bij de configuratie op het paneel om is gevraagd, geeft de app als apparaatbeheerder toestemming om het scherm te vergrendelen en past de instellingen voor dit paneelmodel toe. Als {panel} deze stap zelf voltooit, wordt deze reparatie automatisch gesloten.\n\nOm dit op te lossen:\n1. Lees [de hulp bij Reparaties]({learn_more_url}).\n2. Selecteer **Configuratie nu afronden** om de stap uit te voeren of **Niet meer vragen** om nieuwe pogingen te voorkomen. Al verzonden configuratieacties kunnen nog steeds op het paneel worden uitgevoerd. Bij je volgende installatie of update van {panel} wordt deze stap opnieuw uitgevoerd.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\nIf the panel finishes setup on its own, this Repair closes automatically.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Finish the setup now** to retry. Select **Stop asking** to leave the panel as it is. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Configuratie nu afronden",
               "reopen_update": "Reparatie voor de update opnieuw openen",
@@ -3398,7 +3399,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "{panel} antwoordt op het netwerk maar heeft geen verbinding gemaakt met Home Assistant. Daardoor ontbreken de bediening en de pagina in de zijbalk.\n\nZo los je dit op:\n1. [Open de instellingenpagina van het paneel]({panel_page}) en meld je aan bij deze Home Assistant.\n2. Wacht tot het paneel verbinding maakt; deze melding in Reparaties verdwijnt dan.\n\n[Meer informatie]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. [Open the panel’s setup page]({panel_page}) in your browser and sign in with the Home Assistant account you want the panel to use.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -3439,7 +3440,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "{panel} is aangemeld en probeert verbinding te maken met Home Assistant op {home_assistant}, maar er is geen verbinding van het paneel binnengekomen. Daardoor ontbreken de bediening en de pagina in de zijbalk. Opnieuw aanmelden helpt niet.\n\nZo los je dit op:\n1. Als {home_assistant} niet het adres van deze Home Assistant is, [wijzig het dan op het paneel]({panel_connection}).\n2. Geef het paneel toegang tot {host} op TCP-poort {port}: een firewall of een geïsoleerd netwerk moet toestaan dat het paneel verbindingen opent naar Home Assistant.\n3. Wacht tot het paneel verbinding maakt; deze melding in Reparaties verdwijnt dan.\n\n[Meer informatie]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix the connection before you need those features.\n\nThe panel is signed in and trying to connect to {home_assistant}. Signing in again will not help.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. If {home_assistant} is the wrong address for this Home Assistant, [change it on the panel]({panel_connection}).\n2. If a firewall or separate network stands between them, allow the panel to connect to Home Assistant at {host} on TCP port {port}.\n3. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -3476,15 +3477,15 @@
     },
     "ha_certificate_untrusted": {
       "title": "{panel} vertrouwt het certificaat van Home Assistant niet",
-      "description": "{panel} is aangemeld, maar weigert het certificaat dat het bij verbinding met Home Assistant te zien krijgt. Daardoor ontbreken de bedieningselementen en de pagina in de zijbalk. Opnieuw aanmelden helpt niet. Panel Assistant geeft het certificaat van Home Assistant via de Android Debug Bridge (ADB) van het paneel door aan het paneel. Je hoeft niets te doen.\n\nOm dit op te lossen:\n1. Wacht totdat het paneel verbinding maakt. Deze reparatiemelding verdwijnt dan. Als het paneel geen verbinding maakt, controleer dan het [Home Assistant-adres op het paneel]({panel_connection})."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant while Panel Assistant tries to fix the connection, so you can wait for it to finish.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant is trying to provide the certificate to the panel through the Android Debug Bridge (ADB). Signing in again will not help.\n\n1. Wait for the panel to reconnect. This Repair then goes away.\n2. If the panel stays disconnected, check the [Home Assistant address on the panel]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} vertrouwt het certificaat van Home Assistant niet",
-      "description": "{panel} is aangemeld, maar kan het certificaat dat het van Home Assistant ontvangt niet verifiëren. De bedieningselementen en de pagina in de zijbalk zijn niet beschikbaar. Panel Assistant kon het certificaat niet automatisch doorgeven.\n\nOm dit op te lossen:\n1. Controleer het [Home Assistant-adres op het paneel]({panel_connection}) en zorg dat de app op het paneel up-to-date is. Als Home Assistant zijn eigen certificaat aanbiedt, controleer dan of het certificaat geldig is voor dat adres.\n2. Als een reverse proxy het certificaat aanbiedt, configureer die dan met een certificaat dat het paneel al vertrouwt. Deze reparatiemelding verdwijnt zodra de sessie is hersteld."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix its certificate problem before you need those features.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the panel reconnects."
     },
     "remove_previous_apps": {
       "title": "Verwijder apps uit de vorige configuratie van {panel}",
-      "description": "Op {panel} staan nog apps uit de configuratie van vóór Panel Assistant: {apps}. Alles wat die apps deden, kun je nu instellen vanuit Home Assistant.\n\nOm de apps te verwijderen:\n1. Open de [installatiepagina]({panel_install}) van het paneel en verwijder daar elke app. Het paneel vraagt je om elke verwijdering te bevestigen. Panel Assistant blijft geïnstalleerd.\n2. Deze reparatiemelding verdwijnt zodra het paneel opnieuw verbinding maakt met Home Assistant.\n\nSelecteer Negeren om de apps te behouden."
+      "description": "You can keep using Panel Assistant on {panel} and remove the apps from the previous setup whenever you are ready.\n\n{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there. The panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, select Ignore."
     }
   },
   "options": {

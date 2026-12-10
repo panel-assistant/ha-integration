@@ -1197,19 +1197,19 @@
   "issues": {
     "panel_backup_reclaim_attention": {
       "title": "Starou zálohu panelu se nepodařilo odstranit",
-      "description": "Home Assistant má ověřenou kopii pro obnovení. Stará záloha zůstala na panelu {panel}, protože panel oznámil, že jeho úložiště je jen pro čtení.\n\nPostup nápravy:\n1. Otevřete v aplikaci Home Assistant sekci [Zálohy]({backups_url}) a vyhledejte kopii pro obnovení.\n2. Podle pokynů výrobce panelu znovu povolte zápis do jeho úložiště.\n3. Znovu připojte panel {panel} k systému Home Assistant. Panel Assistant se automaticky pokusí zálohu odstranit."
+      "description": "This warning can wait if {panel} is working as expected, since the cleanup only removes an old backup that still takes up space.\n\nHome Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Follow the panel manufacturer's instructions to make its storage writable.\n3. Reconnect {panel} to Home Assistant. Panel Assistant will retry automatically."
     },
     "permissions_turned_off": {
       "title": "Na panelu {panel} jsou vypnutá některá oprávnění aplikace.",
-      "description": "Někdo v nastavení Androidu na panelu {panel} vypnul pro aplikaci panelu tato oprávnění ({features}). Home Assistant tuto volbu při instalaci nebo aktualizaci aplikace zachová. Funkce závislé na těchto oprávněních nebudou fungovat, dokud je na panelu znovu nepovolíte. Tato oprava se sama uzavře, až Home Assistant při další instalaci nebo aktualizaci aplikace ověří, že jsou všechna tato oprávnění povolená.\n\nPostup opravy:\n1. Na panelu postupujte podle [průvodce oprávněními systému Android]({permissions_url}) a povolte pro Panel Assistant uvedená oprávnění ({features}).\n2. Pokud jste je vypnuli záměrně, zvolte Ignorovat."
+      "description": "If your dashboard is working, this can wait until you need the functions that need these Android permissions ({features}).\n\nHome Assistant respects the permissions turned off in Android settings on {panel} when it installs or updates the app. This Repair clears the next time Home Assistant installs or updates the app and finds those permissions turned on.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow those permissions for Panel Assistant.\n2. To keep your choices, select Ignore. This hides the Repair and leaves the permissions off."
     },
     "panel_app_too_old": {
       "title": "{panel} potřebuje aplikaci {required_version}",
-      "description": "Home Assistant nemůže panel {panel} zobrazit ani ovládat, protože aplikace {version} nepodporuje tento komunikační protokol.\n\nPostup opravy:\n1. Otevřete [Aktualizace]({updates_url}) a nainstalujte kompatibilní aktualizaci aplikace pro panel {panel}, pokud je nabízena.\n2. Počkejte, až se panel znovu připojí."
+      "description": "If the dashboard on {panel} still works, you can leave it up, but update the app before you rely on Home Assistant to see or control the panel.\n\nApp {version} cannot use the connection this version of Panel Assistant requires.\n\n1. Open [Updates]({updates_url}) and install the update for this panel, if one is offered.\n2. Wait for the panel to reconnect."
     },
     "old_app_needs_090": {
       "title": "Na {panel} stále běží stará aplikace",
-      "description": "Panel Assistant nemůže na panelu {panel} instalovat ani aktualizovat aplikaci, dokud na něm běží stará aplikace ha-paneld.\n\nPostup opravy:\n1. Postupujte podle [kroků bezpečné obnovy]({recovery_url}): exportujte nastavení ze stránky Instalace ve staré aplikaci, odinstalujte starou aplikaci (io.github.maxlyth.hapaneld) a poté odstraňte stávající záznam tohoto panelu v Panel Assistant, pokud existuje.\n2. Přidejte panel pomocí aktuálního Panel Assistant. Dokončete stránku nastavení panelu a poté v Home Assistant vyberte Odeslat.\n3. Importujte nastavení na stránce Instalace v nové aplikaci a před použitím zkontrolujte změny. Poté se znovu přihlaste k Home Assistant: na stránce Konfigurace v části Připojení k Home Assistant vyberte Znovu připojit vedle Přihlášení v prohlížeči.\n\nPokud jste starou aplikaci použili k potlačení aplikací výrobce, před odinstalací vyberte Obnovit domovskou obrazovku na její stránce Instalace. Pro novou instalaci ponechte povolené síťové ADB na portu 5555. Nastavení MQTT se nepřenáší. Staré výchozí hodnoty mohou nahradit nové; poté na stránce Konfigurace zkontrolujte hlasového asistenta a filtr entit."
+      "description": "If {panel}'s dashboard is still working, you can keep using it and leave this until you need to manage the panel with Panel Assistant.\n\nPanel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's Install page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then select Submit in Home Assistant.\n3. Import settings on the new app's Install page, reviewing the changes before applying them. Then sign in to Home Assistant again: on Configure, under Home Assistant connection, select Reconnect next to Browser sign-in.\n\nBefore uninstalling, select Restore the home screen on the old app's Install page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter on Configure afterwards."
     },
     "panel_permissions": {
       "title": "Oprávnění na panelu {panel} vyžadují pozornost.",
@@ -1217,11 +1217,11 @@
         "step": {
           "commission_permissions": {
             "title": "Zkontrolovat oprávnění",
-            "description": "Kvůli chybějícím oprávněním systému Android nefungují některé funkce na panelu {panel}.\n\nPostup opravy:\n1. Na panelu postupujte podle [průvodce oprávněními systému Android]({permissions_url}): v Nastavení → Aplikace → Panel Assistant povolte kameru, mikrofon a oznámení, pokud jsou uvedeny.\n2. V části Speciální přístup aplikací povolte Úpravu nastavení systému a Zobrazení přes jiné aplikace; v části Přístupnost zapněte Panel Assistant.\n3. Vraťte se sem a zvolte Odeslat pro opětovnou kontrolu.\n\n[Další informace]({learn_more_url})"
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}). In Settings → Apps → Panel Assistant, allow **Camera** to view video from the panel, **Microphone** to use the voice assistant and **Notifications** to show Panel Assistant notifications, where listed.\n2. Under Special app access, allow **Modify system settings** so Panel Assistant can adjust screen brightness and **Display over other apps** so it can show controls such as its navigation bar over other apps. Under Accessibility, enable **Panel Assistant** so it can use Android navigation actions such as Back and perform screen gestures.\n3. Return here and select Submit to check again.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Oprávnění vyžadují pozornost",
-            "description": "Chybějící oprávnění systému Android brání fungování některých funkcí na panelu {panel}.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k sekci Opravy]({learn_more_url}).\n2. Zvolte **Zkontrolovat oprávnění** a zobrazí se postup. Pokud nepomůže, zvolte **Odeslat vývojáři**.\n\n[Další informace]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. Select **Check permissions** for the steps on your panel and to check again after you make changes.\n2. Select **Send to the developer** if the steps do not help, or **Support report** to copy a report yourself.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "commission_permissions": "Zkontrolovat oprávnění",
               "send_report": "Odeslat vývojáři",
@@ -1264,7 +1264,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Aplikace panelu na {panel} se zastavila uprostřed obnovy zálohy, takže některá nastavení nebo stav panelu ze zálohy mohou chybět.\n\nPostup opravy:\n1. Otevřete [kartu Instalace]({install_url}) na stránce panelu v postranním panelu Panel Assistant.\n2. Obnovte stejnou zálohu znovu.\n\n[Další informace]({learn_more_url})",
+            "description": "If {panel} still works for what you need, this can wait until you want the rest of the backup restored.\n\nThe panel app on {panel} stopped part way through restoring a backup, so some settings or panel state from the backup may be missing.\n\nTo fix:\n1. Open the [Install tab]({install_url}) on the panel's page in the Panel Assistant sidebar.\n2. Restore the same backup again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -1301,19 +1301,19 @@
     },
     "panel_proximity_setup": {
       "title": "Nastavte detekci přiblížení na panelu {panel} (volitelné).",
-      "description": "Panel {panel} se nemůže probouzet mávnutím, dokud není nastaven jeho senzor přiblížení. Detekce přiblížení je volitelná. Dotykem obrazovky panel probudíte vždy.\n\nPostup opravy:\n1. Otevřete [nastavení detekce přiblížení]({configure_url}) a zvolte „Nastavit detekci přiblížení na panelu“.\n2. Postavte se před panel {panel} a postupujte podle pokynů na jeho obrazovce (asi minutu). Po uložení kalibrace tato oprava automaticky zmizí.\n3. Pokud panel {panel} nechcete probouzet mávnutím, vypněte jeho přepínač „Probuzení mávnutím“ nebo zvolte „Ignorovat“.\n\n[Další informace]({learn_more_url})"
+      "description": "You can still wake {panel} by touching the screen, so setup can wait until you want to wake it with a wave.\n\n1. Open [proximity setup]({configure_url}) and select Set up proximity on panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn off its Wake on wave switch or select Ignore.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "Hlasový asistent na panelu {panel} neposlouchá.",
@@ -1321,7 +1321,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu zaznamenala pouze ticho.\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zvukový zdroj]({audio_source_url}).\n\n[Další informace]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check recorded only silence.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -1362,7 +1362,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu neobdržela žádný zvuk.\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zvukový zdroj]({audio_source_url}).\n\n[Další informace]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -1403,7 +1403,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Hlasový asistent na panelu {panel} neposlouchá, protože kontrola mikrofonu neobdržela žádný zvuk ({detail}).\n\nPostup opravy:\n1. Otevřete [nastavení hlasu]({configure_url}).\n2. Vypněte a znovu zapněte Hlasového asistenta, aby kontrola proběhla znovu.\n3. Pokud problém přetrvává, zkuste jiný [Zvukový zdroj]({audio_source_url}).\n\n[Další informace]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio ({detail}).\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -1440,7 +1440,7 @@
     },
     "wake_word_kept": {
       "title": "{panel} si ponechal vlastní aktivační slovo {wake_word}.",
-      "description": "Panel {panel} používá pro {wake_word} vlastní model místo sdíleného modelu.\n\nPostup opravy:\n1. [Otevřete aktivační slova]({configure_url}).\n2. Pokud chcete sdílený model, importujte jeho manifest .json a soubor .tflite; import zde nahradí sdílenou kopii a může aktualizovat i jiné panely."
+      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels."
     },
     "wake_word_refused": {
       "title": "{panel} nemohl nainstalovat aktivační slovo {wake_word}.",
@@ -1448,7 +1448,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Panel {panel} nemohl přidat sdílené aktivační slovo {wake_word}: {reason}.\n\nPostup opravy:\n1. [Otevřete aktivační slova]({configure_url}).\n2. Opravte nahlášený problém a poté importujte kompatibilní manifest .json a model .tflite pro microWakeWord; import zde nahradí sdílenou kopii a může aktualizovat i jiné panely.\n\n[Další informace]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. [Open wake words]({configure_url}) and check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. If the message says the name is already in use, check the wake words already on that panel before importing. Importing here replaces the shared copy and can update other panels.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -1485,7 +1485,7 @@
     },
     "volume_number_removed": {
       "title": "Panel {panel} už nemá samostatné číslo hlasitosti",
-      "description": "Automatizace nebo skripty již nemohou pomocí této odstraněné číselné entity hlasitosti nastavovat hlasitost na panelu {panel}:\n\n```text\n{entity}\n```\n\nPostup opravy:\n1. Otevřete [Automatizace]({automations_url}) nebo [Skripty]({scripts_url}) a vyhledejte tyto automatizace nebo skripty:\n\n   ```text\n   {users}\n   ```\n\n2. Nahraďte akce pro odstraněnou číselnou entitu akcí `media_player.volume_set` pro přehrávač médií tohoto panelu s hodnotou `volume_level` od 0 do 1 (0.5 je 50 %).\n3. Uložte změny a poté tuto opravu ignorujte."
+      "description": "If you already control volume with the media player on {panel}, this can wait until you need an automation or script that used the separate volume control.\n\nAutomations or scripts can no longer use this removed volume number to set the volume on {panel}:\n\n```text\n{entity}\n```\n\nTo fix:\n1. Open [Automations]({automations_url}) or [Scripts]({scripts_url}) and find these automations or scripts:\n\n   ```text\n   {users}\n   ```\n\n2. Replace actions for the removed number with `media_player.volume_set` on this panel’s media player, using `volume_level` from 0 to 1 (0.5 is 50%).\n3. Save your changes, then ignore this Repair."
     },
     "restart_required": {
       "title": "Pro dokončení aktualizace Panel Assistant restartujte systém Home Assistant",
@@ -1493,7 +1493,7 @@
         "step": {
           "confirm_restart": {
             "title": "Restartovat Home Assistant",
-            "description": "Home Assistant stále používá Panel Assistant {loaded}, takže nainstalované sestavení {installed} ještě není aktivní.\n\nPostup opravy:\n1. V případě potřeby zkontrolujte [Panel Assistant]({integration_url}) a poté se vraťte sem.\n2. Zvolte Odeslat pro okamžité restartování Home Assistant.\n\n[Další informace]({learn_more_url})"
+            "description": "You can keep using Panel Assistant {loaded} and restart Home Assistant when a brief interruption is convenient.\n\nThe installed build {installed} becomes active after Home Assistant restarts.\n\n1. Review [Panel Assistant]({integration_url}) if needed, then return here.\n2. Select Submit to restart Home Assistant now.\n\n[Learn more]({learn_more_url})"
           }
         }
       }
@@ -1504,15 +1504,15 @@
         "step": {
           "confirm_bind": {
             "title": "Potvrdit uživatele panelu",
-            "description": "Panel {panel} se nemůže připojit jako {user}, dokud tento účet nepotvrdíte.\n\nPostup opravy:\n1. [Zkontrolujte přihlášení panelu]({configure_url}).\n2. Zvolte Odeslat pouze tehdy, pokud jste pro tento panel nastavili účet {user}; poté by se měl znovu připojit.\n3. Pokud požadavek nepoznáváte, zavřete tento dialog a problém ignorujte: o připojení panelu může požádat kdokoli, kdo je přihlášený.\n\n[Další informace]({learn_more_url})"
+            "description": "{panel} cannot use Home Assistant as {user} until you confirm the account, and you can leave the request alone if you did not set it up.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Select **Submit** only if you set up {user} for this panel. The panel should then reconnect.\n3. If you do not recognise the request, close this dialog and ignore the issue. Anyone signed in can request a panel connection.\n\n[Learn more]({learn_more_url})"
           },
           "confirm_rebind": {
             "title": "Změnit uživatele panelu",
-            "description": "Uživatel {user} požádal o připojení jako panel {panel}, který nyní přijímá účet {bound_user}.\n\nPostup opravy:\n1. [Zkontrolujte přihlášení panelu]({configure_url}).\n2. Zvolte Odeslat pouze tehdy, pokud jste jeho účet změnili na {user}; tím přestane přijímat účet {bound_user}.\n3. Jinak tento dialog zavřete a problém ignorujte: může jít o pokus o převzetí.\n\n[Další informace]({learn_more_url})"
+            "description": "You can leave this request alone if {panel} works with {bound_user}, because Home Assistant refuses the connection from {user} until you approve the change.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Select **Submit** only if you changed the panel’s account to {user}. Home Assistant will then accept the new account and stop accepting {bound_user} for this panel.\n3. Otherwise, close this dialog and ignore the issue. This may be a takeover attempt.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Potvrdit uživatele panelu",
-            "description": "Panel {panel} požádal o připojení k Home Assistant pomocí účtu, který musíte potvrdit.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k sekci Opravy]({learn_more_url}).\n2. Zvolte **Zkontrolovat a potvrdit**, abyste si žádost prohlédli, nebo **Odeslat vývojáři**, pokud se vám něco nezdá.\n\n[Další informace]({learn_more_url})",
+            "description": "You can leave this request alone if {panel} already works with the account you want, but the account asking to connect needs an administrator’s approval.\n\n1. Select **Review and confirm** to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or select **Send to the developer**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "Zkontrolovat a potvrdit",
               "confirm_rebind": "Zkontrolovat a potvrdit",
@@ -1556,7 +1556,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Panel {panel} nemůže přijímat aktualizace aplikace, ale jeho ostatní funkce nadále fungují.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnovení aktualizací pro tento panel]({recovery_url}).\n2. Obnovte přístup k ladění nebo panel znovu připojte přes USB, pokud to pokyny vyžadují.\n3. Až tato oprava zmizí, vraťte se do Aktualizací v Home Assistant.\n\n[Další informace]({learn_more_url})",
+            "description": "This Repair affects app updates for {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Check that the panel is on its usual network and that the address in Home Assistant matches the address in your router’s connected devices.\n2. Follow the [update recovery steps for this panel]({recovery_url}), which explain whether to continue in Home Assistant or connect the panel by USB.\n3. This Repair clears when the panel can receive updates again. Return to Home Assistant Updates after it clears.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -1592,12 +1592,12 @@
       }
     },
     "merged_panel_identity": {
-      "title": "Oddělit sloučené panely: {panels}",
+      "title": "Home Assistant sees these panels as one device ({panels})",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Panely {panels} sdílejí jednu identitu zařízení, takže jejich nativní připojení jsou odmítána a žádné entity se nepřesouvají.\n\nPostup opravy:\n1. [Otevřete zařízení Panel Assistant]({integration_url}).\n2. Aktualizujte aplikaci na každém dotčeném panelu, aby měl každý vlastní identitu.\n3. Poté odstraňte sloučené zařízení a nechte panely, ať se znovu zaregistrují.\n\n[Další informace]({learn_more_url})",
+            "title": "Separate the panels",
+            "description": "If the wall dashboards still work, you can leave the panels running until you need their controls in Home Assistant.\n\nHome Assistant is treating {panels} as the same panel, so it refuses their connections and leaves their existing entities where they are.\n\n1. [Open Panel Assistant devices]({integration_url}) and check the affected panels.\n2. Update the app on every affected panel so Home Assistant can tell them apart.\n3. Then delete the shared device from Home Assistant. For a device listed under Panel Assistant, delete its setup on the integration page. This removes the device’s controls and sensors, its settings in Home Assistant, the list of dashboards used for entity filtering, its storage history and its wake recordings. Home Assistant revokes its sign-in if it manages that account. The app and its settings stay on the panel, and existing backups are held for 30 days.\n4. Add the panels again separately. Home Assistant creates the supported controls and sensors again once the panels are set up and reconnect.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -1637,8 +1637,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Instalace nebo aktualizace se nedokončila.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this install or update error until convenient.\n\nHome Assistant could not confirm that the installation finished.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to see the recorded error. After checking that error, select **Try again** to retry the installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1677,7 +1677,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -1697,8 +1697,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant se nemohl připojit k panelu, aby nainstaloval Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Pokud se na panelu zobrazí výzva, povolte Home Assistant a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not prepare or obtain approval for its installation connection.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Look for a permission prompt on the panel and approve Home Assistant if prompted, then select **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1737,7 +1737,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -1757,8 +1757,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Panel Assistant se nepodařilo nainstalovat, protože panel neprošel bezpečnostními kontrolami.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem napravte příčinu neúspěšné bezpečnostní kontroly.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that it is the panel you meant to install on.\n2. Select **Support report** here and look for the check that stopped installation. If you cannot tell what to do from the report, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1797,7 +1797,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -1817,8 +1817,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Panel Assistant nebyl nainstalován, protože bylo odmítnuto vydání nebo neprošly kontroly jeho přípravy k instalaci.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zkontrolujte vybrané vydání a připojení a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant rejected the installation file or could not prepare it safely on the panel.\n\n1. Select **Support report** here and look for the file or transfer error.\n2. If the report does not explain what to do next, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1857,7 +1857,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -1877,8 +1877,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant nemohl dokončit přenos nebo instalaci Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Obnovte připojení panelu a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If your panel still works as expected, you can keep using it and leave this installation Repair until convenient.\n\nHome Assistant could not complete the connection or transfer needed to install Panel Assistant.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Open Panel Assistant on the panel if it is already installed, then select **Try again** here. If it fails again, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1917,7 +1917,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -1937,8 +1937,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Android odmítl instalaci Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem vyřešte chybu systému Android.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation was refused before it completed.\n\n1. Check the panel's screen for an installation message and open its Android storage settings to check for free space.\n2. Select **Support report** here to see what Home Assistant recorded. If it does not explain what to do next, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1977,7 +1977,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -1997,8 +1997,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Panel Assistant je nainstalován, ale nespustil se.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Otevřete Panel Assistant na panelu a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. On the panel, open Panel Assistant from the app list.\n2. If it opens, select **Try again** here. If it will not open, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -2037,7 +2037,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -2057,8 +2057,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Panel Assistant se spustil, ale Home Assistant nemohl potvrdit, že funguje správně.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Otevřete Panel Assistant na panelu a obnovte jeho připojení; poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant shows your dashboard, you can keep using it and leave this check until convenient.\n\nThe app started, but Home Assistant could not confirm that it was ready.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel, then select **Try again** here. If it fails again, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -2097,7 +2097,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -2117,8 +2117,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant nedokáže určit, zda instalace panel změnila.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem zkontrolujte panel. Dokud je jeho stav neznámý, neprovádějte přeinstalaci, odinstalaci ani reset.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient while installation stays paused.\n\nThe installation may have changed the panel before contact was lost.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message.\n2. Select **Support report** here for the recorded error. Do not reinstall, uninstall or reset the app while its state is unknown. If you cannot tell what happened, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -2157,7 +2157,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -2177,8 +2177,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Další instalace je zablokována, dokud Home Assistant nemůže ověřit panel.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem obnovte možnost ověření panelu. Aplikaci nepřeinstalovávejte ani neresetujte.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave further installation paused until convenient.\n\nHome Assistant has blocked another installation because it could not confirm the panel's app after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel and select **Support report** here to read the last check that failed. Do not reinstall or reset the app. If the check still fails, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -2217,7 +2217,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -2237,8 +2237,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Panel Assistant je na panelu nainstalován, ale Home Assistant jej nemohl kontaktovat na portu 8888.\n\nPostup opravy:\n1. V pravidlech firewallu nebo VLAN vaší sítě povolte Home Assistant přístup k panelu na portu 8888 ([nápověda]({repair_url})).\n2. Znovu přidejte panel se stejnou adresou a pak zde vyberte **Vymazat chybu**.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Check the panel's current network address against the address you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then select **Clear error** here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -2277,7 +2277,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -2297,8 +2297,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant nemohl potvrdit dokončení aktualizace Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Obnovte připojení panelu a zkontrolujte **Zprávu pro podporu**; poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here for the recorded error, then **Try again** after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Vyřešit chybu panelu",
-            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2354,7 +2354,7 @@
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -2393,8 +2393,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant nemohl potvrdit, že aktualizace aplikace Panel Assistant byla dokončena.\n\nPostup opravy:\n1. Přečtěte si [průvodce obnovením]({repair_url}).\n2. {panel_install_guidance}\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. {panel_install_guidance}\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Vyřešit chybu panelu",
-            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2450,7 +2450,7 @@
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -2489,8 +2489,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Přenos aktualizace před selháním probíhal rychlostí přibližně {transfer_rate} KB/s.\n\nPostup nápravy:\n1. Restartujte panel a vyberte **Zkusit znovu**. Viz [pokyny k obnovení]({repair_url}).\n2. Pokud znovu selže, zkontrolujte zprávu v nabídce **Zpráva pro podporu** a postupujte podle [pokynů k obnovení]({repair_url}).\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then select **Try again**. See the [recovery steps]({repair_url}).\n2. If it fails again, check **Support report** and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Vyřešit chybu panelu",
-            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2546,7 +2546,7 @@
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -2585,8 +2585,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Aplikace panelu je nainstalována, ale její aktualizace WebView (jádra prohlížeče) nebyla dokončena.\n\n{webview_guidance}\n\nPostup opravy:\n1. Postupujte podle [návodu k aktualizaci WebView pro váš model]({webview_guide_url}).\n2. Vyberte **Zpráva pro podporu**, abyste před dalším pokusem zjistili uloženou příčinu z panelu.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and select **Support report** for the recorded cause before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Vyřešit chybu panelu",
-            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2642,7 +2642,7 @@
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -2680,8 +2680,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Opakovaný pokus se nedokončil, takže uložená chyba a zpráva zůstávají dostupné.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem zkontrolujte uvedenou příčinu. Vymazání této chyby neuděluje souhlas s instalací.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nRetry did not complete, so the error and report remain available.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here and read the recorded error before retrying. Clearing this error does not authorize an installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Vyřešit chybu panelu",
-            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2731,7 +2731,7 @@
           "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přihlašovací údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -2755,7 +2755,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Panel {panel} je připojený, ale jeho uložená adresa {address} není dostupná pro operace, které ji vyžadují.\n\nPostup opravy:\n1. [Otevřete zařízení Panel Assistant]({integration_url}).\n2. Pokud se adresa panelu změnila, přidejte ho znovu pomocí jeho aktuální adresy.\n3. Jinak obnovte přístup k adrese {address}; tato oprava zmizí, až na ní odpoví tento panel.\n\n[Další informace]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses its network address, such as opening its settings directly.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with {address}.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the address is the same, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -2796,7 +2796,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Panel {panel} je připojený, ale Home Assistant jej nemůže kontaktovat na uložené adrese {address} ani na adrese {session_address}, kterou hlásí jeho připojení. Některé akce vyžadují jednu z těchto adres.\n\nPostup opravy:\n1. Obnovte přístup z Home Assistant k panelu na adrese {address}. Může jej blokovat firewall. Problém zmizí, až panel odpoví, jak je vidět v části [Zařízení Panel Assistant]({integration_url}).\n2. Pokud se adresa panelu změnila, přidejte jej tam znovu s aktuální adresou.\n\n[Další informace]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses the panel’s network address, such as opening its settings directly.\n\nHome Assistant could not verify the panel at its saved address {address} or at {session_address}, the address from its current connection.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with the addresses above.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the saved address is correct, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -2832,12 +2832,12 @@
       }
     },
     "panel_identity_mismatch": {
-      "title": "Zkontrolovat adresu panelu {panel}",
+      "title": "Home Assistant can’t confirm the panel at {panel}’s address",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Adresa {address} neodpověděla jako panel {panel}, takže jeho ovládání je pozastaveno.\n\nPostup opravy:\n1. [Otevřete zařízení Panel Assistant]({integration_url}).\n2. Zkontrolujte aktuální adresu panelu.\n3. Pokud se panel přesunul, přidejte ho znovu na této adrese.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel’s network address",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, use **Send to the developer** to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -2873,12 +2873,12 @@
       }
     },
     "panel_link_shared": {
-      "title": "{panel} byl znovu nainstalován, ale sdílí propojení zařízení",
+      "title": "Home Assistant can’t tell which setup belongs to {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Panel {panel} byl přeinstalován na adrese {address}, ale sdílí propojení zařízení s {others}, takže jeho ovládání je pozastaveno.\n\nPostup opravy:\n1. [Otevřete zařízení Panel Assistant]({integration_url}).\n2. Odstraňte {others} pouze tehdy, pokud se již nepoužívají; panel {panel} se poté automaticky znovu připojí.\n3. Pokud se tyto panely stále používají, přidejte panel {panel} znovu.\n\n[Další informace]({learn_more_url})",
+            "title": "Check which setup belongs to the panel",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls after the reinstall because the panel at {address} also matches the setup for {others}.\n\n1. [Open Panel Assistant devices]({integration_url}) and check whether {others} are still in use.\n2. Delete those device setups from Panel Assistant in Home Assistant only if they are no longer in use. This removes their devices, controls, sensors, Home Assistant settings, dashboard lists for entity filtering, storage history and wake recordings, and revokes any panel sign-ins managed by Home Assistant. Their on-panel apps and settings stay in place, and existing backups are held for 30 days. {panel} then rejoins automatically.\n3. If any of those panels are still in use, add {panel} again instead.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -2914,16 +2914,16 @@
       }
     },
     "panel_identity_confirmation": {
-      "title": "Zachovat stávající nastavení panelu {panel}",
+      "title": "Confirm that {panel} should keep its Home Assistant setup",
       "fix_flow": {
         "step": {
           "confirm_identity": {
-            "title": "Zachovat konfigurace",
-            "description": "Uvedené panely vyžadují potvrzení, aby bylo možné zachovat jejich stávající nastavení pod novými identitami zařízení.\n\nPostup opravy:\n1. [Porovnejte zařízení Panel Assistant]({integration_url}) s tímto seznamem.\n2. Potvrďte pouze tehdy, pokud každý panel patří ke svému stávajícímu nastavení.\n3. Jednou zvolte Odeslat pro zachování všech uvedených nastavení.\n\n{panels}\n\n[Další informace]({learn_more_url})"
+            "title": "Keep the existing Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\n1. In [Panel Assistant devices]({integration_url}), check that each name and network address below belongs to the panel you set up.\n2. Select **Submit** once only if every panel matches its existing setup. Home Assistant will keep those setups, including their controls and sensors.\n\n{panels}\n\n[Learn more]({learn_more_url})"
           },
           "init": {
-            "title": "Zachovat stávající nastavení",
-            "description": "Panel Assistant potřebuje vaše potvrzení, aby mohl zachovat stávající nastavení panelů pod jejich novými identitami zařízení. Seznam panelů uvidíte v dalším kroku.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k sekci Opravy]({learn_more_url}).\n2. Zvolte **Zkontrolovat a potvrdit** pro zobrazení panelů, nebo **Odeslat vývojáři**, pokud se vám něco nezdá.\n\n[Další informace]({learn_more_url})",
+            "title": "Confirm the panels’ Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\nA panel app update can make a panel look like a new device to Home Assistant. Confirming lets each panel keep its existing setup and entities in Home Assistant.\n\n1. Select **Review and confirm** to check which panels are affected.\n2. Select **Send to the developer** if something looks wrong.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_identity": "Zkontrolovat a potvrdit",
               "send_report": "Odeslat vývojáři",
@@ -2965,8 +2965,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant zatím nemá povoleno aktualizovat panel {panel}.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Povolit aktualizace**, poté **Odeslat** a schvalte výzvu na panelu {panel}.\n\n[Další informace]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If {panel} is working as expected, you can keep using it and allow updates when you next need one.\n\nHome Assistant is not yet allowed to update the panel.\n\n1. Choose **Allow updates**, then select **Submit** and approve the prompt on {panel}.\n2. Return to this Repair and select **Try again** to retry the update.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Vyřešit chybu panelu",
-            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -3022,7 +3022,7 @@
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Vybrané vydání už neodpovídá uloženému vydání. Zvolte nový pokus o instalaci.",
           "retry_credential_changed": "Přístupový údaj ADB systému Home Assistant se změnil. Před opakovaným pokusem zkontrolujte panel.",
           "retry_panel_ambiguous": "Nainstalovanou aplikaci na panelu se nepodařilo ověřit. Žádná nová instalace nebyla zahájena.",
@@ -3062,11 +3062,11 @@
         "step": {
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant nemůže instalovat aktualizace na panelu {panel}, dokud nepovolíte jeho připojení ADB.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}) a poté zvolte Odeslat pro odeslání žádosti o schválení.\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n3. Počkejte zde na dokončení schválení; Android může Home Assistant označovat jako počítač.\n\n[Další informace]({learn_more_url})"
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then select **Submit** to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. This step grants Home Assistant access through the Android Debug Bridge (ADB). Start the update separately when you are ready.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Povolit aktualizace",
-            "description": "Dokud Home Assistant nepovolíte připojení k panelu {panel} přes ADB, nebude na něm moci instalovat aktualizace.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k sekci Opravy]({learn_more_url}).\n2. Zvolte **Povolit aktualizace** pro odeslání žádosti o schválení, nebo **Odeslat vývojáři**, pokud schválení nepomůže.\n\n[Další informace]({learn_more_url})",
+            "description": "This request affects updates to the Panel Assistant app on {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Select **Allow updates** to review how to ask the panel to approve Home Assistant’s connection.\n2. Select **Send to the developer** if the panel does not show an approval request after you submit it or approval does not help.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "authorize_adb": "Povolit aktualizace",
               "send_report": "Odeslat vývojáři",
@@ -3122,28 +3122,29 @@
     },
     "another_home_assistant": {
       "title": "{panel} je přihlášen k jiné instanci Home Assistant",
-      "description": "Panel {panel} je zde přidaný, ale zůstává přihlášený k jiné instanci Home Assistant.\n\nPostup opravy:\n1. [Otevřete připojení panelu k Home Assistant]({configure_url}).\n2. Pokud ho chcete připojit sem, zadejte adresu této instance Home Assistant a uložte ji.\n3. Znovu se připojte a přihlaste se účtem, který má panel používat; jinak ponechte jeho současný server a tuto opravu ignorujte."
+      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. [Open the panel’s Home Assistant connection settings]({configure_url}).\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair."
     },
     "remove_from_panel": {
-      "title": "Odebrat Panel Assistant z panelu {panel}",
+      "title": "Confirm removal of Panel Assistant from {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Odebrat/ponechat Panel Assistant",
+            "title": "Keep Panel Assistant or confirm removal",
             "menu_options": {
               "confirm": "Odstranit Panel Assistant",
               "keep_app": "Ponechat Panel Assistant",
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu"
-            }
+            },
+            "description": "Requesting removal leaves {panel} as it is, so you can wait until you are ready to remove Panel Assistant.\n\nChoose **Remove Panel Assistant** to review what removal changes, or **Keep Panel Assistant** to cancel the request."
           },
           "authorize_adb": {
             "title": "Povolit Home Assistant na panelu {panel}",
-            "description": "Panel Assistant nelze odstranit z panelu {panel}, dokud panel nepovolí připojení ADB z Home Assistant.\n\nPostup odstranění:\n1. Přečtěte si [kroky obnovy]({recovery_url}) a poté vyberte Odeslat, čímž odešlete žádost o schválení.\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n3. Počkejte zde; jakmile panel připojení povolí, znovu se zobrazí dotaz na odstranění.\n\n[Další informace]({learn_more_url})"
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then select **Submit** to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**. This grants Home Assistant access through the Android Debug Bridge (ADB).\n3. Wait here for approval to finish. You will return to the removal question.\n\n[Learn more]({learn_more_url})"
           },
           "confirm": {
             "title": "Odebrat Panel Assistant z panelu {panel}",
-            "description": "Panel Assistant obnoví domovskou obrazovku panelu a aplikace a nastavení výrobce, které změnil, poté se odinstaluje a odstraní tento panel z Home Assistant. Jeho nastavení na panelu budou odstraněna.\n\nPostup odstranění:\n1. Přečtěte si, [jaké dopady může mít odstranění na tento panel]({risks_url}). Některé panely ztratí přístup k nastavení systému Android nebo k ladění přes síť, což může znemožnit opětovnou instalaci aplikace bez otevření panelu.\n2. Vyberte Odeslat pro potvrzení odstranění.\n\nPokud už aplikaci nechcete odstranit, zavřete tento dialog a místo toho zvolte Ponechat Panel Assistant; tím se na panelu nic nezmění.\n\n[Další informace]({learn_more_url})"
+            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Select **Submit** to confirm removal.\n\nIf you want to keep the app, close this dialog and choose **Keep Panel Assistant** to cancel the request.\n\n[Learn more]({learn_more_url})"
           },
           "send_report": {
             "title": "Odeslat vývojáři",
@@ -3211,7 +3212,7 @@
     },
     "entity_filter_not_converged": {
       "title": "{panel} nepřijal svůj filtr entit",
-      "description": "{panel} již nejméně 30 minut odmítá stejnou aktualizaci filtru entit nebo ji nedokáže použít. Ponechává si stávající sadu entit.\n\nPostup opravy:\n1. Otevřete [nastavení entit]({entities_url}) pro {panel} a zkontrolujte stav filtru a připojení."
+      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. Open [Entities]({entities_url}) and search for one entity you expected the change to add or remove. Look for it under **Current subscribed entities** to see whether the panel receives it now."
     },
     "dashboard_unfiltered": {
       "title": "{panel} zobrazuje řídicí panel bez filtrování entit",
@@ -3219,7 +3220,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "{panel} otevřel ovládací panel se všemi entitami, protože nestihl včas připravit filtr entit. Dál to zkouší a k filtrovanému ovládacímu panelu se vrátí sám.\n\nPostup opravy:\n1. Otevřete [nastavení entit]({entities_url}) pro {panel} a podívejte se, na co čeká.\n2. Pokud žádá rozhodnutí nebo nové přihlášení, postupujte tam podle uvedených kroků.\n\n[Další informace]({learn_more_url})",
+            "description": "{panel} is showing its dashboard without limiting which Home Assistant entities it receives, so this can wait if the dashboard is working for you.\n\nThe panel opened the dashboard after it ran out of time to prepare its filter. It keeps trying and returns to the filtered dashboard when the filter is ready.\n\n1. Open [Entities]({entities_url}) to see what the panel is waiting for.\n2. If it asks for a decision or a new sign-in, follow its steps there.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -3264,7 +3265,7 @@
           },
           "init": {
             "title": "Ztráta přístupu root",
-            "description": "Po posledním spuštění měl panel {panel} přístup root, ale požadavky na tento přístup už nedostávají odpověď.\n\nPostup opravy:\n1. Přečtěte si [pokyny k restartu]({learn_more_url}).\n2. Zvolte **Restartovat panel** pro obnovení přístupu root, nebo **Odeslat vývojáři**, pokud se to opakuje.\n\n[Další informace]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can wait to restart until you need a feature that relies on root access, such as some app installs.\n\n{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Select **Restart the panel** to check whether root answers after a restart, or **Send to the developer** if it keeps happening.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_restart": "Restartovat panel",
               "send_report": "Odeslat vývojáři",
@@ -3310,7 +3311,7 @@
         "step": {
           "init": {
             "title": "Dokončete nastavení panelu",
-            "description": "Při instalaci nebo aktualizaci panelu {panel} se nepodařilo dokončit poslední krok přímo na panelu. Tento krok nastaví Panel Assistant jako domovskou obrazovku, pokud to nastavení panelu vyžaduje, umožní mu zamykat obrazovku s oprávněním správce zařízení a použije nastavení pro daný model panelu. Pokud panel {panel} dokončí tento krok sám, oprava se automaticky zavře.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Volbou **Dokončit nastavení nyní** tento krok spustíte. Volbou **Přestat se ptát** zabráníte dalším pokusům. Již odeslané akce nastavení se na panelu mohou ještě provést. Při příští instalaci nebo aktualizaci panelu {panel} se tento krok spustí znovu.\n\n[Další informace]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\nIf the panel finishes setup on its own, this Repair closes automatically.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Finish the setup now** to retry. Select **Stop asking** to leave the panel as it is. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Dokončit nastavení nyní",
               "reopen_update": "Znovu otevřít opravu aktualizace",
@@ -3398,7 +3399,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "{panel} odpovídá v síti, ale nepřipojil se k Home Assistant, proto chybí jeho ovládací prvky a stránka v postranním panelu.\n\nPostup opravy:\n1. [Otevřete stránku nastavení panelu]({panel_page}) a přihlaste se k tomuto Home Assistant.\n2. Počkejte, až se panel připojí; tato oprava pak zmizí.\n\n[Další informace]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. [Open the panel’s setup page]({panel_page}) in your browser and sign in with the Home Assistant account you want the panel to use.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -3439,7 +3440,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "{panel} je přihlášen a pokouší se připojit k Home Assistant na adrese {home_assistant}, ale žádné jeho připojení nedorazilo, proto chybí jeho ovládací prvky a stránka v postranním panelu. Opětovné přihlášení nepomůže.\n\nPostup opravy:\n1. Pokud {home_assistant} není adresa tohoto Home Assistant, [změňte ji na panelu]({panel_connection}).\n2. Povolte panelu přístup k {host} na portu TCP {port}: firewall nebo izolovaná síť musí panelu umožňovat navazovat spojení s Home Assistant.\n3. Počkejte, až se panel připojí; tato oprava pak zmizí.\n\n[Další informace]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix the connection before you need those features.\n\nThe panel is signed in and trying to connect to {home_assistant}. Signing in again will not help.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. If {home_assistant} is the wrong address for this Home Assistant, [change it on the panel]({panel_connection}).\n2. If a firewall or separate network stands between them, allow the panel to connect to Home Assistant at {host} on TCP port {port}.\n3. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -3476,15 +3477,15 @@
     },
     "ha_certificate_untrusted": {
       "title": "Panel {panel} nedůvěřuje certifikátu systému Home Assistant",
-      "description": "Panel {panel} je přihlášený, ale při připojování k Home Assistant odmítá předložený certifikát. Proto se nezobrazují jeho ovládací prvky ani stránka v postranním panelu. Opětovné přihlášení nepomůže. Panel Assistant právě automaticky předává panelu certifikát systému Home Assistant prostřednictvím rozhraní Android Debug Bridge (ADB) na panelu. Z vaší strany není potřeba nic dělat.\n\nPostup opravy:\n1. Počkejte, až se panel připojí. Poté tato oprava zmizí. Pokud se panel nepřipojí, zkontrolujte [adresu systému Home Assistant v nastavení panelu]({panel_connection})."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant while Panel Assistant tries to fix the connection, so you can wait for it to finish.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant is trying to provide the certificate to the panel through the Android Debug Bridge (ADB). Signing in again will not help.\n\n1. Wait for the panel to reconnect. This Repair then goes away.\n2. If the panel stays disconnected, check the [Home Assistant address on the panel]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
       "title": "Panel {panel} nedůvěřuje certifikátu systému Home Assistant",
-      "description": "Panel {panel} je přihlášený, ale nedokáže ověřit certifikát, který dostává od systému Home Assistant. Jeho ovládací prvky ani stránka v postranním panelu nejsou dostupné. Panel Assistant nedokázal certifikát doručit automaticky.\n\nPostup opravy:\n1. Zkontrolujte [adresu systému Home Assistant v nastavení panelu]({panel_connection}) a ujistěte se, že je aplikace na panelu aktuální. Pokud Home Assistant poskytuje vlastní certifikát, ověřte, že je pro tuto adresu platný.\n2. Pokud certifikát poskytuje reverzní proxy, nastavte ji tak, aby používala certifikát, kterému panel už důvěřuje. Tato oprava zmizí, jakmile se relace obnoví."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix its certificate problem before you need those features.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the panel reconnects."
     },
     "remove_previous_apps": {
       "title": "Odstraňte aplikace z dřívějšího nastavení panelu {panel}",
-      "description": "Na panelu {panel} jsou stále aplikace z nastavení před přechodem na Panel Assistant: {apps}. Všechny jejich funkce lze nyní nastavit v Home Assistant.\n\nPostup odstranění:\n1. Otevřete [stránku Instalace]({panel_install}) daného panelu a jednotlivé aplikace tam odinstalujte. Panel vás pokaždé požádá o potvrzení. Panel Assistant zůstane nainstalovaný.\n2. Tato oprava zmizí, až se panel příště připojí k Home Assistant.\n\nPokud chcete aplikace ponechat, zvolte Ignorovat."
+      "description": "You can keep using Panel Assistant on {panel} and remove the apps from the previous setup whenever you are ready.\n\n{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there. The panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, select Ignore."
     }
   },
   "options": {

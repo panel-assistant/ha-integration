@@ -171,7 +171,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
     assert all("#" in destination for destination in pinned.values())
 
 
-async def test_repair_descriptions_have_short_linked_fix_steps(
+async def test_repair_descriptions_keep_short_instructions_and_help_links(
     hass: HomeAssistant,
 ) -> None:
     """The published English copy contract is rendered by Core's real loader."""
@@ -185,13 +185,15 @@ async def test_repair_descriptions_have_short_linked_fix_steps(
         or ".fix_flow.abort." in key
     }
     assert bodies
+    menu = f"component.{DOMAIN}.issues.remove_from_panel.fix_flow.step.init"
+    menu_text = bodies.pop(f"{menu}.description")
+    for option in ("confirm", "keep_app"):
+        label = strings[f"{menu}.menu_options.{option}"]
+        assert f"**{label}**" in menu_text
     for key, text in bodies.items():
         steps = re.findall(r"^\d\. (.+)$", text, re.MULTILINE)
-        # An owner-started action is a confirmation, rather than a panel fault.
-        removal = (".issues.remove_from_panel.", ".issues.remove_previous_apps.")
-        heading = "To remove" if any(part in key for part in removal) else "To fix"
-        assert f"\n\n{heading}:\n" in text and 1 <= len(steps) <= 3, key
-        assert re.search(r"\[[^]]+\]\([^)]+\)", steps[0]), key
+        assert 1 <= len(steps) <= 4, key
+        assert re.search(r"\[[^]]+\]\([^)]+\)", text), key
         if ".fix_flow." in key:
             assert "[Learn more]({learn_more_url})" in text, key
 

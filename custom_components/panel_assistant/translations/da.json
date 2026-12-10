@@ -1197,19 +1197,19 @@
   "issues": {
     "panel_backup_reclaim_attention": {
       "title": "Den gamle sikkerhedskopi på panelet kunne ikke fjernes",
-      "description": "Home Assistant har en verificeret kopi til gendannelse. Den gamle sikkerhedskopi ligger stadig på {panel}, fordi panelet meldte, at lageret er skrivebeskyttet.\n\nSådan løser du det:\n1. Åbn [Sikkerhedskopier]({backups_url}) i Home Assistant for at finde kopien til gendannelse.\n2. Følg producentens anvisninger for at gøre panelets lager skrivbart.\n3. Forbind {panel} med Home Assistant igen. Panel Assistant prøver automatisk igen."
+      "description": "This warning can wait if {panel} is working as expected, since the cleanup only removes an old backup that still takes up space.\n\nHome Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Follow the panel manufacturer's instructions to make its storage writable.\n3. Reconnect {panel} to Home Assistant. Panel Assistant will retry automatically."
     },
     "permissions_turned_off": {
       "title": "Nogle apptilladelser er slået fra på {panel}.",
-      "description": "Nogen har slået {features} fra for panelappen i Androids indstillinger på {panel}. Home Assistant bevarer valget, når appen installeres eller opdateres. De funktioner, der kræver tilladelserne, virker først, når de slås til igen på panelet. Denne reparation forsvinder af sig selv, næste gang Home Assistant installerer eller opdaterer appen og konstaterer, at tilladelserne er slået til.\n\nSådan løser du det:\n1. Følg [vejledningen til Android-tilladelser]({permissions_url}) på panelet, og tillad {features} for Panel Assistant.\n2. Vælg Ignorér, hvis du bevidst har slået dem fra."
+      "description": "If your dashboard is working, this can wait until you need the functions that need these Android permissions ({features}).\n\nHome Assistant respects the permissions turned off in Android settings on {panel} when it installs or updates the app. This Repair clears the next time Home Assistant installs or updates the app and finds those permissions turned on.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow those permissions for Panel Assistant.\n2. To keep your choices, select Ignore. This hides the Repair and leaves the permissions off."
     },
     "panel_app_too_old": {
       "title": "{panel} kræver appversion {required_version}",
-      "description": "Home Assistant kan ikke se eller styre {panel}, fordi appversion {version} ikke understøtter denne forbindelsesprotokol.\n\nSådan løser du det:\n1. Åbn [Opdateringer]({updates_url}), og installér en kompatibel appopdatering til {panel}, hvis den tilbydes.\n2. Vent på, at panelet opretter forbindelse igen."
+      "description": "If the dashboard on {panel} still works, you can leave it up, but update the app before you rely on Home Assistant to see or control the panel.\n\nApp {version} cannot use the connection this version of Panel Assistant requires.\n\n1. Open [Updates]({updates_url}) and install the update for this panel, if one is offered.\n2. Wait for the panel to reconnect."
     },
     "old_app_needs_090": {
       "title": "{panel} kører stadig den gamle app",
-      "description": "Panel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's Install page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then select Submit in Home Assistant.\n3. Import settings on the new app's Install page, reviewing the changes before applying them. Then sign in to Home Assistant again: on Configure, under Home Assistant connection, select Reconnect next to Browser sign-in.\n\nBefore uninstalling, select Restore the home screen on the old app's Install page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter on Configure afterwards."
+      "description": "If {panel}'s dashboard is still working, you can keep using it and leave this until you need to manage the panel with Panel Assistant.\n\nPanel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's Install page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then select Submit in Home Assistant.\n3. Import settings on the new app's Install page, reviewing the changes before applying them. Then sign in to Home Assistant again: on Configure, under Home Assistant connection, select Reconnect next to Browser sign-in.\n\nBefore uninstalling, select Restore the home screen on the old app's Install page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter on Configure afterwards."
     },
     "panel_permissions": {
       "title": "Tilladelser på {panel} kræver opmærksomhed.",
@@ -1217,11 +1217,11 @@
         "step": {
           "commission_permissions": {
             "title": "Kontrollér tilladelser",
-            "description": "Manglende Android-tilladelser betyder, at nogle funktioner på {panel} ikke virker.\n\nSådan løser du det:\n1. Følg [vejledningen til Android-tilladelser]({permissions_url}) på panelet. Under Settings (Indstillinger) → Apps → Panel Assistant skal du tillade kamera, mikrofon og notifikationer, hvor de vises.\n2. Under Special app access (Særlig appadgang) skal du tillade Modify system settings (Rediger systemindstillinger) og Display over other apps (Vis over andre apps). Under Accessibility (Tilgængelighed) skal du aktivere Panel Assistant.\n3. Vend tilbage hertil, og vælg Send eller Indsend for at kontrollere igen.\n\n[Læs mere]({learn_more_url})"
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}). In Settings → Apps → Panel Assistant, allow **Camera** to view video from the panel, **Microphone** to use the voice assistant and **Notifications** to show Panel Assistant notifications, where listed.\n2. Under Special app access, allow **Modify system settings** so Panel Assistant can adjust screen brightness and **Display over other apps** so it can show controls such as its navigation bar over other apps. Under Accessibility, enable **Panel Assistant** so it can use Android navigation actions such as Back and perform screen gestures.\n3. Return here and select Submit to check again.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Tilladelser kræver opmærksomhed",
-            "description": "Manglende Android-tilladelser betyder, at nogle funktioner på {panel} ikke virker.\n\nSådan løser du det:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Vælg **Kontrollér tilladelser** for at se trinnene, eller **Send til udvikleren**, hvis trinnene ikke hjælper.\n\n[Læs mere]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. Select **Check permissions** for the steps on your panel and to check again after you make changes.\n2. Select **Send to the developer** if the steps do not help, or **Support report** to copy a report yourself.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "commission_permissions": "Kontrollér tilladelser",
               "send_report": "Send til udvikleren",
@@ -1264,7 +1264,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "Appen på {panel} stoppede under gendannelsen af en sikkerhedskopi, så der kan mangle indstillinger eller tilstand fra sikkerhedskopien.\n\nSådan løser du det:\n1. Åbn [fanen Installér]({install_url}) på panelets side via sidebjælken i Panel Assistant.\n2. Gendan den samme sikkerhedskopi igen.\n\n[Læs mere]({learn_more_url})",
+            "description": "If {panel} still works for what you need, this can wait until you want the rest of the backup restored.\n\nThe panel app on {panel} stopped part way through restoring a backup, so some settings or panel state from the backup may be missing.\n\nTo fix:\n1. Open the [Install tab]({install_url}) on the panel's page in the Panel Assistant sidebar.\n2. Restore the same backup again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -1301,19 +1301,19 @@
     },
     "panel_proximity_setup": {
       "title": "Valgfrit: Indstil nærhedssensoren på {panel}.",
-      "description": "{panel} kan ikke vækkes med en håndbevægelse, før nærhedssensoren er konfigureret. Nærhedssensoren er valgfri. Berøring af skærmen vækker altid panelet.\n\nSådan løser du det:\n1. Åbn [konfiguration af nærhedssensor]({configure_url}), og vælg Konfigurér nærhedssensor på panelet (Set up proximity on panel).\n2. Stil dig foran {panel}, og følg anvisningerne på skærmen. Det tager cirka ét minut. Denne reparation forsvinder, når kalibreringen er gemt.\n3. Hvis du ikke vil vække {panel} med en håndbevægelse, skal du slå Væk ved håndbevægelse (Wake on wave) fra eller vælge Ignorér.\n\n[Læs mere]({learn_more_url})"
+      "description": "You can still wake {panel} by touching the screen, so setup can wait until you want to wake it with a wave.\n\n1. Open [proximity setup]({configure_url}) and select Set up proximity on panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn off its Wake on wave switch or select Ignore.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "Stemmeassistenten på {panel} lytter ikke.",
@@ -1321,7 +1321,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "Stemmeassistenten på {panel} lytter ikke, fordi mikrofonkontrollen kun optog stilhed.\n\nSådan løser du det:\n1. Åbn [stemmeindstillingerne]({configure_url}).\n2. Slå Stemmeassistent (Voice assistant) fra og til for at kontrollere igen.\n3. Prøv en anden [Lydkilde (Audio source)]({audio_source_url}), hvis kontrollen stadig mislykkes.\n\n[Læs mere]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check recorded only silence.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -1362,7 +1362,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "Stemmeassistenten på {panel} lytter ikke, fordi mikrofonkontrollen ikke modtog lyd.\n\nSådan løser du det:\n1. Åbn [stemmeindstillingerne]({configure_url}).\n2. Slå Stemmeassistent (Voice assistant) fra og til for at kontrollere igen.\n3. Prøv en anden [Lydkilde (Audio source)]({audio_source_url}), hvis kontrollen stadig mislykkes.\n\n[Læs mere]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -1403,7 +1403,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "Stemmeassistenten på {panel} lytter ikke, fordi mikrofonkontrollen ikke modtog lyd ({detail}).\n\nSådan løser du det:\n1. Åbn [stemmeindstillingerne]({configure_url}).\n2. Slå Stemmeassistent (Voice assistant) fra og til for at kontrollere igen.\n3. Prøv en anden [Lydkilde (Audio source)]({audio_source_url}), hvis kontrollen stadig mislykkes.\n\n[Læs mere]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio ({detail}).\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -1440,7 +1440,7 @@
     },
     "wake_word_kept": {
       "title": "{panel} beholdt sit eget aktiveringsord {wake_word}.",
-      "description": "{panel} bruger sin egen model til {wake_word} i stedet for den fælles model.\n\nSådan gør du:\n1. [Åbn Aktiveringsord]({configure_url}).\n2. Importér den fælles models .json-manifest og .tflite-fil, hvis du vil bruge den. Import her erstatter den fælles kopi og kan opdatere andre paneler."
+      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels."
     },
     "wake_word_refused": {
       "title": "{panel} kunne ikke installere aktiveringsordet {wake_word}.",
@@ -1448,7 +1448,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "{panel} kunne ikke tilføje det fælles aktiveringsord {wake_word}: {reason}.\n\nSådan løser du det:\n1. [Åbn Aktiveringsord]({configure_url}).\n2. Ret det rapporterede problem, og importér derefter et kompatibelt .json-manifest og en .tflite-model til microWakeWord. Import her erstatter den fælles kopi og kan opdatere andre paneler.\n\n[Læs mere]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. [Open wake words]({configure_url}) and check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. If the message says the name is already in use, check the wake words already on that panel before importing. Importing here replaces the shared copy and can update other panels.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -1485,7 +1485,7 @@
     },
     "volume_number_removed": {
       "title": "{panel} har ikke længere en separat talentitet til lydstyrken",
-      "description": "Automatiseringer og scripts kan ikke længere bruge denne fjernede talentitet til at indstille lydstyrken på {panel}:\n\n```text\n{entity}\n```\n\nSådan løser du det:\n1. Åbn [Automatiseringer]({automations_url}) eller [Scripts]({scripts_url}), og find disse automatiseringer eller scripts:\n\n   ```text\n   {users}\n   ```\n\n2. Erstat handlinger på den fjernede talentitet med `media_player.volume_set` på panelets medieafspiller. Brug `volume_level` fra 0 til 1 (0.5 er 50 %).\n3. Gem ændringerne, og ignorér derefter denne reparation."
+      "description": "If you already control volume with the media player on {panel}, this can wait until you need an automation or script that used the separate volume control.\n\nAutomations or scripts can no longer use this removed volume number to set the volume on {panel}:\n\n```text\n{entity}\n```\n\nTo fix:\n1. Open [Automations]({automations_url}) or [Scripts]({scripts_url}) and find these automations or scripts:\n\n   ```text\n   {users}\n   ```\n\n2. Replace actions for the removed number with `media_player.volume_set` on this panel’s media player, using `volume_level` from 0 to 1 (0.5 is 50%).\n3. Save your changes, then ignore this Repair."
     },
     "restart_required": {
       "title": "Genstart Home Assistant for at fuldføre opdateringen af Panel Assistant",
@@ -1493,7 +1493,7 @@
         "step": {
           "confirm_restart": {
             "title": "Genstart Home Assistant",
-            "description": "Home Assistant kører stadig Panel Assistant {loaded}, så det installerede build {installed} er endnu ikke aktivt.\n\nSådan løser du det:\n1. Gennemgå om nødvendigt [Panel Assistant]({integration_url}), og vend tilbage hertil.\n2. Vælg Send eller Indsend for at genstarte Home Assistant nu.\n\n[Læs mere]({learn_more_url})"
+            "description": "You can keep using Panel Assistant {loaded} and restart Home Assistant when a brief interruption is convenient.\n\nThe installed build {installed} becomes active after Home Assistant restarts.\n\n1. Review [Panel Assistant]({integration_url}) if needed, then return here.\n2. Select Submit to restart Home Assistant now.\n\n[Learn more]({learn_more_url})"
           }
         }
       }
@@ -1504,15 +1504,15 @@
         "step": {
           "confirm_bind": {
             "title": "Bekræft panelbrugeren",
-            "description": "{panel} kan ikke oprette forbindelse som {user}, før du har bekræftet kontoen.\n\nSådan gør du:\n1. [Kontrollér panelets login]({configure_url}).\n2. Vælg kun Send eller Indsend, hvis du konfigurerede {user} til dette panel. Panelet bør derefter oprette forbindelse igen.\n3. Luk dialogen, og ignorér problemet, hvis du ikke genkender anmodningen. Enhver, der er logget ind, kan anmode om at oprette forbindelse som panel.\n\n[Læs mere]({learn_more_url})"
+            "description": "{panel} cannot use Home Assistant as {user} until you confirm the account, and you can leave the request alone if you did not set it up.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Select **Submit** only if you set up {user} for this panel. The panel should then reconnect.\n3. If you do not recognise the request, close this dialog and ignore the issue. Anyone signed in can request a panel connection.\n\n[Learn more]({learn_more_url})"
           },
           "confirm_rebind": {
             "title": "Skift panelbruger",
-            "description": "{user} bad om at oprette forbindelse som {panel}, som i øjeblikket accepterer {bound_user}.\n\nSådan gør du:\n1. [Kontrollér panelets login]({configure_url}).\n2. Vælg kun Send eller Indsend, hvis du ændrede panelets konto til {user}. Derefter accepteres {bound_user} ikke længere.\n3. Luk ellers dialogen, og ignorér problemet. Det kan være et forsøg på at overtage panelet.\n\n[Læs mere]({learn_more_url})"
+            "description": "You can leave this request alone if {panel} works with {bound_user}, because Home Assistant refuses the connection from {user} until you approve the change.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Select **Submit** only if you changed the panel’s account to {user}. Home Assistant will then accept the new account and stop accepting {bound_user} for this panel.\n3. Otherwise, close this dialog and ignore the issue. This may be a takeover attempt.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Bekræft panelets bruger",
-            "description": "{panel} har anmodet om at oprette forbindelse til Home Assistant med en konto, som kræver din godkendelse.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Vælg **Gennemgå og bekræft** for at kontrollere anmodningen, eller **Send til udvikleren**, hvis noget ser forkert ud.\n\n[Læs mere]({learn_more_url})",
+            "description": "You can leave this request alone if {panel} already works with the account you want, but the account asking to connect needs an administrator’s approval.\n\n1. Select **Review and confirm** to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or select **Send to the developer**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "Gennemgå og bekræft",
               "confirm_rebind": "Gennemgå og bekræft",
@@ -1556,7 +1556,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "{panel} kan ikke modtage appopdateringer. De øvrige funktioner virker stadig.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse af opdatering på dette panel]({recovery_url}).\n2. Genopret adgangen til fejlfinding, eller tilslut via USB igen, hvis trinnene kræver det.\n3. Vend tilbage til Opdateringer i Home Assistant, når denne reparation forsvinder.\n\n[Læs mere]({learn_more_url})",
+            "description": "This Repair affects app updates for {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Check that the panel is on its usual network and that the address in Home Assistant matches the address in your router’s connected devices.\n2. Follow the [update recovery steps for this panel]({recovery_url}), which explain whether to continue in Home Assistant or connect the panel by USB.\n3. This Repair clears when the panel can receive updates again. Return to Home Assistant Updates after it clears.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -1592,12 +1592,12 @@
       }
     },
     "merged_panel_identity": {
-      "title": "Adskil de sammenflettede paneler: {panels}",
+      "title": "Home Assistant sees these panels as one device ({panels})",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "{panels} deler én enhedsidentitet. Derfor afvises panelernes egne forbindelser, og ingen entiteter flyttes.\n\nSådan løser du det:\n1. [Åbn enhederne i Panel Assistant]({integration_url}).\n2. Opdatér appen på hvert berørt panel, så hvert panel får sin egen identitet.\n3. Slet derefter den sammenflettede enhed, og lad panelerne registrere sig igen.\n\n[Læs mere]({learn_more_url})",
+            "title": "Separate the panels",
+            "description": "If the wall dashboards still work, you can leave the panels running until you need their controls in Home Assistant.\n\nHome Assistant is treating {panels} as the same panel, so it refuses their connections and leaves their existing entities where they are.\n\n1. [Open Panel Assistant devices]({integration_url}) and check the affected panels.\n2. Update the app on every affected panel so Home Assistant can tell them apart.\n3. Then delete the shared device from Home Assistant. For a device listed under Panel Assistant, delete its setup on the integration page. This removes the device’s controls and sensors, its settings in Home Assistant, the list of dashboards used for entity filtering, its storage history and its wake recordings. Home Assistant revokes its sign-in if it manages that account. The app and its settings stay on the panel, and existing backups are held for 30 days.\n4. Add the panels again separately. Home Assistant creates the supported controls and sensors again once the panels are set up and reconnect.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -1637,8 +1637,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Installationen eller opdateringen blev ikke fuldført.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Vælg **Supportrapport** for at kontrollere årsagen og derefter **Prøv igen**, når problemet er løst.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this install or update error until convenient.\n\nHome Assistant could not confirm that the installation finished.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to see the recorded error. After checking that error, select **Try again** to retry the installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -1677,7 +1677,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -1697,8 +1697,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Home Assistant could not connect to the panel to install Panel Assistant.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Approve Home Assistant on the panel if prompted, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not prepare or obtain approval for its installation connection.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Look for a permission prompt on the panel and approve Home Assistant if prompted, then select **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -1737,7 +1737,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -1757,8 +1757,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Panel Assistant kunne ikke installeres, fordi panelet ikke bestod sikkerhedskontrollerne.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Vælg **Supportrapport**, og ret årsagen til den mislykkede sikkerhedskontrol, før du prøver igen.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that it is the panel you meant to install on.\n2. Select **Support report** here and look for the check that stopped installation. If you cannot tell what to do from the report, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -1797,7 +1797,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -1817,8 +1817,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Panel Assistant blev ikke installeret, fordi udgivelsen eller kontrollerne ved klargøringen blev afvist.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Kontrollér den valgte udgivelse og forbindelsen, og vælg derefter **Prøv igen**.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant rejected the installation file or could not prepare it safely on the panel.\n\n1. Select **Support report** here and look for the file or transfer error.\n2. If the report does not explain what to do next, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -1857,7 +1857,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -1877,8 +1877,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Home Assistant could not finish transferring or installing Panel Assistant.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Restore the panel’s connection, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If your panel still works as expected, you can keep using it and leave this installation Repair until convenient.\n\nHome Assistant could not complete the connection or transfer needed to install Panel Assistant.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Open Panel Assistant on the panel if it is already installed, then select **Try again** here. If it fails again, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -1917,7 +1917,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -1937,8 +1937,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Android afviste installationen af Panel Assistant.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Vælg **Supportrapport**, og ret Android-fejlen, før du prøver igen.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation was refused before it completed.\n\n1. Check the panel's screen for an installation message and open its Android storage settings to check for free space.\n2. Select **Support report** here to see what Home Assistant recorded. If it does not explain what to do next, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -1977,7 +1977,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -1997,8 +1997,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Panel Assistant er installeret, men startede ikke.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Åbn Panel Assistant på panelet, og vælg derefter **Prøv igen**.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. On the panel, open Panel Assistant from the app list.\n2. If it opens, select **Try again** here. If it will not open, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -2037,7 +2037,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -2057,8 +2057,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Panel Assistant startede, men Home Assistant kunne ikke bekræfte, at appen fungerede korrekt.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Åbn Panel Assistant på panelet, genopret appens forbindelse, og vælg derefter **Prøv igen**.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant shows your dashboard, you can keep using it and leave this check until convenient.\n\nThe app started, but Home Assistant could not confirm that it was ready.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel, then select **Try again** here. If it fails again, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -2097,7 +2097,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -2117,8 +2117,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Home Assistant kan ikke afgøre, om installationen ændrede panelet.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Vælg **Supportrapport**, og kontrollér panelet, før du prøver igen. Undlad at geninstallere, afinstallere eller nulstille det, så længe dets tilstand er ukendt.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient while installation stays paused.\n\nThe installation may have changed the panel before contact was lost.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message.\n2. Select **Support report** here for the recorded error. Do not reinstall, uninstall or reset the app while its state is unknown. If you cannot tell what happened, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -2157,7 +2157,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -2177,8 +2177,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "En ny installation er blokeret, indtil Home Assistant kan verificere panelet.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Vælg **Supportrapport**, og sørg for, at panelet igen kan verificeres, før du prøver igen. Undlad at geninstallere eller nulstille appen.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave further installation paused until convenient.\n\nHome Assistant has blocked another installation because it could not confirm the panel's app after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel and select **Support report** here to read the last check that failed. Do not reinstall or reset the app. If the check still fails, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -2217,7 +2217,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -2237,8 +2237,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Panel Assistant er installeret på panelet, men Home Assistant kunne ikke nå appen via port 8888.\n\nSådan løser du det:\n1. Tillad, at Home Assistant kan nå panelet via port 8888 i firewall- eller VLAN-reglerne på dit netværk ([hjælp]({repair_url})).\n2. Tilføj panelet igen med samme adresse, og vælg derefter **Ryd fejl** her.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Check the panel's current network address against the address you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then select **Clear error** here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -2277,7 +2277,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Den valgte udgivelse svarer ikke længere til den gemte udgivelse. Vælg et nyt installationsforsøg.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -2297,8 +2297,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Home Assistant kunne ikke bekræfte, at Panel Assistant blev opdateret færdigt.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Genopret panelets forbindelse, og kontrollér **Supportrapport**. Vælg derefter **Prøv igen**.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here for the recorded error, then **Try again** after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Løs fejl på panelet",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2354,7 +2354,7 @@
           "authorize_adb": "Der kræves stadig godkendelse i Android på {panel}.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Markér **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n\nForløbet fortsætter automatisk efter godkendelsen.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -2393,8 +2393,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Home Assistant kunne ikke bekræfte, at Panel Assistant blev opdateret færdigt.\n\nSådan løser du det:\n1. Læs [vejledningen til gendannelse]({repair_url}).\n2. {panel_install_guidance}\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. {panel_install_guidance}\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Løs fejl på panelet",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2450,7 +2450,7 @@
           "authorize_adb": "Der kræves stadig godkendelse i Android på {panel}.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Markér **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n\nForløbet fortsætter automatisk efter godkendelsen.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -2489,8 +2489,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Overførslen af opdateringen kørte med cirka {transfer_rate} KB/s, før den mislykkedes.\n\nSådan løser du det:\n1. Genstart panelet, og vælg derefter **Prøv igen**. Se [trinnene til gendannelse]({repair_url}).\n2. Hvis det mislykkes igen, skal du kontrollere **Supportrapport** og følge [trinnene til gendannelse]({repair_url}).\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then select **Try again**. See the [recovery steps]({repair_url}).\n2. If it fails again, check **Support report** and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Løs fejl på panelet",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2546,7 +2546,7 @@
           "authorize_adb": "Der kræves stadig godkendelse i Android på {panel}.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Markér **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n\nForløbet fortsætter automatisk efter godkendelsen.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -2585,8 +2585,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "The panel app is installed, but its WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\nTo fix:\n1. Follow the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Support report** for the saved panel cause before retrying.\n\n[Learn more]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and select **Support report** for the recorded cause before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Løs fejl på panelet",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2642,7 +2642,7 @@
           "authorize_adb": "Der kræves stadig godkendelse i Android på {panel}.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Markér **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n\nForløbet fortsætter automatisk efter godkendelsen.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -2680,8 +2680,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Det nye forsøg blev ikke fuldført, så den gemte fejl og rapport er stadig tilgængelige.\n\nSådan løser du det:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Vælg **Supportrapport**, og kontrollér den rapporterede årsag, før du prøver igen. At rydde denne fejl giver ikke tilladelse til installation.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nRetry did not complete, so the error and report remain available.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here and read the recorded error before retrying. Clearing this error does not authorize an installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Løs fejl på panelet",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2731,7 +2731,7 @@
           "retrying": "Home Assistant kontrollerer panelet og prøver den gemte handling igen. Hvis panelet viser spørgsmålet \"Send app for a security check?\" (Send appen til sikkerhedskontrol?) fra Google Play Protect, skal du trykke på en af knapperne på panelet. Det nye forsøg venter på dit valg.\n\nSådan gør du:\n1. Læs [vejledningen til et nyt forsøg]({repair_url}), hvis det er nødvendigt.\n2. Vent her på resultatet, før du vælger, hvad du gør derefter.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -2755,7 +2755,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "{panel} har forbindelse, men den gemte adresse {address} kan ikke nås af de handlinger, der kræver den.\n\nSådan løser du det:\n1. [Åbn enhederne i Panel Assistant]({integration_url}).\n2. Tilføj panelet igen med dets aktuelle adresse, hvis det er flyttet.\n3. Genopret ellers adgangen til {address}. Reparationen forsvinder, når adressen svarer som dette panel.\n\n[Læs mere]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses its network address, such as opening its settings directly.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with {address}.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the address is the same, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -2796,7 +2796,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "{panel} har forbindelse, men Home Assistant kan ikke nå det på den gemte adresse {address} eller den adresse, som panelets forbindelse rapporterer, {session_address}. Nogle handlinger kræver én af adresserne.\n\nSådan løser du det:\n1. Sørg for, at Home Assistant igen kan nå panelet på {address}. En firewall kan blokere adgangen. Reparationen forsvinder, når panelet svarer, som vist under [enheder i Panel Assistant]({integration_url}).\n2. Hvis panelet er flyttet, skal du dér tilføje det igen med dets aktuelle adresse.\n\n[Læs mere]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses the panel’s network address, such as opening its settings directly.\n\nHome Assistant could not verify the panel at its saved address {address} or at {session_address}, the address from its current connection.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with the addresses above.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the saved address is correct, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -2832,12 +2832,12 @@
       }
     },
     "panel_identity_mismatch": {
-      "title": "Kontrollér adressen til {panel}",
+      "title": "Home Assistant can’t confirm the panel at {panel}’s address",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "{address} svarede ikke som {panel}, så styringen af panelet er sat på pause.\n\nSådan løser du det:\n1. [Åbn enhederne i Panel Assistant]({integration_url}).\n2. Kontrollér panelets aktuelle adresse.\n3. Hvis panelet er flyttet, skal du tilføje det igen på den adresse.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel’s network address",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, use **Send to the developer** to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -2873,12 +2873,12 @@
       }
     },
     "panel_link_shared": {
-      "title": "{panel} blev geninstalleret, men deler sin enhedstilknytning",
+      "title": "Home Assistant can’t tell which setup belongs to {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "{panel} blev geninstalleret på {address}, men deler enhedstilknytning med {others}. Derfor er styringen af panelet sat på pause.\n\nSådan løser du det:\n1. [Åbn enhederne i Panel Assistant]({integration_url}).\n2. Fjern kun {others}, hvis de ikke længere er i brug. Så tilsluttes {panel} automatisk igen.\n3. Hvis de andre paneler stadig er i brug, skal du tilføje {panel} igen.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check which setup belongs to the panel",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls after the reinstall because the panel at {address} also matches the setup for {others}.\n\n1. [Open Panel Assistant devices]({integration_url}) and check whether {others} are still in use.\n2. Delete those device setups from Panel Assistant in Home Assistant only if they are no longer in use. This removes their devices, controls, sensors, Home Assistant settings, dashboard lists for entity filtering, storage history and wake recordings, and revokes any panel sign-ins managed by Home Assistant. Their on-panel apps and settings stay in place, and existing backups are held for 30 days. {panel} then rejoins automatically.\n3. If any of those panels are still in use, add {panel} again instead.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -2914,16 +2914,16 @@
       }
     },
     "panel_identity_confirmation": {
-      "title": "Behold den eksisterende konfiguration for {panel}",
+      "title": "Confirm that {panel} should keep its Home Assistant setup",
       "fix_flow": {
         "step": {
           "confirm_identity": {
-            "title": "Behold konfigurationerne",
-            "description": "De viste paneler skal bekræftes, før deres eksisterende konfigurationer kan beholdes under de nye enhedsidentiteter.\n\nSådan gør du:\n1. Sammenlign [enhederne i Panel Assistant]({integration_url}) med denne liste.\n2. Bekræft kun, hvis hvert panel hører til sin eksisterende konfiguration.\n3. Vælg Send eller Indsend én gang for at beholde konfigurationerne for alle de viste paneler.\n\n{panels}\n\n[Læs mere]({learn_more_url})"
+            "title": "Keep the existing Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\n1. In [Panel Assistant devices]({integration_url}), check that each name and network address below belongs to the panel you set up.\n2. Select **Submit** once only if every panel matches its existing setup. Home Assistant will keep those setups, including their controls and sensors.\n\n{panels}\n\n[Learn more]({learn_more_url})"
           },
           "init": {
-            "title": "Behold de eksisterende konfigurationer",
-            "description": "Panel Assistant skal have din bekræftelse, før de eksisterende konfigurationer beholdes under nye enhedsidentiteter for de paneler, der vises på næste trin.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Vælg **Gennemgå og bekræft** for at se panelerne, eller **Send til udvikleren**, hvis noget ser forkert ud.\n\n[Læs mere]({learn_more_url})",
+            "title": "Confirm the panels’ Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\nA panel app update can make a panel look like a new device to Home Assistant. Confirming lets each panel keep its existing setup and entities in Home Assistant.\n\n1. Select **Review and confirm** to check which panels are affected.\n2. Select **Send to the developer** if something looks wrong.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_identity": "Gennemgå og bekræft",
               "send_report": "Send til udvikleren",
@@ -2965,8 +2965,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Løs fejl på panelet",
-            "description": "Home Assistant har endnu ikke tilladelse til at opdatere {panel}.\n\nSådan gør du:\n1. Følg [trinnene til gendannelse]({repair_url}).\n2. Vælg **Tillad opdateringer** og derefter **Send eller Indsend**, og godkend anmodningen på {panel}.\n\n[Læs mere]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If {panel} is working as expected, you can keep using it and allow updates when you next need one.\n\nHome Assistant is not yet allowed to update the panel.\n\n1. Choose **Allow updates**, then select **Submit** and approve the prompt on {panel}.\n2. Return to this Repair and select **Try again** to retry the update.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Løs fejl på panelet",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -3022,7 +3022,7 @@
           "authorize_adb": "Der kræves stadig godkendelse i Android på {panel}.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Markér **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n\nForløbet fortsætter automatisk efter godkendelsen.\n\n[Læs mere]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panelet svarer ikke længere til det gemte mål. Kontrollér panelet, før du prøver igen.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistants legitimationsoplysninger til ADB er ændret. Kontrollér panelet, før du prøver igen.",
           "retry_panel_ambiguous": "Den installerede app på panelet kunne ikke verificeres. Der blev ikke startet nogen ny installation.",
@@ -3062,11 +3062,11 @@
         "step": {
           "authorize_adb": {
             "title": "Tillad opdateringer",
-            "description": "Home Assistant kan ikke installere opdateringer på {panel}, før du tillader ADB-forbindelsen.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}), og vælg derefter knappen Send eller Indsend for at sende godkendelsesanmodningen.\n2. Markér **Tillad altid fra denne computer (Always allow from this computer)** på {panel}, og tryk derefter på **Tillad (Allow)**.\n3. Vent her, til godkendelsen er gennemført. Android kan omtale Home Assistant som en computer.\n\n[Læs mere]({learn_more_url})"
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then select **Submit** to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. This step grants Home Assistant access through the Android Debug Bridge (ADB). Start the update separately when you are ready.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Tillad opdateringer",
-            "description": "Home Assistant kan ikke installere opdateringer på {panel}, før du tillader ADB-forbindelsen.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Vælg **Tillad opdateringer** for at sende godkendelsesanmodningen, eller vælg **Send til udvikleren**, hvis godkendelse ikke hjælper.\n\n[Læs mere]({learn_more_url})",
+            "description": "This request affects updates to the Panel Assistant app on {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Select **Allow updates** to review how to ask the panel to approve Home Assistant’s connection.\n2. Select **Send to the developer** if the panel does not show an approval request after you submit it or approval does not help.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "authorize_adb": "Tillad opdateringer",
               "send_report": "Send til udvikleren",
@@ -3122,28 +3122,29 @@
     },
     "another_home_assistant": {
       "title": "{panel} er logget ind på en anden Home Assistant-instans",
-      "description": "{panel} er tilføjet her, men er stadig logget ind på en anden Home Assistant-instans.\n\nSådan gør du:\n1. [Åbn panelets forbindelse til Home Assistant]({configure_url}).\n2. Indtast adressen på denne Home Assistant-instans, og gem, hvis panelet skal oprette forbindelse hertil.\n3. Opret forbindelse igen, og log ind med den konto, panelet skal bruge. Behold ellers den nuværende server, og ignorér denne reparation."
+      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. [Open the panel’s Home Assistant connection settings]({configure_url}).\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair."
     },
     "remove_from_panel": {
-      "title": "Fjern Panel Assistant fra {panel}",
+      "title": "Confirm removal of Panel Assistant from {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Fjern eller behold Panel Assistant",
+            "title": "Keep Panel Assistant or confirm removal",
             "menu_options": {
               "confirm": "Fjern Panel Assistant",
               "keep_app": "Behold Panel Assistant",
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport"
-            }
+            },
+            "description": "Requesting removal leaves {panel} as it is, so you can wait until you are ready to remove Panel Assistant.\n\nChoose **Remove Panel Assistant** to review what removal changes, or **Keep Panel Assistant** to cancel the request."
           },
           "authorize_adb": {
             "title": "Tillad Home Assistant på {panel}",
-            "description": "Panel Assistant kan ikke fjernes fra {panel}, før panelet tillader Home Assistants ADB-forbindelse.\n\nSådan fjerner du appen:\n1. Læs [trinnene til gendannelse]({recovery_url}), og vælg derefter knappen Send eller Indsend for at sende godkendelsesanmodningen.\n2. Markér **Tillad altid fra denne computer (Always allow from this computer)** på {panel}, og tryk derefter på **Tillad (Allow)**.\n3. Vent her. Spørgsmålet om fjernelse vises igen, når panelet har givet tilladelse.\n\n[Læs mere]({learn_more_url})"
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then select **Submit** to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**. This grants Home Assistant access through the Android Debug Bridge (ADB).\n3. Wait here for approval to finish. You will return to the removal question.\n\n[Learn more]({learn_more_url})"
           },
           "confirm": {
             "title": "Fjern Panel Assistant fra {panel}",
-            "description": "Panel Assistant gendanner panelets startskærm og de producentapps og indstillinger, som appen har ændret. Derefter afinstallerer appen sig selv og sletter panelet fra Home Assistant. Appens indstillinger på panelet slettes.\n\nSådan fjerner du appen:\n1. Læs [hvad fjernelsen kan betyde for dette panel]({risks_url}). Nogle paneler mister adgangen til Android-indstillinger eller netværksfejlfinding. Det kan gøre det umuligt at geninstallere appen uden at åbne panelets kabinet.\n2. Vælg knappen Send eller Indsend for at bekræfte fjernelsen.\n\nHvis du ikke længere vil fjerne appen, skal du lukke denne dialog og vælge Behold Panel Assistant. Det ændrer intet på panelet.\n\n[Læs mere]({learn_more_url})"
+            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Select **Submit** to confirm removal.\n\nIf you want to keep the app, close this dialog and choose **Keep Panel Assistant** to cancel the request.\n\n[Learn more]({learn_more_url})"
           },
           "send_report": {
             "title": "Send til udvikleren",
@@ -3211,7 +3212,7 @@
     },
     "entity_filter_not_converged": {
       "title": "{panel} har ikke accepteret sit entitetsfilter",
-      "description": "{panel} har i mindst 30 minutter afvist eller ikke kunnet gennemføre den samme opdatering af entitetsfilteret. Panelet beholder det eksisterende sæt.\n\nSådan løser du det:\n1. Åbn [entitetsindstillingerne]({entities_url}) for {panel}, og kontrollér filteret og forbindelsesstatus."
+      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. Open [Entities]({entities_url}) and search for one entity you expected the change to add or remove. Look for it under **Current subscribed entities** to see whether the panel receives it now."
     },
     "dashboard_unfiltered": {
       "title": "{panel} viser sit betjeningspanel uden entitetsfiltrering",
@@ -3219,7 +3220,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "{panel} åbnede sit betjeningspanel med alle entiteter, fordi entitetsfilteret ikke blev klargjort i tide. Panelet prøver igen og vender selv tilbage til det filtrerede betjeningspanel.\n\nSådan løser du det:\n1. Åbn [entitetsindstillingerne]({entities_url}) for {panel} for at se, hvad panelet venter på.\n2. Følg trinnene dér, hvis panelet beder om et valg eller et nyt login.\n\n[Læs mere]({learn_more_url})",
+            "description": "{panel} is showing its dashboard without limiting which Home Assistant entities it receives, so this can wait if the dashboard is working for you.\n\nThe panel opened the dashboard after it ran out of time to prepare its filter. It keeps trying and returns to the filtered dashboard when the filter is ready.\n\n1. Open [Entities]({entities_url}) to see what the panel is waiting for.\n2. If it asks for a decision or a new sign-in, follow its steps there.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -3264,7 +3265,7 @@
           },
           "init": {
             "title": "Root-adgang mistet",
-            "description": "{panel} havde root-adgang tidligere siden opstarten, men root svarer ikke længere.\n\nSådan løser du det:\n1. Læs [vejledningen til genstart]({learn_more_url}).\n2. Vælg **Genstart panelet** for at gendanne adgangen, eller **Send til udvikleren**, hvis problemet fortsætter.\n\n[Læs mere]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can wait to restart until you need a feature that relies on root access, such as some app installs.\n\n{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Select **Restart the panel** to check whether root answers after a restart, or **Send to the developer** if it keeps happening.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_restart": "Genstart panelet",
               "send_report": "Send til udvikleren",
@@ -3310,7 +3311,7 @@
         "step": {
           "init": {
             "title": "Færdiggør opsætningen af panelet",
-            "description": "Installationen eller opdateringen af {panel} kunne ikke gennemføre det sidste trin på panelet. Trinnet gør Panel Assistant til panelets startskærm, hvis det blev valgt under opsætningen på panelet. Det giver appen mulighed for at låse skærmen som enhedsadministrator og anvender opsætningen for panelmodellen. Hvis {panel} gennemfører trinnet af sig selv, lukkes denne reparation automatisk.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Vælg **Færdiggør opsætningen nu** for at køre trinnet, eller **Spørg ikke igen** for at forhindre nye forsøg. Opsætningshandlinger, der allerede er sendt, kan stadig træde i kraft på panelet. Næste gang du installerer eller opdaterer {panel}, køres trinnet igen.\n\n[Læs mere]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\nIf the panel finishes setup on its own, this Repair closes automatically.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Finish the setup now** to retry. Select **Stop asking** to leave the panel as it is. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Færdiggør opsætningen nu",
               "reopen_update": "Genåbn reparationen for opdateringen",
@@ -3397,7 +3398,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "{panel} svarer på netværket, men har ikke oprettet forbindelse til Home Assistant, så panelets betjeningselementer og side i sidebjælken mangler.\n\nSådan løser du det:\n1. [Åbn panelets konfigurationsside]({panel_page}), og log ind på denne Home Assistant-instans.\n2. Vent på, at panelet opretter forbindelse. Så forsvinder denne reparation.\n\n[Læs mere]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. [Open the panel’s setup page]({panel_page}) in your browser and sign in with the Home Assistant account you want the panel to use.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -3438,7 +3439,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "{panel} er logget ind og forsøger at oprette forbindelse til Home Assistant på {home_assistant}, men der er ikke kommet nogen forbindelse fra panelet. Derfor mangler dets betjeningselementer og side i sidebjælken. Et nyt login hjælper ikke.\n\nSådan løser du det:\n1. [Skift adressen på panelet]({panel_connection}), hvis {home_assistant} ikke er adressen til denne Home Assistant-instans.\n2. Sørg for, at panelet kan nå {host} på TCP-port {port}. En firewall eller et isoleret netværk skal tillade, at panelet åbner forbindelser til Home Assistant.\n3. Vent på, at panelet opretter forbindelse. Så forsvinder denne reparation.\n\n[Læs mere]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix the connection before you need those features.\n\nThe panel is signed in and trying to connect to {home_assistant}. Signing in again will not help.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. If {home_assistant} is the wrong address for this Home Assistant, [change it on the panel]({panel_connection}).\n2. If a firewall or separate network stands between them, allow the panel to connect to Home Assistant at {host} on TCP port {port}.\n3. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -3475,15 +3476,15 @@
     },
     "ha_certificate_untrusted": {
       "title": "{panel} stoler ikke på Home Assistants certifikat",
-      "description": "{panel} er logget ind, men afviser certifikatet, som vises, når panelet opretter forbindelse til Home Assistant. Derfor mangler dets betjeningselementer og side i sidebjælken. Et nyt login hjælper ikke. Panel Assistant overfører Home Assistants certifikat til panelet via panelets Android Debug Bridge (ADB), så du behøver ikke gøre noget.\n\nSådan gør du:\n1. Vent på, at panelet opretter forbindelse. Så forsvinder denne reparation. Hvis det ikke sker, skal du kontrollere [adressen til Home Assistant på panelet]({panel_connection})."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant while Panel Assistant tries to fix the connection, so you can wait for it to finish.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant is trying to provide the certificate to the panel through the Android Debug Bridge (ADB). Signing in again will not help.\n\n1. Wait for the panel to reconnect. This Repair then goes away.\n2. If the panel stays disconnected, check the [Home Assistant address on the panel]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} stoler ikke på Home Assistants certifikat",
-      "description": "{panel} er logget ind, men kan ikke verificere det certifikat, det modtager fra Home Assistant. Panelets betjeningselementer og side i sidebjælken er utilgængelige. Panel Assistant kunne ikke levere certifikatet automatisk.\n\nSådan løser du det:\n1. Kontrollér [adressen til Home Assistant på panelet]({panel_connection}), og sørg for, at panelappen er opdateret. Hvis Home Assistant selv leverer certifikatet, skal du kontrollere, at det er gyldigt for den adresse.\n2. Hvis en omvendt proxy leverer certifikatet, skal du konfigurere den med et certifikat, panelet allerede stoler på. Denne reparation forsvinder, når forbindelsen genoprettes."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix its certificate problem before you need those features.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the panel reconnects."
     },
     "remove_previous_apps": {
       "title": "Fjern apps fra {panel}s tidligere konfiguration",
-      "description": "{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there; the panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, select Ignore."
+      "description": "You can keep using Panel Assistant on {panel} and remove the apps from the previous setup whenever you are ready.\n\n{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there. The panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, select Ignore."
     }
   },
   "options": {

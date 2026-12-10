@@ -644,16 +644,19 @@ async def test_a_blocked_panel_is_not_told_it_moved(
     prefix = f"component.{DOMAIN}.issues.{issue.translation_key}"
     placeholders = issue.translation_placeholders or {}
     title = texts[f"{prefix}.title"].format(**placeholders)
-    steps = (
+    opening, steps = (
         texts[f"{prefix}.fix_flow.step.init.description"]
         .format(**placeholders)
-        .split("\n1. ")[1]
+        .split("\n1. ", 1)
     )
     assert "moved" not in title
     assert STORED in title and MOVED in title
-    first, second = steps.split("\n2. ")
-    assert "reach" in first and STORED in first
-    assert "moved" in second and "add it again" in second
+    assert STORED in opening and MOVED in opening
+    first, remaining = steps.split("\n2. ", 1)
+    firewall, readd = remaining.split("\n3. ", 1)
+    assert "powered on" in first and "current network address" in first
+    assert "Home Assistant to connect to the panel on TCP port 8888" in firewall
+    assert "If the address has changed" in readd and "add the panel again" in readd
 
 
 @pytest.mark.parametrize(

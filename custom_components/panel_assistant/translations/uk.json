@@ -1197,19 +1197,19 @@
   "issues": {
     "panel_backup_reclaim_attention": {
       "title": "Не вдалося видалити стару резервну копію панелі",
-      "description": "Home Assistant має перевірену копію для відновлення. Стара резервна копія залишається на панелі {panel}, оскільки панель повідомила, що її сховище доступне лише для читання.\n\nЩоб усунути проблему:\n1. Відкрийте [Резервні копії]({backups_url}) у Home Assistant, щоб знайти копію для відновлення.\n2. Виконайте вказівки виробника панелі, щоб відновити можливість запису до її сховища.\n3. Повторно підключіть панель {panel} до Home Assistant. Panel Assistant автоматично повторить спробу видалення резервної копії."
+      "description": "This warning can wait if {panel} is working as expected, since the cleanup only removes an old backup that still takes up space.\n\nHome Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Follow the panel manufacturer's instructions to make its storage writable.\n3. Reconnect {panel} to Home Assistant. Panel Assistant will retry automatically."
     },
     "permissions_turned_off": {
       "title": "На {panel} вимкнено деякі дозволи програми.",
-      "description": "У налаштуваннях Android на панелі {panel} хтось вимкнув дозволи для застосунку панелі ({features}). Під час встановлення або оновлення застосунку Home Assistant зберігає цей вибір. Функції, яким потрібні ці дозволи, не працюватимуть, доки дозволи знову не ввімкнуть на панелі. Це повідомлення про проблему зникне автоматично після того, як Home Assistant під час встановлення або оновлення застосунку підтвердить, що всі ці дозволи ввімкнено.\n\nЩоб виправити:\n1. На панелі виконайте вказівки з [посібника з дозволів Android]({permissions_url}) і надайте Panel Assistant ці дозволи ({features}).\n2. Якщо ви вимкнули ці дозволи навмисно, виберіть «Ігнорувати»."
+      "description": "If your dashboard is working, this can wait until you need the functions that need these Android permissions ({features}).\n\nHome Assistant respects the permissions turned off in Android settings on {panel} when it installs or updates the app. This Repair clears the next time Home Assistant installs or updates the app and finds those permissions turned on.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow those permissions for Panel Assistant.\n2. To keep your choices, select Ignore. This hides the Repair and leaves the permissions off."
     },
     "panel_app_too_old": {
       "title": "{panel} потребує застосунку {required_version}",
-      "description": "Home Assistant не може бачити панель {panel} або керувати нею, оскільки застосунок версії {version} не підтримує цей протокол підключення.\n\nЩоб виправити:\n1. Відкрийте [Оновлення]({updates_url}) і встановіть сумісне оновлення застосунку для {panel}, якщо воно доступне.\n2. Дочекайтеся повторного підключення панелі."
+      "description": "If the dashboard on {panel} still works, you can leave it up, but update the app before you rely on Home Assistant to see or control the panel.\n\nApp {version} cannot use the connection this version of Panel Assistant requires.\n\n1. Open [Updates]({updates_url}) and install the update for this panel, if one is offered.\n2. Wait for the panel to reconnect."
     },
     "old_app_needs_090": {
       "title": "На {panel} досі працює старий застосунок",
-      "description": "Panel Assistant не може встановити або оновити програму на {panel}, доки там працює стара програма ha-paneld.\n\nЩоб виправити:\n1. Виконайте [безпечні кроки відновлення]({recovery_url}): експортуйте налаштування зі сторінки «Встановлення» старої програми, видаліть стару програму (io.github.maxlyth.hapaneld), а потім видаліть наявний запис цієї панелі в Panel Assistant, якщо він є.\n2. Додайте панель за допомогою поточної версії Panel Assistant. Завершіть налаштування на сторінці панелі, а потім натисніть «Надіслати» в Home Assistant.\n3. Імпортуйте налаштування на сторінці «Встановлення» нової програми, переглянувши зміни перед застосуванням. Потім знову ввійдіть у Home Assistant: на сторінці «Налаштування» в розділі «Підключення до Home Assistant» натисніть «Підключитися знову» поруч із пунктом «Вхід через браузер».\n\nПеред видаленням натисніть «Відновити головний екран» на сторінці «Встановлення» старої програми, якщо ви використовували її для приглушення програм виробника. Залиште мережевий ADB на порту 5555 увімкненим для нового встановлення. Налаштування MQTT не переносяться. Старі типові налаштування можуть замінити нові; після цього перевірте голосового помічника та фільтр сутностей на сторінці «Налаштування»."
+      "description": "If {panel}'s dashboard is still working, you can keep using it and leave this until you need to manage the panel with Panel Assistant.\n\nPanel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's Install page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then select Submit in Home Assistant.\n3. Import settings on the new app's Install page, reviewing the changes before applying them. Then sign in to Home Assistant again: on Configure, under Home Assistant connection, select Reconnect next to Browser sign-in.\n\nBefore uninstalling, select Restore the home screen on the old app's Install page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter on Configure afterwards."
     },
     "panel_permissions": {
       "title": "Дозволи на {panel} потребують уваги.",
@@ -1217,11 +1217,11 @@
         "step": {
           "commission_permissions": {
             "title": "Перевірити дозволи",
-            "description": "Через відсутні дозволи Android деякі функції на {panel} не працюють.\n\nЩоб виправити:\n1. На панелі виконайте вказівки з [посібника з дозволів Android]({permissions_url}): у розділі «Налаштування → Додатки → Panel Assistant» дозвольте камеру, мікрофон і сповіщення, якщо їх наведено.\n2. У розділі «Спеціальний доступ для додатків» дозвольте «Змінення системних налаштувань» і «Поверх інших додатків»; у розділі «Спеціальні можливості» увімкніть Panel Assistant.\n3. Поверніться сюди й натисніть «Надіслати», щоб перевірити ще раз.\n\n[Докладніше]({learn_more_url})"
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}). In Settings → Apps → Panel Assistant, allow **Camera** to view video from the panel, **Microphone** to use the voice assistant and **Notifications** to show Panel Assistant notifications, where listed.\n2. Under Special app access, allow **Modify system settings** so Panel Assistant can adjust screen brightness and **Display over other apps** so it can show controls such as its navigation bar over other apps. Under Accessibility, enable **Panel Assistant** so it can use Android navigation actions such as Back and perform screen gestures.\n3. Return here and select Submit to check again.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Дозволи потребують уваги",
-            "description": "Через відсутні дозволи Android деякі функції на {panel} не працюють.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Виберіть **Перевірити дозволи**, щоб переглянути вказівки, або **Надіслати розробнику**, якщо вони не допоможуть.\n\n[Докладніше]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. Select **Check permissions** for the steps on your panel and to check again after you make changes.\n2. Select **Send to the developer** if the steps do not help, or **Support report** to copy a report yourself.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "commission_permissions": "Перевірити дозволи",
               "send_report": "Надіслати розробнику",
@@ -1264,7 +1264,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "Застосунок панелі на {panel} зупинився посеред відновлення резервної копії, тож деяких налаштувань або стану панелі з копії може бракувати.\n\nЩоб виправити:\n1. Відкрийте [вкладку Встановлення]({install_url}) на сторінці панелі в бічній панелі Panel Assistant.\n2. Відновіть ту саму резервну копію ще раз.\n\n[Докладніше]({learn_more_url})",
+            "description": "If {panel} still works for what you need, this can wait until you want the rest of the backup restored.\n\nThe panel app on {panel} stopped part way through restoring a backup, so some settings or panel state from the backup may be missing.\n\nTo fix:\n1. Open the [Install tab]({install_url}) on the panel's page in the Panel Assistant sidebar.\n2. Restore the same backup again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -1301,19 +1301,19 @@
     },
     "panel_proximity_setup": {
       "title": "За бажанням налаштуйте датчик наближення на панелі {panel}.",
-      "description": "Панель {panel} не можна пробудити помахом руки, доки не налаштовано її датчик наближення. Використовувати датчик наближення необов’язково. Панель завжди можна пробудити дотиком до екрана.\n\nЩоб виправити:\n1. Відкрийте [налаштування датчика наближення]({configure_url}) і виберіть «Налаштувати датчик наближення на панелі».\n2. Станьте перед панеллю {panel} і виконайте вказівки на її екрані (це займе близько хвилини). Після збереження калібрування це повідомлення зникне автоматично.\n3. Якщо не хочете пробуджувати панель {panel} помахом руки, вимкніть її перемикач «Пробудження помахом» або виберіть «Ігнорувати».\n\n[Докладніше]({learn_more_url})"
+      "description": "You can still wake {panel} by touching the screen, so setup can wait until you want to wake it with a wave.\n\n1. Open [proximity setup]({configure_url}) and select Set up proximity on panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn off its Wake on wave switch or select Ignore.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "Голосовий помічник на {panel} не слухає.",
@@ -1321,7 +1321,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "Голосовий помічник на {panel} не слухає, оскільки під час перевірки мікрофона було записано лише тишу.\n\nЩоб виправити:\n1. Відкрийте [налаштування голосу]({configure_url}).\n2. Вимкніть і знову увімкніть «Голосовий помічник», щоб повторити перевірку.\n3. Якщо перевірка знову не вдасться, спробуйте інше [джерело аудіо]({audio_source_url}).\n\n[Докладніше]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check recorded only silence.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -1362,7 +1362,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "Голосовий помічник на {panel} не слухає, оскільки під час перевірки мікрофона не отримано аудіо.\n\nЩоб виправити:\n1. Відкрийте [налаштування голосу]({configure_url}).\n2. Вимкніть і знову увімкніть «Голосовий помічник», щоб повторити перевірку.\n3. Якщо перевірка знову не вдасться, спробуйте інше [джерело аудіо]({audio_source_url}).\n\n[Докладніше]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -1403,7 +1403,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "Голосовий помічник на {panel} не слухає, оскільки під час перевірки мікрофона не отримано аудіо ({detail}).\n\nЩоб виправити:\n1. Відкрийте [налаштування голосу]({configure_url}).\n2. Вимкніть і знову увімкніть «Голосовий помічник», щоб повторити перевірку.\n3. Якщо перевірка знову не вдасться, спробуйте інше [джерело аудіо]({audio_source_url}).\n\n[Докладніше]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio ({detail}).\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn Voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -1440,7 +1440,7 @@
     },
     "wake_word_kept": {
       "title": "{panel} зберіг власне слово активації {wake_word}.",
-      "description": "{panel} використовує власну модель для слова активації {wake_word} замість спільної моделі.\n\nЩоб виправити:\n1. [Відкрийте слова активації]({configure_url}).\n2. Якщо вам потрібна спільна модель, імпортуйте її маніфест .json і файл .tflite; імпорт тут замінює спільну копію й може оновити інші панелі."
+      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels."
     },
     "wake_word_refused": {
       "title": "{panel} не вдалося встановити слово активації {wake_word}.",
@@ -1448,7 +1448,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "{panel} не вдалося додати спільне слово активації {wake_word}: {reason}.\n\nЩоб виправити:\n1. [Відкрийте слова активації]({configure_url}).\n2. Виправте зазначену проблему, а потім імпортуйте сумісні маніфест .json і модель .tflite для microWakeWord; імпорт тут замінює спільну копію й може оновити інші панелі.\n\n[Докладніше]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. [Open wake words]({configure_url}) and check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. If the message says the name is already in use, check the wake words already on that panel before importing. Importing here replaces the shared copy and can update other panels.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -1485,7 +1485,7 @@
     },
     "volume_number_removed": {
       "title": "{panel} більше не має окремого числа гучності",
-      "description": "Автоматизації або скрипти більше не можуть використовувати цю видалену числову сутність гучності, щоб задавати гучність на {panel}:\n\n```text\n{entity}\n```\n\nЩоб виправити:\n1. Відкрийте [Автоматизації]({automations_url}) або [Скрипти]({scripts_url}) і знайдіть ці автоматизації або скрипти:\n\n   ```text\n   {users}\n   ```\n\n2. Замініть дії для видаленої числової сутності на `media_player.volume_set` для медіаплеєра цієї панелі, використовуючи `volume_level` від 0 до 1 (0.5 означає 50%).\n3. Збережіть зміни й проігноруйте це повідомлення про проблему."
+      "description": "If you already control volume with the media player on {panel}, this can wait until you need an automation or script that used the separate volume control.\n\nAutomations or scripts can no longer use this removed volume number to set the volume on {panel}:\n\n```text\n{entity}\n```\n\nTo fix:\n1. Open [Automations]({automations_url}) or [Scripts]({scripts_url}) and find these automations or scripts:\n\n   ```text\n   {users}\n   ```\n\n2. Replace actions for the removed number with `media_player.volume_set` on this panel’s media player, using `volume_level` from 0 to 1 (0.5 is 50%).\n3. Save your changes, then ignore this Repair."
     },
     "restart_required": {
       "title": "Перезапустіть Home Assistant, щоб завершити оновлення Panel Assistant",
@@ -1493,7 +1493,7 @@
         "step": {
           "confirm_restart": {
             "title": "Перезапустити Home Assistant",
-            "description": "У Home Assistant досі працює Panel Assistant {loaded}, тому встановлена збірка {installed} ще не активна.\n\nЩоб виправити:\n1. За потреби перегляньте [Panel Assistant]({integration_url}), а потім поверніться сюди.\n2. Натисніть «Надіслати», щоб зараз перезапустити Home Assistant.\n\n[Докладніше]({learn_more_url})"
+            "description": "You can keep using Panel Assistant {loaded} and restart Home Assistant when a brief interruption is convenient.\n\nThe installed build {installed} becomes active after Home Assistant restarts.\n\n1. Review [Panel Assistant]({integration_url}) if needed, then return here.\n2. Select Submit to restart Home Assistant now.\n\n[Learn more]({learn_more_url})"
           }
         }
       }
@@ -1504,15 +1504,15 @@
         "step": {
           "confirm_bind": {
             "title": "Підтвердити користувача панелі",
-            "description": "{panel} не може підключитися від імені {user}, доки ви не підтвердите цей обліковий запис.\n\nЩоб виправити:\n1. [Перевірте вхід на панелі]({configure_url}).\n2. Натисніть «Надіслати», лише якщо ви налаштували {user} для цієї панелі; після цього вона має підключитися знову.\n3. Якщо ви не впізнаєте запит, закрийте це діалогове вікно й проігноруйте проблему: будь-хто, хто увійшов у систему, може надіслати запит на підключення панелі.\n\n[Докладніше]({learn_more_url})"
+            "description": "{panel} cannot use Home Assistant as {user} until you confirm the account, and you can leave the request alone if you did not set it up.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Select **Submit** only if you set up {user} for this panel. The panel should then reconnect.\n3. If you do not recognise the request, close this dialog and ignore the issue. Anyone signed in can request a panel connection.\n\n[Learn more]({learn_more_url})"
           },
           "confirm_rebind": {
             "title": "Змінити користувача панелі",
-            "description": "Користувач {user} надіслав запит на підключення як {panel}, яка зараз приймає підключення від {bound_user}.\n\nЩоб виправити:\n1. [Перевірте вхід на панелі]({configure_url}).\n2. Натисніть «Надіслати», лише якщо ви змінили її обліковий запис на {user}; після цього підключення від {bound_user} більше не прийматимуться.\n3. Інакше закрийте це діалогове вікно й проігноруйте проблему: це може бути спробою захоплення керування.\n\n[Докладніше]({learn_more_url})"
+            "description": "You can leave this request alone if {panel} works with {bound_user}, because Home Assistant refuses the connection from {user} until you approve the change.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Select **Submit** only if you changed the panel’s account to {user}. Home Assistant will then accept the new account and stop accepting {bound_user} for this panel.\n3. Otherwise, close this dialog and ignore the issue. This may be a takeover attempt.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Підтвердити користувача панелі",
-            "description": "Панель {panel} надіслала запит на підключення до Home Assistant з обліковим записом, який потребує вашого підтвердження.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Виберіть **Перевірити й підтвердити**, щоб переглянути запит, або **Надіслати розробнику**, якщо щось здається підозрілим.\n\n[Докладніше]({learn_more_url})",
+            "description": "You can leave this request alone if {panel} already works with the account you want, but the account asking to connect needs an administrator’s approval.\n\n1. Select **Review and confirm** to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or select **Send to the developer**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "Перевірити й підтвердити",
               "confirm_rebind": "Перевірити й підтвердити",
@@ -1556,7 +1556,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "{panel} не може отримувати оновлення застосунку, хоча решта її функцій працюють.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення оновлень для цієї панелі]({recovery_url}).\n2. Відновіть доступ для налагодження або підключіть панель знову через USB, якщо цього вимагають вказівки.\n3. Коли це повідомлення про проблему зникне, поверніться до розділу «Оновлення» Home Assistant.\n\n[Докладніше]({learn_more_url})",
+            "description": "This Repair affects app updates for {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Check that the panel is on its usual network and that the address in Home Assistant matches the address in your router’s connected devices.\n2. Follow the [update recovery steps for this panel]({recovery_url}), which explain whether to continue in Home Assistant or connect the panel by USB.\n3. This Repair clears when the panel can receive updates again. Return to Home Assistant Updates after it clears.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -1592,12 +1592,12 @@
       }
     },
     "merged_panel_identity": {
-      "title": "Роз'єднати об'єднані панелі: {panels}",
+      "title": "Home Assistant sees these panels as one device ({panels})",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "{panels} мають спільний ідентифікатор пристрою, тому їхні нативні підключення відхиляються, а сутності не переміщуються.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant]({integration_url}).\n2. Оновіть застосунок на кожній із цих панелей, щоб кожна мала власний ідентифікатор.\n3. Потім видаліть об’єднаний пристрій і дайте панелям зареєструватися знову.\n\n[Докладніше]({learn_more_url})",
+            "title": "Separate the panels",
+            "description": "If the wall dashboards still work, you can leave the panels running until you need their controls in Home Assistant.\n\nHome Assistant is treating {panels} as the same panel, so it refuses their connections and leaves their existing entities where they are.\n\n1. [Open Panel Assistant devices]({integration_url}) and check the affected panels.\n2. Update the app on every affected panel so Home Assistant can tell them apart.\n3. Then delete the shared device from Home Assistant. For a device listed under Panel Assistant, delete its setup on the integration page. This removes the device’s controls and sensors, its settings in Home Assistant, the list of dashboards used for entity filtering, its storage history and its wake recordings. Home Assistant revokes its sign-in if it manages that account. The app and its settings stay on the panel, and existing backups are held for 30 days.\n4. Add the panels again separately. Home Assistant creates the supported controls and sensors again once the panels are set up and reconnect.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -1637,8 +1637,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Встановлення або оновлення не завершилося.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки**, щоб перевірити причину, а коли її буде усунуто — **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this install or update error until convenient.\n\nHome Assistant could not confirm that the installation finished.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to see the recorded error. After checking that error, select **Try again** to retry the installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -1677,7 +1677,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -1697,8 +1697,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Home Assistant не вдалося підключитися до панелі, щоб встановити Panel Assistant.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Якщо на панелі з’явиться запит, надайте дозвіл Home Assistant, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not prepare or obtain approval for its installation connection.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Look for a permission prompt on the panel and approve Home Assistant if prompted, then select **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -1737,7 +1737,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -1757,8 +1757,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Panel Assistant не вдалося встановити, оскільки панель не пройшла перевірки безпеки.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки** й усуньте причину невдалої перевірки безпеки перед повторною спробою.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that it is the panel you meant to install on.\n2. Select **Support report** here and look for the check that stopped installation. If you cannot tell what to do from the report, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -1797,7 +1797,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -1817,8 +1817,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Panel Assistant не встановлено, оскільки випуск або перевірки його підготовки до встановлення було відхилено.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Перевірте вибраний випуск і підключення, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant rejected the installation file or could not prepare it safely on the panel.\n\n1. Select **Support report** here and look for the file or transfer error.\n2. If the report does not explain what to do next, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -1857,7 +1857,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -1877,8 +1877,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Home Assistant не вдалося завершити передавання або встановлення Panel Assistant.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Відновіть підключення панелі, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If your panel still works as expected, you can keep using it and leave this installation Repair until convenient.\n\nHome Assistant could not complete the connection or transfer needed to install Panel Assistant.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Open Panel Assistant on the panel if it is already installed, then select **Try again** here. If it fails again, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -1917,7 +1917,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -1937,8 +1937,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Android відхилив встановлення Panel Assistant.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки** й усуньте помилку Android перед повторною спробою.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation was refused before it completed.\n\n1. Check the panel's screen for an installation message and open its Android storage settings to check for free space.\n2. Select **Support report** here to see what Home Assistant recorded. If it does not explain what to do next, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -1977,7 +1977,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -1997,8 +1997,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Panel Assistant встановлено, але він не запустився.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Відкрийте Panel Assistant на панелі, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. On the panel, open Panel Assistant from the app list.\n2. If it opens, select **Try again** here. If it will not open, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -2037,7 +2037,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -2057,8 +2057,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Panel Assistant запустився, але Home Assistant не вдалося підтвердити його справну роботу.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Відкрийте Panel Assistant на панелі й відновіть його підключення, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant shows your dashboard, you can keep using it and leave this check until convenient.\n\nThe app started, but Home Assistant could not confirm that it was ready.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel, then select **Try again** here. If it fails again, select **Support report** for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -2097,7 +2097,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -2117,8 +2117,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Home Assistant не може визначити, чи встановлення змінило панель.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки** й перевірте панель перед повторною спробою. Не перевстановлюйте й не видаляйте застосунок та не скидайте налаштування панелі, доки її стан невідомий.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient while installation stays paused.\n\nThe installation may have changed the panel before contact was lost.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message.\n2. Select **Support report** here for the recorded error. Do not reinstall, uninstall or reset the app while its state is unknown. If you cannot tell what happened, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -2157,7 +2157,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -2177,8 +2177,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Наступне встановлення заблоковано, доки Home Assistant не зможе перевірити панель.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки** й відновіть можливість перевірки панелі перед повторною спробою. Не перевстановлюйте й не скидайте застосунок.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave further installation paused until convenient.\n\nHome Assistant has blocked another installation because it could not confirm the panel's app after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel and select **Support report** here to read the last check that failed. Do not reinstall or reset the app. If the check still fails, select **Send to the developer** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -2217,7 +2217,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -2237,8 +2237,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Panel Assistant встановлено на панелі, але Home Assistant не зміг зв’язатися з нею на порту 8888.\n\nЩоб виправити:\n1. Дозвольте Home Assistant доступ до панелі на порту 8888 у правилах брандмауера або VLAN вашої мережі ([довідка]({repair_url})).\n2. Знову додайте панель із тією самою адресою, а потім виберіть тут **Очистити помилку**.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Check the panel's current network address against the address you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then select **Clear error** here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -2277,7 +2277,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -2297,8 +2297,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Home Assistant не вдалося підтвердити завершення оновлення Panel Assistant.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Відновіть підключення панелі й перегляньте **Звіт для підтримки**, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here for the recorded error, then **Try again** after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "Встановлення або оновлення не завершилося.{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки**, щоб перевірити причину, а коли її буде усунуто — **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2354,7 +2354,7 @@
           "authorize_adb": "Досі потрібен дозвіл Android на {panel}.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}).\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n\nПісля надання дозволу процес продовжиться автоматично.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -2393,8 +2393,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Home Assistant не вдалося підтвердити завершення оновлення Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте [посібник з відновлення]({repair_url}).\n2. {panel_install_guidance}\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. {panel_install_guidance}\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "Встановлення або оновлення не завершилося.{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки**, щоб перевірити причину, а коли її буде усунуто — **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2450,7 +2450,7 @@
           "authorize_adb": "Досі потрібен дозвіл Android на {panel}.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}).\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n\nПісля надання дозволу процес продовжиться автоматично.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -2489,8 +2489,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "До збою оновлення передавалося зі швидкістю приблизно {transfer_rate} KB/s.\n\nЩоб виправити:\n1. Перезапустіть панель і виберіть **Спробувати ще раз**. Див. [кроки відновлення]({repair_url}).\n2. Якщо збій повториться, перегляньте **Звіт для підтримки** і виконайте [кроки відновлення]({repair_url}).\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then select **Try again**. See the [recovery steps]({repair_url}).\n2. If it fails again, check **Support report** and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "Встановлення або оновлення не завершилося.{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки**, щоб перевірити причину, а коли її буде усунуто — **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2546,7 +2546,7 @@
           "authorize_adb": "Досі потрібен дозвіл Android на {panel}.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}).\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n\nПісля надання дозволу процес продовжиться автоматично.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -2585,8 +2585,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Застосунок панелі встановлено, але оновлення його WebView (рушія браузера) не завершилося.\n\n{webview_guidance}\n\nЩоб виправити:\n1. Виконайте вказівки з [посібника з оновлення WebView для вашої моделі]({webview_guide_url}).\n2. Виберіть **Звіт для підтримки**, щоб переглянути збережену причину з панелі перед повторною спробою.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and select **Support report** for the recorded cause before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "Встановлення або оновлення не завершилося.{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки**, щоб перевірити причину, а коли її буде усунуто — **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2642,7 +2642,7 @@
           "authorize_adb": "Досі потрібен дозвіл Android на {panel}.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}).\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n\nПісля надання дозволу процес продовжиться автоматично.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -2680,8 +2680,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Повторна спроба не завершилася, тому збережені помилка та звіт залишаються доступними.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки** й перевірте зазначену причину перед повторною спробою. Очищення цієї помилки не надає дозволу на встановлення.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nRetry did not complete, so the error and report remain available.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here and read the recorded error before retrying. Clearing this error does not authorize an installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "Встановлення або оновлення не завершилося.{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки**, щоб перевірити причину, а коли її буде усунуто — **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2731,7 +2731,7 @@
           "retrying": "Home Assistant перевіряє панель і повторює збережену операцію. Якщо Google Play Protect запитає на панелі, чи надіслати застосунок на перевірку безпеки, натисніть одну з кнопок цього запиту на панелі. Повторна спроба не продовжиться, доки ви не натиснете кнопку.\n\nЩоб виправити:\n1. За потреби прочитайте [вказівки щодо повторної спроби]({repair_url}).\n2. Дочекайтеся тут результату, перш ніж вирішувати, що робити далі.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -2755,7 +2755,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "{panel} підключена, але її збережена адреса {address} недоступна для операцій, яким вона потрібна.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant]({integration_url}).\n2. Якщо адреса панелі змінилася, додайте її знову за поточною адресою.\n3. Інакше відновіть доступ до {address}; це повідомлення зникне, коли за цією адресою відповідатиме саме ця панель.\n\n[Докладніше]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses its network address, such as opening its settings directly.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with {address}.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the address is the same, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -2796,7 +2796,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "{panel} підключено, але Home Assistant не може зв’язатися з панеллю за збереженою адресою {address} або за адресою {session_address}, яку повідомляє її підключення. Деякі дії потребують доступу за однією з цих адрес.\n\nЩоб виправити:\n1. Відновіть доступ Home Assistant до панелі за адресою {address}. Його може блокувати брандмауер. Проблема зникне, коли панель відповість, що буде видно в розділі [пристроїв Panel Assistant]({integration_url}).\n2. Якщо адреса панелі змінилася, додайте її там знову за поточною адресою.\n\n[Докладніше]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses the panel’s network address, such as opening its settings directly.\n\nHome Assistant could not verify the panel at its saved address {address} or at {session_address}, the address from its current connection.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with the addresses above.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the saved address is correct, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -2832,12 +2832,12 @@
       }
     },
     "panel_identity_mismatch": {
-      "title": "Перевірте адресу панелі {panel}",
+      "title": "Home Assistant can’t confirm the panel at {panel}’s address",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "За адресою {address} відповіла не {panel}, тому керування нею призупинено.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant]({integration_url}).\n2. Перевірте поточну адресу панелі.\n3. Якщо вона змінилася, додайте панель знову за цією адресою.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel’s network address",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, use **Send to the developer** to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -2873,12 +2873,12 @@
       }
     },
     "panel_link_shared": {
-      "title": "{panel} перевстановлено, але вона має спільну прив’язку пристрою",
+      "title": "Home Assistant can’t tell which setup belongs to {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "{panel} перевстановлено за адресою {address}, але вона має спільну прив’язку пристрою з {others}, тому керування нею призупинено.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant]({integration_url}).\n2. Видаліть {others}, лише якщо вони більше не використовуються; після цього {panel} приєднається знову автоматично.\n3. Якщо ті панелі досі використовуються, додайте {panel} знову.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check which setup belongs to the panel",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls after the reinstall because the panel at {address} also matches the setup for {others}.\n\n1. [Open Panel Assistant devices]({integration_url}) and check whether {others} are still in use.\n2. Delete those device setups from Panel Assistant in Home Assistant only if they are no longer in use. This removes their devices, controls, sensors, Home Assistant settings, dashboard lists for entity filtering, storage history and wake recordings, and revokes any panel sign-ins managed by Home Assistant. Their on-panel apps and settings stay in place, and existing backups are held for 30 days. {panel} then rejoins automatically.\n3. If any of those panels are still in use, add {panel} again instead.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -2914,16 +2914,16 @@
       }
     },
     "panel_identity_confirmation": {
-      "title": "Зберегти наявні налаштування панелі {panel}",
+      "title": "Confirm that {panel} should keep its Home Assistant setup",
       "fix_flow": {
         "step": {
           "confirm_identity": {
-            "title": "Зберегти конфігурації",
-            "description": "Потрібно підтвердити перелічені панелі, перш ніж їхні наявні налаштування можна буде зберегти під новими ідентифікаторами пристроїв.\n\nЩоб виправити:\n1. [Звірте пристрої Panel Assistant]({integration_url}) із цим списком.\n2. Підтверджуйте, лише якщо кожна панель відповідає своїм наявним налаштуванням.\n3. Натисніть «Надіслати» один раз, щоб зберегти всі перелічені налаштування.\n\n{panels}\n\n[Докладніше]({learn_more_url})"
+            "title": "Keep the existing Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\n1. In [Panel Assistant devices]({integration_url}), check that each name and network address below belongs to the panel you set up.\n2. Select **Submit** once only if every panel matches its existing setup. Home Assistant will keep those setups, including their controls and sensors.\n\n{panels}\n\n[Learn more]({learn_more_url})"
           },
           "init": {
-            "title": "Зберегти наявні налаштування",
-            "description": "Panel Assistant потребує вашого підтвердження, перш ніж зберегти наявні налаштування панелей, перелічених на наступному кроці, під їхніми новими ідентифікаторами пристроїв.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Виберіть **Перевірити й підтвердити**, щоб переглянути список панелей, або **Надіслати розробнику**, якщо щось здається підозрілим.\n\n[Докладніше]({learn_more_url})",
+            "title": "Confirm the panels’ Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\nA panel app update can make a panel look like a new device to Home Assistant. Confirming lets each panel keep its existing setup and entities in Home Assistant.\n\n1. Select **Review and confirm** to check which panels are affected.\n2. Select **Send to the developer** if something looks wrong.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_identity": "Перевірити й підтвердити",
               "send_report": "Надіслати розробнику",
@@ -2965,8 +2965,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Усунути помилку панелі",
-            "description": "Home Assistant ще не має дозволу оновлювати {panel}.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Дозволити оновлення**, потім натисніть **Надіслати** й підтвердьте запит на {panel}.\n\n[Докладніше]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If {panel} is working as expected, you can keep using it and allow updates when you next need one.\n\nHome Assistant is not yet allowed to update the panel.\n\n1. Choose **Allow updates**, then select **Submit** and approve the prompt on {panel}.\n2. Return to this Repair and select **Try again** to retry the update.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "Встановлення або оновлення не завершилося.{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки**, щоб перевірити причину, а коли її буде усунуто — **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Select **Support report** here to read the recorded error. Follow any guidance shown above before selecting **Try again**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -3022,7 +3022,7 @@
           "authorize_adb": "Досі потрібен дозвіл Android на {panel}.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}).\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n\nПісля надання дозволу процес продовжиться автоматично.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Панель більше не відповідає збереженій цілі. Перевірте її перед повторною спробою.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Вибраний випуск більше не збігається зі збереженим. Почніть нове встановлення.",
           "retry_credential_changed": "Облікові дані ADB у Home Assistant змінилися. Перевірте панель перед повторною спробою.",
           "retry_panel_ambiguous": "Не вдалося перевірити застосунок, встановлений на панелі. Нове встановлення не розпочато.",
@@ -3062,11 +3062,11 @@
         "step": {
           "authorize_adb": {
             "title": "Дозволити оновлення",
-            "description": "Home Assistant не може встановлювати оновлення на {panel}, доки ви не дозволите його підключення через ADB.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}), а потім натисніть «Надіслати», щоб надіслати запит на дозвіл.\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n3. Зачекайте тут до завершення надання дозволу; Android може називати Home Assistant комп’ютером.\n\n[Докладніше]({learn_more_url})"
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then select **Submit** to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. This step grants Home Assistant access through the Android Debug Bridge (ADB). Start the update separately when you are ready.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Дозволити оновлення",
-            "description": "Home Assistant не може встановлювати оновлення на {panel}, доки ви не дозволите його підключення через ADB.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Виберіть **Дозволити оновлення**, щоб надіслати запит на дозвіл, або **Надіслати розробнику**, якщо надання дозволу не допоможе.\n\n[Докладніше]({learn_more_url})",
+            "description": "This request affects updates to the Panel Assistant app on {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Select **Allow updates** to review how to ask the panel to approve Home Assistant’s connection.\n2. Select **Send to the developer** if the panel does not show an approval request after you submit it or approval does not help.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "authorize_adb": "Дозволити оновлення",
               "send_report": "Надіслати розробнику",
@@ -3122,28 +3122,29 @@
     },
     "another_home_assistant": {
       "title": "На панелі {panel} виконано вхід в інший екземпляр Home Assistant",
-      "description": "{panel} додано сюди, але на ній досі виконано вхід в інший Home Assistant.\n\nЩоб виправити:\n1. [Відкрийте підключення панелі до Home Assistant]({configure_url}).\n2. Якщо ви маєте намір підключити її сюди, введіть адресу цього Home Assistant і збережіть.\n3. Підключіться знову й увійдіть з обліковим записом, який має використовувати панель; інакше залиште поточний сервер і проігноруйте це повідомлення про проблему."
+      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. [Open the panel’s Home Assistant connection settings]({configure_url}).\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair."
     },
     "remove_from_panel": {
-      "title": "Прибрати Panel Assistant з {panel}",
+      "title": "Confirm removal of Panel Assistant from {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Видалити чи залишити Panel Assistant",
+            "title": "Keep Panel Assistant or confirm removal",
             "menu_options": {
               "confirm": "Видалити Panel Assistant",
               "keep_app": "Залишити Panel Assistant",
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки"
-            }
+            },
+            "description": "Requesting removal leaves {panel} as it is, so you can wait until you are ready to remove Panel Assistant.\n\nChoose **Remove Panel Assistant** to review what removal changes, or **Keep Panel Assistant** to cancel the request."
           },
           "authorize_adb": {
             "title": "Дозволити Home Assistant на {panel}",
-            "description": "Panel Assistant неможливо видалити з {panel}, доки панель не дозволить підключення Home Assistant через ADB.\n\nЩоб видалити:\n1. Прочитайте [кроки відновлення]({recovery_url}), а потім натисніть «Надіслати», щоб відправити запит на дозвіл.\n2. На {panel} установіть прапорець **Завжди дозволяти з цього комп’ютера**, а потім торкніться **Дозволити**.\n3. Зачекайте тут; запитання про видалення з’явиться знову, щойно панель надасть дозвіл.\n\n[Докладніше]({learn_more_url})"
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then select **Submit** to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**. This grants Home Assistant access through the Android Debug Bridge (ADB).\n3. Wait here for approval to finish. You will return to the removal question.\n\n[Learn more]({learn_more_url})"
           },
           "confirm": {
             "title": "Прибрати Panel Assistant з {panel}",
-            "description": "Panel Assistant відновлює головний екран панелі, а також застосунки й налаштування виробника, які він змінив, потім видаляє себе й вилучає цю панель із Home Assistant. Його налаштування на панелі видаляються.\n\nЩоб видалити:\n1. Прочитайте, [як видалення може вплинути на цю панель]({risks_url}). Деякі панелі втрачають доступ до Налаштувань Android або мережевого налагодження, через що повторно встановити застосунок без відкриття панелі може бути неможливо.\n2. Виберіть «Надіслати», щоб підтвердити видалення.\n\nЯкщо ви більше не хочете його видаляти, закрийте це діалогове вікно й натомість виберіть «Залишити Panel Assistant»; це нічого не змінить на панелі.\n\n[Докладніше]({learn_more_url})"
+            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Select **Submit** to confirm removal.\n\nIf you want to keep the app, close this dialog and choose **Keep Panel Assistant** to cancel the request.\n\n[Learn more]({learn_more_url})"
           },
           "send_report": {
             "title": "Надіслати розробнику",
@@ -3211,7 +3212,7 @@
     },
     "entity_filter_not_converged": {
       "title": "{panel} не прийняв свій фільтр сутностей",
-      "description": "Уже щонайменше 30 хвилин {panel} відхиляє те саме оновлення фільтра сутностей або не може його застосувати. Він зберігає поточний набір сутностей.\n\nЩоб виправити:\n1. Відкрийте [налаштування сутностей]({entities_url}) для {panel} і перевірте стан фільтра та підключення."
+      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. Open [Entities]({entities_url}) and search for one entity you expected the change to add or remove. Look for it under **Current subscribed entities** to see whether the panel receives it now."
     },
     "dashboard_unfiltered": {
       "title": "{panel} показує інформаційну панель без фільтрування сутностей",
@@ -3219,7 +3220,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "{panel} відкрив інформаційну панель з усіма сутностями, бо не встиг підготувати фільтр сутностей. Він і далі пробує та сам повернеться до відфільтрованої інформаційної панелі.\n\nЩоб виправити:\n1. Відкрийте [налаштування сутностей]({entities_url}) для {panel}, щоб побачити, чого він чекає.\n2. Якщо він просить рішення або повторного входу, виконайте вказані там кроки.\n\n[Докладніше]({learn_more_url})",
+            "description": "{panel} is showing its dashboard without limiting which Home Assistant entities it receives, so this can wait if the dashboard is working for you.\n\nThe panel opened the dashboard after it ran out of time to prepare its filter. It keeps trying and returns to the filtered dashboard when the filter is ready.\n\n1. Open [Entities]({entities_url}) to see what the panel is waiting for.\n2. If it asks for a decision or a new sign-in, follow its steps there.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -3264,7 +3265,7 @@
           },
           "init": {
             "title": "Доступ root втрачено",
-            "description": "Після останнього завантаження панель {panel} мала доступ root, але root перестав відповідати.\n\nЩоб виправити:\n1. Прочитайте [вказівки щодо перезапуску]({learn_more_url}).\n2. Виберіть **Перезапустити панель**, щоб відновити цей доступ, або **Надіслати розробнику**, якщо проблема повторюється.\n\n[Докладніше]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can wait to restart until you need a feature that relies on root access, such as some app installs.\n\n{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Select **Restart the panel** to check whether root answers after a restart, or **Send to the developer** if it keeps happening.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_restart": "Перезапустити панель",
               "send_report": "Надіслати розробнику",
@@ -3310,7 +3311,7 @@
         "step": {
           "init": {
             "title": "Доналаштуйте панель",
-            "description": "Не вдалося виконати останній крок встановлення або оновлення на панелі {panel}. На цьому кроці Panel Assistant стає головним екраном, якщо це було запитано під час налаштування на самій панелі, отримує можливість блокувати екран як адміністратор пристрою та застосовує налаштування для цієї моделі панелі. Якщо панель {panel} виконає цей крок самостійно, це повідомлення про проблему закриється автоматично.\n\nЩоб виправити:\n1. Прочитайте [довідку розділу «Виправлення проблем»]({learn_more_url}).\n2. Виберіть **Завершити зараз**, щоб виконати цей крок, або **Більше не запитувати**, щоб припинити подальші спроби. Уже надіслані команди налаштування все ще можуть бути виконані на панелі. Цей крок буде виконано знову під час наступного встановлення або оновлення панелі {panel}.\n\n[Докладніше]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\nIf the panel finishes setup on its own, this Repair closes automatically.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Finish the setup now** to retry. Select **Stop asking** to leave the panel as it is. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Завершити налаштування зараз",
               "reopen_update": "Знову відкрити виправлення оновлення",
@@ -3398,7 +3399,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "{panel} відповідає в мережі, але не підключилася до Home Assistant, тому її елементи керування та сторінка на бічній панелі відсутні.\n\nЩоб виправити:\n1. [Відкрийте сторінку налаштування панелі]({panel_page}) і ввійдіть у цей Home Assistant.\n2. Дочекайтеся підключення панелі; тоді це виправлення зникне.\n\n[Докладніше]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. [Open the panel’s setup page]({panel_page}) in your browser and sign in with the Home Assistant account you want the panel to use.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -3439,7 +3440,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "{panel} виконала вхід і намагається підключитися до Home Assistant за адресою {home_assistant}, але з’єднання від неї не надійшло, тому її елементи керування та сторінка на бічній панелі відсутні. Повторний вхід не допоможе.\n\nЩоб виправити:\n1. Якщо {home_assistant} — не адреса цього Home Assistant, [змініть її на панелі]({panel_connection}).\n2. Дозвольте панелі доступ до {host} на TCP-порту {port}: брандмауер або ізольована мережа мають дозволяти панелі відкривати з’єднання з Home Assistant.\n3. Дочекайтеся підключення панелі; тоді це виправлення зникне.\n\n[Докладніше]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix the connection before you need those features.\n\nThe panel is signed in and trying to connect to {home_assistant}. Signing in again will not help.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. If {home_assistant} is the wrong address for this Home Assistant, [change it on the panel]({panel_connection}).\n2. If a firewall or separate network stands between them, allow the panel to connect to Home Assistant at {host} on TCP port {port}.\n3. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -3476,15 +3477,15 @@
     },
     "ha_certificate_untrusted": {
       "title": "Панель {panel} не довіряє сертифікату Home Assistant",
-      "description": "На панелі {panel} уже виконано вхід, але вона відхиляє сертифікат, який отримує під час підключення до Home Assistant. Через це її елементи керування й сторінка на бічній панелі відсутні. Повторний вхід не допоможе. Panel Assistant передає панелі сертифікат Home Assistant через її Android Debug Bridge (ADB). Від вас нічого не потрібно.\n\nЩоб виправити:\n1. Дочекайтеся підключення панелі. Після цього повідомлення про проблему зникне. Якщо панель не підключиться, перевірте [адресу Home Assistant на панелі]({panel_connection})."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant while Panel Assistant tries to fix the connection, so you can wait for it to finish.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant is trying to provide the certificate to the panel through the Android Debug Bridge (ADB). Signing in again will not help.\n\n1. Wait for the panel to reconnect. This Repair then goes away.\n2. If the panel stays disconnected, check the [Home Assistant address on the panel]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
       "title": "Панель {panel} не довіряє сертифікату Home Assistant",
-      "description": "На панелі {panel} уже виконано вхід, але вона не може перевірити сертифікат, який отримує від Home Assistant. Її елементи керування й сторінка на бічній панелі недоступні. Panel Assistant не вдалося автоматично передати сертифікат.\n\nЩоб виправити:\n1. Перевірте [адресу Home Assistant на панелі]({panel_connection}) і переконайтеся, що застосунок на панелі оновлено до актуальної версії. Якщо Home Assistant надає власний сертифікат, перевірте, чи дійсний він для цієї адреси.\n2. Якщо сертифікат надає зворотний проксі-сервер, налаштуйте його на використання сертифіката, якому панель уже довіряє. Повідомлення про проблему зникне після відновлення сеансу."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix its certificate problem before you need those features.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the panel reconnects."
     },
     "remove_previous_apps": {
       "title": "Видаліть застосунки з попередньої конфігурації панелі {panel}",
-      "description": "На панелі {panel} ще є застосунки з конфігурації, яку вона використовувала до Panel Assistant: {apps}. Усі їхні функції тепер можна налаштувати в Home Assistant.\n\nЩоб видалити застосунки:\n1. Відкрийте [сторінку встановлення панелі]({panel_install}) та видаліть там кожен із цих застосунків. Панель попросить підтвердити кожне видалення. Panel Assistant залишиться встановленим.\n2. Це повідомлення в розділі «Виправлення проблем» зникне, коли панель наступного разу підключиться до Home Assistant.\n\nЩоб залишити застосунки, виберіть «Ігнорувати»."
+      "description": "You can keep using Panel Assistant on {panel} and remove the apps from the previous setup whenever you are ready.\n\n{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there. The panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, select Ignore."
     }
   },
   "options": {
