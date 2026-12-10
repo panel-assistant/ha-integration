@@ -2579,7 +2579,10 @@ async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
             return flow.async_show_progress(
                 step_id="authorize_adb",
                 progress_action="authorize_adb",
-                description_placeholders={"panel": panel},
+                description_placeholders={
+                    "panel": panel,
+                    "recovery_url": INSTALL_RECOVERY_PLACEHOLDERS["recovery_url"],
+                },
                 progress_task=task,
             )
     return flow.async_show_form(

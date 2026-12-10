@@ -1775,9 +1775,13 @@ async def test_the_owner_can_withdraw_a_removal_request_and_keep_the_app(
 
 
 async def test_an_unauthorized_panel_is_asked_to_allow_home_assistant_in_the_repair(
-    hass: HomeAssistant, panel: tuple[FakePanel, TestServer], hass_client: Any
+    hass: HomeAssistant,
+    panel: tuple[FakePanel, TestServer],
+    hass_client: Any,
+    hass_ws_client: Any,
 ) -> None:
     """The Repair offers its own Allow step instead of naming one it lacks."""
+    from homeassistant.helpers.translation import async_get_translations
     from homeassistant.setup import async_setup_component
 
     from custom_components.panel_assistant.removal import REASON_ADB_AUTHORIZATION
@@ -1791,10 +1795,15 @@ async def test_an_unauthorized_panel_is_asked_to_allow_home_assistant_in_the_rep
     fake, server = panel
     entry = _entry(hass, server)
     await async_request_removal(hass, entry)
+    issue_id = removal_issue_id(entry.entry_id)
+    websocket = await hass_ws_client(hass)
+    await websocket.send_json({"id": 1, "type": "repairs/list_issues"})
+    issues = (await websocket.receive_json())["result"]["issues"]
+    issue = next(issue for issue in issues if issue["issue_id"] == issue_id)
     admin = await hass_client()
     response = await admin.post(
         "/api/repairs/issues/fix",
-        json={"handler": DOMAIN, "issue_id": removal_issue_id(entry.entry_id)},
+        json={"handler": DOMAIN, "issue_id": issue_id},
     )
     form = await _choose_removal(admin, await response.json())
     with patch(
@@ -1808,6 +1817,41 @@ async def test_an_unauthorized_panel_is_asked_to_allow_home_assistant_in_the_rep
 
     assert result["type"] == "form", result
     assert result["step_id"] == "authorize_adb"
+
+    allow_response = asyncio.Event()
+
+    async def wait_for_panel(*args: Any) -> str:
+        await allow_response.wait()
+        return "adb_still_unauthorized"
+
+    with patch(
+        "custom_components.panel_assistant.config_flow.async_authorize_existing_panel_adb",
+        wait_for_panel,
+    ):
+        try:
+            response = await admin.post(
+                f"/api/repairs/issues/fix/{result['flow_id']}", json={}
+            )
+            assert response.status == 200
+            progress = await response.json()
+            assert progress["type"] == "progress"
+            assert progress["progress_action"] == "authorize_adb"
+            locale_strings = await async_get_translations(
+                hass, "en", "issues", {DOMAIN}
+            )
+            english = locale_strings[
+                f"component.{DOMAIN}.issues.remove_from_panel.fix_flow.progress.authorize_adb"
+            ]
+            displayed = english.format_map(
+                {
+                    **issue["translation_placeholders"],
+                    **progress["description_placeholders"],
+                }
+            )
+            assert f"[recovery steps]({help_url('install-recovery')})" in displayed
+            assert f"[Learn more]({help_url('removal-risks')})" in displayed
+        finally:
+            allow_response.set()
     assert fake.installed == [PACKAGE_ID]
 
 
