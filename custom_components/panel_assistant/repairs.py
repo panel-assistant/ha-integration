@@ -66,7 +66,6 @@ from .repairs_failure import (
     adb_authorization_issue_id,
     async_clear_failure,
     async_clear_update_failure_if_installed,
-    async_cleared_update_goal,
     async_compact_support_report,
     async_delete_issue_and_report,
     async_failure_events,
@@ -771,9 +770,8 @@ class InstallerFailureFlow(RepairsFlow):
                 step_id="clear_error", data_schema=vol.Schema({})
             )
         try:
-            # Read before the clear removes it: the update stays unconfirmed.
-            cleared = await async_cleared_update_goal(self.hass, self.issue_id)
-            await async_clear_failure(self.hass, self.issue_id)
+            # What it clears stays unconfirmed: read in the same step.
+            cleared = await async_clear_failure(self.hass, self.issue_id)
         except UpdateReportStorageError:
             return await self.async_step_support_report(storage_error=True)
         if cleared is not None:

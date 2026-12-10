@@ -491,9 +491,12 @@ class _FailureStore:
         *,
         dismiss_report: bool = False,
         retain_apk: Callable[[dict[str, Any]], bool] | None = None,
+        read: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         async with self.lock:
             records = await self.load()
+            if read is not None:
+                read(records.get(issue_id, {}))
             if when is not None and not when(records.get(issue_id, {})):
                 return
             if issue_id in records:
@@ -1251,8 +1254,8 @@ def updates_reached(
     )
 
 
-async def async_cleared_update_goal(
-    hass: HomeAssistant, issue_id: str
+def _cleared_update_goal(
+    issue_id: str, events: Any
 ) -> tuple[str, list[dict[str, Any]], bool] | None:
     """What an update Repair the owner clears leaves unconfirmed.
 
@@ -1260,9 +1263,6 @@ async def async_cleared_update_goal(
     ``update_target_reached`` reads), and whether an APK the panel has not
     proved it runs is among its goals.
     """
-    store = _failure_store(hass)
-    async with store.lock:
-        events = (await store.load()).get(issue_id, {}).get("events")
     if not isinstance(events, list):
         return None
     entry_id = update_failure_entry_id(issue_id, events)
@@ -1529,9 +1529,22 @@ async def async_failure_events(
     ]
 
 
-async def async_clear_failure(hass: HomeAssistant, issue_id: str) -> None:
-    """Clear the stored report when the owner clears the repair."""
-    await _failure_store(hass).clear(issue_id, dismiss_report=True)
+async def async_clear_failure(
+    hass: HomeAssistant, issue_id: str
+) -> tuple[str, list[dict[str, Any]], bool] | None:
+    """Clear the stored report when the owner clears the repair.
+
+    Returns what the cleared report leaves unconfirmed, read under the same
+    lock as the clear, so a failure recorded meanwhile is never cleared unread.
+    """
+    goal = None
+
+    def read(record: dict[str, Any]) -> None:
+        nonlocal goal
+        goal = _cleared_update_goal(issue_id, record.get("events"))
+
+    await _failure_store(hass).clear(issue_id, dismiss_report=True, read=read)
+    return goal
 
 
 async def async_delete_issue_and_report(hass: HomeAssistant, issue_id: str) -> None:

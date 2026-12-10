@@ -20,6 +20,7 @@ setup with a confirmed update and no pass running is never hidden.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import asdict
@@ -1524,3 +1525,41 @@ async def test_an_apk_proof_never_confirms_a_later_update_build(panel: Panel) ->
     assert panel.visible() == {UPDATE}, (
         "HOME from build 1500 cannot prove a later build 1600"
     )
+
+
+async def test_a_failure_recorded_while_clear_error_submits_stays_awaited(
+    panel: Panel,
+) -> None:
+    """Clear error waits for every build in the report it clears.
+
+    A later update's failure that lands while the owner's Clear error is
+    submitting is either cleared with it, and awaited, or left as its Repair.
+    """
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await panel.fails_before_delivery()
+    higher = "1.0.8 build 1600"
+
+    async def later_failure() -> None:
+        await async_record_update_failure(
+            panel.hass,
+            panel.entry.entry_id,
+            panel.entry.title,
+            higher,
+            RuntimeError("download timed out"),
+        )
+
+    menu = await panel._open(UPDATE)
+    await panel._step(menu, {"next_step_id": "clear_error"})
+    store = _failure_store(panel.hass)
+    async with store.lock:
+        clear = asyncio.create_task(panel._step(menu, {}))
+        await asyncio.sleep(0.05)
+        later = asyncio.create_task(later_failure())
+        await asyncio.sleep(0.05)
+    assert (await clear)["type"] == "create_entry"
+    await later
+    await panel.settle()
+    panel.runs(TARGET)
+    await panel.poll()
+    assert SETUP not in panel.visible(), "build 1500 cannot confirm the update to 1600"
+    assert panel.owed() == device_setup.OWED_UPDATE
