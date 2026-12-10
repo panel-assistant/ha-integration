@@ -1595,3 +1595,35 @@ async def test_http_signed_successor_settles_setup_receipt(
         assert CONF_DEVICE_SETUP_OWED in entry.data
     assert await async_setup_update_pending(hass, entry.entry_id) is (not home_ready)
     assert issues.async_get_issue(DOMAIN, failure_issue) is None
+
+
+async def test_finish_setup_stops_for_an_update_that_fails_during_its_refresh(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The update Repair appears while Finish setting up refreshes the panel.
+
+    The dialog was right to open, but the pass now belongs to that update:
+    nothing is sent, and what is owed stays for its Try again.
+    """
+    client, url, _setup_issue = await _repair(panel, hass_client)
+    hass, entry = panel.hass, panel.entry
+    refresh = panel.coordinator.async_refresh
+
+    async def refresh_as_an_update_fails() -> None:
+        await refresh()
+        await async_record_update_failure(
+            hass,
+            entry.entry_id,
+            entry.title,
+            "1.0.0 build 9001",
+            RuntimeError("download timed out"),
+        )
+
+    monkeypatch.setattr(panel.coordinator, "async_refresh", refresh_as_an_update_fails)
+    response = await client.post(url, json={})
+    result = await response.json()
+    assert result["errors"] == {"base": "panel_update_unverified"}, result
+    assert panel.state.connections == 0
+    assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_INSTALL
