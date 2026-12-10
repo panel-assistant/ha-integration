@@ -170,9 +170,8 @@ def _coordinator(entry: ConfigEntry) -> Any:
 def async_replace_awaited(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """A later update was delivered: it no longer waits for the cleared one."""
     if CONF_DEVICE_SETUP_AWAITS in entry.data:
-        data = dict(entry.data)
-        data.pop(CONF_DEVICE_SETUP_AWAITS)
-        hass.config_entries.async_update_entry(entry, data=data)
+        hass.config_entries.async_update_entry(entry, data=_without_awaited(entry.data))
+        _async_settle(hass, entry.entry_id)
 
 
 @callback

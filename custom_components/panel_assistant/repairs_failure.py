@@ -751,6 +751,10 @@ async def async_record_apk_submission(
         "reason": "The APK submission still needs verification",
         "apk_submission": True,
     }
+    if entry is not None and CONF_DEVICE_SETUP_AWAITS in entry.data:
+        # Sent after the owner cleared an update: proof the panel runs this
+        # APK replaces that wait. Proof of an earlier APK never does.
+        event["replaces_awaited"] = True
 
     async def settle(replacement: dict[str, Any] | None) -> None:
         write = hass.async_create_task(
@@ -1409,8 +1413,7 @@ async def async_clear_update_failure_if_installed(
                 )
             if not proved:
                 return False
-            # A later update's own report, not the cleared one it replaces.
-            apk_delivered = record.get("owner_cleared") is not True
+            apk_delivered = previous.get("replaces_awaited") is True
             # The APK's proof is its own build's alone: every update recorded
             # before it still needs its build, and so does a later one that
             # sent no APK. A later APK attempt is the saved APK's to govern.
@@ -1431,8 +1434,9 @@ async def async_clear_update_failure_if_installed(
         if apk_delivered and (entry := hass.config_entries.async_get_entry(entry_id)):
             from .device_setup import async_replace_awaited
 
-            # A later update's APK the panel proved it runs replaces the
-            # cleared update awaited, whether its install returned or timed out.
+            # An APK sent after the owner cleared an update, that the panel
+            # proved it runs after its install timed out, replaces that wait,
+            # as a returned delivery does (``_replace_awaited`` in update.py).
             async_replace_awaited(hass, entry)
         if (
             not verified_success
