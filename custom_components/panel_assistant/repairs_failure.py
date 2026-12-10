@@ -1403,9 +1403,13 @@ async def async_clear_update_failure_if_installed(
                 )
             if not proved:
                 return False
-            # The APK's proof is its own build's alone: every other update the
-            # report names, before or after it, still needs its build.
-            updates = [event for event in updates if event is not previous]
+            # The APK's proof is its own build's alone: every update recorded
+            # before it still needs its build, and so does a later one that
+            # sent no APK. A later APK attempt is the saved APK's to govern.
+            at = updates.index(previous)
+            updates = updates[:at] + [
+                event for event in updates[at + 1 :] if "artifact" not in event
+            ]
         # Every build the report's updates named, not the newest alone.
         return updates_reached(
             updates,
@@ -1581,7 +1585,6 @@ def _await_cleared_before_upgrade(
         entry is None
         or CONF_DEVICE_SETUP_AWAITS in entry.data
         or not isinstance(events, list)
-        or not _unresolved_apk_updates(events)
     ):
         return
     updates = [
@@ -1589,7 +1592,9 @@ def _await_cleared_before_upgrade(
         for event in events
         if isinstance(event, dict) and event.get("kind") == "update"
     ]
-    async_await_update(hass, entry, _awaited_builds(updates), True)
+    async_await_update(
+        hass, entry, _awaited_builds(updates), bool(_unresolved_apk_updates(events))
+    )
 
 
 async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> None:
