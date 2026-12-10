@@ -56,7 +56,7 @@ const supported = Boolean(manager && navigator.locks && globalThis.indexedDB);
 let release, raw, adb, sessionAdb, store, controller, transactionPorts;
 let handoff, handoffSettings, incomingAuthenticate, panelAssistantKey;
 let anotherHomeAssistant = false;
-let busy = false, quarantined = false;
+let busy = false, quarantined = false, handoffFailed = false;
 let receipt = null;
 let deadline;
 let rejectStop;
@@ -122,7 +122,8 @@ function quarantine(key = 'installErrorConnection', group = 'errors') {
     handoff?.cancel();
     rejectStop(new Error('session_closed'));
     message('error-text', key, group);
-    if (key === 'handoffFailure') element('retry').hidden = true;
+    handoffFailed = key === 'handoffFailure';
+    if (handoffFailed) element('retry').hidden = true;
     show('error');
   }
   closeResources();
@@ -159,8 +160,9 @@ function failureCode(error) {
     ? 'usb_busy' : error?.code ?? error?.message;
 }
 function noteFailure(error) {
+  // A handoff stop already tells the person to start again in Home Assistant.
   const code = failureCode(error);
-  if (!firstFailure && code && code !== 'session_closed') {
+  if (!handoffFailed && !firstFailure && code && code !== 'session_closed' && code !== 'handoff_cancelled') {
     firstFailure = code;
     support('cause', String(error?.code ?? error?.message ?? error));
     // Which check refused, when the step names it (the permission parsers do).
@@ -234,7 +236,10 @@ connect.addEventListener('click', async () => {
         adb: sessionAdb, usbDevice: raw, ensureCurrent,
         authenticate: async () => {
           ensureCurrent();
-          const verified = await incomingAuthenticate();
+          const verified = await incomingAuthenticate().catch(error => {
+            quarantine('handoffFailure', 'installer');
+            throw error;
+          });
           ensureCurrent();
           return verified;
         },
@@ -360,6 +365,7 @@ async function reconnect() {
   clearTimeout(deadline);
   support('alreadyInstalled', 'reconnect');
   const outcome = await ensureNetworkAdb(sessionAdb, { beforeRestart: () => { finished = true; } });
+  if (handoffFailed) return;
   support('networkAdb', outcome);
   finished = true;
   if (outcome === 'failed') {
@@ -375,6 +381,7 @@ async function reconnect() {
 }
 
 function finish(url) {
+  if (handoffFailed) return;
   finished = true;
   show('done');
   const link = element('open-setup');
