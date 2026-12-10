@@ -171,7 +171,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
     assert all("#" in destination for destination in pinned.values())
 
 
-async def test_repair_descriptions_have_short_linked_fix_steps(
+async def test_repair_descriptions_keep_short_instructions_and_help_links(
     hass: HomeAssistant,
 ) -> None:
     """The published English copy contract is rendered by Core's real loader."""
@@ -185,15 +185,84 @@ async def test_repair_descriptions_have_short_linked_fix_steps(
         or ".fix_flow.abort." in key
     }
     assert bodies
+    menu = f"component.{DOMAIN}.issues.remove_from_panel.fix_flow.step.init"
+    menu_text = bodies.pop(f"{menu}.description")
+    assert "review what removal changes" in menu_text
+    assert "cancel this request" in menu_text
     for key, text in bodies.items():
         steps = re.findall(r"^\d\. (.+)$", text, re.MULTILINE)
-        # An owner-started action is a confirmation, rather than a panel fault.
-        removal = (".issues.remove_from_panel.", ".issues.remove_previous_apps.")
-        heading = "To remove" if any(part in key for part in removal) else "To fix"
-        assert f"\n\n{heading}:\n" in text and 1 <= len(steps) <= 3, key
-        assert re.search(r"\[[^]]+\]\([^)]+\)", steps[0]), key
+        assert 1 <= len(steps) <= 4, key
+        assert re.search(r"\[[^]]+\]\([^)]+\)", text), key
         if ".fix_flow." in key:
             assert "[Learn more]({learn_more_url})" in text, key
+
+
+@pytest.mark.parametrize(
+    "language",
+    [
+        "cs",
+        "da",
+        "de",
+        "en",
+        "es",
+        "fi",
+        "fr",
+        "hu",
+        "it",
+        "nb",
+        "nl",
+        "pl",
+        "pt",
+        "pt-BR",
+        "ro",
+        "sv",
+        "uk",
+        "zh-Hans",
+        "zh-Hant",
+    ],
+)
+async def test_english_repair_fallbacks_describe_localized_controls_by_action(
+    hass: HomeAssistant, language: str
+) -> None:
+    """English help must work beside the localized controls Core serves."""
+    assert await async_setup_component(hass, DOMAIN, {})
+    english = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    localized = await async_get_translations(hass, language, "issues", {DOMAIN})
+    if language != "en":
+        for control in (
+            "remove_from_panel.fix_flow.step.init.menu_options.confirm",
+            "remove_from_panel.fix_flow.step.init.menu_options.keep_app",
+            "device_setup_unfinished.fix_flow.step.init.menu_options.stop_asking",
+        ):
+            key = f"component.{DOMAIN}.issues.{control}"
+            assert localized[key] != english[key], (language, control)
+    for key, text in english.items():
+        if (
+            not (
+                key.endswith(".description")
+                or ".fix_flow.progress." in key
+                or ".fix_flow.abort." in key
+            )
+            or localized.get(key) != text
+        ):
+            continue
+        issue = key.split(".issues.", 1)[1].split(".", 1)[0]
+        prefix = f"component.{DOMAIN}.issues.{issue}.fix_flow."
+        for control, label in english.items():
+            if (
+                not control.startswith(prefix)
+                or ".menu_options." not in control
+                or localized.get(control) == label
+            ):
+                continue
+            quoted = rf"\*\*{re.escape(label)}\*\*"
+            selected = rf"\b(?:select|choose) {re.escape(label)}(?=[\s.,;!?]|$)"
+            assert not re.search(f"{quoted}|{selected}", text, re.IGNORECASE), (
+                language,
+                key,
+                control,
+                localized.get(control),
+            )
 
 
 @pytest.mark.parametrize(

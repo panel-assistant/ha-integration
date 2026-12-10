@@ -1197,19 +1197,19 @@
   "issues": {
     "panel_backup_reclaim_attention": {
       "title": "無法移除舊的面板備份",
-      "description": "Home Assistant 已有經過驗證的復原副本。由於 {panel} 回報其儲存空間為唯讀，舊備份仍留在面板上。\n\n修復方式：\n1. 在 Home Assistant 中開啟[備份]({backups_url})，找出復原副本。\n2. 依照面板製造商的指示，讓儲存空間恢復為可寫入。\n3. 讓 {panel} 重新連線到 Home Assistant。Panel Assistant 會自動重試。"
+      "description": "This warning can wait if {panel} is working as expected, since the cleanup only removes an old backup that still takes up space.\n\nHome Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Follow the panel manufacturer's instructions to make its storage writable.\n3. Reconnect {panel} to Home Assistant. Panel Assistant will retry automatically."
     },
     "permissions_turned_off": {
       "title": "{panel} 上的部分應用程式權限已關閉。",
-      "description": "有人在 {panel} 的 Android 設定中關閉了面板應用程式的 {features}。Home Assistant 安裝或更新應用程式時會保留這項選擇，因此必須在面板上重新開啟這些權限，才能使用需要這些權限的功能。下次 Home Assistant 安裝或更新應用程式並確認權限已開啟時，這項修復事項會自動消失。\n\n修復方式：\n1. 在面板上依照 [Android 權限指南]({permissions_url})，允許 Panel Assistant 使用 {features}。\n2. 如果你是有意關閉這些權限，請選取「忽略」。"
+      "description": "If your dashboard is working, this can wait until you need the functions that need these Android permissions ({features}).\n\nHome Assistant respects the permissions turned off in Android settings on {panel} when it installs or updates the app. This Repair clears the next time Home Assistant installs or updates the app and finds those permissions turned on.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow those permissions for Panel Assistant.\n2. To keep your choices, ignore this Repair. This hides the Repair and leaves the permissions off."
     },
     "panel_app_too_old": {
       "title": "{panel} 需要應用程式 {required_version}",
-      "description": "應用程式 {version} 不支援這個連線通訊協定，因此 Home Assistant 無法偵測或控制 {panel}。\n\n修復方式：\n1. 開啟[更新]({updates_url})，如果有相容的應用程式更新，請為 {panel} 安裝。\n2. 等待面板重新連線。"
+      "description": "If the dashboard on {panel} still works, you can leave it up, but update the app before you rely on Home Assistant to see or control the panel.\n\nApp {version} cannot use the connection this version of Panel Assistant requires.\n\n1. Open [Updates]({updates_url}) and install the update for this panel, if one is offered.\n2. Wait for the panel to reconnect."
     },
     "old_app_needs_090": {
       "title": "{panel} 仍在執行舊版應用程式",
-      "description": "Panel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's Install page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then select Submit in Home Assistant.\n3. Import settings on the new app's Install page, reviewing the changes before applying them. Then sign in to Home Assistant again: on Configure, under Home Assistant connection, select Reconnect next to Browser sign-in.\n\nBefore uninstalling, select Restore the home screen on the old app's Install page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter on Configure afterwards."
+      "description": "If {panel}'s dashboard is still working, you can keep using it and leave this until you need to manage the panel with Panel Assistant.\n\nPanel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's installation page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then submit the form in Home Assistant.\n3. Import settings on the new app's installation page, reviewing the changes before applying them. Then sign in to Home Assistant again: reconnect the browser’s Home Assistant sign-in from the new app’s connection settings.\n\nBefore uninstalling, restore the home screen on the old app's installation page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter in the app’s settings afterwards."
     },
     "panel_permissions": {
       "title": "{panel} 上有權限需要處理。",
@@ -1217,11 +1217,11 @@
         "step": {
           "commission_permissions": {
             "title": "檢查權限",
-            "description": "{panel} 缺少必要的 Android 權限，部分功能因此無法使用。\n\n修復方式：\n1. 在面板上依照 [Android 權限指南]({permissions_url}) 前往「設定（Settings）」→「應用程式（Apps）」→「Panel Assistant」，允許畫面列出的相機、麥克風和通知權限。\n2. 在「特殊應用程式存取權（Special app access）」中允許「修改系統設定（Modify system settings）」與「顯示在其他應用程式上層（Display over other apps）」，然後在「無障礙設定（Accessibility）」中啟用 Panel Assistant。\n3. 回到這裡，選取「傳送」再次檢查。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}). In Android’s app settings for Panel Assistant, allow camera access to view video from the panel, microphone access to use the voice assistant and notifications to show Panel Assistant notifications, where available.\n2. Allow the app to change system settings so it can adjust screen brightness and to draw over other apps so it can show controls such as its navigation bar. Enable its accessibility service so it can go back in Android and perform screen gestures.\n3. Return here and submit this form to check again.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "有權限需要處理",
-            "description": "{panel} 缺少必要的 Android 權限，部分功能因此無法使用。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 選取**檢查權限**查看步驟。如果這些步驟無法解決問題，請選取**傳送給開發者**。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. Choose the option to check permissions for the steps on your panel and to check again after you make changes.\n2. Choose the option to send a report to the developer if the steps do not help, or open the support report to copy a report yourself.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "commission_permissions": "檢查權限",
               "send_report": "傳送給開發者",
@@ -1264,7 +1264,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 上的面板應用程式在還原備份的過程中停止，因此可能缺少備份中的部分設定或面板狀態。\n\n修復方式：\n1. 從 Panel Assistant 側邊欄開啟這台面板頁面上的[安裝分頁]({install_url})。\n2. 再次還原同一份備份。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "If {panel} still works for what you need, this can wait until you want the rest of the backup restored.\n\nThe panel app on {panel} stopped part way through restoring a backup, so some settings or panel state from the backup may be missing.\n\nTo fix:\n1. Open the [Install tab]({install_url}) on the panel's page in the Panel Assistant sidebar.\n2. Restore the same backup again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -1301,19 +1301,19 @@
     },
     "panel_proximity_setup": {
       "title": "選用設定：設定 {panel} 的近距離感測功能。",
-      "description": "{panel} 必須先設定近距離感測器，才能揮手喚醒面板。近距離感測是選用功能，你隨時可觸碰螢幕來喚醒面板。\n\n修復方式：\n1. 開啟[近距離感測設定]({configure_url})，選取「在面板上設定近距離感測（Set up proximity on panel）」。\n2. 站在 {panel} 前，依照畫面指示操作，約需一分鐘。儲存校正結果後，這項修復事項會自動消失。\n3. 如果你不想揮手喚醒 {panel}，請關閉「揮手喚醒（Wake on wave）」開關或選取「忽略」。\n\n[瞭解詳情]({learn_more_url})"
+      "description": "You can still wake {panel} by touching the screen, so setup can wait until you want to wake it with a wave.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "{panel} 上的語音助理未在聆聽。",
@@ -1321,7 +1321,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 上的語音助理未在聆聽，因為麥克風檢查只錄到靜音。\n\n修復方式：\n1. 開啟[語音設定]({configure_url})。\n2. 關閉再開啟「語音助理（Voice assistant）」，重新檢查。\n3. 如果仍然失敗，請換用其他[音訊來源（Audio source）]({audio_source_url})。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check recorded only silence.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -1362,7 +1362,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 上的語音助理未在聆聽，因為麥克風檢查未收到音訊。\n\n修復方式：\n1. 開啟[語音設定]({configure_url})。\n2. 關閉再開啟「語音助理（Voice assistant）」，重新檢查。\n3. 如果仍然失敗，請換用其他[音訊來源（Audio source）]({audio_source_url})。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -1403,7 +1403,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 上的語音助理未在聆聽，因為麥克風檢查未收到音訊（{detail}）。\n\n修復方式：\n1. 開啟[語音設定]({configure_url})。\n2. 關閉再開啟「語音助理（Voice assistant）」，重新檢查。\n3. 如果仍然失敗，請換用其他[音訊來源（Audio source）]({audio_source_url})。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio ({detail}).\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -1440,7 +1440,7 @@
     },
     "wake_word_kept": {
       "title": "{panel} 保留了自己的喚醒詞 {wake_word}。",
-      "description": "{panel} 正在使用自己的 {wake_word} 模型，而非共用模型。\n\n修復方式：\n1. [開啟喚醒詞設定]({configure_url})。\n2. 若要使用共用模型，請匯入它的 .json 資訊清單和 .tflite 檔案。在這裡匯入會取代共用副本，也可能更新其他面板。"
+      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels."
     },
     "wake_word_refused": {
       "title": "{panel} 無法安裝喚醒詞 {wake_word}。",
@@ -1448,7 +1448,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 無法新增共用的喚醒詞 {wake_word}：{reason}。\n\n修復方式：\n1. [開啟喚醒詞設定]({configure_url})。\n2. 修正回報的問題，再匯入相容的 microWakeWord .json 資訊清單和 .tflite 模型。在這裡匯入會取代共用副本，也可能更新其他面板。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. [Open wake words]({configure_url}) and check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. If the message says the name is already in use, check the wake words already on that panel before importing. Importing here replaces the shared copy and can update other panels.\n3. If the files match and the panel still refuses the model, use this Repair to copy a support report or send it to the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -1485,7 +1485,7 @@
     },
     "volume_number_removed": {
       "title": "{panel} 已沒有獨立的音量數值實體",
-      "description": "自動化或指令碼無法再使用這個已移除的音量數值實體來設定 {panel} 的音量：\n\n```text\n{entity}\n```\n\n修復方式：\n1. 開啟[自動化]({automations_url})或[指令碼]({scripts_url})，找出下列自動化或指令碼：\n\n   ```text\n   {users}\n   ```\n\n2. 將對已移除數值實體執行的動作改為對此面板的媒體播放器執行 `media_player.volume_set`，並將 `volume_level` 設為 0 到 1（0.5 是 50%）。\n3. 儲存變更，然後忽略這項修復事項。"
+      "description": "If you already control volume with the media player on {panel}, this can wait until you need an automation or script that used the separate volume control.\n\nAutomations or scripts can no longer use this removed volume number to set the volume on {panel}:\n\n```text\n{entity}\n```\n\nTo fix:\n1. Open [Automations]({automations_url}) or [Scripts]({scripts_url}) and find these automations or scripts:\n\n   ```text\n   {users}\n   ```\n\n2. Replace actions for the removed number with `media_player.volume_set` on this panel’s media player, using `volume_level` from 0 to 1 (0.5 is 50%).\n3. Save your changes, then ignore this Repair."
     },
     "restart_required": {
       "title": "重新啟動 Home Assistant 即可完成 Panel Assistant 更新",
@@ -1493,7 +1493,7 @@
         "step": {
           "confirm_restart": {
             "title": "重新啟動 Home Assistant",
-            "description": "Home Assistant 仍在執行 Panel Assistant {loaded}，因此已安裝的組建版本 {installed} 尚未生效。\n\n修復方式：\n1. 如有需要，請先查看 [Panel Assistant]({integration_url})，再回到這裡。\n2. 選取「傳送」，立即重新啟動 Home Assistant。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "You can keep using Panel Assistant {loaded} and restart Home Assistant when a brief interruption is convenient.\n\nThe installed build {installed} becomes active after Home Assistant restarts.\n\n1. Review [Panel Assistant]({integration_url}) if needed, then return here.\n2. Submit this form to restart Home Assistant now.\n\n[Learn more]({learn_more_url})"
           }
         }
       }
@@ -1504,15 +1504,15 @@
         "step": {
           "confirm_bind": {
             "title": "確認面板使用者",
-            "description": "必須先確認這個帳號，{panel} 才能以 {user} 的身分連線。\n\n修復方式：\n1. [檢查面板的登入狀態]({configure_url})。\n2. 只有在你曾將這台面板設為使用 {user} 時，才選取「傳送」。之後面板應會重新連線。\n3. 如果你不認得這項要求，請關閉對話方塊並忽略這項問題。任何已登入的使用者都能提出面板連線要求。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "{panel} cannot use Home Assistant as {user} until you confirm the account, and you can leave the request alone if you did not set it up.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Submit this form only if you set up {user} for this panel. The panel should then reconnect.\n3. If you do not recognise the request, close this dialog and ignore the issue. Anyone signed in can request a panel connection.\n\n[Learn more]({learn_more_url})"
           },
           "confirm_rebind": {
             "title": "變更面板使用者",
-            "description": "{user} 要求以 {panel} 的身分連線，但這台面板目前接受的是 {bound_user}。\n\n修復方式：\n1. [檢查面板的登入狀態]({configure_url})。\n2. 只有在你已將面板帳號改為 {user} 時，才選取「傳送」。此後面板將不再接受 {bound_user}。\n3. 否則請關閉對話方塊並忽略問題，因為可能有人試圖接管這台面板。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "You can leave this request alone if {panel} works with {bound_user}, because Home Assistant refuses the connection from {user} until you approve the change.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Submit this form only if you changed the panel’s account to {user}. Home Assistant will then accept the new account and stop accepting {bound_user} for this panel.\n3. Otherwise, close this dialog and ignore the issue. This may be a takeover attempt.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "確認面板使用的帳號",
-            "description": "{panel} 要求以一個需要你確認的帳號連線到 Home Assistant。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 選取**檢查並確認**來查看要求。如果有任何異常，請選取**傳送給開發者**。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "You can leave this request alone if {panel} already works with the account you want, but the account asking to connect needs an administrator’s approval.\n\n1. Choose the option to review and confirm to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or choose the option to send a report to the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "檢查並確認",
               "confirm_rebind": "檢查並確認",
@@ -1556,7 +1556,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 無法接收應用程式更新，其他功能仍可使用。\n\n修復方式：\n1. 依照[這台面板的更新復原步驟]({recovery_url})操作。\n2. 恢復偵錯存取權。如果步驟有要求，請改用 USB 重新連線。\n3. 這項修復事項消失後，請回到 Home Assistant 的「更新」。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "This Repair affects app updates for {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Check that the panel is on its usual network and that the address in Home Assistant matches the address in your router’s connected devices.\n2. Follow the [update recovery steps for this panel]({recovery_url}), which explain whether to continue in Home Assistant or connect the panel by USB.\n3. This Repair clears when the panel can receive updates again. Return to Home Assistant Updates after it clears.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -1592,12 +1592,12 @@
       }
     },
     "merged_panel_identity": {
-      "title": "分開已合併的面板：{panels}",
+      "title": "Home Assistant sees these panels as one device ({panels})",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "{panels} 共用同一個裝置識別碼，因此其原生連線遭到拒絕，也沒有移動任何實體。\n\n修復方式：\n1. [開啟 Panel Assistant 裝置]({integration_url})。\n2. 更新所有受影響面板上的應用程式，讓每台面板都有自己的識別碼。\n3. 接著刪除已合併的裝置，讓各面板重新註冊。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Separate the panels",
+            "description": "If the wall dashboards still work, you can leave the panels running until you need their controls in Home Assistant.\n\nHome Assistant is treating {panels} as the same panel, so it refuses their connections and leaves their existing entities where they are.\n\n1. [Open Panel Assistant devices]({integration_url}) and check the affected panels.\n2. Update the app on every affected panel so Home Assistant can tell them apart.\n3. Then delete the shared device from Home Assistant. For a device listed under Panel Assistant, delete its setup on the integration page. This removes the device’s controls and sensors, its settings in Home Assistant, the list of dashboards used for entity filtering, its storage history and its wake recordings. Home Assistant revokes its sign-in if it manages that account. The app and its settings stay on the panel, and existing backups are held for 30 days.\n4. Add the panels again separately. Home Assistant creates the supported controls and sensors again once the panels are set up and reconnect.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -1637,8 +1637,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "安裝或更新未完成。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**支援報告**查看原因，解決問題後再選取**重試**。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this install or update error until convenient.\n\nHome Assistant could not confirm that the installation finished.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to see the recorded error. After checking that error, choose the retry option to retry the installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -1677,7 +1677,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -1697,8 +1697,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Home Assistant could not connect to the panel to install Panel Assistant.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Approve Home Assistant on the panel if prompted, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not prepare or obtain approval for its installation connection.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Look for a permission prompt on the panel and approve Home Assistant if prompted, then choose the retry option.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -1737,7 +1737,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -1757,8 +1757,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "這台面板的安全檢查未通過，因此無法安裝 Panel Assistant。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**支援報告**，解決導致安全檢查失敗的問題後，再重試。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that it is the panel you meant to install on.\n2. Open the support report here and look for the check that stopped installation. If you cannot tell what to do from the report, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -1797,7 +1797,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -1817,8 +1817,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "由於發行版本或安裝前的暫存檢查未獲接受，Panel Assistant 未安裝。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 檢查選取的發行版本和連線，再選取**重試**。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant rejected the installation file or could not prepare it safely on the panel.\n\n1. Open the support report here and look for the file or transfer error.\n2. If the report does not explain what to do next, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -1857,7 +1857,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -1877,8 +1877,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Home Assistant could not finish transferring or installing Panel Assistant.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Restore the panel’s connection, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If your panel still works as expected, you can keep using it and leave this installation Repair until convenient.\n\nHome Assistant could not complete the connection or transfer needed to install Panel Assistant.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Open Panel Assistant on the panel if it is already installed, then choose the retry option here. If it fails again, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -1917,7 +1917,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -1937,8 +1937,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Android 拒絕安裝 Panel Assistant。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**支援報告**，解決 Android 錯誤後再重試。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation was refused before it completed.\n\n1. Check the panel's screen for an installation message and open its Android storage settings to check for free space.\n2. Open the support report here to see what Home Assistant recorded. If it does not explain what to do next, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -1977,7 +1977,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -1997,8 +1997,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Panel Assistant 已安裝，但未能啟動。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 在面板上開啟 Panel Assistant，再選取**重試**。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. On the panel, open Panel Assistant from the app list.\n2. If it opens, choose the retry option here. If it will not open, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -2037,7 +2037,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -2057,8 +2057,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Panel Assistant 已啟動，但 Home Assistant 無法確認它是否正常運作。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 在面板上開啟 Panel Assistant 並恢復連線，再選取**重試**。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant shows your dashboard, you can keep using it and leave this check until convenient.\n\nThe app started, but Home Assistant could not confirm that it was ready.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel, then choose the retry option here. If it fails again, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -2097,7 +2097,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -2117,8 +2117,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Home Assistant 無法判斷安裝是否已變更面板。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**支援報告**並檢查面板，再決定是否重試。在狀態未明前，請勿重新安裝、解除安裝或重設。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient while installation stays paused.\n\nThe installation may have changed the panel before contact was lost.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message.\n2. Open the support report here for the recorded error. Do not reinstall, uninstall or reset the app while its state is unknown. If you cannot tell what happened, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -2157,7 +2157,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -2177,8 +2177,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Home Assistant 必須能驗證面板，才能再次安裝。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**支援報告**，恢復面板的驗證後再重試。請勿重新安裝或重設應用程式。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave further installation paused until convenient.\n\nHome Assistant has blocked another installation because it could not confirm the panel's app after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel and open the support report here to read the last check that failed. Do not reinstall or reset the app. If the check still fails, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -2217,7 +2217,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -2237,8 +2237,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Panel Assistant 已安裝在面板上，但 Home Assistant 無法透過連接埠 8888 與它連線。\n\n修復方式：\n1. 在網路防火牆或 VLAN 規則中，允許 Home Assistant 存取面板的連接埠 8888（[說明]({repair_url})）。\n2. 使用相同的位址重新新增面板，再回到這裡選取**清除錯誤**。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Check the panel's current network address against the address you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -2277,7 +2277,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？（Send app for a security check?）」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "選取的發行版本已與先前儲存的版本不符。請開始一次新的安裝作業。",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -2297,8 +2297,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Home Assistant 無法確認 Panel Assistant 是否已完成更新。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 恢復面板連線並查看**支援報告**，再選取**重試**。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here for the recorded error, then retry after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2354,7 +2354,7 @@
           "authorize_adb": "仍須在 {panel} 上授予 Android 權限。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n\n授權後會自動繼續。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -2393,8 +2393,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Home Assistant 無法確認 Panel Assistant 是否已完成更新。\n\n修復方式：\n1. 閱讀[復原指南]({repair_url})。\n2. {panel_install_guidance}\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. {panel_install_guidance}\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2450,7 +2450,7 @@
           "authorize_adb": "仍須在 {panel} 上授予 Android 權限。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n\n授權後會自動繼續。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -2489,8 +2489,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "更新傳輸失敗前的速度約為 {transfer_rate} KB/s。\n\n修復方式：\n1. 重新啟動面板，再選取**重試**。請參閱[復原步驟]({repair_url})。\n2. 如果再次失敗，請查看**支援報告**並依照[復原步驟]({repair_url})操作。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then choose the retry option. See the [recovery steps]({repair_url}).\n2. If it fails again, check the support report and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2546,7 +2546,7 @@
           "authorize_adb": "仍須在 {panel} 上授予 Android 權限。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n\n授權後會自動繼續。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -2585,8 +2585,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "The panel app is installed, but its WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\nTo fix:\n1. Follow the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Support report** for the saved panel cause before retrying.\n\n[Learn more]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and open the support report for the recorded cause before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2642,7 +2642,7 @@
           "authorize_adb": "仍須在 {panel} 上授予 Android 權限。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n\n授權後會自動繼續。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -2680,8 +2680,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "重試未完成，仍可查看已儲存的錯誤及報告。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**支援報告**，檢查回報的原因後再重試。清除這個錯誤不會授權安裝。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nRetry did not complete, so the error and report remain available.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here and read the recorded error before retrying. Clearing this error does not authorize an installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2731,7 +2731,7 @@
           "retrying": "Home Assistant 正在檢查面板並重試先前儲存的作業。如果面板上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n修復方式：\n1. 如有需要，請閱讀[重試說明]({repair_url})。\n2. 先在這裡等候結果，再決定下一步。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -2755,7 +2755,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 已連線，但需要使用儲存位址 {address} 的操作無法連到該位址。\n\n修復方式：\n1. [開啟 Panel Assistant 裝置]({integration_url})。\n2. 如果面板的位址已變更，請使用目前位址重新新增。\n3. 否則，請恢復對 {address} 的存取。當這個位址再次由該面板回應時，這項修復事項會自動消失。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses its network address, such as opening its settings directly.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with {address}.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the address is the same, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -2791,12 +2791,12 @@
       }
     },
     "panel_address_unverified": {
-      "title": "無法透過 {address} 或 {session_address} 連到 {panel}",
+      "title": "Can't verify {panel} (saved address {address}, also checked {session_address})",
       "fix_flow": {
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 已連線，但 Home Assistant 無法透過儲存位址 {address} 或連線回報的位址 {session_address} 存取面板。部分動作必須使用其中一個位址。\n\n修復方式：\n1. 讓 Home Assistant 再次透過 {address} 存取面板。防火牆可能封鎖了連線。面板回應後，這項修復事項會自動消失。可前往 [Panel Assistant 裝置]({integration_url})查看狀態。\n2. 如果面板的位址已變更，請在該頁面用目前的位址重新新增面板。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses the panel’s network address, such as opening its settings directly.\n\nHome Assistant could not verify the panel at its saved address {address}. It also checked {session_address}, which may be the same address with a different port.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with the addresses above.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the saved address is correct, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -2832,12 +2832,12 @@
       }
     },
     "panel_identity_mismatch": {
-      "title": "檢查 {panel} 的位址",
+      "title": "Home Assistant can’t confirm the panel at {panel}’s address",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "{address} 的回應並非來自 {panel}，因此已暫停面板控制。\n\n修復方式：\n1. [開啟 Panel Assistant 裝置]({integration_url})。\n2. 檢查面板目前的位址。\n3. 如果位址已變更，請使用新的位址重新新增面板。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel’s network address",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, use the option to send a report to the developer to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -2873,12 +2873,12 @@
       }
     },
     "panel_link_shared": {
-      "title": "{panel} 已重新安裝，但與其他面板共用裝置連結",
+      "title": "Home Assistant can’t tell which setup belongs to {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "{panel} 已在 {address} 重新安裝，但與 {others} 共用裝置連結，因此已暫停面板控制。\n\n修復方式：\n1. [開啟 Panel Assistant 裝置]({integration_url})。\n2. 僅在 {others} 已不再使用時移除它們，{panel} 就會自動重新加入。\n3. 如果那些面板仍在使用，請重新新增 {panel}。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check which setup belongs to the panel",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls after the reinstall because the panel at {address} also matches the setup for {others}.\n\n1. [Open Panel Assistant devices]({integration_url}) and check whether {others} are still in use.\n2. Delete those device setups from Panel Assistant in Home Assistant only if they are no longer in use. This removes their devices, controls, sensors, Home Assistant settings, dashboard lists for entity filtering, storage history and wake recordings, and revokes any panel sign-ins managed by Home Assistant. Their on-panel apps and settings stay in place, and existing backups are held for 30 days. {panel} then rejoins automatically.\n3. If any of those panels are still in use, add {panel} again instead.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -2914,16 +2914,16 @@
       }
     },
     "panel_identity_confirmation": {
-      "title": "保留 {panel} 的現有設定",
+      "title": "Confirm that {panel} should keep its Home Assistant setup",
       "fix_flow": {
         "step": {
           "confirm_identity": {
-            "title": "保留設定",
-            "description": "清單中的面板必須先經過確認，才能在新的裝置識別碼下保留現有設定。\n\n修復方式：\n1. [查看 Panel Assistant 裝置]({integration_url})並與這份清單核對。\n2. 只有在每台面板都與原有設定相符時，才進行確認。\n3. 選取一次「傳送」，即可保留清單中所有面板的設定。\n\n{panels}\n\n[瞭解詳情]({learn_more_url})"
+            "title": "Keep the existing Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\n1. In [Panel Assistant devices]({integration_url}), check that each name and network address below belongs to the panel you set up.\n2. Submit this form once only if every panel matches its existing setup. Home Assistant will keep those setups, including their controls and sensors.\n\n{panels}\n\n[Learn more]({learn_more_url})"
           },
           "init": {
-            "title": "保留現有設定",
-            "description": "Panel Assistant 必須先取得你的確認，才能在下一步所列面板的新裝置識別碼下保留各自的現有設定。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 選取**檢查並確認**查看面板清單。如果有任何異常，請選取**傳送給開發者**。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Confirm the panels’ Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\nA panel app update can make a panel look like a new device to Home Assistant. Confirming lets each panel keep its existing setup and entities in Home Assistant.\n\n1. Choose the option to review and confirm to check which panels are affected.\n2. Choose the option to send a report to the developer if something looks wrong.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_identity": "檢查並確認",
               "send_report": "傳送給開發者",
@@ -2965,8 +2965,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "解決面板錯誤",
-            "description": "Home Assistant 尚未取得更新 {panel} 的許可。\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選擇**允許更新**，再選取**傳送**並在 {panel} 上核准提示。\n\n[瞭解詳情]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If {panel} is working as expected, you can keep using it and allow updates when you next need one.\n\nHome Assistant is not yet allowed to update the panel.\n\n1. Choose the option to allow updates, then submit the approval form and approve the prompt on {panel}.\n2. Return to this Repair and choose the retry option to retry the update.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -3022,7 +3022,7 @@
           "authorize_adb": "仍須在 {panel} 上授予 Android 權限。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n\n授權後會自動繼續。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "這台面板已與先前儲存的目標不符。請先檢查面板，再重試。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Home Assistant 的 ADB 憑證已變更。請先檢查面板，再重試。",
           "retry_panel_ambiguous": "無法驗證面板上已安裝的應用程式。系統未開始新的安裝。",
@@ -3062,11 +3062,11 @@
         "step": {
           "authorize_adb": {
             "title": "允許更新",
-            "description": "允許 Home Assistant 透過 ADB 連線後，它才能在 {panel} 上安裝更新。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})，然後選取「傳送」送出授權要求。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n3. 在此等待授權完成。Android 可能會將 Home Assistant 顯示為一部電腦。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. This step grants Home Assistant access through the Android Debug Bridge (ADB). Start the update separately when you are ready.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "允許更新",
-            "description": "允許 Home Assistant 透過 ADB 連線後，它才能在 {panel} 上安裝更新。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 選取**允許更新**來發出授權要求。如果授權後仍無法解決問題，請選取**傳送給開發者**。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "This request affects updates to the Panel Assistant app on {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Choose the option to allow updates to review how to ask the panel to approve Home Assistant’s connection.\n2. Choose the option to send a report to the developer if the panel does not show an approval request after you submit it or approval does not help.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "authorize_adb": "允許更新",
               "send_report": "傳送給開發者",
@@ -3122,28 +3122,29 @@
     },
     "another_home_assistant": {
       "title": "{panel} 已登入另一個 Home Assistant",
-      "description": "{panel} 已在這裡新增，但仍登入另一個 Home Assistant。\n\n修復方式：\n1. [開啟面板的 Home Assistant 連線設定]({configure_url})。\n2. 如果要連線到這裡，請輸入這個 Home Assistant 的位址並儲存。\n3. 重新連線，並用希望面板使用的帳號登入。如果要繼續使用原本的伺服器，請忽略這項修復事項。"
+      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. [Open the panel’s Home Assistant connection settings]({configure_url}).\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair."
     },
     "remove_from_panel": {
-      "title": "從 {panel} 移除 Panel Assistant",
+      "title": "Confirm removal of Panel Assistant from {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "移除或保留 Panel Assistant",
+            "title": "Keep Panel Assistant or confirm removal",
             "menu_options": {
               "confirm": "移除 Panel Assistant",
               "keep_app": "保留 Panel Assistant",
               "send_report": "傳送給開發者",
               "support_report": "支援報告"
-            }
+            },
+            "description": "Requesting removal leaves {panel} as it is, so you can wait until you are ready to remove Panel Assistant.\n\nChoose the option to remove Panel Assistant to review what removal changes, or the option to keep it to cancel this request."
           },
           "authorize_adb": {
             "title": "在 {panel} 上允許 Home Assistant",
-            "description": "必須在 {panel} 上允許 Home Assistant 透過 ADB 連線，才能移除 Panel Assistant。\n\n移除方式：\n1. 閱讀[復原步驟]({recovery_url})，再選取「傳送」送出授權要求。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n3. 請在此等候，面板授權後會重新顯示移除確認畫面。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. This grants Home Assistant access through the Android Debug Bridge (ADB).\n3. Wait here for approval to finish. You will return to the removal question.\n\n[Learn more]({learn_more_url})"
           },
           "confirm": {
             "title": "從 {panel} 移除 Panel Assistant",
-            "description": "Panel Assistant 會恢復面板的主畫面，並將廠商應用程式和設定中由它變更的部分恢復原狀。接著，它會自行解除安裝，並從 Home Assistant 移除這台面板。這個應用程式在面板上的設定也會刪除。\n\n移除方式：\n1. 閱讀[移除對這台面板可能造成的影響]({risks_url})。部分面板可能無法再使用 Android 設定或網路偵錯，因此可能要拆開面板才能重新安裝應用程式。\n2. 選取「傳送」確認移除。\n\n如果你決定不移除，請關閉這個對話方塊並選擇「保留 Panel Assistant」，這不會變更面板。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Submit this form to confirm removal.\n\nIf you want to keep the app, close this dialog and cancel the removal request.\n\n[Learn more]({learn_more_url})"
           },
           "send_report": {
             "title": "傳送給開發者",
@@ -3211,7 +3212,7 @@
     },
     "entity_filter_not_converged": {
       "title": "{panel} 尚未接受所設定的實體篩選器",
-      "description": "{panel} 持續拒絕同一項實體篩選器更新，或持續無法完成該更新，已至少 30 分鐘。面板會保留現有的實體集合。\n\n修復方式：\n1. 開啟 {panel} 的[實體設定]({entities_url})，檢查篩選器和連線狀態。"
+      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. Open [Entities]({entities_url}) and search for one entity you expected the change to add or remove. Look in the list of entities the panel currently receives to see whether it receives that entity now."
     },
     "dashboard_unfiltered": {
       "title": "{panel} 的儀表板正在顯示未篩選的實體",
@@ -3219,7 +3220,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 未能及時準備好實體篩選器，因此開啟儀表板時顯示所有實體。面板會繼續嘗試，並自行回到已篩選的儀表板。\n\n修復方式：\n1. 開啟 {panel} 的[實體設定]({entities_url})，查看面板還在等待什麼。\n2. 如果畫面要求你做出選擇或重新登入，請依畫面上的步驟操作。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "{panel} is showing its dashboard without limiting which Home Assistant entities it receives, so this can wait if the dashboard is working for you.\n\nThe panel opened the dashboard after it ran out of time to prepare its filter. It keeps trying and returns to the filtered dashboard when the filter is ready.\n\n1. Open [Entities]({entities_url}) to see what the panel is waiting for.\n2. If it asks for a decision or a new sign-in, follow its steps there.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -3264,7 +3265,7 @@
           },
           "init": {
             "title": "已失去 root 存取權",
-            "description": "{panel} 在這次開機後曾有 root 存取權，但現在 root 已無回應。\n\n修復方式：\n1. 閱讀[重新啟動說明]({learn_more_url})。\n2. 選取**重新啟動面板**來恢復 root 存取權。如果問題反覆發生，請選取**傳送給開發者**。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can wait to restart until you need a feature that relies on root access, such as some app installs.\n\n{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Choose the option to restart the panel to check whether root answers after a restart, or send a report to the developer if it keeps happening.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_restart": "重新啟動面板",
               "send_report": "傳送給開發者",
@@ -3310,7 +3311,7 @@
         "step": {
           "init": {
             "title": "完成面板設定",
-            "description": "{panel} 的安裝或更新未能完成面板上的最後一步。這個步驟會在面板的設定有指定時，將 Panel Assistant 設為主畫面，並讓它以面板裝置管理員的身分鎖定螢幕，同時套用這個面板型號的專用設定。如果 {panel} 自行完成這個步驟，這項修復事項會自動關閉。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 選取**立即完成設定**來執行這個步驟，或選取**不再詢問**來停止之後的嘗試。已送出的設定動作仍可能在面板上生效。下次安裝或更新 {panel} 時，系統會再次執行這個步驟。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\nIf the panel finishes setup on its own, this Repair closes automatically.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "立即完成設定",
               "reopen_update": "重新開啟更新修復事項",
@@ -3397,7 +3398,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 在網路上有回應，但尚未連線到 Home Assistant，因此未顯示面板控制項及其側邊欄頁面。\n\n修復方式：\n1. [開啟面板的設定頁面]({panel_page})，登入這個 Home Assistant。\n2. 等待面板連線，這項修復事項就會消失。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. [Open the panel’s setup page]({panel_page}) in your browser and sign in with the Home Assistant account you want the panel to use.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -3438,7 +3439,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 已登入，正在嘗試連線到位於 {home_assistant} 的 Home Assistant，但還沒有收到面板的連線，因此未顯示面板控制項及其側邊欄頁面。重新登入無法解決這個問題。\n\n修復方式：\n1. 如果 {home_assistant} 不是這個 Home Assistant 的位址，請[在面板上變更位址]({panel_connection})。\n2. 允許面板透過 TCP 連接埠 {port} 連線到 {host}。防火牆或隔離的網路必須允許面板向 Home Assistant 建立連線。\n3. 等待面板連線，這項修復事項就會消失。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix the connection before you need those features.\n\nThe panel is signed in and trying to connect to {home_assistant}. Signing in again will not help.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. If {home_assistant} is the wrong address for this Home Assistant, [change it on the panel]({panel_connection}).\n2. If a firewall or separate network stands between them, allow the panel to connect to Home Assistant at {host} on TCP port {port}.\n3. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -3475,15 +3476,15 @@
     },
     "ha_certificate_untrusted": {
       "title": "{panel} 不信任 Home Assistant 的憑證",
-      "description": "{panel} 已登入，但它拒絕接受連線到 Home Assistant 時收到的憑證，因此未顯示面板控制項及其側邊欄頁面。重新登入無法解決這個問題。Panel Assistant 正在透過面板的 Android 偵錯橋接器（ADB）將 Home Assistant 的憑證傳給面板，你無須進行任何操作。\n\n修復方式：\n1. 等待面板連線，這項修復事項就會消失。如果沒有消失，請檢查[面板上的 Home Assistant 位址]({panel_connection})。"
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant while Panel Assistant tries to fix the connection, so you can wait for it to finish.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant is trying to provide the certificate to the panel through the Android Debug Bridge (ADB). Signing in again will not help.\n\n1. Wait for the panel to reconnect. This Repair then goes away.\n2. If the panel stays disconnected, check the [Home Assistant address on the panel]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} 不信任 Home Assistant 的憑證",
-      "description": "{panel} 已登入，但無法驗證 Home Assistant 傳來的憑證，因此無法使用面板控制項和側邊欄頁面。Panel Assistant 無法自動傳送憑證。\n\n修復方式：\n1. 檢查[面板上的 Home Assistant 位址]({panel_connection})，並確認面板應用程式已更新。如果 Home Assistant 提供自己的憑證，請確認該憑證對這個位址有效。\n2. 如果憑證由反向代理提供，請設定面板原本就信任的憑證。連線工作階段恢復後，這項修復事項會消失。"
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix its certificate problem before you need those features.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the panel reconnects."
     },
     "remove_previous_apps": {
       "title": "移除 {panel} 原有設定中的應用程式",
-      "description": "{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there; the panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, select Ignore."
+      "description": "You can keep using Panel Assistant on {panel} and remove the apps from the previous setup whenever you are ready.\n\n{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there. The panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, ignore this Repair."
     }
   },
   "options": {

@@ -1197,19 +1197,19 @@
   "issues": {
     "panel_backup_reclaim_attention": {
       "title": "L’ancienne sauvegarde du panneau n’a pas pu être supprimée",
-      "description": "Home Assistant dispose d’une copie de récupération vérifiée. L’ancienne sauvegarde reste sur {panel} car le panneau a signalé que son stockage est en lecture seule.\n\nPour résoudre le problème :\n1. Ouvrez [Sauvegardes]({backups_url}) dans Home Assistant pour trouver la copie de récupération.\n2. Suivez les instructions du fabricant du panneau pour rétablir l’accès en écriture à son stockage.\n3. Reconnectez {panel} à Home Assistant. Panel Assistant tentera automatiquement de supprimer à nouveau la sauvegarde."
+      "description": "This warning can wait if {panel} is working as expected, since the cleanup only removes an old backup that still takes up space.\n\nHome Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Follow the panel manufacturer's instructions to make its storage writable.\n3. Reconnect {panel} to Home Assistant. Panel Assistant will retry automatically."
     },
     "permissions_turned_off": {
       "title": "Certaines autorisations de l’application sont désactivées sur {panel}.",
-      "description": "Des autorisations ont été désactivées pour l’application dans les paramètres Android de {panel} : {features}. Home Assistant respecte ce choix lorsqu’il installe ou met à jour l’application. Les fonctions qui nécessitent ces autorisations ne fonctionneront que lorsqu’elles auront été réactivées sur le panneau. Ce problème disparaîtra la prochaine fois que Home Assistant installera ou mettra à jour l’application et constatera que toutes ces autorisations sont de nouveau actives.\n\nPour corriger le problème :\n1. Sur le panneau, suivez le [guide des autorisations Android]({permissions_url}) et accordez à Panel Assistant les autorisations suivantes : {features}.\n2. Si vous avez désactivé ces autorisations volontairement, sélectionnez Ignorer."
+      "description": "If your dashboard is working, this can wait until you need the functions that need these Android permissions ({features}).\n\nHome Assistant respects the permissions turned off in Android settings on {panel} when it installs or updates the app. This Repair clears the next time Home Assistant installs or updates the app and finds those permissions turned on.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow those permissions for Panel Assistant.\n2. To keep your choices, ignore this Repair. This hides the Repair and leaves the permissions off."
     },
     "panel_app_too_old": {
       "title": "{panel} a besoin de l'app {required_version}",
-      "description": "Home Assistant ne peut ni voir ni contrôler {panel}, car l’application {version} ne prend pas en charge ce protocole de connexion.\n\nPour corriger le problème :\n1. Ouvrez [Mises à jour]({updates_url}) et installez une mise à jour compatible de l’application pour {panel}, si elle est proposée.\n2. Attendez que le panneau se reconnecte."
+      "description": "If the dashboard on {panel} still works, you can leave it up, but update the app before you rely on Home Assistant to see or control the panel.\n\nApp {version} cannot use the connection this version of Panel Assistant requires.\n\n1. Open [Updates]({updates_url}) and install the update for this panel, if one is offered.\n2. Wait for the panel to reconnect."
     },
     "old_app_needs_090": {
       "title": "{panel} exécute encore l'ancienne app",
-      "description": "Panel Assistant ne peut ni installer ni mettre à jour {panel} tant qu’il utilise encore l’ancienne application ha-paneld.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération sécurisée]({recovery_url}) : exportez les paramètres depuis la page Installer de l’ancienne application, désinstallez l’ancienne application (io.github.maxlyth.hapaneld), puis supprimez l’entrée Panel Assistant de ce panneau si elle existe.\n2. Ajoutez le panneau avec la version actuelle de Panel Assistant. Terminez la page de configuration du panneau, puis sélectionnez Valider dans Home Assistant.\n3. Importez les paramètres sur la page Installer de la nouvelle application, en examinant les modifications avant de les appliquer. Puis reconnectez-vous à Home Assistant : dans Configurer, sous Connexion à Home Assistant, sélectionnez Reconnecter à côté de Connexion dans le navigateur.\n\nAvant de désinstaller, sélectionnez Restaurer l’écran d’accueil sur la page Installer de l’ancienne application si vous l’avez utilisée pour neutraliser les applications du fabricant. Laissez ADB réseau activé sur le port 5555 pour la nouvelle installation. Les paramètres MQTT ne sont pas transférés. Les anciennes valeurs par défaut peuvent remplacer les nouvelles ; vérifiez ensuite l’assistant vocal et le filtre d’entités dans Configurer."
+      "description": "If {panel}'s dashboard is still working, you can keep using it and leave this until you need to manage the panel with Panel Assistant.\n\nPanel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's installation page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then submit the form in Home Assistant.\n3. Import settings on the new app's installation page, reviewing the changes before applying them. Then sign in to Home Assistant again: reconnect the browser’s Home Assistant sign-in from the new app’s connection settings.\n\nBefore uninstalling, restore the home screen on the old app's installation page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter in the app’s settings afterwards."
     },
     "panel_permissions": {
       "title": "Les autorisations de {panel} nécessitent votre attention.",
@@ -1217,11 +1217,11 @@
         "step": {
           "commission_permissions": {
             "title": "Vérifier les autorisations",
-            "description": "Des autorisations Android manquantes empêchent certaines fonctions de {panel} de fonctionner.\n\nPour corriger le problème :\n1. Sur le panneau, suivez le [guide des autorisations Android]({permissions_url}) : dans Paramètres → Applications → Panel Assistant, autorisez l’appareil photo, le microphone et les notifications lorsqu’ils sont proposés.\n2. Dans Accès spéciaux des applications, autorisez Modifier les paramètres système et Afficher par-dessus les autres applications ; dans Accessibilité, activez Panel Assistant.\n3. Revenez ici et sélectionnez Valider pour vérifier à nouveau.\n\n[En savoir plus]({learn_more_url})"
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}). In Android’s app settings for Panel Assistant, allow camera access to view video from the panel, microphone access to use the voice assistant and notifications to show Panel Assistant notifications, where available.\n2. Allow the app to change system settings so it can adjust screen brightness and to draw over other apps so it can show controls such as its navigation bar. Enable its accessibility service so it can go back in Android and perform screen gestures.\n3. Return here and submit this form to check again.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Autorisations à vérifier",
-            "description": "Des autorisations Android manquantes empêchent certaines fonctions de {panel} de fonctionner.\n\nPour corriger le problème :\n1. Consultez [l’aide sur les corrections]({learn_more_url}).\n2. Sélectionnez **Vérifier les autorisations** pour afficher la marche à suivre ou **Envoyer au développeur** si ces étapes ne résolvent pas le problème.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. Choose the option to check permissions for the steps on your panel and to check again after you make changes.\n2. Choose the option to send a report to the developer if the steps do not help, or open the support report to copy a report yourself.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "commission_permissions": "Vérifier les autorisations",
               "send_report": "Envoyer au développeur",
@@ -1264,7 +1264,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "L'application du panneau sur {panel} s'est arrêtée au milieu de la restauration d'une sauvegarde : certains réglages ou l'état du panneau issus de la sauvegarde peuvent manquer.\n\nPour corriger le problème :\n1. Ouvrez l'[onglet Installer]({install_url}) sur la page du panneau dans la barre latérale Panel Assistant.\n2. Restaurez à nouveau la même sauvegarde.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If {panel} still works for what you need, this can wait until you want the rest of the backup restored.\n\nThe panel app on {panel} stopped part way through restoring a backup, so some settings or panel state from the backup may be missing.\n\nTo fix:\n1. Open the [Install tab]({install_url}) on the panel's page in the Panel Assistant sidebar.\n2. Restore the same backup again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -1301,19 +1301,19 @@
     },
     "panel_proximity_setup": {
       "title": "Facultatif : configurez la proximité sur {panel}.",
-      "description": "{panel} ne peut pas se réveiller d’un geste tant que son capteur de proximité n’est pas configuré. La détection de proximité est facultative. Vous pouvez toujours réveiller le panneau en touchant l’écran.\n\nPour corriger le problème :\n1. Ouvrez la [configuration de la proximité]({configure_url}) et sélectionnez « Configurer la proximité sur le panneau ».\n2. Placez-vous devant {panel} et suivez les instructions à l’écran (environ une minute). Cette alerte disparaît automatiquement une fois l’étalonnage enregistré.\n3. Si vous ne souhaitez pas réveiller {panel} d’un geste, désactivez l’interrupteur « Réveil par geste de la main » ou sélectionnez « Ignorer ».\n\n[En savoir plus]({learn_more_url})"
+      "description": "You can still wake {panel} by touching the screen, so setup can wait until you want to wake it with a wave.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "L'assistant vocal de {panel} n'écoute pas.",
@@ -1321,7 +1321,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "L’assistant vocal de {panel} n’écoute pas, car la vérification du microphone n’a enregistré que du silence.\n\nPour corriger le problème :\n1. Ouvrez les [paramètres vocaux]({configure_url}).\n2. Désactivez puis réactivez Assistant vocal pour vérifier à nouveau.\n3. Si la vérification échoue encore, essayez une autre [Source audio]({audio_source_url}).\n\n[En savoir plus]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check recorded only silence.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -1362,7 +1362,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "L’assistant vocal de {panel} n’écoute pas, car la vérification du microphone n’a reçu aucun son.\n\nPour corriger le problème :\n1. Ouvrez les [paramètres vocaux]({configure_url}).\n2. Désactivez puis réactivez Assistant vocal pour vérifier à nouveau.\n3. Si la vérification échoue encore, essayez une autre [Source audio]({audio_source_url}).\n\n[En savoir plus]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -1403,7 +1403,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "L’assistant vocal de {panel} n’écoute pas, car la vérification du microphone n’a reçu aucun son ({detail}).\n\nPour corriger le problème :\n1. Ouvrez les [paramètres vocaux]({configure_url}).\n2. Désactivez puis réactivez Assistant vocal pour vérifier à nouveau.\n3. Si la vérification échoue encore, essayez une autre [Source audio]({audio_source_url}).\n\n[En savoir plus]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio ({detail}).\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -1440,7 +1440,7 @@
     },
     "wake_word_kept": {
       "title": "{panel} a conservé son propre mot d'activation {wake_word}.",
-      "description": "{panel} utilise son propre modèle pour {wake_word} au lieu du modèle partagé.\n\nPour corriger le problème :\n1. [Ouvrez les mots d’activation]({configure_url}).\n2. Si vous souhaitez utiliser le modèle partagé, importez son manifeste .json et son fichier .tflite ; l’importation ici remplace la copie partagée et peut mettre à jour d’autres panneaux."
+      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels."
     },
     "wake_word_refused": {
       "title": "{panel} n'a pas pu installer le mot d'activation {wake_word}.",
@@ -1448,7 +1448,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "{panel} n’a pas pu ajouter le mot d’activation partagé {wake_word} : {reason}.\n\nPour corriger le problème :\n1. [Ouvrez les mots d’activation]({configure_url}).\n2. Corrigez le problème signalé, puis importez un manifeste .json et un modèle .tflite microWakeWord compatibles ; l’importation ici remplace la copie partagée et peut mettre à jour d’autres panneaux.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. [Open wake words]({configure_url}) and check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. If the message says the name is already in use, check the wake words already on that panel before importing. Importing here replaces the shared copy and can update other panels.\n3. If the files match and the panel still refuses the model, use this Repair to copy a support report or send it to the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -1485,7 +1485,7 @@
     },
     "volume_number_removed": {
       "title": "{panel} n'a plus de nombre de volume séparé",
-      "description": "Les automatisations ou scripts ne peuvent plus utiliser ce nombre de volume supprimé pour régler le volume de {panel} :\n\n```text\n{entity}\n```\n\nPour corriger le problème :\n1. Ouvrez [Automatisations]({automations_url}) ou [Scripts]({scripts_url}) et recherchez ces automatisations ou scripts :\n\n   ```text\n   {users}\n   ```\n\n2. Remplacez les actions utilisant le nombre supprimé par `media_player.volume_set` sur le lecteur multimédia de ce panneau, avec `volume_level` compris entre 0 et 1 (0.5 correspond à 50%).\n3. Enregistrez vos modifications, puis ignorez cette réparation."
+      "description": "If you already control volume with the media player on {panel}, this can wait until you need an automation or script that used the separate volume control.\n\nAutomations or scripts can no longer use this removed volume number to set the volume on {panel}:\n\n```text\n{entity}\n```\n\nTo fix:\n1. Open [Automations]({automations_url}) or [Scripts]({scripts_url}) and find these automations or scripts:\n\n   ```text\n   {users}\n   ```\n\n2. Replace actions for the removed number with `media_player.volume_set` on this panel’s media player, using `volume_level` from 0 to 1 (0.5 is 50%).\n3. Save your changes, then ignore this Repair."
     },
     "restart_required": {
       "title": "Redémarrez Home Assistant pour terminer la mise à jour de Panel Assistant",
@@ -1493,7 +1493,7 @@
         "step": {
           "confirm_restart": {
             "title": "Redémarrer Home Assistant",
-            "description": "Home Assistant exécute encore Panel Assistant {loaded} ; la version installée {installed} n’est donc pas encore active.\n\nPour corriger le problème :\n1. Consultez [Panel Assistant]({integration_url}) si nécessaire, puis revenez ici.\n2. Sélectionnez Valider pour redémarrer Home Assistant maintenant.\n\n[En savoir plus]({learn_more_url})"
+            "description": "You can keep using Panel Assistant {loaded} and restart Home Assistant when a brief interruption is convenient.\n\nThe installed build {installed} becomes active after Home Assistant restarts.\n\n1. Review [Panel Assistant]({integration_url}) if needed, then return here.\n2. Submit this form to restart Home Assistant now.\n\n[Learn more]({learn_more_url})"
           }
         }
       }
@@ -1504,15 +1504,15 @@
         "step": {
           "confirm_bind": {
             "title": "Confirmer l'utilisateur du panneau",
-            "description": "{panel} ne peut pas se connecter en tant que {user} tant que vous n’avez pas confirmé ce compte.\n\nPour corriger le problème :\n1. [Vérifiez la connexion du panneau]({configure_url}).\n2. Sélectionnez Valider uniquement si vous avez configuré {user} pour ce panneau ; il devrait alors se reconnecter.\n3. Si vous ne reconnaissez pas cette demande, fermez cette boîte de dialogue et ignorez le problème : toute personne connectée peut demander une connexion de panneau.\n\n[En savoir plus]({learn_more_url})"
+            "description": "{panel} cannot use Home Assistant as {user} until you confirm the account, and you can leave the request alone if you did not set it up.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Submit this form only if you set up {user} for this panel. The panel should then reconnect.\n3. If you do not recognise the request, close this dialog and ignore the issue. Anyone signed in can request a panel connection.\n\n[Learn more]({learn_more_url})"
           },
           "confirm_rebind": {
             "title": "Changer l'utilisateur du panneau",
-            "description": "{user} a demandé à se connecter en tant que {panel}, qui accepte actuellement {bound_user}.\n\nPour corriger le problème :\n1. [Vérifiez la connexion du panneau]({configure_url}).\n2. Sélectionnez Valider uniquement si vous avez remplacé son compte par {user} ; {bound_user} ne sera plus accepté.\n3. Sinon, fermez cette boîte de dialogue et ignorez le problème : il peut s’agir d’une tentative de prise de contrôle.\n\n[En savoir plus]({learn_more_url})"
+            "description": "You can leave this request alone if {panel} works with {bound_user}, because Home Assistant refuses the connection from {user} until you approve the change.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Submit this form only if you changed the panel’s account to {user}. Home Assistant will then accept the new account and stop accepting {bound_user} for this panel.\n3. Otherwise, close this dialog and ignore the issue. This may be a takeover attempt.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Confirmer l’utilisateur du panneau",
-            "description": "{panel} a demandé à se connecter à Home Assistant avec un compte que vous devez confirmer.\n\nPour corriger le problème :\n1. Consultez [l’aide sur les corrections]({learn_more_url}).\n2. Sélectionnez **Vérifier et confirmer** pour examiner la demande ou **Envoyer au développeur** si quelque chose vous semble anormal.\n\n[En savoir plus]({learn_more_url})",
+            "description": "You can leave this request alone if {panel} already works with the account you want, but the account asking to connect needs an administrator’s approval.\n\n1. Choose the option to review and confirm to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or choose the option to send a report to the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "Vérifier et confirmer",
               "confirm_rebind": "Vérifier et confirmer",
@@ -1556,7 +1556,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "{panel} ne peut pas recevoir de mises à jour de l’application, mais ses autres fonctions continuent de fonctionner.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération des mises à jour pour ce panneau]({recovery_url}).\n2. Rétablissez l’accès de débogage ou reconnectez le panneau par USB si les étapes l’exigent.\n3. Revenez aux mises à jour de Home Assistant lorsque cette réparation disparaît.\n\n[En savoir plus]({learn_more_url})",
+            "description": "This Repair affects app updates for {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Check that the panel is on its usual network and that the address in Home Assistant matches the address in your router’s connected devices.\n2. Follow the [update recovery steps for this panel]({recovery_url}), which explain whether to continue in Home Assistant or connect the panel by USB.\n3. This Repair clears when the panel can receive updates again. Return to Home Assistant Updates after it clears.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -1592,12 +1592,12 @@
       }
     },
     "merged_panel_identity": {
-      "title": "Séparer les panneaux fusionnés : {panels}",
+      "title": "Home Assistant sees these panels as one device ({panels})",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "{panels} partagent une même identité d’appareil ; leurs connexions natives sont donc refusées et aucune entité n’est déplacée.\n\nPour corriger le problème :\n1. [Ouvrez les appareils Panel Assistant]({integration_url}).\n2. Mettez l’application à jour sur chaque panneau concerné pour que chacun ait sa propre identité.\n3. Supprimez ensuite l’appareil fusionné et laissez les panneaux s’enregistrer à nouveau.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Separate the panels",
+            "description": "If the wall dashboards still work, you can leave the panels running until you need their controls in Home Assistant.\n\nHome Assistant is treating {panels} as the same panel, so it refuses their connections and leaves their existing entities where they are.\n\n1. [Open Panel Assistant devices]({integration_url}) and check the affected panels.\n2. Update the app on every affected panel so Home Assistant can tell them apart.\n3. Then delete the shared device from Home Assistant. For a device listed under Panel Assistant, delete its setup on the integration page. This removes the device’s controls and sensors, its settings in Home Assistant, the list of dashboards used for entity filtering, its storage history and its wake recordings. Home Assistant revokes its sign-in if it manages that account. The app and its settings stay on the panel, and existing backups are held for 30 days.\n4. Add the panels again separately. Home Assistant creates the supported controls and sensors again once the panels are set up and reconnect.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -1637,8 +1637,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "L’installation ou la mise à jour ne s’est pas terminée.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** pour vérifier la cause, puis **Réessayer** une fois le problème résolu.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this install or update error until convenient.\n\nHome Assistant could not confirm that the installation finished.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to see the recorded error. After checking that error, choose the retry option to retry the installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -1677,7 +1677,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -1697,8 +1697,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Home Assistant n’a pas pu se connecter au panneau pour installer Panel Assistant.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Autorisez Home Assistant sur le panneau si cela vous est demandé, puis sélectionnez **Réessayer**.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not prepare or obtain approval for its installation connection.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Look for a permission prompt on the panel and approve Home Assistant if prompted, then choose the retry option.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -1737,7 +1737,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -1757,8 +1757,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Panel Assistant n’a pas pu être installé, car le panneau n’a pas satisfait aux vérifications de sécurité.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** et corrigez le problème ayant fait échouer la vérification de sécurité avant de réessayer.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that it is the panel you meant to install on.\n2. Open the support report here and look for the check that stopped installation. If you cannot tell what to do from the report, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -1797,7 +1797,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -1817,8 +1817,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Panel Assistant n’a pas été installé, car la version ou ses vérifications de préparation ont été rejetées.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Vérifiez la version sélectionnée et la connexion, puis sélectionnez **Réessayer**.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant rejected the installation file or could not prepare it safely on the panel.\n\n1. Open the support report here and look for the file or transfer error.\n2. If the report does not explain what to do next, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -1857,7 +1857,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -1877,8 +1877,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Home Assistant n’a pas pu terminer le transfert ou l’installation de Panel Assistant.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Rétablissez la connexion du panneau, puis sélectionnez **Réessayer**.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If your panel still works as expected, you can keep using it and leave this installation Repair until convenient.\n\nHome Assistant could not complete the connection or transfer needed to install Panel Assistant.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Open Panel Assistant on the panel if it is already installed, then choose the retry option here. If it fails again, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -1917,7 +1917,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -1937,8 +1937,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Android a refusé l’installation de Panel Assistant.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** et résolvez l’erreur Android avant de réessayer.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation was refused before it completed.\n\n1. Check the panel's screen for an installation message and open its Android storage settings to check for free space.\n2. Open the support report here to see what Home Assistant recorded. If it does not explain what to do next, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -1977,7 +1977,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -1997,8 +1997,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Panel Assistant est installé, mais n’a pas démarré.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Ouvrez Panel Assistant sur le panneau, puis sélectionnez **Réessayer**.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. On the panel, open Panel Assistant from the app list.\n2. If it opens, choose the retry option here. If it will not open, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -2037,7 +2037,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -2057,8 +2057,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Panel Assistant a démarré, mais Home Assistant n’a pas pu confirmer son bon fonctionnement.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Ouvrez Panel Assistant sur le panneau et rétablissez sa connexion, puis sélectionnez **Réessayer**.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant shows your dashboard, you can keep using it and leave this check until convenient.\n\nThe app started, but Home Assistant could not confirm that it was ready.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel, then choose the retry option here. If it fails again, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -2097,7 +2097,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -2117,8 +2117,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Home Assistant ne peut pas déterminer si l’installation a modifié le panneau.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** et vérifiez le panneau avant de réessayer. Ne le réinstallez pas, ne le désinstallez pas et ne le réinitialisez pas tant que son état est inconnu.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient while installation stays paused.\n\nThe installation may have changed the panel before contact was lost.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message.\n2. Open the support report here for the recorded error. Do not reinstall, uninstall or reset the app while its state is unknown. If you cannot tell what happened, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -2157,7 +2157,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -2177,8 +2177,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Une autre installation est bloquée tant que Home Assistant ne peut pas vérifier le panneau.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** et rétablissez la vérification du panneau avant de réessayer. Ne réinstallez pas et ne réinitialisez pas l’application.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave further installation paused until convenient.\n\nHome Assistant has blocked another installation because it could not confirm the panel's app after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel and open the support report here to read the last check that failed. Do not reinstall or reset the app. If the check still fails, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -2217,7 +2217,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -2237,8 +2237,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Panel Assistant est installé sur le panneau, mais Home Assistant n’a pas pu y accéder sur le port 8888.\n\nPour résoudre le problème :\n1. Autorisez Home Assistant à accéder au panneau sur le port 8888 dans les règles de pare-feu ou de VLAN de votre réseau ([aide]({repair_url})).\n2. Ajoutez à nouveau le panneau avec la même adresse, puis sélectionnez ici **Effacer l’erreur**.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Check the panel's current network address against the address you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -2277,7 +2277,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -2297,8 +2297,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Home Assistant n’a pas pu confirmer que la mise à jour de Panel Assistant était terminée.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Rétablissez la connexion du panneau et consultez **Rapport d’assistance**, puis sélectionnez **Réessayer**.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here for the recorded error, then retry after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "L’installation ou la mise à jour ne s’est pas terminée.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** pour vérifier la cause, puis **Réessayer** une fois le problème résolu.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2354,7 +2354,7 @@
           "authorize_adb": "L’autorisation Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}).\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nL’opération se poursuit automatiquement après l’autorisation.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -2393,8 +2393,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Home Assistant n’a pas pu confirmer que la mise à jour de Panel Assistant s’est terminée.\n\nPour corriger le problème :\n1. Lisez le [guide de récupération]({repair_url}).\n2. {panel_install_guidance}\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. {panel_install_guidance}\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "L’installation ou la mise à jour ne s’est pas terminée.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** pour vérifier la cause, puis **Réessayer** une fois le problème résolu.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2450,7 +2450,7 @@
           "authorize_adb": "L’autorisation Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}).\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nL’opération se poursuit automatiquement après l’autorisation.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -2489,8 +2489,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Le transfert de la mise à jour avançait à environ {transfer_rate} KB/s avant d’échouer.\n\nPour résoudre le problème :\n1. Redémarrez le panneau, puis sélectionnez **Réessayer**. Consultez les [étapes de récupération]({repair_url}).\n2. En cas de nouvel échec, consultez **Rapport d'assistance** et suivez les [étapes de récupération]({repair_url}).\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then choose the retry option. See the [recovery steps]({repair_url}).\n2. If it fails again, check the support report and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "L’installation ou la mise à jour ne s’est pas terminée.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** pour vérifier la cause, puis **Réessayer** une fois le problème résolu.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2546,7 +2546,7 @@
           "authorize_adb": "L’autorisation Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}).\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nL’opération se poursuit automatiquement après l’autorisation.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -2585,8 +2585,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "L’application du panneau est installée, mais sa mise à jour de WebView (moteur de navigateur) n’a pas abouti.\n\n{webview_guidance}\n\nPour résoudre le problème :\n1. Suivez le [guide de mise à jour de WebView correspondant à votre modèle]({webview_guide_url}).\n2. Sélectionnez **Rapport d'assistance** pour consulter la cause enregistrée par le panneau avant de réessayer.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and open the support report for the recorded cause before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "L’installation ou la mise à jour ne s’est pas terminée.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** pour vérifier la cause, puis **Réessayer** une fois le problème résolu.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2642,7 +2642,7 @@
           "authorize_adb": "L’autorisation Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}).\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nL’opération se poursuit automatiquement après l’autorisation.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -2680,8 +2680,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "La nouvelle tentative n’a pas abouti ; l’erreur et le rapport enregistrés restent donc disponibles.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** et vérifiez la cause signalée avant de réessayer. Effacer cette erreur n’autorise pas une installation.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nRetry did not complete, so the error and report remain available.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here and read the recorded error before retrying. Clearing this error does not authorize an installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "L’installation ou la mise à jour ne s’est pas terminée.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** pour vérifier la cause, puis **Réessayer** une fois le problème résolu.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2731,7 +2731,7 @@
           "retrying": "Home Assistant vérifie le panneau et relance l’opération enregistrée. Si le panneau affiche un message de Google Play Protect vous demandant d’envoyer l’application pour une vérification de sécurité, touchez l’un des boutons du message. La nouvelle tentative reste en attente tant que vous n’avez pas répondu.\n\nPour corriger le problème :\n1. Lisez les [conseils pour la nouvelle tentative]({repair_url}) si nécessaire.\n2. Attendez ici le résultat avant de décider de la suite.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -2755,7 +2755,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "{panel} est connecté, mais son adresse enregistrée {address} est injoignable pour les opérations qui en ont besoin.\n\nPour corriger le problème :\n1. [Ouvrez les appareils Panel Assistant]({integration_url}).\n2. Si le panneau a changé d’adresse, ajoutez-le à nouveau avec son adresse actuelle.\n3. Sinon, rétablissez l’accès à {address} ; ce problème disparaît lorsque cette adresse répond avec l’identité de ce panneau.\n\n[En savoir plus]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses its network address, such as opening its settings directly.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with {address}.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the address is the same, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -2791,12 +2791,12 @@
       }
     },
     "panel_address_unverified": {
-      "title": "Impossible de joindre {panel} à l’adresse {address} ou {session_address}",
+      "title": "Can't verify {panel} (saved address {address}, also checked {session_address})",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "{panel} est connecté, mais Home Assistant ne peut le joindre ni à son adresse enregistrée, {address}, ni à l’adresse {session_address} signalée par sa connexion. Certaines actions nécessitent l’une de ces adresses.\n\nPour corriger le problème :\n1. Permettez à Home Assistant de joindre à nouveau le panneau à l’adresse {address}. Un pare-feu bloque peut-être l’accès. Cette alerte disparaît lorsque le panneau répond, comme indiqué dans [Appareils Panel Assistant]({integration_url}).\n2. Si l’adresse du panneau a changé, ajoutez-le à nouveau à cet endroit avec son adresse actuelle.\n\n[En savoir plus]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses the panel’s network address, such as opening its settings directly.\n\nHome Assistant could not verify the panel at its saved address {address}. It also checked {session_address}, which may be the same address with a different port.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with the addresses above.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the saved address is correct, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -2832,12 +2832,12 @@
       }
     },
     "panel_identity_mismatch": {
-      "title": "Vérifier l’adresse de {panel}",
+      "title": "Home Assistant can’t confirm the panel at {panel}’s address",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "{address} n’a pas répondu avec l’identité de {panel} ; ses commandes sont donc suspendues.\n\nPour corriger le problème :\n1. [Ouvrez les appareils Panel Assistant]({integration_url}).\n2. Vérifiez l’adresse actuelle du panneau.\n3. S’il a changé d’adresse, ajoutez-le à nouveau à cette adresse.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel’s network address",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, use the option to send a report to the developer to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -2873,12 +2873,12 @@
       }
     },
     "panel_link_shared": {
-      "title": "{panel} a été réinstallé mais partage son lien d’appareil",
+      "title": "Home Assistant can’t tell which setup belongs to {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "{panel} a été réinstallé à {address}, mais partage un lien d’appareil avec {others} ; ses commandes sont donc suspendues.\n\nPour corriger le problème :\n1. [Ouvrez les appareils Panel Assistant]({integration_url}).\n2. Supprimez {others} uniquement si ces panneaux ne sont plus utilisés ; {panel} se reconnecte alors automatiquement.\n3. Si ces panneaux sont encore utilisés, ajoutez {panel} à nouveau.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check which setup belongs to the panel",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls after the reinstall because the panel at {address} also matches the setup for {others}.\n\n1. [Open Panel Assistant devices]({integration_url}) and check whether {others} are still in use.\n2. Delete those device setups from Panel Assistant in Home Assistant only if they are no longer in use. This removes their devices, controls, sensors, Home Assistant settings, dashboard lists for entity filtering, storage history and wake recordings, and revokes any panel sign-ins managed by Home Assistant. Their on-panel apps and settings stay in place, and existing backups are held for 30 days. {panel} then rejoins automatically.\n3. If any of those panels are still in use, add {panel} again instead.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -2914,16 +2914,16 @@
       }
     },
     "panel_identity_confirmation": {
-      "title": "Conserver la configuration de {panel}",
+      "title": "Confirm that {panel} should keep its Home Assistant setup",
       "fix_flow": {
         "step": {
           "confirm_identity": {
-            "title": "Conserver les configurations",
-            "description": "Les panneaux indiqués doivent être confirmés avant de pouvoir conserver leurs configurations existantes sous leurs nouvelles identités d’appareil.\n\nPour corriger le problème :\n1. [Comparez les appareils Panel Assistant]({integration_url}) à cette liste.\n2. Confirmez uniquement si chaque panneau correspond à sa configuration existante.\n3. Sélectionnez Valider une seule fois pour conserver toutes les configurations indiquées.\n\n{panels}\n\n[En savoir plus]({learn_more_url})"
+            "title": "Keep the existing Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\n1. In [Panel Assistant devices]({integration_url}), check that each name and network address below belongs to the panel you set up.\n2. Submit this form once only if every panel matches its existing setup. Home Assistant will keep those setups, including their controls and sensors.\n\n{panels}\n\n[Learn more]({learn_more_url})"
           },
           "init": {
-            "title": "Conserver les configurations existantes",
-            "description": "Panel Assistant a besoin de votre confirmation pour conserver les configurations existantes des panneaux affichés à l’étape suivante sous leurs nouvelles identités d’appareil.\n\nPour corriger le problème :\n1. Consultez [l’aide sur les corrections]({learn_more_url}).\n2. Sélectionnez **Vérifier et confirmer** pour voir les panneaux ou **Envoyer au développeur** si quelque chose vous semble anormal.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Confirm the panels’ Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\nA panel app update can make a panel look like a new device to Home Assistant. Confirming lets each panel keep its existing setup and entities in Home Assistant.\n\n1. Choose the option to review and confirm to check which panels are affected.\n2. Choose the option to send a report to the developer if something looks wrong.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_identity": "Vérifier et confirmer",
               "send_report": "Envoyer au développeur",
@@ -2965,8 +2965,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Résoudre l'erreur du panneau",
-            "description": "Home Assistant n’est pas encore autorisé à mettre à jour {panel}.\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Choisissez **Autoriser les mises à jour**, puis sélectionnez **Valider** et approuvez la demande sur {panel}.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If {panel} is working as expected, you can keep using it and allow updates when you next need one.\n\nHome Assistant is not yet allowed to update the panel.\n\n1. Choose the option to allow updates, then submit the approval form and approve the prompt on {panel}.\n2. Return to this Repair and choose the retry option to retry the update.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "L’installation ou la mise à jour ne s’est pas terminée.{retry_guidance}\n\nPour corriger le problème :\n1. Suivez les [étapes de récupération]({repair_url}).\n2. Sélectionnez **Rapport d’assistance** pour vérifier la cause, puis **Réessayer** une fois le problème résolu.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -3022,7 +3022,7 @@
           "authorize_adb": "L’autorisation Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}).\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nL’opération se poursuit automatiquement après l’autorisation.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Le panneau ne correspond plus à la cible enregistrée. Vérifiez-le avant de réessayer.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "La version choisie ne correspond plus à celle enregistrée. Choisissez une nouvelle tentative d'installation.",
           "retry_credential_changed": "Les identifiants ADB de Home Assistant ont changé. Vérifiez le panneau avant de réessayer.",
           "retry_panel_ambiguous": "L'application installée sur le panneau n'a pas pu être vérifiée. Aucune nouvelle installation n'a démarré.",
@@ -3062,11 +3062,11 @@
         "step": {
           "authorize_adb": {
             "title": "Autoriser les mises à jour",
-            "description": "Home Assistant ne peut pas installer de mises à jour sur {panel} tant que vous n’avez pas autorisé sa connexion ADB.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}), puis sélectionnez Valider pour envoyer la demande d’autorisation.\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n3. Attendez ici la fin de l’autorisation ; Android peut décrire Home Assistant comme un ordinateur.\n\n[En savoir plus]({learn_more_url})"
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. This step grants Home Assistant access through the Android Debug Bridge (ADB). Start the update separately when you are ready.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Autoriser les mises à jour",
-            "description": "Home Assistant ne peut pas installer de mises à jour sur {panel} tant que vous n’avez pas autorisé sa connexion ADB.\n\nPour corriger le problème :\n1. Consultez [l’aide sur les corrections]({learn_more_url}).\n2. Sélectionnez **Autoriser les mises à jour** pour envoyer la demande d’autorisation ou **Envoyer au développeur** si l’autorisation ne résout pas le problème.\n\n[En savoir plus]({learn_more_url})",
+            "description": "This request affects updates to the Panel Assistant app on {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Choose the option to allow updates to review how to ask the panel to approve Home Assistant’s connection.\n2. Choose the option to send a report to the developer if the panel does not show an approval request after you submit it or approval does not help.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "authorize_adb": "Autoriser les mises à jour",
               "send_report": "Envoyer au développeur",
@@ -3122,28 +3122,29 @@
     },
     "another_home_assistant": {
       "title": "{panel} a une session ouverte sur un autre Home Assistant",
-      "description": "{panel} a été ajouté ici, mais son authentification est toujours configurée pour un autre Home Assistant.\n\nPour corriger le problème :\n1. [Ouvrez la connexion Home Assistant du panneau]({configure_url}).\n2. Si vous souhaitez le connecter ici, saisissez l’adresse de ce Home Assistant et enregistrez.\n3. Reconnectez-vous et ouvrez une session avec le compte que le panneau doit utiliser ; sinon, conservez son serveur actuel et ignorez cette réparation."
+      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. [Open the panel’s Home Assistant connection settings]({configure_url}).\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair."
     },
     "remove_from_panel": {
-      "title": "Retirer Panel Assistant de {panel}",
+      "title": "Confirm removal of Panel Assistant from {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Retirer ou garder Panel Assistant",
+            "title": "Keep Panel Assistant or confirm removal",
             "menu_options": {
               "confirm": "Retirer Panel Assistant",
               "keep_app": "Conserver Panel Assistant",
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance"
-            }
+            },
+            "description": "Requesting removal leaves {panel} as it is, so you can wait until you are ready to remove Panel Assistant.\n\nChoose the option to remove Panel Assistant to review what removal changes, or the option to keep it to cancel this request."
           },
           "authorize_adb": {
             "title": "Autoriser Home Assistant sur {panel}",
-            "description": "Panel Assistant ne peut pas être retiré de {panel} tant que le panneau n’autorise pas la connexion ADB de Home Assistant.\n\nPour le retirer :\n1. Lisez les [étapes de récupération]({recovery_url}), puis sélectionnez Valider pour envoyer la demande d’autorisation.\n2. Sur {panel}, cochez la case permettant de toujours autoriser cet ordinateur, puis appuyez sur **Autoriser**.\n3. Patientez ici ; la question concernant le retrait réapparaît une fois que le panneau autorise la connexion.\n\n[En savoir plus]({learn_more_url})"
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. This grants Home Assistant access through the Android Debug Bridge (ADB).\n3. Wait here for approval to finish. You will return to the removal question.\n\n[Learn more]({learn_more_url})"
           },
           "confirm": {
             "title": "Retirer Panel Assistant de {panel}",
-            "description": "Panel Assistant restaure l’écran d’accueil du panneau ainsi que les applications et les paramètres du fabricant qu’il a modifiés, puis se désinstalle et supprime ce panneau de Home Assistant. Ses paramètres sur le panneau sont supprimés.\n\nPour le retirer :\n1. Lisez [les effets possibles du retrait sur ce panneau]({risks_url}). Certains panneaux perdent l’accès aux Paramètres Android ou au débogage réseau, ce qui peut empêcher la réinstallation de l’application sans ouvrir le panneau.\n2. Sélectionnez Valider pour confirmer le retrait.\n\nSi vous ne souhaitez plus le retirer, fermez cette boîte de dialogue et choisissez plutôt de conserver Panel Assistant ; cela ne change rien sur le panneau.\n\n[En savoir plus]({learn_more_url})"
+            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Submit this form to confirm removal.\n\nIf you want to keep the app, close this dialog and cancel the removal request.\n\n[Learn more]({learn_more_url})"
           },
           "send_report": {
             "title": "Envoyer au développeur",
@@ -3211,7 +3212,7 @@
     },
     "entity_filter_not_converged": {
       "title": "{panel} n’a pas accepté son filtre d’entités",
-      "description": "Depuis au moins 30 minutes, {panel} refuse la même mise à jour de son filtre d’entités ou ne parvient pas à l’appliquer. Il conserve sa sélection actuelle d’entités.\n\nPour corriger le problème :\n1. Ouvrez les [paramètres des entités]({entities_url}) de {panel} et vérifiez l’état de son filtre et de sa connexion."
+      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. Open [Entities]({entities_url}) and search for one entity you expected the change to add or remove. Look in the list of entities the panel currently receives to see whether it receives that entity now."
     },
     "dashboard_unfiltered": {
       "title": "{panel} affiche son tableau de bord sans filtrage des entités",
@@ -3219,7 +3220,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "{panel} a ouvert son tableau de bord avec toutes les entités, car il n’a pas pu préparer son filtre d’entités à temps. Il continue d’essayer et revient seul au tableau de bord filtré.\n\nPour corriger le problème :\n1. Ouvrez les [paramètres des entités]({entities_url}) de {panel} pour voir ce qu’il attend.\n2. S’il demande une décision ou une nouvelle connexion, suivez les étapes indiquées.\n\n[En savoir plus]({learn_more_url})",
+            "description": "{panel} is showing its dashboard without limiting which Home Assistant entities it receives, so this can wait if the dashboard is working for you.\n\nThe panel opened the dashboard after it ran out of time to prepare its filter. It keeps trying and returns to the filtered dashboard when the filter is ready.\n\n1. Open [Entities]({entities_url}) to see what the panel is waiting for.\n2. If it asks for a decision or a new sign-in, follow its steps there.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -3264,7 +3265,7 @@
           },
           "init": {
             "title": "Accès root perdu",
-            "description": "L’accès root fonctionnait sur {panel} après son dernier démarrage, mais il ne répond plus.\n\nPour corriger le problème :\n1. Consultez [les consignes de redémarrage]({learn_more_url}).\n2. Sélectionnez **Redémarrer le panneau** pour rétablir l’accès root ou **Envoyer au développeur** si le problème se répète.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can wait to restart until you need a feature that relies on root access, such as some app installs.\n\n{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Choose the option to restart the panel to check whether root answers after a restart, or send a report to the developer if it keeps happening.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_restart": "Redémarrer le panneau",
               "send_report": "Envoyer au développeur",
@@ -3310,7 +3311,7 @@
         "step": {
           "init": {
             "title": "Finir de configurer le panneau",
-            "description": "Impossible d’achever sur le panneau la dernière étape de l’installation ou de la mise à jour de {panel}. Cette étape définit Panel Assistant comme écran d’accueil si la configuration sur le panneau l’a demandé, lui permet de verrouiller l’écran en tant qu’administrateur de l’appareil et applique les réglages propres au modèle du panneau. Si {panel} termine cette étape de lui-même, cette réparation se ferme automatiquement.\n\nPour corriger le problème :\n1. Lisez [l’aide sur les réparations]({learn_more_url}).\n2. Sélectionnez **Finir la config. maintenant** pour exécuter l’étape ou **Ne plus demander** pour empêcher de nouvelles tentatives. Les actions de configuration déjà envoyées peuvent encore prendre effet sur le panneau. L’étape sera exécutée de nouveau à la prochaine installation ou mise à jour de {panel}.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\nIf the panel finishes setup on its own, this Repair closes automatically.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Finir la config. maintenant",
               "reopen_update": "Rouvrir la réparation de la mise à jour",
@@ -3398,7 +3399,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "{panel} répond sur le réseau, mais ne s’est pas connecté à Home Assistant ; ses commandes et sa page dans la barre latérale sont donc absentes.\n\nPour résoudre le problème :\n1. [Ouvrez la page de configuration du panneau]({panel_page}) et connectez-vous à ce Home Assistant.\n2. Attendez que le panneau se connecte ; cette réparation disparaîtra alors.\n\n[En savoir plus]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. [Open the panel’s setup page]({panel_page}) in your browser and sign in with the Home Assistant account you want the panel to use.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -3439,7 +3440,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "{panel} est connecté à un compte et tente de se connecter à Home Assistant à l’adresse {home_assistant}, mais aucune connexion de sa part n’est arrivée ; ses commandes et sa page dans la barre latérale sont donc absentes. Se reconnecter au compte ne résoudra pas le problème.\n\nPour résoudre le problème :\n1. Si {home_assistant} n’est pas l’adresse de ce Home Assistant, [modifiez-la sur le panneau]({panel_connection}).\n2. Autorisez le panneau à accéder à {host} sur le port TCP {port} : le pare-feu ou le réseau isolé doit permettre au panneau d’ouvrir des connexions vers Home Assistant.\n3. Attendez que le panneau se connecte ; cette réparation disparaîtra alors.\n\n[En savoir plus]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix the connection before you need those features.\n\nThe panel is signed in and trying to connect to {home_assistant}. Signing in again will not help.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. If {home_assistant} is the wrong address for this Home Assistant, [change it on the panel]({panel_connection}).\n2. If a firewall or separate network stands between them, allow the panel to connect to Home Assistant at {host} on TCP port {port}.\n3. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -3476,15 +3477,15 @@
     },
     "ha_certificate_untrusted": {
       "title": "{panel} ne fait pas confiance au certificat de Home Assistant",
-      "description": "{panel} a ouvert une session, mais refuse le certificat présenté lorsqu’il se connecte à Home Assistant. Ses commandes et sa page dans la barre latérale sont donc absentes. Ouvrir une nouvelle session ne résoudra pas le problème. Panel Assistant transmet actuellement au panneau le certificat de Home Assistant via l’Android Debug Bridge (ADB) du panneau. Vous n’avez rien à faire.\n\nPour corriger le problème :\n1. Attendez que le panneau se connecte. Cette réparation disparaîtra alors. Si le panneau ne se connecte toujours pas, vérifiez l’[adresse de Home Assistant sur le panneau]({panel_connection})."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant while Panel Assistant tries to fix the connection, so you can wait for it to finish.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant is trying to provide the certificate to the panel through the Android Debug Bridge (ADB). Signing in again will not help.\n\n1. Wait for the panel to reconnect. This Repair then goes away.\n2. If the panel stays disconnected, check the [Home Assistant address on the panel]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} ne fait pas confiance au certificat de Home Assistant",
-      "description": "{panel} a ouvert une session, mais ne peut pas vérifier le certificat qu’il reçoit de Home Assistant. Ses commandes et sa page dans la barre latérale sont indisponibles. Panel Assistant n’a pas pu transmettre le certificat automatiquement.\n\nPour corriger le problème :\n1. Vérifiez l’[adresse de Home Assistant sur le panneau]({panel_connection}) et assurez-vous que l’application du panneau est à jour. Si Home Assistant fournit son propre certificat, vérifiez que ce certificat est valide pour cette adresse.\n2. Si un proxy inverse fournit le certificat, configurez-le avec un certificat auquel le panneau fait déjà confiance. Cette réparation disparaît lorsque la session est rétablie."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix its certificate problem before you need those features.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the panel reconnects."
     },
     "remove_previous_apps": {
       "title": "Supprimer les applications de l’ancienne configuration de {panel}",
-      "description": "{panel} contient encore des applications de la configuration utilisée avant Panel Assistant : {apps}. Toutes les fonctionnalités qu’elles assuraient peuvent désormais être configurées depuis Home Assistant.\n\nPour les supprimer :\n1. Ouvrez la page [Installer]({panel_install}) du panneau et désinstallez-y chaque application. Le panneau vous demande de confirmer chaque désinstallation. Panel Assistant reste installé.\n2. Cette réparation disparaît la prochaine fois que le panneau se connecte à Home Assistant.\n\nPour conserver les applications, sélectionnez « Ignorer »."
+      "description": "You can keep using Panel Assistant on {panel} and remove the apps from the previous setup whenever you are ready.\n\n{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there. The panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, ignore this Repair."
     }
   },
   "options": {

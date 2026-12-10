@@ -1197,19 +1197,19 @@
   "issues": {
     "panel_backup_reclaim_attention": {
       "title": "Vechea copie de rezervă a panoului nu a putut fi ștearsă",
-      "description": "Home Assistant are o copie verificată pentru recuperare. Vechea copie de rezervă a rămas pe {panel}, deoarece panoul a raportat că spațiul său de stocare permite doar citirea.\n\nPași de remediere\n1. Deschide [Copii de rezervă]({backups_url}) în Home Assistant pentru a găsi copia pentru recuperare.\n2. Urmează instrucțiunile producătorului pentru a permite scrierea în spațiul de stocare.\n3. Reconectează panoul {panel} la Home Assistant. Panel Assistant va încerca din nou automat."
+      "description": "This warning can wait if {panel} is working as expected, since the cleanup only removes an old backup that still takes up space.\n\nHome Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Follow the panel manufacturer's instructions to make its storage writable.\n3. Reconnect {panel} to Home Assistant. Panel Assistant will retry automatically."
     },
     "permissions_turned_off": {
       "title": "Unele permisiuni ale aplicației sunt dezactivate pe {panel}.",
-      "description": "Cineva a dezactivat {features} pentru aplicația panoului în setările Android de pe {panel}. Home Assistant păstrează această alegere la instalarea sau actualizarea aplicației. Funcțiile care depind de aceste permisiuni nu vor merge până când nu le activezi din nou pe panou. Această remediere dispare automat la următoarea instalare sau actualizare în care Home Assistant constată că permisiunile sunt activate.\n\nPași de remediere\n1. Pe panou, urmează [ghidul pentru permisiuni Android]({permissions_url}) și permite {features} pentru Panel Assistant.\n2. Dacă le-ai dezactivat intenționat, alege Ignoră."
+      "description": "If your dashboard is working, this can wait until you need the functions that need these Android permissions ({features}).\n\nHome Assistant respects the permissions turned off in Android settings on {panel} when it installs or updates the app. This Repair clears the next time Home Assistant installs or updates the app and finds those permissions turned on.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow those permissions for Panel Assistant.\n2. To keep your choices, ignore this Repair. This hides the Repair and leaves the permissions off."
     },
     "panel_app_too_old": {
       "title": "{panel} are nevoie de versiunea {required_version} a aplicației",
-      "description": "Home Assistant nu poate vedea sau controla panoul {panel}, deoarece versiunea {version} a aplicației nu acceptă acest protocol de conectare.\n\nPași de remediere\n1. Deschide [Actualizări]({updates_url}) și instalează o actualizare compatibilă a aplicației pentru {panel}, dacă este disponibilă.\n2. Așteaptă ca panoul să se reconecteze."
+      "description": "If the dashboard on {panel} still works, you can leave it up, but update the app before you rely on Home Assistant to see or control the panel.\n\nApp {version} cannot use the connection this version of Panel Assistant requires.\n\n1. Open [Updates]({updates_url}) and install the update for this panel, if one is offered.\n2. Wait for the panel to reconnect."
     },
     "old_app_needs_090": {
       "title": "{panel} rulează încă aplicația veche",
-      "description": "Panel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's Install page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then select Submit in Home Assistant.\n3. Import settings on the new app's Install page, reviewing the changes before applying them. Then sign in to Home Assistant again: on Configure, under Home Assistant connection, select Reconnect next to Browser sign-in.\n\nBefore uninstalling, select Restore the home screen on the old app's Install page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter on Configure afterwards."
+      "description": "If {panel}'s dashboard is still working, you can keep using it and leave this until you need to manage the panel with Panel Assistant.\n\nPanel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's installation page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then submit the form in Home Assistant.\n3. Import settings on the new app's installation page, reviewing the changes before applying them. Then sign in to Home Assistant again: reconnect the browser’s Home Assistant sign-in from the new app’s connection settings.\n\nBefore uninstalling, restore the home screen on the old app's installation page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter in the app’s settings afterwards."
     },
     "panel_permissions": {
       "title": "Verifică permisiunile pe {panel}.",
@@ -1217,11 +1217,11 @@
         "step": {
           "commission_permissions": {
             "title": "Verifică permisiunile",
-            "description": "Unele funcții de pe {panel} nu merg din cauza permisiunilor Android lipsă.\n\nPași de remediere\n1. Pe panou, urmează [ghidul pentru permisiuni Android]({permissions_url}). În Settings → Apps → Panel Assistant, permite accesul la cameră, microfon și notificări acolo unde apar.\n2. În Special app access, permite Modify system settings și Display over other apps. În Accessibility, activează Panel Assistant.\n3. Revino aici și alege Trimite pentru a verifica din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}). In Android’s app settings for Panel Assistant, allow camera access to view video from the panel, microphone access to use the voice assistant and notifications to show Panel Assistant notifications, where available.\n2. Allow the app to change system settings so it can adjust screen brightness and to draw over other apps so it can show controls such as its navigation bar. Enable its accessibility service so it can go back in Android and perform screen gestures.\n3. Return here and submit this form to check again.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Verifică permisiunile",
-            "description": "Unele funcții de pe {panel} nu merg din cauza permisiunilor Android lipsă.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Alege **Verifică permisiunile** pentru instrucțiuni sau **Trimite dezvoltatorului** dacă instrucțiunile nu te ajută.\n\n[Află mai multe]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. Choose the option to check permissions for the steps on your panel and to check again after you make changes.\n2. Choose the option to send a report to the developer if the steps do not help, or open the support report to copy a report yourself.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "commission_permissions": "Verifică permisiunile",
               "send_report": "Trimite dezvoltatorului",
@@ -1264,7 +1264,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "Aplicația de pe {panel} s-a oprit în timpul restaurării unei copii de rezervă. Este posibil ca unele setări sau o parte din starea panoului din copia de rezervă să lipsească.\n\nPași de remediere\n1. Deschide [fila Instalare]({install_url}) de pe pagina panoului din meniul lateral Panel Assistant.\n2. Restaurează din nou aceeași copie de rezervă.\n\n[Află mai multe]({learn_more_url})",
+            "description": "If {panel} still works for what you need, this can wait until you want the rest of the backup restored.\n\nThe panel app on {panel} stopped part way through restoring a backup, so some settings or panel state from the backup may be missing.\n\nTo fix:\n1. Open the [Install tab]({install_url}) on the panel's page in the Panel Assistant sidebar.\n2. Restore the same backup again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -1301,19 +1301,19 @@
     },
     "panel_proximity_setup": {
       "title": "Opțional: configurează proximitatea pe {panel}.",
-      "description": "{panel} nu se poate trezi prin gest până nu îi configurezi senzorul de proximitate. Proximitatea este opțională. Poți oricând trezi panoul atingând ecranul.\n\nPași de remediere\n1. Deschide [configurarea proximității]({configure_url}) și alege „Set up proximity on panel” (Configurează proximitatea pe panou).\n2. Stai în fața panoului {panel} și urmează instrucțiunile de pe ecran (aproximativ un minut). Această remediere dispare automat după salvarea calibrării.\n3. Dacă nu vrei să trezești panoul {panel} prin gest, dezactivează opțiunea „Wake on wave” (Trezire prin gest) sau alege Ignoră.\n\n[Află mai multe]({learn_more_url})"
+      "description": "You can still wake {panel} by touching the screen, so setup can wait until you want to wake it with a wave.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "Asistentul vocal de pe {panel} nu ascultă.",
@@ -1321,7 +1321,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "Asistentul vocal de pe {panel} nu ascultă deoarece verificarea microfonului a înregistrat doar tăcere.\n\nPași de remediere\n1. Deschide [setările de voce]({configure_url}).\n2. Dezactivează și reactivează „Voice assistant” (Asistent vocal) pentru a verifica din nou.\n3. Dacă verificarea eșuează în continuare, încearcă altă [sursă audio („Audio source”)]({audio_source_url}).\n\n[Află mai multe]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check recorded only silence.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -1362,7 +1362,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "Asistentul vocal de pe {panel} nu ascultă deoarece verificarea microfonului nu a primit semnal audio.\n\nPași de remediere\n1. Deschide [setările de voce]({configure_url}).\n2. Dezactivează și reactivează „Voice assistant” (Asistent vocal) pentru a verifica din nou.\n3. Dacă verificarea eșuează în continuare, încearcă altă [sursă audio („Audio source”)]({audio_source_url}).\n\n[Află mai multe]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -1403,7 +1403,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "Asistentul vocal de pe {panel} nu ascultă deoarece verificarea microfonului nu a primit semnal audio ({detail}).\n\nPași de remediere\n1. Deschide [setările de voce]({configure_url}).\n2. Dezactivează și reactivează „Voice assistant” (Asistent vocal) pentru a verifica din nou.\n3. Dacă verificarea eșuează în continuare, încearcă altă [sursă audio („Audio source”)]({audio_source_url}).\n\n[Află mai multe]({learn_more_url})",
+            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio ({detail}).\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -1440,7 +1440,7 @@
     },
     "wake_word_kept": {
       "title": "{panel} a păstrat propriul model pentru cuvântul de activare {wake_word}.",
-      "description": "{panel} folosește propriul model pentru {wake_word}, în locul modelului comun.\n\nPași de remediere\n1. [Deschide secțiunea Cuvinte de activare]({configure_url}).\n2. Dacă vrei modelul comun, importă manifestul .json și fișierul .tflite aferent. Importul de aici înlocuiește copia comună și poate actualiza alte panouri."
+      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels."
     },
     "wake_word_refused": {
       "title": "{panel} nu a putut instala cuvântul de activare {wake_word}.",
@@ -1448,7 +1448,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "{panel} nu a putut adăuga cuvântul de activare comun {wake_word}: {reason}.\n\nPași de remediere\n1. [Deschide secțiunea Cuvinte de activare]({configure_url}).\n2. Remediază problema raportată, apoi importă un manifest .json și un model .tflite compatibile cu microWakeWord. Importul de aici înlocuiește copia comună și poate actualiza alte panouri.\n\n[Află mai multe]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. [Open wake words]({configure_url}) and check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. If the message says the name is already in use, check the wake words already on that panel before importing. Importing here replaces the shared copy and can update other panels.\n3. If the files match and the panel still refuses the model, use this Repair to copy a support report or send it to the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -1485,7 +1485,7 @@
     },
     "volume_number_removed": {
       "title": "{panel} nu mai are o entitate numerică separată pentru volum",
-      "description": "Automatizările și scripturile nu mai pot folosi această entitate numerică eliminată pentru a seta volumul pe {panel}:\n\n```text\n{entity}\n```\n\nPași de remediere\n1. Deschide [Automatizări]({automations_url}) sau [Scripturi]({scripts_url}) și caută aceste automatizări sau scripturi:\n\n   ```text\n   {users}\n   ```\n\n2. Înlocuiește acțiunile pentru entitatea numerică eliminată cu `media_player.volume_set` pe playerul media al acestui panou. Folosește `volume_level` între 0 și 1 (0.5 înseamnă 50%).\n3. Salvează modificările, apoi ignoră această remediere."
+      "description": "If you already control volume with the media player on {panel}, this can wait until you need an automation or script that used the separate volume control.\n\nAutomations or scripts can no longer use this removed volume number to set the volume on {panel}:\n\n```text\n{entity}\n```\n\nTo fix:\n1. Open [Automations]({automations_url}) or [Scripts]({scripts_url}) and find these automations or scripts:\n\n   ```text\n   {users}\n   ```\n\n2. Replace actions for the removed number with `media_player.volume_set` on this panel’s media player, using `volume_level` from 0 to 1 (0.5 is 50%).\n3. Save your changes, then ignore this Repair."
     },
     "restart_required": {
       "title": "Repornește Home Assistant pentru a finaliza actualizarea Panel Assistant",
@@ -1493,7 +1493,7 @@
         "step": {
           "confirm_restart": {
             "title": "Repornește Home Assistant",
-            "description": "Home Assistant rulează încă Panel Assistant {loaded}, așa că buildul instalat {installed} nu este încă activ.\n\nPași de remediere\n1. Verifică [Panel Assistant]({integration_url}) dacă este necesar, apoi revino aici.\n2. Alege Trimite pentru a reporni Home Assistant acum.\n\n[Află mai multe]({learn_more_url})"
+            "description": "You can keep using Panel Assistant {loaded} and restart Home Assistant when a brief interruption is convenient.\n\nThe installed build {installed} becomes active after Home Assistant restarts.\n\n1. Review [Panel Assistant]({integration_url}) if needed, then return here.\n2. Submit this form to restart Home Assistant now.\n\n[Learn more]({learn_more_url})"
           }
         }
       }
@@ -1504,15 +1504,15 @@
         "step": {
           "confirm_bind": {
             "title": "Confirmă utilizatorul panoului",
-            "description": "{panel} nu se poate conecta ca {user} până când nu confirmi acest cont.\n\nPași de remediere\n1. [Verifică autentificarea panoului]({configure_url}).\n2. Alege Trimite doar dacă ai configurat contul {user} pentru acest panou. După aceea, panoul ar trebui să se reconecteze.\n3. Dacă nu recunoști solicitarea, închide această fereastră și ignoră problema. Orice utilizator autentificat poate solicita conectarea unui panou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "{panel} cannot use Home Assistant as {user} until you confirm the account, and you can leave the request alone if you did not set it up.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Submit this form only if you set up {user} for this panel. The panel should then reconnect.\n3. If you do not recognise the request, close this dialog and ignore the issue. Anyone signed in can request a panel connection.\n\n[Learn more]({learn_more_url})"
           },
           "confirm_rebind": {
             "title": "Schimbă utilizatorul panoului",
-            "description": "{user} a cerut să se conecteze ca {panel}, care acceptă în prezent utilizatorul {bound_user}.\n\nPași de remediere\n1. [Verifică autentificarea panoului]({configure_url}).\n2. Alege Trimite doar dacă ai schimbat contul panoului în {user}. După confirmare, panoul nu va mai accepta {bound_user}.\n3. Altfel, închide această fereastră și ignoră problema. Solicitarea poate fi o încercare de preluare a panoului.\n\n[Află mai multe]({learn_more_url})"
+            "description": "You can leave this request alone if {panel} works with {bound_user}, because Home Assistant refuses the connection from {user} until you approve the change.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Submit this form only if you changed the panel’s account to {user}. Home Assistant will then accept the new account and stop accepting {bound_user} for this panel.\n3. Otherwise, close this dialog and ignore the issue. This may be a takeover attempt.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Confirmă utilizatorul panoului",
-            "description": "{panel} a cerut să se conecteze la Home Assistant cu un cont care necesită confirmarea ta.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Alege **Verifică și confirmă** pentru a verifica solicitarea sau **Trimite dezvoltatorului** dacă ceva pare în neregulă.\n\n[Află mai multe]({learn_more_url})",
+            "description": "You can leave this request alone if {panel} already works with the account you want, but the account asking to connect needs an administrator’s approval.\n\n1. Choose the option to review and confirm to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or choose the option to send a report to the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "Verifică și confirmă",
               "confirm_rebind": "Verifică și confirmă",
@@ -1556,7 +1556,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "{panel} nu poate primi actualizări ale aplicației, deși celelalte funcții ale panoului continuă să meargă.\n\nPași de remediere\n1. Urmează [pașii de recuperare a actualizărilor pentru acest panou]({recovery_url}).\n2. Restabilește accesul pentru depanare sau reconectează panoul prin USB dacă instrucțiunile o cer.\n3. Revino la Actualizări în Home Assistant după ce dispare această remediere.\n\n[Află mai multe]({learn_more_url})",
+            "description": "This Repair affects app updates for {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Check that the panel is on its usual network and that the address in Home Assistant matches the address in your router’s connected devices.\n2. Follow the [update recovery steps for this panel]({recovery_url}), which explain whether to continue in Home Assistant or connect the panel by USB.\n3. This Repair clears when the panel can receive updates again. Return to Home Assistant Updates after it clears.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -1592,12 +1592,12 @@
       }
     },
     "merged_panel_identity": {
-      "title": "Separă panourile comasate: {panels}",
+      "title": "Home Assistant sees these panels as one device ({panels})",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Panourile {panels} folosesc aceeași identitate de dispozitiv, așa că sunt refuzate conexiunile lor native și nu se mută nicio entitate.\n\nPași de remediere\n1. [Deschide lista de dispozitive Panel Assistant]({integration_url}).\n2. Actualizează aplicația de pe fiecare panou afectat, pentru ca fiecare să aibă propria identitate.\n3. Apoi șterge dispozitivul rezultat din comasare și lasă panourile să se înregistreze din nou.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Separate the panels",
+            "description": "If the wall dashboards still work, you can leave the panels running until you need their controls in Home Assistant.\n\nHome Assistant is treating {panels} as the same panel, so it refuses their connections and leaves their existing entities where they are.\n\n1. [Open Panel Assistant devices]({integration_url}) and check the affected panels.\n2. Update the app on every affected panel so Home Assistant can tell them apart.\n3. Then delete the shared device from Home Assistant. For a device listed under Panel Assistant, delete its setup on the integration page. This removes the device’s controls and sensors, its settings in Home Assistant, the list of dashboards used for entity filtering, its storage history and its wake recordings. Home Assistant revokes its sign-in if it manages that account. The app and its settings stay on the panel, and existing backups are held for 30 days.\n4. Add the panels again separately. Home Assistant creates the supported controls and sensors again once the panels are set up and reconnect.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -1637,8 +1637,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Instalarea sau actualizarea nu s-a finalizat.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Raport pentru asistență** pentru a verifica motivul, apoi **Încearcă din nou** după ce rezolvi problema.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this install or update error until convenient.\n\nHome Assistant could not confirm that the installation finished.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to see the recorded error. After checking that error, choose the retry option to retry the installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -1677,7 +1677,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -1697,8 +1697,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Home Assistant could not connect to the panel to install Panel Assistant.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Approve Home Assistant on the panel if prompted, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not prepare or obtain approval for its installation connection.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Look for a permission prompt on the panel and approve Home Assistant if prompted, then choose the retry option.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -1737,7 +1737,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -1757,8 +1757,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Panel Assistant nu a putut fi instalat deoarece panoul nu a trecut verificările de siguranță.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Raport pentru asistență** și rezolvă problema indicată de verificarea de siguranță înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that it is the panel you meant to install on.\n2. Open the support report here and look for the check that stopped installation. If you cannot tell what to do from the report, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -1797,7 +1797,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -1817,8 +1817,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Panel Assistant nu a fost instalat deoarece versiunea sau verificările din etapa de pregătire au fost respinse.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Verifică versiunea selectată și conexiunea, apoi alege **Încearcă din nou**.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant rejected the installation file or could not prepare it safely on the panel.\n\n1. Open the support report here and look for the file or transfer error.\n2. If the report does not explain what to do next, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -1857,7 +1857,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -1877,8 +1877,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Home Assistant could not finish transferring or installing Panel Assistant.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Restore the panel’s connection, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If your panel still works as expected, you can keep using it and leave this installation Repair until convenient.\n\nHome Assistant could not complete the connection or transfer needed to install Panel Assistant.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Open Panel Assistant on the panel if it is already installed, then choose the retry option here. If it fails again, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -1917,7 +1917,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -1937,8 +1937,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Android a respins instalarea Panel Assistant.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Raport pentru asistență** și rezolvă eroarea Android înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation was refused before it completed.\n\n1. Check the panel's screen for an installation message and open its Android storage settings to check for free space.\n2. Open the support report here to see what Home Assistant recorded. If it does not explain what to do next, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -1977,7 +1977,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -1997,8 +1997,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Panel Assistant este instalat, dar nu a pornit.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Deschide Panel Assistant pe panou, apoi alege **Încearcă din nou**.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. On the panel, open Panel Assistant from the app list.\n2. If it opens, choose the retry option here. If it will not open, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -2037,7 +2037,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -2057,8 +2057,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Panel Assistant a pornit, dar Home Assistant nu a putut confirma că aplicația funcționează corect.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Deschide Panel Assistant pe panou și restabilește-i conexiunea, apoi alege **Încearcă din nou**.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant shows your dashboard, you can keep using it and leave this check until convenient.\n\nThe app started, but Home Assistant could not confirm that it was ready.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel, then choose the retry option here. If it fails again, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -2097,7 +2097,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -2117,8 +2117,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Home Assistant nu poate stabili dacă instalarea a modificat panoul.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Raport pentru asistență** și verifică panoul înainte de a încerca din nou. Nu reinstala, nu dezinstala și nu reseta aplicația cât timp starea panoului este necunoscută.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient while installation stays paused.\n\nThe installation may have changed the panel before contact was lost.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message.\n2. Open the support report here for the recorded error. Do not reinstall, uninstall or reset the app while its state is unknown. If you cannot tell what happened, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -2157,7 +2157,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -2177,8 +2177,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "O nouă instalare rămâne blocată până când Home Assistant poate verifica panoul.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Raport pentru asistență** și restabilește posibilitatea de a verifica panoul înainte de a încerca din nou. Nu reinstala și nu reseta aplicația.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave further installation paused until convenient.\n\nHome Assistant has blocked another installation because it could not confirm the panel's app after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel and open the support report here to read the last check that failed. Do not reinstall or reset the app. If the check still fails, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -2217,7 +2217,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -2237,8 +2237,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Panel Assistant este instalat pe panou, dar Home Assistant nu l-a putut contacta prin portul 8888.\n\nPași de remediere\n1. În regulile de firewall sau VLAN ale rețelei, permite Home Assistant să ajungă la panou prin portul 8888 ([ajutor]({repair_url})).\n2. Adaugă din nou panoul cu aceeași adresă, apoi alege aici **Șterge eroarea**.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Check the panel's current network address against the address you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -2277,7 +2277,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "Versiunea selectată nu mai corespunde versiunii salvate. Alege o nouă încercare de instalare.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -2297,8 +2297,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Home Assistant nu a putut confirma că actualizarea Panel Assistant s-a finalizat.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Restabilește conexiunea panoului și verifică **Raport pentru asistență**, apoi alege **Încearcă din nou**.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here for the recorded error, then retry after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2354,7 +2354,7 @@
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n\nProcesul continuă automat după aprobare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -2393,8 +2393,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Home Assistant nu a putut confirma că actualizarea Panel Assistant s-a finalizat.\n\nPași de remediere\n1. Citește [ghidul de recuperare]({repair_url}).\n2. {panel_install_guidance}\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. {panel_install_guidance}\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2450,7 +2450,7 @@
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n\nProcesul continuă automat după aprobare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -2489,8 +2489,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Transferul actualizării s-a desfășurat cu aproximativ {transfer_rate} KB/s înainte să eșueze.\n\nPași de remediere\n1. Repornește panoul, apoi alege **Încearcă din nou**. Consultă [pașii de recuperare]({repair_url}).\n2. Dacă eșuează din nou, verifică **Raport pentru asistență** și urmează [pașii de recuperare]({repair_url}).\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then choose the retry option. See the [recovery steps]({repair_url}).\n2. If it fails again, check the support report and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2546,7 +2546,7 @@
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n\nProcesul continuă automat după aprobare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -2585,8 +2585,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "The panel app is installed, but its WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\nTo fix:\n1. Follow the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Support report** for the saved panel cause before retrying.\n\n[Learn more]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and open the support report for the recorded cause before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2642,7 +2642,7 @@
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n\nProcesul continuă automat după aprobare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -2680,8 +2680,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul salvat sunt încă disponibile.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Raport pentru asistență** și verifică motivul raportat înainte de a încerca din nou. Ștergerea acestei erori nu autorizează o instalare.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nRetry did not complete, so the error and report remain available.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here and read the recorded error before retrying. Clearing this error does not authorize an installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2731,7 +2731,7 @@
           "retrying": "Home Assistant verifică panoul și reia operațiunea salvată. Dacă pe panou apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă unul dintre butoanele ei pe panou. Reîncercarea așteaptă această acțiune.\n\nPași de remediere\n1. Citește [instrucțiunile pentru reîncercare]({repair_url}) dacă ai nevoie de ele.\n2. Așteaptă aici rezultatul înainte să decizi ce faci în continuare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -2755,7 +2755,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "{panel} este conectat, dar adresa lui salvată {address} nu este accesibilă pentru operațiunile care au nevoie de ea.\n\nPași de remediere\n1. [Deschide lista de dispozitive Panel Assistant]({integration_url}).\n2. Dacă s-a schimbat adresa panoului, adaugă-l din nou cu adresa actuală.\n3. În caz contrar, restabilește accesul la {address}. Remedierea dispare când la adresă răspunde din nou acest panou.\n\n[Află mai multe]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses its network address, such as opening its settings directly.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with {address}.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the address is the same, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -2791,12 +2791,12 @@
       }
     },
     "panel_address_unverified": {
-      "title": "Panoul {panel} nu poate fi contactat la {address} sau {session_address}",
+      "title": "Can't verify {panel} (saved address {address}, also checked {session_address})",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "{panel} este conectat, dar Home Assistant nu îl poate contacta nici la adresa salvată {address}, nici la {session_address}, adresa raportată de conexiunea panoului. Unele acțiuni au nevoie de una dintre aceste adrese.\n\nPași de remediere\n1. Permite din nou Home Assistant să ajungă la panou prin {address}. Un firewall poate bloca accesul. Remedierea dispare când panoul răspunde, așa cum se vede în [lista de dispozitive Panel Assistant]({integration_url}).\n2. Dacă s-a schimbat adresa panoului, adaugă-l din nou acolo cu adresa actuală.\n\n[Află mai multe]({learn_more_url})",
+            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses the panel’s network address, such as opening its settings directly.\n\nHome Assistant could not verify the panel at its saved address {address}. It also checked {session_address}, which may be the same address with a different port.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with the addresses above.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the saved address is correct, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -2832,12 +2832,12 @@
       }
     },
     "panel_identity_mismatch": {
-      "title": "Verifică adresa panoului {panel}",
+      "title": "Home Assistant can’t confirm the panel at {panel}’s address",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "La {address} nu a răspuns panoul {panel}, așa că comenzile pentru el sunt suspendate.\n\nPași de remediere\n1. [Deschide lista de dispozitive Panel Assistant]({integration_url}).\n2. Verifică adresa actuală a panoului.\n3. Dacă s-a schimbat, adaugă din nou panoul cu acea adresă.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel’s network address",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, use the option to send a report to the developer to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -2873,12 +2873,12 @@
       }
     },
     "panel_link_shared": {
-      "title": "Aplicația a fost reinstalată pe {panel}, dar panoul are o asociere de dispozitiv comună",
+      "title": "Home Assistant can’t tell which setup belongs to {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Aplicația a fost reinstalată pe {panel} la adresa {address}, dar panoul are aceeași asociere de dispozitiv ca {others}. Comenzile lui sunt suspendate.\n\nPași de remediere\n1. [Deschide lista de dispozitive Panel Assistant]({integration_url}).\n2. Elimină {others} doar dacă nu mai sunt folosite. După aceea, {panel} se reconectează automat.\n3. Dacă acele panouri sunt încă folosite, adaugă din nou {panel}.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check which setup belongs to the panel",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls after the reinstall because the panel at {address} also matches the setup for {others}.\n\n1. [Open Panel Assistant devices]({integration_url}) and check whether {others} are still in use.\n2. Delete those device setups from Panel Assistant in Home Assistant only if they are no longer in use. This removes their devices, controls, sensors, Home Assistant settings, dashboard lists for entity filtering, storage history and wake recordings, and revokes any panel sign-ins managed by Home Assistant. Their on-panel apps and settings stay in place, and existing backups are held for 30 days. {panel} then rejoins automatically.\n3. If any of those panels are still in use, add {panel} again instead.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -2914,16 +2914,16 @@
       }
     },
     "panel_identity_confirmation": {
-      "title": "Păstrează configurația existentă pentru {panel}",
+      "title": "Confirm that {panel} should keep its Home Assistant setup",
       "fix_flow": {
         "step": {
           "confirm_identity": {
-            "title": "Păstrează configurațiile",
-            "description": "Panourile din listă necesită confirmare înainte să poată păstra configurațiile existente sub noile lor identități de dispozitiv.\n\nPași de remediere\n1. Compară [dispozitivele Panel Assistant]({integration_url}) cu această listă.\n2. Confirmă doar dacă fiecare panou corespunde configurației lui existente.\n3. Alege Trimite o singură dată pentru a păstra toate configurațiile din listă.\n\n{panels}\n\n[Află mai multe]({learn_more_url})"
+            "title": "Keep the existing Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\n1. In [Panel Assistant devices]({integration_url}), check that each name and network address below belongs to the panel you set up.\n2. Submit this form once only if every panel matches its existing setup. Home Assistant will keep those setups, including their controls and sensors.\n\n{panels}\n\n[Learn more]({learn_more_url})"
           },
           "init": {
-            "title": "Păstrează configurațiile existente",
-            "description": "Panel Assistant are nevoie de confirmarea ta înainte de a păstra configurațiile existente ale panourilor din pasul următor sub noile lor identități de dispozitiv.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Alege **Verifică și confirmă** pentru a vedea panourile sau **Trimite dezvoltatorului** dacă ceva pare în neregulă.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Confirm the panels’ Home Assistant setups",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\nA panel app update can make a panel look like a new device to Home Assistant. Confirming lets each panel keep its existing setup and entities in Home Assistant.\n\n1. Choose the option to review and confirm to check which panels are affected.\n2. Choose the option to send a report to the developer if something looks wrong.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_identity": "Verifică și confirmă",
               "send_report": "Trimite dezvoltatorului",
@@ -2965,8 +2965,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Remediază eroarea panoului",
-            "description": "Home Assistant nu are încă permisiunea de a actualiza {panel}.\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Permite actualizările**, apoi selectează **Trimite** și aprobă solicitarea pe {panel}.\n\n[Află mai multe]({learn_more_url})",
+            "title": "Check the panel installation",
+            "description": "If {panel} is working as expected, you can keep using it and allow updates when you next need one.\n\nHome Assistant is not yet allowed to update the panel.\n\n1. Choose the option to allow updates, then submit the approval form and approve the prompt on {panel}.\n2. Return to this Repair and choose the retry option to retry the update.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -3022,7 +3022,7 @@
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n\nProcesul continuă automat după aprobare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Panoul nu mai corespunde dispozitivului țintă salvat. Verifică-l înainte de a încerca din nou.",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "Datele de autentificare ADB ale Home Assistant s-au schimbat. Verifică panoul înainte de a încerca din nou.",
           "retry_panel_ambiguous": "Aplicația instalată pe panou nu a putut fi verificată. Nu s-a pornit nicio instalare nouă.",
@@ -3062,11 +3062,11 @@
         "step": {
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant nu poate instala actualizări pe {panel} până nu permiți conexiunea lui ADB.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}), apoi alege Trimite pentru a trimite solicitarea de aprobare.\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n3. Așteaptă aici să se încheie aprobarea. Android poate numi Home Assistant „computer”.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. This step grants Home Assistant access through the Android Debug Bridge (ADB). Start the update separately when you are ready.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Permite actualizările",
-            "description": "Home Assistant nu poate instala actualizări pe {panel} până nu permiți conexiunea lui ADB.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Alege **Permite actualizările** pentru a trimite solicitarea de aprobare sau **Trimite dezvoltatorului** dacă aprobarea nu rezolvă problema.\n\n[Află mai multe]({learn_more_url})",
+            "description": "This request affects updates to the Panel Assistant app on {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Choose the option to allow updates to review how to ask the panel to approve Home Assistant’s connection.\n2. Choose the option to send a report to the developer if the panel does not show an approval request after you submit it or approval does not help.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "authorize_adb": "Permite actualizările",
               "send_report": "Trimite dezvoltatorului",
@@ -3122,28 +3122,29 @@
     },
     "another_home_assistant": {
       "title": "{panel} este autentificat la altă instanță Home Assistant",
-      "description": "{panel} este adăugat aici, dar rămâne autentificat la altă instanță Home Assistant.\n\nPași de remediere\n1. [Deschide Conexiune Home Assistant pe panou]({configure_url}).\n2. Dacă vrei să conectezi panoul la această instanță Home Assistant, introdu adresa ei și salvează.\n3. Reconectează panoul și autentifică-te folosind contul pe care vrei să îl folosească. Altfel, păstrează serverul actual al panoului și ignoră această remediere."
+      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. [Open the panel’s Home Assistant connection settings]({configure_url}).\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair."
     },
     "remove_from_panel": {
-      "title": "Dezinstalează Panel Assistant de pe {panel}",
+      "title": "Confirm removal of Panel Assistant from {panel}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Elimină sau păstrează Panel Assistant",
+            "title": "Keep Panel Assistant or confirm removal",
             "menu_options": {
               "confirm": "Elimină Panel Assistant",
               "keep_app": "Păstrează Panel Assistant",
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență"
-            }
+            },
+            "description": "Requesting removal leaves {panel} as it is, so you can wait until you are ready to remove Panel Assistant.\n\nChoose the option to remove Panel Assistant to review what removal changes, or the option to keep it to cancel this request."
           },
           "authorize_adb": {
             "title": "Permite accesul Home Assistant pe {panel}",
-            "description": "Panel Assistant nu poate fi eliminat de pe {panel} până când panoul nu permite conexiunea ADB a Home Assistant.\n\nPași pentru eliminare\n1. Citește [pașii de recuperare]({recovery_url}), apoi alege Trimite pentru a trimite solicitarea de aprobare.\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n3. Așteaptă aici. Întrebarea de confirmare a eliminării reapare după ce panoul permite accesul.\n\n[Află mai multe]({learn_more_url})"
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. This grants Home Assistant access through the Android Debug Bridge (ADB).\n3. Wait here for approval to finish. You will return to the removal question.\n\n[Learn more]({learn_more_url})"
           },
           "confirm": {
             "title": "Dezinstalează Panel Assistant de pe {panel}",
-            "description": "Panel Assistant restabilește ecranul de pornire al panoului, aplicațiile producătorului pe care le-a modificat și setările pe care le-a schimbat. Apoi se dezinstalează și șterge acest panou din Home Assistant. Setările Panel Assistant de pe panou sunt șterse.\n\nPași pentru eliminare\n1. Citește [ce efecte poate avea dezinstalarea asupra acestui panou]({risks_url}). Unele panouri pierd accesul la setările Android sau la depanarea prin rețea. Astfel, reinstalarea aplicației poate fi imposibilă fără a desface panoul.\n2. Alege Trimite pentru a confirma eliminarea.\n\nDacă nu mai vrei să elimini aplicația, închide această fereastră și alege Păstrează Panel Assistant. Această opțiune nu schimbă nimic pe panou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Submit this form to confirm removal.\n\nIf you want to keep the app, close this dialog and cancel the removal request.\n\n[Learn more]({learn_more_url})"
           },
           "send_report": {
             "title": "Trimite dezvoltatorului",
@@ -3211,7 +3212,7 @@
     },
     "entity_filter_not_converged": {
       "title": "{panel} nu a acceptat filtrul de entități",
-      "description": "{panel} a refuzat aceeași actualizare a filtrului de entități sau actualizarea a eșuat timp de cel puțin 30 de minute. Panoul păstrează lista de entități existentă.\n\nPași de remediere\n1. Deschide [setările entităților]({entities_url}) pentru {panel} și verifică filtrul și starea conexiunii."
+      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. Open [Entities]({entities_url}) and search for one entity you expected the change to add or remove. Look in the list of entities the panel currently receives to see whether it receives that entity now."
     },
     "dashboard_unfiltered": {
       "title": "{panel} afișează tabloul de bord fără filtrarea entităților",
@@ -3219,7 +3220,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "{panel} a deschis tabloul de bord cu toate entitățile, deoarece nu a reușit să pregătească la timp filtrul de entități. Continuă să încerce și revine singur la tabloul de bord filtrat.\n\nPași de remediere\n1. Deschide [setările entităților]({entities_url}) pentru {panel} ca să vezi ce așteaptă.\n2. Dacă solicită o decizie sau o nouă autentificare, urmează pașii afișați acolo.\n\n[Află mai multe]({learn_more_url})",
+            "description": "{panel} is showing its dashboard without limiting which Home Assistant entities it receives, so this can wait if the dashboard is working for you.\n\nThe panel opened the dashboard after it ran out of time to prepare its filter. It keeps trying and returns to the filtered dashboard when the filter is ready.\n\n1. Open [Entities]({entities_url}) to see what the panel is waiting for.\n2. If it asks for a decision or a new sign-in, follow its steps there.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -3264,7 +3265,7 @@
           },
           "init": {
             "title": "Acces root pierdut",
-            "description": "{panel} a avut acces root mai devreme în această sesiune de pornire, dar root nu mai răspunde.\n\nPași de remediere\n1. Citește [instrucțiunile de repornire]({learn_more_url}).\n2. Alege **Repornește panoul** pentru a restabili accesul sau **Trimite dezvoltatorului** dacă problema se repetă.\n\n[Află mai multe]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can wait to restart until you need a feature that relies on root access, such as some app installs.\n\n{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Choose the option to restart the panel to check whether root answers after a restart, or send a report to the developer if it keeps happening.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_restart": "Repornește panoul",
               "send_report": "Trimite dezvoltatorului",
@@ -3310,7 +3311,7 @@
         "step": {
           "init": {
             "title": "Finalizează configurarea panoului",
-            "description": "Instalarea sau actualizarea panoului {panel} nu a putut finaliza ultimul pas pe panou. Acest pas stabilește Panel Assistant ca ecran de pornire dacă a fost solicitat în configurarea de pe panou, îi permite să blocheze ecranul în calitate de administrator al dispozitivului și aplică setările specifice modelului panoului. Dacă panoul {panel} finalizează singur acest pas, remedierea se închide automat.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Alege **Finalizează configurarea acum** pentru a rula pasul sau **Nu mai întreba** pentru a opri încercările viitoare. Acțiunile de configurare trimise deja pot încă avea efect pe panou. La următoarea instalare sau actualizare a panoului {panel}, pasul va rula din nou.\n\n[Află mai multe]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\nIf the panel finishes setup on its own, this Repair closes automatically.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Finalizează configurarea acum",
               "reopen_update": "Redeschide remedierea actualizării",
@@ -3397,7 +3398,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "{panel} răspunde în rețea, dar nu s-a conectat la Home Assistant. De aceea, comenzile lui și pagina lui din meniul lateral lipsesc.\n\nPași de remediere\n1. [Deschide pagina de configurare a panoului]({panel_page}) și autentifică-te la această instanță Home Assistant.\n2. Așteaptă să se conecteze panoul. Remedierea dispare atunci.\n\n[Află mai multe]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. [Open the panel’s setup page]({panel_page}) in your browser and sign in with the Home Assistant account you want the panel to use.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -3438,7 +3439,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "{panel} este autentificat și încearcă să se conecteze la Home Assistant la adresa {home_assistant}, dar nu a sosit nicio conexiune de la panou. De aceea, comenzile lui și pagina lui din meniul lateral lipsesc. O nouă autentificare nu ajută.\n\nPași de remediere\n1. Dacă {home_assistant} nu este adresa acestei instanțe Home Assistant, [modific-o pe panou]({panel_connection}).\n2. Permite panoului să ajungă la {host} prin portul TCP {port}. Firewallul sau rețeaua izolată trebuie să permită panoului să deschidă conexiuni la Home Assistant.\n3. Așteaptă să se conecteze panoul. Remedierea dispare atunci.\n\n[Află mai multe]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix the connection before you need those features.\n\nThe panel is signed in and trying to connect to {home_assistant}. Signing in again will not help.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. If {home_assistant} is the wrong address for this Home Assistant, [change it on the panel]({panel_connection}).\n2. If a firewall or separate network stands between them, allow the panel to connect to Home Assistant at {host} on TCP port {port}.\n3. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -3475,15 +3476,15 @@
     },
     "ha_certificate_untrusted": {
       "title": "{panel} nu consideră de încredere certificatul Home Assistant",
-      "description": "{panel} este autentificat, dar refuză certificatul pe care îl primește când se conectează la Home Assistant. De aceea, comenzile lui și pagina lui din meniul lateral lipsesc. O nouă autentificare nu ajută. Panel Assistant transmite panoului certificatul Home Assistant prin Android Debug Bridge (ADB), așa că nu trebuie să intervii.\n\nPași de remediere\n1. Așteaptă să se conecteze panoul. Remedierea dispare atunci. Dacă panoul nu se conectează, verifică [adresa Home Assistant pe panou]({panel_connection})."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant while Panel Assistant tries to fix the connection, so you can wait for it to finish.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant is trying to provide the certificate to the panel through the Android Debug Bridge (ADB). Signing in again will not help.\n\n1. Wait for the panel to reconnect. This Repair then goes away.\n2. If the panel stays disconnected, check the [Home Assistant address on the panel]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} nu consideră de încredere certificatul Home Assistant",
-      "description": "{panel} este autentificat, dar nu poate verifica certificatul primit de la Home Assistant. Comenzile lui și pagina lui din meniul lateral nu sunt disponibile. Panel Assistant nu a putut transmite automat certificatul.\n\nPași de remediere\n1. Verifică [adresa Home Assistant pe panou]({panel_connection}) și asigură-te că aplicația de pe panou este la zi. Dacă Home Assistant furnizează propriul certificat, verifică dacă acesta este valabil pentru adresa respectivă.\n2. Dacă un proxy invers furnizează certificatul, configurează-l cu un certificat în care panoul are deja încredere. Remedierea dispare când se restabilește sesiunea."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix its certificate problem before you need those features.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the panel reconnects."
     },
     "remove_previous_apps": {
       "title": "Elimină aplicațiile din configurația anterioară a panoului {panel}",
-      "description": "{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there; the panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, select Ignore."
+      "description": "You can keep using Panel Assistant on {panel} and remove the apps from the previous setup whenever you are ready.\n\n{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there. The panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, ignore this Repair."
     }
   },
   "options": {

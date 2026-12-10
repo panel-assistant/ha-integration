@@ -676,7 +676,13 @@ def test_destructive_recovery_instructions_stay_prohibitions_in_drafted_locales(
         target = _translation_leaves(
             _load_translation_catalogue(INTEGRATION / "translations" / f"{locale}.json")
         )
-        for path in sorted(prohibited):
+        # English fallbacks use the English prohibition selected above;
+        # "reset" also matches the Dutch positive-command expression.
+        translated_prohibited = {
+            path for path in prohibited if target[path] != english[path]
+        }
+        assert len(translated_prohibited) >= 8, locale
+        for path in sorted(translated_prohibited):
             for sentence in re.split(r"(?<=[.;!?])\s+", target[path]):
                 assert not re.search(positive, sentence, re.IGNORECASE), (
                     locale,

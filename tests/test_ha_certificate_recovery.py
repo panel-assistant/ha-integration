@@ -466,7 +466,7 @@ async def test_a_stranded_panel_is_handed_the_certificate_through_its_own_loopba
         assert issue.translation_key == "ha_certificate_untrusted"
         assert_repair_links(issue)
         text = await _text(hass, issue)
-        assert "nothing is needed from you" in text
+        assert "you can wait for it to finish" in text
         assert "already trusts first" not in text
         assert "panel_logs" not in issue.translation_placeholders
         assert ":8888/logs" not in text
@@ -775,7 +775,7 @@ async def test_closed_adb_changes_nothing_and_tells_the_owner_once(
         text = await _text(hass, issue)
         assert "[Home Assistant address on the panel]" in text
         assert "cfg-network_adb" not in text
-        assert "Panel Assistant could not deliver the certificate automatically" in text
+        assert "Panel Assistant could not fix this automatically" in text
         (warning,) = _logged(caplog, logging.WARNING)
         assert "adb_closed" in warning
 
