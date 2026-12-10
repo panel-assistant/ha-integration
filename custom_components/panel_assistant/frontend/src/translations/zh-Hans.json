@@ -159,7 +159,6 @@
     "openSetup": "打开面板设置",
     "errorHeading": "未能完成",
     "tryAgain": "重试",
-    "backToHa": "返回 Home Assistant",
     "details": "技术支持详细信息",
     "unsupported": "此浏览器无法与 USB 设备通信。请在电脑上使用 Chrome 或 Edge 打开此页面。",
     "handoffFailure": "无法从 Home Assistant 获取应用。请返回 Home Assistant 重新开始。",

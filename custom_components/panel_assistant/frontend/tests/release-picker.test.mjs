@@ -226,7 +226,7 @@ test('picker default never invents prerelease consent when running PA policy cha
   }
 });
 
-for (const [signal, language] of [['de-DE', 'de'], ['cs-CZ', 'cs'], ['pt_br-u-nu-latn', 'pt-BR'], ['pt', 'en'], ['pt-PT', 'en']]) test(`${signal}: language switching preserves explicit selection and active transfer without another fetch or popup`, async () => {
+for (const [signal, language] of [['de-DE', 'de'], ['cs-CZ', 'cs'], ['pt_br-u-nu-latn', 'pt-BR'], ['pt', 'pt'], ['pt-PT', 'pt'], ['pt-AO', 'en']]) test(`${signal}: language switching preserves explicit selection and active transfer without another fetch or popup`, async () => {
   const { frontendMessages } = await import('../src/frontend-localization.mjs');
   let requests = 0, opens = 0;
   const f = fixture(async () => { requests++; return response([rc, stable]); });

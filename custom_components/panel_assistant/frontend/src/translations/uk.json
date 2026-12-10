@@ -159,7 +159,6 @@
     "openSetup": "Відкрити налаштування панелі",
     "errorHeading": "Не вдалося",
     "tryAgain": "Спробувати ще раз",
-    "backToHa": "Назад до Home Assistant",
     "details": "Подробиці для служби підтримки",
     "unsupported": "Цей браузер не може взаємодіяти з пристроями USB. Відкрийте цю сторінку в Chrome або Edge на комп’ютері.",
     "handoffFailure": "Не вдалося отримати програму з Home Assistant. Поверніться до Home Assistant і почніть знову.",

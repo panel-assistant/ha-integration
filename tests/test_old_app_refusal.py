@@ -225,6 +225,9 @@ _TRANSLATIONS = (
     Path(__file__).parents[1] / "custom_components/panel_assistant/translations"
 )
 
+# These locales intentionally retain the reviewed English recovery instructions.
+_RECOVERY_ENGLISH_LOCALES = {"en", "sv", "da", "pt", "nb", "ro", "hu", "zh-Hant", "fi"}
+
 
 @pytest.mark.parametrize(
     "language", sorted(path.stem for path in _TRANSLATIONS.glob("*.json"))
@@ -242,18 +245,18 @@ async def test_old_app_recovery_links_survive_core_localization(
         text = setup[key]
         assert "]({old_app_help_url})" in text
         assert "0.9.0" not in text
-        if language != "en":
-            assert text != english_setup[key]
+        assert (text == english_setup[key]) == (language in _RECOVERY_ENGLISH_LOCALES)
     issues = await async_get_translations(hass, language, "issues", {DOMAIN})
     key = f"{prefix}.issues.old_app_needs_090.description"
     description = issues[key]
     assert "]({recovery_url})" in description
     assert LEGACY_PACKAGE_ID in description
     assert "0.9.0" not in description
-    if language != "en":
-        # Core falls back to English if a localized string loses a placeholder.
-        english_issues = await async_get_translations(hass, "en", "issues", {DOMAIN})
-        assert description != english_issues[key]
+    # Core also falls back to English if a translated string loses a placeholder.
+    english_issues = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    assert (description == english_issues[key]) == (
+        language in _RECOVERY_ENGLISH_LOCALES
+    )
 
 
 def _assert_old_app_recovery_destination(destination: str) -> None:

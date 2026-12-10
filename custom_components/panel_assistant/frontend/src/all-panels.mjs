@@ -93,10 +93,12 @@ export const ALL_PANELS_CSS = `
   .all .pr-chip.run{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}
   /* Viewport queries, not a container: a container would hold the full-window editor inside it. */
   @media (max-width:760px){
-    .all .pr-prow{grid-template-columns:minmax(0,1fr) auto}
+    .all .pr-prow{grid-template-columns:minmax(0,1fr) fit-content(60%)}
     .all .pr-prow-head{display:none}
     .all .pr-pchoice{grid-column:1 / -1;grid-row:2}
-    .all .pr-pchoice select{width:100%}
+    .all .pr-pchoice select{width:100%;min-width:0}
+    .all .pr-pstate{min-width:0;overflow-wrap:anywhere}
+    .all .pr-pstate .pr-chip{white-space:normal}
   }
   /* Edit: the editor keeps the height its bar was dragged to; over the whole window it fills it. */
   .all .pr-editor-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:.82rem;color:var(--dim)}
@@ -141,6 +143,11 @@ export const ALL_PANELS_CSS = `
   /* The shared table drops its Last read column at 1126 px and below; the same fact then sits under the id. */
   .all .entity-table .entity-last{display:none;margin-top:2px;color:var(--dim);font-size:.8em;overflow:hidden;text-overflow:ellipsis}
   @container entitytable (width <= 1126px){.all .entity-table .entity-last{display:block}}
+  .all #ef-about-label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  @media (max-width:600px){
+    .all #ef-add,.all #ef-retired-load,.all #ef-clear-observed{white-space:normal;overflow-wrap:anywhere}
+    .all #ef-add{height:auto;min-height:32px}
+  }
   /* A dormant exclusion's explanation and its button are read in full, never clipped to the cell. */
   .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}
   .all .entity-table td.col-override{white-space:normal}

@@ -159,7 +159,6 @@
     "openSetup": "Paneelconfiguratie openen",
     "errorHeading": "Dat is niet gelukt",
     "tryAgain": "Opnieuw proberen",
-    "backToHa": "Terug naar Home Assistant",
     "details": "Details voor ondersteuning",
     "unsupported": "Deze browser kan niet communiceren met USB-apparaten. Open deze pagina in Chrome of Edge op een computer.",
     "handoffFailure": "De app kon niet worden opgehaald uit Home Assistant. Ga terug naar Home Assistant en begin opnieuw.",

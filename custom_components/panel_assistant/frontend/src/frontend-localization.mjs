@@ -6,9 +6,17 @@ const SUPPORTED = Object.keys(FRONTEND_TRANSLATIONS);
 export function frontendLocale(signal) {
   if (typeof signal !== 'string') return 'en';
   const tag = signal.trim().replaceAll('_', '-').toLowerCase();
-  if (tag === 'pt-br' || tag.startsWith('pt-br-')) return 'pt-BR';
-  if (tag === 'zh' || tag === 'zh-cn' || tag.startsWith('zh-cn-') || tag === 'zh-sg' || tag.startsWith('zh-sg-') || tag === 'zh-hans' || tag.startsWith('zh-hans-')) return 'zh-Hans';
   const base = tag.split('-')[0];
+  if (base === 'pt') {
+    if (/^pt-br(?:-|$)/.test(tag)) return 'pt-BR';
+    return tag === 'pt' || /^pt-pt(?:-|$)/.test(tag) ? 'pt' : 'en';
+  }
+  if (base === 'zh') {
+    if (/^zh-hans(?:-|$)/.test(tag)) return 'zh-Hans';
+    if (/^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(tag)) return 'zh-Hant';
+    return tag === 'zh' || /^zh-(?:cn|sg)(?:-|$)/.test(tag) ? 'zh-Hans' : 'en';
+  }
+  if (tag === 'no' || /^no-no(?:-|$)/.test(tag)) return 'nb';
   return SUPPORTED.includes(base) ? base : 'en';
 }
 

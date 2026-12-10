@@ -159,7 +159,6 @@
     "openSetup": "Ouvrir la configuration du panneau",
     "errorHeading": "Cela n’a pas fonctionné",
     "tryAgain": "Réessayer",
-    "backToHa": "Retour à Home Assistant",
     "details": "Détails pour l’assistance",
     "unsupported": "Ce navigateur ne peut pas communiquer avec les appareils USB. Ouvrez cette page dans Chrome ou Edge sur un ordinateur.",
     "handoffFailure": "Impossible de récupérer l’application depuis Home Assistant. Retournez dans Home Assistant et recommencez.",

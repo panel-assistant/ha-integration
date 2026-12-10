@@ -32,7 +32,7 @@ test('the actual installer bootstrap refuses saved offline files before opening 
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--input-type=module', '-e', script], { stdio: 'pipe' }));
 });
 
-for (const locale of ['en', 'de']) test(`a failed handoff from Home Assistant offers the way back it names (${locale})`, () => {
+for (const locale of ['en', 'de']) test(`a failed handoff explains how to restart from Home Assistant (${locale})`, () => {
   const main = new URL('../src/install-main.mjs', import.meta.url).href;
   const script = `
     import assert from 'node:assert/strict';
@@ -57,7 +57,7 @@ for (const locale of ['en', 'de']) test(`a failed handoff from Home Assistant of
     await import(${JSON.stringify(main)});
     assert.equal(node('step-error').hidden, false);
     assert.equal(node('error-text').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS[locale].installer.handoffFailure)});
-    assert.equal(node('retry').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS[locale].installer.backToHa)});
+    assert.equal(node('retry').hidden, true);
     // The installer's own pending timers (the 15 s slow-preparation notice) would otherwise hold the process open.
     process.exit(0);
   `;
@@ -232,7 +232,9 @@ test('every admitted catalogue redraws consent, progress, completion and refusal
   }
 });
 
-test('a foreign-server completion translates with a setup link and switches back to English', () => renderedJourney('foreign', 'de', true));
+for (const locale of ['de', 'nb', 'pt']) {
+  test(`${locale}: a foreign-server completion translates with a setup link and switches back to English`, () => renderedJourney('foreign', locale, true));
+}
 
 test('losing USB while display settlement is pending cannot mark finished or open setup', () => renderedJourney('settlement_interrupted'));
 

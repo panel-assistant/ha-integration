@@ -159,7 +159,6 @@
     "openSetup": "Apri la configurazione del pannello",
     "errorHeading": "L’operazione non è riuscita",
     "tryAgain": "Riprova",
-    "backToHa": "Torna a Home Assistant",
     "details": "Dettagli per l’assistenza",
     "unsupported": "Questo browser non può comunicare con dispositivi USB. Apri questa pagina in Chrome o Edge su un computer.",
     "handoffFailure": "Non è stato possibile recuperare l’app da Home Assistant. Torna a Home Assistant e ricomincia.",

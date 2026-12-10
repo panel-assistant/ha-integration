@@ -4,7 +4,7 @@ import { frontendLocale, frontendMessages, installerLocale, formatFrontendMessag
 import { FRONTEND_TRANSLATIONS } from '../src/translations/index.mjs';
 
 test('every admitted frontend catalogue preserves English coverage and placeholders', () => {
-  assert.deepEqual(Object.keys(FRONTEND_TRANSLATIONS).sort(), ['en', 'cs', 'de', 'es', 'fr', 'it', 'nl', 'pl', 'pt-BR', 'uk', 'zh-Hans'].sort());
+  assert.deepEqual(Object.keys(FRONTEND_TRANSLATIONS).sort(), ['en', 'cs', 'da', 'de', 'es', 'fi', 'fr', 'hu', 'it', 'nb', 'nl', 'pl', 'pt', 'pt-BR', 'ro', 'sv', 'uk', 'zh-Hans', 'zh-Hant'].sort());
   const frozen = ['Home Assistant', 'Panel Assistant', 'ha-paneld', 'USB', 'Chrome', 'Edge', 'GitHub', 'Pickles'];
   const count = (text, literal) => text.split(literal).length - 1;
   for (const [language, catalogue] of Object.entries(FRONTEND_TRANSLATIONS)) {
@@ -20,8 +20,28 @@ test('every admitted frontend catalogue preserves English coverage and placehold
     }
   }
 });
-test('locale lookup accepts Czech regions and Brazilian Portuguese while other Portuguese signals fall back', () => {
-  for (const [signal, expected] of [['cs', 'cs'], ['cs-CZ', 'cs'], ['cs_CZ-u-ca-gregory', 'cs'], [' PT_br ', 'pt-BR'], ['pt-BR-u-nu-latn', 'pt-BR'], ['pt', 'en'], ['pt-PT', 'en'], ['pt-PT-u-nu-latn', 'en'], ['pt-BRavo', 'en'], ['nl-NL', 'nl'], ['pl-PL', 'pl'], ['uk-UA', 'uk'], ['de-DE', 'de'], ['es_MX', 'es'], ['zh-CN', 'zh-Hans'], ['zh-CN-u-nu-hanidec', 'zh-Hans'], ['zh-SG-u-ca-chinese', 'zh-Hans'], ['zh-Hans-CN', 'zh-Hans'], ['zh-TW', 'en'], ['zh-TW-u-nu-hanidec', 'en'], ['zh-Hant-CN', 'en'], ['ja', 'en'], [null, 'en']]) assert.equal(frontendLocale(signal), expected);
+test('locale lookup preserves distinct Portuguese and Chinese catalogue choices', () => {
+  const signals = {
+    pt: ['pt', 'PT_pt', 'pt-PT-u-nu-latn'],
+    'pt-BR': [' PT_br ', 'pt-BR-u-nu-latn'],
+    'zh-Hans': ['zh', 'zh-CN', 'zh-CN-u-nu-hanidec', 'zh-SG-u-ca-chinese', 'zh-Hans-CN', 'zh-Hans-TW'],
+    'zh-Hant': ['zh-Hant', 'zh-Hant-CN', 'zh-Hant-TW', 'zh-TW-u-nu-hanidec', 'zh-HK', 'zh-MO'],
+    en: ['pt-BRavo', 'pt-AO', 'zh-JP', 'nn', 'nn-NO', 'ja', '', null],
+  };
+  for (const [language, aliases] of Object.entries(signals)) {
+    for (const alias of aliases) assert.equal(frontendLocale(alias), language, String(alias));
+  }
+});
+test('locale lookup accepts regional aliases for the other supported catalogues', () => {
+  const signals = {
+    cs: ['cs', 'cs-CZ', 'cs_CZ-u-ca-gregory'],
+    da: ['da-DK'], de: ['de-DE'], es: ['es_MX'], fi: ['fi-FI'], hu: ['hu-HU'],
+    nb: ['nb', 'nb-NO', 'no', 'no-NO'], nl: ['nl-NL'], pl: ['pl-PL'], ro: ['ro-RO'],
+    sv: ['sv-SE', 'sv-FI'], uk: ['uk-UA'],
+  };
+  for (const [language, aliases] of Object.entries(signals)) {
+    for (const alias of aliases) assert.equal(frontendLocale(alias), language, alias);
+  }
 });
 test('standalone installer uses explicit inherited language, then browser language, then English', () => {
   assert.equal(installerLocale({ search: '?lang=it-IT' }, { language: 'de' }), 'it');
@@ -30,7 +50,10 @@ test('standalone installer uses explicit inherited language, then browser langua
     assert.equal(installerLocale({ search: '' }, { language }), language);
   }
   assert.equal(installerLocale({ search: '?lang=ja' }, { language: 'de' }), 'en');
-  assert.equal(installerLocale({ search: '?lang=pt-PT' }, { language: 'pt-BR' }), 'en');
+  assert.equal(installerLocale({ search: '?lang=pt-PT' }, { language: 'pt-BR' }), 'pt');
+  assert.equal(installerLocale({ search: '?lang=zh-Hant-HK' }, { language: 'zh-CN' }), 'zh-Hant');
+  assert.equal(installerLocale({ search: '?lang=pt-BRavo' }, { language: 'pt-BR' }), 'en');
+  assert.equal(installerLocale({ search: '' }, { languages: ['no-NO'], language: 'nn-NO' }), 'nb');
   assert.equal(installerLocale({ search: '' }, { languages: ['fr-CA'], language: 'de' }), 'fr');
   assert.equal(installerLocale({ search: '' }, { language: 'ja' }), 'en');
 });

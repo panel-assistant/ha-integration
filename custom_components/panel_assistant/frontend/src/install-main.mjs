@@ -122,8 +122,7 @@ function quarantine(key = 'installErrorConnection', group = 'errors') {
     handoff?.cancel();
     rejectStop(new Error('session_closed'));
     message('error-text', key, group);
-    // This error sends the person back to Home Assistant; the button says so.
-    if (key === 'handoffFailure') message('retry', 'backToHa');
+    if (key === 'handoffFailure') element('retry').hidden = true;
     show('error');
   }
   closeResources();

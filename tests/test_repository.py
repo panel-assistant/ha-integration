@@ -63,15 +63,23 @@ FROZEN_TRANSLATION_TOKENS = (
 )
 TRANSLATED_LANGUAGES = (
     "cs",
+    "da",
     "de",
     "es",
+    "fi",
     "fr",
+    "hu",
     "it",
+    "nb",
     "nl",
     "pl",
+    "pt",
     "pt-BR",
+    "ro",
+    "sv",
     "uk",
     "zh-Hans",
+    "zh-Hant",
 )
 # Preserve product names only where the translation names the product.
 NATIVE_PRODUCT_LITERALS = {
@@ -623,6 +631,16 @@ async def test_home_assistant_serves_native_translations(
     assert _translation_shape(target[category]) == _translation_shape(source[category])
     actual = await async_get_translations(hass, language, category, {"panel_assistant"})
     assert actual == expected
+
+
+async def test_home_assistant_serves_english_for_noncanonical_norwegian(
+    hass: HomeAssistant,
+) -> None:
+    """Home Assistant uses Bokmål's canonical nb, while the browser accepts no."""
+    english = await async_get_translations(hass, "en", "config", {"panel_assistant"})
+    assert english
+    no_locale = await async_get_translations(hass, "no", "config", {"panel_assistant"})
+    assert no_locale == english
 
 
 # Recovery text tells a person what NOT to do to a panel that may be half

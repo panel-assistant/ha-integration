@@ -159,7 +159,6 @@
     "openSetup": "Otevřít nastavení panelu",
     "errorHeading": "To se nepodařilo",
     "tryAgain": "Zkusit znovu",
-    "backToHa": "Zpět do Home Assistant",
     "details": "Podrobnosti pro podporu",
     "unsupported": "Tento prohlížeč nedokáže komunikovat se zařízeními USB. Otevřete tuto stránku v prohlížeči Chrome nebo Edge na počítači.",
     "handoffFailure": "Aplikaci se nepodařilo získat z Home Assistant. Vraťte se do Home Assistant a začněte znovu.",

@@ -159,7 +159,6 @@
     "openSetup": "Open panel setup",
     "errorHeading": "That didn’t work",
     "tryAgain": "Try again",
-    "backToHa": "Back to Home Assistant",
     "details": "Details for support",
     "unsupported": "This browser can’t talk to USB devices. Open this page in Chrome or Edge on a computer.",
     "handoffFailure": "The app couldn’t be fetched from Home Assistant. Go back to Home Assistant and start again.",
