@@ -1020,6 +1020,15 @@ def light_body(
     return body
 
 
+def _same_send(
+    sent: tuple[dict[str, Any] | None, str] | None,
+    request: dict[str, Any] | None,
+    digest: str,
+) -> bool:
+    """Whether ``sent`` was this digest, sent for this very request."""
+    return sent is not None and sent[0] is request and sent[1] == digest
+
+
 class LightSources:
     """The room lights that count as presence on each panel that asks.
 
@@ -1250,18 +1259,22 @@ class LightSources:
         correction, and a refused send leaves it as it was. A refused result
         is not sent again until the result changes. A send with no answer
         may still be taken late, so what the panel holds is then unknown and
-        the current result is sent again, once.
+        the current result is sent again, once. A refusal or a missing answer
+        belongs to the request its send was made for, as an applied answer
+        does: a restated request is sent its result even when it is the same.
         """
-        refused: str | None = None
-        unanswered: str | None = None
+        refused: tuple[dict[str, Any] | None, str] | None = None
+        unanswered: tuple[dict[str, Any] | None, str] | None = None
         try:
             while not session.lights_update_disabled:
                 if async_get_sessions(self._hass).get(session.entry_id) is not session:
                     return
                 payload = self._payload(session)
-                if payload is None or payload["digest"] in (
-                    session.lights_sent,
-                    refused,
+                if payload is None:
+                    return
+                request = session.lights_request
+                if payload["digest"] == session.lights_sent or _same_send(
+                    refused, request, payload["digest"]
                 ):
                     return
                 try:
@@ -1270,19 +1283,18 @@ class LightSources:
                         session,
                         MANAGE_LIGHTS_UPDATE,
                         args={"lights": payload},
-                        on_outcome=self._taken(session, payload["digest"]),
+                        on_outcome=self._taken(session, request, payload["digest"]),
                     )
                 except HomeAssistantError as err:
                     if err.translation_key == _UNKNOWN_COMMAND:
                         session.lights_update_disabled = True
-                    elif (
-                        err.translation_key == ERR_PANEL_UNAVAILABLE
-                        and unanswered != payload["digest"]
+                    elif err.translation_key == ERR_PANEL_UNAVAILABLE and not (
+                        _same_send(unanswered, request, payload["digest"])
                     ):
                         session.lights_sent = None
-                        unanswered = payload["digest"]
+                        unanswered = (request, payload["digest"])
                         continue
-                    refused = payload["digest"]
+                    refused = (request, payload["digest"])
                     _LOGGER.debug(
                         "%s: the panel did not take %s: %s",
                         session.entry_id,
@@ -1298,20 +1310,25 @@ class LightSources:
             session.lights_in_flight = False
 
     def _taken(
-        self, session: PanelSession, digest: str
+        self, session: PanelSession, request: dict[str, Any] | None, digest: str
     ) -> Callable[[CommandOutcome], None]:
         """Record what the panel applied, whenever its answer comes.
 
         A late answer can restore an older list after a newer one was taken
         (the panel applies pushes independently), so it is what the panel
-        holds, and the current result goes again if it differs.
+        holds, and the current result goes again if it differs. The panel
+        keeps a result under the request it was sent for: an answer to a send
+        made for a request since restated says nothing about what the current
+        one holds, even when both resolve to the same result, so it is not
+        recorded and the current result is sent.
         """
 
         @callback
         def taken(outcome: CommandOutcome) -> None:
             if outcome.outcome != OUTCOME_APPLIED:
                 return
-            session.lights_sent = digest
+            if session.lights_request is request:
+                session.lights_sent = digest
             self._send(session)
 
         return taken
