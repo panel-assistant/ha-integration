@@ -81,6 +81,11 @@ _MAIN_ACTIVITY = (
     r"cloud\.shelly\.stargate/(cloud\.shelly\.stargate)?\.activities\.MainActivity"
 )
 _RESUMED = "dumpsys activity activities | grep -F mResumedActivity | head -n 1"
+# The HOME shell's foreground read: the dump must succeed, or HOME is refused.
+_RESUMED_READ = (
+    "hp_r=$(dumpsys activity activities) && "
+    "hp_t=$(printf '%s\\n' \"$hp_r\" | grep -F mResumedActivity | head -n 1)"
+)
 # Empty, not a count, when dumpsys fails: a partial dump proves nothing.
 # Action shells read the dump into hp_a first and test it with _MAIN_LISTED.
 _MAIN_LISTED = (
@@ -1024,7 +1029,8 @@ class VendorRecovery:
                     '[ "$(cat /proc/sys/kernel/random/boot_id)" = '
                     f"{shlex.quote(boot)} ] && {_NO_UPDATE} && "
                     f"[ \"$({HOME_QUERY})\" = '{home}' ] && "
-                    f"! {_RESUMED} | grep -qF ' {context.package}/' "
+                    f"{_RESUMED_READ} && "
+                    f"! printf '%s\\n' \"$hp_t\" | grep -qF ' {context.package}/' "
                     "&& input keyevent 3",
                     f"echo HAPANELD_LAUNCH_END:{nonce}:$?",
                 ]

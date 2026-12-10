@@ -232,6 +232,8 @@ async def panel(
         dispatch_main=None,
         # `dumpsys activity` exit status when the broadcast's shell runs.
         dispatch_activity_status=0,
+        # `dumpsys activity` exit status when the hand-back's HOME shell runs.
+        launch_activity_status=0,
         # What a re-send that Stargate answers leads to: apply, exit, between,
         # or gap (the same wait, sampled between two `sleep 1` children).
         resend_outcome="apply",
@@ -319,6 +321,8 @@ async def panel(
         activity_status = 0
         if dispatch and "am broadcast" in command:
             activity_status = state.dispatch_activity_status
+        if "input keyevent 3" in command and "HAPANELD_LAUNCH_BEGIN" in command:
+            activity_status = state.launch_activity_status
         if dispatch and "am broadcast" in command and state.dispatch_main is not None:
             main_activity = state.dispatch_main
         # /proc/<pid>/stat for each update script: field 22 is its start in
@@ -1261,23 +1265,32 @@ async def test_the_watch_acts_only_while_the_panel_is_free(
 
 
 @pytest.mark.parametrize(
-    ("front", "prop", "homes"),
+    ("front", "prop", "dump_exit", "homes"),
     [
         # Stargate was left in front: the dashboard is handed back once.
-        ("cloud.shelly.stargate/.activities.MainActivity", "", 1),
+        ("cloud.shelly.stargate/.activities.MainActivity", "", 0, 1),
         # The system already brought the app back, as healthy runs saw.
-        (HOME, "", 0),
+        (HOME, "", 0, 0),
         # The HOME shell repeats the update guard.
-        ("cloud.shelly.stargate/.activities.MainActivity", "1", 0),
+        ("cloud.shelly.stargate/.activities.MainActivity", "1", 0, 0),
+        # The dump behind the foreground read failed: an unknown foreground
+        # is not permission to interrupt the screen.
+        ("cloud.shelly.stargate/.activities.MainActivity", "", 1, 0),
     ],
-    ids=["stargate_in_front", "app_in_front", "property_still_set"],
+    ids=[
+        "stargate_in_front",
+        "app_in_front",
+        "property_still_set",
+        "foreground_unreadable",
+    ],
 )
 async def test_the_dashboard_is_handed_back_when_the_update_ends(
-    panel: Any, update: Any, front: str, prop: str, homes: int
+    panel: Any, update: Any, front: str, prop: str, dump_exit: int, homes: int
 ) -> None:
     state = panel.state
     state.update_prop = prop
     state.resumed = front
+    state.launch_activity_status = dump_exit
     state.phases = [ODM_APPLY, []]
     await panel.shutdown()
     await _until(lambda: update.refreshes)
