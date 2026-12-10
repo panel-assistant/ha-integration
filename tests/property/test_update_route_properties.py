@@ -186,9 +186,9 @@ def test_observe_route_without_adb_probing(managed, paired, speaks, capability):
     Promised by ``async_observe_update_route``: a paired panel without a session
     is unknown (None); an 'api' panel is True; an unread status accuses nothing (None).
     """
-    stack, _ = _patched(managed, paired)
     eff = "none" if not speaks else capability
     assume(eff in ("api", None) or (paired and not managed))
+    stack, _ = _patched(managed, paired)
     with stack:
         result = asyncio.run(
             ur.async_observe_update_route(
