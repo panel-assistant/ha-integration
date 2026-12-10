@@ -1564,7 +1564,8 @@ async def async_clear_judged_failure(
 
     def same(record: dict[str, Any]) -> bool:
         nonlocal unchanged
-        unchanged = updates(record.get("events")) == updates(judged)
+        seen = updates(judged)
+        unchanged = all(event in seen for event in updates(record.get("events")))
         return unchanged
 
     await _failure_store(hass).clear(issue_id, when=same, dismiss_report=True)
