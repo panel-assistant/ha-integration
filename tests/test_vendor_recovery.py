@@ -210,8 +210,11 @@ async def panel(
         dispatch_rows=None,
         dispatch_log=None,
         lock_on_broadcast=False,
-        # What a re-send that Stargate answers leads to: apply, exit, between.
+        # What a re-send that Stargate answers leads to: apply, exit, between,
+        # or gap (the same wait, sampled between two `sleep 1` children).
         resend_outcome="apply",
+        # Update reads whose answer is lost, one per observation.
+        fail_reads=0,
     )
 
     async def get_health(_client: HaPaneldClient) -> PanelHealth:
@@ -399,6 +402,8 @@ async def panel(
                     state.phases, state.update_prop = [[]], ""
                 elif state.resend_outcome == "between":
                     state.phases = [script, script, []]
+                elif state.resend_outcome == "gap":
+                    state.phases = [script, rows()] * 20
                 else:
                     state.phases = [applying(script), []]
                 state.phase = 0
@@ -450,6 +455,11 @@ async def panel(
                     "RECOVERY", nonce, [] if state.malformed else lines, 0
                 )
             elif "HAPANELD_UPDATE_BEGIN" in command:
+                if state.fail_reads:
+                    state.fail_reads -= 1
+                    state.update_observations += 1
+                    yield b"garbled\n"
+                    return
                 yield await shell(command, advance=True)
             elif "HAPANELD_STARGATE_BEGIN" in command:
                 output = await shell(command, dispatch=True)
@@ -1501,3 +1511,48 @@ async def test_a_restart_inside_an_attempt_resumes_its_watch_and_budget(
     assert again._vendor_recovery._update_task is None
     stop()
     await again.async_shutdown()
+
+
+async def test_one_gap_sample_after_a_send_is_not_success(
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # A waiting script has no child between two `sleep 1` children: one such
+    # sample is the same wait, not the script leaving it.
+    _stuck_after(monkeypatch, 0)
+    state = panel.state
+    state.resend_outcome = "gap"
+    state.vendor_log = [VERIFY_LOG]
+    state.phases = [ODM_STALL]
+    with caplog.at_level("INFO", logger=vendor_recovery.__name__):
+        await panel.shutdown()
+        await _until(lambda: _issue(hass, panel) is not None)
+    assert _issue(hass, panel).translation_key == STUCK_ISSUE
+    assert _sent(panel) == [SIGNATURE + UPDATE_ZIP] * 2
+    assert not [
+        r
+        for r in caplog.records
+        if r.name == vendor_recovery.__name__ and r.levelname == "INFO"
+    ]
+
+
+async def test_a_read_lost_past_the_bound_keeps_the_repair(
+    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+) -> None:
+    # This X2i drops a shell now and then: two lost reads past the bound do
+    # not withdraw a Repair while the script still waits.
+    _stuck_after(monkeypatch, 0)
+    monkeypatch.setattr(vendor_recovery, "_UPDATE_WATCH_SECONDS", 0.3)
+    state = panel.state
+    state.phases = [ODM_STALL]
+    await panel.shutdown()
+    await _until(lambda: _issue(hass, panel) is not None)
+    await asyncio.sleep(0.4)
+    state.fail_reads = 2
+    seen = state.update_observations
+    await _until(lambda: state.update_observations >= seen + 10)
+    assert _issue(hass, panel) is not None
+    assert not panel.coordinator._vendor_recovery._update_task.done()

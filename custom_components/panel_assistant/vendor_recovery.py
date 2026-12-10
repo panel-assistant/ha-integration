@@ -141,6 +141,9 @@ _UPDATE_READ_SECONDS = 15.0
 # Between output chunks of one read (ps, dumpsys, logcat); chosen, as the
 # recovery's own 2 s read is for a lighter shell.
 _SHELL_READ_SECONDS = 5.0
+# Past its bound, a watch whose Repair stands ends only after this many
+# reads in a row fail: this X2i drops a single shell now and then. Chosen.
+_UPDATE_LOST_READS = 3
 # A vendor action's shell exits with this when its guard refuses it.
 _GUARD_REFUSED = 3
 _ROW = re.compile(r"\s*(\d+)\s+(\d+)\s+(\S+)\s+(\S+)\s+(.*?)\s*")
@@ -339,7 +342,9 @@ def _update(lines: list[str]) -> _Update:
 def _outcome(seen: _Update, now: _Update) -> str | None:
     """How the signature wait ``seen`` stands at ``now``; None: still waiting.
 
-    Success only when the same script, in the same boot, has left its wait.
+    Success only when the same script, in the same boot, has left its wait:
+    applying, or "between" (no child), which counts only when two reads in a
+    row see it, since a waiting script has no child between two `sleep 1`.
     """
     if (
         now.boot != seen.boot
@@ -347,8 +352,10 @@ def _outcome(seen: _Update, now: _Update) -> str | None:
         or now.phase in ("ended", "starting")
     ):
         return "ended"
-    if now.phase in ("applying", "between"):
+    if now.phase == "applying":
         return "success"
+    if now.phase == "between":
+        return "between"
     return None
 
 
@@ -908,6 +915,7 @@ class VendorRecovery:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + _UPDATE_WATCH_SECONDS
         waiting: tuple[float, int | None] | None = None
+        lost = 0
         # The script this watch has seen; a property alone is an update starting.
         script = pid
         if self._record is None or self._record.get("boot") != boot:
@@ -925,6 +933,7 @@ class VendorRecovery:
             )
         while self._current(context, connected=None):
             seen = await self._read_update(context)
+            lost = 0 if seen is not None else lost + 1
             if seen is not None and (
                 seen.boot != boot
                 or seen.phase == "ended"
@@ -945,7 +954,8 @@ class VendorRecovery:
             # The bound ends a watch, but never while its Repair stands and
             # the panel still answers: the script ending withdraws it then.
             if loop.time() >= deadline and (
-                seen is None or registry.async_get_issue(DOMAIN, issue_id) is None
+                lost >= _UPDATE_LOST_READS
+                or registry.async_get_issue(DOMAIN, issue_id) is None
             ):
                 _LOGGER.debug("Shelly update watch reached its bound")
                 await self._end(context)
@@ -1113,10 +1123,17 @@ class VendorRecovery:
         ):
             return "failed" if started else None
         deadline = loop.time() + _CONFIRM_SECONDS
+        between = False
         while loop.time() < deadline:
             await asyncio.sleep(_STEP_POLL_SECONDS)
             now = await self._read_update(context)
-            if now is not None and (moved := _outcome(seen, now)) is not None:
+            if now is None:
+                continue  # A lost read neither confirms nor breaks a gap.
+            moved = _outcome(seen, now)
+            if moved == "between" and between:
+                return "success"
+            between = moved == "between"
+            if moved is not None and not between:
                 return moved
         return "failed"
 
