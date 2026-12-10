@@ -433,6 +433,36 @@ async def test_su_posture_barrier_reproves_capability_before_package_query(
     assert all("pm path" not in command for command in fake.commands)
 
 
+async def test_unrooted_userdebug_build_installs_as_rootless(
+    monkeypatch: pytest.MonkeyPatch,
+    signer: PythonRSASigner,
+    target: AdbInstallTarget,
+    descriptor: InstallDescriptor,
+) -> None:
+    # A LineageOS-style userdebug build with rooted debugging off: ADB runs
+    # as shell, ro.secure=1 and no su, but ro.debuggable=1 (ha-integration #48).
+    fake = FakeDevice(
+        [
+            _preflight_output(NONCES[0], debuggable="1"),
+            _identity_root_output(NONCES[1], debuggable="1"),
+            _single_output(
+                "PACKAGE", NONCES[2], ["package:/data/app/ha-paneld/base.apk"], 0
+            ),
+        ]
+    )
+    _install_fakes(monkeypatch, [fake, fake])
+
+    proof = await async_preflight_install(target, signer, descriptor)
+    assert proof.root_mode is AdbRootMode.ROOTLESS
+
+    await async_verify_installed_target(
+        target,
+        signer,
+        expected_root_mode=AdbRootMode.ROOTLESS,
+        package_id=PACKAGE_ID,
+    )
+
+
 async def test_root_adbd_requires_all_exact_residue_paths_absent(
     monkeypatch: pytest.MonkeyPatch,
     signer: PythonRSASigner,
@@ -469,8 +499,9 @@ async def test_root_adbd_refuses_an_unreadable_data_inventory(
     "changes",
     [
         {"uid": "2000", "secure": "0"},
-        {"uid": "2000", "debuggable": "1"},
+        {"uid": "2000", "secure": "0", "debuggable": "1"},
         {"uid": "1000"},
+        {"uid": "1000", "debuggable": "1"},
     ],
 )
 async def test_visible_or_ambiguous_root_state_fails_closed(

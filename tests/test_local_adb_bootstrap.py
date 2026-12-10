@@ -95,7 +95,9 @@ def test_bootstrap_executes_only_verified_root_copy(
     assert source.exists()
 
 
-@pytest.mark.parametrize("mode", ["root-adbd", "su", "rootless", "revoked"])
+@pytest.mark.parametrize(
+    "mode", ["root-adbd", "su", "rootless", "rootless-userdebug", "revoked"]
+)
 async def test_bootstrap_proves_root_and_current_authority_before_copy(
     monkeypatch: pytest.MonkeyPatch,
     mode: str,
@@ -120,6 +122,8 @@ async def test_bootstrap_proves_root_and_current_authority_before_copy(
                     nonce,
                     uid="0" if mode == "root-adbd" else "2000",
                     su_lines=["present"] if mode in ("su", "revoked") else ["absent"],
+                    # An unrooted userdebug build reads ro.debuggable=1.
+                    debuggable="1" if mode == "rootless-userdebug" else "0",
                 )
             elif "HAPANELD_DELEGATE_BEGIN" in command:
                 yield (
@@ -160,6 +164,6 @@ async def test_bootstrap_proves_root_and_current_authority_before_copy(
         with pytest.raises(InstallAdbError):
             await call
     else:
-        assert await call is (mode != "rootless")
+        assert await call is (mode in ("root-adbd", "su"))
     copies = [command for command in commands if "HAPANELD_BOOTSTRAP_BEGIN" in command]
     assert len(copies) == (1 if mode in ("root-adbd", "su") else 0)

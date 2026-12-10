@@ -52,8 +52,12 @@ const LADDER = [
   [{ UID: '2000', SECURE: '1', DEBUGGABLE: '0', SU: 'absent' }, 'rootless'],
   [{ UID: '0', SECURE: '1', DEBUGGABLE: '0', SU: 'absent' }, 'root_adbd'],
   [{ UID: '2000', SECURE: '0', DEBUGGABLE: '1', SU: 'present' }, 'root_su'],
+  // An unrooted userdebug build (LineageOS, rooted debugging off): ha-integration #48.
+  [{ UID: '2000', SECURE: '1', DEBUGGABLE: '1', SU: 'absent' }, 'rootless'],
   [{ UID: '2000', SECURE: '0', DEBUGGABLE: '0', SU: 'absent' }, 'root_state_ambiguous'],
+  [{ UID: '2000', SECURE: '0', DEBUGGABLE: '1', SU: 'absent' }, 'root_state_ambiguous'],
   [{ UID: '1000', SECURE: '1', DEBUGGABLE: '0', SU: 'absent' }, 'root_state_ambiguous'],
+  [{ UID: '1000', SECURE: '1', DEBUGGABLE: '1', SU: 'absent' }, 'root_state_ambiguous'],
   [{ UID: '2000', SECURE: '1', DEBUGGABLE: '0', SU: 'abnormal' }, 'target_response_invalid'],
 ];
 function postureBody(n, fields) {
