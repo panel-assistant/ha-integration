@@ -1016,13 +1016,15 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self.hass, self._entry_id, allow_legacy=True
         )
         if reason in (None, "webview_download_deferred"):
-            if installed is not None:
+            if self.coordinator.data is not None:
+                # No app was delivered, so this proves no app build: a failed
+                # update clears only once the panel runs the build it needed.
+                health = self.coordinator.data.health
                 await async_clear_update_failure_if_installed(
                     self.hass,
                     self._entry_id,
-                    installed.partition(" build ")[0],
-                    parse_build_request(installed),
-                    verified_success=True,
+                    health.version,
+                    health.version_code,
                     webview_completed=True,
                 )
             owner = self.hass.config_entries.async_get_entry(self._entry_id)

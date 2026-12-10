@@ -801,3 +801,48 @@ async def test_an_app_update_whose_webview_step_failed_leaves_the_pass_to_its_re
     grant.assert_awaited_once()
     attempt.assert_not_awaited()
     assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
+
+
+@pytest.mark.parametrize("before", [102, 101], ids=["unchanged-app", "newer-app"])
+async def test_a_webview_only_install_never_confirms_a_recovered_app_update(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, before: int
+) -> None:
+    entity, _client, entry, issue_id = _native(hass)
+    _app_current(entity, observation())
+    current = entity.coordinator.data
+    entity.coordinator.data = replace(
+        current, health=replace(current.health, version_code=before)
+    )
+    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
+    with (
+        patch.object(
+            type(entity._progress),
+            "async_wait_for_installed_version",
+            AsyncMock(side_effect=RuntimeError("recovered observation timed out")),
+        ),
+        pytest.raises(RuntimeError, match="recovered observation timed out"),
+    ):
+        await entity._run_observer()
+    events = await async_failure_events(hass, issue_id)
+    assert events[-1]["observed_before"] == ["0.9.10", before]
+    assert events[-1].get("target_version") is None
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    _app_current(entity, observation())
+    attempt = AsyncMock(return_value={"did": "a" * 64, "package": "p"})
+    monkeypatch.setattr(device_setup, "async_attempt", attempt)
+
+    async def manage(_hass: Any, _session: Any, operation: str, **_: Any) -> Any:
+        if operation == "webview.observe":
+            return observation()
+        return observation("installed", eligible=False)
+
+    assert entity.latest_version.endswith(" + WebView")
+    await _install(hass, entity, entry, manage)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    entity._delivery.async_deliver_build.assert_not_awaited()
+    saved = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert (
+        saved is not None,
+        attempt.await_count,
+        entry.data.get(CONF_DEVICE_SETUP_OWED),
+    ) == ((True, 0, device_setup.OWED_UPDATE) if before == 102 else (False, 1, None))
