@@ -1,10 +1,12 @@
 """Native transport WebSocket command tests."""
 
 import asyncio
+import json
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from copy import deepcopy
 from dataclasses import replace
 from datetime import timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -897,6 +899,107 @@ async def test_report_state_validates_each_observation(
     assert (volume.state, volume.value, volume.refresh) == ("known", 40, True)
     assert volume.attributes == {"source": "panel", "extra": None}
     assert session.rejected_observations == 6
+
+
+async def test_battery_entities_follow_native_full_sync_and_power_changes(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """A full battery can be plugged in and missing current replaces the last value."""
+    values = {
+        "battery_level": 100,
+        "battery_status": "full",
+        "external_power": True,
+        "power_source": "usb",
+        "battery_temperature": 24.6,
+        "battery_voltage": 4.17,
+        "battery_current": -748,
+        "battery_health": "good",
+        "battery_power": -3.11916,
+    }
+    fixture = Path(__file__).parent / "fixtures" / "android_producer_v1.json"
+    descriptors = [
+        item
+        for item in json.loads(fixture.read_text(encoding="utf-8"))[
+            "channelDescriptors"
+        ]
+        if item["channel"] in values
+    ]
+    assert len(descriptors) == len(values)
+    registry = er.async_get(hass)
+
+    def entity_id(platform: str, channel: str) -> str:
+        result = registry.async_get_entity_id(platform, DOMAIN, f"{DID}_{channel}")
+        assert result is not None
+        return result
+
+    async def report(token: str, sync: str, observations: list[dict[str, Any]]) -> None:
+        response = await _send(
+            client,
+            {
+                "type": "panel_assistant/report_state",
+                "session": token,
+                "sync": sync,
+                "observations": observations,
+            },
+        )
+        assert response["success"], response
+        assert response["result"]["rejected"] == []
+        await hass.async_block_till_done()
+
+    # An older app describes its existing channels without creating battery entities.
+    older_client = await hass_ws_client(hass, hass_read_only_access_token)
+    await _open(older_client)
+    assert (
+        registry.async_get_entity_id("sensor", DOMAIN, f"{DID}_battery_level") is None
+    )
+
+    await older_client.close()
+    await hass.async_block_till_done()
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    token = await _open(
+        client,
+        channels=[*HELLO["channels"], *descriptors],
+        capabilities=[*HELLO["capabilities"], "unknown_state"],
+    )
+    await report(
+        token,
+        "full_begin",
+        [
+            {"channel": channel, "state": "known", "value": value}
+            for channel, value in values.items()
+        ],
+    )
+    await report(token, "full_end", [])
+
+    for descriptor in descriptors:
+        assert hass.states.get(entity_id(descriptor["platform"], descriptor["channel"]))
+    assert hass.states.is_state(entity_id("sensor", "battery_status"), "full")
+    assert hass.states.is_state(entity_id("binary_sensor", "external_power"), "on")
+    power = hass.states.get(entity_id("sensor", "battery_power"))
+    assert power is not None
+    assert float(power.state) == -3.11916
+    assert power.attributes["unit_of_measurement"] == "W"
+
+    await report(
+        token,
+        "delta",
+        [
+            {"channel": "external_power", "state": "known", "value": False},
+            {
+                "channel": "battery_current",
+                "state": "unknown",
+                "reason": "not_readable",
+            },
+        ],
+    )
+    assert hass.states.is_state(entity_id("binary_sensor", "external_power"), "off")
+    current = hass.states.get(entity_id("sensor", "battery_current"))
+    assert current is not None
+    assert current.state == "unknown"
+    assert current.attributes["unknown_reason"] == "not_readable"
 
 
 async def test_full_sync_must_begin_before_it_ends(
