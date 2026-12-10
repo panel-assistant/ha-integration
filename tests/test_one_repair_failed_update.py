@@ -1051,3 +1051,70 @@ async def test_a_poll_for_another_panel_does_not_confirm_a_cleared_update(
         await panel.settle()
         assert (CONF_DEVICE_SETUP_AWAITS in panel.entry.data) is not current
         assert panel.visible() == ({SETUP} if current else set())
+
+
+async def _record_a_later_failure(panel: Panel) -> None:
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        "1.0.8 build 1600",
+        RuntimeError("download timed out"),
+    )
+
+
+async def test_a_failure_recorded_while_clear_error_submits_stays_awaited(
+    panel: Panel,
+) -> None:
+    """Clear error waits for every build in the report it clears.
+
+    A later update's failure that lands while the owner's Clear error is
+    submitting is either cleared with it, and awaited, or left as its Repair.
+    """
+    await panel.fails_after_delivery()
+    menu = await panel._open(UPDATE)
+    await panel._step(menu, {"next_step_id": "clear_error"})
+    async with _failure_store(panel.hass).lock:
+        clear = asyncio.create_task(panel._step(menu, {}))
+        await asyncio.sleep(0.05)
+        later = asyncio.create_task(_record_a_later_failure(panel))
+        await asyncio.sleep(0.05)
+    assert (await clear)["type"] == "create_entry"
+    await later
+    await panel.settle()
+    await async_clear_update_failure_if_installed(
+        panel.hass, panel.entry.entry_id, "1.0.7", 1500, webview_completed=True
+    )
+    await panel.settle()
+    assert SETUP not in panel.visible(), "build 1500 cannot confirm the update to 1600"
+    assert panel.owed() == device_setup.OWED_UPDATE
+
+
+@pytest.mark.parametrize("newer_failure", [False, True], ids=["alone", "newer-failure"])
+async def test_try_again_keeps_a_failure_recorded_while_it_ran(
+    panel: Panel, newer_failure: bool
+) -> None:
+    """Try again's success clears only the report it judged.
+
+    A later update's failure recorded while Try again reaches the old build
+    keeps its Repair, so that build cannot raise Finish setting up.
+    """
+    await panel.fails_after_delivery()
+    panel.ready = False
+    await _on_a_newer_build_with_nothing_offered(panel)
+    assert panel.visible() == {UPDATE}
+    menu = await panel._open(UPDATE)
+    async with _failure_store(panel.hass).lock:
+        retry = asyncio.create_task(panel._step(menu, {"next_step_id": "retry"}))
+        await asyncio.sleep(0.05)
+        if newer_failure:
+            later = asyncio.create_task(_record_a_later_failure(panel))
+            await asyncio.sleep(0.05)
+    result = await retry
+    if newer_failure:
+        await later
+    await panel.settle()
+    if result["type"] == "progress":
+        await panel._step(menu, {})
+        await panel.settle()
+    assert panel.visible() == ({UPDATE} if newer_failure else {SETUP})

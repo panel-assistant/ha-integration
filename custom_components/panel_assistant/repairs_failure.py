@@ -810,9 +810,50 @@ async def async_failure_events(
     ]
 
 
-async def async_clear_failure(hass: HomeAssistant, issue_id: str) -> None:
-    """Clear the stored report when the owner clears the repair."""
-    await _failure_store(hass).clear(issue_id)
+async def async_clear_failure(
+    hass: HomeAssistant, issue_id: str
+) -> list[dict[str, Any]]:
+    """Clear the stored report when the owner clears the repair.
+
+    Returns the events it cleared, read under the same lock as the clear, so
+    a failure recorded meanwhile is never cleared unread.
+    """
+    cleared: list[dict[str, Any]] = []
+
+    def read(record: dict[str, Any]) -> bool:
+        events = record.get("events")
+        if isinstance(events, list):
+            cleared.extend(event for event in events if isinstance(event, dict))
+        return True
+
+    await _failure_store(hass).clear(issue_id, when=read)
+    return cleared
+
+
+def _update_events(events: Any) -> list[Any]:
+    if not isinstance(events, list):
+        return []
+    return [
+        event
+        for event in events
+        if isinstance(event, dict) and event.get("kind") == "update"
+    ]
+
+
+async def async_clear_judged_failure(
+    hass: HomeAssistant, issue_id: str, judged: list[Any]
+) -> bool:
+    """Clear the report a retry judged; False when a newer failure joined it."""
+    unchanged = True
+
+    def same(record: dict[str, Any]) -> bool:
+        nonlocal unchanged
+        seen = _update_events(judged)
+        unchanged = all(event in seen for event in _update_events(record.get("events")))
+        return unchanged
+
+    await _failure_store(hass).clear(issue_id, when=same)
+    return unchanged
 
 
 async def async_delete_issue_and_report(hass: HomeAssistant, issue_id: str) -> None:

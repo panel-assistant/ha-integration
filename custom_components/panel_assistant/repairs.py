@@ -64,6 +64,7 @@ from .repairs_failure import (
     RetrySafetyHold,
     adb_authorization_issue_id,
     async_clear_failure,
+    async_clear_judged_failure,
     async_clear_update_failure_if_installed,
     async_compact_support_report,
     async_delete_issue_and_report,
@@ -402,6 +403,8 @@ class InstallerFailureFlow(RepairsFlow):
         self._retry_task: asyncio.Task[str | None] | None = None
         # The owner-facing message of the error that ended the latest retry.
         self._retry_reason: str | None = None
+        # The report the latest retry judged; its success clears only that.
+        self._retry_judged: list[Any] = []
         self._adb_authorization = AdbAuthorization()
         self._sent_reference: str | None = None
         # The report, and the Repair generation, the open Send confirmation describes.
@@ -627,7 +630,8 @@ class InstallerFailureFlow(RepairsFlow):
             return self.async_show_form(
                 step_id="clear_error", data_schema=vol.Schema({})
             )
-        events = await async_failure_events(self.hass, self.issue_id)
+        # What it clears stays unconfirmed: read in the same step.
+        events = await async_clear_failure(self.hass, self.issue_id)
         entry_id = update_failure_entry_id(self.issue_id, events)
         entry = self.hass.config_entries.async_get_entry(entry_id) if entry_id else None
         updates = [e for e in events if e.get("kind") == "update"]
@@ -636,7 +640,6 @@ class InstallerFailureFlow(RepairsFlow):
             from .device_setup import async_await_update
 
             async_await_update(self.hass, entry, updates)
-        await async_clear_failure(self.hass, self.issue_id)
         return self.async_create_entry(data={})
 
     async def async_step_retry(
@@ -682,7 +685,11 @@ class InstallerFailureFlow(RepairsFlow):
                 return await self.async_step_init()
             return self.async_create_entry(data={})
         if reason is None:
-            await async_clear_failure(self.hass, self.issue_id)
+            if not await async_clear_judged_failure(
+                self.hass, self.issue_id, self._retry_judged
+            ):
+                # A newer failure joined the report meanwhile: it stays.
+                return await self.async_step_init()
             return self.async_create_entry(data={})
         if reason == "retry_failed_reason" and self._retry_reason is None:
             reason = "retry_failed"
@@ -704,6 +711,7 @@ class InstallerFailureFlow(RepairsFlow):
     async def _async_retry(self) -> str | None:
         self._retry_reason = None
         events = await async_failure_events(self.hass, self.issue_id)
+        self._retry_judged = list(events)
         previous = next(
             (
                 event
