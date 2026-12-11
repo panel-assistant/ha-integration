@@ -9,11 +9,11 @@ from secrets import token_hex
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
 from .client import CannotConnectError, InvalidResponseError
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN
+from .const import CONF_TRANSPORT_USER_ID, CONF_WEBVIEW_DISMISSED, DOMAIN
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .status import PanelStatus
 from .transport_sessions import (
@@ -35,6 +35,7 @@ _LOGGER = logging.getLogger(__name__)
 # How long the first read waits for a restarting app to reconnect, leaving
 # the rest of the step's budget for the HTTP fallback.
 RECONNECT_WAIT = 90.0
+_DATA_LAST_TRANSACTION = "webview_last_transaction"
 
 
 async def async_reconcile_webview_issue(
@@ -54,6 +55,9 @@ async def async_reconcile_webview_issue(
     )
 
     observation = status.webview
+    if observation is not None:
+        # Kept through a status read that fails, for Clear error.
+        _last_transactions(hass)[entry.entry_id] = observation.request_id
     if (
         CONF_TRANSPORT_USER_ID not in entry.data
         or observation is None
@@ -70,6 +74,12 @@ async def async_reconcile_webview_issue(
         # Unpublished WebView files: the app update completed with a WARNING.
         or observation.download_unpublished
     ):
+        return
+    if (
+        observation.request_id is not None
+        and entry.data.get(CONF_WEBVIEW_DISMISSED) == observation.request_id
+    ):
+        # The owner cleared the Repair for this very transaction.
         return
     if not claim_panel_operation(hass, entry.entry_id):
         return
@@ -95,6 +105,36 @@ async def async_reconcile_webview_issue(
         )
     finally:
         release_panel_operation(hass, entry.entry_id)
+
+
+def _last_transactions(hass: HomeAssistant) -> dict[str, str | None]:
+    """Each entry's WebView transaction from the last status that was read."""
+    transactions: dict[str, str | None] = hass.data.setdefault(DOMAIN, {}).setdefault(
+        _DATA_LAST_TRANSACTION, {}
+    )
+    return transactions
+
+
+@callback
+def async_dismiss_webview_transaction(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The owner cleared a Repair for an unfinished WebView step alone.
+
+    The transaction in the last status read from the panel stays cleared, so
+    Finish setting up can run; a different transaction raises the Repair again.
+    """
+    request_id = _last_transactions(hass).get(entry.entry_id)
+    if request_id is not None:
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_WEBVIEW_DISMISSED: request_id}
+        )
+
+
+async def async_read_webview_transaction(entry: ConfigEntry) -> None:
+    """Read the panel's status after an attempt replaced its WebView transaction."""
+    coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+    refresh = getattr(coordinator, "async_refresh", None)
+    if refresh is not None:
+        await refresh()
 
 
 async def async_update_webview(

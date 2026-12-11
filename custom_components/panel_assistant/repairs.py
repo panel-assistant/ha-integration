@@ -100,7 +100,11 @@ from .repairs_send import (
     RepairReportFlow,
     ReportOnlyFlow,
 )
-from .repairs_webview import async_update_webview
+from .repairs_webview import (
+    async_dismiss_webview_transaction,
+    async_read_webview_transaction,
+    async_update_webview,
+)
 from .support_report import async_send_support_report
 from .transport_binding import (
     ISSUE_DATA_ENTRY_ID,
@@ -785,6 +789,9 @@ class InstallerFailureFlow(RepairsFlow):
                 # Recorded before Core deletes this Repair as the flow ends,
                 # so the setup Repair stays folded into the cleared update.
                 async_await_update(self.hass, entry, awaited, apk_pending)
+                if not awaited:
+                    # An unfinished WebView step alone: it stays cleared.
+                    async_dismiss_webview_transaction(self.hass, entry)
         return self.async_create_entry(data={})
 
     async def async_step_retry(
@@ -946,6 +953,9 @@ class InstallerFailureFlow(RepairsFlow):
                     # Unpublished WebView files end the bundle as the install
                     # does: the app is current, the WebView is offered later.
                     if reason not in (None, "webview_download_deferred"):
+                        # The attempt replaced the panel's WebView transaction:
+                        # read it, so Clear error dismisses this one.
+                        await async_read_webview_transaction(entry)
                         raise HomeAssistantError(reason)
                     if goal is not None:
                         await async_record_webview_completion(
