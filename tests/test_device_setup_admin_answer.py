@@ -29,6 +29,7 @@ from custom_components.panel_assistant.adb_protocol import AdbInstallTarget
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED, DOMAIN
 from custom_components.panel_assistant.repairs import async_create_fix_flow
 
+from .repair_flow_helpers import bind_issue
 from .test_deferred_admin import PACKAGE, panel  # noqa: F401
 from .test_device_setup_trigger import _issue, _prepare, _set_up
 
@@ -38,7 +39,7 @@ async def _open_setup_repair(hass: HomeAssistant, entry: Any) -> Any:
     issue_id = device_setup.device_setup_issue_id(entry.entry_id)
     flow = await async_create_fix_flow(hass, issue_id, {"entry_id": entry.entry_id})
     flow.hass = hass
-    flow.issue_id = issue_id
+    bind_issue(flow, issue_id)
     flow.handler = DOMAIN
     flow.flow_id = "fix"
     return flow

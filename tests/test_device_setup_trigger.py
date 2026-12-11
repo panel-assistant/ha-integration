@@ -46,6 +46,7 @@ from .install_adb_fakes import (
     _identity_sections,
     _single_output,
 )
+from .repair_flow_helpers import bind_issue
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
 from .test_management import MANAGED, STATUS_BODY, _connect
 from .test_transport import WsClientFactory, _receive
@@ -538,7 +539,7 @@ async def test_the_repair_runs_the_pass_on_confirm_and_says_when_not_ready(
         hass, issue_id, {"entry_id": panel.entry.entry_id}
     )
     flow.hass = hass
-    flow.issue_id = issue_id
+    bind_issue(flow, issue_id)
     flow.handler = DOMAIN
     flow.flow_id = "fix"
     menu = await flow.async_step_init()
@@ -592,7 +593,7 @@ async def test_stop_asking_clears_the_repair_and_changes_nothing_on_the_panel(
         hass, issue_id, {"entry_id": panel.entry.entry_id}
     )
     flow.hass = hass
-    flow.issue_id = issue_id
+    bind_issue(flow, issue_id)
     flow.handler = DOMAIN
     flow.flow_id = "fix"
     await flow.async_step_init()

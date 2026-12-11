@@ -41,6 +41,7 @@ from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_SEND_URL,
 )
 
+from .repair_flow_helpers import bind_issue
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
 from .test_device_setup_trigger import _prepare, sent  # noqa: F401
 
@@ -63,7 +64,7 @@ async def _open_setup_repair(hass: HomeAssistant, entry: Any) -> RepairsFlow:
     issue_id = device_setup.device_setup_issue_id(entry.entry_id)
     flow = await async_create_fix_flow(hass, issue_id, {"entry_id": entry.entry_id})
     flow.hass = hass
-    flow.issue_id = issue_id
+    bind_issue(flow, issue_id)
     flow.handler = DOMAIN
     flow.flow_id = "fix"
     return flow

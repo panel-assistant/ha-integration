@@ -8,17 +8,27 @@ leave-out-what-is-unstated rules, plus ``panel_reported_name``.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 
 from hypothesis import example, given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device import (
-    panel_device_info,
+    panel_device_info as _panel_device_info,
+)
+from custom_components.panel_assistant.device import (
     panel_reported_name,
     sidebar_url,
     version_with_build,
 )
+from tests.device_info_helpers import device_info_fields
+
+
+def panel_device_info(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    """The device info's set fields, read alike on every supported Core."""
+    return device_info_fields(_panel_device_info(*args, **kwargs))
+
 
 seg = st.text("abcdefghijklmnopqrstuvwxyz0123456789-_", min_size=1, max_size=20)
 text = st.text(min_size=1, max_size=20).filter(lambda s: s.strip() == s and s)

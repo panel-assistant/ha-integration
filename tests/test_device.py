@@ -20,8 +20,10 @@ from custom_components.panel_assistant.const import CONF_INSTALL_AREA_PENDING, D
 from custom_components.panel_assistant.coordinator import PanelSnapshot
 from custom_components.panel_assistant.device import (
     async_refresh_panel_device,
-    panel_device_info,
     panel_reported_name,
+)
+from custom_components.panel_assistant.device import (
+    panel_device_info as _panel_device_info,
 )
 from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
@@ -31,6 +33,7 @@ from custom_components.panel_assistant.status import (
     PanelStatus,
     parse_status_response,
 )
+from tests.device_info_helpers import device_info_fields
 
 HEALTH = PanelHealth(
     version="0.9.7-rc4",
@@ -39,6 +42,11 @@ HEALTH = PanelHealth(
     config_hash="7ac44093",
     protocol=(5, 5),
 )
+
+
+def panel_device_info(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    """The device info's set fields, read alike on every supported Core."""
+    return device_info_fields(_panel_device_info(*args, **kwargs))
 
 
 def _snapshot(

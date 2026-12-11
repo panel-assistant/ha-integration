@@ -23,6 +23,7 @@ from custom_components.panel_assistant.repairs_send import (
     RepairReportFlow,
     _replace_in_values,
 )
+from tests.repair_flow_helpers import bind_issue
 
 _TOKEN = st.text(alphabet="abcdef0123456789", min_size=1, max_size=8)
 _LEAF = st.one_of(
@@ -86,7 +87,7 @@ def test_replace_in_values_turns_tuples_into_lists(items, token):
 class _Flow(RepairReportFlow):
     def __init__(self, hass, issue_id):
         self.hass = hass
-        self.issue_id = issue_id
+        bind_issue(self, issue_id)
 
 
 def _hass(entry_ids=()):

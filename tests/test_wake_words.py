@@ -23,6 +23,7 @@ from custom_components.panel_assistant.repairs import async_create_fix_flow
 from tests.loop_io_guard import LoopIoGuard
 from tests.test_repair_links import assert_repair_links, repair_text_as_read
 
+from .repair_flow_helpers import bind_issue
 from .test_embed import (  # noqa: F401  (fixtures)
     HEALTH,
     HELLO,
@@ -364,7 +365,8 @@ async def test_a_panel_that_refuses_the_model_raises_a_repair_and_is_not_asked_a
     assert issue.translation_placeholders["reason"] == reason
 
     flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
-    flow.hass, flow.issue_id, flow.handler = hass, issue.issue_id, DOMAIN
+    flow.hass, flow.handler = hass, DOMAIN
+    bind_issue(flow, issue.issue_id)
     menu = await flow.async_step_init(issue.data)
     assert menu["type"] == "menu"
     assert {"send_report", "support_report"} <= set(menu["menu_options"])

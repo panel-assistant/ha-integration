@@ -30,6 +30,7 @@ from custom_components.panel_assistant.sensor import (
     PanelAssistantVersionSensor,
     PanelAvailableStorageSensor,
 )
+from tests.device_info_helpers import device_info_fields
 
 _BYTES = st.one_of(st.none(), st.integers(0, 2**40))
 _MS = st.integers(1, 4_000_000_000_000)
@@ -353,4 +354,6 @@ def test_version_sensor_identity(entry_id):
     assert sensor.native_value == version_with_build(
         INTEGRATION_VERSION, INTEGRATION_BUILD
     )
-    assert sensor.device_info["identifiers"] == {("panel_assistant", entry_id)}
+    assert device_info_fields(sensor.device_info)["identifiers"] == {
+        ("panel_assistant", entry_id)
+    }
