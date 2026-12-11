@@ -5,9 +5,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import update_coordinator
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client import (
+    CannotConnectError,
+    InvalidResponseError,
+)
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
@@ -18,29 +22,58 @@ from custom_components.panel_assistant.release import ReleaseResolutionError
 _release_update = StableReleaseCoordinator._async_update_data
 
 
+# Home Assistant 2026.12 logs an unreachable device once at info level.
+UNREACHABLE_AT_INFO = hasattr(update_coordinator, "UpdateFailedUnreachable")
+
+
+@pytest.mark.parametrize(
+    ("failure", "unreachable"),
+    [
+        (CannotConnectError("offline"), True),
+        (InvalidResponseError("not a panel"), False),
+    ],
+    ids=["offline", "invalid-answer"],
+)
 async def test_health_poll_failure_log_identifies_panel(
-    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    failure: Exception,
+    unreachable: bool,
 ) -> None:
-    """Polling failures remain attributable when several panels are configured."""
+    """Polling failures remain attributable when several panels are configured.
+
+    A panel that cannot be reached is logged at info level where Home Assistant
+    offers it; any other failed read stays an error.
+    """
+    caplog.set_level(logging.INFO)
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Example display",
         data={"address": "192.0.2.1"},
     )
     entry.add_to_hass(hass)
-    client = MagicMock(
-        async_get_health=AsyncMock(side_effect=CannotConnectError("offline"))
-    )
+    client = MagicMock(async_get_health=AsyncMock(side_effect=failure))
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)
 
     await coordinator.async_refresh()
 
     assert coordinator.last_update_success is False
-    assert any(
-        "Example display" in record.getMessage()
-        and "Error fetching" in record.getMessage()
+    logged = [
+        (record.levelno, record.getMessage())
         for record in caplog.records
-    )
+        if "Example display" in record.getMessage()
+    ]
+    if unreachable and UNREACHABLE_AT_INFO:
+        assert any(
+            level == logging.INFO and "is unavailable" in message
+            for level, message in logged
+        ), logged
+        assert not any(level >= logging.ERROR for level, _ in logged), logged
+    else:
+        assert any(
+            level == logging.ERROR and "Error fetching" in message
+            for level, message in logged
+        ), logged
 
 
 async def test_release_authentication_failure_log_includes_cause(

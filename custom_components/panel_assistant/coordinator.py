@@ -18,6 +18,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import update_coordinator
 from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
     async_dispatcher_send,
@@ -102,6 +103,12 @@ from .transport_sessions import (
 from .update_policy import prereleases_allowed
 
 _LOGGER = logging.getLogger(__name__)
+
+# Home Assistant 2026.12 logs an unreachable panel at info level rather than as
+# an error; earlier versions have no such class and log a plain UpdateFailed.
+_UNREACHABLE: type[UpdateFailed] = getattr(
+    update_coordinator, "UpdateFailedUnreachable", UpdateFailed
+)
 # A bound installation reported the stored custom endpoint as its own listener.
 # Refused senders are hints, not sessions. Repeated hellos replace only their
 # own hint, and a bound account cannot grow an unreachable entry's memory forever.
@@ -1045,7 +1052,11 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             health = parse_health_response(health_line)
             status = parse_status_response(status_body)
         except (HomeAssistantError, HaPaneldError, KeyError) as err:
-            raise UpdateFailed(
+            unanswered = (
+                isinstance(err, HomeAssistantError)
+                and err.translation_key == ERR_PANEL_UNAVAILABLE
+            )
+            raise (_UNREACHABLE if unanswered else UpdateFailed)(
                 translation_domain=DOMAIN, translation_key="health_update_failed"
             ) from err
         if entry is not None and not accept_health(self.hass, entry, health):
@@ -1231,7 +1242,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     stored_failed=True, record_poll=True
                 )
             if recovered is None:
-                raise UpdateFailed(
+                unreachable = isinstance(err, CannotConnectError)
+                raise (_UNREACHABLE if unreachable else UpdateFailed)(
                     translation_domain=DOMAIN,
                     translation_key="health_update_failed",
                 ) from err

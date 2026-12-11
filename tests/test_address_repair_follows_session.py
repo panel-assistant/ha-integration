@@ -8,11 +8,13 @@ does, and a session that has stopped answering never raises one.
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import update_coordinator
 
 from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
@@ -178,3 +180,80 @@ async def test_a_session_ending_during_the_probe_raises_nothing_after_it(
         await hass.async_block_till_done()
 
     assert _issue(hass, entry) is None
+
+
+async def test_a_power_cut_is_logged_at_info_where_home_assistant_offers_it(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Neither the session nor the address answers: an unreachable panel.
+
+    Home Assistant 2026.12 logs an unreachable device once at info level;
+    earlier versions log the same failure as an error.
+    """
+    caplog.set_level(logging.INFO)
+    entry, panel = await _connected(
+        hass, hass_ws_client, hass_read_only_user.id, hass_read_only_access_token
+    )
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.transport_sessions.MANAGE_TIMEOUT", 0.05
+    )
+    with _http_blocked([]):
+        refresh = asyncio.ensure_future(entry.runtime_data.coordinator.async_refresh())
+        assert (await panel.manage())["op"] == "snapshot"
+        await refresh
+    coordinator = entry.runtime_data.coordinator
+    assert coordinator.last_update_success is False
+    failures = [
+        record
+        for record in caplog.records
+        if record.name == coordinator.logger.name
+        and (
+            "Error fetching" in record.getMessage()
+            or "is unavailable" in record.getMessage()
+        )
+    ]
+    assert len(failures) == 1, failures
+    if hasattr(update_coordinator, "UpdateFailedUnreachable"):
+        assert failures[0].levelno == logging.INFO
+    else:
+        assert failures[0].levelno == logging.ERROR
+
+
+async def test_a_session_that_answers_nonsense_is_still_an_error(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A panel that answers, but not with a snapshot, is not unreachable."""
+    caplog.set_level(logging.INFO)
+    entry, panel = await _connected(
+        hass, hass_ws_client, hass_read_only_user.id, hass_read_only_access_token
+    )
+    with patch.multiple(
+        HaPaneldClient,
+        async_get_health=AsyncMock(return_value=HEALTH),
+        async_get_status=AsyncMock(return_value=STATUS),
+    ):
+        refresh = asyncio.ensure_future(entry.runtime_data.coordinator.async_refresh())
+        request = await panel.manage()
+        await panel.answer(request, "applied", result={"health": 1, "status": 2})
+        await refresh
+    coordinator = entry.runtime_data.coordinator
+    assert coordinator.last_update_success is False
+    failures = [
+        record
+        for record in caplog.records
+        if record.name == coordinator.logger.name
+        and (
+            "Error fetching" in record.getMessage()
+            or "is unavailable" in record.getMessage()
+        )
+    ]
+    assert [record.levelno for record in failures] == [logging.ERROR], failures
