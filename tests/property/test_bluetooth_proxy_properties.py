@@ -34,6 +34,7 @@ def _bt_entry(source, owner_entry_id, entry_id="x1"):
         unique_id=source,
         entry_id=entry_id,
         data={bp._CONF_SOURCE_CONFIG_ENTRY_ID: owner_entry_id},
+        disabled_by=None,
     )
 
 
