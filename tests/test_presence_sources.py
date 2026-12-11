@@ -148,6 +148,11 @@ def _motion_device(hass: HomeAssistant, area_id: str, name: str) -> dr.DeviceEnt
     return dr.async_get(hass).async_update_device(device.id, area_id=area_id) or device
 
 
+def _hall(hass: HomeAssistant) -> str:
+    """Another Area, which Core 2026.12 requires to exist before a device joins it."""
+    return ar.async_get(hass).async_get_or_create("Hall").id
+
+
 async def _set(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -301,7 +306,7 @@ async def test_a_registry_change_reads_only_the_new_sensor(
     assert presence.stats.recorder_reads == reads
 
     # A new sensor moved into the Area is read, alone.
-    _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, "hall", "door"))
+    _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, _hall(hass), "door"))
     hass.states.async_set(DOOR_MOTION, "off", {"device_class": "motion"})
     er.async_get(hass).async_update_entity(
         DOOR_MOTION, name="Door motion", area_id=kitchen.id
@@ -776,7 +781,7 @@ async def test_a_source_back_from_a_restart_is_selected_at_once(
 
     # A sensor that joins the Area while still starting is followed too.
     door = {"device_class": "motion", "friendly_name": "Door"}
-    _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, "hall", "door"))
+    _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, _hall(hass), "door"))
     hass.states.async_set(DOOR_MOTION, "unavailable", door)
     er.async_get(hass).async_update_entity(
         DOOR_MOTION, name=door["friendly_name"], area_id=back["area"]["id"]

@@ -48,6 +48,8 @@ from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_SEND_URL,
 )
 
+from .repair_flow_helpers import bind_issue
+
 REFERENCE = "PA-482913"
 DID = "d" * 64
 SERIAL = "90000000000000002"
@@ -373,7 +375,7 @@ async def test_a_closed_dialog_still_records_the_upload(
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, side_effect=held)
     flow = InstallerFailureFlow()
     flow.hass = hass
-    flow.issue_id = issue_id
+    bind_issue(flow, issue_id)
     # The confirmation was shown for this report.
     await flow.async_step_send_report()
     # The step's wait is cancelled (dialog gone, Core stopping the flow).

@@ -30,6 +30,7 @@ from custom_components.panel_assistant.repairs_removal import (
     removal_notification_id,
 )
 from custom_components.panel_assistant.repairs_root import root_issue_id
+from tests.repair_flow_helpers import bind_issue
 
 ENTRY_IDS = st.text(
     alphabet=st.characters(codec="ascii", exclude_categories=("Cc", "Cs")),
@@ -168,7 +169,7 @@ def _run_flow_step(entry_id, step, entry):
     flow.hass = hass
     flow.handler = DOMAIN
     flow.flow_id = "flow"
-    flow.issue_id = removal_issue_id(entry_id)
+    bind_issue(flow, removal_issue_id(entry_id))
     with (
         patch.object(repairs_removal, "ir") as ir,
         patch.object(repairs_removal, "persistent_notification") as pn,
