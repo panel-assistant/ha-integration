@@ -46,6 +46,7 @@ STRINGS = json.loads(
 # Repairs that tell the owner something rather than report a failure.
 INFORMATIONAL = {
     "another_home_assistant",
+    "home_screen_kept",
     "mqtt_panel_needs_090",
     "old_app_needs_090",
     "panel_app_too_old",

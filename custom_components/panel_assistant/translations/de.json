@@ -2955,6 +2955,10 @@
         }
       }
     },
+    "home_screen_kept": {
+      "title": "{panel} keeps its own home screen.",
+      "description": "Android on {panel} does not let another app be its home screen, so the panel app will not be the home screen there. Setup is finished and the panel app still runs.\n\nTo fix:\n1. Nothing needs doing on the panel. [Read why]({help_url}), then select Ignore."
+    },
     "not_signed_in": {
       "title": "{panel} hat sich nicht mit Home Assistant verbunden",
       "fix_flow": {

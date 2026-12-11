@@ -70,6 +70,11 @@ from .update_panel_install import (
 _LOGGER = logging.getLogger(__name__)
 
 ISSUE_DEVICE_SETUP = "device_setup_unfinished"
+# Told once, when a pass first finishes on a panel whose Android keeps its own
+# launcher as the home screen.
+ISSUE_HOME_SCREEN_KEPT = "home_screen_kept"
+# The finished pass's record says so, and the next pass keeps quiet.
+HOME_SCREEN_KEPT = "kept_by_android"
 OWED_INSTALL = "install"
 OWED_UPDATE = "update"
 _DATA_RUNS = "device_setup_runs"
@@ -86,6 +91,11 @@ class SetupApprovalPending(Exception):
 def device_setup_issue_id(entry_id: str) -> str:
     """One Repair per panel."""
     return f"{ISSUE_DEVICE_SETUP}_{entry_id}"
+
+
+def home_screen_kept_issue_id(entry_id: str) -> str:
+    """One notice per panel."""
+    return f"{ISSUE_HOME_SCREEN_KEPT}_{entry_id}"
 
 
 def update_unconfirmed(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -415,6 +425,30 @@ def _async_finished(
     hass: HomeAssistant, entry: ConfigEntry, record: dict[str, Any], settled: bool
 ) -> None:
     """Keep the record; a pass for the latest request also settles what is owed."""
+    previous = entry.data.get(CONF_DEVICE_SETUP)
+    kept = record.get("home_screen") == HOME_SCREEN_KEPT
+    if not kept:
+        ir.async_delete_issue(hass, DOMAIN, home_screen_kept_issue_id(entry.entry_id))
+    elif not (
+        isinstance(previous, dict) and previous.get("home_screen") == HOME_SCREEN_KEPT
+    ):
+        from .device import panel_display_name
+
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            home_screen_kept_issue_id(entry.entry_id),
+            is_fixable=False,
+            is_persistent=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_HOME_SCREEN_KEPT,
+            learn_more_url=help_url("repair", issue=ISSUE_HOME_SCREEN_KEPT),
+            translation_placeholders={
+                "panel": panel_display_name(hass, entry),
+                "help_url": help_url("repair", issue=ISSUE_HOME_SCREEN_KEPT),
+            },
+            data={"entry_id": entry.entry_id},
+        )
     data = {**entry.data, CONF_DEVICE_SETUP: record}
     if settled:
         data.pop(CONF_DEVICE_SETUP_OWED, None)
@@ -823,6 +857,7 @@ def _not_finished(
     *,
     next_step: str | None = None,
     admin: dict[str, str] | None = None,
+    home: dict[str, str] | None = None,
 ) -> dict[str, Any] | None:
     """Log the result and keep the owner's explanation for Repair Submit."""
     if admin is not None and not _owes_this_try(entry):
@@ -852,6 +887,8 @@ def _not_finished(
     }
     if next_step is not None:
         attempt["next_step"] = next_step
+    if home is not None:
+        attempt.update(home)
     if _TRY_PASS.get() != _PASSES.get(entry.entry_id, 0):
         # Its pass ended while it ran: the next pass's report starts clean.
         return None
@@ -867,6 +904,7 @@ def _not_finished(
                 "reason": reason,
                 **({"local_route": local_route} if local_route else {}),
                 **({"admin": dict(admin)} if admin is not None else {}),
+                **(home or {}),
             },
         )
     return None
@@ -889,8 +927,11 @@ async def async_attempt(
 
     Finished means Android read the device admin back and the panel no longer
     reports its home-screen request pending: claimed here, or handed back by
-    the owner meanwhile. Every operation's pass includes the vendor setup:
-    an update interrupted before its own grant repair has not applied it, and
+    the owner meanwhile. A panel whose Android keeps another launcher as HOME
+    finishes too, with the request still pending: nothing is left for the
+    owner to finish there, and the record says so (``HOME_SCREEN_KEPT``).
+    Every operation's pass includes the vendor setup: an update interrupted
+    before its own grant repair has not applied it, and
     writing the same vendor values again changes nothing. Waits on an on-panel
     approval only with ``approval`` (a confirmed Repair); otherwise a panel
     that asks for one raises SetupApprovalPending, so prompts never stack.
@@ -972,6 +1013,15 @@ async def async_attempt(
     claim: AdminClaim | None = None
     claiming = False
     root = False
+    # What the home-screen claim did (``home_chooser.CHOOSER_OUTCOMES``) and
+    # whether Android lists the panel app as a home screen at all.
+    chooser: str | None = None
+    offered: bool | None = None
+    own_homes = {
+        home
+        for launch in LAUNCH_COMPONENTS[package]
+        for home in EQUIVALENT_HOME_COMPONENTS[launch]
+    }
     try:
         async with asyncio.timeout(None if session is not None else 45) as scope:
             manager = await async_get_install_job_manager(hass)
@@ -1061,7 +1111,7 @@ async def async_attempt(
             if health.home_pending:
                 # Only initial setup's durable pending intent permits a HOME
                 # takeover here. Explicit handback clears it, across reloads.
-                await _async_repair_app_permissions(
+                chooser = await _async_repair_app_permissions(
                     device,
                     target,
                     package,
@@ -1073,11 +1123,12 @@ async def async_attempt(
             claim = await async_admin_claim(device, target, package)
             claiming = False
             admin, home = claim.active, claim.home
-            own_homes = {
-                home
-                for launch in LAUNCH_COMPONENTS[package]
-                for home in EQUIVALENT_HOME_COMPONENTS[launch]
-            }
+            if (
+                health.home_pending
+                and target.local_commands is None
+                and _another_launcher(home, package)
+            ):
+                offered = await _async_home_offered(device, package)
             if admin and vendor and not health.home_pending and home in own_homes:
                 # Native completion can finish HOME before this pass. Finish
                 # vendor commissioning only while the app still owns HOME;
@@ -1159,21 +1210,94 @@ async def async_attempt(
         or fresh.health.discovery_id != health.discovery_id
     ):
         return _not_finished(entry, "the panel did not answer after the claim")
+    kept = False
     if fresh.health.home_pending:
-        return _not_finished(
-            entry,
-            "the panel still reports its home-screen request pending",
-            next_step=(
-                "The home-screen request is still pending. "
-                "Finish the request on the panel, then select Submit."
-            ),
+        home = "" if claim is None else claim.home
+        # Android was asked and still names another launcher, or never lists
+        # the panel app as a home screen: no request is left to finish.
+        kept = _another_launcher(home, package) and (
+            chooser == "other_home" or offered is False
+        )
+        if not kept:
+            return _not_finished(
+                entry,
+                "the panel still reports its home-screen request pending",
+                next_step=(
+                    "The home-screen request is still pending. "
+                    "Finish the request on the panel, then select Submit."
+                ),
+                home={
+                    "home_chooser": chooser or "not run",
+                    "home_readback": home or "unread",
+                    "home_listed": _listed(offered),
+                },
+            )
+        _LOGGER.info(
+            "Device setup on %s finished without the home screen: Android keeps "
+            "%s (%s, panel app listed as a home screen: %s)",
+            entry.title,
+            home,
+            chooser,
+            _listed(offered),
         )
     return {
         "did": health.discovery_id,
         "package": package,
         "version_code": health.version_code,
         "root": root,
+        **({"home_screen": HOME_SCREEN_KEPT} if kept else {}),
     }
+
+
+def _listed(offered: bool | None) -> str:
+    return "not read" if offered is None else "yes" if offered else "no"
+
+
+def _another_launcher(home: str, package: str) -> bool:
+    """Whether HOME reads back as one component of another app.
+
+    Android's chooser (``android/…``) is not: the owner can still pick there.
+    """
+    owner, slash, name = home.partition("/")
+    return (
+        bool(slash and owner and name)
+        and owner not in (package, "android")
+        and not any(character.isspace() for character in home)
+    )
+
+
+async def _async_home_offered(device: AdbDeviceAsync, package: str) -> bool | None:
+    """Whether Android lists the panel app as a home screen; None when unread."""
+    from secrets import token_hex
+
+    from . import adb_protocol as adb
+
+    nonce = token_hex(16)
+    command = "; ".join(
+        (
+            f"echo HAPANELD_HOMES_BEGIN:{nonce}",
+            "homes=$(cmd package query-activities --brief "
+            "-a android.intent.action.MAIN -c android.intent.category.HOME "
+            "2>/dev/null); status=$?",
+            # Android prints "No activities found" or "N activities found:".
+            f'case "$status:$homes" in 0:*"{package}/"*) echo offered ;; '
+            '0:*" found"*) echo absent ;; *) echo unknown ;; esac',
+            f"echo HAPANELD_HOMES_END:{nonce}:0",
+        )
+    )
+    try:
+        lines, status = adb._parse_single_section(
+            await adb._async_shell(
+                device, command, read_timeout=adb._READ_TIMEOUT_SECONDS
+            ),
+            prefix="HOMES",
+            nonce=nonce,
+        )
+    except adb._MalformedAdbResponse:
+        return None
+    if status != 0 or len(lines) != 1:
+        return None
+    return {"offered": True, "absent": False}.get(lines[0])
 
 
 def _without_identity(record: Any, *, redact: bool) -> Any:

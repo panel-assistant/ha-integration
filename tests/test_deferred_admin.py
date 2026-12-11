@@ -27,6 +27,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant import (
     adb_credentials,
     adb_protocol,
+    device_setup,
     provisioning,
 )
 from custom_components.panel_assistant.adb_credentials import AdbCredential
@@ -186,7 +187,14 @@ async def panel(
                 return
             program = (
                 r"""
-cmd() { if [ -f "$STATE/home" ]; then cat "$STATE/home"; fi; }
+cmd() {
+  if [ "$1 $2" = "package query-activities" ]; then
+    # Android lists the panel app as a home screen unless "homes" says not.
+    if [ -f "$STATE/homes" ]; then cat "$STATE/homes"
+    else printf '1 activities found:\n  %s\n' \
+      io.panelassistant.android/.DashboardActivity; fi
+  elif [ -f "$STATE/home" ]; then cat "$STATE/home"; fi
+}
 dumpsys() {
   [ "$DUMPSYS_STATUS" = 0 ] || return "$DUMPSYS_STATUS"
   if [ -f "$STATE/admin" ]; then
@@ -783,3 +791,78 @@ async def test_completed_setup_uses_local_shell_without_network_adb(
     await _pass(panel)
     assert (panel.directory / "admin").exists()
     assert panel.state.connections == 0
+
+
+AMAZON_HOME = "com.amazon.tv.launcher/.ui.HomeActivity_vNext"
+
+
+@pytest.mark.parametrize("route", ["set_refused", "never_offered"])
+async def test_a_panel_whose_android_keeps_its_launcher_finishes_setup(
+    panel: Any, route: str
+) -> None:
+    """Android keeps its own launcher as HOME: nothing is left to finish."""
+    (panel.directory / "home").write_text(AMAZON_HOME + "\n")
+    if route == "set_refused":
+        # set-home-activity is sent and HOME still names the launcher.
+        (panel.directory / "refuse.home").touch()
+    else:
+        # The app answers that it cannot claim HOME, and Android does not list
+        # it as a home screen.
+        (panel.directory / "incomplete.setup").touch()
+        (panel.directory / "homes").write_text(
+            f"1 activities found:\n  {AMAZON_HOME}\n"
+        )
+    panel.state.health = replace(
+        panel.state.health, setup_complete=True, home_pending=True
+    )
+    record = await _pass(panel)
+    assert record is not None
+    assert record["home_screen"] == "kept_by_android"
+    assert (panel.directory / "admin").exists()
+    assert (panel.directory / "home").read_text().strip() == AMAZON_HOME
+    sent_home = any(
+        line.startswith("cmd package set-home-activity")
+        for line in (panel.directory / "calls").read_text().splitlines()
+    )
+    assert sent_home == (route == "set_refused")
+    assert panel.state.connections == panel.state.closes == 1
+
+
+@pytest.mark.parametrize(
+    "case", ["offered", "listing_unread", "chooser", "lock_busy_offered"]
+)
+async def test_a_pending_home_android_may_still_grant_stays_unfinished(
+    panel: Any, case: str
+) -> None:
+    """Only Android's own refusal finishes the pass with the request pending."""
+    (panel.directory / "home").write_text(AMAZON_HOME + "\n")
+    (panel.directory / "incomplete.setup").touch()
+    if case == "listing_unread":
+        (panel.directory / "homes").write_text("Error: unknown command\n")
+    elif case == "chooser":
+        # Android's chooser: the owner can still pick the panel app there.
+        (panel.directory / "home").write_text(
+            "android/com.android.internal.app.ResolverActivity\n"
+        )
+        (panel.directory / "homes").write_text(
+            f"1 activities found:\n  {AMAZON_HOME}\n"
+        )
+    elif case == "lock_busy_offered":
+        (panel.directory / "incomplete.setup").unlink()
+        (panel.directory / "flock.unavailable").touch()
+    panel.state.health = replace(
+        panel.state.health, setup_complete=True, home_pending=True
+    )
+    assert await _pass(panel) is None
+    tries = device_setup.recent_tries(panel.entry.entry_id)
+    assert tries[-1]["reason"] == (
+        "the panel still reports its home-screen request pending"
+    )
+    assert tries[-1]["home_chooser"] == "deferred"
+    assert tries[-1]["home_listed"] == (
+        "yes"
+        if case in ("offered", "lock_busy_offered")
+        else "not read"
+        if case in ("listing_unread", "chooser")
+        else "no"
+    )

@@ -800,3 +800,54 @@ async def test_local_route_targets_are_never_requested_by_the_poll(
         await panel.coordinator.async_refresh()
     request.assert_not_awaited()
     assert not (panel.directory / "admin").exists()
+
+
+async def test_a_panel_that_keeps_its_launcher_finishes_and_tells_the_owner_once(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+) -> None:
+    """The Repair finishes; one notice says the app will not be the home screen."""
+    _prepare(panel, "home_pending")
+    # Android keeps its own launcher whatever set-home-activity asks.
+    (panel.directory / "home").write_text(
+        "com.amazon.tv.launcher/.ui.HomeActivity_vNext\n"
+    )
+    (panel.directory / "refuse.home").touch()
+    panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
+    registry = ir.async_get(hass)
+    notice = device_setup.home_screen_kept_issue_id(panel.entry.entry_id)
+
+    async def confirm() -> Any:
+        hass.config_entries.async_update_entry(
+            panel.entry,
+            data={
+                **panel.entry.data,
+                CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL,
+            },
+        )
+        await panel.coordinator.async_refresh()
+        flow = await _open_setup_repair(hass, panel.entry)
+        return await flow.async_step_confirm_setup({})
+
+    assert (await confirm())["type"] == "create_entry"
+    assert _owed(panel.entry) is None
+    assert _issue(hass, panel.entry) is None
+    assert panel.entry.data[CONF_DEVICE_SETUP]["home_screen"] == "kept_by_android"
+    told = registry.async_get_issue(DOMAIN, notice)
+    assert told is not None
+    assert told.translation_key == "home_screen_kept"
+    assert not told.is_fixable
+    registry.async_ignore(DOMAIN, notice, True)
+
+    # A later operation's pass finishes the same way and says nothing again.
+    assert (await confirm())["type"] == "create_entry"
+    again = registry.async_get_issue(DOMAIN, notice)
+    assert again is not None
+    assert again.dismissed_version is not None
+    assert again.created == told.created
+
+    # Once the panel app holds HOME after all, the notice goes.
+    panel.state.health = replace(panel.state.health, home_pending=False)
+    assert (await confirm())["type"] == "create_entry"
+    assert registry.async_get_issue(DOMAIN, notice) is None
+    assert "home_screen" not in panel.entry.data[CONF_DEVICE_SETUP]
