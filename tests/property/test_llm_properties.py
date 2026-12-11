@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 import voluptuous as vol
+from homeassistant.helpers import llm as ha_llm
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -105,6 +106,12 @@ def test_async_call_forwards_context_and_wraps_reply(
     if panel is not None:
         args["panel"] = panel
     out, run = _call(command, args, language, device_id, "assist", (done, speech))
+    # Home Assistant 2026.11 and later take a ToolResult; 2026.8 takes the dict.
+    tool_result = getattr(ha_llm, "ToolResult", None)
+    if tool_result is not None:
+        assert isinstance(out, tool_result)
+        assert out.error is False
+        out = out.data
     assert out == {"success": done, "speech": speech}
     run.assert_awaited_once()
     assert run.await_args.args[1] == command
