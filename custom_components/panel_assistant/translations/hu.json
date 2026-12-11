@@ -3394,8 +3394,8 @@
       }
     },
     "home_screen_kept": {
-      "title": "{panel} keeps its own home screen.",
-      "description": "Android on {panel} does not let another app be its home screen, so the panel app will not be the home screen there. Setup is finished and the panel app still runs.\n\nTo fix:\n1. Nothing needs doing on the panel. [Read why]({help_url}), then select Ignore."
+      "title": "A(z) {panel} panel megtartja a saját kezdőképernyőjét.",
+      "description": "A(z) {panel} panelen az Android nem engedi, hogy másik alkalmazás szolgáljon kezdőképernyőként. Ezért a panelalkalmazás ezen az eszközön nem lesz kezdőképernyő. A beállítás befejeződött, és a panelalkalmazás továbbra is fut.\n\nA javításhoz:\n1. A panelen nincs teendőd. [Olvasd el, miért]({help_url}), majd válaszd a „Mellőzés” lehetőséget."
     },
     "not_signed_in": {
       "title": "A(z) {panel} panel nem csatlakozott a Home Assistanthoz",

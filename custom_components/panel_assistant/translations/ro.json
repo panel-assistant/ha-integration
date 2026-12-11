@@ -3394,8 +3394,8 @@
       }
     },
     "home_screen_kept": {
-      "title": "{panel} keeps its own home screen.",
-      "description": "Android on {panel} does not let another app be its home screen, so the panel app will not be the home screen there. Setup is finished and the panel app still runs.\n\nTo fix:\n1. Nothing needs doing on the panel. [Read why]({help_url}), then select Ignore."
+      "title": "{panel} își păstrează propriul ecran de pornire.",
+      "description": "Pe {panel}, Android nu permite folosirea altei aplicații ca ecran de pornire. Prin urmare, aplicația panoului nu va fi folosită ca ecran de pornire pe acest dispozitiv. Configurarea s-a încheiat, iar aplicația panoului funcționează în continuare.\n\nPași de remediere\n1. Nu trebuie să faci nimic pe panou. [Citește de ce]({help_url}), apoi alege „Ignoră”."
     },
     "not_signed_in": {
       "title": "{panel} nu s-a conectat încă la Home Assistant",
