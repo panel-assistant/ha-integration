@@ -16,8 +16,10 @@ from aiohttp import ClientConnectorCertificateError, ClientSession, web
 from homeassistant.components.http.config import DATA_STORE
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.http import HomeAssistantView
+from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.panel_assistant import core_http_bindings, local_https
@@ -318,3 +320,31 @@ async def test_a_busy_tls_port_does_not_change_core_or_the_handover(
             ) as response,
         ):
             assert await response.json() == {"client": "127.0.0.1", "secure": False}
+
+
+@pytest.mark.parametrize(
+    "landed", [True, False], ids=["after-rename", "nothing-written"]
+)
+async def test_a_raised_authority_write_is_judged_by_what_the_disk_holds(
+    hass: HomeAssistant,
+    unused_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+    landed: bool,
+) -> None:
+    """Core 2027.1 raises a failed write; the authority readback still decides."""
+    write = Store.async_save
+
+    async def raising(self: Store[Any], data: Any) -> None:
+        if self.key != f"{DOMAIN}.local_https":
+            await write(self, data)
+            return
+        if landed:
+            await write(self, data)
+        raise WriteError("controlled failure after the write")
+
+    monkeypatch.setattr(Store, "async_save", raising)
+    await _start(
+        hass, unused_tcp_port_factory(), unused_tcp_port_factory(), monkeypatch
+    )
+
+    assert (local_https.async_local_https(hass) is not None) is landed
