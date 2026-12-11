@@ -107,8 +107,8 @@ async def async_reconcile_webview_issue(
 def async_dismiss_webview_transaction(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """The owner cleared a Repair for an unfinished WebView step alone.
 
-    The transaction the panel reports now stays cleared, so Finish setting up
-    can run; a different transaction raises the Repair again.
+    The transaction in the last status read from the panel stays cleared, so
+    Finish setting up can run; a different transaction raises the Repair again.
     """
     runtime = getattr(entry, "runtime_data", None)
     snapshot = getattr(getattr(runtime, "coordinator", None), "data", None)
@@ -119,6 +119,14 @@ def async_dismiss_webview_transaction(hass: HomeAssistant, entry: ConfigEntry) -
             entry,
             data={**entry.data, CONF_WEBVIEW_DISMISSED: observation.request_id},
         )
+
+
+async def async_read_webview_transaction(entry: ConfigEntry) -> None:
+    """Read the panel's status after an attempt replaced its WebView transaction."""
+    coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+    refresh = getattr(coordinator, "async_refresh", None)
+    if refresh is not None:
+        await refresh()
 
 
 async def async_update_webview(
