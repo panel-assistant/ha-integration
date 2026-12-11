@@ -3385,7 +3385,8 @@
         },
         "abort": {
           "entry_removed": "Panelen är inte längre konfigurerad i Home Assistant. Konfigurationsåtgärder som redan har skickats kan fortfarande träda i kraft på panelen.\n\nSå här gör du\n1. Läs [hjälpen om lagningar]({learn_more_url}).\n2. Lägg till panelen igen om du fortfarande använder den.\n\n[Läs mer]({learn_more_url})",
-          "report_cleared": "Problemet är löst och det finns inget kvar att skicka.\n\nSå här gör du\n1. Läs [hur supportrapporter används]({guide_url}).\n2. Öppna Lagningar igen om problemet återkommer.\n\n[Läs mer]({learn_more_url})"
+          "report_cleared": "Problemet är löst och det finns inget kvar att skicka.\n\nSå här gör du\n1. Läs [hur supportrapporter används]({guide_url}).\n2. Öppna Lagningar igen om problemet återkommer.\n\n[Läs mer]({learn_more_url})",
+          "update_unconfirmed": "Uppdateringen på {panel} slutfördes inte, så det här konfigurationssteget körs nu tillsammans med uppdateringen. Inget skickades till {panel}.\n\nSå här gör du\n1. Läs [hjälpen om lagningar]({learn_more_url}).\n2. Stäng den här dialogrutan och välj **Försök igen** i lagningen **The update on {panel} did not complete**. Om lagningen inte längre visas, installera uppdateringen på nytt från Uppdateringar i Home Assistant.\n\n[Läs mer]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "Ett godkännande i Android behövs fortfarande på {panel}.\n\nSå här gör du\n1. Läs [hjälpen om lagningar]({learn_more_url}) vid behov.\n2. Välj **Tillåt alltid från den här datorn (Always allow from this computer)** på {panel} och tryck sedan på **Tillåt (Allow)**.\n\nStanna kvar här. Home Assistant slutför konfigurationen automatiskt efter godkännandet.\n\n[Läs mer]({learn_more_url})"

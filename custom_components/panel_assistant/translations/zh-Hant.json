@@ -3385,7 +3385,8 @@
         },
         "abort": {
           "entry_removed": "這台面板已不在 Home Assistant 的設定中。已送出的設定動作仍可能在面板上生效。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 如果你還在使用這台面板，請重新新增。\n\n[瞭解詳情]({learn_more_url})",
-          "report_cleared": "這個問題已解除，目前沒有需要傳送的內容。\n\n修復方式：\n1. 閱讀[支援報告的用途]({guide_url})。\n2. 如果問題再次發生，請重新開啟「修復」。\n\n[瞭解詳情]({learn_more_url})"
+          "report_cleared": "這個問題已解除，目前沒有需要傳送的內容。\n\n修復方式：\n1. 閱讀[支援報告的用途]({guide_url})。\n2. 如果問題再次發生，請重新開啟「修復」。\n\n[瞭解詳情]({learn_more_url})",
+          "update_unconfirmed": "{panel} 上的更新尚未完成，因此這個設定步驟現在會隨更新一起執行。沒有任何內容傳送到 {panel}。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 關閉這個對話框，然後在 **The update on {panel} did not complete** 修復項目中選取 **重試**。如果該修復項目已不再顯示，請從 Home Assistant 的「更新」頁面重新安裝該更新。\n\n[瞭解詳情]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "仍須在 {panel} 上取得 Android 授權。\n\n修復方式：\n1. 如有需要，請閱讀[修復說明]({learn_more_url})。\n2. 在 {panel} 上選取**一律允許這部電腦**，再點選**允許**。\n\n請在此等候。授權後，Home Assistant 會自動完成設定。\n\n[瞭解詳情]({learn_more_url})"

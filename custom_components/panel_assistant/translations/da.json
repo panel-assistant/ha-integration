@@ -3385,7 +3385,8 @@
         },
         "abort": {
           "entry_removed": "Dette panel er ikke længere konfigureret i Home Assistant. Opsætningshandlinger, der allerede er sendt, kan stadig træde i kraft på panelet.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Tilføj panelet igen, hvis du stadig bruger det.\n\n[Læs mere]({learn_more_url})",
-          "report_cleared": "Problemet er forsvundet, så der er ikke længere noget at sende.\n\nSådan gør du:\n1. Læs [hvordan supportrapporter bruges]({guide_url}).\n2. Åbn Reparationer igen, hvis problemet vender tilbage.\n\n[Læs mere]({learn_more_url})"
+          "report_cleared": "Problemet er forsvundet, så der er ikke længere noget at sende.\n\nSådan gør du:\n1. Læs [hvordan supportrapporter bruges]({guide_url}).\n2. Åbn Reparationer igen, hvis problemet vender tilbage.\n\n[Læs mere]({learn_more_url})",
+          "update_unconfirmed": "Opdateringen på {panel} blev ikke fuldført, så dette opsætningstrin køres nu sammen med opdateringen. Der blev ikke sendt noget til {panel}.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Luk denne dialog, og vælg derefter **Prøv igen** i reparationen **The update on {panel} did not complete**. Hvis reparationen ikke længere vises, skal du installere opdateringen igen fra Opdateringer i Home Assistant.\n\n[Læs mere]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "Der mangler stadig godkendelse fra Android på {panel}.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}), hvis det er nødvendigt.\n2. Vælg **Tillad altid fra denne computer (Always allow from this computer)** på {panel}, og tryk derefter på **Tillad (Allow)**.\n\nBliv her. Home Assistant færdiggør automatisk opsætningen efter godkendelsen.\n\n[Læs mere]({learn_more_url})"

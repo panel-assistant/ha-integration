@@ -3385,7 +3385,8 @@
         },
         "abort": {
           "entry_removed": "Acest panou nu mai este configurat în Home Assistant. Acțiunile de configurare trimise deja pot încă avea efect pe panou.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Adaugă panoul din nou dacă încă îl folosești.\n\n[Află mai multe]({learn_more_url})",
-          "report_cleared": "Problema s-a rezolvat, așa că nu a mai rămas nimic de trimis.\n\nPași de remediere\n1. Citește [cum sunt folosite rapoartele pentru asistență]({guide_url}).\n2. Deschide din nou Reparații sau Remedieri dacă problema revine.\n\n[Află mai multe]({learn_more_url})"
+          "report_cleared": "Problema s-a rezolvat, așa că nu a mai rămas nimic de trimis.\n\nPași de remediere\n1. Citește [cum sunt folosite rapoartele pentru asistență]({guide_url}).\n2. Deschide din nou Reparații sau Remedieri dacă problema revine.\n\n[Află mai multe]({learn_more_url})",
+          "update_unconfirmed": "Actualizarea pe {panel} nu s-a finalizat, așa că acest pas de configurare se va executa acum odată cu actualizarea. Nu s-a trimis nimic către {panel}.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Închide această fereastră de dialog, apoi selectează **Încearcă din nou** în remedierea **The update on {panel} did not complete**. Dacă remedierea nu mai apare, instalează din nou actualizarea de la pagina Actualizări din Home Assistant.\n\n[Află mai multe]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}) dacă ai nevoie de el.\n2. Pe {panel}, alege **Always allow from this computer**, apoi apasă **Allow**.\n\nRămâi aici. Home Assistant va finaliza automat configurarea după aprobare.\n\n[Află mai multe]({learn_more_url})"

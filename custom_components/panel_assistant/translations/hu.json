@@ -3385,7 +3385,8 @@
         },
         "abort": {
           "entry_removed": "Ez a panel már nincs beállítva a Home Assistantban. A már elküldött beállítási műveletek még érvénybe léphetnek a panelen.\n\nA javításhoz:\n1. Olvasd el a [Javítások súgóját]({learn_more_url}).\n2. Ha még használod a panelt, add hozzá újra.\n\n[További információ]({learn_more_url})",
-          "report_cleared": "A probléma megszűnt, ezért nincs mit elküldeni.\n\nA javításhoz:\n1. Olvasd el, [hogyan használjuk a támogatási jelentéseket]({guide_url}).\n2. Ha a probléma újra jelentkezik, nyisd meg ismét a Javítások oldalt.\n\n[További információ]({learn_more_url})"
+          "report_cleared": "A probléma megszűnt, ezért nincs mit elküldeni.\n\nA javításhoz:\n1. Olvasd el, [hogyan használjuk a támogatási jelentéseket]({guide_url}).\n2. Ha a probléma újra jelentkezik, nyisd meg ismét a Javítások oldalt.\n\n[További információ]({learn_more_url})",
+          "update_unconfirmed": "A(z) {panel} panel frissítése nem fejeződött be, ezért ez a beállítási lépés most a frissítéssel együtt fut le. A(z) {panel} panelre nem küldtünk semmit.\n\nA javításhoz:\n1. Olvasd el a [Javítások súgóját]({learn_more_url}).\n2. Zárd be ezt a párbeszédablakot, majd a **The update on {panel} did not complete** javításban válaszd a **Próbáld újra** lehetőséget. Ha a javítás már nem látható, telepítsd újra a frissítést a Home Assistant Frissítések oldaláról.\n\n[További információ]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "A(z) {panel} panelen még szükség van az Android jóváhagyására.\n\nA javításhoz:\n1. Ha szükséges, olvasd el a [Javítások súgóját]({learn_more_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nMaradj ezen a képernyőn. A jóváhagyás után a Home Assistant automatikusan befejezi a beállítást.\n\n[További információ]({learn_more_url})"

@@ -3385,7 +3385,8 @@
         },
         "abort": {
           "entry_removed": "Tätä paneelia ei ole enää määritetty Home Assistantissa. Paneeliin jo lähetetyt käyttöönottotoiminnot voivat vielä tulla voimaan.\n\nToimi näin:\n1. Lue [Korjausten ohje]({learn_more_url}).\n2. Lisää paneeli uudelleen, jos käytät sitä edelleen.\n\n[Lisätietoja]({learn_more_url})",
-          "report_cleared": "Ongelma on poistunut, joten lähetettävää ei enää ole.\n\nToimi näin:\n1. Lue [miten tukiraportteja käytetään]({guide_url}).\n2. Avaa Korjaukset uudelleen, jos ongelma palaa.\n\n[Lisätietoja]({learn_more_url})"
+          "report_cleared": "Ongelma on poistunut, joten lähetettävää ei enää ole.\n\nToimi näin:\n1. Lue [miten tukiraportteja käytetään]({guide_url}).\n2. Avaa Korjaukset uudelleen, jos ongelma palaa.\n\n[Lisätietoja]({learn_more_url})",
+          "update_unconfirmed": "Paneelin {panel} päivitys jäi kesken, joten tämä käyttöönottovaihe tehdään nyt päivityksen yhteydessä. Paneeliin {panel} ei lähetetty mitään.\n\nToimi näin:\n1. Lue [Korjausten ohje]({learn_more_url}).\n2. Sulje tämä valintaikkuna ja valitse sitten **Yritä uudelleen** kohdassa **The update on {panel} did not complete**. Jos kyseistä korjausta ei enää näy, asenna päivitys uudelleen Home Assistantin Päivitykset-sivulta.\n\n[Lisätietoja]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "Androidin hyväksyntä tarvitaan vielä paneelissa {panel}.\n\nToimi näin:\n1. Lue tarvittaessa [Korjausten ohje]({learn_more_url}).\n2. Valitse paneelissa {panel} **Salli aina tältä tietokoneelta (Always allow from this computer)** ja napauta sitten **Salli (Allow)**.\n\nPysy tässä näkymässä. Home Assistant viimeistelee käyttöönoton automaattisesti hyväksymisen jälkeen.\n\n[Lisätietoja]({learn_more_url})"

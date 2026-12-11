@@ -3385,7 +3385,8 @@
         },
         "abort": {
           "entry_removed": "Este painel já não está configurado no Home Assistant. As ações de configuração já enviadas podem ainda produzir efeito no painel.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Volte a adicionar o painel se ainda o usar.\n\n[Saber mais]({learn_more_url})",
-          "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})"
+          "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
+          "update_unconfirmed": "A atualização em {panel} não foi concluída, pelo que este passo da configuração passa a ser executado juntamente com a atualização. Não foi enviado nada para {panel}.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Feche esta janela de diálogo e selecione **Tentar novamente** na correção **The update on {panel} did not complete**. Se a correção já não estiver disponível, volte a instalar a atualização na página Atualizações do Home Assistant.\n\n[Saber mais]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "Ainda é necessária autorização do Android em {panel}.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}) se necessário.\n2. Em {panel}, assinale **Permitir sempre a partir deste computador** (Always allow from this computer) e toque em **Permitir** (Allow).\n\nMantenha esta janela aberta. Depois de autorizar, o Home Assistant conclui automaticamente a configuração.\n\n[Saber mais]({learn_more_url})"
