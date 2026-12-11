@@ -16,7 +16,7 @@ from custom_components.panel_assistant import (
     repairs_webview,
 )
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
-from custom_components.panel_assistant.client import PanelHealth
+from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_AWAITS,
     CONF_WEBVIEW_DISMISSED,
@@ -339,4 +339,25 @@ async def test_clear_error_after_a_failed_try_again_clears_its_transaction(
     await panel.settle()
 
     assert panel.entry.data[CONF_WEBVIEW_DISMISSED] == "pa-update-retry"
+    assert panel.visible() == {SETUP}
+
+
+async def test_clear_error_after_a_failed_status_read_clears_the_last_transaction(
+    panel: Panel,  # noqa: F811
+) -> None:
+    """A status read that fails does not lose the transaction Clear error keeps."""
+    coordinator, client = await _raised_with_a_real_coordinator(panel)
+    client.async_get_status.side_effect = CannotConnectError("status unavailable")
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    assert coordinator.data.status is None
+    await panel.settle()
+    assert panel.visible() == {UPDATE}
+
+    await panel.clear_error()
+    client.async_get_status.side_effect = None
+    await coordinator.async_refresh()
+    await panel.settle()
+
+    assert panel.entry.data[CONF_WEBVIEW_DISMISSED] == ORIGINAL
     assert panel.visible() == {SETUP}
