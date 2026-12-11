@@ -45,6 +45,8 @@ async def test_clear_keeps_failed_app_target_after_held_retries(
     event_kinds = [
         event["kind"] for event in await async_failure_events(panel.hass, issue_id)
     ]
+    # Held Try agains are diagnostics: the history stays at its cap.
+    assert len(event_kinds) <= 16, event_kinds
     await panel.clear_error()
     await panel.panel_reports_old_build()
     observed = (

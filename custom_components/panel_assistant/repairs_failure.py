@@ -229,33 +229,30 @@ def async_clear_adb_authorization(hass: HomeAssistant, entry_id: str) -> None:
 
 
 def _retained(events: list[Any]) -> list[Any]:
-    """At most the newest ``_MAX_EVENTS``, keeping each failed build longest.
+    """The newest ``_MAX_EVENTS`` events, and every build still awaited.
 
-    The newest update event for each build ages out last: that build is what
-    retry and Clear error wait for. Held Try agains and repeats go first,
-    oldest first.
+    The newest update event for each build is what retry and Clear error
+    wait for, so the cap never drops it; the others go oldest first.
     """
     seen: set[str] = set()
     builds: set[int] = set()
     for index in range(len(events) - 1, -1, -1):
         event = events[index]
         if isinstance(event, dict) and event.get("kind") == "update":
-            # The build Clear error waits for: the target, or for a recovered
-            # failure that named none, the build observed before it.
+            # The target, or for a recovered failure that named none, the
+            # build observed before it.
             build = repr((event.get("target_version"), event.get("observed_before")))
             if build not in seen:
                 seen.add(build)
                 builds.add(index)
     excess = len(events) - _MAX_EVENTS
-    dropped: set[int] = set()
-    for last in (False, True):
-        for index in range(len(events)):
-            if excess <= 0:
-                break
-            if (index in builds) is last:
-                dropped.add(index)
-                excess -= 1
-    return [event for index, event in enumerate(events) if index not in dropped]
+    kept: list[Any] = []
+    for index, event in enumerate(events):
+        if excess > 0 and index not in builds:
+            excess -= 1
+            continue
+        kept.append(event)
+    return kept
 
 
 class _FailureStore:

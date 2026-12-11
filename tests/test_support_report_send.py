@@ -244,20 +244,22 @@ async def test_support_report_field_is_compact_and_bounded(
     assert report.startswith("```text\n")
     assert report.endswith("\n```")
     assert f"panel_assistant.version: {INTEGRATION_VERSION}" in report
-    assert "events.count: 16" in report
-    assert "note: 15 earlier events are summarised" in report
+    # The repair's own first failure (0.9.10) is a distinct build Clear error
+    # still waits for, so the cap keeps it.
+    assert "events.count: 17" in report
+    assert "note: 16 earlier events are summarised" in report
     assert report.count("kitchen.local") == 1
     assert "events[*].panel: Kitchen" in report
     # The newest event keeps its reason, traceback tail and warnings.
-    assert "events[15].reason: reason number 15" in report
+    assert "events[16].reason: reason number 15" in report
     assert "RuntimeError: failure number 15" in report
-    assert "events[15].panel_logs.lines[0]: 11-26" in report
+    assert "events[16].panel_logs.lines[0]: 11-26" in report
     # Earlier ones keep time, kind, reason, target and their distinct last line.
-    assert "events[3].at: 2026-11-26T10:03:00+00:00" in report
-    assert "events[3].reason: reason number 3" in report
-    assert "events[3].target_version: 1.0.3" in report
-    assert "events[3].exception_final_line: RuntimeError: failure number 3" in report
-    assert "events[3].panel_logs" not in report
+    assert "events[4].at: 2026-11-26T10:03:00+00:00" in report
+    assert "events[4].reason: reason number 3" in report
+    assert "events[4].target_version: 1.0.3" in report
+    assert "events[4].exception_final_line: RuntimeError: failure number 3" in report
+    assert "events[4].panel_logs" not in report
     for index in range(16):
         assert f"RuntimeError: failure number {index}" in full
 
