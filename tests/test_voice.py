@@ -1002,6 +1002,49 @@ async def test_a_turn_is_refused_to_another_connection_and_to_a_panel_without_vo
     assert pipeline.calls == []
 
 
+async def test_a_reply_played_by_url_before_tts_start_leaves_the_satellite_idle(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    pipeline: FakePipeline,
+) -> None:
+    """The panel finished an early reply before Core said it started speaking."""
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    url = "/api/tts_proxy/streaming.mp3"
+    played = asyncio.Event()
+    pipeline.events = [
+        PipelineEvent(
+            PipelineEventType.RUN_START,
+            {"tts_output": {"url": url, "stream_response": True}},
+        ),
+        PipelineEvent(PipelineEventType.STT_START),
+        PipelineEvent(PipelineEventType.STT_END, {"stt_output": {"text": "hi"}}),
+        PipelineEvent(PipelineEventType.INTENT_START),
+        PipelineEvent(PipelineEventType.INTENT_PROGRESS, {"tts_start_streaming": True}),
+        played.wait,
+        PipelineEvent(PipelineEventType.INTENT_END, {"intent_output": {}}),
+        PipelineEvent(PipelineEventType.TTS_START, {"tts_input": "hello"}),
+        PipelineEvent(PipelineEventType.TTS_END, {"tts_output": {"url": url}}),
+        PipelineEvent(PipelineEventType.RUN_END),
+    ]
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    async with asyncio.timeout(5):
+        while (await panel.receive())["event"]["kind"] != "play":
+            pass
+        ack = await panel.send(
+            {"type": "panel_assistant/voice_played", "session": panel.token}
+        )
+        assert ack["success"]
+        assert hass.states.get(entity_id).state == "idle"
+        played.set()
+        await _turn_events(panel, run_id)
+    assert hass.states.get(entity_id).state == "idle"
+
+
 async def test_leaving_a_turn_cancels_the_pipeline_and_releases_its_handler(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

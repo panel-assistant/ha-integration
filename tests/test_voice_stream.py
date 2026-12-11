@@ -13,6 +13,7 @@ import gc
 import math
 from array import array
 from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from io import BytesIO
 from types import SimpleNamespace
@@ -148,11 +149,24 @@ class _ClipView(HomeAssistantView):
         # A clip named here sends its first half, then the rest once its
         # event is set, as speech that is still being spoken does.
         self.split: dict[str, asyncio.Event] = {}
+        # A clip named here arrives slowly for as long as anyone reads it,
+        # as a long reply that is still being spoken does.
+        self.trickle: set[str] = set()
 
     async def get(self, request: web.Request, name: str) -> web.StreamResponse:
         self.fetched.append(name)
         if (hold := self.held.get(name)) is not None:
             await hold.wait()
+        if name in self.trickle:
+            body = CLIPS[name]
+            response = web.StreamResponse()
+            await response.prepare(request)
+            with suppress(ConnectionResetError):
+                for offset in range(0, len(body), 512):
+                    await response.write(body[offset : offset + 512])
+                    await asyncio.sleep(0.05)
+                await response.write_eof()
+            return response
         if (rest := self.split.get(name)) is not None:
             body = CLIPS[name]
             response = web.StreamResponse()
@@ -1437,14 +1451,11 @@ async def test_a_reply_cut_off_mid_download_stops_its_download_and_decoder(
 ) -> None:
     """Speech is still arriving when the reply is cut: nothing is left running.
 
-    A stop ends it at once; a panel that left while the speech stalls ends it
-    when the download has been idle for the reply's bound.
+    A stop and a session that ends both end it at once, long before the
+    reply's idle bound, while the rest of the speech keeps coming.
     """
-    monkeypatch.setitem(CLIPS, "spoken", _clip(3.0, "mp3"))
-    if cut == "session-ended":
-        monkeypatch.setattr(voice_stream_module, "REPLY_IDLE_TIMEOUT", 0.5)
-    rest = asyncio.Event()
-    hass.data[_ClipView.name].split["spoken"] = rest
+    monkeypatch.setitem(CLIPS, "spoken", _clip(30.0, "mp3"))
+    hass.data[_ClipView.name].trickle.add("spoken")
     decoders: list[str] = []
     decode = voice_stream_module._decode_progressively
 
@@ -1479,10 +1490,67 @@ async def test_a_reply_cut_off_mid_download_stops_its_download_and_decoder(
         assert wire.socket is not None
         await wire.socket.close()
 
-    # The decoder thread ends although the rest of the speech never came.
+    # The decoder thread ends although the speech is still arriving.
     await _until(lambda: decoders == ["ended"], 3)
-    assert not rest.is_set()
-    rest.set()
+
+
+@LINGERING
+async def test_a_reply_the_panel_left_before_its_audio_came_never_plays(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The panel leaves the turn while Home Assistant holds the speech back."""
+    monkeypatch.setitem(CLIPS, "spoken", _clip(1.0, "mp3"))
+    held = asyncio.Event()
+    view = hass.data[_ClipView.name]
+    view.held["spoken"] = held
+    decoders: list[str] = []
+    decode = voice_stream_module._decode_progressively
+
+    def _recorded(*args: Any) -> None:
+        try:
+            decode(*args)
+        finally:
+            decoders.append("ended")
+
+    monkeypatch.setattr(voice_stream_module, "_decode_progressively", _recorded)
+    left_turn = asyncio.Event()
+
+    async def _agent_still_speaking() -> None:
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            left_turn.set()
+            raise
+
+    pipeline.events = _streaming_run(
+        f"{base}/test_voice_stream/spoken", _agent_still_speaking
+    )
+    panel, _wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    await _until(lambda: "spoken" in view.fetched)
+    await panel.client.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": run_id}
+    )
+    async with asyncio.timeout(5):
+        # The turn's own events may still be in flight ahead of the answer.
+        while (left := await panel.receive()).get("type") != "result":
+            pass
+    assert left["success"], left
+    await _until(left_turn.is_set)
+    held.set()
+    await _until(lambda: decoders == ["ended"], 3)
+    await asyncio.sleep(0.5)
+    assert not speaker.streams
 
 
 async def test_a_reply_whose_speaker_never_becomes_ready_closes_its_audio(

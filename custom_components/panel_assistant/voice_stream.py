@@ -654,14 +654,25 @@ class VoiceStream:
         socket.close_now(notify=False)
         stream = self._playing.get(socket.client_id)
         member = None if stream is None else stream.members.get(socket.client_id)
-        if (
-            member is not None
-            and member.socket is socket
-            and member.admission is not None
-        ):
-            member.admission.cancel()
+        if stream is not None and member is not None and member.socket is socket:
+            if member.admission is not None:
+                member.admission.cancel()
+            # Playback already admitted ends with the session that carried it,
+            # though its audio may still be arriving.
+            self._hass.async_create_background_task(
+                self._async_leave_detached(stream, socket),
+                f"{DOMAIN} voice stream detach",
+            )
         if self._by_client.get(socket.client_id) is socket:
             del self._by_client[socket.client_id]
+
+    async def _async_leave_detached(
+        self, stream: _Stream, socket: SessionSocket
+    ) -> None:
+        async with self._start_lock:
+            member = stream.members.get(socket.client_id)
+            if member is not None and member.socket is socket:
+                await self._async_leave(stream, socket.client_id, OUTCOME_FAILED)
 
     @callback
     def feed(self, token: str, data: bytes, *, text: bool) -> None:

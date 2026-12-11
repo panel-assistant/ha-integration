@@ -478,7 +478,12 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 self._run = None
             if (reply := self._reply) is not None:
                 self._reply = None
-                await reply
+                if cancelled:
+                    # A turn the panel left plays nothing more of its reply,
+                    # even audio Home Assistant has not finished speaking.
+                    self._reply_run = None
+                    reply.cancel()
+                await asyncio.wait({reply})
             run.send(self._end_event())
             # A turn that speaks ends when its reply has played.
             if cancelled or self.state != AssistSatelliteState.RESPONDING:
@@ -680,6 +685,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         if announce_id is None:
             # A streamed reply was finished at drain; a panel may still say so.
             if not self._reply_streamed:
+                # Played before Core's TTS_START: that must not reopen responding.
+                self._reply_ended = True
                 self.tts_response_finished()
             return
         pending = self._announcements.get(announce_id)
