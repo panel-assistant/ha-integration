@@ -88,6 +88,7 @@ async def test_an_agent_opens_settings_and_hears_why_not_away_from_a_panel(
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     _, panel, device_id = await _ready(
         hass, hass_ws_client, hass_read_only_user, hass_read_only_access_token, "de"
@@ -112,6 +113,10 @@ async def test_an_agent_opens_settings_and_hears_why_not_away_from_a_panel(
     english = voice_grammar.load_grammar("en")["responses"]
     assert result == {"success": False, "speech": english["not_a_panel"]}
     await panel.nothing_sent()
+    # Home Assistant 2026.11 warns about a tool that names no integration
+    # (refused from 2027.10) or replies with a plain dict (refused from 2027.11).
+    assert "without an integration" not in caplog.text
+    assert "return a ToolResult instead" not in caplog.text
 
 
 async def test_the_tools_are_offered_only_while_a_panel_is_exposed(
