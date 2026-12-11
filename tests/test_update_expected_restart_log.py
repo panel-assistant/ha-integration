@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import update_coordinator
 
 from custom_components.panel_assistant.client import CannotConnectError
 
@@ -49,11 +50,24 @@ async def test_restart_during_a_driven_update_logs_no_error(
         await coordinator.async_refresh()
     entity._progress.end()
     assert not coordinator.last_update_success
-    errors = [
+    failures = [
         record
         for record in caplog.records
-        if record.name == COORDINATOR_LOGGER and record.levelno >= logging.ERROR
+        if record.name == COORDINATOR_LOGGER
+        and (
+            "Error fetching" in record.getMessage()
+            or "is unavailable" in record.getMessage()
+        )
     ]
-    assert bool(errors) != updating
+    if updating:
+        assert failures == []
+    else:
+        # Home Assistant 2026.12 logs an unreachable panel at info level.
+        level = (
+            logging.INFO
+            if hasattr(update_coordinator, "UpdateFailedUnreachable")
+            else logging.ERROR
+        )
+        assert [record.levelno for record in failures] == [level], failures
     # After the update ends, failures are reported again.
     assert not coordinator.expected_restart
