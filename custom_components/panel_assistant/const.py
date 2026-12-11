@@ -117,6 +117,10 @@ CONF_DEVICE_SETUP_OWED = "device_setup_owed"
 # the panel is seen on it: the update is not confirmed, so the pass it owes
 # waits for that build. Removed with the debt, or when a new operation owes it.
 CONF_DEVICE_SETUP_AWAITS = "device_setup_awaits"
+# The WebView transaction (its request id) the panel reported when the owner
+# cleared a Repair for an unfinished WebView step alone. That transaction does
+# not raise the Repair again; any other one does.
+CONF_WEBVIEW_DISMISSED = "webview_dismissed"
 # Set together, only when an install Panel Assistant ran succeeds, and each
 # cleared once its default from the panel's previous setup is applied: the
 # card's Area and the offer of left-over apps. Updates and skips never set them.

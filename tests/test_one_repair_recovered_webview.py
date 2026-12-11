@@ -1,11 +1,27 @@
 """A recovered WebView step names no app build, so it waits for none."""
 
+from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
 
-from custom_components.panel_assistant import device_setup, repairs, repairs_webview
-from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_AWAITS
+from custom_components.panel_assistant import (
+    adb_protocol,
+    device_setup,
+    install_adb,
+    install_jobs,
+    local_adb,
+    repairs,
+    repairs_webview,
+)
+from custom_components.panel_assistant.app_identity import PACKAGE_ID
+from custom_components.panel_assistant.client import PanelHealth
+from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP_AWAITS,
+    CONF_WEBVIEW_DISMISSED,
+)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     async_failure_events,
@@ -21,6 +37,9 @@ from tests.test_one_repair_failed_update import (  # noqa: F401
     panel,
 )
 from tests.test_webview import observation, status
+
+# The helper's fixture replaces it; the Finish setting up tests run the real one.
+REAL_ATTEMPT = device_setup.async_attempt
 
 
 async def _recovered_webview_step(panel: Panel) -> None:  # noqa: F811
@@ -130,3 +149,161 @@ async def test_the_poll_leaves_a_recovered_webview_step_to_its_repair(
         0,
         device_setup.OWED_UPDATE,
     )
+
+
+ORIGINAL = "original-provider-transaction"
+
+
+def _deferred(request_id: str | None) -> dict[str, Any]:
+    document = observation("deferred")
+    document["transaction"].update(
+        request_id=request_id, reason="download_failed", cause="unreachable"
+    )
+    return document
+
+
+async def _cleared_with_a_real_coordinator(
+    panel: Panel,  # noqa: F811
+    request_id: str | None = ORIGINAL,
+) -> tuple[HaPaneldDataUpdateCoordinator, SimpleNamespace]:
+    """The poll raises the recovered WebView Repair and the owner clears it."""
+    client = SimpleNamespace(
+        address="panel.local",
+        async_get_health=AsyncMock(
+            return_value=PanelHealth(
+                version="1.0.6",
+                version_code=1400,
+                panel_id="portal",
+                build="1400",
+                config_hash="abcd",
+                protocol=(5, 5),
+                package=PACKAGE_ID,
+                setup_complete=True,
+                discovery_id=panel.entry.unique_id,
+            )
+        ),
+        async_get_status=AsyncMock(return_value=status(_deferred(request_id))),
+    )
+    coordinator = HaPaneldDataUpdateCoordinator(
+        panel.hass, client, panel.entry.entry_id
+    )
+    panel.entry.runtime_data.coordinator = coordinator
+    panel.show_update(installed=INSTALLED, offered=INSTALLED)
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    await panel.settle()
+    assert panel.visible() == {UPDATE}
+    await panel.clear_error()
+    assert panel.visible() == {SETUP}
+    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
+    return coordinator, client
+
+
+@pytest.mark.parametrize(
+    ("reported", "shown"),
+    [
+        (_deferred(ORIGINAL), {SETUP}),
+        (observation("installed", eligible=False), {SETUP}),
+        (_deferred("new-provider-transaction"), {UPDATE}),
+    ],
+    ids=["same-transaction", "settled", "new-transaction"],
+)
+@pytest.mark.parametrize("restart", [False, True], ids=["running", "restarted"])
+async def test_a_cleared_webview_step_stays_cleared_until_another_fails(
+    panel: Panel,  # noqa: F811
+    reported: dict[str, Any],
+    shown: set[str],
+    restart: bool,
+) -> None:
+    """The next poll raises the Repair again only for a different transaction."""
+    coordinator, client = await _cleared_with_a_real_coordinator(panel)
+    client.async_get_status.return_value = status(reported)
+    if restart:
+        await panel.restart()
+
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    await panel.settle()
+
+    assert panel.visible() == shown
+    assert panel.owed() == device_setup.OWED_UPDATE
+
+
+@pytest.mark.parametrize("settled", [False, True], ids=["same-transaction", "settled"])
+async def test_finish_setting_up_runs_after_a_cleared_webview_step(
+    panel: Panel,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    settled: bool,
+) -> None:
+    """Its own refresh still sees the cleared transaction and raises nothing."""
+    _coordinator, client = await _cleared_with_a_real_coordinator(panel)
+    if settled:
+        client.async_get_status.return_value = status(
+            observation("installed", eligible=False)
+        )
+    monkeypatch.setattr(device_setup, "async_attempt", REAL_ATTEMPT)
+    claims = AsyncMock(
+        return_value=device_setup.AdminClaim(True, "com.vendor.launcher/.Home", {})
+    )
+    monkeypatch.setattr(device_setup, "async_admin_claim", claims)
+    monkeypatch.setattr(local_adb, "session_for", lambda *_args: None)
+    monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=object()))
+    monkeypatch.setattr(
+        install_jobs,
+        "async_get_install_job_manager",
+        AsyncMock(return_value=SimpleNamespace(async_list=AsyncMock(return_value=[]))),
+    )
+    monkeypatch.setattr(
+        adb_protocol, "_async_connect", AsyncMock(return_value=object())
+    )
+    monkeypatch.setattr(adb_protocol, "_async_close", AsyncMock())
+    monkeypatch.setattr(
+        install_adb, "_async_identity_root", AsyncMock(return_value=None)
+    )
+
+    result = await panel.finish_setup()
+
+    assert (
+        result["type"],
+        result.get("reason"),
+        claims.await_count,
+        panel.owed(),
+        panel.visible(),
+    ) == ("create_entry", None, 1, None, set())
+
+
+async def test_a_webview_step_without_a_request_id_returns_as_before(
+    panel: Panel,  # noqa: F811
+) -> None:
+    """Nothing identifies the transaction, so nothing is kept cleared."""
+    coordinator, _client = await _cleared_with_a_real_coordinator(panel, None)
+    assert CONF_WEBVIEW_DISMISSED not in panel.entry.data
+
+    await coordinator.async_refresh()
+    await panel.settle()
+
+    assert panel.visible() == {UPDATE}
+
+
+async def test_clearing_a_failed_app_update_keeps_no_webview_step_cleared(
+    panel: Panel,  # noqa: F811
+) -> None:
+    """Only a Repair for the WebView step alone dismisses its transaction."""
+    coordinator, client = await _cleared_with_a_real_coordinator(panel)
+    client.async_get_status.return_value = status(_deferred("second-transaction"))
+    await coordinator.async_refresh()
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        TARGET,
+        RuntimeError("The panel did not return after the update"),
+    )
+    await panel.settle()
+    assert panel.visible() == {UPDATE}
+
+    await panel.clear_error()
+
+    assert panel.entry.data[CONF_WEBVIEW_DISMISSED] == ORIGINAL
+    assert panel.entry.data[CONF_DEVICE_SETUP_AWAITS] == [{"target_version": TARGET}]

@@ -9,11 +9,11 @@ from secrets import token_hex
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
 from .client import CannotConnectError, InvalidResponseError
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN
+from .const import CONF_TRANSPORT_USER_ID, CONF_WEBVIEW_DISMISSED, DOMAIN
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .status import PanelStatus
 from .transport_sessions import (
@@ -71,6 +71,12 @@ async def async_reconcile_webview_issue(
         or observation.download_unpublished
     ):
         return
+    if (
+        observation.request_id is not None
+        and entry.data.get(CONF_WEBVIEW_DISMISSED) == observation.request_id
+    ):
+        # The owner cleared the Repair for this very transaction.
+        return
     if not claim_panel_operation(hass, entry.entry_id):
         return
     try:
@@ -95,6 +101,24 @@ async def async_reconcile_webview_issue(
         )
     finally:
         release_panel_operation(hass, entry.entry_id)
+
+
+@callback
+def async_dismiss_webview_transaction(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The owner cleared a Repair for an unfinished WebView step alone.
+
+    The transaction the panel reports now stays cleared, so Finish setting up
+    can run; a different transaction raises the Repair again.
+    """
+    runtime = getattr(entry, "runtime_data", None)
+    snapshot = getattr(getattr(runtime, "coordinator", None), "data", None)
+    status = getattr(snapshot, "status", None)
+    observation = status.webview if isinstance(status, PanelStatus) else None
+    if observation is not None and observation.request_id is not None:
+        hass.config_entries.async_update_entry(
+            entry,
+            data={**entry.data, CONF_WEBVIEW_DISMISSED: observation.request_id},
+        )
 
 
 async def async_update_webview(
