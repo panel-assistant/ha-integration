@@ -7519,7 +7519,8 @@ var se = (e, t, n) => s(o("sidebar", e).versionLabel, {
 			type: "update/release_notes",
 			entity_id: e.entityId
 		})).then((e) => {
-			this.#f.set(t, oe(e)), this.#v();
+			let n = typeof e == "string" ? e : e?.release_notes;
+			this.#f.set(t, oe(n)), this.#v();
 		}).catch(() => {
 			this.#f.delete(t);
 		}));

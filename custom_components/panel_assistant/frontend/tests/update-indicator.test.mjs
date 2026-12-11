@@ -209,6 +209,19 @@ test('a store release shows its version, notes and Home Assistant\'s own update 
   assert.equal(visible($), false);
 });
 
+// Core 2026.12 (#178125) answers with an object; earlier Cores answer with the Markdown string.
+test('notes show when Home Assistant answers with release notes and messages', async () => {
+  const hass = withStore(fakeHass());
+  hass.handlers['update/release_notes'] = () => ({
+    release_notes: '## What changed\n- Restarts show in the title',
+    messages: [{ severity: 'warning', message: 'Do not interrupt the update.' }],
+  });
+  const { $ } = await open(hass);
+  $('#update-button').fire('click'); await tick();
+  assert.deepEqual($('#update-notes').children.map(item => item.textContent), ['Restarts show in the title']);
+  assert.equal($('#update-notes').hidden, false);
+});
+
 test('a waiting restart comes before a newer store release, and a new subscription forgets it', async () => {
   const hass = withStore(fakeHass());
   const { panel, $ } = await open(hass);

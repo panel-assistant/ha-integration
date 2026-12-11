@@ -264,7 +264,12 @@ export class UpdateIndicator {
     this.#notes.set(key, []);
     Promise.resolve()
       .then(() => this.#hass()?.callWS?.({ type: 'update/release_notes', entity_id: state.entityId }))
-      .then(markdown => { this.#notes.set(key, notesExcerpt(markdown)); this.#renderNotes(); })
+      // Core 2026.12 answers {release_notes, messages}; earlier Cores answer the Markdown alone.
+      .then(result => {
+        const markdown = typeof result === 'string' ? result : result?.release_notes;
+        this.#notes.set(key, notesExcerpt(markdown));
+        this.#renderNotes();
+      })
       .catch(() => { this.#notes.delete(key); });
   }
 
