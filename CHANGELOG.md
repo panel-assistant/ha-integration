@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 Each section is what Home Assistant shows in its update dialog: a short, friendly summary, a few highlights and a link to the full notes on [panel-assistant.io](https://panel-assistant.io/go/release-notes). The full notes, including every pre-release, are kept on the website. From 1.0.0 onward; earlier sections are the full notes as they were released.
 
+## 1.0.8 - 2026-12-11
+
+Panel Assistant 1.0.8 handles a failed panel update with a single Repair, finishes setup on more panels and brings the panel app's 1.0.8 fixes.
+
+- **One Repair for a failed update.** When an update fails before its last step, a single Repair covers it. Try again and Clear error keep track of the build the panel still has to reach, and Finish setting up stays hidden until the failure is confirmed.
+- **Setup finishes on panels that keep their own launcher.** When Android refuses to make the panel app the home screen, setup completes anyway and keeps a short notice instead of failing.
+- **Unrooted userdebug tablets.** They now install as rootless panels.
+- **Clearer setup reports.** The report says why the panel's local setup route was not used and names failures after it opened.
+- **Translations.** The Shelly USB setup guide and the failed-update Repair are translated, and Dutch and Simplified Chinese text is corrected.
+
+A big thank you to everyone who has started sending error reports with **Send to the developer**. It keeps long, verbose and potentially identifiable logs out of the forums, and it lets me find and fix problems even when you don't raise a GitHub issue. Reports are stored in Europe and are subject to GDPR deletion rules. They don't contain any personal identifiers, so the report ID is the only way I can match a report to you: if you think you might want a report deleted in the future, keep its report ID.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.8)
+
 ## 1.0.7 - 2026-12-03
 
 Panel Assistant 1.0.7 lets every Repair that reports a failure send its report straight to the developer, and finishes setup in more cases.
