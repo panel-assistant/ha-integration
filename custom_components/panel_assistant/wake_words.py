@@ -91,6 +91,9 @@ MODEL_TYPE: Final = "application/octet-stream"
 # The panel's own bounds (WakeWordCatalog); the panel checks them again.
 MAX_MANIFEST_BYTES: Final = 16 * 1024
 MAX_MODEL_BYTES: Final = 2 * 1024 * 1024
+MAX_FEATURE_STEP_SIZE_MS: Final = 30
+MAX_SLIDING_WINDOW_SIZE: Final = 1000
+MAX_TENSOR_ARENA_SIZE: Final = 1048576
 WAKE_WORD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 # Earlier copies a newer model of the same name may replace on a panel.
 MAX_EARLIER: Final = 32
@@ -124,6 +127,11 @@ class SharedWakeWord:
     earlier: tuple[str, ...] = ()
     # Where it came from: the owner's own model, or a community download.
     source: str = SOURCE_OWN
+
+    @property
+    def installable(self) -> bool:
+        """Whether this model's manifest stays within current microfrontend bounds."""
+        return _bounded_micro_params(self.manifest)
 
 
 class WakeWordRefused(Exception):
@@ -232,10 +240,12 @@ def parse_manifest(wake_word_id: str, manifest: str) -> dict[str, Any]:
         or not 0 <= cutoff <= 1
     ):
         raise WakeWordRefused("the manifest has an invalid probability_cutoff")
-    for key in ("feature_step_size", "sliding_window_size"):
-        value = micro.get(key)
-        if type(value) is not int or value <= 0:
-            raise WakeWordRefused(f"the manifest has an invalid {key}")
+    step = micro.get("feature_step_size")
+    if type(step) is not int or not 1 <= step <= MAX_FEATURE_STEP_SIZE_MS:
+        raise WakeWordRefused("the manifest has an invalid feature_step_size")
+    window = micro.get("sliding_window_size")
+    if type(window) is not int or not 1 <= window <= MAX_SLIDING_WINDOW_SIZE:
+        raise WakeWordRefused("the manifest has an invalid sliding_window_size")
     model = root.get("model")
     if not isinstance(model, str) or not model or "/" in model:
         raise WakeWordRefused("the manifest has an invalid model file")
@@ -271,7 +281,28 @@ def _bounded_arena(manifest: str) -> bool:
     """Mirror the panel's 0..1 MiB arena bound before retaining native input."""
     try:
         arena = json.loads(manifest).get("micro", {}).get("tensor_arena_size", 0)
-        return isinstance(arena, int) and 0 <= arena <= 1048576
+        return type(arena) is int and 0 <= arena <= MAX_TENSOR_ARENA_SIZE
+    except AttributeError, TypeError, ValueError:
+        return False
+
+
+def _bounded_micro_params(manifest: str) -> bool:
+    """Mirror the panel's step, window, and arena bounds before retaining or sharing."""
+    try:
+        micro = json.loads(manifest).get("micro")
+        if not isinstance(micro, dict):
+            return False
+        step = micro.get("feature_step_size")
+        window = micro.get("sliding_window_size")
+        arena = micro.get("tensor_arena_size", 0)
+        return (
+            type(step) is int
+            and 1 <= step <= MAX_FEATURE_STEP_SIZE_MS
+            and type(window) is int
+            and 1 <= window <= MAX_SLIDING_WINDOW_SIZE
+            and type(arena) is int
+            and 0 <= arena <= MAX_TENSOR_ARENA_SIZE
+        )
     except AttributeError, TypeError, ValueError:
         return False
 
@@ -333,7 +364,7 @@ class SharedWakeWords:
                         )
                     except KeyError, TypeError:
                         continue
-                    if WAKE_WORD_ID.match(word.id) and _bounded_arena(word.manifest):
+                    if WAKE_WORD_ID.match(word.id):
                         self._words[word.id] = word
             return self._words
 
@@ -360,7 +391,7 @@ class SharedWakeWords:
             or not isinstance(phrase, str)
             or not isinstance(manifest, str)
             or len(manifest.encode()) > MAX_MANIFEST_BYTES
-            or not _bounded_arena(manifest)
+            or not _bounded_micro_params(manifest)
             or not isinstance(encoded, str)
         ):
             return
@@ -614,6 +645,8 @@ class SharedWakeWords:
                 return
         # A copy: a model recorded while this awaits a panel must not break it.
         for word in list(words.values()):
+            if not word.installable:
+                continue
             if word.id in reported:
                 held = reported[word.id]
                 if held == word.sha256:

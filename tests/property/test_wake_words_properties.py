@@ -82,8 +82,8 @@ def _manifest(**overrides):
 
 @given(
     cutoff=st.floats(min_value=0, max_value=1),
-    step=st.integers(min_value=1, max_value=10**6),
-    window=st.integers(min_value=1, max_value=10**6),
+    step=st.integers(min_value=1, max_value=ww.MAX_FEATURE_STEP_SIZE_MS),
+    window=st.integers(min_value=1, max_value=ww.MAX_SLIDING_WINDOW_SIZE),
     arena=st.integers(min_value=0, max_value=1048576),
     phrase=_PLAIN.map(lambda s: s[: ww.MAX_PHRASE]),
     languages=st.lists(
@@ -294,7 +294,13 @@ _VIOLATIONS = st.one_of(
         lambda v: _micro(probability_cutoff=v)
     ),
     st.integers(max_value=0).map(lambda v: _micro(feature_step_size=v)),
+    st.integers(min_value=ww.MAX_FEATURE_STEP_SIZE_MS + 1, max_value=10**6).map(
+        lambda v: _micro(feature_step_size=v)
+    ),
     st.integers(max_value=0).map(lambda v: _micro(sliding_window_size=v)),
+    st.integers(min_value=ww.MAX_SLIDING_WINDOW_SIZE + 1, max_value=10**9).map(
+        lambda v: _micro(sliding_window_size=v)
+    ),
     st.integers(min_value=1048577, max_value=10**9).map(
         lambda v: _micro(tensor_arena_size=v)
     ),

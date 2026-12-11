@@ -738,6 +738,161 @@ async def test_retained_oversized_arena_is_not_redistributed_after_restart(
     assert not _imports(hall)
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("feature_step_size", 31),
+        ("feature_step_size", 0),
+        ("sliding_window_size", 1001),
+        ("sliding_window_size", 500000000),
+    ],
+)
+async def test_out_of_bound_step_or_window_is_not_retained_or_distributed(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+    field: str,
+    value: int,
+) -> None:
+    kitchen, hall, _ = panels
+    kitchen.answers["voice.wake_words.set"] = _installed
+    hall.answers["voice.wake_words.import"] = _installed
+    manifest = json.loads(MANIFEST)
+    manifest["micro"][field] = value
+    with pytest.raises(wake_words.WakeWordRefused):
+        wake_words.parse_manifest("hey_pickle", json.dumps(manifest))
+    admin = await hass_ws_client(hass)
+    reply = await _ui(
+        admin,
+        entry.entry_id,
+        {
+            "kind": "manage",
+            "command_id": f"bad-{field}",
+            "op": "voice.wake_words.set",
+            "args": {
+                "name": "hey_pickle.json",
+                "manifest": json.dumps(manifest),
+                "model": base64.b64encode(MODEL).decode(),
+            },
+        },
+    )
+    assert reply["result"]["outcome"] == "applied", reply
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not _imports(hall)
+    from homeassistant.helpers.storage import Store
+
+    stored = await Store(
+        hass, wake_words.STORAGE_VERSION, wake_words.STORAGE_KEY
+    ).async_load()
+    assert not stored or not stored.get("words")
+
+
+async def test_retained_out_of_bound_step_keeps_custody_and_blocks_send(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    from homeassistant.helpers.storage import Store
+
+    _, hall, _ = panels
+    legacy_sha = hashlib.sha256(MODEL).hexdigest()
+    earlier_sha = hashlib.sha256(b"earlier-legacy-bytes").hexdigest()
+    model_dir = Path(hass.config.path(".storage", f"{DOMAIN}.wake_word_models"))
+    await hass.async_add_executor_job(
+        lambda: model_dir.mkdir(parents=True, exist_ok=True)
+    )
+    legacy_blob = model_dir / f"{legacy_sha}.tflite"
+    legacy_blob.write_bytes(MODEL)
+    manifest = json.loads(MANIFEST)
+    manifest["micro"]["feature_step_size"] = 31
+    await Store(hass, wake_words.STORAGE_VERSION, wake_words.STORAGE_KEY).async_save(
+        {
+            "words": [
+                {
+                    "id": "hey_pickle",
+                    "phrase": "Hey Pickle",
+                    "manifest": json.dumps(manifest),
+                    "sha256": legacy_sha,
+                    "earlier": [earlier_sha],
+                    "source": wake_words.SOURCE_OWN,
+                }
+            ]
+        }
+    )
+    hass.data[DOMAIN].pop("shared_wake_words", None)
+    hall.answers["voice.wake_words.import"] = _installed
+    hall.answers["voice.wake_words.remove"] = _installed
+
+    # 1. Convergence must never send the legacy out-of-bounds model to panels.
+    await _report(hall)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not _imports(hall)
+
+    store = wake_words.async_get_shared_wake_words(hass)
+    # 2. Unrelated save preserves both the legacy custody record and its on-disk blob.
+    other_manifest = json.loads(MANIFEST)
+    other_manifest["wake_word"] = "Hey Neighbor"
+    other_manifest["model"] = "hey_neighbor.tflite"
+    await store.async_import(
+        "hey_neighbor",
+        json.dumps(other_manifest),
+        base64.b64encode(b"other-valid-model").decode(),
+    )
+    assert legacy_blob.is_file()
+    assert "hey_pickle" in {w.id for w in await store.async_words()}
+
+    # 3. Held/source checks still see the legacy owner model and block overwrites.
+    with pytest.raises(wake_words.WakeWordRefused, match="already kept"):
+        await store.async_import(
+            "hey_pickle", MANIFEST, base64.b64encode(b"replacement").decode()
+        )
+    with (
+        patch.dict(wake_words._CATALOGUE, {"hey_pickle": _pinned()}),
+        pytest.raises(wake_words.WakeWordRefused, match="already one of your own"),
+    ):
+        await store.async_download("hey_pickle")
+
+    # 4. Voice card still exposes the legacy model for removal, not new selection.
+    view = await _card(hass, hass_ws_client, type="panel_assistant/voice")
+    assert view["success"], view
+    assert "hey_pickle" in {w["id"] for w in view["result"]["words"]}
+    select_reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/set",
+        enable="hey_pickle",
+    )
+    assert not select_reply["success"]
+    assert select_reply["error"]["code"] == "wake_word_unavailable"
+
+    # 5. Explicit removal records earlier and current hashes and cleans panels.
+    remove_reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/remove",
+        wake_word="hey_pickle",
+    )
+    assert remove_reply["success"], remove_reply
+    saved = await Store(
+        hass, wake_words.STORAGE_VERSION, wake_words.STORAGE_KEY
+    ).async_load()
+    assert saved is not None
+    assert set(saved["removed"]["hey_pickle"]) == {earlier_sha, legacy_sha}
+    await _report(hall, _word(MODEL))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert any(r.get("args", {}).get("id") == "hey_pickle" for r in _removals(hall))
+
+
+def test_parse_manifest_accepts_step_and_window_at_max_bounds() -> None:
+    manifest = json.loads(MANIFEST)
+    manifest["micro"]["feature_step_size"] = 30
+    manifest["micro"]["sliding_window_size"] = 1000
+    parsed = wake_words.parse_manifest("hey_pickle", json.dumps(manifest))
+    assert parsed["micro"]["feature_step_size"] == 30
+    assert parsed["micro"]["sliding_window_size"] == 1000
+
+
 def _removals(peer: SessionPanel) -> list[dict[str, Any]]:
     return [e for e in peer.events if e.get("op") == "voice.wake_words.remove"]
 

@@ -251,7 +251,9 @@ async def ws_voice_set(
     asked = msg.get("wake_words") or ([msg["enable"]] if "enable" in msg else [])
     if new := [word for word in asked if word not in chosen and word not in BUNDLED]:
         kept = {
-            word.id for word in await async_get_shared_wake_words(hass).async_words()
+            word.id
+            for word in await async_get_shared_wake_words(hass).async_words()
+            if word.installable
         }
         if missing := [word for word in new if word not in kept]:
             connection.send_error(
