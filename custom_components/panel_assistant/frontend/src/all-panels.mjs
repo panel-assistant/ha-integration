@@ -147,6 +147,9 @@ export const ALL_PANELS_CSS = `
   @media (max-width:600px){
     .all #ef-add,.all #ef-retired-load,.all #ef-clear-observed{white-space:normal;overflow-wrap:anywhere}
     .all #ef-add{height:auto;min-height:32px}
+    /* On a phone the reloaded message takes two lines where Loading takes one; both get two, so the entity
+       card below does not move down when the data lands. */
+    .all #all-entities .profile-toolbar-status{min-height:2lh}
   }
   /* A dormant exclusion's explanation and its button are read in full, never clipped to the cell. */
   .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}

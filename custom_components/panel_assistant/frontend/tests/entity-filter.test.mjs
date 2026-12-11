@@ -341,7 +341,9 @@ for (const [name, list, status] of [
     hass.handlers[DOCUMENT + 'list'] = list;
     invalidate(hass); await settle();
     assert.equal($('#ef-entities').children.length, 0);
-    assert.equal($('#ef-entities-card').hidden, true);
+    // The entity card stays drawn, empty, with its edits off; the document's other cards go.
+    assert.equal($('#ef-entities-card').hidden, false);
+    assert.equal($('#ef-findings-card').hidden, true);
     assert.equal($('#ef-add').disabled, true);
     assert.equal($('#ef-dashboard').value, '');
     assert.equal(plain($('#ef-status').textContent), status);
@@ -355,8 +357,30 @@ test('a live refresh whose document read fails removes the document shown before
   hass.handlers[DOCUMENT + 'get'] = () => { throw fail('unknown_error'); };
   invalidate(hass); await settle();
   assert.equal($('#ef-entities').children.length, 0);
-  assert.equal($('#ef-entities-card').hidden, true);
+  assert.equal($('#ef-entities-card').hidden, false);
+  assert.equal($('#ef-detail').hidden, true);
   assert.equal($('#ef-add').disabled, true);
+});
+
+test('the entity card is drawn, empty, before the dashboard list answers and is filled in place when it does', async () => {
+  const { hass } = server();
+  const list = hass.handlers[DOCUMENT + 'list'];
+  let answer;
+  hass.handlers[DOCUMENT + 'list'] = message => new Promise(resolve => { answer = () => resolve(list(message)); });
+  const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  assert.ok(answer, 'the list was asked for');
+  const card = $('#ef-entities-card');
+  assert.equal($('#all-entities').hidden, false);
+  assert.equal(card.hidden, false);
+  assert.equal($('#ef-entities').children.length, 0);
+  // Zero entities is not "no entities": that line waits for a dashboard's answer.
+  assert.equal($('#ef-no-entities').hidden, true);
+  assert.equal($('#ef-add').disabled, true);
+  answer(); await settle();
+  assert.equal($('#ef-entities-card'), card);
+  assert.equal(card.hidden, false);
+  assert.ok($('#ef-entities').children.length > 0);
+  assert.equal($('#ef-add').disabled, false);
 });
 
 test('another dashboard opens with its finding sets closed', async () => {

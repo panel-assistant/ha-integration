@@ -1,5 +1,6 @@
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
+import { cardSizeMemory } from './card-size-memory.mjs';
 
 const PREFIX = 'panel_assistant/entity_filter/document/';
 const PAGE_SIZE = 100;
@@ -27,15 +28,17 @@ const ERRORS = {
 };
 
 // The dashboard every section depends on comes first, then the entity list; the longer explanation and
-// diagnostic sections are folded away in a card grid below it.
-export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
+// diagnostic sections are folded away in a card grid below it. The entity card is drawn from the first paint,
+// empty until a dashboard's entities arrive, and holds the height it last had (card-size-memory.mjs; bump the
+// epoch when the card's markup changes what a remembered height means).
+export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden data-card-size-page="pa-entity-filter" data-card-size-epoch="1">
   <div class="profile-toolbar profile-toolbar-start profile-toolbar-compact">
     <div class="profile-pickers"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><select id="ef-dashboard"></select></div>
     <div class="profile-actions"><div class="profile-action-group"><button class="pbtn" id="ef-reload" type="button"></button></div></div>
     <span class="profile-toolbar-status"><span id="ef-status" role="status" aria-live="polite"></span> <span id="ef-live-status" role="status" aria-live="polite"></span></span>
   </div>
   <details class="disclosure disclosure-line" id="ef-about"><summary><span class="pill" id="ef-preview-label"></span><span class="muted" id="ef-title"></span><span id="ef-about-label"></span></summary><p id="ef-notice" class="note"></p></details>
-  <details class="card" id="ef-entities-card"><summary id="ef-entities-title"></summary>
+  <details class="card" id="ef-entities-card" data-layout-key="entities"><summary id="ef-entities-title"></summary>
     <div class="field-bar"><label for="ef-search"><span id="ef-search-label"></span></label><input id="ef-search" type="search" autocomplete="off" spellcheck="false"><label for="ef-add-id"><span id="ef-add-label"></span></label><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div>
     <p id="ef-entities-help" class="note note-measure"></p>
     <div class="entity-bulk"><button class="pbtn" id="ef-bulk-pinned" type="button" data-bulk="pinned"></button><button class="pbtn" id="ef-bulk-automatic" type="button" data-bulk="automatic"></button><button class="pbtn" id="ef-bulk-excluded" type="button" data-bulk="excluded"></button><span class="muted" id="ef-selected" role="status" aria-live="polite"></span></div>
@@ -200,6 +203,9 @@ export class EntityFilter {
   #retired = null; #archive = null; #retiredOffset = 0; #pinsOffset = 0; #retiredResult = null;
   // Open sets and the offset of the page of cards each shows.
   #setPages = new Map();
+  #memory = null;
+  // The document whose drawn card height was last handed to the memory; null when the card must settle again.
+  #settled = null;
   // The read generation in which a server not yet restarted on this version refused the set keys; it is read
   // without them until a new generation (shown again, reconnected, another connection) asks again.
   #setsRefusedBy = null;
@@ -243,6 +249,9 @@ export class EntityFilter {
     });
     this.#$('ef-search').addEventListener('input', event => {
       this.#query = event.target.value;
+      // A filtered list is not the card's height to remember; the card settles again once the search is empty.
+      this.#settled = null;
+      if (this.#query) this.#memory?.invalidate();
       if (this.#active) this.#renderEntities();
     });
     this.#$('ef-add').addEventListener('click', () => this.#addPin());
@@ -276,6 +285,15 @@ export class EntityFilter {
     adopt.addEventListener('click', () => this.#adoptRetired(adopt));
     const remove = this.#$('ef-retired-remove');
     remove.addEventListener('click', () => this.#removeRetired(remove));
+    this.#memory = cardSizeMemory(this.#$('all-entities'));
+    // A remembered height is the open card's: closing drops it, and render() settles again when it reopens.
+    // Opening keeps any hint (the stored open state is applied below, and its toggle event can land after a restore).
+    const entitiesCard = this.#$('ef-entities-card');
+    entitiesCard.addEventListener('toggle', () => {
+      this.#settled = null;
+      if (!entitiesCard.open) this.#memory?.invalidate();
+      else if (this.#active) this.render();
+    });
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(OPEN_KEY)) ?? {}; } catch { /* defaults */ }
     for (const [id, fallback] of Object.entries(OPEN_DEFAULTS)) {
@@ -314,6 +332,8 @@ export class EntityFilter {
     this.#busy = false;
     this.#selected.clear();
     this.#clearRetired();
+    this.#settled = null;
+    this.#memory?.invalidate();
     this.#$('all-entities').hidden = true;
   }
 
@@ -394,6 +414,7 @@ export class EntityFilter {
       this.#doc = null;
       this.#result = { kind: 'busy', key: 'loading' };
       this.render();
+      this.#reserve();
     }
     try {
       // A hidden view may still have a write in flight. Read its settled state before enabling another edit.
@@ -423,10 +444,18 @@ export class EntityFilter {
     finally {
       if (this.#current(generation)) {
         // No dashboards, an unavailable list or a failed read: the document shown before is no longer vouched for.
-        if (!fresh) this.#doc = null;
+        if (!fresh) { this.#doc = null; this.#memory?.invalidate(); }
         this.#busy = false; this.render(); this.#drain();
       }
     }
+  }
+
+  // The emptied card keeps the height it last had until a dashboard's entities are drawn; an outcome with
+  // nothing to draw releases it. A filtered list or a closed card reserves nothing.
+  #reserve() {
+    this.#settled = null;
+    this.#memory?.invalidate();
+    if (this.#$('ef-entities-card').open && !this.#query) this.#memory?.restore();
   }
 
   async #open(dashboard) {
@@ -442,11 +471,17 @@ export class EntityFilter {
     this.#busy = true;
     this.#result = { kind: 'busy', key: 'loading' };
     this.render();
+    this.#reserve();
     try {
       await this.#read(generation, dashboard, 0, 0);
       if (this.#current(generation, dashboard)) this.#result = null;
     } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error); }
-    finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
+    finally {
+      if (this.#current(generation, dashboard)) {
+        if (!this.#doc) this.#memory?.invalidate();
+        this.#busy = false; this.render(); this.#drain();
+      }
+    }
   }
 
   async #read(generation, dashboard, offset, findingsOffset, fence = {}, clamp = false) {
@@ -1103,6 +1138,12 @@ export class EntityFilter {
     setDisabled(this.#$('ef-previous'), this.#busy || this.#offset === 0);
     setDisabled(this.#$('ef-next'), this.#busy || this.#doc.entities.next_offset === null);
     this.#pager('ef', this.#offset, this.#doc.entities.next_offset);
+    // The card now holds a dashboard's whole page of entities: its height is the one to remember. Once per drawn
+    // document, so later renders of the same one do not keep putting the capture off.
+    if (!this.#busy && !this.#needsReload && !this.#query && this.#$('ef-entities-card').open && this.#settled !== this.#doc) {
+      this.#settled = this.#doc;
+      this.#memory?.settle(1200);
+    }
   }
 
   render() {
@@ -1124,7 +1165,8 @@ export class EntityFilter {
     setDisabled(this.#$('ef-reload'), this.#busy);
     for (const id of ['ef-add', 'ef-add-id', 'ef-search']) setDisabled(this.#$(id), this.#busy || this.#needsReload || !this.#doc);
     setDisabled(this.#$('ef-clear-observed'), this.#busy || Boolean(this.#writeRequest) || this.#needsReload || !canClearObserved(this.#doc));
-    for (const id of ['ef-entities-card', 'ef-discovery', 'ef-findings-card', 'ef-detail']) setHidden(this.#$(id), !this.#doc);
+    // The entity card is there before the data: a dashboard has at least zero entities.
+    for (const id of ['ef-discovery', 'ef-findings-card', 'ef-detail']) setHidden(this.#$(id), !this.#doc);
     const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved', 'observedCleared'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
     setText(this.#$('ef-status'), result ? this.#text(result.key, result.values) : '');
