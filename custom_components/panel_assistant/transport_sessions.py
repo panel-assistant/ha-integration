@@ -304,6 +304,14 @@ class ManagementSessionUnavailable(HomeAssistantError):
     """The local management preflight ended before sending a command."""
 
 
+class PanelNoAnswer(HomeAssistantError):
+    """A sent request got no answer: it timed out or its session ended first.
+
+    Translated as ``panel_unavailable``, like a reply the panel did send but
+    that could not be used; only this one says nothing came back.
+    """
+
+
 @dataclass(slots=True)
 class CommandOutcome:
     """The final outcome a panel reported for one command."""
@@ -885,10 +893,10 @@ async def async_deliver(
     except TimeoutError:
         if not future.done():
             session.count("timed_out")
-            raise _command_error(
-                ERR_APPROVAL_PENDING
-                if command.approval_pending
-                else ERR_PANEL_UNAVAILABLE
+            if command.approval_pending:
+                raise _command_error(ERR_APPROVAL_PENDING) from None
+            raise PanelNoAnswer(
+                translation_domain=DOMAIN, translation_key=ERR_PANEL_UNAVAILABLE
             ) from None
         result = future.result()
     finally:
@@ -902,5 +910,7 @@ async def async_deliver(
 
     if result is None:
         session.count("session_ended")
-        raise _command_error(ERR_PANEL_UNAVAILABLE)
+        raise PanelNoAnswer(
+            translation_domain=DOMAIN, translation_key=ERR_PANEL_UNAVAILABLE
+        )
     return result

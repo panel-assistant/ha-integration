@@ -1,16 +1,22 @@
 """Coordinator errors identify the affected panel and authentication cause."""
 
 import logging
-from unittest.mock import AsyncMock, MagicMock, patch
+from typing import Any
+from unittest.mock import MagicMock, patch
 
 import pytest
+from aiohttp import ClientConnectorError
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import update_coordinator
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMocker,
+)
 
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    InvalidResponseError,
+    HaPaneldClient,
+    normalize_address,
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
@@ -24,26 +30,32 @@ _release_update = StableReleaseCoordinator._async_update_data
 
 # Home Assistant 2026.12 logs an unreachable device once at info level.
 UNREACHABLE_AT_INFO = hasattr(update_coordinator, "UpdateFailedUnreachable")
+HEALTH_URL = "http://192.0.2.1:8888/api/v1/health"
 
 
 @pytest.mark.parametrize(
-    ("failure", "unreachable"),
+    ("answer", "unreachable"),
     [
-        (CannotConnectError("offline"), True),
-        (InvalidResponseError("not a panel"), False),
+        ({"exc": TimeoutError()}, True),
+        ({"exc": ClientConnectorError(MagicMock(), OSError("refused"))}, True),
+        ({"status": 403}, False),
+        ({"status": 500}, False),
+        ({"text": "not a panel\n"}, False),
     ],
-    ids=["offline", "invalid-answer"],
+    ids=["timeout", "refused-connection", "http-403", "http-500", "invalid-answer"],
 )
 async def test_health_poll_failure_log_identifies_panel(
     hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
     caplog: pytest.LogCaptureFixture,
-    failure: Exception,
+    answer: dict[str, Any],
     unreachable: bool,
 ) -> None:
     """Polling failures remain attributable when several panels are configured.
 
-    A panel that cannot be reached is logged at info level where Home Assistant
-    offers it; any other failed read stays an error.
+    A panel that gives no answer at all is logged at info level where Home
+    Assistant offers it; anything that answered, even with an HTTP error or
+    nonsense, stays an error.
     """
     caplog.set_level(logging.INFO)
     entry = MockConfigEntry(
@@ -52,28 +64,29 @@ async def test_health_poll_failure_log_identifies_panel(
         data={"address": "192.0.2.1"},
     )
     entry.add_to_hass(hass)
-    client = MagicMock(async_get_health=AsyncMock(side_effect=failure))
+    aioclient_mock.get(HEALTH_URL, **answer)
+    client = HaPaneldClient(
+        async_get_clientsession(hass), normalize_address("192.0.2.1")
+    )
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)
 
     await coordinator.async_refresh()
 
     assert coordinator.last_update_success is False
+    assert aioclient_mock.call_count >= 1
     logged = [
         (record.levelno, record.getMessage())
         for record in caplog.records
         if "Example display" in record.getMessage()
+        and (
+            "Error fetching" in record.getMessage()
+            or "is unavailable" in record.getMessage()
+        )
     ]
     if unreachable and UNREACHABLE_AT_INFO:
-        assert any(
-            level == logging.INFO and "is unavailable" in message
-            for level, message in logged
-        ), logged
-        assert not any(level >= logging.ERROR for level, _ in logged), logged
+        assert [level for level, _ in logged] == [logging.INFO], logged
     else:
-        assert any(
-            level == logging.ERROR and "Error fetching" in message
-            for level, message in logged
-        ), logged
+        assert [level for level, _ in logged] == [logging.ERROR], logged
 
 
 async def test_release_authentication_failure_log_includes_cause(

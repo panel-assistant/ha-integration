@@ -48,6 +48,7 @@ from .client import (
     HaPaneldClient,
     HaPaneldError,
     InvalidResponseError,
+    NoAnswerError,
     PanelAddress,
     PanelHealth,
     RequestRefusedError,
@@ -91,6 +92,8 @@ from .status import PanelStatus, parse_status_response
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
 from .transport_sessions import (
     SIGNAL_SIDEBAR,
+    ManagementSessionUnavailable,
+    PanelNoAnswer,
     PanelSession,
     RestartNotice,
     async_get_sessions,
@@ -1052,10 +1055,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             health = parse_health_response(health_line)
             status = parse_status_response(status_body)
         except (HomeAssistantError, HaPaneldError, KeyError) as err:
-            unanswered = (
-                isinstance(err, HomeAssistantError)
-                and err.translation_key == ERR_PANEL_UNAVAILABLE
-            )
+            # Only a request nothing answered is unreachability; a reply that
+            # came back unusable is still an error.
+            unanswered = isinstance(err, PanelNoAnswer | ManagementSessionUnavailable)
             raise (_UNREACHABLE if unanswered else UpdateFailed)(
                 translation_domain=DOMAIN, translation_key="health_update_failed"
             ) from err
@@ -1242,7 +1244,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     stored_failed=True, record_poll=True
                 )
             if recovered is None:
-                unreachable = isinstance(err, CannotConnectError)
+                # An HTTP status or a dropped reply means something answered.
+                unreachable = isinstance(err, NoAnswerError)
                 raise (_UNREACHABLE if unreachable else UpdateFailed)(
                     translation_domain=DOMAIN,
                     translation_key="health_update_failed",

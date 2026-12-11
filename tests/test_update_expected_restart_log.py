@@ -7,7 +7,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import update_coordinator
 
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client import CannotConnectError, NoAnswerError
 
 from .test_permission_repairs import HEALTH, _panel
 from .test_update_failure_repairs import _entity
@@ -43,7 +43,7 @@ async def test_restart_during_a_driven_update_logs_no_error(
         patch.object(
             coordinator.client,
             "async_get_health",
-            AsyncMock(side_effect=CannotConnectError),
+            AsyncMock(side_effect=NoAnswerError),
         ),
     ):
         # The app restarts into the new build and cannot answer for a while.
