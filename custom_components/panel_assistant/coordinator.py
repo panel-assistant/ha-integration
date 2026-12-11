@@ -827,10 +827,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             ):
                 # A fallback answered after the first read got nothing: the
                 # panel or something at its address responded, so it is an error.
+                # Every unreachable failure is health_update_failed.
                 raise UpdateFailed(
-                    translation_domain=err.translation_domain,
-                    translation_key=err.translation_key,
-                    translation_placeholders=err.translation_placeholders,
+                    translation_domain=DOMAIN, translation_key="health_update_failed"
                 ) from err.__cause__
             raise
 
