@@ -782,7 +782,12 @@ def session_manages(session: PanelSession | None) -> bool:
 
 
 async def async_manage(
-    hass: HomeAssistant, session: PanelSession, op: str, **fields: Any
+    hass: HomeAssistant,
+    session: PanelSession,
+    op: str,
+    *,
+    on_outcome: Callable[[CommandOutcome], None] | None = None,
+    **fields: Any,
 ) -> dict[str, Any]:
     """Ask a panel one management request on its session and return its result.
 
@@ -793,7 +798,9 @@ async def async_manage(
     but applied raises its translated error.
     """
     timeout = MANAGE_TIMEOUT if op == MANAGE_SNAPSHOT else COMMAND_TIMEOUT
-    outcome = await async_manage_outcome(hass, session, op, timeout, **fields)
+    outcome = await async_manage_outcome(
+        hass, session, op, timeout, on_outcome=on_outcome, **fields
+    )
     if outcome.outcome in OUTCOMES_WITH_CODE:
         raise _command_error(outcome.code)
     if outcome.outcome != OUTCOME_APPLIED or not isinstance(

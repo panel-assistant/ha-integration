@@ -92,6 +92,7 @@ from .status import PanelStatus, parse_status_response
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
 from .transport_sessions import (
     SIGNAL_SIDEBAR,
+    CommandOutcome,
     PanelSession,
     RestartNotice,
     async_get_sessions,
@@ -234,6 +235,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         # the stored address or a recovery candidate, however badly. Only a
         # refresh in which nothing answered is unreachability.
         self._refresh_answered = False
+        # Tells a reply that comes after its wait from one for this refresh.
+        self._refresh_generation = 0
         self._endpoint_evidence_scope: tuple[int, str | None] | None = None
         self._rejected_endpoints: dict[PanelAddress, None] = {}
         self._verified_http_peer: tuple[int, str, str] | None = None
@@ -813,6 +816,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
 
     async def _async_update_data(self) -> PanelSnapshot:
         self._refresh_answered = False
+        self._refresh_generation += 1
         try:
             return await self._async_read_panel()
         except UpdateFailed as err:
@@ -832,6 +836,20 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     translation_domain=DOMAIN, translation_key="health_update_failed"
                 ) from err.__cause__
             raise
+
+    def _answered_for(self, generation: int) -> Callable[[CommandOutcome], None]:
+        """Count a session's final reply, on time or after its wait, as an answer.
+
+        A replacement session or an HTTP fallback that then stays silent
+        cannot turn this refresh into unreachability.
+        """
+
+        @callback
+        def _answered(_outcome: CommandOutcome) -> None:
+            if self._refresh_generation == generation:
+                self._refresh_answered = True
+
+        return _answered
 
     def _heard(self, failure: BaseException | None = None) -> None:
         """Record that a read got some answer, unless it got none at all."""
@@ -1065,10 +1083,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             else None
         )
         try:
-            result = await async_manage(self.hass, session, MANAGE_SNAPSHOT)
-            # The panel answered: a replacement session that then stays silent
-            # cannot turn this refresh into unreachability.
-            self._heard()
+            result = await async_manage(
+                self.hass,
+                session,
+                MANAGE_SNAPSHOT,
+                on_outcome=self._answered_for(self._refresh_generation),
+            )
             health_line, status_body = result["health"], result["status"]
             # The bounds HTTP applies before parsing; the health parser checks its own.
             if (

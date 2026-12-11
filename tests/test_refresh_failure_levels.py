@@ -13,6 +13,8 @@ from custom_components.panel_assistant.transport_sessions import async_get_sessi
 
 from .test_address_repair_follows_session import HEALTH_LINE, _connected
 from .test_availability import MOVED, _connect, _load
+from .test_management import MANAGED, STATUS_BODY
+from .test_management import _connect as connect_managed
 from .test_transport import DID, OTHER_DID
 
 PRIMARY = "http://panel.local:8888/api/v1/health"
@@ -207,9 +209,6 @@ async def test_accepted_snapshot_then_replacement_silent(
 ):
     from custom_components.panel_assistant import coordinator as coordinator_module
 
-    from .test_management import MANAGED, STATUS_BODY
-    from .test_management import _connect as connect_managed
-
     entry, old = await _connected(
         hass, hass_ws_client, hass_read_only_user.id, hass_read_only_access_token
     )
@@ -254,3 +253,68 @@ async def test_accepted_snapshot_then_replacement_silent(
         await refresh
 
     _assert_refresh_level(coordinator, caplog, logging.ERROR)
+
+
+@pytest.mark.parametrize("late_reply", [True, False], ids=["late-reply", "silence"])
+async def test_late_accepted_snapshot_then_replacement_silent(
+    hass,
+    hass_ws_client,
+    hass_read_only_user,
+    hass_read_only_access_token,
+    aioclient_mock,
+    caplog,
+    monkeypatch,
+    late_reply,
+):
+    entry, original_panel = await _connected(
+        hass, hass_ws_client, hass_read_only_user.id, hass_read_only_access_token
+    )
+    coordinator = entry.runtime_data.coordinator
+    original_session = async_get_sessions(hass).get(entry.entry_id)
+    assert coordinator.last_update_success
+    first_probe = asyncio.Event()
+    release_probe = asyncio.Event()
+
+    async def timeout_after_reply(*_args, **_kwargs):
+        first_probe.set()
+        await release_probe.wait()
+        raise TimeoutError
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(PRIMARY, side_effect=timeout_after_reply)
+    aioclient_mock.get(RECOVERY, exc=TimeoutError())
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.transport_sessions.MANAGE_TIMEOUT", 0.15
+    )
+    caplog.set_level(logging.INFO)
+    caplog.clear()
+    refresh = asyncio.create_task(coordinator.async_refresh())
+    try:
+        request = await asyncio.wait_for(original_panel.manage(), timeout=2)
+        assert request["op"] == "snapshot"
+        await asyncio.wait_for(first_probe.wait(), timeout=2)
+        assert request["command_id"] in original_session.late
+        if late_reply:
+            reply = await original_panel.answer(
+                request,
+                "applied",
+                result={"health": HEALTH_LINE, "status": STATUS_BODY},
+            )
+            assert reply["success"]
+            assert original_session.recent_outcomes[-1]["late"] is True
+            assert original_session.recent_outcomes[-1]["outcome"] == "applied"
+        new = await connect_managed(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        release_probe.set()
+        assert (await asyncio.wait_for(new.manage(), timeout=2))["op"] == "snapshot"
+    finally:
+        release_probe.set()
+        await refresh
+
+    expected_level = (
+        logging.ERROR
+        if late_reply or not hasattr(update_coordinator, "UpdateFailedUnreachable")
+        else logging.INFO
+    )
+    _assert_refresh_level(coordinator, caplog, expected_level)
