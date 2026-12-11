@@ -987,7 +987,7 @@
         "name": "Android zárolása az irányítópulton"
       },
       "microphone_mute": {
-        "name": "Microphone mute"
+        "name": "Mikrofon némítása"
       },
       "network_adb": {
         "name": "Hálózati ADB"
@@ -1197,19 +1197,19 @@
   "issues": {
     "panel_backup_reclaim_attention": {
       "title": "A régi panelmentést nem sikerült eltávolítani",
-      "description": "This warning can wait if {panel} is working as expected, since the cleanup only removes an old backup that still takes up space.\n\nHome Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Follow the panel manufacturer's instructions to make its storage writable.\n3. Reconnect {panel} to Home Assistant. Panel Assistant will retry automatically."
+      "description": "Ha a(z) {panel} panel a várt módon működik, később is foglalkozhatsz a figyelmeztetéssel. A takarítás csak egy régi, még helyet foglaló biztonsági mentést távolít el.\n\nA Home Assistant rendelkezik ellenőrzött helyreállítási másolattal. A régi mentés a(z) {panel} panelen maradt, mert a panel szerint a tárhelye csak olvasható.\n\nA javításhoz:\n1. A Home Assistantban nyisd meg a [Biztonsági mentések]({backups_url}) oldalt, és keresd meg a helyreállítási másolatot.\n2. A panel gyártójának útmutatása szerint tedd írhatóvá a tárhelyét.\n3. Csatlakoztasd újra a(z) {panel} panelt a Home Assistanthoz. A Panel Assistant automatikusan újrapróbálkozik."
     },
     "permissions_turned_off": {
       "title": "Egyes alkalmazásengedélyek ki vannak kapcsolva ezen a panelen: {panel}.",
-      "description": "If your dashboard is working, this can wait until you need the functions that need these Android permissions ({features}).\n\nHome Assistant respects the permissions turned off in Android settings on {panel} when it installs or updates the app. This Repair clears the next time Home Assistant installs or updates the app and finds those permissions turned on.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow those permissions for Panel Assistant.\n2. To keep your choices, ignore this Repair. This hides the Repair and leaves the permissions off."
+      "description": "Ha az irányítópultod működik, várhatsz, amíg szükséged nem lesz az ezeket az Android-engedélyeket igénylő funkciókra ({features}).\n\nA Home Assistant az alkalmazás telepítése vagy frissítése során kikapcsolva hagyja azokat az engedélyeket, amelyeket a(z) {panel} panel Android-beállításaiban kikapcsoltál. Ez a javítás eltűnik, ha a Home Assistant a következő telepítés vagy frissítés során engedélyezve találja őket.\n\n1. A panelen kövesd az [Android-engedélyek útmutatóját]({permissions_url}), és add meg ezeket az engedélyeket a Panel Assistantnak.\n2. Ha meg szeretnéd tartani a beállításaidat, hagyd figyelmen kívül ezt a javítást. Így a javítás eltűnik a listáról, az engedélyek pedig kikapcsolva maradnak."
     },
     "panel_app_too_old": {
       "title": "A(z) {panel} panelhez a(z) {required_version} alkalmazásverzió szükséges",
-      "description": "If the dashboard on {panel} still works, you can leave it up, but update the app before you rely on Home Assistant to see or control the panel.\n\nApp {version} cannot use the connection this version of Panel Assistant requires.\n\n1. Open [Updates]({updates_url}) and install the update for this panel, if one is offered.\n2. Wait for the panel to reconnect."
+      "description": "Ha a(z) {panel} panel irányítópultja továbbra is működik, hagyhatod futni. Frissítsd azonban az alkalmazást, mielőtt a Home Assistantot használnád a panel megtekintésére vagy vezérlésére.\n\nA(z) {version} verziójú alkalmazás nem tudja használni a Panel Assistant ezen verziója által igényelt kapcsolatot.\n\n1. Nyisd meg a [Frissítések]({updates_url}) oldalt, és telepítsd a panelhez elérhető frissítést, ha van.\n2. Várd meg, amíg a panel újra csatlakozik."
     },
     "old_app_needs_090": {
       "title": "A(z) {panel} panelen még a régi alkalmazás fut",
-      "description": "If {panel}'s dashboard is still working, you can keep using it and leave this until you need to manage the panel with Panel Assistant.\n\nPanel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}): export settings from the old app's installation page, uninstall the old app (io.github.maxlyth.hapaneld), then remove this panel's existing Panel Assistant entry if present.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then submit the form in Home Assistant.\n3. Import settings on the new app's installation page, reviewing the changes before applying them. Then sign in to Home Assistant again: reconnect the browser’s Home Assistant sign-in from the new app’s connection settings.\n\nBefore uninstalling, restore the home screen on the old app's installation page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install. MQTT settings do not carry across. Old defaults can replace new defaults; check the voice assistant and entity filter in the app’s settings afterwards."
+      "description": "Ha a(z) {panel} panel irányítópultja továbbra is működik, használhatod tovább, és várhatsz, amíg nem kell a panelt a Panel Assistanttal kezelned.\n\nA Panel Assistant nem tud alkalmazást telepíteni vagy frissíteni a(z) {panel} panelen, amíg azon a régi ha-paneld alkalmazás fut.\n\nA javításhoz:\n1. Kövesd a [biztonságos helyreállítási lépéseket]({recovery_url}). Exportáld a beállításokat a régi alkalmazás telepítési oldalán, távolítsd el a régi alkalmazást (io.github.maxlyth.hapaneld), majd töröld a panel meglévő Panel Assistant-bejegyzését, ha van ilyen.\n2. Add hozzá a panelt a Panel Assistant jelenlegi verziójával. Végezd el a beállítást a panel beállítóoldalán, majd küldd el az űrlapot a Home Assistantban.\n3. Importáld a beállításokat az új alkalmazás telepítési oldalán. Alkalmazásuk előtt nézd át a módosításokat. Ezután az új alkalmazás kapcsolatbeállításaiban állítsd helyre a böngésző Home Assistant-bejelentkezését.\n\nHa a régi alkalmazással némítottad el a gyártói alkalmazásokat, eltávolítás előtt állítsd vissza a kezdőképernyőt a régi alkalmazás telepítési oldalán. Az új telepítéshez hagyd engedélyezve a hálózati ADB-t az 5555-ös porton. Az MQTT-beállítások nem kerülnek át. A régi alapértékek felülírhatják az újakat. Utána ellenőrizd a hangasszisztenst és az entitásszűrőt az alkalmazás beállításaiban."
     },
     "panel_permissions": {
       "title": "A(z) {panel} panel egyes engedélyeit ellenőrizni kell.",
@@ -1217,11 +1217,11 @@
         "step": {
           "commission_permissions": {
             "title": "Engedélyek ellenőrzése",
-            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. At the panel, follow the [Android permission guide]({permissions_url}). In Android’s app settings for Panel Assistant, allow camera access to view video from the panel, microphone access to use the voice assistant and notifications to show Panel Assistant notifications, where available.\n2. Allow the app to change system settings so it can adjust screen brightness and to draw over other apps so it can show controls such as its navigation bar. Enable its accessibility service so it can go back in Android and perform screen gestures.\n3. Return here and submit this form to check again.\n\n[Learn more]({learn_more_url})"
+            "description": "Ha a(z) {panel} panel irányítópultja működik, várhatsz, amíg szükséged nem lesz a hiányzó Android-engedélyt igénylő funkcióra.\n\n1. A panelen kövesd az [Android-engedélyek útmutatóját]({permissions_url}). A Panel Assistant alkalmazás Android-beállításaiban engedélyezd a kamerát a panel videójának megtekintéséhez, a mikrofont pedig a hangasszisztens használatához. Ha elérhető az értesítési engedély, add meg, hogy a Panel Assistant megjeleníthesse az értesítéseit.\n2. Engedélyezd a rendszerbeállítások módosítását a fényerő szabályozásához, illetve a megjelenítést más alkalmazások fölött az olyan vezérlők megjelenítéséhez, mint a navigációs sáv. Kapcsold be a kisegítő szolgáltatását, hogy az alkalmazás vissza tudjon lépni az Androidban, és képernyőgesztusokat tudjon végrehajtani.\n3. Térj vissza ide, és küldd el ezt az űrlapot az ismételt ellenőrzéshez.\n\n[További információ]({learn_more_url})"
           },
           "init": {
             "title": "Az engedélyeket ellenőrizni kell",
-            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. Choose the option to check permissions for the steps on your panel and to check again after you make changes.\n2. Choose the option to send a report to the developer if the steps do not help, or open the support report to copy a report yourself.\n\n[Learn more]({learn_more_url})",
+            "description": "Ha a(z) {panel} panel irányítópultja működik, várhatsz, amíg szükséged nem lesz a hiányzó Android-engedélyt igénylő funkcióra.\n\n1. Válaszd az engedélyek ellenőrzését a panelen elvégzendő lépések megtekintéséhez és a módosítások utáni újbóli ellenőrzéshez.\n2. Ha a lépések nem segítenek, válaszd a jelentés elküldését a fejlesztőnek, vagy nyisd meg a támogatási jelentést, hogy saját magad másolhasd ki.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "commission_permissions": "Engedélyek ellenőrzése",
               "send_report": "Küldés a fejlesztőnek",
@@ -1264,7 +1264,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "If {panel} still works for what you need, this can wait until you want the rest of the backup restored.\n\nThe panel app on {panel} stopped part way through restoring a backup, so some settings or panel state from the backup may be missing.\n\nTo fix:\n1. Open the [Install tab]({install_url}) on the panel's page in the Panel Assistant sidebar.\n2. Restore the same backup again.\n\n[Learn more]({learn_more_url})",
+            "description": "Ha a(z) {panel} panel továbbra is megfelel az igényeidnek, várhatsz, amíg vissza nem szeretnéd állítani a mentés többi részét.\n\nA(z) {panel} panel alkalmazása leállt a biztonsági mentés visszaállítása közben, ezért a mentés egyes beállításai vagy a panel állapotának egy része hiányozhat.\n\nA javításhoz:\n1. A Panel Assistant oldalsávjából elérhető paneloldalon nyisd meg a [Telepítés lapot]({install_url}).\n2. Állítsd vissza ismét ugyanazt a biztonsági mentést.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -1301,19 +1301,19 @@
     },
     "panel_proximity_setup": {
       "title": "Opcionális: közelségérzékelés beállítása ezen a panelen: {panel}.",
-      "description": "You can still wake {panel} by touching the screen, so setup can wait until you want to wake it with a wave.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
+      "description": "A(z) {panel} panelt továbbra is felébresztheted a képernyő megérintésével. A beállítással várhatsz, amíg kézmozdulattal szeretnéd ébreszteni.\n\n1. Nyisd meg a [közelségérzékelő beállítását]({configure_url}), és indítsd el a beállítást a panelen.\n2. Állj a panel elé, és kövesd a képernyőjén megjelenő utasításokat (nagyjából egy perc). A kalibrálás mentése után ez a javítás eltűnik.\n3. Ha nem szeretnéd kézmozdulattal ébreszteni a panelt, kapcsold ki ezt a funkciót, vagy hagyd figyelmen kívül a javítást.\n\n[További információ]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "Ha az irányítópultod továbbra is működik, később is foglalkozhatsz a(z) {panel} panel elakadt Shelly-frissítésével. Hagyd bekapcsolva a panelt, amíg a frissítés még futhat.\n\nA(z) {panel} panel letöltötte a Shelly firmware-frissítését, de a Shelly alkalmazás nem válaszolt a frissítés aláírás-ellenőrzésére, ezért a frissítés nem tud befejeződni. A Panel Assistant kétszer kérte a Shelly alkalmazást az ellenőrzés megismétlésére, de mindkét próbálkozás sikertelen volt.\n\nA javításhoz:\n1. Olvasd el, [hogyan fejezhető be egy elakadt Shelly-frissítés]({learn_more_url}).\n2. Várd meg, amíg a frissítő felhagy a próbálkozással. Ne kapcsold ki a(z) {panel} panelt, amíg a frissítés még települhet. A biztonsági csomag frissítője akár 5 percig is próbálkozhat.\n3. Indítsd újra a(z) {panel} panelt, majd indítsd el újból a Shelly-frissítést.\n\n[További információ]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Wait for the update to give up. Do not switch {panel} off while the update may still be applying: on the security-package updater, giving up takes up to 5 minutes.\n3. Restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "Ha az irányítópultod továbbra is működik, később is foglalkozhatsz a(z) {panel} panel elakadt Shelly-frissítésével. Hagyd bekapcsolva a panelt, amíg a frissítés még futhat.\n\nA(z) {panel} panel letöltötte a Shelly firmware-frissítését, de a Shelly alkalmazás nem válaszolt a frissítés aláírás-ellenőrzésére, ezért a frissítés nem tud befejeződni. A Panel Assistant nem tudta megállapítani, hogy az ellenőrzés melyik frissítőfájlra vár, ezért nem kérte a Shelly alkalmazást az ellenőrzés megismétlésére.\n\nA javításhoz:\n1. Olvasd el, [hogyan fejezhető be egy elakadt Shelly-frissítés]({learn_more_url}).\n2. Várd meg, amíg a frissítő felhagy a próbálkozással. Ne kapcsold ki a(z) {panel} panelt, amíg a frissítés még települhet. A biztonsági csomag frissítője akár 5 percig is próbálkozhat.\n3. Indítsd újra a(z) {panel} panelt, majd indítsd el újból a Shelly-frissítést.\n\n[További információ]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
       "title": "A Shelly update on {panel} is stuck.",
-      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Read [how to finish a stuck Shelly update]({learn_more_url}).\n2. Unlock {panel} at the panel.\n3. Start the Shelly update again.\n\n[Learn more]({learn_more_url})"
+      "description": "Ha az irányítópultod továbbra is működik, később is foglalkozhatsz a(z) {panel} panel elakadt Shelly-frissítésével. Hagyd bekapcsolva a panelt, amíg a frissítés még futhat.\n\nA(z) {panel} panel letöltötte a Shelly firmware-frissítését, de a Shelly alkalmazás nem válaszolt a frissítés aláírás-ellenőrzésére, ezért a frissítés nem tud befejeződni. A(z) {panel} panelen képernyőzár van, ezért a Panel Assistant nem kérte a Shelly alkalmazást az ellenőrzés megismétlésére. A frissítés újraindíthatja a panelt, és zárolt panelen nem indulhat el a Panel Assistant, amíg fel nem oldod a zárat.\n\nA javításhoz:\n1. Olvasd el, [hogyan fejezhető be egy elakadt Shelly-frissítés]({learn_more_url}).\n2. Oldd fel a(z) {panel} panel zárolását közvetlenül a panelen.\n3. Indítsd el újra a Shelly-frissítést.\n\n[További információ]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "A(z) {panel} panel hangasszisztense nem figyel.",
@@ -1321,7 +1321,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check recorded only silence.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
+            "description": "Ha a(z) {panel} panel irányítópultját továbbra is tudod érintéssel használni, várhatsz, amíg szükséged nem lesz a hangasszisztensre.\n\nA hangasszisztens már nem figyel. A mikrofon ellenőrzésekor csak csendet rögzített a rendszer.\n\nA javításhoz:\n1. Nyisd meg a [hangbeállításokat]({configure_url}).\n2. Kapcsold ki, majd be a hangasszisztenst az ellenőrzés megismétléséhez.\n3. Ha továbbra sem működik, próbálj ki másik [hangforrást]({audio_source_url}).\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -1362,7 +1362,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio.\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
+            "description": "Ha a(z) {panel} panel irányítópultját továbbra is tudod érintéssel használni, várhatsz, amíg szükséged nem lesz a hangasszisztensre.\n\nA hangasszisztens már nem figyel. A mikrofon ellenőrzésekor nem érkezett hang.\n\nA javításhoz:\n1. Nyisd meg a [hangbeállításokat]({configure_url}).\n2. Kapcsold ki, majd be a hangasszisztenst az ellenőrzés megismétléséhez.\n3. Ha továbbra sem működik, próbálj ki másik [hangforrást]({audio_source_url}).\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -1403,7 +1403,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "If you can still use the dashboard on {panel} by touch, this can wait until you need the voice assistant.\n\nThe voice assistant has stopped listening. The microphone check received no audio ({detail}).\n\nTo fix:\n1. Open [voice settings]({configure_url}).\n2. Turn the voice assistant off and on to check again.\n3. If it still fails, try another [Audio source]({audio_source_url}).\n\n[Learn more]({learn_more_url})",
+            "description": "Ha a(z) {panel} panel irányítópultját továbbra is tudod érintéssel használni, várhatsz, amíg szükséged nem lesz a hangasszisztensre.\n\nA hangasszisztens már nem figyel. A mikrofon ellenőrzésekor nem érkezett hang ({detail}).\n\nA javításhoz:\n1. Nyisd meg a [hangbeállításokat]({configure_url}).\n2. Kapcsold ki, majd be a hangasszisztenst az ellenőrzés megismétléséhez.\n3. Ha továbbra sem működik, próbálj ki másik [hangforrást]({audio_source_url}).\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -1440,7 +1440,7 @@
     },
     "wake_word_kept": {
       "title": "A(z) {panel} panel megtartotta a saját modelljét ehhez az ébresztőszóhoz: {wake_word}.",
-      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels."
+      "description": "A(z) {panel} panel megtartotta a(z) {wake_word} ébresztőszó saját modelljét. Ezzel várhatsz, amíg a megosztott modellt szeretnéd használni.\n\n1. [Nyisd meg az ébresztőszavakat]({configure_url}).\n2. Ha a megosztott modellt szeretnéd használni, importáld a .json-leírófájlját és a .tflite-fájlját. Az itteni importálás lecseréli a megosztott példányt, és más paneleken is frissítheti ezt a modellt."
     },
     "wake_word_refused": {
       "title": "A(z) {panel} panel nem tudta telepíteni a(z) {wake_word} ébresztőszót.",
@@ -1448,7 +1448,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. [Open wake words]({configure_url}) and check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. If the message says the name is already in use, check the wake words already on that panel before importing. Importing here replaces the shared copy and can update other panels.\n3. If the files match and the panel still refuses the model, use this Repair to copy a support report or send it to the developer.\n\n[Learn more]({learn_more_url})",
+            "description": "Ha a(z) {panel} panel jelenlegi ébresztőszava továbbra is működik, várhatsz, amíg szükséged nem lesz a megosztott ébresztőszóra.\n\nA(z) {panel} panel nem tudta hozzáadni a(z) {wake_word} megosztott ébresztőszót. A panel üzenete: „{reason}”.\n\nA javításhoz:\n1. [Nyisd meg az ébresztőszavakat]({configure_url}), és ellenőrizd, hogy a .json-leírófájl és a .tflite-modell ugyanabból a microWakeWord-letöltésből származik-e.\n2. Ha az üzenet szerint a név már használatban van, importálás előtt ellenőrizd a panelen már meglévő ébresztőszavakat. Az itteni importálás lecseréli a megosztott példányt, és más paneleken is frissítheti ezt a modellt.\n3. Ha a fájlok összetartoznak, de a panel továbbra is elutasítja a modellt, ebből a javításból másold ki a támogatási jelentést, vagy küldd el a fejlesztőnek.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -1485,7 +1485,7 @@
     },
     "volume_number_removed": {
       "title": "A(z) {panel} panelen már nincs külön hangerőszám-entitás",
-      "description": "If you already control volume with the media player on {panel}, this can wait until you need an automation or script that used the separate volume control.\n\nAutomations or scripts can no longer use this removed volume number to set the volume on {panel}:\n\n```text\n{entity}\n```\n\nTo fix:\n1. Open [Automations]({automations_url}) or [Scripts]({scripts_url}) and find these automations or scripts:\n\n   ```text\n   {users}\n   ```\n\n2. Replace actions for the removed number with `media_player.volume_set` on this panel’s media player, using `volume_level` from 0 to 1 (0.5 is 50%).\n3. Save your changes, then ignore this Repair."
+      "description": "Ha már a(z) {panel} panel médialejátszójával vezérled a hangerőt, várhatsz, amíg szükséged nem lesz egy olyan automatizálásra vagy szkriptre, amely a külön hangerőszabályzót használta.\n\nAz automatizálások és szkriptek már nem használhatják ezt az eltávolított számérték-entitást a(z) {panel} panel hangerejének beállítására:\n\n```text\n{entity}\n```\n\nA javításhoz:\n1. Nyisd meg az [Automatizmusok]({automations_url}) vagy a [Szkriptek]({scripts_url}) oldalt, és keresd meg az alábbi automatizálásokat vagy szkripteket:\n\n   ```text\n   {users}\n   ```\n\n2. Az eltávolított számérték-entitást használó műveletek helyett használd a `media_player.volume_set` műveletet ennek a panelnek a médialejátszóján. A `volume_level` értéke 0 és 1 közé eshet (0.5 jelentése 50%).\n3. Mentsd a változtatásokat, majd hagyd figyelmen kívül ezt a javítást."
     },
     "restart_required": {
       "title": "A Panel Assistant frissítésének befejezéséhez indítsd újra a Home Assistant rendszert",
@@ -1493,7 +1493,7 @@
         "step": {
           "confirm_restart": {
             "title": "A Home Assistant újraindítása",
-            "description": "You can keep using Panel Assistant {loaded} and restart Home Assistant when a brief interruption is convenient.\n\nThe installed build {installed} becomes active after Home Assistant restarts.\n\n1. Review [Panel Assistant]({integration_url}) if needed, then return here.\n2. Submit this form to restart Home Assistant now.\n\n[Learn more]({learn_more_url})"
+            "description": "Továbbra is használhatod a Panel Assistant {loaded} verzióját, és újraindíthatod a Home Assistantot, amikor neked megfelel egy rövid kiesés.\n\nA telepített {installed} build a Home Assistant újraindítása után lép működésbe.\n\n1. Szükség esetén nézd át a [Panel Assistant]({integration_url}) beállításait, majd térj vissza ide.\n2. Küldd el ezt az űrlapot a Home Assistant azonnali újraindításához.\n\n[További információ]({learn_more_url})"
           }
         }
       }
@@ -1504,15 +1504,15 @@
         "step": {
           "confirm_bind": {
             "title": "Panelfelhasználó megerősítése",
-            "description": "{panel} cannot use Home Assistant as {user} until you confirm the account, and you can leave the request alone if you did not set it up.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Submit this form only if you set up {user} for this panel. The panel should then reconnect.\n3. If you do not recognise the request, close this dialog and ignore the issue. Anyone signed in can request a panel connection.\n\n[Learn more]({learn_more_url})"
+            "description": "A(z) {panel} panel nem használhatja a Home Assistantot a(z) {user} fiókkal, amíg meg nem erősíted a fiókot. Ha nem te állítottad be, figyelmen kívül hagyhatod a kérést.\n\n1. [Ellenőrizd a panel bejelentkezését]({configure_url}).\n2. Csak akkor küldd el ezt az űrlapot, ha te állítottad be a(z) {user} fiókot ehhez a panelhez. Ezután a panel várhatóan újracsatlakozik.\n3. Ha nem ismered fel a kérést, zárd be ezt az ablakot, és hagyd figyelmen kívül a problémát. Bármely bejelentkezett felhasználó kérheti egy panel csatlakoztatását.\n\n[További információ]({learn_more_url})"
           },
           "confirm_rebind": {
             "title": "Panelfelhasználó módosítása",
-            "description": "You can leave this request alone if {panel} works with {bound_user}, because Home Assistant refuses the connection from {user} until you approve the change.\n\n1. [Check the panel’s sign-in]({configure_url}).\n2. Submit this form only if you changed the panel’s account to {user}. Home Assistant will then accept the new account and stop accepting {bound_user} for this panel.\n3. Otherwise, close this dialog and ignore the issue. This may be a takeover attempt.\n\n[Learn more]({learn_more_url})"
+            "description": "Ha a(z) {panel} panel működik a(z) {bound_user} fiókkal, figyelmen kívül hagyhatod a kérést. A Home Assistant elutasítja a(z) {user} fiók kapcsolódását, amíg jóvá nem hagyod a módosítást.\n\n1. [Ellenőrizd a panel bejelentkezését]({configure_url}).\n2. Csak akkor küldd el ezt az űrlapot, ha te módosítottad a panel fiókját erre: {user}. A Home Assistant ezután az új fiókot fogadja el, a(z) {bound_user} fiókot pedig már nem fogadja el ennél a panelnél.\n3. Egyébként zárd be ezt az ablakot, és hagyd figyelmen kívül a problémát. Lehet, hogy valaki megpróbálja átvenni a panel vezérlését.\n\n[További információ]({learn_more_url})"
           },
           "init": {
             "title": "A panel felhasználójának megerősítése",
-            "description": "You can leave this request alone if {panel} already works with the account you want, but the account asking to connect needs an administrator’s approval.\n\n1. Choose the option to review and confirm to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or choose the option to send a report to the developer.\n\n[Learn more]({learn_more_url})",
+            "description": "Ha a(z) {panel} panel már a kívánt fiókkal működik, figyelmen kívül hagyhatod a kérést. A csatlakozni kívánó fiókot egy rendszergazdának kell jóváhagynia.\n\n1. Válaszd az ellenőrzést és megerősítést, hogy lásd, melyik fiók küldte a kérést.\n2. Csak akkor erősítsd meg, ha felismered a fiókot, és te állítottad be ehhez a panelhez.\n3. Ha valami nem stimmel, zárd be a kérést, vagy válaszd a jelentés elküldését a fejlesztőnek.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "Ellenőrzés és megerősítés",
               "confirm_rebind": "Ellenőrzés és megerősítés",
@@ -1556,7 +1556,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "This Repair affects app updates for {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Check that the panel is on its usual network and that the address in Home Assistant matches the address in your router’s connected devices.\n2. Follow the [update recovery steps for this panel]({recovery_url}), which explain whether to continue in Home Assistant or connect the panel by USB.\n3. This Repair clears when the panel can receive updates again. Return to Home Assistant Updates after it clears.\n\n[Learn more]({learn_more_url})",
+            "description": "Ez a javítás a(z) {panel} panel alkalmazásfrissítéseit érinti. Ha a panel a várt módon működik, várhatsz, amíg frissíteni szeretnéd.\n\n1. Ellenőrizd, hogy a panel a megszokott hálózatán van-e, és a Home Assistantban szereplő címe megegyezik-e az útválasztón a csatlakoztatott eszközök listájában szereplő címmel.\n2. Kövesd [a panel frissítésének helyreállítási lépéseit]({recovery_url}). Az útmutató megmondja, hogy a Home Assistantban folytasd-e, vagy USB-n csatlakoztasd a panelt.\n3. A javítás eltűnik, amikor a panel ismét képes frissítéseket fogadni. Ezután térj vissza a Home Assistant Frissítések oldalára.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -1592,12 +1592,12 @@
       }
     },
     "merged_panel_identity": {
-      "title": "Home Assistant sees these panels as one device ({panels})",
+      "title": "A Home Assistant egy eszközként kezeli ezeket a paneleket ({panels})",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Separate the panels",
-            "description": "If the wall dashboards still work, you can leave the panels running until you need their controls in Home Assistant.\n\nHome Assistant is treating {panels} as the same panel, so it refuses their connections and leaves their existing entities where they are.\n\n1. [Open Panel Assistant devices]({integration_url}) and check the affected panels.\n2. Update the app on every affected panel so Home Assistant can tell them apart.\n3. Then delete the shared device from Home Assistant. For a device listed under Panel Assistant, delete its setup on the integration page. This removes the device’s controls and sensors, its settings in Home Assistant, the list of dashboards used for entity filtering, its storage history and its wake recordings. Home Assistant revokes its sign-in if it manages that account. The app and its settings stay on the panel, and existing backups are held for 30 days.\n4. Add the panels again separately. Home Assistant creates the supported controls and sensors again once the panels are set up and reconnect.\n\n[Learn more]({learn_more_url})",
+            "title": "A panelek szétválasztása",
+            "description": "Ha a fali irányítópultok továbbra is működnek, hagyhatod futni a paneleket, amíg nem kell őket a Home Assistantból vezérelned.\n\nA Home Assistant egy panelként kezeli ezeket a paneleket: {panels}. Ezért elutasítja a kapcsolataikat, és a meglévő entitásaikat a helyükön hagyja.\n\n1. [Nyisd meg a Panel Assistant eszközeit]({integration_url}), és ellenőrizd az érintett paneleket.\n2. Frissítsd az alkalmazást minden érintett panelen, hogy a Home Assistant meg tudja őket különböztetni.\n3. Ezután töröld a közös eszközt a Home Assistantból. Ha az eszköz a Panel Assistant alatt szerepel, töröld a konfigurációját az integráció oldalán. Ezzel törlöd az eszköz vezérlőit, érzékelőit, Home Assistant-beállításait, az entitásszűréshez használt irányítópultok listáját, a tárhelyelőzményeket és az ébresztőszavak hangfelvételeit. Ha a bejelentkezési fiókot a Home Assistant kezeli, a hozzáférést visszavonja. Az alkalmazás és a beállításai megmaradnak a panelen, a meglévő biztonsági mentéseket pedig 30 napig megőrzi a rendszer.\n4. Add hozzá újra a paneleket, egyenként. A beállítás és az újracsatlakozás után a Home Assistant ismét létrehozza a támogatott vezérlőket és érzékelőket.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -1637,8 +1637,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this install or update error until convenient.\n\nHome Assistant could not confirm that the installation finished.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to see the recorded error. After checking that error, choose the retry option to retry the installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz ezzel a telepítési vagy frissítési hibával.\n\nA Home Assistant nem tudta ellenőrizni, hogy a telepítés befejeződött-e.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. A hiba ellenőrzése után válaszd a telepítés újrapróbálását.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -1677,7 +1677,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -1697,8 +1697,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not prepare or obtain approval for its installation connection.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Look for a permission prompt on the panel and approve Home Assistant if prompted, then choose the retry option.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "A panelen megmaradnak a meglévő alkalmazások, így a Panel Assistant telepítésével megvárhatod, amíg szükséged lesz rá.\n\nA Home Assistant nem tudta előkészíteni a telepítéshez szükséges kapcsolatot, vagy nem kapott rá engedélyt.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e.\n2. Nézd meg, kér-e a panel engedélyt. Ha igen, hagyd jóvá a Home Assistant kapcsolatát. Ezután válaszd az újrapróbálkozást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -1737,7 +1737,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -1757,8 +1757,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that it is the panel you meant to install on.\n2. Open the support report here and look for the check that stopped installation. If you cannot tell what to do from the report, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "A panelen megmaradnak a meglévő alkalmazások, így a Panel Assistant telepítésével megvárhatod, amíg szükséged lesz rá.\n\nA Home Assistant még a telepítés előtt leállította a műveletet, mert a panelen nem sikerült egy ellenőrzés.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e. Ellenőrizd azt is, hogy valóban erre a panelre szeretnél telepíteni.\n2. Nyisd meg itt a támogatási jelentést, és keresd meg, melyik ellenőrzés állította le a telepítést. Ha a jelentésből nem derül ki, mit tegyél, válaszd a jelentés elküldését a fejlesztőnek, hogy segítséget kérj.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -1797,7 +1797,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -1817,8 +1817,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant rejected the installation file or could not prepare it safely on the panel.\n\n1. Open the support report here and look for the file or transfer error.\n2. If the report does not explain what to do next, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "A panelen megmaradnak a meglévő alkalmazások, így a Panel Assistant telepítésével megvárhatod, amíg szükséged lesz rá.\n\nA Home Assistant elutasította a telepítőfájlt, vagy nem tudta biztonságosan előkészíteni a panelen.\n\n1. Nyisd meg itt a támogatási jelentést, és keresd meg a fájl- vagy átviteli hibát.\n2. Ha a jelentésből nem derül ki, mit tegyél, válaszd a jelentés elküldését a fejlesztőnek, hogy segítséget kérj.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -1857,7 +1857,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -1877,8 +1877,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If your panel still works as expected, you can keep using it and leave this installation Repair until convenient.\n\nHome Assistant could not complete the connection or transfer needed to install Panel Assistant.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network.\n2. Open Panel Assistant on the panel if it is already installed, then choose the retry option here. If it fails again, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a panel továbbra is a várt módon működik, használhatod tovább, és később is foglalkozhatsz ezzel a telepítési javítással.\n\nA Home Assistant nem tudta befejezni a Panel Assistant telepítéséhez szükséges kapcsolódást vagy átvitelt.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e.\n2. Ha már telepítve van, nyisd meg a Panel Assistantot a panelen. Ezután válaszd itt az újrapróbálkozást. Ha ismét sikertelen, nézd meg a rögzített hibát a támogatási jelentésben.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -1917,7 +1917,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -1937,8 +1937,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation was refused before it completed.\n\n1. Check the panel's screen for an installation message and open its Android storage settings to check for free space.\n2. Open the support report here to see what Home Assistant recorded. If it does not explain what to do next, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a panel továbbra is a korábbi képernyőt jeleníti meg, használhatod tovább, és később is foglalkozhatsz ezzel a telepítési hibával.\n\nA Panel Assistant telepítését a befejezése előtt elutasította a rendszer.\n\n1. Nézd meg, van-e telepítési üzenet a panel képernyőjén, majd az Android tárhelybeállításaiban ellenőrizd a szabad helyet.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg, mit rögzített a Home Assistant. Ha abból nem derül ki, mit tegyél, válaszd a jelentés elküldését a fejlesztőnek, hogy segítséget kérj.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -1977,7 +1977,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -1997,8 +1997,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. On the panel, open Panel Assistant from the app list.\n2. If it opens, choose the retry option here. If it will not open, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz ezzel a javítással.\n\nA Panel Assistant települt, de a Home Assistant nem tudta elindítani.\n\n1. A panel alkalmazáslistájából nyisd meg a Panel Assistantot.\n2. Ha megnyílik, válaszd itt az újrapróbálkozást. Ha nem nyílik meg, nézd meg a rögzített hibát a támogatási jelentésben.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -2037,7 +2037,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -2057,8 +2057,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If Panel Assistant shows your dashboard, you can keep using it and leave this check until convenient.\n\nThe app started, but Home Assistant could not confirm that it was ready.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel, then choose the retry option here. If it fails again, open the support report for the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a Panel Assistant megjeleníti az irányítópultodat, használhatod tovább, és később is elvégezheted ezt az ellenőrzést.\n\nAz alkalmazás elindult, de a Home Assistant nem tudta ellenőrizni, hogy használatra kész-e.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Fejezd be a panelen látható esetleges beállításokat, majd válaszd itt az újrapróbálkozást. Ha ismét sikertelen, nyisd meg a támogatási jelentést a rögzített hiba megtekintéséhez.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -2097,7 +2097,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -2117,8 +2117,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient while installation stays paused.\n\nThe installation may have changed the panel before contact was lost.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message.\n2. Open the support report here for the recorded error. Do not reinstall, uninstall or reset the app while its state is unknown. If you cannot tell what happened, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz ezzel a javítással. Addig a telepítés szünetel.\n\nLehet, hogy a telepítés a kapcsolat megszakadása előtt már módosított valamit a panelen.\n\n1. Nézd meg, hogy a panelen a Panel Assistant, a beállítóképernyője vagy egy Android-telepítési üzenet látható-e.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Amíg nem ismered az alkalmazás állapotát, ne telepítsd újra, ne távolítsd el, és ne állítsd alaphelyzetbe. Ha nem tudod megállapítani, mi történt, válaszd a jelentés elküldését a fejlesztőnek, hogy segítséget kérj.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -2157,7 +2157,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -2177,8 +2177,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave further installation paused until convenient.\n\nHome Assistant has blocked another installation because it could not confirm the panel's app after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Finish any setup shown on the panel and open the support report here to read the last check that failed. Do not reinstall or reset the app. If the check still fails, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a Panel Assistant továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és a további telepítéssel addig várhatsz, amíg neked megfelel.\n\nA Home Assistant letiltotta a következő telepítést, mert a legutóbbi kísérlet után nem tudta ellenőrizni a panel alkalmazását.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Fejezd be a panelen látható esetleges beállításokat, majd nézd meg az itteni támogatási jelentésben, melyik ellenőrzés nem sikerült legutóbb. Ne telepítsd újra és ne állítsd alaphelyzetbe az alkalmazást. Ha az ellenőrzés továbbra is sikertelen, válaszd a jelentés elküldését a fejlesztőnek, hogy segítséget kérj.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -2217,7 +2217,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -2237,8 +2237,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Check the panel's current network address against the address you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha az irányítópult továbbra is működik a panelen, használhatod tovább, és várhatsz ezzel a javítással, amíg nem kell a Home Assistantból kezelned a panelt.\n\nA Panel Assistant telepítve van, de a Home Assistant nem tudta elérni.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Hasonlítsd össze a panel jelenlegi hálózati címét azzal a címmel, amelyet a Home Assistantban megadtál.\n3. A Home Assistant a 8888-as TCP-porton csatlakozik a panelhez. Ha a cím helyes, ellenőrizd, hogy a hálózat átengedi-e a kapcsolatot ([súgó]({repair_url})).\n4. Add hozzá újra a panelt ezen a címen, majd töröld itt a hibát.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -2277,7 +2277,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "A kiválasztott kiadás már nem egyezik a mentett kiadással. Indíts új telepítési kísérletet.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -2297,8 +2297,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here for the recorded error, then retry after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen frissítéssel.\n\nA Home Assistant nem tudta ellenőrizni, hogy a Panel Assistant frissítése befejeződött-e.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. A hiba ellenőrzése után próbáld újra.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2354,7 +2354,7 @@
           "authorize_adb": "Továbbra is szükség van az Android jóváhagyására ezen a panelen: {panel}.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nA jóváhagyás után a folyamat automatikusan folytatódik.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -2393,8 +2393,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. {panel_install_guidance}\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen frissítéssel.\n\nA Home Assistant nem tudta ellenőrizni, hogy a Panel Assistant frissítése befejeződött-e.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. {panel_install_guidance}\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2450,7 +2450,7 @@
           "authorize_adb": "Továbbra is szükség van az Android jóváhagyására ezen a panelen: {panel}.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nA jóváhagyás után a folyamat automatikusan folytatódik.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -2489,8 +2489,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then choose the retry option. See the [recovery steps]({repair_url}).\n2. If it fails again, check the support report and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen frissítéssel.\n\nA frissítés átvitele körülbelül {transfer_rate} KB/s sebességgel zajlott, mielőtt meghiúsult.\n\n1. Ellenőrizd a panel Wi-Fi- vagy vezetékes hálózati kapcsolatát. Indítsd újra a panelt, majd válaszd az újrapróbálkozást. Lásd a [helyreállítási lépéseket]({repair_url}).\n2. Ha ismét sikertelen, nézd meg a támogatási jelentést, és kövesd a [helyreállítási lépéseket]({repair_url}).\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2546,7 +2546,7 @@
           "authorize_adb": "Továbbra is szükség van az Android jóváhagyására ezen a panelen: {panel}.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nA jóváhagyás után a folyamat automatikusan folytatódik.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -2585,8 +2585,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and open the support report for the recorded cause before retrying.\n\n[Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "A Panel Assistant telepítve van. Ha az irányítópultod továbbra is betölt és működik, a böngészőmotor frissítése várhat.\n\nA WebView (böngészőmotor) frissítése nem fejeződött be.\n\n{webview_guidance}\n\n1. Nyisd meg a Panel Assistantot a panelen, és nézd meg, betölt-e az irányítópult.\n2. Újrapróbálkozás előtt kövesd a [panel modelljéhez tartozó WebView-frissítési útmutatót]({webview_guide_url}), és nézd meg a rögzített okot a támogatási jelentésben.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2642,7 +2642,7 @@
           "authorize_adb": "Továbbra is szükség van az Android jóváhagyására ezen a panelen: {panel}.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nA jóváhagyás után a folyamat automatikusan folytatódik.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -2680,8 +2680,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nRetry did not complete, so the error and report remain available.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here and read the recorded error before retrying. Clearing this error does not authorize an installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a sikertelen újrapróbálkozással.\n\nAz újrapróbálkozás nem fejeződött be, így a hiba és a jelentés továbbra is elérhető.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Újrapróbálkozás előtt nyisd meg itt a támogatási jelentést, és olvasd el a rögzített hibát. A hiba törlése nem engedélyezi a telepítést.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2731,7 +2731,7 @@
           "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -2755,7 +2755,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses its network address, such as opening its settings directly.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with {address}.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the address is the same, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
+            "description": "A(z) {panel} panel továbbra is kapcsolódik a Home Assistanthoz. Várhatsz, amíg nem lesz szükséged a hálózati címét használó funkcióra, például a beállításainak közvetlen megnyitására.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e. Nézd meg a panel jelenlegi hálózati címét az útválasztó csatlakoztatott eszközeinek listájában, és hasonlítsd össze ezzel: {address}.\n2. Ha tűzfal választja el őket, engedélyezd, hogy a Home Assistant a panelhez csatlakozzon a 8888-as TCP-porton vagy azon a másik porton, amelyet a panel használ.\n3. Ha a cím megváltozott, [nyisd meg a Panel Assistant eszközeit]({integration_url}), és add hozzá újra a panelt a jelenlegi címén. Ha a cím nem változott, a javítás eltűnik, amikor a Home Assistant ismét eléri a panelt ezen a címen.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -2791,12 +2791,12 @@
       }
     },
     "panel_address_unverified": {
-      "title": "Can't verify {panel} (saved address {address}, also checked {session_address})",
+      "title": "A(z) {panel} panel ellenőrzése sikertelen (mentett cím: {address}, ellenőrzött másik cím: {session_address})",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "{panel} is still connected to Home Assistant, so this can wait until you need a feature that uses the panel’s network address, such as opening its settings directly.\n\nHome Assistant could not verify the panel at its saved address {address}. It also checked {session_address}, which may be the same address with a different port.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. Check its current network address in your router’s connected devices and compare it with the addresses above.\n2. If a firewall separates them, allow Home Assistant to connect to the panel on TCP port 8888, or the port the panel uses if it is different.\n3. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address. If the saved address is correct, this Repair clears when Home Assistant can reach the panel there again.\n\n[Learn more]({learn_more_url})",
+            "description": "A(z) {panel} panel továbbra is kapcsolódik a Home Assistanthoz. Várhatsz, amíg nem lesz szükséged a panel hálózati címét használó funkcióra, például a beállításainak közvetlen megnyitására.\n\nA Home Assistant nem tudta ellenőrizni a panelt a mentett címen ({address}). Ezt a címet is ellenőrizte: {session_address}. Lehet, hogy ez ugyanaz a cím, csak másik porttal.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e. Nézd meg a panel jelenlegi hálózati címét az útválasztó csatlakoztatott eszközeinek listájában, és hasonlítsd össze a fenti címekkel.\n2. Ha tűzfal választja el őket, engedélyezd, hogy a Home Assistant a panelhez csatlakozzon a 8888-as TCP-porton vagy azon a másik porton, amelyet a panel használ.\n3. Ha a cím megváltozott, [nyisd meg a Panel Assistant eszközeit]({integration_url}), és add hozzá újra a panelt a jelenlegi címén. Ha a mentett cím helyes, a javítás eltűnik, amikor a Home Assistant ismét eléri a panelt ezen a címen.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -2832,12 +2832,12 @@
       }
     },
     "panel_identity_mismatch": {
-      "title": "Home Assistant can’t confirm the panel at {panel}’s address",
+      "title": "A Home Assistant nem tudja ellenőrizni a panelt a(z) {panel} eszköz címén",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel’s network address",
-            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, use the option to send a report to the developer to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
+            "title": "A panel hálózati címének ellenőrzése",
+            "description": "Ha a fali irányítópult továbbra is működik, hagyhatod futni, amíg nem kell a(z) {panel} panelt a Home Assistantból vezérelned.\n\nA Home Assistant szünetelteti ezeket a vezérlőket, mert nem tudta igazolni, hogy a(z) {address} címen válaszoló eszköz ez a panel.\n\n1. Nézd meg a panel jelenlegi hálózati címét az útválasztó csatlakoztatott eszközeinek listájában, és hasonlítsd össze ezzel: {address}.\n2. Ha a cím megváltozott, [nyisd meg a Panel Assistant eszközeit]({integration_url}), és add hozzá újra a panelt a jelenlegi címén.\n3. Ha a cím változatlan, de a javítás nem tűnik el, válaszd a jelentés elküldését a fejlesztőnek, hogy megoszd a Home Assistant legutóbbi megfigyelését.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -2873,12 +2873,12 @@
       }
     },
     "panel_link_shared": {
-      "title": "Home Assistant can’t tell which setup belongs to {panel}",
+      "title": "A Home Assistant nem tudja megállapítani, melyik konfiguráció tartozik a(z) {panel} panelhez",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check which setup belongs to the panel",
-            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls after the reinstall because the panel at {address} also matches the setup for {others}.\n\n1. [Open Panel Assistant devices]({integration_url}) and check whether {others} are still in use.\n2. Delete those device setups from Panel Assistant in Home Assistant only if they are no longer in use. This removes their devices, controls, sensors, Home Assistant settings, dashboard lists for entity filtering, storage history and wake recordings, and revokes any panel sign-ins managed by Home Assistant. Their on-panel apps and settings stay in place, and existing backups are held for 30 days. {panel} then rejoins automatically.\n3. If any of those panels are still in use, add {panel} again instead.\n\n[Learn more]({learn_more_url})",
+            "title": "Ellenőrizd, melyik konfiguráció tartozik a panelhez",
+            "description": "Ha a fali irányítópult továbbra is működik, hagyhatod futni, amíg nem kell a(z) {panel} panelt a Home Assistantból vezérelned.\n\nA Home Assistant az újratelepítés után szünetelteti ezeket a vezérlőket, mert a(z) {address} címen lévő panel a következő eszközök konfigurációjához is illik: {others}.\n\n1. [Nyisd meg a Panel Assistant eszközeit]({integration_url}), és ellenőrizd, használatban vannak-e még ezek a panelek: {others}.\n2. Csak akkor töröld ezeknek az eszközöknek a konfigurációját a Home Assistant Panel Assistant-integrációjából, ha már nincsenek használatban. Ezzel törlöd az eszközöket, a vezérlőiket, az érzékelőiket, a Home Assistant-beállításaikat, az entitásszűréshez használt irányítópult-listáikat, a tárhelyelőzményeket és az ébresztőszavak hangfelvételeit. A Home Assistant által kezelt panelbejelentkezések hozzáférése is megszűnik. A paneleken lévő alkalmazások és beállítások megmaradnak, a meglévő biztonsági mentéseket pedig 30 napig megőrzi a rendszer. Ezután a(z) {panel} panel automatikusan újracsatlakozik.\n3. Ha ezek közül bármelyik panel még használatban van, helyette add hozzá újra a(z) {panel} panelt.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -2914,16 +2914,16 @@
       }
     },
     "panel_identity_confirmation": {
-      "title": "Confirm that {panel} should keep its Home Assistant setup",
+      "title": "Erősítsd meg, hogy a(z) {panel} panel megtartsa Home Assistant-konfigurációját",
       "fix_flow": {
         "step": {
           "confirm_identity": {
-            "title": "Keep the existing Home Assistant setups",
-            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\n1. In [Panel Assistant devices]({integration_url}), check that each name and network address below belongs to the panel you set up.\n2. Submit this form once only if every panel matches its existing setup. Home Assistant will keep those setups, including their controls and sensors.\n\n{panels}\n\n[Learn more]({learn_more_url})"
+            "title": "A meglévő konfigurációk megtartása a Home Assistantban",
+            "description": "Ha a fali irányítópultok továbbra is működnek, hagyhatod őket futni, amíg nem kell a felsorolt paneleket a Home Assistantból vezérelned.\n\nA Home Assistant szünetelteti ezeket a vezérlőket, amíg meg nem erősíted a panelek konfigurációját.\n\n1. A [Panel Assistant eszközei között]({integration_url}) ellenőrizd, hogy minden alábbi név és hálózati cím ahhoz a panelhez tartozik-e, amelyet beállítottál.\n2. Csak akkor küldd el ezt az űrlapot, ha minden panel megfelel a meglévő konfigurációjának, és akkor is csak egyszer küldd el. A Home Assistant megtartja ezeket a konfigurációkat a vezérlőkkel és az érzékelőkkel együtt.\n\n{panels}\n\n[További információ]({learn_more_url})"
           },
           "init": {
-            "title": "Confirm the panels’ Home Assistant setups",
-            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\nA panel app update can make a panel look like a new device to Home Assistant. Confirming lets each panel keep its existing setup and entities in Home Assistant.\n\n1. Choose the option to review and confirm to check which panels are affected.\n2. Choose the option to send a report to the developer if something looks wrong.\n\n[Learn more]({learn_more_url})",
+            "title": "A panelek Home Assistant-konfigurációjának megerősítése",
+            "description": "Ha a fali irányítópultok továbbra is működnek, hagyhatod őket futni, amíg nem kell a felsorolt paneleket a Home Assistantból vezérelned.\n\nA Home Assistant szünetelteti ezeket a vezérlőket, amíg meg nem erősíted a panelek konfigurációját.\n\nA panel alkalmazásának frissítése miatt a Home Assistant új eszköznek tekintheti a panelt. A megerősítéssel minden panel megtarthatja meglévő konfigurációját és entitásait a Home Assistantban.\n\n1. Válaszd az ellenőrzést és megerősítést, hogy lásd, mely panelek érintettek.\n2. Ha valami nem stimmel, válaszd a jelentés elküldését a fejlesztőnek.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "confirm_identity": "Ellenőrzés és megerősítés",
               "send_report": "Küldés a fejlesztőnek",
@@ -2965,8 +2965,8 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Check the panel installation",
-            "description": "If {panel} is working as expected, you can keep using it and allow updates when you next need one.\n\nHome Assistant is not yet allowed to update the panel.\n\n1. Choose the option to allow updates, then submit the approval form and approve the prompt on {panel}.\n2. Return to this Repair and choose the retry option to retry the update.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "title": "Ellenőrizd a telepítést a panelen",
+            "description": "Ha a(z) {panel} panel a várt módon működik, tovább használhatod, és ráérsz engedélyezni a frissítéseket, amikor legközelebb szükséged lesz rájuk.\n\nA Home Assistant egyelőre nem jogosult frissíteni a panelt.\n\n1. Válaszd a frissítések engedélyezését, küldd el a jóváhagyási űrlapot, és hagyd jóvá a kérést a(z) {panel} panelen.\n2. Térj vissza ehhez a javításhoz, és válaszd a frissítés újrapróbálását.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -3022,7 +3022,7 @@
           "authorize_adb": "Továbbra is szükség van az Android jóváhagyására ezen a panelen: {panel}.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nA jóváhagyás után a folyamat automatikusan folytatódik.\n\n[További információ]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this panel matches the previous installation attempt. Check that it is the panel you meant to install on and confirm its current network address.",
+          "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
           "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
           "retry_credential_changed": "A Home Assistant ADB-hitelesítő adata megváltozott. Újrapróbálkozás előtt ellenőrizd a panelt.",
           "retry_panel_ambiguous": "A panelre telepített alkalmazást nem sikerült ellenőrizni. Nem indult új telepítés.",
@@ -3062,11 +3062,11 @@
         "step": {
           "authorize_adb": {
             "title": "Frissítések engedélyezése",
-            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. This step grants Home Assistant access through the Android Debug Bridge (ADB). Start the update separately when you are ready.\n\n[Learn more]({learn_more_url})"
+            "description": "Ez a jóváhagyás csak a Home Assistant által küldött frissítésekhez szükséges, így várhatsz addig, amíg frissíteni szeretnéd a(z) {panel} panelt.\n\n1. Olvasd el az [ADB-jóváhagyás lépéseit]({approval_url}), majd küldd el ezt az űrlapot, hogy a panel a saját képernyőjén jelenítse meg a jóváhagyási kérést.\n2. A(z) {panel} panelen jelöld be a számítógép megjegyzésére szolgáló jelölőnégyzetet, majd engedélyezd a kapcsolatot. Az Android számítógépnek nevezi a Home Assistantot.\n3. Várd meg itt, amíg a jóváhagyás befejeződik. Ezzel a Home Assistant hozzáférést kap az Android Debug Bridge (ADB) segítségével. A frissítést külön indítsd el, amikor készen állsz.\n\n[További információ]({learn_more_url})"
           },
           "init": {
             "title": "Frissítések engedélyezése",
-            "description": "This request affects updates to the Panel Assistant app on {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Choose the option to allow updates to review how to ask the panel to approve Home Assistant’s connection.\n2. Choose the option to send a report to the developer if the panel does not show an approval request after you submit it or approval does not help.\n\n[Learn more]({learn_more_url})",
+            "description": "Ez a kérés a Panel Assistant alkalmazás frissítéseit érinti a(z) {panel} panelen. Ha a panel a várt módon működik, ezzel várhatsz a következő frissítésig.\n\n1. Válaszd a frissítések engedélyezését, és nézd meg, hogyan kérheted a panelen a Home Assistant kapcsolatának jóváhagyását.\n2. Ha a kérés elküldése után a panel nem jelenít meg jóváhagyási kérést, vagy a jóváhagyás nem segít, válaszd a jelentés elküldését a fejlesztőnek.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "authorize_adb": "Frissítések engedélyezése",
               "send_report": "Küldés a fejlesztőnek",
@@ -3122,29 +3122,29 @@
     },
     "another_home_assistant": {
       "title": "A(z) {panel} panel másik Home Assistant rendszerbe van bejelentkezve",
-      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. [Open the panel’s Home Assistant connection settings]({configure_url}).\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair."
+      "description": "A(z) {panel} panel vezérlői itt nem érhetők el, amíg a panel egy másik Home Assistant rendszerbe van bejelentkezve. Ha azon a kiszolgálón szeretnéd tovább használni, hagyhatod így.\n\n1. [Nyisd meg a panel Home Assistant-kapcsolatának beállításait]({configure_url}).\n2. Ha itt szeretnéd használni a panelt, add meg azt a címet, amelyen ezt a Home Assistant rendszert megnyitod, és mentsd a beállítást.\n3. Csatlakozz újra, és jelentkezz be azzal a fiókkal, amelyet a panelnek használnia kell. Ha a panelnek a jelenlegi kiszolgálón kell maradnia, hagyd változatlanul a beállításait, és hagyd figyelmen kívül ezt a javítást."
     },
     "remove_from_panel": {
-      "title": "Confirm removal of Panel Assistant from {panel}",
+      "title": "Erősítsd meg a Panel Assistant eltávolítását a(z) {panel} panelről",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Keep Panel Assistant or confirm removal",
+            "title": "A Panel Assistant megtartása vagy az eltávolítás megerősítése",
             "menu_options": {
               "confirm": "A Panel Assistant eltávolítása",
               "keep_app": "A Panel Assistant megtartása",
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés"
             },
-            "description": "Requesting removal leaves {panel} as it is, so you can wait until you are ready to remove Panel Assistant.\n\nChoose the option to remove Panel Assistant to review what removal changes, or the option to keep it to cancel this request."
+            "description": "Az eltávolítás kérése nem módosítja a(z) {panel} panelt. Várhatsz, amíg készen állsz a Panel Assistant eltávolítására.\n\nVálaszd a Panel Assistant eltávolítását, ha meg szeretnéd nézni, mi változik, vagy válaszd a megtartását a kérés visszavonásához."
           },
           "authorize_adb": {
             "title": "A Home Assistant engedélyezése ezen a panelen: {panel}",
-            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. This grants Home Assistant access through the Android Debug Bridge (ADB).\n3. Wait here for approval to finish. You will return to the removal question.\n\n[Learn more]({learn_more_url})"
+            "description": "Az eltávolítással várhatsz. A Panel Assistant telepítve marad a(z) {panel} panelen, amíg eldöntöd, jóváhagyod-e a Home Assistant kapcsolatát.\n\n1. Olvasd el a [helyreállítási lépéseket]({recovery_url}), majd küldd el ezt az űrlapot, hogy a panel jóváhagyási kérést jelenítsen meg a saját képernyőjén.\n2. A(z) {panel} panelen jelöld be a számítógép megjegyzésére szolgáló jelölőnégyzetet, és engedélyezd a kapcsolatot. Ez hozzáférést ad a Home Assistantnak az Android Debug Bridge (ADB) segítségével.\n3. Várd meg itt, amíg a jóváhagyás befejeződik. Ezután újra dönthetsz arról, hogy eltávolítod-e a Panel Assistantot.\n\n[További információ]({learn_more_url})"
           },
           "confirm": {
             "title": "A Panel Assistant eltávolítása erről a panelről: {panel}",
-            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Submit this form to confirm removal.\n\nIf you want to keep the app, close this dialog and cancel the removal request.\n\n[Learn more]({learn_more_url})"
+            "description": "Az eltávolítással várhatsz. A panel változatlan marad, amíg meg nem erősíted az eltávolítást.\n\nHa eltávolítod a Panel Assistantot, az alkalmazás visszaadja a kezdőképernyőt, visszaállítja az általa módosított gyártói alkalmazásokat és beállításokat, majd eltávolítja magát. A panelen tárolt beállításai törlődnek, az irányítópultja eltűnik, és a panel törlődik a Home Assistantból.\n\n1. Olvasd el, [hogyan érintheti az eltávolítás ezt a panelt]({risks_url}). Egyes paneleknél elveszhet a hozzáférés az Android beállításaihoz vagy a hálózati hibakereséshez, így lehet, hogy a panel felnyitása nélkül nem tudod újratelepíteni az alkalmazást.\n2. Az eltávolítás megerősítéséhez küldd el ezt az űrlapot.\n\nHa meg szeretnéd tartani az alkalmazást, zárd be ezt az ablakot, és vond vissza az eltávolítási kérést.\n\n[További információ]({learn_more_url})"
           },
           "send_report": {
             "title": "Küldés a fejlesztőnek",
@@ -3212,7 +3212,7 @@
     },
     "entity_filter_not_converged": {
       "title": "A(z) {panel} panel nem fogadta el az entitásszűrőjét",
-      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. Open [Entities]({entities_url}) and search for one entity you expected the change to add or remove. Look in the list of entities the panel currently receives to see whether it receives that entity now."
+      "description": "A(z) {panel} panel irányítópultja továbbra is használhatja a meglévő Home Assistant-entitáslistáját. Ha ez megfelel neked, ezzel várhatsz.\n\nA Panel Assistant legalább 30 perce nem tudja alkalmazni ugyanazt a módosítást az entitáslistán.\n\n1. Nyisd meg az [Entitások]({entities_url}) oldalt, és keress rá egy olyan entitásra, amelyet a módosításnak hozzá kellett volna adnia vagy el kellett volna távolítania. A panel által jelenleg fogadott entitások listájában ellenőrizd, hogy most megkapja-e az adott entitást."
     },
     "dashboard_unfiltered": {
       "title": "A(z) {panel} panel entitásszűrés nélkül jeleníti meg az irányítópultját",
@@ -3220,7 +3220,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "{panel} is showing its dashboard without limiting which Home Assistant entities it receives, so this can wait if the dashboard is working for you.\n\nThe panel opened the dashboard after it ran out of time to prepare its filter. It keeps trying and returns to the filtered dashboard when the filter is ready.\n\n1. Open [Entities]({entities_url}) to see what the panel is waiting for.\n2. If it asks for a decision or a new sign-in, follow its steps there.\n\n[Learn more]({learn_more_url})",
+            "description": "A(z) {panel} panel úgy jeleníti meg az irányítópultját, hogy nincs korlátozva, mely Home Assistant-entitásokat kapja meg. Ha az irányítópult megfelel neked, ezzel várhatsz.\n\nA panel megnyitotta az irányítópultot, mert a szűrő nem készült el időben. Tovább próbálkozik, és a szűrő elkészültekor visszatér a szűrt irányítópultra.\n\n1. Az [Entitások]({entities_url}) oldalon nézd meg, mire vár a panel.\n2. Ha döntést vagy újbóli bejelentkezést kér, kövesd az ottani lépéseket.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -3265,7 +3265,7 @@
           },
           "init": {
             "title": "Megszűnt a root hozzáférés",
-            "description": "If the dashboard on {panel} is working, you can wait to restart until you need a feature that relies on root access, such as some app installs.\n\n{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Choose the option to restart the panel to check whether root answers after a restart, or send a report to the developer if it keeps happening.\n\n[Learn more]({learn_more_url})",
+            "description": "Ha a(z) {panel} panel irányítópultja működik, várhatsz az újraindítással, amíg nem lesz szükséged root hozzáférést igénylő funkcióra, például egyes alkalmazások telepítésére.\n\nA(z) {panel} panel a legutóbbi indítás után még rendelkezett root hozzáféréssel, de a root azóta nem válaszol.\n\nA javításhoz:\n1. Olvasd el az [újraindítási útmutatót]({learn_more_url}).\n2. Válaszd a panel újraindítását, és nézd meg, hogy utána válaszol-e a root, vagy ha a probléma ismétlődik, küldj jelentést a fejlesztőnek.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "confirm_restart": "A panel újraindítása",
               "send_report": "Küldés a fejlesztőnek",
@@ -3311,7 +3311,7 @@
         "step": {
           "init": {
             "title": "A panel beállításának befejezése",
-            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\nIf the panel finishes setup on its own, this Repair closes automatically.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
+            "description": "Ha a(z) {panel} panel irányítópultja működik, várhatsz, amíg szükséged nem lesz az egyik még be nem állított funkcióra.\n\nHa a panel magától befejezi a beállítást, ez a javítás automatikusan bezárul.\n\n1. Olvasd el a [Javítások súgóját]({learn_more_url}).\n2. Válaszd a beállítás mostani befejezését az újrapróbálkozáshoz. Ha a panelt változatlanul hagynád, válaszd a beállítási emlékeztetők leállítását. Ekkor előfordulhat, hogy a Panel Assistant továbbra sem tud kezdőképernyőként működni (ha ezt a beállításkor kiválasztottad) vagy képernyőt zárolni, és a modellhez tartozó beállítási módosítások sem feltétlenül lépnek életbe. A már elküldött beállítási műveletek még végrehajtódhatnak. A következő telepítés vagy frissítés ismét elindítja a beállítási lépést.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Beállítás befejezése most",
               "reopen_update": "A frissítési javítás újbóli megnyitása",
@@ -3398,7 +3398,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. [Open the panel’s setup page]({panel_page}) in your browser and sign in with the Home Assistant account you want the panel to use.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
+            "description": "A(z) {panel} panel vezérlői és oldalsávbeli oldala nem érhetők el a Home Assistantban. Jelentkezz be, mielőtt szükséged lenne ezekre a funkciókra.\n\nA panel válaszol a hálózaton, és arra vár, hogy ehhez a Home Assistant rendszerhez csatlakozhasson.\n\n1. A böngésződben [nyisd meg a panel beállítóoldalát]({panel_page}), és jelentkezz be azzal a Home Assistant-fiókkal, amelyet a panelnek használnia kell.\n2. Várd meg, amíg a panel csatlakozik. Ekkor ez a javítás eltűnik.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -3439,7 +3439,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix the connection before you need those features.\n\nThe panel is signed in and trying to connect to {home_assistant}. Signing in again will not help.\n\n1. Make sure the panel is powered on and on its usual Wi-Fi or wired network. If {home_assistant} is the wrong address for this Home Assistant, [change it on the panel]({panel_connection}).\n2. If a firewall or separate network stands between them, allow the panel to connect to Home Assistant at {host} on TCP port {port}.\n3. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
+            "description": "A(z) {panel} panel vezérlői és oldalsávbeli oldala nem érhetők el a Home Assistantban. Javítsd meg a kapcsolatot, mielőtt szükséged lenne ezekre a funkciókra.\n\nA panel be van jelentkezve, és a következő címhez próbál csatlakozni: {home_assistant}. Az újbóli bejelentkezés nem segít.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e. Ha a(z) {home_assistant} nem ennek a Home Assistant rendszernek a címe, [javítsd ki a panelen]({panel_connection}).\n2. Ha tűzfal vagy külön hálózat választja el őket, engedélyezd, hogy a panel az alábbi címen és TCP-porton csatlakozzon a Home Assistanthoz: {host}, {port}.\n3. Várd meg, amíg a panel csatlakozik. Ekkor ez a javítás eltűnik.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -3476,15 +3476,15 @@
     },
     "ha_certificate_untrusted": {
       "title": "A(z) {panel} panel nem bízik a Home Assistant tanúsítványában",
-      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant while Panel Assistant tries to fix the connection, so you can wait for it to finish.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant is trying to provide the certificate to the panel through the Android Debug Bridge (ADB). Signing in again will not help.\n\n1. Wait for the panel to reconnect. This Repair then goes away.\n2. If the panel stays disconnected, check the [Home Assistant address on the panel]({panel_connection})."
+      "description": "A(z) {panel} panel vezérlői és oldalsávbeli oldala nem érhetők el a Home Assistantban, amíg a Panel Assistant a kapcsolat javításán dolgozik. Megvárhatod, amíg végez.\n\nA panel be van jelentkezve, de nem tudja ellenőrizni a Home Assistant biztonságos kapcsolatának tanúsítványát. A Panel Assistant az Android Debug Bridge (ADB) segítségével próbálja átadni a tanúsítványt a panelnek. Az újbóli bejelentkezés nem segít.\n\n1. Várd meg, amíg a panel újra csatlakozik. Ekkor ez a javítás eltűnik.\n2. Ha a panel nem csatlakozik újra, ellenőrizd a [panelen beállított Home Assistant-címet]({panel_connection})."
     },
     "ha_certificate_untrusted_owner": {
       "title": "A(z) {panel} panel nem bízik a Home Assistant tanúsítványában",
-      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix its certificate problem before you need those features.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts. This Repair clears when the panel reconnects."
+      "description": "A(z) {panel} panel vezérlői és oldalsávbeli oldala nem érhetők el a Home Assistantban. Oldd meg a tanúsítványproblémát, mielőtt szükséged lenne ezekre a funkciókra.\n\nA panel be van jelentkezve, de nem tudja ellenőrizni a Home Assistant biztonságos kapcsolatának tanúsítványát. A Panel Assistant nem tudta ezt automatikusan kijavítani.\n\n1. Ellenőrizd a [panelen beállított Home Assistant-címet]({panel_connection}), és győződj meg arról, hogy a panel alkalmazása naprakész. Ha a Home Assistant a saját tanúsítványát szolgáltatja, ellenőrizd, hogy az érvényes erre a címre.\n2. Ha fordított proxy szolgáltatja a tanúsítványt, állíts be rajta olyan tanúsítványt, amelyben a panel már megbízik. A javítás eltűnik, amikor a panel újra csatlakozik."
     },
     "remove_previous_apps": {
       "title": "A(z) {panel} panel korábbi beállításához tartozó alkalmazások eltávolítása",
-      "description": "You can keep using Panel Assistant on {panel} and remove the apps from the previous setup whenever you are ready.\n\n{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there. The panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, ignore this Repair."
+      "description": "Tovább használhatod a Panel Assistantot a(z) {panel} panelen. A korábbi beállításhoz tartozó alkalmazásokat akkor távolítsd el, amikor készen állsz rá.\n\nA(z) {panel} panelen még megtalálhatók a Panel Assistant előtti beállításhoz tartozó alkalmazások: {apps}. Minden funkciójuk beállítható a Home Assistantból.\n\nAz eltávolításhoz:\n1. Nyisd meg a panel [Telepítés oldalát]({panel_install}), és távolítsd el ott az alkalmazásokat egyenként. A panel minden eltávolításhoz megerősítést kér. A Panel Assistant telepítve marad.\n2. A javítás eltűnik, amikor a panel legközelebb csatlakozik a Home Assistanthoz.\n\nHa meg szeretnéd tartani az alkalmazásokat, hagyd figyelmen kívül ezt a javítást."
     }
   },
   "options": {

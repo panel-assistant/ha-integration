@@ -252,9 +252,8 @@ async def test_old_app_recovery_links_survive_core_localization(
     assert "]({recovery_url})" in description
     assert LEGACY_PACKAGE_ID in description
     assert "0.9.0" not in description
-    # This Repair intentionally carries English in every catalogue pending translation.
     english_issues = await async_get_translations(hass, "en", "issues", {DOMAIN})
-    assert description == english_issues[key]
+    assert (description == english_issues[key]) == (language == "en")
 
 
 def _assert_old_app_recovery_destination(destination: str) -> None:
