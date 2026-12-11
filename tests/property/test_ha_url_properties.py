@@ -304,9 +304,10 @@ def test_the_default_interface_is_listed_before_the_others(first, second, port):
     st.booleans(),
     st.booleans(),
     st.one_of(st.none(), urls),
+    st.one_of(st.none(), urls),
 )
 def test_connection_urls_are_bounded_unique_admitted_origins(
-    internal_url, external_url, local_ip, port, use_ssl, local_only, cloud
+    internal_url, external_url, local_ip, port, use_ssl, local_only, cloud, instance
 ):
     """Route hints are at most four unique admitted origins.
 
@@ -327,13 +328,16 @@ def test_connection_urls_are_bounded_unique_admitted_origins(
             raise NoURLAvailableError
         return cloud
 
-    with patch.object(ha_url, "get_url", fake_get_url):
+    with (
+        patch.object(ha_url, "get_url", fake_get_url),
+        patch.object(ha_url, "_cloud_instance_url", lambda _hass: instance),
+    ):
         result = async_connection_urls(hass, user)
     assert len(result) <= 4
     assert len(set(result)) == len(result)
     assert all(_connection_origin(item) == item for item in result)
     if local_only:
-        for remote in (external_url, cloud):
+        for remote in (external_url, cloud, instance):
             origin = _connection_origin(remote) if remote else None
             if origin is not None and origin != _connection_origin(internal_url or ""):
                 local = {_connection_origin(internal_url or "")}
