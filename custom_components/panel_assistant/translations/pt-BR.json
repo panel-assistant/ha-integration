@@ -1669,12 +1669,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -1729,12 +1729,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -1789,12 +1789,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -1849,12 +1849,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -1909,12 +1909,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -1969,12 +1969,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -2029,12 +2029,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -2089,12 +2089,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -2149,12 +2149,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -2209,12 +2209,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -2269,12 +2269,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Resolver erro do painel",
-            "description": "Se o painel ainda mostra o seu dashboard, você pode continuar usando e deixar esta instalação ou atualização pendente até ser conveniente para você.{retry_guidance}\n\n1. Verifique se o painel está ligado e conectado à sua rede habitual, por Wi-Fi ou cabo. Depois, abra o Panel Assistant no painel.\n2. Abra aqui o relatório de suporte para ler o erro registrado. Antes de tentar novamente, siga as indicações que possam aparecer acima.\n\n[Passos de recuperação]({repair_url}) · [Saiba mais]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
               "authorize_adb": "Permitir atualizações",
@@ -2341,7 +2341,7 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2350,7 +2350,7 @@
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "A aprovação do Android em {panel} ainda é necessária.\n\nPara corrigir:\n1. Leia as [etapas de aprovação do ADB]({approval_url}).\n2. Em {panel}, marque **Sempre permitir a partir deste computador** e toque em **Permitir**.\n\nO processo continua automaticamente após a aprovação.\n\n[Saiba mais]({learn_more_url})"
         },
         "error": {
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Resolver erro do painel",
-            "description": "Se o painel ainda mostra o seu dashboard, você pode continuar usando e deixar esta instalação ou atualização pendente até ser conveniente para você.{retry_guidance}\n\n1. Verifique se o painel está ligado e conectado à sua rede habitual, por Wi-Fi ou cabo. Depois, abra o Panel Assistant no painel.\n2. Abra aqui o relatório de suporte para ler o erro registrado. Antes de tentar novamente, siga as indicações que possam aparecer acima.\n\n[Passos de recuperação]({repair_url}) · [Saiba mais]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
               "authorize_adb": "Permitir atualizações",
@@ -2429,7 +2429,7 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2446,7 +2446,7 @@
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "A aprovação do Android em {panel} ainda é necessária.\n\nPara corrigir:\n1. Leia as [etapas de aprovação do ADB]({approval_url}).\n2. Em {panel}, marque **Sempre permitir a partir deste computador** e toque em **Permitir**.\n\nO processo continua automaticamente após a aprovação.\n\n[Saiba mais]({learn_more_url})"
         },
         "error": {
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Resolver erro do painel",
-            "description": "Se o painel ainda mostra o seu dashboard, você pode continuar usando e deixar esta instalação ou atualização pendente até ser conveniente para você.{retry_guidance}\n\n1. Verifique se o painel está ligado e conectado à sua rede habitual, por Wi-Fi ou cabo. Depois, abra o Panel Assistant no painel.\n2. Abra aqui o relatório de suporte para ler o erro registrado. Antes de tentar novamente, siga as indicações que possam aparecer acima.\n\n[Passos de recuperação]({repair_url}) · [Saiba mais]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
               "authorize_adb": "Permitir atualizações",
@@ -2533,7 +2533,7 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2542,7 +2542,7 @@
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "A aprovação do Android em {panel} ainda é necessária.\n\nPara corrigir:\n1. Leia as [etapas de aprovação do ADB]({approval_url}).\n2. Em {panel}, marque **Sempre permitir a partir deste computador** e toque em **Permitir**.\n\nO processo continua automaticamente após a aprovação.\n\n[Saiba mais]({learn_more_url})"
         },
         "error": {
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Resolver erro do painel",
-            "description": "Se o painel ainda mostra o seu dashboard, você pode continuar usando e deixar esta instalação ou atualização pendente até ser conveniente para você.{retry_guidance}\n\n1. Verifique se o painel está ligado e conectado à sua rede habitual, por Wi-Fi ou cabo. Depois, abra o Panel Assistant no painel.\n2. Abra aqui o relatório de suporte para ler o erro registrado. Antes de tentar novamente, siga as indicações que possam aparecer acima.\n\n[Passos de recuperação]({repair_url}) · [Saiba mais]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
               "authorize_adb": "Permitir atualizações",
@@ -2629,7 +2629,7 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2638,7 +2638,7 @@
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "A aprovação do Android em {panel} ainda é necessária.\n\nPara corrigir:\n1. Leia as [etapas de aprovação do ADB]({approval_url}).\n2. Em {panel}, marque **Sempre permitir a partir deste computador** e toque em **Permitir**.\n\nO processo continua automaticamente após a aprovação.\n\n[Saiba mais]({learn_more_url})"
         },
         "error": {
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Resolver erro do painel",
-            "description": "Se o painel ainda mostra o seu dashboard, você pode continuar usando e deixar esta instalação ou atualização pendente até ser conveniente para você.{retry_guidance}\n\n1. Verifique se o painel está ligado e conectado à sua rede habitual, por Wi-Fi ou cabo. Depois, abra o Panel Assistant no painel.\n2. Abra aqui o relatório de suporte para ler o erro registrado. Antes de tentar novamente, siga as indicações que possam aparecer acima.\n\n[Passos de recuperação]({repair_url}) · [Saiba mais]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
               "authorize_adb": "Permitir atualizações",
@@ -2723,12 +2723,12 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "O Home Assistant interrompeu a nova tentativa porque não conseguiu confirmar que este painel corresponde ao da tentativa de instalação anterior. Verifique se é o painel onde pretendia instalar o aplicativo e confirme o endereço de rede atual.",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Resolver erro do painel",
-            "description": "Se o painel ainda mostra o seu dashboard, você pode continuar usando e deixar esta instalação ou atualização pendente até ser conveniente para você.{retry_guidance}\n\n1. Verifique se o painel está ligado e conectado à sua rede habitual, por Wi-Fi ou cabo. Depois, abra o Panel Assistant no painel.\n2. Abra aqui o relatório de suporte para ler o erro registrado. Antes de tentar novamente, siga as indicações que possam aparecer acima.\n\n[Passos de recuperação]({repair_url}) · [Saiba mais]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
               "authorize_adb": "Permitir atualizações",
@@ -3009,7 +3009,7 @@
             "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Nova tentativa incompleta",
+            "title": "Retry on {panel} incomplete",
             "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
@@ -3018,7 +3018,7 @@
           }
         },
         "progress": {
-          "retrying": "O Home Assistant está verificando o painel e tentando executar novamente a operação salva. Se o Google Play Protect perguntar na tela do painel se você quer enviar o aplicativo para uma verificação de segurança, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nPara corrigir:\n1. Leia as [orientações para tentar novamente]({repair_url}), se necessário.\n2. Aguarde aqui o resultado antes de decidir o que fazer em seguida.\n\n[Saiba mais]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "A aprovação do Android em {panel} ainda é necessária.\n\nPara corrigir:\n1. Leia as [etapas de aprovação do ADB]({approval_url}).\n2. Em {panel}, marque **Sempre permitir a partir deste computador** e toque em **Permitir**.\n\nO processo continua automaticamente após a aprovação.\n\n[Saiba mais]({learn_more_url})"
         },
         "error": {

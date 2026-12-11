@@ -1669,12 +1669,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -1729,12 +1729,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -1789,12 +1789,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -1849,12 +1849,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -1909,12 +1909,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -1969,12 +1969,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -2029,12 +2029,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -2089,12 +2089,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -2149,12 +2149,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -2209,12 +2209,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -2269,12 +2269,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2341,7 +2341,7 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2350,7 +2350,7 @@
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "Továbbra is szükség van az Android jóváhagyására ezen a panelen: {panel}.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nA jóváhagyás után a folyamat automatikusan folytatódik.\n\n[További információ]({learn_more_url})"
         },
         "error": {
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2429,7 +2429,7 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2446,7 +2446,7 @@
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "Továbbra is szükség van az Android jóváhagyására ezen a panelen: {panel}.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nA jóváhagyás után a folyamat automatikusan folytatódik.\n\n[További információ]({learn_more_url})"
         },
         "error": {
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2533,7 +2533,7 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2542,7 +2542,7 @@
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "Továbbra is szükség van az Android jóváhagyására ezen a panelen: {panel}.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nA jóváhagyás után a folyamat automatikusan folytatódik.\n\n[További információ]({learn_more_url})"
         },
         "error": {
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2629,7 +2629,7 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2638,7 +2638,7 @@
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "Továbbra is szükség van az Android jóváhagyására ezen a panelen: {panel}.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nA jóváhagyás után a folyamat automatikusan folytatódik.\n\n[További információ]({learn_more_url})"
         },
         "error": {
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2723,12 +2723,12 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "A Home Assistant leállította az újrapróbálkozást, mert nem tudta igazolni, hogy ez ugyanaz a panel, mint a korábbi telepítési kísérletnél. Ellenőrizd, hogy valóban erre a panelre szeretnél telepíteni, és ellenőrizd a jelenlegi hálózati címét.",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Panelhiba elhárítása",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen telepítéssel vagy frissítéssel.{retry_guidance}\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. Az újrapróbálkozás előtt kövesd az esetleg fent látható útmutatást.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -3009,7 +3009,7 @@
             "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be",
+            "title": "Retry on {panel} incomplete",
             "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
           },
           "authorize_adb": {
@@ -3018,7 +3018,7 @@
           }
         },
         "progress": {
-          "retrying": "A Home Assistant ellenőrzi a panelt, és újrapróbálja a mentett műveletet. Ha a Google Play Protect a panelen azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nA javításhoz:\n1. Szükség esetén olvasd el az [újrapróbálkozási útmutatót]({repair_url}).\n2. Várd meg itt az eredményt, mielőtt a folytatásról döntesz.\n\n[További információ]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "Továbbra is szükség van az Android jóváhagyására ezen a panelen: {panel}.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. A(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra.\n\nA jóváhagyás után a folyamat automatikusan folytatódik.\n\n[További információ]({learn_more_url})"
         },
         "error": {

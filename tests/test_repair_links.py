@@ -192,7 +192,11 @@ async def test_repair_descriptions_keep_short_instructions_and_help_links(
     assert "cancel this request" in menu_text
     for key, text in bodies.items():
         steps = re.findall(r"^\d\. (.+)$", text, re.MULTILINE)
-        assert 1 <= len(steps) <= 4, key
+        if key.endswith(".fix_flow.progress.retrying"):
+            # A retry's progress is a status line: the owner has nothing to do.
+            assert not steps, key
+        else:
+            assert 1 <= len(steps) <= 4, key
         assert re.search(r"\[[^]]+\]\([^)]+\)", text), key
         if ".fix_flow." in key:
             assert "[Learn more]({learn_more_url})" in text, key
