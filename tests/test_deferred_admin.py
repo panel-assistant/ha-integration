@@ -27,6 +27,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant import (
     adb_credentials,
     adb_protocol,
+    device_setup,
     provisioning,
 )
 from custom_components.panel_assistant.adb_credentials import AdbCredential
@@ -796,3 +797,79 @@ async def test_completed_setup_uses_local_shell_without_network_adb(
     await _pass(panel)
     assert (panel.directory / "admin").exists()
     assert panel.state.connections == 0
+
+
+AMAZON_HOME = "com.amazon.tv.launcher/.ui.HomeActivity_vNext"
+
+
+async def test_a_panel_whose_android_keeps_its_launcher_finishes_setup(
+    panel: Any,
+) -> None:
+    """Android was told to make the app HOME and kept its launcher."""
+    (panel.directory / "home").write_text(AMAZON_HOME + "\n")
+    (panel.directory / "refuse.home").touch()
+    panel.state.health = replace(
+        panel.state.health, setup_complete=True, home_pending=True
+    )
+    record = await _pass(panel)
+    assert record is not None
+    assert record["home_screen"] == "kept_by_android"
+    assert (panel.directory / "admin").exists()
+    assert (panel.directory / "home").read_text().strip() == AMAZON_HOME
+    assert any(
+        line.startswith("cmd package set-home-activity")
+        for line in (panel.directory / "calls").read_text().splitlines()
+    )
+    assert panel.state.connections == panel.state.closes == 1
+
+
+@pytest.mark.parametrize(
+    ("case", "chooser"),
+    [
+        # The app declined the claim: set-home-activity was never sent.
+        ("declined", "deferred"),
+        # Another process held the HOME lock.
+        ("lock_busy", "deferred"),
+        # Android's chooser: the owner can still pick the panel app there.
+        ("chooser", "no_button"),
+        # Settings' FallbackHome, shown until the panel unlocks after a boot.
+        ("fallback_home", "other_home"),
+        # Readbacks that name no single launcher component.
+        ("extra_slash", "other_home"),
+        ("not_a_component", "other_home"),
+    ],
+)
+async def test_a_pending_home_android_did_not_refuse_stays_unfinished(
+    panel: Any, case: str, chooser: str
+) -> None:
+    """Only Android's refusal of a sent claim finishes with the request pending."""
+    (panel.directory / "home").write_text(AMAZON_HOME + "\n")
+    if case == "declined":
+        (panel.directory / "incomplete.setup").touch()
+    elif case == "lock_busy":
+        (panel.directory / "flock.unavailable").touch()
+    elif case == "chooser":
+        (panel.directory / "home").write_text(
+            "android/com.android.internal.app.ResolverActivity\n"
+        )
+        (panel.directory / "refuse.home").touch()
+    else:
+        (panel.directory / "home").write_text(
+            {
+                "fallback_home": "com.android.settings/.FallbackHome",
+                "extra_slash": "com.vendor/.Home/extra",
+                "not_a_component": "#/#",
+            }[case]
+            + "\n"
+        )
+        (panel.directory / "refuse.home").touch()
+    panel.state.health = replace(
+        panel.state.health, setup_complete=True, home_pending=True
+    )
+    assert await _pass(panel) is None
+    tries = device_setup.recent_tries(panel.entry.entry_id)
+    assert tries[-1]["reason"] == "Android did not confirm the home screen"
+    assert tries[-1]["home_chooser"] == chooser
+    assert tries[-1]["home_readback"] == (
+        (panel.directory / "home").read_text().strip()
+    )
