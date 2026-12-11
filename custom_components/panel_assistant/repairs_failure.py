@@ -892,6 +892,25 @@ async def async_record_update_failure(
         event["install_reason"] = error.install_reason
         if apk_attempt_scoped:
             event["apk_attempt_scoped"] = True
+            if error.install_reason in {"unknown_reply", "helper_failure"}:
+                # This result stands in for this attempt's own submission, so
+                # it keeps that submission's claim on a cleared update's wait.
+                store = _failure_store(hass)
+                async with store.lock:
+                    saved = (await store.load()).get(issue_id, {}).get("events")
+                submission = next(
+                    (
+                        item
+                        for item in reversed(saved if isinstance(saved, list) else [])
+                        if isinstance(item, dict) and item.get("apk_submission") is True
+                    ),
+                    None,
+                )
+                if (
+                    submission is not None
+                    and submission.get("replaces_awaited") is True
+                ):
+                    event["replaces_awaited"] = True
     # The update service wraps transport failures for its toast. Keep only
     # structured transfer details in the Repair, never raw exception messages.
     cause: BaseException | None = error
