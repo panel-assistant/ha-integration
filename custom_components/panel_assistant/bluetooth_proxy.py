@@ -59,7 +59,7 @@ def hello_grant(
     An offered address that another adapter or panel already owns is not
     granted: the derived source is, so the panel never shadows that adapter.
     """
-    if offer is None:
+    if offer is None or adapter_disabled(hass, entry_id):
         return None
     for source in (offer.get("source"), derived_source(did)):
         if (
@@ -96,6 +96,20 @@ def source_owner(hass: HomeAssistant, entry_id: str, source: str) -> str | None:
         ):
             return f"Bluetooth config entry {bluetooth_entry.entry_id}"
     return None
+
+
+def adapter_disabled(hass: HomeAssistant, entry_id: str) -> bool:
+    """Whether the owner disabled the Bluetooth entry of this panel's scanner.
+
+    From Core 2026.12 (#195424) disabling that entry reloads the panel entry so
+    the scanner is released; registering it again would undo the owner's choice.
+    Enabling the entry reloads the panel entry again, and the next hello grants.
+    """
+    return any(
+        bluetooth_entry.disabled_by is not None
+        and bluetooth_entry.data.get(_CONF_SOURCE_CONFIG_ENTRY_ID) == entry_id
+        for bluetooth_entry in hass.config_entries.async_entries("bluetooth")
+    )
 
 
 def switch_on(session: PanelSession) -> bool:
@@ -169,6 +183,8 @@ class BluetoothProxies:
                 # The entry may have gone, or the switch turned off, while
                 # bluetooth loaded.
                 if not self._current(session):
+                    return
+                if adapter_disabled(self._hass, session.entry_id):
                     return
                 # Ownership is checked again: another adapter may have taken
                 # the granted source since the hello.

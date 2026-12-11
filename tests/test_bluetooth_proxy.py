@@ -11,6 +11,7 @@ from homeassistant.components.bluetooth import (
     async_ble_device_from_address,
     async_scanner_by_source,
 )
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
@@ -426,6 +427,44 @@ async def test_a_source_another_adapter_holds_is_never_granted_or_removed(
     assert async_scanner_by_source(hass, SOURCE) is scanner
     assert hass.config_entries.async_get_entry(adapter_entry.entry_id) is not None
     unregister()
+
+
+def _panel_adapter_entry(hass: HomeAssistant, entry: MockConfigEntry) -> Any:
+    adapter = MockConfigEntry(
+        domain="bluetooth",
+        unique_id=SOURCE,
+        data={"source": SOURCE, "source_config_entry_id": entry.entry_id},
+        disabled_by=ConfigEntryDisabler.USER,
+    )
+    adapter.add_to_hass(hass)
+    return adapter
+
+
+async def test_a_disabled_adapter_entry_is_not_granted_or_registered(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """The owner disabled the panel's Bluetooth entry: no grant and no scanner."""
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "bluetooth", {})
+    client, token, result = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    assert result["bluetooth"]["source"] == SOURCE
+    # Disabled after the hello, before the first batch.
+    _panel_adapter_entry(hass, entry)
+    await _switch(client, token, True)
+    assert (await _send(client, _batch(token)))["result"] == {}
+    assert not _registered(hass, SOURCE)
+    assert not _registered(hass, derived_source(DID))
+
+    _, _, result = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    assert result.get("bluetooth") is None
 
 
 async def test_a_source_taken_after_the_hello_is_not_registered(
