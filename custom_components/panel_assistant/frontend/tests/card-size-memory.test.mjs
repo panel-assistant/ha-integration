@@ -8,6 +8,9 @@ let timers = [];
 globalThis.setTimeout = fn => { const handle = { fn }; timers.push(handle); return handle; };
 globalThis.clearTimeout = handle => { timers = timers.filter(timer => timer !== handle); };
 globalThis.requestAnimationFrame = fn => { fn(); return 1; };
+const events = new EventTarget();
+globalThis.addEventListener = (name, fn) => events.addEventListener(name, fn);
+const resize = () => events.dispatchEvent(new Event('resize'));
 const runTimers = () => { const due = timers; timers = []; for (const timer of due) timer.fn(); };
 const { cardSizeMemory } = await import('../src/card-size-memory.mjs');
 
@@ -85,4 +88,16 @@ test('a restored hint is held until the page settles or invalidates, never relea
   assert.equal(card.style.minHeight, '800px');
   memory.invalidate();
   assert.equal(card.style.minHeight, '');
+});
+
+test('a resize keeps held hints while the layout context matches and drops them when it changes', () => {
+  const { root, card, memory } = wall(900);
+  memory.settle(0); runTimers(); memory.invalidate();
+  assert.equal(memory.restore(), true);
+  resize();
+  assert.equal(card.style.minHeight, '900px', 'a height-only resize keeps the hint');
+  card.width = 500; root.width = 500;
+  resize();
+  assert.equal(card.style.minHeight, '');
+  assert.equal(card.getAttribute('data-card-size-hint'), null);
 });

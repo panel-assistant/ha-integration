@@ -9235,25 +9235,26 @@ function ut(e) {
 	if (Qe.has(e)) return Qe.get(e);
 	let t = e.getAttribute("data-card-size-page") || "", n = Number(e.getAttribute("data-card-size-epoch") || 0);
 	if (!Xe.test(t) || !Number.isFinite(n) || n < 1) return null;
-	let r = null, i = null, a = !1, o = () => {
+	let r = null, i = null, a = !1, o = null, s = () => {
+		o = null;
 		for (let t of rt(e)) {
 			let e = t.getAttribute("data-card-size-hint");
 			e && (t.style?.minHeight === e + "px" && (t.style.minHeight = ""), t.removeAttribute("data-card-size-hint"));
 		}
-	}, s = () => {
-		r !== null && (clearTimeout(r), r = null), i !== null && globalThis.cancelAnimationFrame && globalThis.cancelAnimationFrame(i), i = null;
 	}, c = () => {
+		r !== null && (clearTimeout(r), r = null), i !== null && globalThis.cancelAnimationFrame && globalThis.cancelAnimationFrame(i), i = null;
+	}, l = () => {
 		if (a) return !1;
-		let r = ct(t, n, ot(e));
-		if (!r) return !1;
-		let i = !1;
+		let r = ot(e), i = ct(t, n, r);
+		if (!i) return !1;
+		let s = !1;
 		for (let t of rt(e)) {
-			let e = r[t.getAttribute("data-layout-key")];
-			e && t.style && (t.style.minHeight = e + "px", t.setAttribute("data-card-size-hint", String(e)), i = !0);
+			let e = i[t.getAttribute("data-layout-key")];
+			e && t.style && (t.style.minHeight = e + "px", t.setAttribute("data-card-size-hint", String(e)), s = !0);
 		}
-		return i;
-	}, l = (r) => {
-		s(), o();
+		return s && (o = r), s;
+	}, u = (r) => {
+		c(), s();
 		let a = () => {
 			i = null;
 			let r = ot(e);
@@ -9267,28 +9268,28 @@ function ut(e) {
 			lt(t, n, r, a);
 		};
 		r ? a() : i = (globalThis.requestAnimationFrame ?? ((e) => setTimeout(e, 0)))(a);
-	}, u = (e) => {
-		r !== null && clearTimeout(r), r = setTimeout(() => {
-			r = null, l();
-		}, Math.max(0, e || 0));
 	}, d = (e) => {
-		a = !0, u(e);
-	}, f = () => {
-		s(), o(), a = !1;
+		r !== null && clearTimeout(r), r = setTimeout(() => {
+			r = null, u();
+		}, Math.max(0, e || 0));
+	}, f = (e) => {
+		a = !0, d(e);
+	}, p = () => {
+		c(), s(), a = !1;
 	};
 	globalThis.addEventListener?.("resize", () => {
-		o(), a && u(700);
+		a ? (s(), d(700)) : o && !st(o, ot(e)) && s();
 	}), globalThis.addEventListener?.("pagehide", () => {
-		a ? l(!0) : o();
+		a ? u(!0) : s();
 	});
-	let p = {
-		settle: d,
-		capture: l,
-		release: o,
-		restore: c,
-		invalidate: f
+	let m = {
+		settle: f,
+		capture: u,
+		release: s,
+		restore: l,
+		invalidate: p
 	};
-	return Qe.set(e, p), p;
+	return Qe.set(e, m), m;
 }
 // src/entity-filter.mjs
 var dt = "panel_assistant/entity_filter/document/", ft = 100, pt = 50, mt = 50, B = 50, V = [

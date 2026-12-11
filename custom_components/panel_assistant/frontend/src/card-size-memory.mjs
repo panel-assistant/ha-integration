@@ -5,7 +5,8 @@
 // taller than the cap stores the cap, not nothing; invalidate() always drops the hints, not only after a
 // settle; there is no timed fallback release, since the page ends every hold itself when its load's outcome
 // is known (the app releases after 35 s, which emptied a card whose read was still pending); it never reads the
-// app's info.js high-water mark or calls its column alignment. It stores only stable opaque card keys
+// app's info.js high-water mark or calls its column alignment; a resize that keeps the layout context (a
+// height-only change) keeps the held hints, where the app drops them on every resize. It stores only stable opaque card keys
 // and bounded CSS-pixel heights; card text and settings never enter storage. A remembered height is a
 // temporary first-paint hint, not layout authority, and is released when the page has drawn its data.
 // The root names its page in data-card-size-page and its markup epoch in data-card-size-epoch; its direct
@@ -77,7 +78,10 @@ export function cardSizeMemory(root) {
   let timer = null;
   let frame = null;
   let canWrite = false;
+  // The layout context the applied hints were remembered for; null when no hint is held.
+  let held = null;
   const release = () => {
+    held = null;
     for (const card of rootCards(root)) {
       const hint = card.getAttribute('data-card-size-hint');
       if (!hint) continue;
@@ -92,7 +96,8 @@ export function cardSizeMemory(root) {
   };
   const restore = () => {
     if (canWrite) return false;
-    const remembered = read(page, epoch, context(root));
+    const ctx = context(root);
+    const remembered = read(page, epoch, ctx);
     if (!remembered) return false;
     let applied = false;
     for (const card of rootCards(root)) {
@@ -102,6 +107,7 @@ export function cardSizeMemory(root) {
       card.setAttribute('data-card-size-hint', String(height));
       applied = true;
     }
+    if (applied) held = ctx;
     return applied;
   };
   const capture = immediate => {
@@ -133,7 +139,12 @@ export function cardSizeMemory(root) {
   // The drawn footprint is not one to remember (a filter, a closed card, a reload under way): drop the hints
   // and pending capture, and let the next restore apply the memory again.
   const invalidate = () => { stop(); release(); canWrite = false; };
-  globalThis.addEventListener?.('resize', () => { release(); if (canWrite) schedule(700); });
+  // A resize that leaves the layout context as it was (a height-only change) keeps the held hints: they are still
+  // the right footprint, and the page ends the hold itself. One that changes it drops them.
+  globalThis.addEventListener?.('resize', () => {
+    if (canWrite) { release(); schedule(700); return; }
+    if (held && !sameContext(held, context(root))) release();
+  });
   globalThis.addEventListener?.('pagehide', () => { if (canWrite) capture(true); else release(); });
   const api = { settle, capture, release, restore, invalidate };
   instances.set(root, api);
