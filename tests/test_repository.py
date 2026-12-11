@@ -184,6 +184,7 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
         "after_dependencies": [
             "assist_pipeline",
             "bluetooth",
+            "cloud",
             "conversation",
             "frontend",
             "intent",
