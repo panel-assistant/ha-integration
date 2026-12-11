@@ -117,6 +117,9 @@ class _Run:
     # Raised by every request, so a pass that finishes for an earlier request
     # does not settle one made while it ran.
     generation: int = 0
+    # Try again's authority to run under its own update Repair; a later
+    # update failure takes it away (async_update_failed).
+    held: bool = False
 
 
 def _runs(hass: HomeAssistant) -> dict[str, _Run]:
@@ -406,6 +409,12 @@ def _async_finished(
         hass.config_entries.async_update_entry(entry, data=data)
 
 
+def async_update_failed(hass: HomeAssistant, entry_id: str) -> None:
+    """A later update failure ends a running pass's Try again authority."""
+    if (run := _runs(hass).get(entry_id)) is not None:
+        run.held = False
+
+
 async def _async_run(
     hass: HomeAssistant,
     entry_id: str,
@@ -417,7 +426,7 @@ async def _async_run(
     # update Repair that appears after the pass started holds it instead.
     # Judged as the caller starts the pass, before any wait for grants.
     start = hass.config_entries.async_get_entry(entry_id)
-    held = start is not None and update_unconfirmed(hass, start)
+    run.held = start is not None and update_unconfirmed(hass, start)
     try:
         if after is not None:
             await asyncio.wait((after,))
@@ -434,7 +443,7 @@ async def _async_run(
             if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
                 # Removed, or the Repair finished it meanwhile.
                 return
-            if not held and update_unconfirmed(hass, entry):
+            if not run.held and update_unconfirmed(hass, entry):
                 # A later update failed meanwhile: its Repair runs the pass.
                 return
             coordinator = _coordinator(entry)
@@ -456,7 +465,7 @@ async def _async_run(
             if record is None:
                 continue
             settled = generation == run.generation
-            if not held and update_unconfirmed(hass, entry):
+            if not run.held and update_unconfirmed(hass, entry):
                 return
             if hass.config_entries.async_get_entry(entry_id) is entry:
                 _async_finished(hass, entry, record, settled)

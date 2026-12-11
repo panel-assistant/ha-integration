@@ -567,6 +567,10 @@ async def async_record_update_failure(
         # An entry removed during the awaits above keeps neither report nor Repair.
         lambda: hass.config_entries.async_get_entry(entry_id) is entry,
     )
+    if raise_issue:
+        from .device_setup import async_update_failed
+
+        async_update_failed(hass, entry_id)
 
 
 def _slow_transfer_rate(event: dict[str, Any]) -> str | None:
