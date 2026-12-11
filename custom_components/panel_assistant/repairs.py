@@ -907,7 +907,7 @@ def _start_owed_setup(hass: HomeAssistant, entry_id: str) -> None:
 
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is not None:
-        async_start(hass, entry)
+        async_start(hass, entry, retry=True)
 
 
 async def _async_error_message(hass: HomeAssistant, err: Exception) -> str | None:

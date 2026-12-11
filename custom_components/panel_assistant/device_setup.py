@@ -207,11 +207,14 @@ def async_start(
     entry: ConfigEntry,
     *,
     after: asyncio.Task[Any] | None = None,
+    retry: bool = False,
 ) -> None:
     """Run the pass an operation recorded as owed, once, with a bounded wait.
 
     ``after`` is work the pass must not overlap (an update's grant repair): the
     pass counts as running from now and starts its tries when that ends.
+    ``retry`` is the update Repair's Try again, the one caller that may run the
+    pass while that Repair still stands.
     """
     if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry.entry_id):
         # A running pass sees the newer request through its generation.
@@ -219,7 +222,7 @@ def async_start(
     run = _runs(hass).setdefault(entry.entry_id, _Run())
     run.task = entry.async_create_background_task(
         hass,
-        _async_run(hass, entry.entry_id, run, after),
+        _async_run(hass, entry.entry_id, run, after, retry=retry),
         f"{DOMAIN} device setup for {entry.title}",
     )
 
@@ -421,13 +424,15 @@ async def _async_run(
     entry_id: str,
     run: _Run,
     after: asyncio.Task[Any] | None = None,
+    *,
+    retry: bool = False,
 ) -> None:
     """Try the pass a bounded number of times, then leave the Repair."""
-    # Try again starts the pass while its update Repair still stands; an
-    # update Repair that appears after the pass started holds it instead.
+    # Only Try again runs the pass while its update Repair still stands; any
+    # other caller that finds the update unconfirmed leaves the pass to it.
     # Judged as the caller starts the pass, before any wait for grants.
     start = hass.config_entries.async_get_entry(entry_id)
-    run.held = start is not None and update_unconfirmed(hass, start)
+    run.held = retry and start is not None and update_unconfirmed(hass, start)
     try:
         if after is not None:
             await asyncio.wait((after,))
