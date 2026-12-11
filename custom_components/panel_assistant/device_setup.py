@@ -25,6 +25,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import deque
+from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -862,6 +863,7 @@ async def async_attempt(
     vendor: bool = True,
     approval: bool = False,
     refresh: bool = False,
+    abandon: Callable[[], bool] | None = None,
 ) -> dict[str, Any] | None:
     """Run the pass once; return its record when it finished.
 
@@ -933,6 +935,8 @@ async def async_attempt(
         if health.package not in LAUNCH_COMPONENTS
         else "Home Assistant is stopping"
         if hass.is_stopping
+        else "an update failed meanwhile"
+        if abandon is not None and abandon()
         else "another operation is changing the panel"
         if not claim_panel_operation(hass, entry.entry_id)
         else None
@@ -1290,7 +1294,12 @@ class DeviceSetupFlow(RepairReportFlow):
                     coordinator,
                     approval=True,
                     refresh=True,
+                    abandon=lambda: update_unconfirmed(self.hass, entry),
                 )
+                if update_unconfirmed(self.hass, entry):
+                    # An update failed while the panel was read: its Repair
+                    # now owns the pass, finished or not.
+                    return await self.async_step_confirm_setup()
                 if record is not None:
                     if (
                         self.hass.config_entries.async_get_entry(entry.entry_id)
