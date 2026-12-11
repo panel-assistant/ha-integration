@@ -1080,6 +1080,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             # Only a request nothing answered is unreachability; a reply that
             # came back unusable is still an error.
             unanswered = no_answer(err)
+            # The session's answer outlives it: a fallback after its
+            # replacement must not turn this refresh into silence.
+            self._heard(err)
             raise (_UNREACHABLE if unanswered else UpdateFailed)(
                 translation_domain=DOMAIN, translation_key="health_update_failed"
             ) from err

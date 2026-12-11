@@ -381,3 +381,46 @@ async def test_an_address_that_answers_a_silent_session_makes_it_an_error(
     coordinator = entry.runtime_data.coordinator
     assert coordinator.last_update_success is False
     assert _failure_levels(caplog, coordinator) == [level]
+
+
+async def test_a_session_that_answered_then_left_keeps_the_poll_an_error(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The session answers nonsense, then disconnects while every address is silent."""
+    caplog.set_level(logging.INFO)
+    entry, panel = await _connected(
+        hass, hass_ws_client, hass_read_only_user.id, hass_read_only_access_token
+    )
+    coordinator = entry.runtime_data.coordinator
+    caplog.clear()
+    probing = asyncio.Event()
+    release = asyncio.Event()
+
+    async def _get_health(self: HaPaneldClient) -> Any:
+        probing.set()
+        await release.wait()
+        raise NoAnswerError
+
+    with patch.multiple(
+        HaPaneldClient,
+        async_get_health=_get_health,
+        async_get_status=AsyncMock(return_value=STATUS),
+    ):
+        refresh = asyncio.ensure_future(coordinator.async_refresh())
+        try:
+            request = await panel.manage()
+            await panel.answer(request, "applied", result=[1, 2])
+            await asyncio.wait_for(probing.wait(), timeout=5)
+            await panel.client.close()
+            await hass.async_block_till_done(wait_background_tasks=False)
+            assert async_get_sessions(hass).get(entry.entry_id) is None
+        finally:
+            release.set()
+            await refresh
+
+    assert coordinator.last_update_success is False
+    assert _failure_levels(caplog, coordinator) == [logging.ERROR]
