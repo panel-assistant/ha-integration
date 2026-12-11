@@ -2956,8 +2956,8 @@
       }
     },
     "home_screen_kept": {
-      "title": "{panel} keeps its own home screen.",
-      "description": "Android on {panel} does not let another app be its home screen, so the panel app will not be the home screen there. Setup is finished and the panel app still runs.\n\nTo fix:\n1. Nothing needs doing on the panel. [Read why]({help_url}), then select Ignore."
+      "title": "Panel {panel} zachowuje własny ekran główny.",
+      "description": "Android na panelu {panel} nie pozwala używać innej aplikacji jako ekranu głównego. Aplikacja panelu nie będzie więc pełnić funkcji ekranu głównego na tym urządzeniu. Konfiguracja jest zakończona, a aplikacja panelu nadal działa.\n\nAby rozwiązać problem:\n1. Nie trzeba nic robić na panelu. [Przeczytaj, dlaczego]({help_url}), a następnie wybierz „Ignoruj”."
     },
     "not_signed_in": {
       "title": "{panel} nie połączył się z Home Assistant",

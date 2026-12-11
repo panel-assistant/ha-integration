@@ -2956,8 +2956,8 @@
       }
     },
     "home_screen_kept": {
-      "title": "{panel} keeps its own home screen.",
-      "description": "Android on {panel} does not let another app be its home screen, so the panel app will not be the home screen there. Setup is finished and the panel app still runs.\n\nTo fix:\n1. Nothing needs doing on the panel. [Read why]({help_url}), then select Ignore."
+      "title": "{panel} mantiene la propria schermata iniziale.",
+      "description": "Su {panel}, Android non consente di usare un’altra app come schermata iniziale. L’app del pannello, quindi, non verrà usata come schermata iniziale su questo dispositivo. La configurazione è terminata e l’app del pannello continua a funzionare.\n\nPer risolvere:\n1. Non devi fare nulla sul pannello. [Leggi perché]({help_url}), poi seleziona «Ignora»."
     },
     "not_signed_in": {
       "title": "{panel} non si è connesso a Home Assistant",
