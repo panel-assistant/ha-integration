@@ -918,5 +918,8 @@ async def async_deliver(
 
     if result is None:
         session.count("session_ended")
+        # A panel that answered "pending approval" first did answer.
+        if command.approval_pending:
+            raise _command_error(ERR_PANEL_UNAVAILABLE)
         raise _no_answer_error()
     return result

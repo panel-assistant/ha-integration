@@ -424,3 +424,36 @@ async def test_a_session_that_answered_then_left_keeps_the_poll_an_error(
 
     assert coordinator.last_update_success is False
     assert _failure_levels(caplog, coordinator) == [logging.ERROR]
+
+
+@pytest.mark.parametrize(
+    ("answer", "level"),
+    [(None, SILENT_LEVEL), ("pending_approval", logging.ERROR)],
+    ids=["nothing", "pending-approval"],
+)
+async def test_a_session_that_only_said_pending_and_left_is_still_an_error(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    caplog: pytest.LogCaptureFixture,
+    answer: str | None,
+    level: int,
+) -> None:
+    """An interim answer is an answer: the panel was there when it left."""
+    caplog.set_level(logging.INFO)
+    entry, panel = await _connected(
+        hass, hass_ws_client, hass_read_only_user.id, hass_read_only_access_token
+    )
+    coordinator = entry.runtime_data.coordinator
+    caplog.clear()
+    with _http_blocked([], NoAnswerError):
+        refresh = asyncio.ensure_future(coordinator.async_refresh())
+        request = await panel.manage()
+        if answer is not None:
+            assert (await panel.answer(request, answer))["success"]
+        await panel.client.close()
+        await refresh
+
+    assert coordinator.last_update_success is False
+    assert _failure_levels(caplog, coordinator) == [level]
