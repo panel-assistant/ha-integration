@@ -156,6 +156,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "cannot_reach_home_assistant",
         "permissions_turned_off",
         "device_setup_unfinished",
+        "home_screen_kept",
         "shelly_update_stuck",
         "shelly_update_stuck_locked",
         "shelly_update_stuck_unknown_file",
