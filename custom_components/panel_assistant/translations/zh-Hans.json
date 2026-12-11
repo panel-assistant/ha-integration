@@ -2951,7 +2951,7 @@
         "abort": {
           "entry_removed": "此面板已从 Home Assistant 的配置中移除。未向面板发送任何内容。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 如果你仍在使用此面板，请重新添加它。\n\n[了解更多]({learn_more_url})",
           "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
-          "update_unconfirmed": "The update on {panel} did not complete, so this step now runs with it. Nothing was sent to {panel}.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Close this dialog, then select **Try again** in the Repair **The update on {panel} did not complete**. If that Repair is gone, install the update again from Home Assistant Updates.\n\n[Learn more]({learn_more_url})"
+          "update_unconfirmed": "{panel} 上的更新未完成，因此此设置步骤现在会随更新一起执行。未向 {panel} 发送任何内容。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 关闭此对话框，然后在修复项 **{panel} 上的更新未完成** 中选择 **重试**。如果该修复项已不再显示，请从 Home Assistant 的“更新”页面重新安装该更新。\n\n[了解更多]({learn_more_url})"
         }
       }
     },

@@ -2951,7 +2951,7 @@
         "abort": {
           "entry_removed": "Ce panneau n’est plus configuré dans Home Assistant. Rien ne lui a été envoyé.\n\nPour corriger le problème :\n1. Lisez [l’aide sur les réparations]({learn_more_url}).\n2. Ajoutez de nouveau le panneau si vous l’utilisez encore.\n\n[En savoir plus]({learn_more_url})",
           "report_cleared": "Le problème a disparu. Il n’y a donc plus rien à envoyer.\n\nPour corriger le problème :\n1. Lisez [comment les rapports d’assistance sont utilisés]({guide_url}).\n2. Ouvrez à nouveau la page Corrections si le problème réapparaît.\n\n[En savoir plus]({learn_more_url})",
-          "update_unconfirmed": "The update on {panel} did not complete, so this step now runs with it. Nothing was sent to {panel}.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Close this dialog, then select **Try again** in the Repair **The update on {panel} did not complete**. If that Repair is gone, install the update again from Home Assistant Updates.\n\n[Learn more]({learn_more_url})"
+          "update_unconfirmed": "La mise à jour sur {panel} ne s’est pas terminée. Cette étape de configuration s’effectue donc maintenant avec la mise à jour. Rien n’a été envoyé à {panel}.\n\nPour résoudre ce problème :\n1. Consultez [l’aide sur les corrections]({learn_more_url}).\n2. Fermez cette boîte de dialogue, puis sélectionnez **Réessayer** dans la correction **La mise à jour sur {panel} ne s’est pas terminée**. Si cette correction n’apparaît plus, réinstallez la mise à jour depuis la section « Mises à jour » de Home Assistant.\n\n[En savoir plus]({learn_more_url})"
         }
       }
     },

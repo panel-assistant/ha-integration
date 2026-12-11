@@ -2951,7 +2951,7 @@
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant. No se le ha enviado nada.\n\nPara solucionarlo:\n1. Lee la [ayuda sobre Reparaciones]({learn_more_url}).\n2. Añade de nuevo el panel si todavía lo usas.\n\n[Más información]({learn_more_url})",
           "report_cleared": "El problema se ha resuelto y ya no queda nada que enviar.\n\nPara solucionarlo:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Vuelve a abrir Reparaciones si el problema reaparece.\n\n[Más información]({learn_more_url})",
-          "update_unconfirmed": "The update on {panel} did not complete, so this step now runs with it. Nothing was sent to {panel}.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Close this dialog, then select **Try again** in the Repair **The update on {panel} did not complete**. If that Repair is gone, install the update again from Home Assistant Updates.\n\n[Learn more]({learn_more_url})"
+          "update_unconfirmed": "La actualización en {panel} no se completó, así que este paso de configuración ahora se realiza junto con la actualización. No se envió nada a {panel}.\n\nPara solucionarlo:\n1. Lee la [ayuda de Reparaciones]({learn_more_url}).\n2. Cierra este cuadro de diálogo y selecciona **Reintentar** en la reparación **La actualización en {panel} no se completó**. Si esa reparación ya no aparece, instala la actualización de nuevo desde Actualizaciones en Home Assistant.\n\n[Más información]({learn_more_url})"
         }
       }
     },

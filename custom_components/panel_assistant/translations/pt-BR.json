@@ -2951,7 +2951,7 @@
         "abort": {
           "entry_removed": "Este painel não está mais configurado no Home Assistant. Nada foi enviado a ele.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Se ainda usa o painel, adicione-o novamente.\n\n[Saiba mais]({learn_more_url})",
           "report_cleared": "O problema já foi resolvido e não há mais nada para enviar.\n\nPara corrigir:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Abra Reparos novamente se o problema voltar.\n\n[Saiba mais]({learn_more_url})",
-          "update_unconfirmed": "The update on {panel} did not complete, so this step now runs with it. Nothing was sent to {panel}.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Close this dialog, then select **Try again** in the Repair **The update on {panel} did not complete**. If that Repair is gone, install the update again from Home Assistant Updates.\n\n[Learn more]({learn_more_url})"
+          "update_unconfirmed": "A atualização em {panel} não foi concluída. Por isso, esta etapa da configuração agora é executada junto com a atualização. Nada foi enviado a {panel}.\n\nPara corrigir:\n1. Leia a [ajuda sobre reparos]({learn_more_url}).\n2. Feche esta caixa de diálogo e selecione **Tentar novamente** no reparo **A atualização em {panel} não foi concluída**. Se esse reparo não aparecer mais, instale a atualização novamente pela seção Atualizações do Home Assistant.\n\n[Saiba mais]({learn_more_url})"
         }
       }
     },

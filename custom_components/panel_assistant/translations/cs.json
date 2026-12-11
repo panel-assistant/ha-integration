@@ -2951,7 +2951,7 @@
         "abort": {
           "entry_removed": "Tento panel už není nastavený v Home Assistant. Do panelu se nic neodeslalo.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Pokud panel stále používáte, přidejte ho znovu.\n\n[Další informace]({learn_more_url})",
           "report_cleared": "Tento problém už pominul, takže není co odeslat.\n\nPostup opravy:\n1. Přečtěte si, [jak se používají zprávy pro podporu]({guide_url}).\n2. Pokud se problém vrátí, znovu otevřete sekci Opravy.\n\n[Další informace]({learn_more_url})",
-          "update_unconfirmed": "The update on {panel} did not complete, so this step now runs with it. Nothing was sent to {panel}.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Close this dialog, then select **Try again** in the Repair **The update on {panel} did not complete**. If that Repair is gone, install the update again from Home Assistant Updates.\n\n[Learn more]({learn_more_url})"
+          "update_unconfirmed": "Aktualizace na {panel} nebyla dokončena, proto se tento krok nastavení nyní provádí společně s aktualizací. Na {panel} se nic neodeslalo.\n\nJak postupovat:\n1. Přečtěte si [nápovědu k opravám]({learn_more_url}).\n2. Zavřete tento dialog a v opravě **Aktualizace na {panel} nebyla dokončena** vyberte **Zkusit znovu**. Pokud už tato oprava není k dispozici, nainstalujte aktualizaci znovu v části Aktualizace v Home Assistantu.\n\n[Další informace]({learn_more_url})"
         }
       }
     },
