@@ -16,6 +16,7 @@ from .test_one_repair_failed_update import (  # noqa: F401
     UPDATE,
     Panel,
     _gone,
+    _recovered_update_failed,
     panel,
 )
 
@@ -78,3 +79,45 @@ async def test_clear_keeps_an_earlier_target_after_repeated_later_failures(
     await panel.clear_error()
     awaited = panel.entry.data.get(CONF_DEVICE_SETUP_AWAITS, [])
     assert {build["target_version"] for build in awaited} == {TARGET, later}
+
+
+@pytest.mark.parametrize("held_retries", [15, 16], ids=["control", "history-full"])
+async def test_clear_keeps_recovered_update_proof_after_held_retries(
+    panel: Panel,  # noqa: F811
+    held_retries: int,
+) -> None:
+    await _recovered_update_failed(panel)
+    await _gone(panel)
+    for _ in range(held_retries):
+        menu = await panel._open(UPDATE)
+        result = await panel._step(menu, {"next_step_id": "retry"})
+        if result["type"] == "progress":
+            await panel.hass.async_block_till_done()
+            result = await panel._step(menu, {})
+        assert result["step_id"] == "retry_error"
+        assert result["errors"] == {"base": "retry_update_unavailable"}
+        assert panel.visible() == {UPDATE}
+        response = await panel.client.delete(
+            f"/api/repairs/issues/fix/{menu['flow_id']}"
+        )
+        assert response.status == 200
+
+    issue_id = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
+    event_kinds = [
+        event["kind"] for event in await async_failure_events(panel.hass, issue_id)
+    ]
+    await panel.clear_error()
+    await panel.panel_reports_old_build()
+    assert (
+        panel.visible(),
+        panel.entry.data.get(CONF_DEVICE_SETUP_AWAITS),
+        panel.owed(),
+        panel.attempt.await_count,
+    ) == (
+        set(),
+        [{"target_version": None, "observed_before": ["1.0.6", 1400]}],
+        device_setup.OWED_UPDATE,
+        0,
+    ), f"Reported event kinds before Clear error: {event_kinds}"
+    await panel.panel_reports_target()
+    assert panel.visible() == {SETUP}

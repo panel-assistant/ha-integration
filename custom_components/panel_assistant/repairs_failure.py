@@ -232,16 +232,19 @@ def _retained(events: list[Any]) -> list[Any]:
     """At most the newest ``_MAX_EVENTS``, keeping each failed build longest.
 
     The newest update event for each build ages out last: that build is what
-    Clear error waits for. Held Try agains and repeats go first, oldest first.
+    retry and Clear error wait for. Held Try agains and repeats go first,
+    oldest first.
     """
-    targets: set[str] = set()
+    seen: set[str] = set()
     builds: set[int] = set()
     for index in range(len(events) - 1, -1, -1):
         event = events[index]
         if isinstance(event, dict) and event.get("kind") == "update":
-            target = event.get("target_version")
-            if isinstance(target, str) and target not in targets:
-                targets.add(target)
+            # The build Clear error waits for: the target, or for a recovered
+            # failure that named none, the build observed before it.
+            build = repr((event.get("target_version"), event.get("observed_before")))
+            if build not in seen:
+                seen.add(build)
                 builds.add(index)
     excess = len(events) - _MAX_EVENTS
     dropped: set[int] = set()
