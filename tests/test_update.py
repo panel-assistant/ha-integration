@@ -32,6 +32,7 @@ from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateCoordinator,
     PanelUpdateSnapshot,
 )
+from tests.device_info_helpers import device_info_fields
 
 HEALTH = PanelHealth(
     version="0.9.9",
@@ -132,7 +133,9 @@ def test_update_entity_uses_existing_config_entry_and_offers_only_newer_stable(
     assert entity.installed_version == "0.9.9"
     assert entity.latest_version == "0.9.10"
     assert entity.version_is_newer(entity.latest_version, entity.installed_version)
-    assert entity.device_info["identifiers"] == {("panel_assistant", "entry-id")}
+    assert device_info_fields(entity.device_info)["identifiers"] == {
+        ("panel_assistant", "entry-id")
+    }
 
 
 def test_update_entity_hides_a_release_older_than_running_health(

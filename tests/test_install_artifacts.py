@@ -13,7 +13,6 @@ from contextlib import suppress
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -1561,16 +1560,17 @@ def test_directory_identity_change_is_rejected(
     directory = tmp_path.joinpath("private")
     directory.mkdir(mode=0o700)
     status = directory.lstat()
-    monkeypatch.setattr(
-        os,
-        "fstat",
-        lambda _fd: SimpleNamespace(
-            st_mode=status.st_mode,
-            st_uid=status.st_uid,
-            st_dev=status.st_dev,
-            st_ino=status.st_ino + 1,
-        ),
-    )
+    real_fstat = os.fstat
+
+    def swapped(fd: int) -> os.stat_result:
+        # Only the directory changes identity; other descriptors (Core
+        # 2026.12's test harness reads some) keep their real status.
+        actual = real_fstat(fd)
+        if (actual.st_dev, actual.st_ino) != (status.st_dev, status.st_ino):
+            return actual
+        return os.stat_result((actual[0], actual.st_ino + 1, *actual[2:]))
+
+    monkeypatch.setattr(os, "fstat", swapped)
 
     with pytest.raises(ArtifactCustodyError) as captured:
         install_artifacts._verify_private_directory(str(directory), create=False)

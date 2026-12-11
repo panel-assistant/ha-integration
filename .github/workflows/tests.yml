@@ -57,16 +57,16 @@ jobs:
         shard: [1, 2]
         # The oldest supported release and the newest. From 2026.11 Home Assistant
         # publishes its own test package; the custom-component one stops at 2026.10.
-        home-assistant: ["2026.8.3", "2026.11.0"]
+        home-assistant: ["2026.8.3", "2026.12.2"]
         include:
           - home-assistant: "2026.8.3"
             fixture: "pytest-homeassistant-custom-component==0.13.357"
             types: true
-          # Types are checked against the oldest release only: 2026.11 types its
+          # Types are checked against the oldest release only: 2026.11 and later type their
           # forms with probatio, which 2026.8 does not have, where the code uses
           # voluptuous, which both releases still accept at run time.
-          - home-assistant: "2026.11.0"
-            fixture: "pytest-homeassistant==2026.11.0"
+          - home-assistant: "2026.12.2"
+            fixture: "pytest-homeassistant==2026.12.2"
             types: false
     steps:
       - name: Check out repository

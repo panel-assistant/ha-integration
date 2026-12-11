@@ -47,6 +47,7 @@ from .install_adb_fakes import (
     _identity_sections,
     _single_output,
 )
+from .repair_flow_helpers import bind_issue
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
 from .test_management import MANAGED, STATUS_BODY, _connect
 from .test_transport import WsClientFactory, _receive
@@ -463,7 +464,7 @@ async def _open_setup_repair(hass: HomeAssistant, entry: Any) -> Any:
     issue_id = device_setup.device_setup_issue_id(entry.entry_id)
     flow = await async_create_fix_flow(hass, issue_id, {"entry_id": entry.entry_id})
     flow.hass = hass
-    flow.issue_id = issue_id
+    bind_issue(flow, issue_id)
     flow.handler = DOMAIN
     flow.flow_id = "fix"
     return flow
@@ -744,7 +745,7 @@ async def test_stop_asking_clears_the_repair_and_changes_nothing_on_the_panel(
         hass, issue_id, {"entry_id": panel.entry.entry_id}
     )
     flow.hass = hass
-    flow.issue_id = issue_id
+    bind_issue(flow, issue_id)
     flow.handler = DOMAIN
     flow.flow_id = "fix"
     await flow.async_step_init()

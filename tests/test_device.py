@@ -31,6 +31,7 @@ from custom_components.panel_assistant.status import (
     PanelStatus,
     parse_status_response,
 )
+from tests.device_info_helpers import device_info_fields
 
 HEALTH = PanelHealth(
     version="0.9.7-rc4",
@@ -70,6 +71,7 @@ def test_reported_facts_fill_every_card_field() -> None:
         ),
     )
 
+    info = device_info_fields(info)
     assert info["name"] == "Alpha panel"
     assert info["manufacturer"] == "Acme"
     assert info["model"] == "AP-1"
@@ -85,6 +87,7 @@ def test_the_card_keeps_its_own_identifier_and_claims_no_unstated_hardware() -> 
         _snapshot(PanelDevice(name="Alpha panel", manufacturer="Acme")),
     )
 
+    info = device_info_fields(info)
     assert info["identifiers"] == {(DOMAIN, "entry-1")}
     assert "connections" not in info
     assert "serial_number" not in info
@@ -95,6 +98,7 @@ def test_a_silent_panel_still_produces_a_usable_card() -> None:
     for snapshot in (_snapshot(None), _snapshot(None, with_status=False)):
         info = panel_device_info("entry-1", snapshot)
 
+        info = device_info_fields(info)
         assert info["name"] == "alpha_panel"
         assert info["sw_version"] == "0.9.7-rc4"
         # Unstated, so left out: the registry keeps what the panel last said
@@ -110,6 +114,7 @@ def test_a_partial_report_fills_only_what_the_panel_stated() -> None:
         "entry-1", _snapshot(PanelDevice(manufacturer="Acme", area="Study"))
     )
 
+    info = device_info_fields(info)
     assert info["manufacturer"] == "Acme"
     assert info["suggested_area"] == "Study"
     assert info["name"] == "alpha_panel"
@@ -131,6 +136,7 @@ def test_the_card_never_shows_an_older_apps_android_first_hardware_line() -> Non
     ):
         info = panel_device_info("entry-1", snapshot, "alpha")
 
+        info = device_info_fields(info)
         assert "hw_version" not in info
         assert "serial_number" not in info
 
@@ -154,6 +160,7 @@ def test_the_hardware_line_leads_with_the_vendor_firmware(
         "entry-1", PanelSnapshot(health=HEALTH, status=status, status_error=None)
     )
 
+    info = device_info_fields(info)
     assert info["hw_version"] == line
     assert "serial_number" not in info
 
@@ -165,6 +172,7 @@ def test_the_profile_model_the_panel_reports_is_the_card_model() -> None:
         _snapshot(PanelDevice(manufacturer="Shelly", model="Wall Display X2i")),
     )
 
+    info = device_info_fields(info)
     assert info["manufacturer"] == "Shelly"
     assert info["model"] == "Wall Display X2i"
 
@@ -175,6 +183,7 @@ def test_the_firmware_line_preserves_the_exact_version_and_build() -> None:
         "entry-1", _snapshot(None, health=replace(HEALTH, version_code=812))
     )
 
+    info = device_info_fields(info)
     assert info["sw_version"] == "0.9.7-rc4 (812)"
 
 
@@ -185,6 +194,7 @@ def test_the_session_names_the_build_even_when_the_address_is_silent() -> None:
             "entry-1", snapshot, "alpha", app_build=("0.9.8-rc2", 904)
         )
 
+        info = device_info_fields(info)
         assert info["sw_version"] == "0.9.8-rc2 (904)"
 
 
@@ -192,6 +202,7 @@ def test_an_unknown_version_leaves_the_registered_one_alone() -> None:
     """Nobody has answered yet, so there is nothing to replace the last version with."""
     info = panel_device_info("entry-1", None, "alpha")
 
+    info = device_info_fields(info)
     assert "sw_version" not in info
     assert info["name"] == "alpha"
 
@@ -277,6 +288,7 @@ async def test_literal_null_report_does_not_create_an_area(
     )
     info = panel_device_info(entry.entry_id, _snapshot(status.panel_assistant_device))
 
+    info = device_info_fields(info)
     assert "suggested_area" not in info
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id, **info
@@ -313,7 +325,45 @@ async def test_existing_literal_null_assignment_is_cleared_once(
     async_refresh_panel_device(hass, entry.entry_id, info)
     assert registry.async_get(device.id).area_id == study.id
 
-    registry.async_update_device(device.id, area_id="unavailable_area")
+
+@pytest.mark.parametrize("load_registries", [False])
+async def test_refresh_preserves_a_missing_area_loaded_from_storage(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A stricter Core must still preserve an older device's stale area."""
+    entry = MockConfigEntry(domain=DOMAIN, title="alpha")
+    entry.add_to_hass(hass)
+    hass_storage[dr.STORAGE_KEY] = {
+        "version": 1,
+        "minor_version": 1,
+        "data": {
+            "devices": [
+                {
+                    "id": "stored-panel",
+                    "config_entries": [entry.entry_id],
+                    "area_id": "unavailable_area",
+                    "connections": [],
+                    "identifiers": [[DOMAIN, entry.entry_id]],
+                    "manufacturer": None,
+                    "model": None,
+                    "name": "alpha",
+                    "sw_version": None,
+                }
+            ],
+        },
+    }
+    await ar.async_load(hass)
+    dr.async_setup(hass)
+    await dr.async_load(hass)
+    registry = dr.async_get(hass)
+    device = registry.async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
+    assert device is not None
+    assert device.area_id == "unavailable_area"
+    assert ar.async_get(hass).async_get_area(device.area_id) is None
+    info = panel_device_info(entry.entry_id, _snapshot(PanelDevice(area="null")))
+
     async_refresh_panel_device(hass, entry.entry_id, info)
     assert registry.async_get(device.id).area_id == "unavailable_area"
 

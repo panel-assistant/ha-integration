@@ -253,6 +253,8 @@ async def test_the_selector_reads_the_panels_wake_words_and_writes_them_back(
     configuration = await _send(
         admin, {"type": "assist_satellite/get_configuration", "entity_id": entity_id}
     )
+    # Core 2026.12 adds the satellite's timer list; the panel names none.
+    assert configuration["result"].pop("timer_list_entity_id", None) is None
     assert configuration["result"] == {
         "available_wake_words": WAKE_WORDS,
         "active_wake_words": ["okay_nabu", "hey_jarvis"],

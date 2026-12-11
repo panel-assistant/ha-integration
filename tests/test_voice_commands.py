@@ -12,6 +12,7 @@ import re
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+import home_assistant_intents
 import pytest
 from aiohttp import ClientTimeout
 from homeassistant.components import conversation
@@ -54,15 +55,49 @@ def test_every_shipped_language_has_a_grammar() -> None:
     assert set(LANGUAGES) == {"en", *TRANSLATED_LANGUAGES}
 
 
+def _dutch_2026_12_builtins() -> bool:
+    """Core 2026.12's Dutch data: bare "harder"/"zachter" and "ga naar <scene>"."""
+    return "volume_step_loud" in home_assistant_intents.get_intents("nl").get(
+        "lists", {}
+    )
+
+
+# Known Dutch overlaps with Core 2026.12's new built-ins, pinned so that any other
+# overlap still fails. Sentence triggers are matched before built-in intents, so
+# the panel's commands keep answering exactly as before.
+DUTCH_2026_12_STOLEN = {
+    ("HassSetVolumeRelative", "volume_up"),
+    ("HassSetVolumeRelative", "volume_down"),
+}
+DUTCH_2026_12_CLAIMED = DUTCH_2026_12_STOLEN | {
+    ("HassTurnOn", "show_page"),
+    ("HassTurnOn", "android_settings"),
+    ("HassTurnOn", "launcher"),
+    ("HassTurnOn", "screen_sleep"),
+}
+
+
+def _pairs(collisions: list[Any]) -> set[tuple[str, str]]:
+    return {(c.builtin_intent, c.command) for c in collisions}
+
+
 @pytest.mark.parametrize("builtin_language", LANGUAGES)
 def test_no_locale_takes_over_a_built_in_request(builtin_language: str) -> None:
     """Every locale's triggers, as Core merges them, against one locale's built-ins."""
-    assert voice_grammar.stolen(builtin_language, tuple(LANGUAGES)) == []
+    found = voice_grammar.stolen(builtin_language, tuple(LANGUAGES))
+    if builtin_language == "nl" and _dutch_2026_12_builtins():
+        assert _pairs(found) == DUTCH_2026_12_STOLEN
+    else:
+        assert found == []
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_a_built_in_intent_claims_none_of_a_locales_sentences(language: str) -> None:
-    assert voice_grammar.claimed(language) == []
+    found = voice_grammar.claimed(language)
+    if language == "nl" and _dutch_2026_12_builtins():
+        assert _pairs(found) == DUTCH_2026_12_CLAIMED
+    else:
+        assert found == []
 
 
 def test_no_two_commands_accept_the_same_request() -> None:

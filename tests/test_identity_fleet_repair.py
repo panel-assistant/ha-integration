@@ -13,6 +13,7 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.identity import ISSUE_IDENTITY, accept_health
 from custom_components.panel_assistant.repairs import async_create_fix_flow
 
+from .repair_flow_helpers import bind_issue
 from .test_installation_identity import _health
 
 
@@ -42,7 +43,7 @@ async def _open(hass, entry):
     )
     flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
     flow.hass = hass
-    flow.issue_id = issue.issue_id
+    bind_issue(flow, issue.issue_id)
     menu = await flow.async_step_init()
     # The Repair offers the confirmation first, then Send and the copy.
     assert menu["menu_options"] == ["confirm_identity", "send_report", "support_report"]

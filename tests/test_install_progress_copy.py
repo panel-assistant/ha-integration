@@ -14,6 +14,7 @@ from homeassistant.helpers.translation import async_get_translations
 from custom_components.panel_assistant.config_flow import HaPaneldConfigFlow
 from custom_components.panel_assistant.install_jobs import InstallPhase
 from custom_components.panel_assistant.repairs import InstallerFailureFlow
+from tests.repair_flow_helpers import bind_issue
 from tests.test_config_flow import _executor_for, _receipt
 
 
@@ -84,7 +85,7 @@ async def test_repair_retry_progress_tells_owner_to_answer_security_check(
     retry = hass.async_create_task(gate.wait())
     flow = InstallerFailureFlow()
     flow.hass = hass
-    flow.issue_id = issue_key
+    bind_issue(flow, issue_key)
     flow.flow_id = f"repair-{issue_key}"
     flow._retry_task = retry
 

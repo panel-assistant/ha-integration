@@ -36,6 +36,7 @@ from custom_components.panel_assistant.transport import (
     async_raise_merged_identity_issue,
     merged_identity_issue_id,
 )
+from tests.repair_flow_helpers import bind_issue
 
 REFERENCE = "PA-482913"
 STRINGS = json.loads(
@@ -149,7 +150,8 @@ async def test_every_failure_repair_opens_on_a_menu_with_send(
             data=data or None,
         )
         flow = await async_create_fix_flow(hass, issue_id, data)
-        flow.hass, flow.issue_id, flow.handler = hass, issue_id, DOMAIN
+        flow.hass, flow.handler = hass, DOMAIN
+        bind_issue(flow, issue_id)
         menu = await flow.async_step_init(data)
         assert menu["type"] == "menu", key
         assert {"send_report", "support_report"} <= set(menu["menu_options"]), key
@@ -313,7 +315,8 @@ async def test_the_identity_report_names_the_new_identity_only_when_sent(
         data=values,
     )
     flow = await async_create_fix_flow(hass, issue_id, values)
-    flow.hass, flow.issue_id, flow.handler = hass, issue_id, DOMAIN
+    flow.hass, flow.handler = hass, DOMAIN
+    bind_issue(flow, issue_id)
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
 
     copy = await flow.async_step_support_report()
