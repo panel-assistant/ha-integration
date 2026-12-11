@@ -3,8 +3,9 @@
 // bounds and restore/settle/release/invalidate calls, attached to an element instead of a document id
 // because Panel Assistant's pages live in the sidebar's shadow root. Where it differs from the app: a card
 // taller than the cap stores the cap, not nothing; invalidate() always drops the hints, not only after a
-// settle; the 35 s fallback release starts when hints are applied; it never reads the app's info.js
-// high-water mark or calls its column alignment. It stores only stable opaque card keys
+// settle; there is no timed fallback release, since the page ends every hold itself when its load's outcome
+// is known (the app releases after 35 s, which emptied a card whose read was still pending); it never reads the
+// app's info.js high-water mark or calls its column alignment. It stores only stable opaque card keys
 // and bounded CSS-pixel heights; card text and settings never enter storage. A remembered height is a
 // temporary first-paint hint, not layout authority, and is released when the page has drawn its data.
 // The root names its page in data-card-size-page and its markup epoch in data-card-size-epoch; its direct
@@ -101,8 +102,6 @@ export function cardSizeMemory(root) {
       card.setAttribute('data-card-size-hint', String(height));
       applied = true;
     }
-    // The hints are released after a while even when the page never settles (a failed read keeps no snapshot).
-    if (applied) { stop(); timer = setTimeout(() => { timer = null; release(); }, 35000); }
     return applied;
   };
   const capture = immediate => {

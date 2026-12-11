@@ -9244,16 +9244,14 @@ function ut(e) {
 		r !== null && (clearTimeout(r), r = null), i !== null && globalThis.cancelAnimationFrame && globalThis.cancelAnimationFrame(i), i = null;
 	}, c = () => {
 		if (a) return !1;
-		let i = ct(t, n, ot(e));
-		if (!i) return !1;
-		let c = !1;
+		let r = ct(t, n, ot(e));
+		if (!r) return !1;
+		let i = !1;
 		for (let t of rt(e)) {
-			let e = i[t.getAttribute("data-layout-key")];
-			e && t.style && (t.style.minHeight = e + "px", t.setAttribute("data-card-size-hint", String(e)), c = !0);
+			let e = r[t.getAttribute("data-layout-key")];
+			e && t.style && (t.style.minHeight = e + "px", t.setAttribute("data-card-size-hint", String(e)), i = !0);
 		}
-		return c && (s(), r = setTimeout(() => {
-			r = null, o();
-		}, 35e3)), c;
+		return i;
 	}, l = (r) => {
 		s(), o();
 		let a = () => {
@@ -9518,7 +9516,7 @@ var dt = "panel_assistant/entity_filter/document/", ft = 100, pt = 50, mt = 50, 
 		i.addEventListener("click", () => this.#oe(i)), this.#D = ut(this.#A("all-entities"));
 		let a = this.#A("ef-entities-card");
 		a.addEventListener("toggle", () => {
-			this.#O = null, a.open ? this.#n && this.render() : this.#D?.invalidate();
+			this.#O = null, a.open ? this.#n && (this.render(), this.#o && !this.#a && !this.#u && this.#D?.restore()) : this.#D?.invalidate();
 		});
 		let o = {};
 		try {
@@ -10072,7 +10070,7 @@ var dt = "panel_assistant/entity_filter/document/", ft = 100, pt = 50, mt = 50, 
 	#ue() {
 		let e = this.#A("ef-entities");
 		if (!this.#a) {
-			F(e, [], () => "", () => "", () => null);
+			this.#O && (this.#O = null, this.#D?.invalidate()), F(e, [], () => "", () => "", () => null);
 			for (let e of V) P(this.#A("ef-bulk-" + e), !0);
 			P(this.#A("ef-select-page"), !0), j(this.#A("ef-selected"), ""), j(this.#A("ef-volume-note"), ""), j(this.#A("ef-page"), ""), P(this.#A("ef-previous"), !0), P(this.#A("ef-next"), !0), this.#ce("ef", 0, null), N(this.#A("ef-no-entities"), !0);
 			return;

@@ -291,8 +291,11 @@ export class EntityFilter {
     const entitiesCard = this.#$('ef-entities-card');
     entitiesCard.addEventListener('toggle', () => {
       this.#settled = null;
-      if (!entitiesCard.open) this.#memory?.invalidate();
-      else if (this.#active) this.render();
+      if (!entitiesCard.open) { this.#memory?.invalidate(); return; }
+      if (!this.#active) return;
+      this.render();
+      // Reopened while a load is still drawing nothing: hold the height again until its outcome.
+      if (this.#busy && !this.#doc && !this.#query) this.#memory?.restore();
     });
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(OPEN_KEY)) ?? {}; } catch { /* defaults */ }
@@ -1009,6 +1012,8 @@ export class EntityFilter {
   #renderEntities() {
     const list = this.#$('ef-entities');
     if (!this.#doc) {
+      // The drawn document is gone (a failed read, a reconnect): a capture still pending would record the empty card.
+      if (this.#settled) { this.#settled = null; this.#memory?.invalidate(); }
       keyedRows(list, [], () => '', () => '', () => null);
       for (const mode of MODES) setDisabled(this.#$('ef-bulk-' + mode), true);
       setDisabled(this.#$('ef-select-page'), true);

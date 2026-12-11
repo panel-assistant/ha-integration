@@ -75,3 +75,14 @@ test('a root without a page or epoch has no memory', () => {
   assert.equal(cardSizeMemory(new Box({}, 800, 0, [])), null);
   assert.equal(cardSizeMemory(new Box({ 'data-card-size-page': 'x', 'data-card-size-epoch': '0' }, 800, 0, [])), null);
 });
+
+test('a restored hint is held until the page settles or invalidates, never released on a timer', () => {
+  const { card, memory } = wall(800);
+  memory.settle(0); runTimers(); memory.invalidate();
+  assert.equal(memory.restore(), true);
+  assert.equal(timers.length, 0, 'no release scheduled');
+  runTimers();
+  assert.equal(card.style.minHeight, '800px');
+  memory.invalidate();
+  assert.equal(card.style.minHeight, '');
+});
