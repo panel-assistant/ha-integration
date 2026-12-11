@@ -1141,10 +1141,8 @@ async def async_attempt(
     claim: AdminClaim | None = None
     claiming = False
     root = False
-    # What the home-screen claim did (``home_chooser.CHOOSER_OUTCOMES``) and
-    # whether Android lists the panel app as a home screen at all.
+    # What the home-screen claim did (``home_chooser.CHOOSER_OUTCOMES``).
     chooser: str | None = None
-    offered: bool | None = None
     try:
         async with asyncio.timeout(None if session is not None else 45) as scope:
             if await async_setup_update_pending(hass, entry_id, health):
@@ -1277,14 +1275,6 @@ async def async_attempt(
                 for launch in LAUNCH_COMPONENTS[package]
                 for home in EQUIVALENT_HOME_COMPONENTS[launch]
             }
-            if (
-                health.home_pending
-                and chooser != "other_home"
-                and target.local_commands is None
-                and _another_launcher(home, package)
-            ):
-                # Only needed when the claim itself did not show the refusal.
-                offered = await _async_home_offered(device, package)
             if admin and vendor and not health.home_pending and home in own_homes:
                 # Native completion can finish HOME before this pass. Finish
                 # vendor commissioning only while the app still owns HOME;
@@ -1357,12 +1347,12 @@ async def async_attempt(
         # Older apps omit home_pending. ADB can still prove that the app
         # owns HOME if the panel never confirmed the flag during this pass.
         legacy_home_confirmed = not health.home_pending_known and home in own_homes
-        # Android was asked and still names another launcher, or never lists
-        # the panel app as a home screen: no request is left to finish.
+        # Android was told to make the panel app HOME and still names
+        # another launcher: no request is left for the owner to finish.
         home_kept = (
             fresh.health.home_pending
+            and chooser == "other_home"
             and _another_launcher(home, package)
-            and (chooser == "other_home" or offered is False)
         )
         if not home_kept and (
             fresh.health.home_pending
@@ -1374,17 +1364,13 @@ async def async_attempt(
                 home={
                     "home_chooser": chooser or "not run",
                     "home_readback": home or "unread",
-                    "home_listed": _listed(offered),
                 },
             )
         if home_kept:
             _LOGGER.info(
-                "Device setup on %s finished without the home screen: Android "
-                "keeps %s (%s, panel app listed as a home screen: %s)",
+                "Device setup on %s finished without the home screen: Android keeps %s",
                 entry.title,
                 home,
-                chooser,
-                _listed(offered),
             )
         return {
             "did": health.discovery_id,
@@ -1466,10 +1452,6 @@ class _DebuggingRequest:
     panel: str
 
 
-def _listed(offered: bool | None) -> str:
-    return "not read" if offered is None else "yes" if offered else "no"
-
-
 def _another_launcher(home: str, package: str) -> bool:
     """Whether HOME reads back as one component of another app.
 
@@ -1484,44 +1466,6 @@ def _another_launcher(home: str, package: str) -> bool:
         and not name.endswith("FallbackHome")
         and not any(character.isspace() for character in home)
     )
-
-
-async def _async_home_offered(device: AdbDeviceAsync, package: str) -> bool | None:
-    """Whether Android lists the panel app as a home screen; None when unread."""
-    from secrets import token_hex
-
-    from . import adb_protocol as adb
-
-    nonce = token_hex(16)
-    command = "; ".join(
-        (
-            f"echo HAPANELD_HOMES_BEGIN:{nonce}",
-            "homes=$(cmd package query-activities --brief "
-            "-a android.intent.action.MAIN -c android.intent.category.HOME "
-            "2>/dev/null); status=$?",
-            # A listing starts "No activities found" or "N activities found:";
-            # anything else (an error, even with exit 0) is unread.
-            "first=$(printf '%s\\n' \"$homes\" | sed -n 1p)",
-            f'case "$status:$homes" in 0:*"{package}/"*) echo offered ;; '
-            '0:*) case "$first" in "No activities found"|'
-            '[0-9]*" activities found:") echo absent ;; *) echo unknown ;; esac ;; '
-            "*) echo unknown ;; esac",
-            f"echo HAPANELD_HOMES_END:{nonce}:0",
-        )
-    )
-    try:
-        lines, status = adb._parse_single_section(
-            await adb._async_shell(
-                device, command, read_timeout=adb._READ_TIMEOUT_SECONDS
-            ),
-            prefix="HOMES",
-            nonce=nonce,
-        )
-    except adb._MalformedAdbResponse:
-        return None
-    if status != 0 or len(lines) != 1:
-        return None
-    return {"offered": True, "absent": False}.get(lines[0])
 
 
 def _without_identity(record: Any, *, redact: bool) -> Any:
