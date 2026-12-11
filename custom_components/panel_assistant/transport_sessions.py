@@ -304,14 +304,6 @@ class ManagementSessionUnavailable(HomeAssistantError):
     """The local management preflight ended before sending a command."""
 
 
-class PanelNoAnswer(HomeAssistantError):
-    """A sent request got no answer: it timed out or its session ended first.
-
-    Translated as ``panel_unavailable``, like a reply the panel did send but
-    that could not be used; only this one says nothing came back.
-    """
-
-
 @dataclass(slots=True)
 class CommandOutcome:
     """The final outcome a panel reported for one command."""
@@ -714,6 +706,24 @@ def _command_error(translation_key: str | None) -> HomeAssistantError:
     )
 
 
+def _no_answer_error() -> HomeAssistantError:
+    """``panel_unavailable`` for a sent request that got no answer at all.
+
+    The same error as a reply that came back unusable, so reports and callers
+    see no difference; ``no_answer`` lets a caller tell the two apart.
+    """
+    err = _command_error(ERR_PANEL_UNAVAILABLE)
+    err.no_answer = True  # type: ignore[attr-defined]
+    return err
+
+
+def no_answer(err: BaseException) -> bool:
+    """Whether a session request failed because nothing answered it."""
+    return isinstance(err, ManagementSessionUnavailable) or getattr(
+        err, "no_answer", False
+    )
+
+
 @callback
 def _stop_waiting(session: PanelSession, command_id: str) -> None:
     """Keep a command whose wait ended, so a late outcome is still recorded."""
@@ -895,9 +905,7 @@ async def async_deliver(
             session.count("timed_out")
             if command.approval_pending:
                 raise _command_error(ERR_APPROVAL_PENDING) from None
-            raise PanelNoAnswer(
-                translation_domain=DOMAIN, translation_key=ERR_PANEL_UNAVAILABLE
-            ) from None
+            raise _no_answer_error() from None
         result = future.result()
     finally:
         # The wait is over: a late interim answer has no timeout left to extend.
@@ -910,7 +918,5 @@ async def async_deliver(
 
     if result is None:
         session.count("session_ended")
-        raise PanelNoAnswer(
-            translation_domain=DOMAIN, translation_key=ERR_PANEL_UNAVAILABLE
-        )
+        raise _no_answer_error()
     return result

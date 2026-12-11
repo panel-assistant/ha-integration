@@ -92,13 +92,12 @@ from .status import PanelStatus, parse_status_response
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
 from .transport_sessions import (
     SIGNAL_SIDEBAR,
-    ManagementSessionUnavailable,
-    PanelNoAnswer,
     PanelSession,
     RestartNotice,
     async_get_sessions,
     async_manage,
     async_sidebar_changed,
+    no_answer,
     session_available,
     session_manages,
     signal_session_changed,
@@ -1057,7 +1056,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         except (HomeAssistantError, HaPaneldError, KeyError) as err:
             # Only a request nothing answered is unreachability; a reply that
             # came back unusable is still an error.
-            unanswered = isinstance(err, PanelNoAnswer | ManagementSessionUnavailable)
+            unanswered = no_answer(err)
             raise (_UNREACHABLE if unanswered else UpdateFailed)(
                 translation_domain=DOMAIN, translation_key="health_update_failed"
             ) from err
