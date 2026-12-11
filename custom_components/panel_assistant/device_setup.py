@@ -1125,9 +1125,11 @@ async def async_attempt(
             admin, home = claim.active, claim.home
             if (
                 health.home_pending
+                and chooser != "other_home"
                 and target.local_commands is None
                 and _another_launcher(home, package)
             ):
+                # Only needed when the claim itself did not show the refusal.
                 offered = await _async_home_offered(device, package)
             if admin and vendor and not health.home_pending and home in own_homes:
                 # Native completion can finish HOME before this pass. Finish
@@ -1257,11 +1259,14 @@ def _another_launcher(home: str, package: str) -> bool:
     """Whether HOME reads back as one component of another app.
 
     Android's chooser (``android/…``) is not: the owner can still pick there.
+    Nor is Settings' ``FallbackHome``, which Android shows only until the
+    panel unlocks after a boot.
     """
     owner, slash, name = home.partition("/")
     return (
         bool(slash and owner and name)
         and owner not in (package, "android")
+        and not name.endswith("FallbackHome")
         and not any(character.isspace() for character in home)
     )
 
@@ -1279,9 +1284,13 @@ async def _async_home_offered(device: AdbDeviceAsync, package: str) -> bool | No
             "homes=$(cmd package query-activities --brief "
             "-a android.intent.action.MAIN -c android.intent.category.HOME "
             "2>/dev/null); status=$?",
-            # Android prints "No activities found" or "N activities found:".
+            # A listing starts "No activities found" or "N activities found:";
+            # anything else (an error, even with exit 0) is unread.
+            "first=$(printf '%s\\n' \"$homes\" | sed -n 1p)",
             f'case "$status:$homes" in 0:*"{package}/"*) echo offered ;; '
-            '0:*" found"*) echo absent ;; *) echo unknown ;; esac',
+            '0:*) case "$first" in "No activities found"|'
+            '[0-9]*" activities found:") echo absent ;; *) echo unknown ;; esac ;; '
+            "*) echo unknown ;; esac",
             f"echo HAPANELD_HOMES_END:{nonce}:0",
         )
     )

@@ -88,6 +88,7 @@ async def panel(
         change_entry=False,
         vendor_passes=0,
         vendor_drop=False,
+        homes_timeout=False,
         pause_at=None,
         paused=asyncio.Event(),
         resume=asyncio.Event(),
@@ -179,6 +180,8 @@ async def panel(
                     tmp_path,
                 )
                 return
+            if "HAPANELD_HOMES_BEGIN" in command and state.homes_timeout:
+                raise TimeoutError
             if "HAPANELD_VENDOR_BEGIN" in command:
                 state.vendor_passes += 1
                 if state.vendor_drop:
@@ -803,8 +806,10 @@ async def test_a_panel_whose_android_keeps_its_launcher_finishes_setup(
     """Android keeps its own launcher as HOME: nothing is left to finish."""
     (panel.directory / "home").write_text(AMAZON_HOME + "\n")
     if route == "set_refused":
-        # set-home-activity is sent and HOME still names the launcher.
+        # set-home-activity is sent and HOME still names the launcher, which
+        # proves the refusal: the listing is never needed, even if it hangs.
         (panel.directory / "refuse.home").touch()
+        panel.state.homes_timeout = True
     else:
         # The app answers that it cannot claim HOME, and Android does not list
         # it as a home screen.
@@ -829,7 +834,15 @@ async def test_a_panel_whose_android_keeps_its_launcher_finishes_setup(
 
 
 @pytest.mark.parametrize(
-    "case", ["offered", "listing_unread", "chooser", "lock_busy_offered"]
+    "case",
+    [
+        "offered",
+        "listing_unread",
+        "listing_error_exit_0",
+        "chooser",
+        "fallback_home",
+        "lock_busy_offered",
+    ],
 )
 async def test_a_pending_home_android_may_still_grant_stays_unfinished(
     panel: Any, case: str
@@ -839,6 +852,14 @@ async def test_a_pending_home_android_may_still_grant_stays_unfinished(
     (panel.directory / "incomplete.setup").touch()
     if case == "listing_unread":
         (panel.directory / "homes").write_text("Error: unknown command\n")
+    elif case == "listing_error_exit_0":
+        (panel.directory / "homes").write_text("Error: package service not found\n")
+    elif case == "fallback_home":
+        # Android shows Settings' FallbackHome until the panel unlocks.
+        (panel.directory / "home").write_text("com.android.settings/.FallbackHome\n")
+        (panel.directory / "homes").write_text(
+            f"1 activities found:\n  {AMAZON_HOME}\n"
+        )
     elif case == "chooser":
         # Android's chooser: the owner can still pick the panel app there.
         (panel.directory / "home").write_text(
@@ -863,6 +884,7 @@ async def test_a_pending_home_android_may_still_grant_stays_unfinished(
         "yes"
         if case in ("offered", "lock_busy_offered")
         else "not read"
-        if case in ("listing_unread", "chooser")
+        if case
+        in ("listing_unread", "listing_error_exit_0", "chooser", "fallback_home")
         else "no"
     )

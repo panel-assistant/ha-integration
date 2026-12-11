@@ -802,9 +802,11 @@ async def test_local_route_targets_are_never_requested_by_the_poll(
     assert not (panel.directory / "admin").exists()
 
 
+@pytest.mark.parametrize("took_home", [False, True], ids=["handback", "app_home"])
 async def test_a_panel_that_keeps_its_launcher_finishes_and_tells_the_owner_once(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
+    took_home: bool,
 ) -> None:
     """The Repair finishes; one notice says the app will not be the home screen."""
     _prepare(panel, "home_pending")
@@ -846,7 +848,10 @@ async def test_a_panel_that_keeps_its_launcher_finishes_and_tells_the_owner_once
     assert again.dismissed_version is not None
     assert again.created == told.created
 
-    # Once the panel app holds HOME after all, the notice goes.
+    # The notice lasts only while the request does. The owner handing HOME
+    # back (the launcher stays) or the panel app taking it both end it.
+    if took_home:
+        (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
     panel.state.health = replace(panel.state.health, home_pending=False)
     assert (await confirm())["type"] == "create_entry"
     assert registry.async_get_issue(DOMAIN, notice) is None
