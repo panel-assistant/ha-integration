@@ -35,6 +35,7 @@ _LOGGER = logging.getLogger(__name__)
 # How long the first read waits for a restarting app to reconnect, leaving
 # the rest of the step's budget for the HTTP fallback.
 RECONNECT_WAIT = 90.0
+_DATA_LAST_TRANSACTION = "webview_last_transaction"
 
 
 async def async_reconcile_webview_issue(
@@ -54,6 +55,9 @@ async def async_reconcile_webview_issue(
     )
 
     observation = status.webview
+    if observation is not None:
+        # Kept through a status read that fails, for Clear error.
+        _last_transactions(hass)[entry.entry_id] = observation.request_id
     if (
         CONF_TRANSPORT_USER_ID not in entry.data
         or observation is None
@@ -103,6 +107,14 @@ async def async_reconcile_webview_issue(
         release_panel_operation(hass, entry.entry_id)
 
 
+def _last_transactions(hass: HomeAssistant) -> dict[str, str | None]:
+    """Each entry's WebView transaction from the last status that was read."""
+    transactions: dict[str, str | None] = hass.data.setdefault(DOMAIN, {}).setdefault(
+        _DATA_LAST_TRANSACTION, {}
+    )
+    return transactions
+
+
 @callback
 def async_dismiss_webview_transaction(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """The owner cleared a Repair for an unfinished WebView step alone.
@@ -110,14 +122,10 @@ def async_dismiss_webview_transaction(hass: HomeAssistant, entry: ConfigEntry) -
     The transaction in the last status read from the panel stays cleared, so
     Finish setting up can run; a different transaction raises the Repair again.
     """
-    runtime = getattr(entry, "runtime_data", None)
-    snapshot = getattr(getattr(runtime, "coordinator", None), "data", None)
-    status = getattr(snapshot, "status", None)
-    observation = status.webview if isinstance(status, PanelStatus) else None
-    if observation is not None and observation.request_id is not None:
+    request_id = _last_transactions(hass).get(entry.entry_id)
+    if request_id is not None:
         hass.config_entries.async_update_entry(
-            entry,
-            data={**entry.data, CONF_WEBVIEW_DISMISSED: observation.request_id},
+            entry, data={**entry.data, CONF_WEBVIEW_DISMISSED: request_id}
         )
 
 
