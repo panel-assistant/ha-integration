@@ -30,11 +30,11 @@ from homeassistant.util import dt as dt_util
 
 from . import entity_filter_evidence as evidence
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
+from .device_areas import entity_area_id
 from .entity_filter_analyzer import (
     MAX_ENTITY_IDS,
     AnalysisResult,
     async_analyze_dashboard,
-    entity_area_id,
     finding_id,
     is_entity_id,
     uses_state_selectors,

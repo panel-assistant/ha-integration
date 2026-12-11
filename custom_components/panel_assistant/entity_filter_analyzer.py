@@ -13,7 +13,6 @@ import asyncio
 import hashlib
 import json
 import re
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from fnmatch import translate
 from functools import lru_cache
@@ -32,6 +31,7 @@ from homeassistant.helpers.target import (
 )
 from homeassistant.helpers.template import Template
 
+from .device_areas import device_area_id
 from .entity_filter_source import SourceIdentity
 from .entity_filter_streamline import StreamlineInputs, uses_streamline
 from .lovelace_adapter import AnalysisUnavailable, LoadedDashboard, async_load_dashboard
@@ -46,29 +46,6 @@ _LITERAL = re.compile(r"(?<![a-z0-9_])[a-z0-9_]+\.[a-z0-9_]+(?![a-z0-9_])")
 _PSEUDO_DOMAINS = {"variables", "config", "hass", "state", "states", "entity"}
 _TARGET_KEYS = {"entity_id", "device_id", "area_id", "floor_id", "label_id"}
 _MARKERS = ("{{", "{%", "[[[", "${", "hass.states", "states[")
-# Core 2026.11 added child devices, whose area comes from their parent when
-# they have none of their own; Core 2026.8 has neither.
-_EFFECTIVE_AREA_ID: Callable[[HomeAssistant, Any], str | None] | None = getattr(
-    dr, "async_get_effective_area_id", None
-)
-
-
-def device_area_id(hass: HomeAssistant, device: Any) -> str | None:
-    """Return the area a device sits in, a child device's parent area included."""
-    if _EFFECTIVE_AREA_ID is not None:
-        return _EFFECTIVE_AREA_ID(hass, device)
-    area_id: str | None = device.area_id
-    return area_id
-
-
-def entity_area_id(hass: HomeAssistant, entry: er.RegistryEntry) -> str | None:
-    """Return an entity's area, else its device's area as Core resolves it."""
-    if entry.area_id or not entry.device_id:
-        return entry.area_id
-    device = dr.async_get(hass).async_get(entry.device_id)
-    return device_area_id(hass, device) if device is not None else None
-
-
 _STRUCTURAL = {
     "domain",
     "entity_id",

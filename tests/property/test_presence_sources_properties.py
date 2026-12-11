@@ -18,6 +18,7 @@ import voluptuous as vol
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from custom_components.panel_assistant import device_areas
 from custom_components.panel_assistant import presence_evidence as pe
 from custom_components.panel_assistant import presence_sources as ps
 
@@ -229,20 +230,25 @@ def test_area_of_prefers_the_entity_area_then_the_device_area(
 ) -> None:
     """An entity's Area wins, else its device's, else none.
 
-    Promised by ``_area_of`` ("An entity's Area, else its device's").
+    Promised by ``entity_area_id`` ("an entity's area, else its device's area").
+    The device's own area stands in for Core's effective area here.
     """
     devices = SimpleNamespace(
         async_get=lambda i: SimpleNamespace(area_id=device_area) if known else None
     )
     entry = SimpleNamespace(area_id=entity_area, device_id=device_id)
-    result = ps._area_of(devices, entry)
+    with (
+        patch.object(device_areas.dr, "async_get", lambda _hass: devices),
+        patch.object(device_areas, "_EFFECTIVE_AREA_ID", None),
+    ):
+        result = device_areas.entity_area_id(None, entry)
+        assert device_areas.entity_area_id(None, None) is None
     if entity_area:
         assert result == entity_area
     elif device_id and known:
         assert result == device_area
     else:
         assert result is None
-    assert ps._area_of(devices, None) is None
 
 
 @given(

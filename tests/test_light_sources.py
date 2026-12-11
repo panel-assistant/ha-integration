@@ -44,7 +44,7 @@ from custom_components.panel_assistant.transport_sessions import async_get_sessi
 from .test_availability import _load
 from .test_device_name import _device
 from .test_management import MANAGED, Panel, _connect
-from .test_presence_sources import _motion_device, _settled
+from .test_presence_sources import _child_device, _motion_device, _settled
 from .test_transport import WsClientFactory, _receive
 
 FIXTURE = Path(__file__).parent / "fixtures" / "lights_result_v1.json"
@@ -212,6 +212,7 @@ async def test_area_lights_leave_out_screens_indicators_and_hidden_lights(
     hass_ws_client: WsClientFactory,
     hass_admin_user: Any,
     hass_access_token: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     kitchen = await _kitchen(hass, hass_admin_user.id)
 
@@ -222,6 +223,8 @@ async def test_area_lights_leave_out_screens_indicators_and_hidden_lights(
     # Worked out from the registries alone, so the reply carries it at once.
     expected = light_body({"id": kitchen.id, "name": "Kitchen"}, "area", ROWS, [])
     assert panel.result["lights"] == {"version": 1, **expected}
+    # Core 2026.12 asks users to report any read of a device's config entries.
+    assert "DeviceEntry.config_entries" not in caplog.text
     # Lights are never presence work: no key, no evidence, no recorder read.
     presence = async_get_presence_sources(hass).diagnostics()
     assert (presence["keys"], presence["evidence"], presence["recorder_reads"]) == (
@@ -373,6 +376,39 @@ async def test_the_picker_lists_every_light_that_could_count(
         {"entity_id": LAMP, "name": "Kitchen lamp", "area_name": "Kitchen"},
         {"entity_id": PORCH, "name": "Porch", "area_name": ""},
     ]
+
+
+@pytest.mark.skipif(
+    not hasattr(dr.DeviceRegistry, "async_get_or_create_child"),
+    reason="child devices arrived in Core 2026.11",
+)
+async def test_a_light_on_a_child_device_counts_in_its_parents_area(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    kitchen = await _kitchen(hass, hass_admin_user.id)
+    relay = _child_device(hass, _motion_device(hass, kitchen.id, "relay"), "output")
+    _light(hass, "light.kitchen_pendant", "Kitchen pendant", "on", device=relay)
+    await hass.async_block_till_done()
+
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, lights={"version": 1}
+    )
+
+    pendant = [
+        row
+        for row in panel.result["lights"]["lights"]
+        if row["entity_id"] == "light.kitchen_pendant"
+    ]
+    assert [row["area_name"] for row in pendant] == ["Kitchen"]
+    picker = await _command(panel, type="panel_assistant/ha_read", kind="light_sources")
+    assert {
+        "entity_id": "light.kitchen_pendant",
+        "name": "Kitchen pendant",
+        "area_name": "Kitchen",
+    } in picker["result"]["sources"]
 
 
 async def test_an_older_app_hello_gets_no_lights_and_lights_never_join_presence(

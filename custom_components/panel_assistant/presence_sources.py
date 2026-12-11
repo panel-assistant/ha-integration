@@ -78,6 +78,7 @@ from homeassistant.util import dt as dt_util
 
 from . import presence_evidence as pe
 from .const import DOMAIN
+from .device_areas import entity_area_id
 from .presence_protocol import (
     HA_READ_SCHEMA,
     LIGHTS_SCHEMA,
@@ -488,12 +489,7 @@ class PresenceSources:
         areas = ar.async_get(hass)
 
         def area_of(entry: er.RegistryEntry | None) -> str | None:
-            if entry is None:
-                return None
-            if entry.area_id:
-                return entry.area_id
-            device = devices.async_get(entry.device_id) if entry.device_id else None
-            return device.area_id if device is not None else None
+            return entity_area_id(hass, entry)
 
         def area_name(area_id: str | None) -> str:
             area = areas.async_get_area(area_id) if area_id else None
@@ -746,7 +742,6 @@ class PresenceSources:
     def presence_sources(self, user: User) -> list[dict[str, Any]]:
         """Every presence sensor the account may read, for the picker."""
         entities = er.async_get(self._hass)
-        devices = dr.async_get(self._hass)
         areas = ar.async_get(self._hass)
         rows: list[dict[str, Any]] = []
         for state in self._hass.states.async_all("binary_sensor"):
@@ -755,10 +750,7 @@ class PresenceSources:
             ):
                 continue
             entry = entities.async_get(state.entity_id)
-            area_id = entry.area_id if entry is not None else None
-            if not area_id and entry is not None and entry.device_id:
-                device = devices.async_get(entry.device_id)
-                area_id = device.area_id if device is not None else None
+            area_id = entity_area_id(self._hass, entry)
             area = areas.async_get_area(area_id) if area_id else None
             rows.append(
                 {
@@ -973,16 +965,6 @@ class PresenceSources:
             self._debouncer.async_schedule_call()
 
 
-def _area_of(devices: dr.DeviceRegistry, entry: er.RegistryEntry | None) -> str | None:
-    """An entity's Area, else its device's."""
-    if entry is None:
-        return None
-    if entry.area_id:
-        return entry.area_id
-    device = devices.async_get(entry.device_id) if entry.device_id else None
-    return device.area_id if device is not None else None
-
-
 def _area_name(areas: ar.AreaRegistry, area_id: str | None) -> str:
     area = areas.async_get_area(area_id) if area_id else None
     return area.name if area is not None else area_id or ""
@@ -1145,7 +1127,7 @@ class LightSources:
         if entry is None or not entry.device_id:
             return False
         device = dr.async_get(self._hass).async_get(entry.device_id)
-        return device is not None and not panels.isdisjoint(device.config_entries)
+        return device is not None and device.config_entry_id in panels
 
     def _resolve(
         self, session: PanelSession
@@ -1155,14 +1137,13 @@ class LightSources:
         hass = self._hass
         if request is None or hass.state is not CoreState.running:
             return None
-        devices = dr.async_get(hass)
         areas = ar.async_get(hass)
 
         def row(state: State, entry: er.RegistryEntry | None) -> dict[str, Any]:
             return {
                 "entity_id": state.entity_id,
                 "name": _name(state),
-                "area_name": _area_name(areas, _area_of(devices, entry)),
+                "area_name": _area_name(areas, entity_area_id(hass, entry)),
                 "available": _light_available(state),
             }
 
@@ -1188,7 +1169,7 @@ class LightSources:
         rows = [
             row(state, entry)
             for state, entry in self._counted()
-            if _area_of(devices, entry) == area_id
+            if entity_area_id(hass, entry) == area_id
         ]
         rows.sort(key=lambda light: (light["name"].casefold(), light["entity_id"]))
         area = areas.async_get_area(area_id)
@@ -1336,13 +1317,12 @@ class LightSources:
     @callback
     def light_sources(self, user: User) -> list[dict[str, Any]]:
         """Every light the account may read that could count, for the picker."""
-        devices = dr.async_get(self._hass)
         areas = ar.async_get(self._hass)
         rows = [
             {
                 "entity_id": state.entity_id,
                 "name": _name(state),
-                "area_name": _area_name(areas, _area_of(devices, entry)),
+                "area_name": _area_name(areas, entity_area_id(self._hass, entry)),
             }
             for state, entry in self._counted()
             if _readable(user, state.entity_id)
