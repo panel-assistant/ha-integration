@@ -785,7 +785,7 @@ class InstallerFailureFlow(RepairsFlow):
                 # Recorded before Core deletes this Repair as the flow ends,
                 # so the setup Repair stays folded into the cleared update.
                 async_await_update(self.hass, entry, awaited, apk_pending)
-                if not awaited and not apk_pending:
+                if not awaited:
                     # An unfinished WebView step alone: it stays cleared.
                     async_dismiss_webview_transaction(self.hass, entry)
         return self.async_create_entry(data={})
