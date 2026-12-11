@@ -144,9 +144,16 @@ export const ALL_PANELS_CSS = `
   .all .entity-table .entity-last{display:none;margin-top:2px;color:var(--dim);font-size:.8em;overflow:hidden;text-overflow:ellipsis}
   @container entitytable (width <= 1126px){.all .entity-table .entity-last{display:block}}
   .all #ef-about-label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  /* While the Entity filter is shown its scroller keeps the scrollbar's gutter whether or not the page overflows,
+     so the emptied entity card has the width its remembered height was measured at (card-size-memory.mjs) and the
+     page does not widen and narrow as the entities are drawn. Overlay scrollbars take no gutter either way. */
+  .all:has(>#all-entities:not([hidden])){scrollbar-gutter:stable}
   @media (max-width:600px){
     .all #ef-add,.all #ef-retired-load,.all #ef-clear-observed{white-space:normal;overflow-wrap:anywhere}
     .all #ef-add{height:auto;min-height:32px}
+    /* On a phone the reloaded message takes two lines where Loading takes one; both get two, so the entity
+       card below does not move down when the data lands. */
+    .all #all-entities .profile-toolbar-status{min-height:2lh}
   }
   /* A dormant exclusion's explanation and its button are read in full, never clipped to the cell. */
   .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}
