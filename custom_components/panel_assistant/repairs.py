@@ -100,7 +100,7 @@ from .repairs_send import (
     RepairReportFlow,
     ReportOnlyFlow,
 )
-from .repairs_webview import async_update_webview
+from .repairs_webview import async_dismiss_webview_transaction, async_update_webview
 from .support_report import async_send_support_report
 from .transport_binding import (
     ISSUE_DATA_ENTRY_ID,
@@ -785,6 +785,9 @@ class InstallerFailureFlow(RepairsFlow):
                 # Recorded before Core deletes this Repair as the flow ends,
                 # so the setup Repair stays folded into the cleared update.
                 async_await_update(self.hass, entry, awaited, apk_pending)
+                if not awaited and not apk_pending:
+                    # An unfinished WebView step alone: it stays cleared.
+                    async_dismiss_webview_transaction(self.hass, entry)
         return self.async_create_entry(data={})
 
     async def async_step_retry(
