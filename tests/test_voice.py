@@ -74,7 +74,7 @@ class FakePipeline:
         self.calls: list[dict[str, Any]] = []
         self.cancelled = False
         self.audio: list[bytes] = []
-        self.events: list[PipelineEvent] = [
+        self.events: list[Any] = [
             PipelineEvent(PipelineEventType.STT_START),
             PipelineEvent(PipelineEventType.STT_VAD_END),
             PipelineEvent(PipelineEventType.STT_END, {"stt_output": {"text": "hi"}}),
@@ -94,9 +94,12 @@ class FakePipeline:
     async def __call__(self, hass: HomeAssistant, **kwargs: Any) -> None:
         self.calls.append(kwargs)
         callback: Callable[[PipelineEvent], None] = kwargs["event_callback"]
-        # As in Core, listening starts before any audio is read.
+        # As in Core, the run and listening start before any audio is read.
         events = list(self.events)
-        if events and events[0].type is PipelineEventType.STT_START:
+        while events and events[0].type in (
+            PipelineEventType.RUN_START,
+            PipelineEventType.STT_START,
+        ):
             callback(events.pop(0))
         stream: AsyncIterable[bytes] = kwargs["stt_stream"]
         try:
@@ -106,7 +109,11 @@ class FakePipeline:
             self.cancelled = True
             raise
         for event in events:
-            callback(event)
+            # A test paces the run with a coroutine function between events.
+            if callable(event):
+                await event()
+            else:
+                callback(event)
 
 
 @pytest.fixture

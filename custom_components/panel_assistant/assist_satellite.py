@@ -149,6 +149,16 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._reply: asyncio.Task[None] | None = None
         # The turn's reply was streamed, so its drain finished it.
         self._reply_streamed = False
+        # A streamed TTS reply starts at Core's tts_start_streaming, before
+        # TTS_END: the stream URL from RUN_START, whether a reply has started,
+        # the listener whose follow-up INTENT_END decides, and a URL play
+        # TTS_END left for an early stream that could not start.
+        self._stream_url: str | None = None
+        self._reply_started = False
+        self._reply_listener: Listener | None = None
+        self._late_play: dict[str, Any] | None = None
+        # The streamed reply has already ended for this run.
+        self._reply_ended = False
         self._reply_run: VoiceRun | None = None
         # The session the turn's reply went to: its end settles the reply.
         self._reply_session: str | None = None
@@ -442,6 +452,11 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._reply_run = run
         self._reply_session = None
         self._reply_streamed = False
+        self._stream_url = None
+        self._reply_started = False
+        self._reply_listener = None
+        self._late_play = None
+        self._reply_ended = False
         self._continue_conversation = False
         self._outcome = None
         self._code = None
@@ -485,7 +500,13 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         if run is None:
             return
         data = event.data or {}
-        if event.type is PipelineEventType.STT_START:
+        if event.type is PipelineEventType.RUN_START:
+            tts_output = data.get("tts_output") or {}
+            if tts_output.get("stream_response") and isinstance(
+                url := tts_output.get("url"), str
+            ):
+                self._stream_url = url
+        elif event.type is PipelineEventType.STT_START:
             # After Core's duplicate-wake check, so only the panel that won
             # the wake word turns the room down.
             self._duck.duck(self.entity_id)
@@ -498,6 +519,13 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         elif event.type is PipelineEventType.INTENT_START:
             self._reply_text = ""
             self._reply_role = None
+        elif event.type is PipelineEventType.INTENT_PROGRESS and data.get(
+            "tts_start_streaming"
+        ):
+            # Core has started the spoken reply while the agent still writes:
+            # play it now, as ESPHome satellites do, rather than at TTS_END.
+            if self._stream_url is not None and not self._reply_started:
+                self._async_start_reply(run, self._stream_url, early=True)
         elif event.type is PipelineEventType.INTENT_PROGRESS:
             # As Core's pipeline does: a delta naming a role starts that
             # role's message, and only the assistant's words are the reply.
@@ -517,6 +545,9 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             self._continue_conversation = bool(
                 intent_output.get("continue_conversation")
             )
+            # A reply already streaming learns its follow-up before it drains.
+            if self._reply_listener is not None:
+                self._reply_listener.listen_after = self._continue_conversation
             response = intent_output.get("response") or {}
             if isinstance(response_type := response.get("response_type"), str):
                 self._outcome = response_type
@@ -528,40 +559,72 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             ).get("speech")
             if speech:
                 run.send({"kind": "reply", "text": speech, "final": True})
+        elif event.type is PipelineEventType.TTS_START:
+            if self._reply_ended:
+                # An early reply already ended: Core's TTS_START must not
+                # leave the satellite responding with nothing playing.
+                self._set_state(AssistSatelliteState.IDLE)
         elif event.type is PipelineEventType.TTS_END:
             if tts_output := data.get("tts_output"):
-                play = {
-                    "kind": "play",
-                    "url": panel_url(self.hass, tts_output["url"]),
-                    "continue_conversation": self._continue_conversation,
-                }
-                session = self._session
-                voice_stream = async_get_voice_stream(self.hass)
-                if (
-                    session is not None
-                    and voice_stream is not None
-                    and voice_stream.ready(session.voice_stream_client_id)
-                ):
-                    self._reply_session = session.token
-                    self._reply = self.hass.async_create_task(
-                        self._async_stream_reply(run, play, tts_output["url"], session),
-                        f"{self.entity_id}_voice_reply",
-                    )
-                elif session is not None:
-                    self._reply_session = session.token
-                    run.send(play)
+                if not self._reply_started:
+                    self._async_start_reply(run, tts_output["url"], early=False)
+                elif self._reply_listener is not None and not self._reply_streamed:
+                    # The early stream is still starting: if it cannot, the
+                    # reply plays by URL as it would have without it.
+                    self._late_play = self._play(tts_output["url"])
         elif event.type is PipelineEventType.ERROR:
             code = str(data.get("code", "error"))
             self._code = code
             run.send({"kind": "error", "code": code})
 
+    def _play(self, url: str) -> dict[str, Any]:
+        return {
+            "kind": "play",
+            "url": panel_url(self.hass, url),
+            "continue_conversation": self._continue_conversation,
+        }
+
+    @callback
+    def _async_start_reply(self, run: VoiceRun, url: str, *, early: bool) -> None:
+        """Start the turn's reply: streamed where the panel can, else by URL.
+
+        An early start, before TTS_END, only streams: a URL play would have
+        to name its follow-up before INTENT_END has said what it is.
+        """
+        session = self._session
+        if session is None:
+            return
+        voice_stream = async_get_voice_stream(self.hass)
+        if voice_stream is not None and voice_stream.ready(
+            session.voice_stream_client_id
+        ):
+            self._reply_started = True
+            self._reply_session = session.token
+            self._reply = self.hass.async_create_task(
+                self._async_stream_reply(
+                    run, self._play(url), url, session, by_url=not early
+                ),
+                f"{self.entity_id}_voice_reply",
+            )
+        elif not early:
+            self._reply_started = True
+            self._reply_session = session.token
+            run.send(self._play(url))
+
     async def _async_stream_reply(
-        self, run: VoiceRun, play: dict[str, Any], url: str, session: PanelSession
+        self,
+        run: VoiceRun,
+        play: dict[str, Any],
+        url: str,
+        session: PanelSession,
+        *,
+        by_url: bool = True,
     ) -> None:
         """Stream the reply to this panel alone, or send it by URL as before.
 
         A streamed reply is finished when its stream drains: the panel does
-        not report it played.
+        not report it played. An early stream that cannot start leaves the
+        reply to TTS_END, or plays the URL TTS_END already gave.
         """
         voice_stream = async_get_voice_stream(self.hass)
         try:
@@ -573,11 +636,23 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             if self._reply_run is not run or self._session is not session:
                 return False
             self._reply_streamed = True
-            run.send(play | {"stream": True, "stream_id": stream_id})
+            # An early reply can begin before INTENT_END names the follow-up;
+            # the panel takes it from the stream's end.
+            run.send(
+                play
+                | {
+                    "continue_conversation": listener.listen_after,
+                    "stream": True,
+                    "stream_id": stream_id,
+                }
+            )
+            # Speech has started, whatever Core's own stage events say.
+            self._set_state(AssistSatelliteState.RESPONDING)
             return True
 
         def _ended(outcome: str) -> None:
             if self._reply_run is run:
+                self._reply_ended = True
                 if outcome != OUTCOME_PLAYED:
                     self._continue_conversation = False
                 self.tts_response_finished()
@@ -588,12 +663,23 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             listen_after=play["continue_conversation"],
             ended=_ended,
         )
+        self._reply_listener = listener
         if (
-            voice_stream is None
-            or source is None
-            or not await voice_stream.async_play_reply(listener, source)
-        ) and self._session is session:
+            voice_stream is not None
+            and source is not None
+            and await voice_stream.async_play_reply(listener, source)
+        ) or self._session is not session:
+            return
+        if self._reply_listener is listener:
+            self._reply_listener = None
+        if by_url:
             run.send(play)
+        elif self._late_play is not None:
+            run.send(self._late_play)
+            self._late_play = None
+        elif self._reply_run is run:
+            # TTS_END has not come yet: it starts the reply as before.
+            self._reply_started = False
 
     @callback
     def tts_response_finished(self) -> None:

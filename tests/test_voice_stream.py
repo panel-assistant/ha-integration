@@ -143,11 +143,23 @@ class _ClipView(HomeAssistantView):
         self.fetched: list[str] = []
         # A clip named here is served only once its event is set.
         self.held: dict[str, asyncio.Event] = {}
+        # A clip named here sends its first half, then the rest once its
+        # event is set, as speech that is still being spoken does.
+        self.split: dict[str, asyncio.Event] = {}
 
-    async def get(self, request: web.Request, name: str) -> web.Response:
+    async def get(self, request: web.Request, name: str) -> web.StreamResponse:
         self.fetched.append(name)
         if (hold := self.held.get(name)) is not None:
             await hold.wait()
+        if (rest := self.split.get(name)) is not None:
+            body = CLIPS[name]
+            response = web.StreamResponse()
+            await response.prepare(request)
+            await response.write(body[: len(body) // 2])
+            await rest.wait()
+            await response.write(body[len(body) // 2 :])
+            await response.write_eof()
+            return response
         return web.Response(body=CLIPS[name])
 
 
@@ -1330,6 +1342,233 @@ async def test_a_reply_streams_to_the_answering_panel_only(
     await _played(panel_a)
     await hass.async_block_till_done()
     assert finished.call_count == 1
+
+
+def _streaming_run(url: str, *after_start: Any, tts_end: bool = True) -> list[Any]:
+    """Core's events for a reply spoken while the agent still writes it.
+
+    ``after_start`` runs between tts_start_streaming and INTENT_END.
+    """
+    return [
+        PipelineEvent(
+            PipelineEventType.RUN_START,
+            {"tts_output": {"url": url, "stream_response": True}},
+        ),
+        PipelineEvent(PipelineEventType.STT_START),
+        PipelineEvent(PipelineEventType.STT_VAD_END),
+        PipelineEvent(PipelineEventType.STT_END, {"stt_output": {"text": "hi"}}),
+        PipelineEvent(PipelineEventType.INTENT_START),
+        PipelineEvent(PipelineEventType.INTENT_PROGRESS, {"tts_start_streaming": True}),
+        *after_start,
+        PipelineEvent(
+            PipelineEventType.INTENT_END,
+            {"intent_output": {"continue_conversation": True}},
+        ),
+        *(
+            [
+                PipelineEvent(PipelineEventType.TTS_START, {"tts_input": "hello"}),
+                PipelineEvent(PipelineEventType.TTS_END, {"tts_output": {"url": url}}),
+            ]
+            if tts_end
+            else []
+        ),
+        PipelineEvent(PipelineEventType.RUN_END),
+    ]
+
+
+@LINGERING
+async def test_a_streamed_reply_plays_before_its_speech_has_finished(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The panel hears the start of the reply while the rest is still to come."""
+    monkeypatch.setitem(CLIPS, "spoken", _clip(3.0, "mp3"))
+    rest = asyncio.Event()
+    hass.data[_ClipView.name].split["spoken"] = rest
+    url = f"{base}/test_voice_stream/spoken"
+    pipeline.events = _streaming_run(url)
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    events = await _turn_events(panel, run_id)
+    plays = [event for event in events if event["kind"] == "play"]
+    assert len(plays) == 1 and plays[0]["stream"] is True
+    # The follow-up was known before the first audio: a panel reading the play
+    # alone, as earlier releases do, still re-arms.
+    assert plays[0]["continue_conversation"] is True
+    await _until(lambda: bool(speaker.streams) and bool(speaker.streams[0].chunks))
+    assert not rest.is_set()
+
+    rest.set()
+    await speaker.ended(1)
+    await _until(lambda: bool(wire.ends))
+    assert wire.ends[0]["outcome"] == "played"
+    assert wire.ends[0]["listen_after"] is True
+    assert speaker.seconds(0) == pytest.approx(
+        len(decode_clips([CLIPS["spoken"]])[0]) / 2 / NATIVE_RATE, abs=0.06
+    )
+    # One download serves the whole reply.
+    assert _fetched(hass) == ["spoken"]
+
+
+@LINGERING
+@pytest.mark.parametrize("cut", ["stopped", "session-ended"])
+async def test_a_reply_cut_off_mid_download_stops_its_download_and_decoder(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    cut: str,
+) -> None:
+    """Speech is still arriving when the reply is cut: nothing is left running.
+
+    A stop ends it at once; a panel that left while the speech stalls ends it
+    when the download has been idle for the reply's bound.
+    """
+    monkeypatch.setitem(CLIPS, "spoken", _clip(3.0, "mp3"))
+    if cut == "session-ended":
+        monkeypatch.setattr(voice_stream_module, "REPLY_IDLE_TIMEOUT", 0.5)
+    rest = asyncio.Event()
+    hass.data[_ClipView.name].split["spoken"] = rest
+    decoders: list[str] = []
+    decode = voice_stream_module._decode_progressively
+
+    def _recorded(*args: Any) -> None:
+        try:
+            decode(*args)
+        finally:
+            decoders.append("ended")
+
+    monkeypatch.setattr(voice_stream_module, "_decode_progressively", _recorded)
+    pipeline.events = _streaming_run(f"{base}/test_voice_stream/spoken")
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    events = await _turn_events(panel, run_id)
+    stream_id = next(e for e in events if e["kind"] == "play")["stream_id"]
+    await _until(lambda: bool(speaker.streams) and bool(speaker.streams[0].chunks))
+    if cut == "stopped":
+        reply = await panel.send(
+            {
+                "type": "panel_assistant/voice_stream_stop",
+                "session": panel.token,
+                "stream_id": stream_id,
+            }
+        )
+        assert reply["success"], reply
+    else:
+        await panel.client.close()
+        assert wire.socket is not None
+        await wire.socket.close()
+
+    # The decoder thread ends although the rest of the speech never came.
+    await _until(lambda: decoders == ["ended"], 3)
+    assert not rest.is_set()
+    rest.set()
+
+
+@LINGERING
+async def test_a_reply_starts_while_the_agent_is_still_speaking(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+) -> None:
+    """A run with no TTS_END yet still plays from tts_start_streaming."""
+    pipeline.events = _streaming_run(f"{base}/test_voice_stream/speech", tts_end=False)
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    events = await _turn_events(panel, run_id)
+    assert [event["kind"] for event in events][-2:] == ["play", "end"]
+    await speaker.ended(1)
+    await _until(lambda: bool(wire.ends))
+    assert wire.ends[0]["outcome"] == "played"
+    assert speaker.seconds(0) == _whole(_pcm("speech"))
+
+
+@LINGERING
+async def test_a_follow_up_decided_after_the_reply_started_reaches_its_end(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+) -> None:
+    """The play cannot know the agent asks a question; the stream's end says."""
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+
+    async def _playing() -> None:
+        await _until(lambda: bool(speaker.streams))
+
+    pipeline.events = _streaming_run(f"{base}/test_voice_stream/speech", _playing)
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    events = await _turn_events(panel, run_id)
+    play = next(event for event in events if event["kind"] == "play")
+    assert play["continue_conversation"] is False
+    await speaker.ended(1)
+    await _until(lambda: bool(wire.ends))
+    assert wire.ends[0]["listen_after"] is True
+
+
+@LINGERING
+async def test_a_reply_that_ended_before_tts_start_leaves_the_satellite_idle(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    finished: Any,
+) -> None:
+    """Core's late TTS_START cannot hold the satellite responding to nothing."""
+    panel, _wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    entity_id = _satellite(hass, entry)
+    states: list[str] = []
+
+    async def _spoken() -> None:
+        await _until(lambda: finished.call_count == 1)
+        states.append(hass.states.get(entity_id).state)
+
+    pipeline.events = _streaming_run(f"{base}/test_voice_stream/speech", _spoken)
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    await _turn_events(panel, run_id)
+    await hass.async_block_till_done()
+    # It was responding while the reply played, and is not once it ended.
+    assert states == ["idle"]
+    assert hass.states.get(entity_id).state != "responding"
+    assert speaker.streams
 
 
 # ---------------------------------------------------------------------------
