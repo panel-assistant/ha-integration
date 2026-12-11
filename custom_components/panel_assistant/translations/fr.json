@@ -1674,7 +1674,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -1734,7 +1734,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -1794,7 +1794,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -1854,7 +1854,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -1914,7 +1914,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -1974,7 +1974,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -2034,7 +2034,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -2094,7 +2094,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -2154,7 +2154,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -2214,7 +2214,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -2274,7 +2274,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -2350,7 +2350,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "L’autorisation Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}).\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nL’opération se poursuit automatiquement après l’autorisation.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
@@ -2446,7 +2446,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "L’autorisation Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}).\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nL’opération se poursuit automatiquement après l’autorisation.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
@@ -2542,7 +2542,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "L’autorisation Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}).\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nL’opération se poursuit automatiquement après l’autorisation.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
@@ -2638,7 +2638,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "L’autorisation Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}).\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nL’opération se poursuit automatiquement après l’autorisation.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
@@ -2728,7 +2728,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a interrompu la nouvelle tentative, car il n’a pas pu vérifier que le panneau correspond à celui de la tentative d’installation précédente. Assurez-vous qu’il s’agit bien du panneau sur lequel vous vouliez effectuer l’installation et vérifiez son adresse réseau actuelle.",
@@ -3018,7 +3018,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nIf you close this dialog, Home Assistant stops the retry and this repair stays in Repairs, so you can try again later. A step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. If you close it, Home Assistant stops following the retry and this repair stays in Repairs, so you can try again later; a step already sent to {panel} may still finish.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "L’autorisation Android sur {panel} est toujours nécessaire.\n\nPour corriger le problème :\n1. Lisez les [étapes d’autorisation ADB]({approval_url}).\n2. Sur {panel}, cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**.\n\nL’opération se poursuit automatiquement après l’autorisation.\n\n[En savoir plus]({learn_more_url})"
         },
         "error": {
