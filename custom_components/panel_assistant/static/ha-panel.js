@@ -9274,15 +9274,15 @@ function ut(e) {
 			r = null, u();
 		}, Math.max(0, e || 0));
 	}, f = () => {
-		a ? (s(), d(700)) : o && !st(o, ot(e)) && s();
+		a ? (s(), d(700)) : o && !st(o, ot(e)) && (s(), g());
 	}, p = () => {
-		a ? u(!0) : s();
+		a ? u(!0) : (s(), g());
 	}, m = !1, h = (e) => {
 		if (e === m) return;
 		m = e;
 		let t = e ? "addEventListener" : "removeEventListener";
 		globalThis[t]?.("resize", f), globalThis[t]?.("pagehide", p);
-	}, g = {
+	}, g = () => h(a || o !== null), _ = {
 		settle: (e) => {
 			a = !0, s(), h(!0), d(e);
 		},
@@ -9296,7 +9296,7 @@ function ut(e) {
 			c(), s(), a = !1, h(!1);
 		}
 	};
-	return Qe.set(e, g), g;
+	return Qe.set(e, _), _;
 }
 // src/entity-filter.mjs
 var dt = "panel_assistant/entity_filter/document/", ft = 100, pt = 50, mt = 50, B = 50, V = [

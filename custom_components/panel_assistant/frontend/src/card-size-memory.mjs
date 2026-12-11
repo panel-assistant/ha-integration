@@ -141,11 +141,12 @@ export function cardSizeMemory(root) {
   const schedule = delay => { if (timer !== null) clearTimeout(timer); timer = setTimeout(() => { timer = null; capture(); }, Math.max(0, delay || 0)); };
   // A resize that leaves the layout context as it was (a height-only change) keeps the held hints: they are still
   // the right footprint, and the page ends the hold itself. One that changes it drops them.
+  // A hold dropped here leaves nothing to serve, so the listeners go with it (sync).
   const onResize = () => {
     if (canWrite) { release(); schedule(700); return; }
-    if (held && !sameContext(held, context(root))) release();
+    if (held && !sameContext(held, context(root))) { release(); sync(); }
   };
-  const onPageHide = () => { if (canWrite) capture(true); else release(); };
+  const onPageHide = () => { if (canWrite) capture(true); else { release(); sync(); } };
   // The window listeners exist only while there is a hold or a capture to serve; they close over the root.
   let listening = false;
   const listen = on => {
@@ -155,6 +156,7 @@ export function cardSizeMemory(root) {
     globalThis[method]?.('resize', onResize);
     globalThis[method]?.('pagehide', onPageHide);
   };
+  const sync = () => listen(canWrite || held !== null);
   // The page has drawn its data: the hint has done its work and goes now, so a shorter page shrinks the card in the
   // frame it is drawn. The capture follows after the delay (each call restarts it); restore waits for invalidate.
   const settle = delay => { canWrite = true; release(); listen(true); schedule(delay); };

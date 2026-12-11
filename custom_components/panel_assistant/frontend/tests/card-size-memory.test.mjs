@@ -144,3 +144,27 @@ test('window listeners exist only while a hint is held or a settled card can be 
   second.memory.invalidate();
   assert.equal(listeners(), before);
 });
+
+test('a hold dropped by a width change or pagehide removes the listeners, and the next settle registers them again', () => {
+  // Memories left holding by earlier tests answer pagehide too: let them first, so the count below is this memory's.
+  events.dispatchEvent(new Event('pagehide'));
+  const before = listeners();
+  const { root, card, memory } = wall(900);
+  memory.settle(0); runTimers(); memory.invalidate();
+  assert.equal(memory.restore(), true);
+  assert.equal(listeners(), before + 2);
+  card.width = 500; root.width = 500;
+  resize();
+  assert.equal(card.style.minHeight, '');
+  assert.equal(listeners(), before, 'a width change ends the hold and its listeners');
+  card.width = 800; root.width = 800;
+  assert.equal(memory.restore(), true);
+  assert.equal(listeners(), before + 2);
+  events.dispatchEvent(new Event('pagehide'));
+  assert.equal(card.style.minHeight, '');
+  assert.equal(listeners(), before, 'pagehide during a hold ends it and its listeners');
+  memory.settle(0);
+  assert.equal(listeners(), before + 2, 'the drawn page registers them again');
+  memory.invalidate();
+  assert.equal(listeners(), before);
+});
