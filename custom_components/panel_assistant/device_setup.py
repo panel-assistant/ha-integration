@@ -94,15 +94,16 @@ def update_unconfirmed(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     Its Repair, of any kind, still exists (an ignored one too: ignoring is not
     confirming), or the owner cleared it before the panel was seen on its build.
     """
+    return CONF_DEVICE_SETUP_AWAITS in entry.data or _update_repair_open(
+        hass, entry.entry_id
+    )
+
+
+def _update_repair_open(hass: HomeAssistant, entry_id: str) -> bool:
     from .repairs_failure import panel_failure_issue_id
 
-    return (
-        CONF_DEVICE_SETUP_AWAITS in entry.data
-        or ir.async_get(hass).async_get_issue(
-            DOMAIN, panel_failure_issue_id(f"update:{entry.entry_id}")
-        )
-        is not None
-    )
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    return ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
 
 
 def _learn_more_url() -> str:
@@ -157,8 +158,13 @@ def async_mark_owed(
     if replace_awaited:
         # A delivered operation replaces the cleared update still awaited.
         data.pop(CONF_DEVICE_SETUP_AWAITS, None)
-    if data.get(CONF_DEVICE_SETUP_OWED) != OWED_INSTALL:
-        # The first reason recorded stays; both owe the same pass.
+    owed = data.get(CONF_DEVICE_SETUP_OWED)
+    if owed != OWED_INSTALL and not (
+        owed == OWED_UPDATE and _update_repair_open(hass, entry.entry_id)
+    ):
+        # The first reason recorded stays; both owe the same pass. An install
+        # does not take the pass from a failed update whose Repair still
+        # stands: clearing that Repair still waits for its build.
         data[CONF_DEVICE_SETUP_OWED] = reason
     if reason == OWED_INSTALL:
         # Only a successful install applies the previous setup's defaults.
