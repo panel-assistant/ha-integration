@@ -228,6 +228,33 @@ def async_clear_adb_authorization(hass: HomeAssistant, entry_id: str) -> None:
         _issue(hass, issue_id, panel_display_name(hass, entry), "update", "")
 
 
+def _retained(events: list[Any]) -> list[Any]:
+    """At most the newest ``_MAX_EVENTS``, keeping each failed build longest.
+
+    The newest update event for each build ages out last: that build is what
+    Clear error waits for. Held Try agains and repeats go first, oldest first.
+    """
+    targets: set[str] = set()
+    builds: set[int] = set()
+    for index in range(len(events) - 1, -1, -1):
+        event = events[index]
+        if isinstance(event, dict) and event.get("kind") == "update":
+            target = event.get("target_version")
+            if isinstance(target, str) and target not in targets:
+                targets.add(target)
+                builds.add(index)
+    excess = len(events) - _MAX_EVENTS
+    dropped: set[int] = set()
+    for last in (False, True):
+        for index in range(len(events)):
+            if excess <= 0:
+                break
+            if (index in builds) is last:
+                dropped.add(index)
+                excess -= 1
+    return [event for index, event in enumerate(events) if index not in dropped]
+
+
 class _FailureStore:
     """Serialize the small private history; the issue itself holds no report."""
 
@@ -262,7 +289,7 @@ class _FailureStore:
             updated = {
                 **records,
                 issue_id: {
-                    "events": [*events[-(_MAX_EVENTS - 1) :], event],
+                    "events": _retained([*events, event]),
                     # A cleared error's next failure starts a new generation,
                     # even when its report is identical.
                     "generation": previous.get("generation") or secrets.token_hex(8),
