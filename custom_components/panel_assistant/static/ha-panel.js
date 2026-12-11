@@ -9273,24 +9273,30 @@ function ut(e) {
 		r !== null && clearTimeout(r), r = setTimeout(() => {
 			r = null, u();
 		}, Math.max(0, e || 0));
-	}, f = (e) => {
-		a = !0, d(e);
+	}, f = () => {
+		a ? (s(), d(700)) : o && !st(o, ot(e)) && (s(), g());
 	}, p = () => {
-		c(), s(), a = !1;
-	};
-	globalThis.addEventListener?.("resize", () => {
-		a ? (s(), d(700)) : o && !st(o, ot(e)) && s();
-	}), globalThis.addEventListener?.("pagehide", () => {
-		a ? u(!0) : s();
-	});
-	let m = {
-		settle: f,
+		a ? u(!0) : (s(), g());
+	}, m = !1, h = (e) => {
+		if (e === m) return;
+		m = e;
+		let t = e ? "addEventListener" : "removeEventListener";
+		globalThis[t]?.("resize", f), globalThis[t]?.("pagehide", p);
+	}, g = () => h(a || o !== null), _ = {
+		settle: (e) => {
+			a = !0, s(), h(!0), d(e);
+		},
 		capture: u,
 		release: s,
-		restore: l,
-		invalidate: p
+		restore: () => {
+			let e = l();
+			return e && h(!0), e;
+		},
+		invalidate: () => {
+			c(), s(), a = !1, h(!1);
+		}
 	};
-	return Qe.set(e, m), m;
+	return Qe.set(e, _), _;
 }
 // src/entity-filter.mjs
 var dt = "panel_assistant/entity_filter/document/", ft = 100, pt = 50, mt = 50, B = 50, V = [

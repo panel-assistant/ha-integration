@@ -6,7 +6,12 @@
 // settle; there is no timed fallback release, since the page ends every hold itself when its load's outcome
 // is known (the app releases after 35 s, which emptied a card whose read was still pending); it never reads the
 // app's info.js high-water mark or calls its column alignment; a resize that keeps the layout context (a
-// height-only change) keeps the held hints, where the app drops them on every resize. It stores only stable opaque card keys
+// height-only change) keeps the held hints, where the app drops them on every resize; settle() releases the hints
+// at once, in the frame the page draws its data, and only the measurement waits for the delay (the app releases at
+// that measurement, so redraws arriving within the delay kept a taller page's hint on a shorter one); its window
+// resize and pagehide listeners are registered only while hints are held or a settled card can be captured, and
+// removed on invalidate(), which the page calls when it is hidden or its sidebar is removed, so a removed sidebar
+// leaves none behind and a remount registers one pair. It stores only stable opaque card keys
 // and bounded CSS-pixel heights; card text and settings never enter storage. A remembered height is a
 // temporary first-paint hint, not layout authority, and is released when the page has drawn its data.
 // The root names its page in data-card-size-page and its markup epoch in data-card-size-epoch; its direct
@@ -134,19 +139,31 @@ export function cardSizeMemory(root) {
     else frame = (globalThis.requestAnimationFrame ?? (callback => setTimeout(callback, 0)))(run);
   };
   const schedule = delay => { if (timer !== null) clearTimeout(timer); timer = setTimeout(() => { timer = null; capture(); }, Math.max(0, delay || 0)); };
-  // The page has drawn its data: capture after the delay (each call restarts it) and let restore wait for invalidate.
-  const settle = delay => { canWrite = true; schedule(delay); };
-  // The drawn footprint is not one to remember (a filter, a closed card, a reload under way): drop the hints
-  // and pending capture, and let the next restore apply the memory again.
-  const invalidate = () => { stop(); release(); canWrite = false; };
   // A resize that leaves the layout context as it was (a height-only change) keeps the held hints: they are still
   // the right footprint, and the page ends the hold itself. One that changes it drops them.
-  globalThis.addEventListener?.('resize', () => {
+  // A hold dropped here leaves nothing to serve, so the listeners go with it (sync).
+  const onResize = () => {
     if (canWrite) { release(); schedule(700); return; }
-    if (held && !sameContext(held, context(root))) release();
-  });
-  globalThis.addEventListener?.('pagehide', () => { if (canWrite) capture(true); else release(); });
-  const api = { settle, capture, release, restore, invalidate };
+    if (held && !sameContext(held, context(root))) { release(); sync(); }
+  };
+  const onPageHide = () => { if (canWrite) capture(true); else { release(); sync(); } };
+  // The window listeners exist only while there is a hold or a capture to serve; they close over the root.
+  let listening = false;
+  const listen = on => {
+    if (on === listening) return;
+    listening = on;
+    const method = on ? 'addEventListener' : 'removeEventListener';
+    globalThis[method]?.('resize', onResize);
+    globalThis[method]?.('pagehide', onPageHide);
+  };
+  const sync = () => listen(canWrite || held !== null);
+  // The page has drawn its data: the hint has done its work and goes now, so a shorter page shrinks the card in the
+  // frame it is drawn. The capture follows after the delay (each call restarts it); restore waits for invalidate.
+  const settle = delay => { canWrite = true; release(); listen(true); schedule(delay); };
+  // The drawn footprint is not one to remember (a filter, a closed card, a reload under way, the page hidden or
+  // removed): drop the hints, the pending capture and the listeners, and let the next restore apply the memory again.
+  const invalidate = () => { stop(); release(); canWrite = false; listen(false); };
+  const api = { settle, capture, release, restore: () => { const applied = restore(); if (applied) listen(true); return applied; }, invalidate };
   instances.set(root, api);
   return api;
 }
