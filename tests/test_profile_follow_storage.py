@@ -407,3 +407,46 @@ async def test_invalid_restored_intent_is_read_only_and_preserves_saved_bytes(
     await restored.async_load()
     assert restored.view()["writable"] is False
     assert await store.async_load() == data
+
+
+@pytest.mark.parametrize(
+    "landed", [True, False], ids=["after-rename", "nothing-written"]
+)
+async def test_a_raised_profile_write_is_judged_by_what_the_disk_holds(
+    hass: HomeAssistant,
+    admin: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    landed: bool,
+) -> None:
+    """Core 2027.1 raises a failed write, possibly after the rename."""
+    saved = (await _save(admin))["profile"]
+    profiles = await async_get_profile_library(hass)
+    before, generation = profiles.view(), profiles.generation
+    write = Store.async_save
+
+    async def raising(self: Any, data: Any) -> None:
+        if self.key != f"{DOMAIN}.device_profiles":
+            await write(self, data)
+            return
+        if landed:
+            await write(self, data)
+        raise WriteError("controlled failure after the write")
+
+    with monkeypatch.context() as fault:
+        fault.setattr(Store, "async_save", raising)
+        reply = await _request(
+            admin,
+            "save",
+            yaml=YAML + "# raised write\n",
+            edit_key=saved["key"],
+            expected_generation=generation,
+        )
+    if landed:
+        assert reply["success"], reply
+        assert profiles.generation > generation
+        assert profiles.view() != before
+    else:
+        assert not reply["success"]
+        assert reply["error"]["code"] == "profile_unavailable"
+        assert profiles.view() == before
+        assert profiles.generation == generation

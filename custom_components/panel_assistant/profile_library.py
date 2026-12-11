@@ -9,6 +9,7 @@ import logging
 import re
 import uuid
 from collections.abc import Callable, Coroutine
+from contextlib import suppress
 from copy import deepcopy
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
@@ -20,6 +21,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .device import panel_display_name
@@ -569,7 +571,10 @@ class ProfileLibrary:
         # Core can expose its queued data on readback before writing it to disk.
         if durable and store.hass.is_stopping:
             raise HomeAssistantError("The profile library is shutting down.")
-        await store.async_save(saved)
+        # Core 2027.1 raises a failed write, possibly after the rename: the
+        # readback, not the error, decides whether the profiles were saved.
+        with suppress(WriteError):
+            await store.async_save(saved)
         if await store.async_load() != saved:
             raise HomeAssistantError("The profile library could not be saved.")
 
