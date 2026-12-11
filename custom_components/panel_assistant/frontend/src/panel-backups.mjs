@@ -25,7 +25,7 @@ const RETAINED_REASONS = new Map([
 export const BACKUPS_MARKUP = `<div id="all-backups" hidden>
   <p id="pb-intro" class="note note-measure"></p>
   <p id="pb-status" class="muted" role="status" aria-live="polite" hidden></p>
-  <div id="pb-panels" class="cards"></div>
+  <div id="pb-panels" class="card-grid"></div>
 </div>`;
 
 const TEXT = { 'pb-intro': 'intro' };
