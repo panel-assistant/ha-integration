@@ -317,6 +317,57 @@ async def test_a_registry_change_reads_only_the_new_sensor(
     assert presence.stats.last_read["entities"] == 1
 
 
+def _child_device(
+    hass: HomeAssistant, parent: dr.DeviceEntry, name: str
+) -> dr.DeviceEntry:
+    """A device under another, with no Area of its own (Core 2026.11 on)."""
+    child: dr.DeviceEntry = dr.async_get(hass).async_get_or_create_child(
+        config_entry_id=parent.config_entry_id,
+        identifiers={("zha", name)},
+        parent_device_id=parent.id,
+    )
+    assert child.area_id is None
+    return child
+
+
+@pytest.mark.skipif(
+    not hasattr(dr.DeviceRegistry, "async_get_or_create_child"),
+    reason="child devices arrived in Core 2026.11",
+)
+async def test_a_sensor_on_a_child_device_is_in_its_parents_area(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, freezer, hass_admin_user.id)
+    hub = _motion_device(
+        hass, ar.async_get(hass).async_get_area_by_name("Kitchen").id, "hub"
+    )
+    _sensor(hass, DOOR_MOTION, "zha", _child_device(hass, hub, "door"))
+    hass.states.async_set(
+        DOOR_MOTION, "off", {"device_class": "motion", "friendly_name": "Door motion"}
+    )
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
+    )
+
+    result = await _push(hass, panel)
+
+    assert [source["entity_id"] for source in result["sources"]] == [
+        DOOR_MOTION,
+        MOTION,
+    ]
+    assert result["sources"][0]["area_name"] == "Kitchen"
+    picker = await _read(panel, kind="presence_sources")
+    door = [
+        row for row in picker["result"]["sources"] if row["entity_id"] == DOOR_MOTION
+    ]
+    assert [row["area_name"] for row in door] == ["Kitchen"]
+
+
 async def test_a_panel_sees_only_what_its_account_may_read(
     recorder_mock: Any,
     hass: HomeAssistant,
