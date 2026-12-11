@@ -357,10 +357,15 @@ def async_await_update(
     Every build waits, one an earlier cleared Repair named too: a later
     WebView-only failure names only the build already running.
     """
+    from .repairs_failure import names_app_build
+
     if entry.data.get(CONF_DEVICE_SETUP_OWED) != OWED_UPDATE:
         return
     awaited = list(entry.data.get(CONF_DEVICE_SETUP_AWAITS, []))
     for event in events:
+        if not names_app_build(event):
+            # A recovered WebView step: the app is the build already running.
+            continue
         # Only the app build: the pass does not depend on the WebView.
         build = {
             key: event[key]
@@ -369,9 +374,10 @@ def async_await_update(
         }
         if build not in awaited:
             awaited.append(build)
-    hass.config_entries.async_update_entry(
-        entry, data={**entry.data, CONF_DEVICE_SETUP_AWAITS: awaited}
-    )
+    if awaited:
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_DEVICE_SETUP_AWAITS: awaited}
+        )
 
 
 @callback

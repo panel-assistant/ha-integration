@@ -730,6 +730,19 @@ async def async_clear_update_failure_if_installed(
         async_awaited_update_confirmed(hass, entry)
 
 
+def names_app_build(event: dict[str, Any]) -> bool:
+    """Whether a failed update names an app build the panel must reach.
+
+    A pending WebView the provider recovered names none: no target, and no
+    build the panel ran before. It proves no build, and needs none.
+    """
+    return not (
+        event.get("webview_pending")
+        and not isinstance(event.get("target_version"), str)
+        and "observed_before" not in event
+    )
+
+
 def updates_reached(
     updates: list[Any],
     installed_version: str,
@@ -742,9 +755,10 @@ def updates_reached(
     """Whether the panel runs every app build these failed updates named.
 
     A later WebView-only failure names only the build already running, so it
-    never confirms the app build an earlier failed update still needs. The
-    newest alone says whether the WebView step is still owed: each update
-    retries it, and a bundle's placeholder is followed by its own outcome.
+    never confirms the app build an earlier failed update still needs. One
+    that names no app build (``names_app_build``) needs none. The newest
+    alone says whether the WebView step is still owed: each update retries
+    it, and a bundle's placeholder is followed by its own outcome.
     """
     return bool(updates) and all(
         isinstance(update, dict)
@@ -776,6 +790,8 @@ def update_event_reached(
         and not webview_completed
     ):
         return False
+    if previous is not None and not names_app_build(previous):
+        return True
     target = previous.get("target_version") if previous is not None else None
     if not isinstance(target, str):
         if previous is None:
