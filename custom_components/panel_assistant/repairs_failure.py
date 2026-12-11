@@ -751,6 +751,10 @@ async def async_record_apk_submission(
         "reason": "The APK submission still needs verification",
         "apk_submission": True,
     }
+    if entry is not None and CONF_DEVICE_SETUP_AWAITS in entry.data:
+        # Sent after the owner cleared an update: proof the panel runs this
+        # APK replaces that wait. Proof of an earlier APK never does.
+        event["replaces_awaited"] = True
 
     async def settle(replacement: dict[str, Any] | None) -> None:
         write = hass.async_create_task(
@@ -888,6 +892,25 @@ async def async_record_update_failure(
         event["install_reason"] = error.install_reason
         if apk_attempt_scoped:
             event["apk_attempt_scoped"] = True
+            if error.install_reason in {"unknown_reply", "helper_failure"}:
+                # This result stands in for this attempt's own submission, so
+                # it keeps that submission's claim on a cleared update's wait.
+                store = _failure_store(hass)
+                async with store.lock:
+                    saved = (await store.load()).get(issue_id, {}).get("events")
+                submission = next(
+                    (
+                        item
+                        for item in reversed(saved if isinstance(saved, list) else [])
+                        if isinstance(item, dict) and item.get("apk_submission") is True
+                    ),
+                    None,
+                )
+                if (
+                    submission is not None
+                    and submission.get("replaces_awaited") is True
+                ):
+                    event["replaces_awaited"] = True
     # The update service wraps transport failures for its toast. Keep only
     # structured transfer details in the Repair, never raw exception messages.
     cause: BaseException | None = error
@@ -1312,6 +1335,19 @@ async def async_setup_update_pending(
     )
 
 
+async def async_awaited_replacement_pending(hass: HomeAssistant, entry_id: str) -> bool:
+    """Whether an APK sent after Clear error still owes the proof that ends the wait."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None or CONF_DEVICE_SETUP_AWAITS not in entry.data:
+        return False
+    store = _failure_store(hass)
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    async with store.lock:
+        record = (await store.load()).get(issue_id, {})
+        unresolved = _unresolved_apk_updates(record.get("events"))
+    return any(event.get("replaces_awaited") is True for event in unresolved)
+
+
 async def async_clear_update_failure_if_installed(
     hass: HomeAssistant,
     entry_id: str,
@@ -1333,6 +1369,8 @@ async def async_clear_update_failure_if_installed(
     # A record can exist without its Repair (an update still running, or one
     # restored at startup), so the record decides, not the registry.
     cleared_event: dict[str, Any] | None = None
+    # The panel proved it runs the APK this update delivered.
+    apk_delivered = False
     proved_record: dict[str, Any] | None = None
     store = _failure_store(hass)
 
@@ -1370,7 +1408,7 @@ async def async_clear_update_failure_if_installed(
     prior_cancellations = caller.cancelling() if caller is not None else 0
 
     def reached(record: dict[str, Any]) -> bool:
-        nonlocal cleared_event
+        nonlocal cleared_event, apk_delivered
         # The shield lets the write settle, but a cancellation requested
         # before publication retires its proof even before the caller resumes.
         if caller is not None and caller.cancelling() > prior_cancellations:
@@ -1407,6 +1445,7 @@ async def async_clear_update_failure_if_installed(
                 )
             if not proved:
                 return False
+            apk_delivered = previous.get("replaces_awaited") is True
             # The APK's proof is its own build's alone: every update recorded
             # before it still needs its build, and so does a later one that
             # sent no APK. A later APK attempt is the saved APK's to govern.
@@ -1424,6 +1463,13 @@ async def async_clear_update_failure_if_installed(
         )
 
     def cleared() -> None:
+        if apk_delivered and (entry := hass.config_entries.async_get_entry(entry_id)):
+            from .device_setup import async_replace_awaited
+
+            # An APK sent after the owner cleared an update, that the panel
+            # proved it runs after its install timed out, replaces that wait,
+            # as a returned delivery does (``_replace_awaited`` in update.py).
+            async_replace_awaited(hass, entry)
         if (
             not verified_success
             and cleared_event is not None

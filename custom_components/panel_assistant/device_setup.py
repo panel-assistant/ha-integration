@@ -167,18 +167,35 @@ def _coordinator(entry: ConfigEntry) -> Any:
 
 
 @callback
-def async_mark_owed(hass: HomeAssistant, entry: ConfigEntry, reason: str) -> None:
+def async_replace_awaited(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """A later update was delivered: it no longer waits for the cleared one."""
+    if CONF_DEVICE_SETUP_AWAITS in entry.data:
+        hass.config_entries.async_update_entry(entry, data=_without_awaited(entry.data))
+        _async_settle(hass, entry.entry_id)
+
+
+@callback
+def async_mark_owed(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    reason: str,
+    *,
+    replace_awaited: bool = True,
+) -> None:
     """Record that the owner's install or update owes this panel the pass.
 
     Written before the pass starts, so a restart or reload before it finishes
-    leaves the Repair rather than a pass nobody owes.
+    leaves the Repair rather than a pass nobody owes. ``replace_awaited`` is
+    False for an update not yet delivered: until it is, the cleared update
+    that was still awaited stays awaited (``async_replace_awaited``).
     """
     data = dict(entry.data)
     if data.get(CONF_DEVICE_SETUP_OWED) != OWED_INSTALL:
         # The first reason recorded stays; both owe the same pass.
         data[CONF_DEVICE_SETUP_OWED] = reason
-    # A new install or update no longer waits for the one the owner cleared.
-    data.pop(CONF_DEVICE_SETUP_AWAITS, None)
+    if replace_awaited:
+        # A delivered install or update replaces the cleared update awaited.
+        data.pop(CONF_DEVICE_SETUP_AWAITS, None)
     if reason == OWED_INSTALL:
         # Only a successful install applies the previous setup's defaults.
         data[CONF_INSTALL_AREA_PENDING] = data[CONF_INSTALL_APPS_PENDING] = True
