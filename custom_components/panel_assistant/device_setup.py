@@ -1242,12 +1242,13 @@ def _another_launcher(home: str, package: str) -> bool:
     Nor is Settings' ``FallbackHome``, which Android shows only until the
     panel unlocks after a boot.
     """
-    owner, slash, name = home.partition("/")
+    from .adb_protocol import _SERVICE_COMPONENT
+
+    owner, _, name = home.partition("/")
     return (
-        bool(slash and owner and name)
+        _SERVICE_COMPONENT.fullmatch(home) is not None
         and owner not in (package, "android")
         and not name.endswith("FallbackHome")
-        and not any(character.isspace() for character in home)
     )
 
 

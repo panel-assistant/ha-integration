@@ -821,6 +821,9 @@ async def test_a_panel_whose_android_keeps_its_launcher_finishes_setup(
         ("chooser", "no_button"),
         # Settings' FallbackHome, shown until the panel unlocks after a boot.
         ("fallback_home", "other_home"),
+        # Readbacks that name no single launcher component.
+        ("extra_slash", "other_home"),
+        ("not_a_component", "other_home"),
     ],
 )
 async def test_a_pending_home_android_did_not_refuse_stays_unfinished(
@@ -838,7 +841,14 @@ async def test_a_pending_home_android_did_not_refuse_stays_unfinished(
         )
         (panel.directory / "refuse.home").touch()
     else:
-        (panel.directory / "home").write_text("com.android.settings/.FallbackHome\n")
+        (panel.directory / "home").write_text(
+            {
+                "fallback_home": "com.android.settings/.FallbackHome",
+                "extra_slash": "com.vendor/.Home/extra",
+                "not_a_component": "#/#",
+            }[case]
+            + "\n"
+        )
         (panel.directory / "refuse.home").touch()
     panel.state.health = replace(
         panel.state.health, setup_complete=True, home_pending=True
