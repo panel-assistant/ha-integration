@@ -7636,7 +7636,7 @@ var pe = "panel_assistant/panel_backups", me = {
 	["expired", "reclaimExpired"],
 	["central-recovery-unavailable", "reclaimCentralUnavailable"],
 	["transfer-failed", "reclaimTransferFailed"]
-]), ve = "<div id=\"all-backups\" hidden>\n  <p id=\"pb-intro\" class=\"note note-measure\"></p>\n  <p id=\"pb-status\" class=\"muted\" role=\"status\" aria-live=\"polite\" hidden></p>\n  <div id=\"pb-panels\" class=\"cards\"></div>\n</div>", ye = { "pb-intro": "intro" }, be = (e) => {
+]), ve = "<div id=\"all-backups\" hidden>\n  <p id=\"pb-intro\" class=\"note note-measure\"></p>\n  <p id=\"pb-status\" class=\"muted\" role=\"status\" aria-live=\"polite\" hidden></p>\n  <div id=\"pb-panels\" class=\"card-grid\"></div>\n</div>", ye = { "pb-intro": "intro" }, be = (e) => {
 	let t = Date.parse(e ?? "");
 	return Number.isNaN(t) ? null : t;
 };
@@ -11505,9 +11505,11 @@ var Jn = 20, Yn = (e) => `/panel-assistant/all/${e}`, Xn = `
   .all select{min-height:0;flex:initial}
 
   .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
-  /* Backups: a backup card reads well from about 300 px, so the wall uses narrower columns than the shared
-     400 px card wall and a laptop shows three across (four on a wide window). */
-  .all #pb-panels{columns:300px}
+  /* Backups: a backup card reads well from about 300 px, so the wall uses narrower tracks than the shared
+     400 px card grid and a laptop shows three across (four or five on a wide window). A grid, not a column
+     wall: Safari's column balancing poured every card into the first column while the others stood empty,
+     on and off as the cards changed (seen 2026-12-11), and a grid's track count follows only its width. */
+  .all #pb-panels{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
   /* Findings: a set's explanation reads like the card's own notes, not the dimmer disclosure text. */
   .all .finding-set>p.note{color:var(--ok-dim);font-size:.82rem;line-height:normal}
   /* Check, Send, Panel tools and Recovery: one row of four when four fit, else two by two, else one column.

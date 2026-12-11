@@ -53,9 +53,11 @@ export const ALL_PANELS_CSS = `
   .all select{min-height:0;flex:initial}
 
   .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
-  /* Backups: a backup card reads well from about 300 px, so the wall uses narrower columns than the shared
-     400 px card wall and a laptop shows three across (four on a wide window). */
-  .all #pb-panels{columns:300px}
+  /* Backups: a backup card reads well from about 300 px, so the wall uses narrower tracks than the shared
+     400 px card grid and a laptop shows three across (four or five on a wide window). A grid, not a column
+     wall: Safari's column balancing poured every card into the first column while the others stood empty,
+     on and off as the cards changed (seen 2026-12-11), and a grid's track count follows only its width. */
+  .all #pb-panels{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
   /* Findings: a set's explanation reads like the card's own notes, not the dimmer disclosure text. */
   .all .finding-set>p.note{color:var(--ok-dim);font-size:.82rem;line-height:normal}
   /* Check, Send, Panel tools and Recovery: one row of four when four fit, else two by two, else one column.
@@ -460,7 +462,7 @@ export class AllPanels {
     this.#entityFilter = new EntityFilter(root, host);
     this.#profiles = new ProfilesLibrary(root,host);
     this.#backups = new PanelBackups(root, host);
-    // Every card wall in the view (Settings, Backups) keeps its columns on one top edge as its cards change.
+    // Every card wall in the view (Settings) keeps its columns on one top edge as its cards change.
     for (const wall of root.querySelectorAll?.('.cards') ?? []) alignCardColumns(wall);
     for (const tab of ALL_TABS) {
       const link = this.#$(`tab-${tab}`);
