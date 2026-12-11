@@ -1335,6 +1335,19 @@ async def async_setup_update_pending(
     )
 
 
+async def async_awaited_replacement_pending(hass: HomeAssistant, entry_id: str) -> bool:
+    """Whether an APK sent after Clear error still owes the proof that ends the wait."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None or CONF_DEVICE_SETUP_AWAITS not in entry.data:
+        return False
+    store = _failure_store(hass)
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    async with store.lock:
+        record = (await store.load()).get(issue_id, {})
+        unresolved = _unresolved_apk_updates(record.get("events"))
+    return any(event.get("replaces_awaited") is True for event in unresolved)
+
+
 async def async_clear_update_failure_if_installed(
     hass: HomeAssistant,
     entry_id: str,

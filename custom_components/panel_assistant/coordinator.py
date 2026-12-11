@@ -1403,6 +1403,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         if self._entry_id is None:
             return
         from .repairs_failure import (
+            async_awaited_replacement_pending,
             async_clear_update_failure_if_installed,
             async_setup_update_pending,
             panel_failure_issue_id,
@@ -1427,9 +1428,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 )
 
             # An exact build already satisfies the setup check. Only a
-            # different build needs the additional signed successor proof.
-            if not setup_is_current() or not await async_setup_update_pending(
-                self.hass, entry_id, health
+            # different build needs the additional signed successor proof,
+            # unless that build's APK, sent after Clear error, still has to
+            # prove it replaces the wait.
+            if not setup_is_current() or not (
+                await async_setup_update_pending(self.hass, entry_id, health)
+                or await async_awaited_replacement_pending(self.hass, entry_id)
             ):
                 return
             is_current = setup_is_current
