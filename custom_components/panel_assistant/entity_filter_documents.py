@@ -23,7 +23,6 @@ from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_PANELS_UPDATED
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -35,6 +34,7 @@ from .entity_filter_analyzer import (
     MAX_ENTITY_IDS,
     AnalysisResult,
     async_analyze_dashboard,
+    entity_area_id,
     finding_id,
     is_entity_id,
     uses_state_selectors,
@@ -4116,6 +4116,7 @@ class EntityFilterDocuments:
                 relevant = {
                     "device_id",
                     "area_id",
+                    "parent_device_id",  # a device made a child takes its area
                     "hidden_by",
                     "disabled_by",
                     "entity_category",
@@ -4144,18 +4145,8 @@ class EntityFilterDocuments:
                         entity = er.async_get(self.hass).async_get(
                             event.data.get("entity_id", "")
                         )
-                        device = (
-                            dr.async_get(self.hass).async_get(entity.device_id)
-                            if entity is not None and entity.device_id
-                            else None
-                        )
-                        invalidates |= bool(
-                            entity is not None
-                            and (
-                                entity.area_id
-                                or (device is not None and device.area_id)
-                            )
-                        )
+                        if entity is not None:
+                            invalidates |= bool(entity_area_id(self.hass, entity))
                 elif event.event_type != "device_registry_updated":
                     invalidates = True
                 if invalidates:

@@ -12,9 +12,12 @@ from homeassistant.components.frontend.storage import (
 )
 from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant.const import DOMAIN
@@ -751,3 +754,85 @@ async def test_unrelated_rename_cannot_alias_a_future_source_reference(
     current = await service.async_get_document("lovelace")
     assert current["static"] == []
     assert current["candidates"] == ["sensor.before"]
+
+
+async def _audit_generation(hass: HomeAssistant) -> int:
+    saved = await Store[dict[str, Any]](
+        hass, 1, documents.storage_key("lovelace"), read_only=True
+    ).async_load()
+    assert saved is not None
+    return int(saved["audit_generation"])
+
+
+@pytest.mark.skipif(
+    not hasattr(dr.DeviceRegistry, "async_get_or_create_child"),
+    reason="child devices arrived in Core 2026.11",
+)
+@pytest.mark.parametrize("parent_area", [True, False])
+async def test_new_entity_on_child_of_area_device_renews_the_audit(
+    hass: HomeAssistant, service: Any, parent_area: bool
+) -> None:
+    """A new entity in an area through its parent device reopens the audit."""
+    config_entry = MockConfigEntry(domain="test")
+    config_entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    parent = devices.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("test", "relay")}
+    )
+    if parent_area:
+        area = ar.async_get(hass).async_create("Kitchen")
+        devices.async_update_device(parent.id, area_id=area.id)
+    child = devices.async_get_or_create_child(
+        config_entry_id=config_entry.entry_id,
+        identifiers={("test", "relay-output-1")},
+        parent_device_id=parent.id,
+    )
+    await _settle(hass)
+    await service.async_refresh()
+    before = await _audit_generation(hass)
+    er.async_get(hass).async_get_or_create(
+        "switch", "test", "output", suggested_object_id="output", device_id=child.id
+    )
+    await _settle(hass)
+    await service.async_refresh()
+    after = await _audit_generation(hass)
+    assert after == before + int(parent_area)
+
+
+@pytest.mark.skipif(
+    not hasattr(dr.DeviceRegistry, "async_get_or_create_child"),
+    reason="child devices arrived in Core 2026.11",
+)
+async def test_device_made_a_child_of_an_area_device_renews_the_audit(
+    hass: HomeAssistant, service: Any
+) -> None:
+    """Core converting a device into a child moves its entities into an area."""
+    config_entry = MockConfigEntry(domain="test")
+    config_entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    area = ar.async_get(hass).async_create("Kitchen")
+    parent = devices.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("test", "relay")}
+    )
+    devices.async_update_device(parent.id, area_id=area.id)
+    output = devices.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("test", "output-1")}
+    )
+    er.async_get(hass).async_get_or_create(
+        "switch", "test", "output", suggested_object_id="output", device_id=output.id
+    )
+    await _settle(hass)
+    await service.async_refresh()
+    before = await _audit_generation(hass)
+    # Core converts only a device the previous run registered (on upgrade);
+    # forgetting this run's registrations stands in for that restart.
+    devices._live_device_ids.clear()
+    child = devices.async_get_or_create_child(
+        config_entry_id=config_entry.entry_id,
+        identifiers={("test", "output-1")},
+        parent_device_id=parent.id,
+    )
+    assert child.id == output.id
+    await _settle(hass)
+    await service.async_refresh()
+    assert await _audit_generation(hass) == before + 1

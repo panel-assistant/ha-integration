@@ -276,6 +276,46 @@ async def test_registry_snapshot_avoids_deprecated_mapping_lookups(
     assert not result.findings
 
 
+@pytest.mark.skipif(
+    not hasattr(dr.DeviceRegistry, "async_get_or_create_child"),
+    reason="child devices arrived in Core 2026.11",
+)
+@pytest.mark.parametrize("selector", ["area", "floor"])
+async def test_child_device_entities_take_their_parent_area(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, selector: str
+) -> None:
+    """A child device with no area of its own sits in its parent's area.
+
+    Shelly outputs are child devices from Core 2026.12 (#189783).
+    """
+    config_entry = MockConfigEntry(domain="test")
+    config_entry.add_to_hass(hass)
+    floor = fr.async_get(hass).async_create("Downstairs")
+    area = ar.async_get(hass).async_create("Kitchen", floor_id=floor.floor_id)
+    devices = dr.async_get(hass)
+    parent = devices.async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("test", "relay")}
+    )
+    devices.async_update_device(parent.id, area_id=area.id)
+    child = devices.async_get_or_create_child(
+        config_entry_id=config_entry.entry_id,
+        identifiers={("test", "relay-output-1")},
+        parent_device_id=parent.id,
+    )
+    assert child.area_id is None
+    entity = er.async_get(hass).async_get_or_create(
+        "switch", "test", "output", suggested_object_id="output", device_id=child.id
+    )
+
+    def reject_deprecated_lookup(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("analyzer read a device-only attribute of a child")
+
+    monkeypatch.setattr(dr, "report_usage", reject_deprecated_lookup)
+    name = {"area": "Kitchen", "floor": "Downstairs"}[selector]
+    result = await _analyze(hass, [_auto([{selector: name}])])
+    assert result.static == {entity.entity_id}
+
+
 @pytest.mark.parametrize("selector", ["area", "floor", "label"])
 async def test_registry_selectors_use_real_names_and_stateless_entries(
     hass: HomeAssistant, selector: str
