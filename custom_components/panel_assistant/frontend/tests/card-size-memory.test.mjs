@@ -9,7 +9,11 @@ globalThis.setTimeout = fn => { const handle = { fn }; timers.push(handle); retu
 globalThis.clearTimeout = handle => { timers = timers.filter(timer => timer !== handle); };
 globalThis.requestAnimationFrame = fn => { fn(); return 1; };
 const events = new EventTarget();
-globalThis.addEventListener = (name, fn) => events.addEventListener(name, fn);
+// The window listeners registered and not yet removed, by event name.
+const live = new Map();
+globalThis.addEventListener = (name, fn) => { events.addEventListener(name, fn); (live.get(name) ?? live.set(name, new Set()).get(name)).add(fn); };
+globalThis.removeEventListener = (name, fn) => { events.removeEventListener(name, fn); live.get(name)?.delete(fn); };
+const listeners = () => [...live.values()].reduce((sum, set) => sum + set.size, 0);
 const resize = () => events.dispatchEvent(new Event('resize'));
 const runTimers = () => { const due = timers; timers = []; for (const timer of due) timer.fn(); };
 const { cardSizeMemory } = await import('../src/card-size-memory.mjs');
@@ -100,4 +104,43 @@ test('a resize keeps held hints while the layout context matches and drops them 
   resize();
   assert.equal(card.style.minHeight, '');
   assert.equal(card.getAttribute('data-card-size-hint'), null);
+});
+
+test('settle releases the hint at once, before the delayed capture, so a shorter page shrinks the card when drawn', () => {
+  const { card, memory } = wall(2000);
+  memory.settle(0); runTimers(); memory.invalidate();
+  assert.equal(memory.restore(), true);
+  assert.equal(card.style.minHeight, '2000px');
+  // The reread draws one row; live rereads keep redrawing it within the capture delay.
+  card.height = 300;
+  memory.settle(1200);
+  assert.equal(card.style.minHeight, '', 'released in the frame the page is drawn');
+  assert.equal(card.getAttribute('data-card-size-hint'), null);
+  memory.settle(1200); memory.settle(1200);
+  assert.equal(timers.length, 1, 'one capture pending');
+  runTimers(); memory.invalidate();
+  assert.equal(memory.restore(), true);
+  assert.equal(card.style.minHeight, '300px', 'the shorter page is the one remembered');
+  memory.invalidate();
+});
+
+test('window listeners exist only while a hint is held or a settled card can be captured, one pair per memory', () => {
+  const before = listeners();
+  const first = wall(900);
+  assert.equal(listeners(), before, 'creating a memory registers nothing');
+  first.memory.settle(0); runTimers();
+  assert.equal(listeners(), before + 2);
+  first.memory.settle(0); runTimers();
+  assert.equal(listeners(), before + 2, 'a second settle adds no second pair');
+  first.memory.invalidate();
+  assert.equal(listeners(), before, 'invalidate (the page hidden or its sidebar removed) removes them');
+  assert.equal(first.memory.restore(), true);
+  assert.equal(listeners(), before + 2);
+  // A remounted sidebar: a new root and memory, the old one invalidated on removal.
+  const second = wall(900);
+  second.memory.settle(0);
+  first.memory.invalidate();
+  assert.equal(listeners(), before + 2, 'only the mounted memory listens');
+  second.memory.invalidate();
+  assert.equal(listeners(), before);
 });
