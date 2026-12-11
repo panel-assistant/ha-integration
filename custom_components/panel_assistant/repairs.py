@@ -96,7 +96,11 @@ from .repairs_send import (
     RepairReportFlow,
     ReportOnlyFlow,
 )
-from .repairs_webview import async_dismiss_webview_transaction, async_update_webview
+from .repairs_webview import (
+    async_dismiss_webview_transaction,
+    async_read_webview_transaction,
+    async_update_webview,
+)
 from .support_report import async_send_support_report
 from .transport_binding import (
     ISSUE_DATA_ENTRY_ID,
@@ -788,6 +792,9 @@ class InstallerFailureFlow(RepairsFlow):
                     # Unpublished WebView files end the bundle as the install
                     # does: the app is current, the WebView is offered later.
                     if reason not in (None, "webview_download_deferred"):
+                        # The attempt replaced the panel's WebView transaction:
+                        # read it, so Clear error dismisses this one.
+                        await async_read_webview_transaction(entry)
                         raise HomeAssistantError(reason)
                     await async_clear_update_failure_if_installed(
                         self.hass,

@@ -162,11 +162,11 @@ def _deferred(request_id: str | None) -> dict[str, Any]:
     return document
 
 
-async def _cleared_with_a_real_coordinator(
+async def _raised_with_a_real_coordinator(
     panel: Panel,  # noqa: F811
     request_id: str | None = ORIGINAL,
 ) -> tuple[HaPaneldDataUpdateCoordinator, SimpleNamespace]:
-    """The poll raises the recovered WebView Repair and the owner clears it."""
+    """The poll raises the recovered WebView Repair."""
     client = SimpleNamespace(
         address="panel.local",
         async_get_health=AsyncMock(
@@ -194,6 +194,15 @@ async def _cleared_with_a_real_coordinator(
     assert coordinator.last_update_success
     await panel.settle()
     assert panel.visible() == {UPDATE}
+    return coordinator, client
+
+
+async def _cleared_with_a_real_coordinator(
+    panel: Panel,  # noqa: F811
+    request_id: str | None = ORIGINAL,
+) -> tuple[HaPaneldDataUpdateCoordinator, SimpleNamespace]:
+    """The poll raises the recovered WebView Repair and the owner clears it."""
+    coordinator, client = await _raised_with_a_real_coordinator(panel, request_id)
     await panel.clear_error()
     assert panel.visible() == {SETUP}
     assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
@@ -307,3 +316,27 @@ async def test_clearing_a_failed_app_update_keeps_no_webview_step_cleared(
 
     assert panel.entry.data[CONF_WEBVIEW_DISMISSED] == ORIGINAL
     assert panel.entry.data[CONF_DEVICE_SETUP_AWAITS] == [{"target_version": TARGET}]
+
+
+async def test_clear_error_after_a_failed_try_again_clears_its_transaction(
+    panel: Panel,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Try again's own attempt replaced the transaction; that one stays cleared."""
+    coordinator, client = await _raised_with_a_real_coordinator(panel)
+
+    async def retried(*_args: Any, **_kwargs: Any) -> str:
+        client.async_get_status.return_value = status(_deferred("pa-update-retry"))
+        return "webview_deferred"
+
+    monkeypatch.setattr(repairs, "async_update_webview", retried)
+    result = await panel.try_again()
+    assert result["errors"] == {"base": "retry_failed"}
+    assert panel.visible() == {UPDATE}
+
+    await panel.clear_error()
+    await coordinator.async_refresh()
+    await panel.settle()
+
+    assert panel.entry.data[CONF_WEBVIEW_DISMISSED] == "pa-update-retry"
+    assert panel.visible() == {SETUP}
