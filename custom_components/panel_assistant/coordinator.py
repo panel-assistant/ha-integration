@@ -1066,6 +1066,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         )
         try:
             result = await async_manage(self.hass, session, MANAGE_SNAPSHOT)
+            # The panel answered: a replacement session that then stays silent
+            # cannot turn this refresh into unreachability.
+            self._heard()
             health_line, status_body = result["health"], result["status"]
             # The bounds HTTP applies before parsing; the health parser checks its own.
             if (
