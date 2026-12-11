@@ -519,6 +519,49 @@ async def test_an_invalid_dashboard_pipeline_is_refused_before_allocating_audio(
     assert pipeline.calls == []
 
 
+async def test_a_reply_by_url_starts_while_the_agent_is_still_speaking(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    pipeline: FakePipeline,
+) -> None:
+    """A panel without the voice stream gets the reply at tts_start_streaming.
+
+    The play cannot know yet that the agent asks a question; the turn's end does.
+    """
+    url = "/api/tts_proxy/streaming.mp3"
+    pipeline.events = [
+        PipelineEvent(
+            PipelineEventType.RUN_START,
+            {"tts_output": {"url": url, "stream_response": True}},
+        ),
+        PipelineEvent(PipelineEventType.STT_START),
+        PipelineEvent(PipelineEventType.STT_END, {"stt_output": {"text": "hi"}}),
+        PipelineEvent(PipelineEventType.INTENT_START),
+        PipelineEvent(PipelineEventType.INTENT_PROGRESS, {"tts_start_streaming": True}),
+        PipelineEvent(
+            PipelineEventType.INTENT_END,
+            {"intent_output": {"continue_conversation": True}},
+        ),
+        PipelineEvent(PipelineEventType.TTS_START, {"tts_input": "hello"}),
+        PipelineEvent(PipelineEventType.TTS_END, {"tts_output": {"url": url}}),
+        PipelineEvent(PipelineEventType.RUN_END),
+    ]
+    panel, _entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+
+    events = await _turn_events(panel, run_id)
+
+    assert events[-2:] == [
+        {"kind": "play", "url": url, "continue_conversation": False},
+        {"kind": "end", "continue_conversation": True},
+    ]
+
+
 async def test_a_wake_word_turn_streams_to_the_pipeline_the_panel_named(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

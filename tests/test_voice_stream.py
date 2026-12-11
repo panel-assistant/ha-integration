@@ -15,8 +15,9 @@ from array import array
 from collections.abc import AsyncIterator, Callable, Iterator
 from dataclasses import dataclass, field, replace
 from io import BytesIO
+from types import SimpleNamespace
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import av
 import pytest
@@ -50,6 +51,7 @@ from custom_components.panel_assistant.identity import CONF_INSTALL_IDENTITY
 from custom_components.panel_assistant.voice_stream import (
     STORAGE_KEY,
     Listener,
+    VoiceStream,
     async_get_voice_stream,
     decode_clips,
 )
@@ -1483,6 +1485,58 @@ async def test_a_reply_cut_off_mid_download_stops_its_download_and_decoder(
     rest.set()
 
 
+async def test_a_reply_whose_speaker_never_becomes_ready_closes_its_audio(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Admission times out before any stream task takes the reply's audio."""
+    voice = VoiceStream(hass, None, None)
+    voice.ready = lambda _client_id: True  # type: ignore[method-assign]
+    voice._by_client["review"] = SimpleNamespace(  # type: ignore[assignment]
+        speaker_ready=True, closed=False, send_event=lambda _event: None
+    )
+    audio = SimpleNamespace(
+        rate=48_000,
+        taken=False,
+        async_start=AsyncMock(return_value=True),
+        aclose=AsyncMock(),
+    )
+    monkeypatch.setattr(voice_stream_module, "_ReplyAudio", lambda *_: audio)
+    monkeypatch.setattr(voice_stream_module, "SPEAKER_READY_TIMEOUT", 0)
+    ended: list[str] = []
+
+    streamed = await voice.async_play_reply(
+        Listener("review", lambda _stream_id: True, ended=ended.append),
+        "http://local/review",
+    )
+
+    assert ended == ["failed"]
+    assert audio.aclose.await_count == 1
+    assert streamed in (True, False)
+
+
+async def test_a_reply_holds_at_most_its_bounds_while_playback_waits(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Speech faster than playback waits in the download, not in memory."""
+    monkeypatch.setattr(voice_stream_module, "MAX_ENCODED_BYTES", 8_192)
+    monkeypatch.setattr(voice_stream_module, "MAX_PCM_BYTES", 16_384)
+    monkeypatch.setitem(CLIPS, "spoken", _clip(30.0, "mp3"))
+    audio = voice_stream_module._ReplyAudio(hass, f"{base}/test_voice_stream/spoken")
+    try:
+        assert await audio.async_start()
+        # Nothing plays: what the reply holds stops at its bounds.
+        await asyncio.sleep(1)
+        assert not audio._download.done()
+        assert audio._queued <= 16_384
+        assert not audio._pipe.room()
+    finally:
+        await audio.aclose()
+
+
 @LINGERING
 async def test_a_reply_starts_while_the_agent_is_still_speaking(
     hass: HomeAssistant,
@@ -1533,6 +1587,8 @@ async def test_a_follow_up_decided_after_the_reply_started_reaches_its_end(
     events = await _turn_events(panel, run_id)
     play = next(event for event in events if event["kind"] == "play")
     assert play["continue_conversation"] is False
+    # The turn's end says it too, for a panel that reads only the play and end.
+    assert events[-1] == {"kind": "end", "continue_conversation": True}
     await speaker.ended(1)
     await _until(lambda: bool(wire.ends))
     assert wire.ends[0]["listen_after"] is True
@@ -1563,9 +1619,11 @@ async def test_a_reply_that_ended_before_tts_start_leaves_the_satellite_idle(
     pipeline.events = _streaming_run(f"{base}/test_voice_stream/speech", _spoken)
     run_id, handler = await _run(panel, "hey_jarvis")
     await panel.client.send_bytes(bytes([handler]))
-    await _turn_events(panel, run_id)
+    events = await _turn_events(panel, run_id)
     await hass.async_block_till_done()
-    # It was responding while the reply played, and is not once it ended.
+    # The reply ended before INTENT_END: the turn's end still carries the
+    # question the agent asked.
+    assert events[-1] == {"kind": "end", "continue_conversation": True}
     assert states == ["idle"]
     assert hass.states.get(entity_id).state != "responding"
     assert speaker.streams
