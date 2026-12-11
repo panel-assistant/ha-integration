@@ -29,6 +29,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError
 from yarl import URL
 
 from .const import DOMAIN
@@ -241,7 +242,11 @@ class _ReceiptStore(Store[dict[str, Any]]):
         # Neither is custody of a batch, so neither can authorize its ACK.
         if self.hass.state in {CoreState.stopping, CoreState.final_write}:
             raise OSError("Receipt storage is stopping")
-        await super().async_save(data)
+        try:
+            await super().async_save(data)
+        except WriteError as err:
+            # Core 2027.1 (#195133) raises a failed write instead of logging it.
+            raise OSError(str(err)) from err
         if self.confirmed is not data:
             raise OSError("Receipt storage did not complete the write")
 

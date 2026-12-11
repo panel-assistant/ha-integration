@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import ssl
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from ipaddress import IPv4Address, IPv6Address
@@ -22,6 +23,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError
 
 from .const import DOMAIN
 from .core_http_bindings import core_panel_addresses, core_serving_server
@@ -190,9 +192,11 @@ async def async_setup_local_https(hass: HomeAssistant) -> None:
         authority = await store.async_load()
         if authority is None:
             authority = await hass.async_add_executor_job(_new_authority)
-            await store.async_save(authority)
-            # Store logs write failures instead of raising them. Do not offer
-            # an identity that will disappear as soon as Core restarts.
+            # Core 2027.1 (#195133) raises a failed write that earlier Cores
+            # logged; it may follow the rename, so the readback decides.
+            with suppress(WriteError):
+                await store.async_save(authority)
+            # Do not offer an identity that will disappear when Core restarts.
             if await store.async_load() != authority:
                 raise HomeAssistantError(
                     "Could not save the Panel Assistant HTTPS authority"

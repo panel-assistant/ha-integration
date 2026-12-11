@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import re
+from contextlib import suppress
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
@@ -16,6 +17,7 @@ from homeassistant.auth.models import TOKEN_TYPE_NORMAL, RefreshToken, User
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
 from homeassistant.util.hass_dict import HassKey
 
 from .client import is_valid_discovery_id
@@ -331,13 +333,16 @@ class LocalAccounts:
         async def write() -> bool:
             if self.hass.state in {CoreState.stopping, CoreState.final_write}:
                 return False
-            await self._store.async_save(
-                {
-                    "user_id": user_id,
-                    "creation_name": creation_name,
-                    "bindings": {key: asdict(row) for key, row in bindings.items()},
-                }
-            )
+            # Core 2027.1 (#195133) raises a failed write that earlier Cores
+            # logged; it may follow the rename, so the readback decides.
+            with suppress(WriteError):
+                await self._store.async_save(
+                    {
+                        "user_id": user_id,
+                        "creation_name": creation_name,
+                        "bindings": {key: asdict(row) for key, row in bindings.items()},
+                    }
+                )
             verified = await self.hass.async_add_executor_job(
                 _load_bindings, Path(self._store.path)
             )

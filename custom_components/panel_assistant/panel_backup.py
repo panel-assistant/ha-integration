@@ -367,7 +367,11 @@ class _BackupIndex(Store[dict[str, Any]]):
     async def async_save(self, data: dict[str, Any]) -> None:
         if self.hass.state in {CoreState.stopping, CoreState.final_write}:
             raise OSError("Panel backup storage is stopping")
-        await super().async_save(data)
+        try:
+            await super().async_save(data)
+        except WriteError as err:
+            # Core 2027.1 (#195133) raises a failed write instead of logging it.
+            raise OSError(str(err)) from err
         if self._confirmed is not data:
             raise OSError("Panel backup index write did not complete")
 

@@ -27,6 +27,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError
 
 from . import entity_filter_evidence as evidence
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
@@ -204,11 +205,16 @@ class _ManualStore(Store[dict[str, Any]]):
         stopping = self.hass.state is CoreState.stopping
         if not restoring and (stopping or self.hass.state is CoreState.final_write):
             raise OSError("Filter document storage is stopping")
-        await super().async_save(snapshot)
-        if stopping:
-            # Store defers writes during STOPPING. Flush the exact allowed
-            # restoration now and clear its queued final-write callback.
-            await super()._async_handle_write_data()  # type: ignore[no-untyped-call]
+        try:
+            await super().async_save(snapshot)
+            if stopping:
+                # Store defers writes during STOPPING. Flush the exact allowed
+                # restoration now and clear its queued final-write callback.
+                await super()._async_handle_write_data()  # type: ignore[no-untyped-call]
+        except WriteError:
+            # Core 2027.1 (#195133) raises a failed write where earlier Cores
+            # logged it; it may follow the rename, so the readback decides.
+            pass
         for attempt in range(2):
             try:
                 # A fresh reader cannot return this writer's pending data.

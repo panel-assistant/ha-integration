@@ -306,6 +306,9 @@ class _AcknowledgedStore(Store[dict[str, Any]]):
             await super().async_save(data)
             if self._written is not data:
                 raise UpdateReportStorageError
+        except WriteError as err:
+            # Core 2027.1 (#195133) raises a failed write instead of logging it.
+            raise UpdateReportStorageError from err
         finally:
             self._written = None
 

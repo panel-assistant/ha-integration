@@ -5,6 +5,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
 
 from custom_components.panel_assistant import release_summaries
 from custom_components.panel_assistant.client import PanelInstallStatus
@@ -78,6 +80,22 @@ async def test_a_panel_with_nothing_to_offer_shows_no_notes(
     entity, _ = _entity(hass, install_capability="none")
     assert await entity.async_release_notes() is None
     assert fetch.await_count == 0
+
+
+async def test_summaries_that_cannot_be_kept_on_disk_still_show(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Core 2027.1 raises a failed cache write (#195133); the notes still show."""
+
+    async def failed(self: Store, data: object) -> None:
+        raise WriteError("controlled cache write failure")
+
+    monkeypatch.setattr(Store, "async_save", failed)
+    _site(monkeypatch, return_value=_summaries(**{"v0.9.10": "Faster panels."}))
+    entity, _ = _entity(hass)
+    assert await entity.async_release_notes() == (
+        f"Faster panels.\n\n[Full release notes]({LINK})"
+    )
 
 
 async def test_the_last_summaries_read_still_show_after_a_restart_without_the_website(
