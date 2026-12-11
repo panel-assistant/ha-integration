@@ -20,7 +20,7 @@
 </p>
 
 
-Panel Assistant transforms a clunky Android wall panel into a fast, dependable home for your Home Assistant dashboards. Add a panel from **Settings** like any other device, then update and look after it from Home Assistant too.
+Transform a clunky Android wall panel into a fast, dependable home for your Home Assistant dashboards. Add a panel from **Settings** like any other device, then update and look after it from Home Assistant too.
 
 It is two halves designed together: this Home Assistant integration and a purpose-built Android app, [ha-paneld](https://github.com/panel-assistant/android), which the integration installs and keeps up to date for you. They talk over a connection made for panels, so every feature is built for a screen on the wall, not squeezed into a protocol designed for sensors.
 
