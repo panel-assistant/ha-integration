@@ -230,6 +230,10 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         self._health_recovery: tuple[int, str | None, list[dict[str, str]]] | None = (
             None
         )
+        # Whether anything answered during the current refresh: the session,
+        # the stored address or a recovery candidate, however badly. Only a
+        # refresh in which nothing answered is unreachability.
+        self._refresh_answered = False
         self._endpoint_evidence_scope: tuple[int, str | None] | None = None
         self._rejected_endpoints: dict[PanelAddress, None] = {}
         self._verified_http_peer: tuple[int, str, str] | None = None
@@ -808,14 +812,34 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             self.async_update_listeners()
 
     async def _async_update_data(self) -> PanelSnapshot:
+        self._refresh_answered = False
         try:
             return await self._async_read_panel()
-        except UpdateFailed:
+        except UpdateFailed as err:
             # Core skips listeners on repeated failures. The sidebar still needs
             # the completed attempt and suppresses pushes for unchanged outcomes.
             if not self.last_update_success and self._entry_id is not None:
                 async_dispatcher_send(self.hass, SIGNAL_SIDEBAR, self._entry_id, None)
+            if (
+                self._refresh_answered
+                and _UNREACHABLE is not UpdateFailed
+                and isinstance(err, _UNREACHABLE)
+            ):
+                # A fallback answered after the first read got nothing: the
+                # panel or something at its address responded, so it is an error.
+                raise UpdateFailed(
+                    translation_domain=err.translation_domain,
+                    translation_key=err.translation_key,
+                    translation_placeholders=err.translation_placeholders,
+                ) from err.__cause__
             raise
+
+    def _heard(self, failure: BaseException | None = None) -> None:
+        """Record that a read got some answer, unless it got none at all."""
+        if not isinstance(failure, NoAnswerError) and not (
+            failure is not None and no_answer(failure)
+        ):
+            self._refresh_answered = True
 
     async def _async_read_panel(self) -> PanelSnapshot:
         """Read the snapshot from the session that manages, else over HTTP."""
@@ -1179,6 +1203,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         except HaPaneldError as err:
             health = None
             outcome = _health_failure(err)
+            self._heard(err)
+        else:
+            self._heard()
         if retired():
             return None
         if health is None or health.discovery_id != session.did:
@@ -1610,9 +1637,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 )
             return None
         failures: dict[PanelAddress, HaPaneldError] = {}
-        answers = await async_probe_addresses(
-            self.hass, candidates, failures=failures if record_poll else None
-        )
+        answers = await async_probe_addresses(self.hass, candidates, failures=failures)
+        for answer in answers:
+            if answer is not None:
+                self._heard()
+        for failure in failures.values():
+            self._heard(failure)
         # A superseded session, identity or address cannot publish evidence or
         # move an endpoint after I/O.
         if (
