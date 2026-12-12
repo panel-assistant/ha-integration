@@ -159,6 +159,9 @@ class _Run:
     # Raised by every request, so a pass that finishes for an earlier request
     # does not settle one made while it ran.
     generation: int = 0
+    # Try again's authority to run under its own update Repair; a later
+    # update failure takes it away (async_update_failed).
+    held: bool = False
 
 
 def _runs(hass: HomeAssistant) -> dict[str, _Run]:
@@ -200,8 +203,13 @@ def async_mark_owed(
     that was still awaited stays awaited (``async_replace_awaited``).
     """
     data = dict(entry.data)
-    if data.get(CONF_DEVICE_SETUP_OWED) != OWED_INSTALL:
-        # The first reason recorded stays; both owe the same pass.
+    owed = data.get(CONF_DEVICE_SETUP_OWED)
+    if owed != OWED_INSTALL and not (
+        owed == OWED_UPDATE and _update_issue(hass, entry.entry_id) is not None
+    ):
+        # The first reason recorded stays; both owe the same pass. An install
+        # does not take the pass from a failed update whose Repair still
+        # stands: clearing that Repair still waits for its build.
         data[CONF_DEVICE_SETUP_OWED] = reason
     if replace_awaited:
         # A delivered install or update replaces the cleared update awaited.
@@ -250,13 +258,16 @@ def async_start(
     entry: ConfigEntry,
     *,
     after: asyncio.Task[Any] | None = None,
+    retry: bool = False,
 ) -> None:
     """Run the pass an operation recorded as owed, once, with a bounded wait.
 
     ``after`` is work the pass must not overlap (an update's grant repair, or
     the refresh that confirms a retried update): the pass counts as running
     from now and starts its tries when that ends. Work that answers False did
-    not confirm the update, which keeps what is owed.
+    not confirm the update, which keeps what is owed. ``retry`` is the update
+    Repair's Try again, the one caller that may run the pass while that
+    Repair still stands.
     """
     if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry.entry_id):
         # A running pass sees the newer request through its generation.
@@ -264,7 +275,7 @@ def async_start(
     run = _runs(hass).setdefault(entry.entry_id, _Run())
     run.task = entry.async_create_background_task(
         hass,
-        _async_run(hass, entry.entry_id, run, after),
+        _async_run(hass, entry.entry_id, run, after, retry=retry),
         f"{DOMAIN} device setup for {entry.title}",
     )
 
@@ -566,13 +577,34 @@ def _async_finished(
     return True
 
 
+@callback
+def async_update_failed(hass: HomeAssistant, entry_id: str) -> None:
+    """A later update failure ends a running pass's Try again authority."""
+    if (run := _runs(hass).get(entry_id)) is not None:
+        run.held = False
+
+
 async def _async_run(
     hass: HomeAssistant,
     entry_id: str,
     run: _Run,
     after: asyncio.Task[Any] | None = None,
+    *,
+    retry: bool = False,
 ) -> None:
     """Try the pass a bounded number of times, then leave the Repair."""
+    # Only Try again runs the pass while its update Repair still stands; any
+    # other caller that finds the update unconfirmed leaves the pass to it.
+    # Judged as the caller starts the pass, before any wait for grants.
+    run.held = retry and update_unconfirmed(hass, entry_id)
+
+    def left_to_update() -> bool:
+        if run.held or not update_unconfirmed(hass, entry_id):
+            return False
+        # Settled once this run ends: the setup Repair folds into the update's.
+        hass.loop.call_soon(_async_settle, hass, entry_id)
+        return True
+
     try:
         if after is not None:
             await asyncio.wait((after,))
@@ -602,6 +634,8 @@ async def _async_run(
             if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
                 # Removed, or the Repair finished it meanwhile.
                 return
+            if left_to_update():
+                return
             coordinator = _coordinator(entry)
             if coordinator is None:
                 # Not loaded: what is owed stays recorded, and the entry's
@@ -621,6 +655,10 @@ async def _async_run(
                 break
             if record is None:
                 continue
+            if left_to_update():
+                # An update failed while the panel was set up: its Repair
+                # now owns the pass, finished or not.
+                return
             settled = generation == run.generation
             if not _async_finished(hass, entry_id, did, address, record, settled):
                 continue

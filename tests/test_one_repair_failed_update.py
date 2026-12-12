@@ -402,6 +402,20 @@ class Panel:
         )
         await self.settle()
 
+    async def panel_reports_target(self) -> None:
+        """The poll sees the panel on the build the update named."""
+        await async_clear_update_failure_if_installed(
+            self.hass, self.entry.entry_id, "1.0.7", 1500
+        )
+        await self.settle()
+
+    async def panel_reports_old_build(self) -> None:
+        """The poll sees the panel still on the build it had before the update."""
+        await async_clear_update_failure_if_installed(
+            self.hass, self.entry.entry_id, "1.0.6", 1400
+        )
+        await self.settle()
+
     # What the owner and Home Assistant do next.
 
     async def restart(self) -> None:

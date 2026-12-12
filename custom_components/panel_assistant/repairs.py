@@ -1137,7 +1137,7 @@ def _start_owed_setup(
 
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is not None:
-        async_start(hass, entry, after=after)
+        async_start(hass, entry, after=after, retry=True)
 
 
 async def _async_refresh_then_finish_setup(

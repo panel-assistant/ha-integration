@@ -361,10 +361,11 @@ async def test_adb_update_result_fences_only_unresolved_builds_in_finish_setup(
         assert CONF_DEVICE_SETUP_AWAITS in entry.data
         assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
         monkeypatch.setattr(device_setup, "SETUP_ATTEMPTS", 1)
+        tries = len(device_setup.recent_tries(entry.entry_id))
         device_setup.async_start(hass, entry)
         await hass.async_block_till_done(wait_background_tasks=True)
-        tries = device_setup.recent_tries(entry.entry_id)
-        assert tries[-1]["reason"] == "an admitted app update is still pending"
+        # The awaited update's Repair keeps the pass: it makes no try.
+        assert len(device_setup.recent_tries(entry.entry_id)) == tries
         assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
     else:
         url = await _open_repair(client, setup_issue)
@@ -437,10 +438,11 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
     )
     monkeypatch.setattr(local_adb, "async_target", target)
     monkeypatch.setattr(device_setup, "SETUP_ATTEMPTS", 1)
+    tries = len(device_setup.recent_tries(entry.entry_id))
     device_setup.async_start(hass, entry)
     await hass.async_block_till_done(wait_background_tasks=True)
-    tries = device_setup.recent_tries(entry.entry_id)
-    assert tries[-1]["reason"] == "an admitted app update is still pending"
+    # The awaited update's Repair keeps the pass: it makes no try.
+    assert len(device_setup.recent_tries(entry.entry_id)) == tries
     target.assert_not_awaited()
     assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
     assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_INSTALL

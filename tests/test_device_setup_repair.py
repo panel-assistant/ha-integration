@@ -815,8 +815,17 @@ async def test_setup_waits_for_saved_apk_build(
 
     # The pass runs once the panel runs the saved build. Finish setting up,
     # opened before the update failed, also waits for the update's own
-    # Repair to confirm it.
-    ran = reached_build and not (caller == "repair" and install_reason is not None)
+    # Repair to confirm it; an operation's pass leaves itself to that
+    # Repair's Try again while it stands.
+    update_open = (
+        ir.async_get(hass).async_get_issue(
+            DOMAIN, panel_failure_issue_id(f"update:{entry.entry_id}")
+        )
+        is not None
+    )
+    ran = reached_build and not (
+        install_reason is not None if caller == "repair" else update_open
+    )
     if caller == "repair":
         response = await client.post(url, json={})
         assert response.status == 200
