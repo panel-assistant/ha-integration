@@ -12,7 +12,6 @@ import json
 import tempfile
 from pathlib import Path
 
-import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -54,10 +53,6 @@ def test_decode_model_enforces_the_size_bound():
     assert ww._decode_model(base64.b64encode(big + b"\0").decode()) is None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="_decode_model raises ValueError for non-ASCII text instead of None",
-)
 def test_decode_model_refuses_non_ascii_text_with_none():
     """Text that is not base64 at all is refused like any other bad model."""
     assert ww._decode_model("\x80") is None

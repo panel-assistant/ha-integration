@@ -47,11 +47,11 @@ _MAX_ADDRESS_LENGTH = 255
 _MAX_MODEL_LENGTH = 128
 _MAX_RELEASE_TEXT_LENGTH = 128
 _MAX_APK_NAME_LENGTH = 255
-_HEX_32 = re.compile(r"^[0-9a-f]{32}$")
-_ADB_SERIAL = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
-_ABI = re.compile(r"^[A-Za-z0-9_.-]{1,64}$", flags=re.ASCII)
-_SUBCODE = re.compile(r"^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*$", flags=re.ASCII)
-_APK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?$")
+_HEX_32 = re.compile(r"^[0-9a-f]{32}\Z")
+_ADB_SERIAL = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
+_ABI = re.compile(r"^[A-Za-z0-9_.-]{1,64}\Z", flags=re.ASCII)
+_SUBCODE = re.compile(r"^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*\Z", flags=re.ASCII)
+_APK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?\Z")
 _PREFLIGHT_ROOT_MODES = frozenset({"root_adbd", "rootless", "root_su"})
 
 

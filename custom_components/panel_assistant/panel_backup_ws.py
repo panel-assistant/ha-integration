@@ -204,7 +204,7 @@ async def ws_back_up_now(
         vol.Required("type"): "panel_assistant/panel_backups/delete",
         vol.Required("entry_id"): _ID,
         vol.Exclusive("snapshot_id", "backup"): _ID,
-        vol.Exclusive("recovery_digest", "backup"): vol.Match(r"^[a-f0-9]{64}$"),
+        vol.Exclusive("recovery_digest", "backup"): vol.Match(r"^[a-f0-9]{64}\Z"),
     }
 )
 @async_response

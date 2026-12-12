@@ -84,7 +84,7 @@ DOWNLOADS: Final = Path(__file__).with_name("wake_word_downloads.json")
 DOWNLOAD_TIMEOUT: Final = 60.0
 MAX_PHRASE: Final = 64
 MAX_LANGUAGES: Final = 16
-_SHA256: Final = re.compile(r"^[0-9a-f]{64}$")
+_SHA256: Final = re.compile(r"^[0-9a-f]{64}\Z")
 _CONTROL: Final = re.compile(r"[\x00-\x1f\x7f]")
 IMPORT_TIMEOUT: Final = 60.0
 MODEL_TYPE: Final = "application/octet-stream"
@@ -94,7 +94,7 @@ MAX_MODEL_BYTES: Final = 2 * 1024 * 1024
 MAX_FEATURE_STEP_SIZE_MS: Final = 30
 MAX_SLIDING_WINDOW_SIZE: Final = 1000
 MAX_TENSOR_ARENA_SIZE: Final = 1048576
-WAKE_WORD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+WAKE_WORD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
 # Earlier copies a newer model of the same name may replace on a panel.
 MAX_EARLIER: Final = 32
 ISSUE_PREFIX: Final = "wake_word"
@@ -108,7 +108,7 @@ def _decode_model(encoded: str) -> tuple[bytes, str] | None:
     """Decode a shared model and hash it, or None when it is not a valid one."""
     try:
         model = base64.b64decode(encoded, validate=True)
-    except binascii.Error:
+    except binascii.Error, ValueError:
         return None
     if not 0 < len(model) <= MAX_MODEL_BYTES:
         return None

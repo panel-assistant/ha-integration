@@ -142,7 +142,7 @@ _HEALTH_ANSWER_FAILED = "health:answer_failed"
 # A fresh panel whose vendor launcher kept the screen hides the app's setup
 # screen; after this many such answers the app is started once more.
 _SETUP_RELAUNCH_ATTEMPT = 10
-_FINALIZER_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$", flags=re.ASCII)
+_FINALIZER_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}\Z", flags=re.ASCII)
 # Every step a live worker takes is bounded on its own, so a job that is still
 # unfinished with no worker has stopped. It is ended this long after its
 # receipt last changed, so it cannot own its panel for ever; a restart inside

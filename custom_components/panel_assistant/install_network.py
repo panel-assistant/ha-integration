@@ -21,7 +21,7 @@ MAX_INSTALL_HOST_LENGTH = 253
 MAX_INSTALL_RESOLVER_RESULTS = 16
 INSTALL_RESOLVE_TIMEOUT_SECONDS = 5
 
-_DNS_LABEL_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", re.I)
+_DNS_LABEL_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z", re.I)
 _RFC1918_NETWORKS = (
     ipaddress.IPv4Network((0x0A000000, 8)),
     ipaddress.IPv4Network("172.16.0.0/12"),

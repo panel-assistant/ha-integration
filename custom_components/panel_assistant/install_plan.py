@@ -32,9 +32,9 @@ _MAX_ADDRESS_LENGTH = 255
 _MAX_MODEL_LENGTH = 128
 _MAX_APK_NAME_LENGTH = 255
 _MAX_RELEASE_TEXT_LENGTH = 128
-_ADB_SERIAL = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
-_ABI = re.compile(r"^[A-Za-z0-9_.-]{1,64}$", flags=re.ASCII)
-_DNS_LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
+_ADB_SERIAL = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
+_ABI = re.compile(r"^[A-Za-z0-9_.-]{1,64}\Z", flags=re.ASCII)
+_DNS_LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\Z")
 
 
 class InstallPlanErrorCode(StrEnum):

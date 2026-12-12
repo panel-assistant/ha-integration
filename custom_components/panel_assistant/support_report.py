@@ -20,7 +20,7 @@ _LOGGER = logging.getLogger(__name__)
 SUPPORT_REPORT_MARKER = "# Panel Assistant support report"
 SUPPORT_REPORT_SEND_URL = "https://panel-assistant.io/api/support-report"
 _SEND_TIMEOUT = aiohttp.ClientTimeout(total=20)
-_REPORT_REFERENCE = re.compile(r"^PA-[1-9][0-9]{5}$")
+_REPORT_REFERENCE = re.compile(r"^PA-[1-9][0-9]{5}\Z")
 
 
 def support_report_header() -> dict[str, Any]:

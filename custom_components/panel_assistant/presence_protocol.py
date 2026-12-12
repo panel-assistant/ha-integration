@@ -41,10 +41,10 @@ HA_READ_KINDS: Final = (
     "light_sources",
 )
 _MAX_STRING_LENGTH: Final = 255
-_PRESENCE_SOURCE = re.compile(r"^binary_sensor\.[a-z0-9_]+$")
-_LIGHT_SOURCE = re.compile(r"^light\.[a-z0-9_]+$")
-_DIGEST = re.compile(r"^[0-9a-f]{32}$")
-_SESSION_TOKEN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_PRESENCE_SOURCE = re.compile(r"^binary_sensor\.[a-z0-9_]+\Z")
+_LIGHT_SOURCE = re.compile(r"^light\.[a-z0-9_]+\Z")
+_DIGEST = re.compile(r"^[0-9a-f]{32}\Z")
+_SESSION_TOKEN = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 

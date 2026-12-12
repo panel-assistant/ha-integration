@@ -33,10 +33,10 @@ type ComponentStatus = Mapping[str, StatusValue]
 type FieldValidator = Callable[[object], StatusValue]
 
 _TOKEN_PATTERN = re.compile(
-    rf"^[A-Za-z0-9][A-Za-z0-9_.-]{{0,{MAX_STATUS_TOKEN_LENGTH - 1}}}$"
+    rf"^[A-Za-z0-9][A-Za-z0-9_.-]{{0,{MAX_STATUS_TOKEN_LENGTH - 1}}}\Z"
 )
 _FAULT_DETAIL_PATTERN = re.compile(
-    rf"^[A-Za-z0-9_]{{1,{MAX_STATUS_FAULT_DETAIL_LENGTH}}}$"
+    rf"^[A-Za-z0-9_]{{1,{MAX_STATUS_FAULT_DETAIL_LENGTH}}}\Z"
 )
 _CERTIFICATE_UNTRUSTED_REFUSAL = "certificate_untrusted"
 
@@ -281,7 +281,7 @@ def _reason_codes(value: object) -> list[str]:
     return [_token(item) for item in value]
 
 
-_MAC_PATTERN = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
+_MAC_PATTERN = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}\Z")
 _MAX_NETWORK_MACS = 4
 
 

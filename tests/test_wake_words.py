@@ -980,6 +980,27 @@ async def test_a_card_import_the_app_would_refuse_is_not_kept(
     assert _imports(kitchen) == _imports(hall) == []
 
 
+async def test_a_card_import_of_non_ascii_model_text_is_refused_as_a_wake_word(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    """Model text that is not base64 gets the wake-word refusal, not unknown_error."""
+    kitchen, hall, _ = panels
+    reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/import",
+        name="hey_pickle.json",
+        manifest=MANIFEST,
+        model="\x80",
+    )
+    assert reply["error"]["code"] == "wake_word_refused", reply
+    assert await wake_words.async_get_shared_wake_words(hass).async_words() == []
+    assert _imports(kitchen) == _imports(hall) == []
+
+
 async def test_a_card_import_never_replaces_a_kept_word_of_the_same_name(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

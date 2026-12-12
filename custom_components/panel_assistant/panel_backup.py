@@ -83,7 +83,7 @@ REMOVED_PANEL_DAYS: Final = 30
 _LOG_LENGTH: Final = 200
 
 _LEGACY_ARCHIVE = re.compile(
-    r"^(?P<entry>[^-./]+)-(?P<stamp>\d{8}T\d{6}Z)-vc(?P<code>\d+|unknown)\.zip$"
+    r"^(?P<entry>[^-./]+)-(?P<stamp>\d{8}T\d{6}Z)-vc(?P<code>\d+|unknown)\.zip\Z"
 )
 _FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 

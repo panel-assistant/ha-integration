@@ -45,7 +45,7 @@ DEFAULTS: Final[dict[str, Any]] = {
 }
 # The shape of a language a panel may offer (a BCP 47 tag) or ``auto``; which
 # languages there are is the panels' to say.
-_LANGUAGE: Final = re.compile(r"^[A-Za-z0-9]{1,8}(?:-[A-Za-z0-9]{1,8}){0,3}$")
+_LANGUAGE: Final = re.compile(r"^[A-Za-z0-9]{1,8}(?:-[A-Za-z0-9]{1,8}){0,3}\Z")
 _BOOLS: Final = (NOTIFICATIONS, NETWORK_WARNING, ADB_KEEP_OFF)
 
 

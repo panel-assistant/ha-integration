@@ -135,7 +135,7 @@ PIPELINE_COLORS: Final = (
     "#FF6B5B",
     "#B6F03C",
 )
-_ANNOUNCE_ID_PATTERN: Final = r"^[A-Za-z0-9_-]{1,64}$"
+_ANNOUNCE_ID_PATTERN: Final = r"^[A-Za-z0-9_-]{1,64}\Z"
 STREAM_ID_PATTERN: Final = _ANNOUNCE_ID_PATTERN
 # One Sendspin WebSocket message is at most one 64 KiB Noise frame.
 MAX_SENDSPIN_FRAME: Final = 65_535
@@ -211,7 +211,7 @@ _WAKE_WORD_SCHEMA: Final = vol.Schema(
             16, _plain_string(16)
         ),
         vol.Optional("sha256", default=None): vol.Any(
-            None, vol.Match(r"^[0-9a-f]{64}$")
+            None, vol.Match(r"^[0-9a-f]{64}\Z")
         ),
     },
     extra=vol.REMOVE_EXTRA,

@@ -181,7 +181,7 @@ _UPDATE_TIMEOUT_SECONDS = (
 _REMOTE_MODE = stat.S_IFREG | 0o644
 
 
-_JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$", flags=re.ASCII)
+_JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}\Z", flags=re.ASCII)
 
 
 # A vendor build number travels to a public help page, so only a short,
@@ -189,7 +189,9 @@ _JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$", flags=re.ASCII)
 _FIRMWARE_PATTERN = re.compile(r"[0-9A-Za-z][0-9A-Za-z ._+-]{0,79}", flags=re.ASCII)
 
 
-_APK_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?$", re.ASCII)
+_APK_NAME_PATTERN = re.compile(
+    r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?\Z", re.ASCII
+)
 
 
 class DefiniteCleanupReason(StrEnum):

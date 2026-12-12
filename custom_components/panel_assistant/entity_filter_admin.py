@@ -677,7 +677,7 @@ def _entity_id(value: Any) -> str:
 @websocket_command(
     {
         vol.Required("type"): _PREFIX + "set_mode",
-        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
         vol.Required("entity_id"): _entity_id,
         vol.Required("mode"): vol.In(("automatic", "pinned", "excluded")),
         vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
@@ -685,7 +685,7 @@ def _entity_id(value: Any) -> str:
             _integer, vol.Range(min=0, max=2**53 - 1)
         ),
         vol.Optional("exclusion_confirmation"): vol.All(
-            str, vol.Match(r"^[a-f0-9]{64}$")
+            str, vol.Match(r"^[a-f0-9]{64}\Z")
         ),
     }
 )
@@ -721,7 +721,7 @@ def _unique_entity_ids(value: list[str]) -> list[str]:
 @websocket_command(
     {
         vol.Required("type"): _PREFIX + "set_modes",
-        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
         vol.Required("entity_ids"): vol.All(
             [_entity_id],
             vol.Length(min=1, max=MAX_ENTITY_IDS),
@@ -764,7 +764,7 @@ async def ws_set_modes(
 @websocket_command(
     {
         vol.Required("type"): _PREFIX + "activate_exclusion",
-        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
         vol.Required("entity_id"): _entity_id,
         vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
         vol.Required("edit_revision"): vol.All(
@@ -862,7 +862,7 @@ async def _manual_edit(
 @websocket_command(
     {
         vol.Required("type"): _PREFIX + "clear_observed",
-        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
         vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
         vol.Required("edit_revision"): vol.All(
             _integer, vol.Range(min=0, max=2**53 - 1)
@@ -935,15 +935,15 @@ async def ws_clear_observed(
 @websocket_command(
     {
         vol.Required("type"): _PREFIX + "set_finding",
-        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
-        vol.Required("finding_id"): vol.All(str, vol.Match(r"^[a-f0-9]{64}$")),
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
+        vol.Required("finding_id"): vol.All(str, vol.Match(r"^[a-f0-9]{64}\Z")),
         vol.Required("action"): vol.In(("acknowledge", "accept", "restore")),
         vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
         vol.Required("edit_revision"): vol.All(
             _integer, vol.Range(min=0, max=2**53 - 1)
         ),
         vol.Optional("acceptance_confirmation"): vol.All(
-            str, vol.Match(r"^[a-f0-9]{64}$")
+            str, vol.Match(r"^[a-f0-9]{64}\Z")
         ),
     }
 )
@@ -959,7 +959,7 @@ async def ws_set_finding(
 @websocket_command(
     {
         vol.Required("type"): _PREFIX + "set_finding_set",
-        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
         vol.Required("finding_set"): vol.In(FINDING_SETS),
         vol.Required("action"): vol.In(("dismiss_set", "show_set")),
         vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
@@ -1054,9 +1054,9 @@ async def ws_list(
 @websocket_command(
     {
         vol.Required("type"): _PREFIX + "get",
-        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
         vol.Optional("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
-        vol.Optional("snapshot"): vol.All(str, vol.Match(r"^[a-f0-9]{64}$")),
+        vol.Optional("snapshot"): vol.All(str, vol.Match(r"^[a-f0-9]{64}\Z")),
         vol.Optional("offset", default=0): _OFFSET,
         vol.Optional("limit", default=50): _LIMIT,
         vol.Optional("findings_offset", default=0): _OFFSET,

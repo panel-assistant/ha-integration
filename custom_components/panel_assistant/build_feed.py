@@ -69,9 +69,9 @@ _BUILD_FIELDS = frozenset(
         "versionName",
     }
 )
-_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}\Z")
 _PUBLISHED_PATTERN = re.compile(
-    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\Z"
 )
 _FEED_HEADERS = {"Accept": "application/json", "Cache-Control": "no-cache"}
 _APK_HEADERS = {"Accept": "application/vnd.android.package-archive"}
@@ -212,7 +212,7 @@ def build_label(version_name: str, version_code: int) -> str:
     return f"{version_name} build {version_code}"
 
 
-_LABEL_PATTERN = re.compile(r"^(?:.* build )?([1-9][0-9]{0,9})$")
+_LABEL_PATTERN = re.compile(r"^(?:.* build )?([1-9][0-9]{0,9})\Z")
 
 
 def parse_build_request(value: str) -> int | None:

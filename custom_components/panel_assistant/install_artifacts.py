@@ -28,7 +28,7 @@ from .release import (
     redirect_target,
 )
 
-_JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
+_JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}\Z")
 _ARTIFACT_ENTRY_PATTERN = re.compile(r"([0-9a-f]{32})\.apk(?:\.part)?")
 # Hosts of a configured signed build feed (see release.is_trusted_download_url).
 _FEED_DOWNLOAD_HOSTS: set[str] = set()

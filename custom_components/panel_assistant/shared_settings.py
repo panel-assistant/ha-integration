@@ -181,7 +181,8 @@ def seed_voice(
         for word in panel.active:
             if word not in words:
                 words.append(word)
-            if not pipelines.get(word) and (pipeline := panel.pipelines.get(word)):
+            pipeline = panel.pipelines.get(word)
+            if word not in pipelines and isinstance(pipeline, str) and pipeline.strip():
                 pipelines[word] = pipeline
     words = words[:MAX_VOICE_WAKE_WORDS]
     if not words:

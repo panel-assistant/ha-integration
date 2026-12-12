@@ -249,14 +249,14 @@ STATE_UNAVAILABLE: Final = "unavailable"
 # A sensor the panel serves but has no reading for, with a ``reason`` code.
 STATE_UNKNOWN: Final = "unknown"
 
-_CHANNEL_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
-_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
-_UNIQUE_SUFFIX_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{0,47}$")
-_DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}$")
-_SESSION_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_CHANNEL_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,47}\Z")
+_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
+_UNIQUE_SUFFIX_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{0,47}\Z")
+_DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}\Z")
+_SESSION_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")
 # An X25519 public key, base64url without padding.
-_SENDSPIN_KEY = re.compile(r"^[A-Za-z0-9_-]{43}$")
-_HEADER_NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+_SENDSPIN_KEY = re.compile(r"^[A-Za-z0-9_-]{43}\Z")
+_HEADER_NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}\Z")
 _CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f]")
 
 

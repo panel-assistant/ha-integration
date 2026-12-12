@@ -59,25 +59,25 @@ if TYPE_CHECKING:
 
     from .status import PanelStatus
 
-_CONFIG_HASH_PATTERN = re.compile(r"^[0-9a-f]{8}$")
-_DISCOVERY_ID_PATTERN = re.compile(r"^[0-9a-f]{64}$")
-_HEALTH_FIELD_KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
-_PANEL_ID_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9_]*[a-z0-9])?$")
+_CONFIG_HASH_PATTERN = re.compile(r"^[0-9a-f]{8}\Z")
+_DISCOVERY_ID_PATTERN = re.compile(r"^[0-9a-f]{64}\Z")
+_HEALTH_FIELD_KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*\Z")
+_PANEL_ID_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9_]*[a-z0-9])?\Z")
 _PACKAGE_NAME_PATTERN = re.compile(
-    r"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$"
+    r"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+\Z"
 )
 _VERSION_PATTERN = re.compile(
     r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
-    r"(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$"
+    r"(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?\Z"
 )
-_INSTALL_TIME_PATTERN = re.compile(r"^(0|[1-9][0-9]{0,18})$")
-_VERSION_CODE_PATTERN = re.compile(r"^[1-9][0-9]{0,9}$")
-_PROTOCOL_RANGE_PATTERN = re.compile(r"^([1-9][0-9]{0,2})-([1-9][0-9]{0,2})$")
+_INSTALL_TIME_PATTERN = re.compile(r"^(0|[1-9][0-9]{0,18})\Z")
+_VERSION_CODE_PATTERN = re.compile(r"^[1-9][0-9]{0,9}\Z")
+_PROTOCOL_RANGE_PATTERN = re.compile(r"^([1-9][0-9]{0,2})-([1-9][0-9]{0,2})\Z")
 _RESTART_PATTERN = re.compile(
-    r"^(app|panel),(update|settings|recovery|reboot),([1-9][0-9]{0,5})$"
+    r"^(app|panel),(update|settings|recovery|reboot),([1-9][0-9]{0,5})\Z"
 )
 # The panel's own network ADB name, as Android announces it (`adb-<serial>`).
-_ADB_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
+_ADB_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
 _MAX_VERSION_LENGTH = 63
 _MAX_ANDROID_LONG = 2**63 - 1
 _SAVED_ACCOUNT_QUERY = "saved_account=1"
@@ -862,7 +862,7 @@ _MAX_DIAG_BYTES = 256 * 1024
 # The panel verifies the address it is handed before answering, with its own
 # bounded probe, so this waits out that probe rather than the default request.
 _HANDOVER_TIMEOUT_SECONDS = 20.0
-_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9._~-]{1,256}$")
+_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9._~-]{1,256}\Z")
 
 
 @dataclass(frozen=True, slots=True)

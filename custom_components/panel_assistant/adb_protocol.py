@@ -117,10 +117,10 @@ _READ_TIMEOUT_SECONDS = 10.0
 _CLOSE_TIMEOUT_SECONDS = 2.0
 
 
-_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
+_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
 
 
-_ABI_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}$", flags=re.ASCII)
+_ABI_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}\Z", flags=re.ASCII)
 
 
 _ROOT_DATA_BASES = ("/data/user/0", "/data/data", "/data/user_de/0")
@@ -1652,7 +1652,7 @@ def _parse_remote_artifact(
 # keeps that path out of shell syntax and rejects anything that is not an
 # ordinary installed application directory.
 _INSTALLED_APK_PATH_PATTERN = re.compile(
-    r"^/data/app/[A-Za-z0-9_./=+~-]+/base\.apk$", flags=re.ASCII
+    r"^/data/app/[A-Za-z0-9_./=+~-]+/base\.apk\Z", flags=re.ASCII
 )
 
 

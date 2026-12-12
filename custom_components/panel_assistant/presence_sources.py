@@ -143,8 +143,8 @@ MAX_UNIT_LENGTH: Final = 32
 FAILURE_TRANSPORT: Final = "history_transport"
 FAILURE_LIMIT: Final = "history_limit"
 _UNKNOWN_COMMAND: Final = "unknown_command"
-_REGISTRY_ID = re.compile(r"^[a-z0-9_-]+$")
-_SENSOR_ID = re.compile(r"^sensor\.[a-z0-9_]+$")
+_REGISTRY_ID = re.compile(r"^[a-z0-9_-]+\Z")
+_SENSOR_ID = re.compile(r"^sensor\.[a-z0-9_]+\Z")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _LUX_UNITS: Final = frozenset({"lx", "lux"})
 
