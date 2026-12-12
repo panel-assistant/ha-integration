@@ -207,15 +207,11 @@ def async_mark_owed(
     # An install does not take the pass from a failed update that is still
     # unconfirmed: its Repair stands, or a cleared one still waits for its
     # build, and only that build or the Repair's Try again settles it.
-    kept = (
-        reason == OWED_INSTALL
-        and owed == OWED_UPDATE
-        and update_unconfirmed(hass, entry.entry_id)
-    )
-    if owed != OWED_INSTALL and not kept:
+    unconfirmed = reason == OWED_INSTALL and update_unconfirmed(hass, entry.entry_id)
+    if owed != OWED_INSTALL and not (unconfirmed and owed == OWED_UPDATE):
         # The first reason recorded stays; both owe the same pass.
         data[CONF_DEVICE_SETUP_OWED] = reason
-    if replace_awaited and not kept:
+    if replace_awaited and not unconfirmed:
         # A delivered install or update replaces the cleared update awaited.
         data.pop(CONF_DEVICE_SETUP_AWAITS, None)
     if reason == OWED_INSTALL:
@@ -1132,22 +1128,24 @@ async def async_attempt(
         return blocked("panel_busy", "another operation is changing the panel")
     if refresh:
         await coordinator.async_refresh()
-        if (
-            approval
-            and run is not None
-            and run.generation == generation
-            and async_observe_completion(hass, entry, submitting=run)
-        ):
-            return None
     if approval and update_unconfirmed(hass, entry_id):
         # Finish setting up opened before the update failed or was cleared:
-        # it waits for that update, as its Repair would have.
+        # it waits for that update, as its Repair would have, and so does
+        # the panel's own report that setup is complete.
         return blocked(
             "panel_update_unverified"
             if _update_issue(hass, entry_id) is not None
             else "panel_update_pending",
             "the update this setup ends is not confirmed",
         )
+    if (
+        refresh
+        and approval
+        and run is not None
+        and run.generation == generation
+        and async_observe_completion(hass, entry, submitting=run)
+    ):
+        return None
     if coordinator.identity_mismatch:
         return blocked(
             "panel_identity_changed", "the panel reports a different identity"

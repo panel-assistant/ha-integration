@@ -405,3 +405,76 @@ async def test_a_pass_leaves_its_result_to_an_update_that_failed_while_it_ran(
     await panel.settle()
     expected = ({UPDATE}, device_setup.OWED_INSTALL) if fails else (set(), None)
     assert (panel.visible(), panel.owed()) == expected
+
+
+async def test_usb_reinstall_keeps_an_awaited_update_over_earlier_install_debt(
+    panel: Panel,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await panel.install_debt_then_unverified_update()
+    assert panel.owed() == device_setup.OWED_INSTALL
+    await panel.clear_error()
+    awaited = panel.entry.data[CONF_DEVICE_SETUP_AWAITS]
+    assert awaited
+    panel.attempt.reset_mock()
+
+    await _usb_reinstall(panel, monkeypatch)
+
+    assert (
+        panel.entry.data.get(CONF_DEVICE_SETUP_AWAITS),
+        panel.owed(),
+        panel.attempt.await_count,
+    ) == (awaited, device_setup.OWED_INSTALL, 0)
+
+
+@pytest.mark.parametrize(
+    "fails", [False, True], ids=["native-control", "update-during-refresh"]
+)
+async def test_manual_setup_leaves_native_completion_to_an_update_raised_while_it_reads(
+    panel: Panel,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    fails: bool,
+) -> None:
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    device_setup.async_raise_issue(panel.hass, panel.entry)
+    entered, resume = asyncio.Event(), asyncio.Event()
+
+    async def refresh() -> None:
+        entered.set()
+        await resume.wait()
+
+    panel.entry.runtime_data.coordinator = SimpleNamespace(
+        async_refresh=refresh,
+        reports_device_setup_complete=True,
+    )
+    monkeypatch.setattr(device_setup, "async_attempt", _real_attempt)
+    menu = await panel._open(SETUP)
+    assert (await panel._step(menu, {"next_step_id": "confirm_setup"}))[
+        "type"
+    ] == "form"
+    submitted = asyncio.create_task(panel._step(menu, {}))
+    try:
+        await asyncio.wait_for(entered.wait(), 2)
+        if fails:
+            await async_record_update_failure(
+                panel.hass,
+                panel.entry.entry_id,
+                panel.entry.title,
+                TARGET,
+                RuntimeError("Download failed"),
+            )
+            assert panel.visible() == {UPDATE}
+    finally:
+        resume.set()
+    result = await submitted
+    await panel.settle()
+    assert (result["type"], result.get("errors"), panel.owed(), panel.visible()) == (
+        (
+            "form",
+            {"base": "panel_update_unverified"},
+            device_setup.OWED_UPDATE,
+            {UPDATE},
+        )
+        if fails
+        else ("create_entry", None, None, set())
+    )
