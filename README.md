@@ -21,6 +21,10 @@
 
 <p align="center">
   <a href="https://panel-assistant.io"><picture>
+    <source media="(prefers-reduced-motion: reduce) and (max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://panel-assistant.io/hero/a-phone-dark-1080.webp">
+    <source media="(prefers-reduced-motion: reduce) and (max-width: 640px)" srcset="https://panel-assistant.io/hero/a-phone-light-1080.webp">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://panel-assistant.io/hero/a-desktop-dark-1600.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://panel-assistant.io/hero/a-desktop-light-1600.webp">
     <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://panel-assistant.io/hero/readme-a-phone-dark.webp">
     <source media="(max-width: 640px)" srcset="https://panel-assistant.io/hero/readme-a-phone-light.webp">
     <source media="(prefers-color-scheme: dark)" srcset="https://panel-assistant.io/hero/readme-a-desktop-dark.webp">
