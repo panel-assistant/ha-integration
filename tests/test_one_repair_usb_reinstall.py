@@ -478,3 +478,109 @@ async def test_manual_setup_leaves_native_completion_to_an_update_raised_while_i
         if fails
         else ("create_entry", None, None, set())
     )
+
+
+@pytest.mark.parametrize(
+    "failure_at", [0, 2], ids=["control", "hold-during-claimed-readback"]
+)
+async def test_manual_setup_leaves_its_result_to_a_repair_raised_during_readback(
+    panel: Panel,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    failure_at: int,
+) -> None:
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    device_setup.async_raise_issue(panel.hass, panel.entry)
+
+    blocked_refresh, resume = asyncio.Event(), asyncio.Event()
+    refreshes = 0
+
+    async def refresh() -> None:
+        nonlocal refreshes
+        refreshes += 1
+        if refreshes == failure_at:
+            blocked_refresh.set()
+            await resume.wait()
+
+    panel.entry.runtime_data.coordinator = SimpleNamespace(
+        async_refresh=refresh,
+        data=SimpleNamespace(
+            health=PanelHealth(
+                version="1.0.6",
+                version_code=1400,
+                panel_id="portal",
+                build="1400",
+                config_hash="abcd",
+                discovery_id=panel.entry.unique_id,
+                package=PACKAGE_ID,
+                setup_complete=True,
+                home_pending_known=True,
+            )
+        ),
+        available=True,
+        last_update_success=True,
+        identity_mismatch=False,
+        reports_device_setup_complete=False,
+        client=SimpleNamespace(address="panel.local"),
+    )
+    claims: list[set[str]] = []
+
+    async def claim_admin(*_args: Any) -> device_setup.AdminClaim:
+        claims.append(panel.visible())
+        return device_setup.AdminClaim(True, "com.vendor.launcher/.Home", {})
+
+    monkeypatch.setattr(device_setup, "async_attempt", _real_attempt)
+    monkeypatch.setattr(device_setup, "async_admin_claim", claim_admin)
+    monkeypatch.setattr(local_adb, "session_for", lambda *_args: None)
+    monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=object()))
+    manager = SimpleNamespace(async_list=AsyncMock(return_value=[]))
+    monkeypatch.setattr(
+        install_jobs,
+        "async_get_install_job_manager",
+        AsyncMock(return_value=manager),
+    )
+    monkeypatch.setattr(
+        adb_protocol, "_async_connect", AsyncMock(return_value=object())
+    )
+    monkeypatch.setattr(adb_protocol, "_async_close", AsyncMock())
+    monkeypatch.setattr(
+        install_adb, "_async_identity_root", AsyncMock(return_value=None)
+    )
+
+    menu = await panel._open(SETUP)
+    confirm = await panel._step(menu, {"next_step_id": "confirm_setup"})
+    assert confirm["type"] == "form"
+    submitted = asyncio.create_task(panel._step(menu, {}))
+    if failure_at:
+        try:
+            await asyncio.wait_for(blocked_refresh.wait(), 2)
+            assert panel_operation_active(panel.hass, panel.entry.entry_id)
+            await async_record_retry_hold(
+                panel.hass,
+                panel_failure_issue_id(f"update:{panel.entry.entry_id}"),
+                {"entry_id": panel.entry.entry_id, "panel": panel.entry.title},
+                RuntimeError("Download failed"),
+            )
+            assert panel.visible() == {UPDATE}
+        finally:
+            resume.set()
+    result = await submitted
+    await panel.settle()
+    if not failure_at:
+        # The dialog reached the panel and asked Android for the admin.
+        assert (result["type"], claims, panel.owed(), panel.visible()) == (
+            "create_entry",
+            [{SETUP}],
+            None,
+            set(),
+        )
+        return
+    # The claim started before the hold arrived. Its result may only settle
+    # the owed pass if the update is still confirmed.
+    observed = (result["type"], result.get("errors"), claims, panel.owed())
+    expected = (
+        "form",
+        {"base": "panel_update_unverified"},
+        [{SETUP}],
+        device_setup.OWED_UPDATE,
+    )
+    assert (observed, panel.visible()) == (expected, {UPDATE})

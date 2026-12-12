@@ -338,6 +338,15 @@ def async_observe_completion(
     return True
 
 
+def _update_unconfirmed_error(hass: HomeAssistant, entry_id: str) -> str | None:
+    """Finish setting up's error while the panel's update is unconfirmed."""
+    if not update_unconfirmed(hass, entry_id):
+        return None
+    if _update_issue(hass, entry_id) is not None:
+        return "panel_update_unverified"
+    return "panel_update_pending"
+
+
 @callback
 def async_raise_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Ask the owner to confirm the pass the panel was not ready for.
@@ -1128,16 +1137,11 @@ async def async_attempt(
         return blocked("panel_busy", "another operation is changing the panel")
     if refresh:
         await coordinator.async_refresh()
-    if approval and update_unconfirmed(hass, entry_id):
+    if approval and (key := _update_unconfirmed_error(hass, entry_id)):
         # Finish setting up opened before the update failed or was cleared:
         # it waits for that update, as its Repair would have, and so does
         # the panel's own report that setup is complete.
-        return blocked(
-            "panel_update_unverified"
-            if _update_issue(hass, entry_id) is not None
-            else "panel_update_pending",
-            "the update this setup ends is not confirmed",
-        )
+        return blocked(key, "the update this setup ends is not confirmed")
     if (
         refresh
         and approval
@@ -1653,6 +1657,12 @@ class DeviceSetupFlow(RepairReportFlow):
                         return self.async_create_entry(data={})
                     if run.generation:
                         errors["base"] = "panel_busy"
+                    elif record is not None and (
+                        key := _update_unconfirmed_error(self.hass, entry_id)
+                    ):
+                        # The update's Repair was raised again while the panel
+                        # was set up: the result is left to that Repair.
+                        errors["base"] = key
                     elif record is not None:
                         if _async_finished(
                             self.hass, entry_id, did, address, record, True
