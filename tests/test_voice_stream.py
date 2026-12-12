@@ -49,6 +49,7 @@ from custom_components.panel_assistant import voice_stream as voice_stream_modul
 from custom_components.panel_assistant.assist_satellite import PanelAssistSatellite
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.identity import CONF_INSTALL_IDENTITY
+from custom_components.panel_assistant.voice import satellites
 from custom_components.panel_assistant.voice_stream import (
     STORAGE_KEY,
     Listener,
@@ -1551,6 +1552,44 @@ async def test_a_reply_the_panel_left_before_its_audio_came_never_plays(
     await _until(lambda: decoders == ["ended"], 3)
     await asyncio.sleep(0.5)
     assert not speaker.streams
+
+
+@LINGERING
+async def test_a_reply_the_panel_left_after_core_returned_never_plays(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Core's run is over, the reply's speech is still held back, the panel leaves."""
+    monkeypatch.setitem(CLIPS, "spoken", _clip(1.0, "mp3"))
+    held = asyncio.Event()
+    view = hass.data[_ClipView.name]
+    view.held["spoken"] = held
+    pipeline.events = _streaming_run(f"{base}/test_voice_stream/spoken")
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    satellite = satellites(hass)[entry.entry_id]
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    try:
+        await _until(lambda: "spoken" in view.fetched and satellite._run is None)
+        await panel.client.send_json_auto_id(
+            {"type": "unsubscribe_events", "subscription": run_id}
+        )
+        async with asyncio.timeout(5):
+            while (left := await panel.receive()).get("type") != "result":
+                pass
+        assert left["success"], left
+    finally:
+        held.set()
+    await asyncio.sleep(1)
+    assert not speaker.streams, wire.ends
 
 
 async def test_a_reply_whose_speaker_never_becomes_ready_closes_its_audio(

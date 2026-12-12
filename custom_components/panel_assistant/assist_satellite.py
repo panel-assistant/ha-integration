@@ -476,18 +476,30 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         finally:
             if self._run is run:
                 self._run = None
+            left = False
             if (reply := self._reply) is not None:
                 self._reply = None
-                if cancelled:
+                if not cancelled:
+                    try:
+                        await asyncio.wait({reply})
+                    except asyncio.CancelledError:
+                        # Left while Core's run was over but the reply not
+                        # yet started: it is still this turn's to stop.
+                        left = True
+                if cancelled or left:
                     # A turn the panel left plays nothing more of its reply,
                     # even audio Home Assistant has not finished speaking.
                     self._reply_run = None
                     reply.cancel()
-                await asyncio.wait({reply})
+                    await asyncio.wait({reply})
             run.send(self._end_event())
             # A turn that speaks ends when its reply has played.
-            if cancelled or self.state != AssistSatelliteState.RESPONDING:
-                self._duck.end(follow_up=self._continue_conversation and not cancelled)
+            if cancelled or left or self.state != AssistSatelliteState.RESPONDING:
+                self._duck.end(
+                    follow_up=self._continue_conversation and not (cancelled or left)
+                )
+            if left:
+                raise asyncio.CancelledError
 
     def _end_event(self) -> dict[str, Any]:
         """The end of the turn, saying how it ended when that is known."""
