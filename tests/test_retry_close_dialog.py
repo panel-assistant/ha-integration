@@ -58,7 +58,7 @@ async def test_closing_the_retrying_dialog_stops_the_retry_and_keeps_the_repair(
         f"component.{DOMAIN}.issues.{issue.translation_key}.fix_flow.progress.retrying"
     ].format(**issue.translation_placeholders)
     assert "on Kitchen" in shown
-    assert "If you close it, Home Assistant stops following the retry" in shown
+    assert "Closing it can stop Home Assistant tracking the retry" in shown
     await asyncio.wait_for(staging.wait(), 5)
     assert hass.states.get(entity.entity_id).attributes["in_progress"]
 
