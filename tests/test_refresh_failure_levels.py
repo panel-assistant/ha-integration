@@ -255,8 +255,8 @@ async def test_accepted_snapshot_then_replacement_silent(
     _assert_refresh_level(coordinator, caplog, logging.ERROR)
 
 
-@pytest.mark.parametrize("late_reply", [True, False], ids=["late-reply", "silence"])
-async def test_late_accepted_snapshot_then_replacement_silent(
+@pytest.mark.parametrize("late_reply", ["applied", "pending_approval", None])
+async def test_late_snapshot_reply_then_replacement_silent(
     hass,
     hass_ws_client,
     hass_read_only_user,
@@ -295,14 +295,15 @@ async def test_late_accepted_snapshot_then_replacement_silent(
         await asyncio.wait_for(first_probe.wait(), timeout=2)
         assert request["command_id"] in original_session.late
         if late_reply:
-            reply = await original_panel.answer(
-                request,
-                "applied",
-                result={"health": HEALTH_LINE, "status": STATUS_BODY},
+            fields = (
+                {"result": {"health": HEALTH_LINE, "status": STATUS_BODY}}
+                if late_reply == "applied"
+                else {}
             )
+            reply = await original_panel.answer(request, late_reply, **fields)
             assert reply["success"]
             assert original_session.recent_outcomes[-1]["late"] is True
-            assert original_session.recent_outcomes[-1]["outcome"] == "applied"
+            assert original_session.recent_outcomes[-1]["outcome"] == late_reply
         new = await connect_managed(
             hass, hass_ws_client, hass_read_only_access_token, MANAGED
         )

@@ -92,7 +92,6 @@ from .status import PanelStatus, parse_status_response
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
 from .transport_sessions import (
     SIGNAL_SIDEBAR,
-    CommandOutcome,
     PanelSession,
     RestartNotice,
     async_get_sessions,
@@ -837,15 +836,15 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 ) from err.__cause__
             raise
 
-    def _answered_for(self, generation: int) -> Callable[[CommandOutcome], None]:
-        """Count a session's final reply, on time or after its wait, as an answer.
+    def _answered_for(self, generation: int) -> Callable[[], None]:
+        """Count any reply the session records, on time or late, as an answer.
 
         A replacement session or an HTTP fallback that then stays silent
         cannot turn this refresh into unreachability.
         """
 
         @callback
-        def _answered(_outcome: CommandOutcome) -> None:
+        def _answered() -> None:
             if self._refresh_generation == generation:
                 self._refresh_answered = True
 
@@ -1087,7 +1086,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 self.hass,
                 session,
                 MANAGE_SNAPSHOT,
-                on_outcome=self._answered_for(self._refresh_generation),
+                on_reply=self._answered_for(self._refresh_generation),
             )
             health_line, status_body = result["health"], result["status"]
             # The bounds HTTP applies before parsing; the health parser checks its own.
