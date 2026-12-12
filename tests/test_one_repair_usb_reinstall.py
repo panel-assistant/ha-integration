@@ -584,3 +584,85 @@ async def test_manual_setup_leaves_its_result_to_a_repair_raised_during_readback
         device_setup.OWED_UPDATE,
     )
     assert (observed, panel.visible()) == (expected, {UPDATE})
+
+
+@pytest.mark.parametrize("hold", [False, True], ids=["control", "existing-repair-hold"])
+async def test_an_older_retry_hold_on_the_open_repair_ends_try_again_authority(
+    panel: Panel,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    hold: bool,
+) -> None:
+    from custom_components.panel_assistant import repairs
+    from custom_components.panel_assistant.repairs_failure import async_failure_events
+
+    await panel.setup_repair_then_failed_update()
+    older_in_install = asyncio.Event()
+    release_older = asyncio.Event()
+    hold_published = asyncio.Event()
+    newer_in_setup = asyncio.Event()
+    release_newer = asyncio.Event()
+    release_clear = asyncio.Event()
+
+    async def old_install(_call: object) -> None:
+        older_in_install.set()
+        await release_older.wait()
+        raise RuntimeError("Download failed")
+
+    async def setup(*_args: object, **_kwargs: object) -> dict[str, Any]:
+        newer_in_setup.set()
+        await release_newer.wait()
+        return RECORD
+
+    clear = repairs.async_clear_judged_failure
+
+    async def delay_clear(*args: Any, **kwargs: Any) -> bool:
+        await release_clear.wait()
+        return await clear(*args, **kwargs)
+
+    publish = repairs.async_record_retry_hold
+
+    async def note_publication(*args: Any, **kwargs: Any) -> None:
+        await publish(*args, **kwargs)
+        hold_published.set()
+
+    monkeypatch.setattr(repairs, "async_clear_judged_failure", delay_clear)
+    monkeypatch.setattr(repairs, "async_record_retry_hold", note_publication)
+    panel.hass.services.async_register("update", "install", old_install)
+    panel.attempt.side_effect = setup
+
+    old_menu = await panel._open(UPDATE)
+    await panel._step(old_menu, {"next_step_id": "retry"})
+    newer = None
+    try:
+        await asyncio.wait_for(older_in_install.wait(), 2)
+        panel.runs(TARGET)
+        new_menu = await panel._open(UPDATE)
+        newer = asyncio.create_task(panel._step(new_menu, {"next_step_id": "retry"}))
+        await asyncio.wait_for(newer_in_setup.wait(), 2)
+        assert panel.visible() == {UPDATE}
+        assert panel.owed() == device_setup.OWED_INSTALL
+        run = device_setup._running(panel.hass, panel.entry.entry_id)
+        assert run is not None and run.task is not None
+
+        # Publish the older Try again's hold before the newer flow clears
+        # its judged report. Core then updates the existing Repair.
+        if hold:
+            release_older.set()
+            await asyncio.wait_for(hold_published.wait(), 2)
+            issue = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
+            assert (await async_failure_events(panel.hass, issue))[-1][
+                "kind"
+            ] == "retry_hold"
+
+        release_newer.set()
+        await asyncio.wait_for(run.task, 2)
+        assert panel.attempt.await_count == 1
+        assert panel.visible() == {UPDATE}
+        assert panel.owed() == (device_setup.OWED_INSTALL if hold else None)
+    finally:
+        release_older.set()
+        release_newer.set()
+        release_clear.set()
+        if newer is not None:
+            await newer
+        await panel.settle()
