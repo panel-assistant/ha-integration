@@ -1669,12 +1669,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -1729,12 +1729,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -1789,12 +1789,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -1849,12 +1849,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -1909,12 +1909,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -1969,12 +1969,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -2029,12 +2029,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -2089,12 +2089,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -2149,12 +2149,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -2209,12 +2209,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -2269,12 +2269,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Dacă {panel} afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la instalarea sau actualizarea neterminată când îți convine.{retry_guidance}\n\n1. Verifică dacă {panel} este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență ca să citești eroarea înregistrată. Înainte să încerci din nou, urmează eventualele indicații afișate mai sus.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2341,7 +2341,7 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2350,7 +2350,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})",
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n\nProcesul continuă automat după aprobare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Dacă {panel} afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la instalarea sau actualizarea neterminată când îți convine.{retry_guidance}\n\n1. Verifică dacă {panel} este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență ca să citești eroarea înregistrată. Înainte să încerci din nou, urmează eventualele indicații afișate mai sus.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2429,7 +2429,7 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2446,7 +2446,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})",
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n\nProcesul continuă automat după aprobare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Dacă {panel} afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la instalarea sau actualizarea neterminată când îți convine.{retry_guidance}\n\n1. Verifică dacă {panel} este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență ca să citești eroarea înregistrată. Înainte să încerci din nou, urmează eventualele indicații afișate mai sus.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2533,7 +2533,7 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2542,7 +2542,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})",
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n\nProcesul continuă automat după aprobare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Dacă {panel} afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la instalarea sau actualizarea neterminată când îți convine.{retry_guidance}\n\n1. Verifică dacă {panel} este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență ca să citești eroarea înregistrată. Înainte să încerci din nou, urmează eventualele indicații afișate mai sus.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2629,7 +2629,7 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2638,7 +2638,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})",
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n\nProcesul continuă automat după aprobare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Dacă {panel} afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la instalarea sau actualizarea neterminată când îți convine.{retry_guidance}\n\n1. Verifică dacă {panel} este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență ca să citești eroarea înregistrată. Înainte să încerci din nou, urmează eventualele indicații afișate mai sus.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2723,12 +2723,12 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant a oprit noua încercare, deoarece nu a putut confirma că este același panou ca la încercarea anterioară de instalare. Asigură-te că este panoul pe care voiai să instalezi aplicația și confirmă adresa sa de rețea actuală.",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Remediază eroarea panoului",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Dacă {panel} afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la instalarea sau actualizarea neterminată când îți convine.{retry_guidance}\n\n1. Verifică dacă {panel} este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență ca să citești eroarea înregistrată. Înainte să încerci din nou, urmează eventualele indicații afișate mai sus.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -3009,7 +3009,7 @@
             "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Reîncercarea pe {panel} nu s-a finalizat",
             "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           },
           "authorize_adb": {
@@ -3018,7 +3018,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})",
           "authorize_adb": "Aprobarea Android pe {panel} este încă necesară.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Pe {panel}, bifează **Always allow from this computer**, apoi apasă **Allow**.\n\nProcesul continuă automat după aprobare.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
