@@ -32,9 +32,11 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import io
 import logging
 import secrets
-from collections.abc import Callable, Hashable, Iterable, Mapping
+import threading
+from collections.abc import AsyncIterator, Callable, Hashable, Iterable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, field
 from io import BytesIO
@@ -96,9 +98,15 @@ FALLBACK_RATE: Final = 48_000
 # Bound each shared chime/speech preparation. 16 MiB PCM holds about 175 s of
 # 48 kHz mono audio; longer clips use the existing independent URL playback.
 # These are retained-buffer limits, not a bound on codec internals or all groups.
+# A streamed reply holds at most these at once, however long it runs.
 MAX_ENCODED_BYTES: Final = 16 * 1024 * 1024
 MAX_PCM_BYTES: Final = 16 * 1024 * 1024
 PREPARATION_TIMEOUT: Final = 15.0
+# A reply plays as Home Assistant speaks it, so nothing is retained whole: its
+# first audio, and each later piece of its download, must come within this.
+REPLY_IDLE_TIMEOUT: Final = PREPARATION_TIMEOUT
+# A small probe lets the decoder start on the first frames of a reply.
+_REPLY_PROBE: Final = 4096
 
 
 def _join_and_decode(
@@ -106,6 +114,202 @@ def _join_and_decode(
 ) -> tuple[bytes, int]:
     """Assemble each downloaded clip from its chunks, then decode them. Blocking."""
     return decode_clips([b"".join(chunks) for chunks in clips], deadline)
+
+
+class _Pipe(io.RawIOBase):
+    """Bytes handed from the event loop to a decoder thread, read as they come.
+
+    ``room`` says whether it holds less than its limit, so the download can
+    wait for the decoder instead of buffering the whole reply.
+    """
+
+    def __init__(self, limit: int, on_read: Callable[[], None]) -> None:
+        super().__init__()
+        self._ready = threading.Condition()
+        self._buffer = bytearray()
+        self._ended = False
+        self._limit = limit
+        self._on_read = on_read
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return False
+
+    def room(self) -> bool:
+        with self._ready:
+            return len(self._buffer) < self._limit
+
+    def feed(self, data: bytes | None) -> None:
+        """Add downloaded bytes; None ends the input, also to unblock a read."""
+        with self._ready:
+            if data is None:
+                self._ended = True
+            else:
+                self._buffer.extend(data)
+            self._ready.notify_all()
+
+    def readinto(self, buffer: Any) -> int:
+        with self._ready:
+            while not self._buffer and not self._ended:
+                self._ready.wait()
+            size = min(len(buffer), len(self._buffer))
+            buffer[:size] = self._buffer[:size]
+            del self._buffer[:size]
+        self._on_read()
+        return size
+
+
+def _decode_progressively(
+    pipe: _Pipe, emit: Callable[[int, bytes], None], stopped: threading.Event
+) -> None:
+    """Decode a clip to mono PCM as its bytes arrive. Blocking."""
+    with av.open(
+        pipe,
+        "r",
+        buffer_size=_REPLY_PROBE,
+        options={"probesize": str(_REPLY_PROBE), "analyzeduration": "0"},
+    ) as container:
+        audio = container.streams.audio[0]
+        rate = audio.rate or FALLBACK_RATE
+        resampler = av.AudioResampler(format="s16", layout="mono", rate=rate)
+        for frame in container.decode(audio):
+            for res in resampler.resample(frame):
+                if stopped.is_set():
+                    return
+                emit(rate, bytes(memoryview(res.planes[0])[: res.samples * 2]))
+        for res in resampler.resample(None):
+            emit(rate, bytes(memoryview(res.planes[0])[: res.samples * 2]))
+
+
+class _ReplyAudio:
+    """A reply's PCM, decoded while its download is still running.
+
+    It holds at most ``MAX_ENCODED_BYTES`` downloaded and ``MAX_PCM_BYTES``
+    decoded at once: the download waits for the decoder, and the decoder for
+    playback. The download and the decoder thread end with it: ``aclose``
+    stops both, and wakes either one waiting. Whoever plays it sets ``taken``
+    and closes it; until then the caller that made it does.
+    """
+
+    def __init__(self, hass: HomeAssistant, url: str) -> None:
+        self._hass = hass
+        self._room = asyncio.Event()
+        self._pipe = _Pipe(MAX_ENCODED_BYTES, self._read)
+        self._stopped = threading.Event()
+        self._space = threading.Condition()
+        self._queued = 0
+        self._pcm: asyncio.Queue[tuple[int, bytes] | BaseException | None] = (
+            asyncio.Queue()
+        )
+        self.taken = False
+        self._download = hass.async_create_background_task(
+            self._async_download(url), f"{DOMAIN} voice reply download"
+        )
+        self._decoder = hass.async_add_executor_job(
+            _decode_progressively, self._pipe, self._emit, self._stopped
+        )
+        self._decoder.add_done_callback(self._decoded)
+        self.rate = FALLBACK_RATE
+        self._first: bytes | None = None
+
+    def _read(self) -> None:
+        with suppress(RuntimeError):  # the loop is closing
+            self._hass.loop.call_soon_threadsafe(self._room.set)
+
+    def _emit(self, rate: int, pcm: bytes) -> None:
+        with self._space:
+            # A piece larger than the whole limit still passes, alone.
+            while (
+                self._queued
+                and self._queued + len(pcm) > MAX_PCM_BYTES
+                and not self._stopped.is_set()
+            ):
+                self._space.wait(0.1)
+            if self._stopped.is_set():
+                return
+            self._queued += len(pcm)
+        with suppress(RuntimeError):
+            self._hass.loop.call_soon_threadsafe(self._pcm.put_nowait, (rate, pcm))
+
+    def _decoded(self, future: asyncio.Future[None]) -> None:
+        error = None if future.cancelled() else future.exception()
+        self._pcm.put_nowait(error)
+
+    async def _async_download(self, url: str) -> None:
+        try:
+            async with async_get_clientsession(self._hass).get(url) as response:
+                response.raise_for_status()
+                # A stalled download is bounded where its audio is awaited.
+                # Small reads keep it within the pipe's limit plus one read.
+                async for chunk in response.content.iter_chunked(_REPLY_PROBE):
+                    while not self._pipe.room():
+                        self._room.clear()
+                        if not self._pipe.room():
+                            await self._room.wait()
+                    self._pipe.feed(chunk)
+        finally:
+            self._pipe.feed(None)
+
+    async def _async_next(self) -> bytes | None:
+        async with asyncio.timeout(REPLY_IDLE_TIMEOUT):
+            item = await self._pcm.get()
+        if item is None:
+            # A download that failed is the reply's failure, not its end.
+            if (
+                self._download.done()
+                and not self._download.cancelled()
+                and (error := self._download.exception()) is not None
+            ):
+                raise error
+            return None
+        if isinstance(item, BaseException):
+            raise item
+        self.rate, pcm = item
+        with self._space:
+            self._queued -= len(pcm)
+            self._space.notify_all()
+        return pcm
+
+    async def async_start(self) -> bool:
+        """Wait for the first audio; False when the reply has none."""
+        self._first = await self._async_next()
+        return bool(self._first)
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        if self._first:
+            first, self._first = self._first, None
+            yield first
+        while (pcm := await self._async_next()) is not None:
+            yield pcm
+
+    async def aclose(self) -> None:
+        self._stopped.set()
+        with self._space:
+            self._space.notify_all()
+        self._download.cancel()
+        self._pipe.feed(None)
+        with suppress(Exception, asyncio.CancelledError):
+            await self._download
+        with suppress(Exception):
+            await self._decoder
+
+
+async def _async_slices(pcm: bytes | _ReplyAudio, step: int) -> AsyncIterator[bytes]:
+    """Cut PCM into slices of ``step`` bytes, the last one partial."""
+    if isinstance(pcm, bytes):
+        for offset in range(0, len(pcm), step):
+            yield pcm[offset : offset + step]
+        return
+    pending = bytearray()
+    async for part in pcm:
+        pending.extend(part)
+        while len(pending) >= step:
+            yield bytes(pending[:step])
+            del pending[:step]
+    if pending:
+        yield bytes(pending)
 
 
 def decode_clips(
@@ -450,14 +654,25 @@ class VoiceStream:
         socket.close_now(notify=False)
         stream = self._playing.get(socket.client_id)
         member = None if stream is None else stream.members.get(socket.client_id)
-        if (
-            member is not None
-            and member.socket is socket
-            and member.admission is not None
-        ):
-            member.admission.cancel()
+        if stream is not None and member is not None and member.socket is socket:
+            if member.admission is not None:
+                member.admission.cancel()
+            # Playback already admitted ends with the session that carried it,
+            # though its audio may still be arriving.
+            self._hass.async_create_background_task(
+                self._async_leave_detached(stream, socket),
+                f"{DOMAIN} voice stream detach",
+            )
         if self._by_client.get(socket.client_id) is socket:
             del self._by_client[socket.client_id]
+
+    async def _async_leave_detached(
+        self, stream: _Stream, socket: SessionSocket
+    ) -> None:
+        async with self._start_lock:
+            member = stream.members.get(socket.client_id)
+            if member is not None and member.socket is socket:
+                await self._async_leave(stream, socket.client_id, OUTCOME_FAILED)
 
     @callback
     def feed(self, token: str, data: bytes, *, text: bool) -> None:
@@ -613,13 +828,20 @@ class VoiceStream:
         """Dispatch a streamed reply to the answering panel; False means by URL."""
         if not self.ready(listener.client_id):
             return False
+        # The reply streams from its first decoded audio, while Home Assistant
+        # may still be speaking it.
+        audio = _ReplyAudio(self._hass, url)
+        streamed: set[str] = set()
         try:
-            streamed = await self._async_start(
-                [listener], *await self._async_prepare((url,))
-            )
+            if await audio.async_start():
+                streamed = await self._async_start([listener], audio, audio.rate)
         except Exception:
             _LOGGER.warning("Could not stream a voice reply", exc_info=True)
-            return False
+        finally:
+            # Until a stream task takes it (a speaker that never became ready,
+            # a cancelled start), the reply's download and decoder are ours.
+            if not audio.taken:
+                await audio.aclose()
         return listener.client_id in streamed
 
     async def _async_prepare(self, urls: Iterable[str]) -> tuple[bytes, int]:
@@ -646,7 +868,7 @@ class VoiceStream:
             )
 
     async def _async_start(
-        self, listeners: list[Listener], pcm: bytes, rate: int
+        self, listeners: list[Listener], pcm: bytes | _ReplyAudio, rate: int
     ) -> set[str]:
         """Dispatch one stream and wait for its first PCM commit.
 
@@ -734,11 +956,13 @@ class VoiceStream:
     async def _async_stream(
         self,
         stream: _Stream,
-        pcm: bytes,
+        pcm: bytes | _ReplyAudio,
         rate: int,
         started: asyncio.Future[None],
     ) -> None:
         """Play ``pcm`` to the stream's panels, then tell each how it ended."""
+        if isinstance(pcm, _ReplyAudio):
+            pcm.taken = True
         outcome = OUTCOME_PLAYED
         group: SendspinGroup | None = None
         try:
@@ -761,8 +985,8 @@ class VoiceStream:
             step = rate * SLICE_MS // 1000 * 2
             end_us = 0
             next_progress_offset = 0
-            for offset in range(0, len(pcm), step):
-                part = pcm[offset : offset + step]
+            offset = 0
+            async for part in _async_slices(pcm, step):
                 push.prepare_audio(part, fmt)
                 at = await push.commit_audio()
                 if offset >= next_progress_offset:
@@ -786,6 +1010,7 @@ class VoiceStream:
                 # A late producer can move this slice's start forward. End on
                 # the assigned timeline, including a partial final slice.
                 end_us = at + len(part) // 2 * 1_000_000 // rate
+                offset += len(part)
                 await push.sleep_to_limit_buffer(MAX_AHEAD_US)
             # stream/end makes players clear their buffers, so wait on the
             # server's clock until the last sample has played.
@@ -798,6 +1023,8 @@ class VoiceStream:
         finally:
             if group is not None:
                 await group.stop()  # stream/end, at once when cut off
+            if isinstance(pcm, _ReplyAudio):
+                await pcm.aclose()
             for cid in list(stream.members):
                 await self._async_end(stream, cid, outcome)
 

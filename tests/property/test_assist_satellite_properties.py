@@ -87,14 +87,29 @@ def test_warning_flag_only_logs(mapping, saved):
 @given(
     st.one_of(st.none(), st.text(max_size=8)),
     st.one_of(st.none(), st.text(max_size=8)),
+    st.booleans(),
+    st.booleans(),
 )
-def test_end_event_reports_outcome_and_code_only_when_known(outcome, code):
-    """The end event always has kind end; outcome and code appear iff known."""
-    fake = SimpleNamespace(_outcome=outcome, _code=code)
+def test_end_event_reports_outcome_and_code_only_when_known(
+    outcome, code, early, follow_up
+):
+    """The end event always has kind end; outcome and code appear iff known.
+
+    A reply that started early carries the follow-up decision on the end.
+    """
+    fake = SimpleNamespace(
+        _outcome=outcome,
+        _code=code,
+        _reply_early=early,
+        _continue_conversation=follow_up,
+    )
     event = PanelAssistSatellite._end_event(fake)
     assert event["kind"] == "end"
     assert ("outcome" in event) == (outcome is not None)
     assert ("code" in event) == (code is not None)
+    assert ("continue_conversation" in event) == early
+    if early:
+        assert event["continue_conversation"] is follow_up
     if outcome is not None:
         assert event["outcome"] == outcome
     if code is not None:

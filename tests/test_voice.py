@@ -74,7 +74,7 @@ class FakePipeline:
         self.calls: list[dict[str, Any]] = []
         self.cancelled = False
         self.audio: list[bytes] = []
-        self.events: list[PipelineEvent] = [
+        self.events: list[Any] = [
             PipelineEvent(PipelineEventType.STT_START),
             PipelineEvent(PipelineEventType.STT_VAD_END),
             PipelineEvent(PipelineEventType.STT_END, {"stt_output": {"text": "hi"}}),
@@ -94,9 +94,12 @@ class FakePipeline:
     async def __call__(self, hass: HomeAssistant, **kwargs: Any) -> None:
         self.calls.append(kwargs)
         callback: Callable[[PipelineEvent], None] = kwargs["event_callback"]
-        # As in Core, listening starts before any audio is read.
+        # As in Core, the run and listening start before any audio is read.
         events = list(self.events)
-        if events and events[0].type is PipelineEventType.STT_START:
+        while events and events[0].type in (
+            PipelineEventType.RUN_START,
+            PipelineEventType.STT_START,
+        ):
             callback(events.pop(0))
         stream: AsyncIterable[bytes] = kwargs["stt_stream"]
         try:
@@ -106,7 +109,11 @@ class FakePipeline:
             self.cancelled = True
             raise
         for event in events:
-            callback(event)
+            # A test paces the run with a coroutine function between events.
+            if callable(event):
+                await event()
+            else:
+                callback(event)
 
 
 @pytest.fixture
@@ -510,6 +517,49 @@ async def test_an_invalid_dashboard_pipeline_is_refused_before_allocating_audio(
     assert response["error"]["code"] == error
     assert not _connection_of(hass, entry).binary_handlers
     assert pipeline.calls == []
+
+
+async def test_a_reply_by_url_starts_while_the_agent_is_still_speaking(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    pipeline: FakePipeline,
+) -> None:
+    """A panel without the voice stream gets the reply at tts_start_streaming.
+
+    The play cannot know yet that the agent asks a question; the turn's end does.
+    """
+    url = "/api/tts_proxy/streaming.mp3"
+    pipeline.events = [
+        PipelineEvent(
+            PipelineEventType.RUN_START,
+            {"tts_output": {"url": url, "stream_response": True}},
+        ),
+        PipelineEvent(PipelineEventType.STT_START),
+        PipelineEvent(PipelineEventType.STT_END, {"stt_output": {"text": "hi"}}),
+        PipelineEvent(PipelineEventType.INTENT_START),
+        PipelineEvent(PipelineEventType.INTENT_PROGRESS, {"tts_start_streaming": True}),
+        PipelineEvent(
+            PipelineEventType.INTENT_END,
+            {"intent_output": {"continue_conversation": True}},
+        ),
+        PipelineEvent(PipelineEventType.TTS_START, {"tts_input": "hello"}),
+        PipelineEvent(PipelineEventType.TTS_END, {"tts_output": {"url": url}}),
+        PipelineEvent(PipelineEventType.RUN_END),
+    ]
+    panel, _entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+
+    events = await _turn_events(panel, run_id)
+
+    assert events[-2:] == [
+        {"kind": "play", "url": url, "continue_conversation": False},
+        {"kind": "end", "continue_conversation": True},
+    ]
 
 
 async def test_a_wake_word_turn_streams_to_the_pipeline_the_panel_named(
@@ -950,6 +1000,49 @@ async def test_a_turn_is_refused_to_another_connection_and_to_a_panel_without_vo
     )
     assert refused["error"]["code"] == "voice_unavailable"
     assert pipeline.calls == []
+
+
+async def test_a_reply_played_by_url_before_tts_start_leaves_the_satellite_idle(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    pipeline: FakePipeline,
+) -> None:
+    """The panel finished an early reply before Core said it started speaking."""
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    url = "/api/tts_proxy/streaming.mp3"
+    played = asyncio.Event()
+    pipeline.events = [
+        PipelineEvent(
+            PipelineEventType.RUN_START,
+            {"tts_output": {"url": url, "stream_response": True}},
+        ),
+        PipelineEvent(PipelineEventType.STT_START),
+        PipelineEvent(PipelineEventType.STT_END, {"stt_output": {"text": "hi"}}),
+        PipelineEvent(PipelineEventType.INTENT_START),
+        PipelineEvent(PipelineEventType.INTENT_PROGRESS, {"tts_start_streaming": True}),
+        played.wait,
+        PipelineEvent(PipelineEventType.INTENT_END, {"intent_output": {}}),
+        PipelineEvent(PipelineEventType.TTS_START, {"tts_input": "hello"}),
+        PipelineEvent(PipelineEventType.TTS_END, {"tts_output": {"url": url}}),
+        PipelineEvent(PipelineEventType.RUN_END),
+    ]
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    async with asyncio.timeout(5):
+        while (await panel.receive())["event"]["kind"] != "play":
+            pass
+        ack = await panel.send(
+            {"type": "panel_assistant/voice_played", "session": panel.token}
+        )
+        assert ack["success"]
+        assert hass.states.get(entity_id).state == "idle"
+        played.set()
+        await _turn_events(panel, run_id)
+    assert hass.states.get(entity_id).state == "idle"
 
 
 async def test_leaving_a_turn_cancels_the_pipeline_and_releases_its_handler(
