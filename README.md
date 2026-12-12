@@ -19,6 +19,15 @@
   <img src="https://img.shields.io/badge/Home%20Assistant-2026.8.3%2B-18BCF2.svg" alt="Home Assistant 2026.8.3 or newer">
 </p>
 
+<p align="center">
+  <a href="https://panel-assistant.io"><picture>
+    <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://panel-assistant.io/hero/readme-a-phone-dark.webp">
+    <source media="(max-width: 640px)" srcset="https://panel-assistant.io/hero/readme-a-phone-light.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="https://panel-assistant.io/hero/readme-a-desktop-dark.webp">
+    <img src="https://panel-assistant.io/hero/readme-a-desktop-light.webp" alt="An animated tour: a wall panel changes dashboard page, answers a spoken command, shows a notification and dims, and Home Assistant updates and backs it up.">
+  </picture></a>
+</p>
+
 
 Transform a clunky Android wall panel into a fast, dependable home for your Home Assistant dashboards. Add a panel from **Settings** like any other device, then update and look after it from Home Assistant too.
 
