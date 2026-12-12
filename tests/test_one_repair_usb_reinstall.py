@@ -173,17 +173,26 @@ async def test_a_pass_waiting_for_grants_stops_if_a_later_update_fails(
 
 @pytest.mark.parametrize(
     "later",
-    [None, "update-fails", "retry-hold"],
-    ids=["control", "new-repair", "older-retry-hold"],
+    [None, "update-fails", "retry-hold", "hold-first"],
+    ids=["control", "new-repair", "older-retry-hold", "older-hold-before-retry"],
 )
 async def test_try_again_authority_expires_for_a_later_failure(
     panel: Panel,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
     later: str | None,
 ) -> None:
-    later_fails = later is not None
+    later_fails = later in ("update-fails", "retry-hold")
     await panel.setup_repair_then_failed_update()
     panel.show_update(installed=TARGET, offered=TARGET)
+    if later == "hold-first":
+        # The older Try again publishes its hold before the newer one is pressed.
+        await async_record_retry_hold(
+            panel.hass,
+            panel_failure_issue_id(f"update:{panel.entry.entry_id}"),
+            {"entry_id": panel.entry.entry_id, "panel": panel.entry.title},
+            RuntimeError("download timed out"),
+        )
+        assert panel.visible() == {UPDATE}
 
     in_backoff, resume = asyncio.Event(), asyncio.Event()
 
