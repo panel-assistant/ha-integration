@@ -586,19 +586,28 @@ async def test_manual_setup_leaves_its_result_to_a_repair_raised_during_readback
     assert (observed, panel.visible()) == (expected, {UPDATE})
 
 
-@pytest.mark.parametrize("hold", [False, True], ids=["control", "existing-repair-hold"])
+@pytest.mark.parametrize(
+    "hold",
+    [None, "while-setting-up", "queued-before-setup"],
+    ids=["control", "existing-repair-hold", "hold-queued-on-the-store"],
+)
 async def test_an_older_retry_hold_on_the_open_repair_ends_try_again_authority(
     panel: Panel,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
-    hold: bool,
+    hold: str | None,
 ) -> None:
     from custom_components.panel_assistant import repairs
-    from custom_components.panel_assistant.repairs_failure import async_failure_events
+    from custom_components.panel_assistant.repairs_failure import (
+        _failure_store,
+        async_failure_events,
+    )
 
     await panel.setup_repair_then_failed_update()
     older_in_install = asyncio.Event()
     release_older = asyncio.Event()
     hold_published = asyncio.Event()
+    hold_queued = asyncio.Event()
+    retry_reading = asyncio.Event()
     newer_in_setup = asyncio.Event()
     release_newer = asyncio.Event()
     release_clear = asyncio.Event()
@@ -613,6 +622,23 @@ async def test_an_older_retry_hold_on_the_open_repair_ends_try_again_authority(
         await release_newer.wait()
         return RECORD
 
+    store = _failure_store(panel.hass)
+    append = store.append
+    read = repairs.async_failure_events
+
+    async def note_append(
+        issue_id: str, event: dict[str, Any], *args: Any, **kwargs: Any
+    ) -> None:
+        if event["kind"] == "retry_hold":
+            hold_queued.set()
+        await append(issue_id, event, *args, **kwargs)
+
+    async def note_read(*args: Any, **kwargs: Any) -> list[dict[str, Any]]:
+        retry_reading.set()
+        return await read(*args, **kwargs)
+
+    monkeypatch.setattr(store, "append", note_append)
+    monkeypatch.setattr(repairs, "async_failure_events", note_read)
     clear = repairs.async_clear_judged_failure
 
     async def delay_clear(*args: Any, **kwargs: Any) -> bool:
@@ -637,7 +663,16 @@ async def test_an_older_retry_hold_on_the_open_repair_ends_try_again_authority(
         await asyncio.wait_for(older_in_install.wait(), 2)
         panel.runs(TARGET)
         new_menu = await panel._open(UPDATE)
-        newer = asyncio.create_task(panel._step(new_menu, {"next_step_id": "retry"}))
+        retry_reading.clear()
+        async with store.lock:
+            newer = asyncio.create_task(
+                panel._step(new_menu, {"next_step_id": "retry"})
+            )
+            await asyncio.wait_for(retry_reading.wait(), 2)
+            if hold == "queued-before-setup":
+                # The hold waits on the store while the newer pass starts.
+                release_older.set()
+                await asyncio.wait_for(hold_queued.wait(), 2)
         await asyncio.wait_for(newer_in_setup.wait(), 2)
         assert panel.visible() == {UPDATE}
         assert panel.owed() == device_setup.OWED_INSTALL
