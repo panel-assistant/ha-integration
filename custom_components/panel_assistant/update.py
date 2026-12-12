@@ -804,20 +804,14 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
         After the grant repair, so the two never send ADB work at once, and
         after this install released the panel, so the pass is not refused as
-        busy by the update that asked for it. Not while the update is
-        unconfirmed: its Repair's Try again, or the poll that confirms it,
-        runs the pass.
+        busy by the update that asked for it. While the update is
+        unconfirmed the pass leaves itself to that Repair's Try again.
         """
-        from .device_setup import async_start, update_unconfirmed
+        from .device_setup import async_start
 
         owed, self._setup_owed = self._setup_owed, False
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
-        if (
-            owed is False
-            or owner is None
-            or CONF_DEVICE_SETUP_OWED not in owner.data
-            or update_unconfirmed(self.hass, self._entry_id)
-        ):
+        if owed is False or owner is None or CONF_DEVICE_SETUP_OWED not in owner.data:
             return
         # A repair cancelled by an unload leaves what is owed recorded; the
         # entry's next setup turns it into the Repair.

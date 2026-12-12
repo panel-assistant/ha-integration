@@ -159,6 +159,9 @@ class _Run:
     # Raised by every request, so a pass that finishes for an earlier request
     # does not settle one made while it ran.
     generation: int = 0
+    # Try again's authority to run under its own update Repair; a later
+    # update failure takes it away (async_update_failed).
+    held: bool = False
 
 
 def _runs(hass: HomeAssistant) -> dict[str, _Run]:
@@ -200,10 +203,15 @@ def async_mark_owed(
     that was still awaited stays awaited (``async_replace_awaited``).
     """
     data = dict(entry.data)
-    if data.get(CONF_DEVICE_SETUP_OWED) != OWED_INSTALL:
+    owed = data.get(CONF_DEVICE_SETUP_OWED)
+    # An install does not take the pass from a failed update that is still
+    # unconfirmed: its Repair stands, or a cleared one still waits for its
+    # build, and only that build or the Repair's Try again settles it.
+    unconfirmed = reason == OWED_INSTALL and update_unconfirmed(hass, entry.entry_id)
+    if owed != OWED_INSTALL and not (unconfirmed and owed == OWED_UPDATE):
         # The first reason recorded stays; both owe the same pass.
         data[CONF_DEVICE_SETUP_OWED] = reason
-    if replace_awaited:
+    if replace_awaited and not unconfirmed:
         # A delivered install or update replaces the cleared update awaited.
         data.pop(CONF_DEVICE_SETUP_AWAITS, None)
     if reason == OWED_INSTALL:
@@ -250,13 +258,16 @@ def async_start(
     entry: ConfigEntry,
     *,
     after: asyncio.Task[Any] | None = None,
+    retry: bool = False,
 ) -> None:
     """Run the pass an operation recorded as owed, once, with a bounded wait.
 
     ``after`` is work the pass must not overlap (an update's grant repair, or
     the refresh that confirms a retried update): the pass counts as running
     from now and starts its tries when that ends. Work that answers False did
-    not confirm the update, which keeps what is owed.
+    not confirm the update, which keeps what is owed. ``retry`` is the update
+    Repair's Try again, the one caller that may run the pass while that
+    Repair still stands.
     """
     if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry.entry_id):
         # A running pass sees the newer request through its generation.
@@ -264,7 +275,7 @@ def async_start(
     run = _runs(hass).setdefault(entry.entry_id, _Run())
     run.task = entry.async_create_background_task(
         hass,
-        _async_run(hass, entry.entry_id, run, after),
+        _async_run(hass, entry.entry_id, run, after, retry=retry),
         f"{DOMAIN} device setup for {entry.title}",
     )
 
@@ -325,6 +336,15 @@ def async_observe_completion(
     _debt_settled(entry.entry_id)
     _forget_tries(entry.entry_id)
     return True
+
+
+def _update_unconfirmed_error(hass: HomeAssistant, entry_id: str) -> str | None:
+    """Finish setting up's error while the panel's update is unconfirmed."""
+    if not update_unconfirmed(hass, entry_id):
+        return None
+    if _update_issue(hass, entry_id) is not None:
+        return "panel_update_unverified"
+    return "panel_update_pending"
 
 
 @callback
@@ -437,6 +457,10 @@ def async_follow_update_repairs(hass: HomeAssistant) -> CALLBACK_TYPE:
             return
         for entry in hass.config_entries.async_entries(DOMAIN):
             if panel_failure_issue_id(f"update:{entry.entry_id}") == issue_id:
+                if event.data["action"] == "create":
+                    # Raised again, by any route (a failed update, a Retry's
+                    # hold): a Try again that started before it gives way.
+                    async_update_failed(hass, entry.entry_id)
                 # A new failed update's Repair keeps the builds a cleared one
                 # awaits: a WebView-only failure names only the running build.
                 _async_settle(hass, entry.entry_id)
@@ -566,13 +590,34 @@ def _async_finished(
     return True
 
 
+@callback
+def async_update_failed(hass: HomeAssistant, entry_id: str) -> None:
+    """A later update failure ends a running pass's Try again authority."""
+    if (run := _runs(hass).get(entry_id)) is not None:
+        run.held = False
+
+
 async def _async_run(
     hass: HomeAssistant,
     entry_id: str,
     run: _Run,
     after: asyncio.Task[Any] | None = None,
+    *,
+    retry: bool = False,
 ) -> None:
     """Try the pass a bounded number of times, then leave the Repair."""
+    # Only Try again runs the pass while its update Repair still stands; any
+    # other caller that finds the update unconfirmed leaves the pass to it.
+    # Judged as the caller starts the pass, before any wait for grants.
+    run.held = retry and update_unconfirmed(hass, entry_id)
+
+    def left_to_update() -> bool:
+        if run.held or not update_unconfirmed(hass, entry_id):
+            return False
+        # Settled once this run ends: the setup Repair folds into the update's.
+        hass.loop.call_soon(_async_settle, hass, entry_id)
+        return True
+
     try:
         if after is not None:
             await asyncio.wait((after,))
@@ -602,6 +647,8 @@ async def _async_run(
             if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
                 # Removed, or the Repair finished it meanwhile.
                 return
+            if left_to_update():
+                return
             coordinator = _coordinator(entry)
             if coordinator is None:
                 # Not loaded: what is owed stays recorded, and the entry's
@@ -621,6 +668,10 @@ async def _async_run(
                 break
             if record is None:
                 continue
+            if left_to_update():
+                # An update failed while the panel was set up: its Repair
+                # now owns the pass, finished or not.
+                return
             settled = generation == run.generation
             if not _async_finished(hass, entry_id, did, address, record, settled):
                 continue
@@ -1086,22 +1137,19 @@ async def async_attempt(
         return blocked("panel_busy", "another operation is changing the panel")
     if refresh:
         await coordinator.async_refresh()
-        if (
-            approval
-            and run is not None
-            and run.generation == generation
-            and async_observe_completion(hass, entry, submitting=run)
-        ):
-            return None
-    if approval and update_unconfirmed(hass, entry_id):
+    if approval and (key := _update_unconfirmed_error(hass, entry_id)):
         # Finish setting up opened before the update failed or was cleared:
-        # it waits for that update, as its Repair would have.
-        return blocked(
-            "panel_update_unverified"
-            if _update_issue(hass, entry_id) is not None
-            else "panel_update_pending",
-            "the update this setup ends is not confirmed",
-        )
+        # it waits for that update, as its Repair would have, and so does
+        # the panel's own report that setup is complete.
+        return blocked(key, "the update this setup ends is not confirmed")
+    if (
+        refresh
+        and approval
+        and run is not None
+        and run.generation == generation
+        and async_observe_completion(hass, entry, submitting=run)
+    ):
+        return None
     if coordinator.identity_mismatch:
         return blocked(
             "panel_identity_changed", "the panel reports a different identity"
@@ -1609,6 +1657,12 @@ class DeviceSetupFlow(RepairReportFlow):
                         return self.async_create_entry(data={})
                     if run.generation:
                         errors["base"] = "panel_busy"
+                    elif record is not None and (
+                        key := _update_unconfirmed_error(self.hass, entry_id)
+                    ):
+                        # The update's Repair was raised again while the panel
+                        # was set up: the result is left to that Repair.
+                        errors["base"] = key
                     elif record is not None:
                         if _async_finished(
                             self.hass, entry_id, did, address, record, True
