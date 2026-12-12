@@ -1669,12 +1669,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -1729,12 +1729,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -1789,12 +1789,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -1849,12 +1849,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -1909,12 +1909,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -1969,12 +1969,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -2029,12 +2029,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -2089,12 +2089,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -2149,12 +2149,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -2209,12 +2209,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -2269,12 +2269,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Якщо на панелі {panel} досі відображається ваша панель керування, можна й далі нею користуватися й повернутися до незавершеного встановлення або оновлення в зручний час.{retry_guidance}\n\n1. Переконайтеся, що панель {panel} увімкнена й підключена до звичної мережі Wi-Fi або дротової мережі, а потім відкрийте на ній Panel Assistant.\n2. Відкрийте тут звіт для підтримки й перегляньте зафіксовану помилку. Перед повторною спробою виконайте вказівки вище, якщо їх наведено.\n\n[Кроки відновлення]({repair_url}) · [Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2341,7 +2341,7 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2350,7 +2350,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})",
           "authorize_adb": "Досі потрібен дозвіл Android на {panel}.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}).\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n\nПісля надання дозволу процес продовжиться автоматично.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Якщо на панелі {panel} досі відображається ваша панель керування, можна й далі нею користуватися й повернутися до незавершеного встановлення або оновлення в зручний час.{retry_guidance}\n\n1. Переконайтеся, що панель {panel} увімкнена й підключена до звичної мережі Wi-Fi або дротової мережі, а потім відкрийте на ній Panel Assistant.\n2. Відкрийте тут звіт для підтримки й перегляньте зафіксовану помилку. Перед повторною спробою виконайте вказівки вище, якщо їх наведено.\n\n[Кроки відновлення]({repair_url}) · [Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2429,7 +2429,7 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2446,7 +2446,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})",
           "authorize_adb": "Досі потрібен дозвіл Android на {panel}.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}).\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n\nПісля надання дозволу процес продовжиться автоматично.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Якщо на панелі {panel} досі відображається ваша панель керування, можна й далі нею користуватися й повернутися до незавершеного встановлення або оновлення в зручний час.{retry_guidance}\n\n1. Переконайтеся, що панель {panel} увімкнена й підключена до звичної мережі Wi-Fi або дротової мережі, а потім відкрийте на ній Panel Assistant.\n2. Відкрийте тут звіт для підтримки й перегляньте зафіксовану помилку. Перед повторною спробою виконайте вказівки вище, якщо їх наведено.\n\n[Кроки відновлення]({repair_url}) · [Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2533,7 +2533,7 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2542,7 +2542,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})",
           "authorize_adb": "Досі потрібен дозвіл Android на {panel}.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}).\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n\nПісля надання дозволу процес продовжиться автоматично.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Якщо на панелі {panel} досі відображається ваша панель керування, можна й далі нею користуватися й повернутися до незавершеного встановлення або оновлення в зручний час.{retry_guidance}\n\n1. Переконайтеся, що панель {panel} увімкнена й підключена до звичної мережі Wi-Fi або дротової мережі, а потім відкрийте на ній Panel Assistant.\n2. Відкрийте тут звіт для підтримки й перегляньте зафіксовану помилку. Перед повторною спробою виконайте вказівки вище, якщо їх наведено.\n\n[Кроки відновлення]({repair_url}) · [Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2629,7 +2629,7 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2638,7 +2638,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})",
           "authorize_adb": "Досі потрібен дозвіл Android на {panel}.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}).\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n\nПісля надання дозволу процес продовжиться автоматично.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Якщо на панелі {panel} досі відображається ваша панель керування, можна й далі нею користуватися й повернутися до незавершеного встановлення або оновлення в зручний час.{retry_guidance}\n\n1. Переконайтеся, що панель {panel} увімкнена й підключена до звичної мережі Wi-Fi або дротової мережі, а потім відкрийте на ній Panel Assistant.\n2. Відкрийте тут звіт для підтримки й перегляньте зафіксовану помилку. Перед повторною спробою виконайте вказівки вище, якщо їх наведено.\n\n[Кроки відновлення]({repair_url}) · [Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -2723,12 +2723,12 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant зупинив повторну спробу, бо не зміг підтвердити, що це та сама панель, що й під час попередньої спроби встановлення. Переконайтеся, що саме на цій панелі ви хочете встановити застосунок, і звірте її поточну мережеву адресу.",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Усунути помилку панелі",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Якщо на панелі {panel} досі відображається ваша панель керування, можна й далі нею користуватися й повернутися до незавершеного встановлення або оновлення в зручний час.{retry_guidance}\n\n1. Переконайтеся, що панель {panel} увімкнена й підключена до звичної мережі Wi-Fi або дротової мережі, а потім відкрийте на ній Panel Assistant.\n2. Відкрийте тут звіт для підтримки й перегляньте зафіксовану помилку. Перед повторною спробою виконайте вказівки вище, якщо їх наведено.\n\n[Кроки відновлення]({repair_url}) · [Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
@@ -3009,7 +3009,7 @@
             "description": "Очищення цієї помилки видаляє її збережений звіт, не змінюючи панель.\n\nЩоб виправити:\n1. Спершу [збережіть звіт для підтримки]({guide_url}), якщо він вам потрібен.\n2. Натисніть **Надіслати**, щоб видалити цю помилку та звіт.\n\n[Докладніше]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Повторну спробу на панелі {panel} не завершено",
             "description": "Повторна спроба не завершилася, тому ця помилка та її звіт залишаються в розділі «Виправлення проблем».{retry_guidance}\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Натисніть **Надіслати**, а потім **Звіт для підтримки**, щоб перевірити причину перед повторною спробою.\n\n[Докладніше]({learn_more_url})"
           },
           "authorize_adb": {
@@ -3018,7 +3018,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant повторює збережену операцію на панелі {panel}. Коли повторна спроба завершиться, результат з’явиться тут.\n\nЯкщо Google Play Protect покаже на панелі {panel} запит «Надіслати застосунок на перевірку безпеки?», натисніть одну з кнопок у цьому запиті на панелі. Повторна спроба продовжиться лише після натискання.\n\nНе закривайте це діалогове вікно, доки спроба не завершиться. Якщо закриєте його, Home Assistant може припинити відстежувати спробу, тоді як операція на панелі {panel} може тривати у фоновому режимі. Перш ніж спробувати ще раз, перевірте розділ «Виправлення проблем».\n\n[Вказівки щодо повторної спроби]({repair_url}) · [Докладніше]({learn_more_url})",
           "authorize_adb": "Досі потрібен дозвіл Android на {panel}.\n\nЩоб виправити:\n1. Прочитайте [вказівки з надання дозволу ADB]({approval_url}).\n2. На {panel} позначте **Завжди дозволяти з цього комп’ютера**, а потім натисніть **Дозволити**.\n\nПісля надання дозволу процес продовжиться автоматично.\n\n[Докладніше]({learn_more_url})"
         },
         "error": {

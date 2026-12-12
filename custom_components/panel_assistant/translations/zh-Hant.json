@@ -1669,12 +1669,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -1729,12 +1729,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -1789,12 +1789,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -1849,12 +1849,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -1909,12 +1909,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -1969,12 +1969,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -2029,12 +2029,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -2089,12 +2089,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -2149,12 +2149,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -2209,12 +2209,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -2269,12 +2269,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "如果面板 {panel} 仍顯示你的儀表板，可以繼續使用，等方便時再處理未完成的安裝或更新。{retry_guidance}\n\n1. 確認面板 {panel} 已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 請先查看此處的支援報告，瞭解記錄的錯誤。若上方有顯示指引，請在重試前依照指引操作。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2341,7 +2341,7 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2350,7 +2350,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})",
           "authorize_adb": "仍須在 {panel} 上授予 Android 權限。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n\n授權後會自動繼續。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "如果面板 {panel} 仍顯示你的儀表板，可以繼續使用，等方便時再處理未完成的安裝或更新。{retry_guidance}\n\n1. 確認面板 {panel} 已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 請先查看此處的支援報告，瞭解記錄的錯誤。若上方有顯示指引，請在重試前依照指引操作。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2429,7 +2429,7 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2446,7 +2446,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})",
           "authorize_adb": "仍須在 {panel} 上授予 Android 權限。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n\n授權後會自動繼續。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "如果面板 {panel} 仍顯示你的儀表板，可以繼續使用，等方便時再處理未完成的安裝或更新。{retry_guidance}\n\n1. 確認面板 {panel} 已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 請先查看此處的支援報告，瞭解記錄的錯誤。若上方有顯示指引，請在重試前依照指引操作。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2533,7 +2533,7 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2542,7 +2542,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})",
           "authorize_adb": "仍須在 {panel} 上授予 Android 權限。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n\n授權後會自動繼續。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "如果面板 {panel} 仍顯示你的儀表板，可以繼續使用，等方便時再處理未完成的安裝或更新。{retry_guidance}\n\n1. 確認面板 {panel} 已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 請先查看此處的支援報告，瞭解記錄的錯誤。若上方有顯示指引，請在重試前依照指引操作。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2629,7 +2629,7 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2638,7 +2638,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})",
           "authorize_adb": "仍須在 {panel} 上授予 Android 權限。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n\n授權後會自動繼續。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "如果面板 {panel} 仍顯示你的儀表板，可以繼續使用，等方便時再處理未完成的安裝或更新。{retry_guidance}\n\n1. 確認面板 {panel} 已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 請先查看此處的支援報告，瞭解記錄的錯誤。若上方有顯示指引，請在重試前依照指引操作。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2723,12 +2723,12 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認此面板是否與上次嘗試安裝時的面板相同，因此停止了重試。請確認這是你要安裝應用程式的面板，並核對它目前的網路位址。",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "解決面板錯誤",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "如果面板 {panel} 仍顯示你的儀表板，可以繼續使用，等方便時再處理未完成的安裝或更新。{retry_guidance}\n\n1. 確認面板 {panel} 已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 請先查看此處的支援報告，瞭解記錄的錯誤。若上方有顯示指引，請在重試前依照指引操作。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -3009,7 +3009,7 @@
             "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "面板 {panel} 上的重試未完成",
             "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
           },
           "authorize_adb": {
@@ -3018,7 +3018,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})",
           "authorize_adb": "仍須在 {panel} 上授予 Android 權限。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 在 {panel} 上勾選**一律允許這部電腦**，再點選**允許**。\n\n授權後會自動繼續。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {

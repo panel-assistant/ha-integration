@@ -1669,12 +1669,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -1729,12 +1729,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -1789,12 +1789,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -1849,12 +1849,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -1909,12 +1909,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -1969,12 +1969,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -2029,12 +2029,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -2089,12 +2089,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -2149,12 +2149,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -2209,12 +2209,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -2269,12 +2269,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -2309,7 +2309,7 @@
           },
           "retry_menu": {
             "title": "Løs panelproblemet",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Hvis {panel} fortsatt viser dashbordet ditt, kan du fortsette å bruke det og ta hånd om den ufullførte installasjonen eller oppdateringen når det passer.{retry_guidance}\n\n1. Sjekk at {panel} er slått på og koblet til det vanlige Wi-Fi-nettverket eller kablede nettverket. Åpne deretter Panel Assistant på panelet.\n2. Åpne støtterapporten her for å lese den registrerte feilen. Følg eventuelle anvisninger ovenfor før du prøver på nytt.\n\n[Gjenopprettingstrinn]({repair_url}) · [Les mer]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv på nytt",
               "authorize_adb": "Tillat oppdateringer",
@@ -2341,7 +2341,7 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2350,7 +2350,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})",
           "authorize_adb": "Godkjenning i Android på {panel} mangler fortsatt.\n\nSlik løser du problemet:\n1. Les [trinnene for å godkjenne ADB]({approval_url}).\n2. Merk av for **Tillat alltid fra denne datamaskinen** (Always allow from this computer) på {panel}, og trykk på **Tillat** (Allow).\n\nDette fortsetter automatisk etter godkjenningen.\n\n[Les mer]({learn_more_url})"
         },
         "error": {
@@ -2405,7 +2405,7 @@
           },
           "retry_menu": {
             "title": "Løs panelproblemet",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Hvis {panel} fortsatt viser dashbordet ditt, kan du fortsette å bruke det og ta hånd om den ufullførte installasjonen eller oppdateringen når det passer.{retry_guidance}\n\n1. Sjekk at {panel} er slått på og koblet til det vanlige Wi-Fi-nettverket eller kablede nettverket. Åpne deretter Panel Assistant på panelet.\n2. Åpne støtterapporten her for å lese den registrerte feilen. Følg eventuelle anvisninger ovenfor før du prøver på nytt.\n\n[Gjenopprettingstrinn]({repair_url}) · [Les mer]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv på nytt",
               "authorize_adb": "Tillat oppdateringer",
@@ -2429,7 +2429,7 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2446,7 +2446,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})",
           "authorize_adb": "Godkjenning i Android på {panel} mangler fortsatt.\n\nSlik løser du problemet:\n1. Les [trinnene for å godkjenne ADB]({approval_url}).\n2. Merk av for **Tillat alltid fra denne datamaskinen** (Always allow from this computer) på {panel}, og trykk på **Tillat** (Allow).\n\nDette fortsetter automatisk etter godkjenningen.\n\n[Les mer]({learn_more_url})"
         },
         "error": {
@@ -2501,7 +2501,7 @@
           },
           "retry_menu": {
             "title": "Løs panelproblemet",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Hvis {panel} fortsatt viser dashbordet ditt, kan du fortsette å bruke det og ta hånd om den ufullførte installasjonen eller oppdateringen når det passer.{retry_guidance}\n\n1. Sjekk at {panel} er slått på og koblet til det vanlige Wi-Fi-nettverket eller kablede nettverket. Åpne deretter Panel Assistant på panelet.\n2. Åpne støtterapporten her for å lese den registrerte feilen. Følg eventuelle anvisninger ovenfor før du prøver på nytt.\n\n[Gjenopprettingstrinn]({repair_url}) · [Les mer]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv på nytt",
               "authorize_adb": "Tillat oppdateringer",
@@ -2533,7 +2533,7 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2542,7 +2542,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})",
           "authorize_adb": "Godkjenning i Android på {panel} mangler fortsatt.\n\nSlik løser du problemet:\n1. Les [trinnene for å godkjenne ADB]({approval_url}).\n2. Merk av for **Tillat alltid fra denne datamaskinen** (Always allow from this computer) på {panel}, og trykk på **Tillat** (Allow).\n\nDette fortsetter automatisk etter godkjenningen.\n\n[Les mer]({learn_more_url})"
         },
         "error": {
@@ -2597,7 +2597,7 @@
           },
           "retry_menu": {
             "title": "Løs panelproblemet",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Hvis {panel} fortsatt viser dashbordet ditt, kan du fortsette å bruke det og ta hånd om den ufullførte installasjonen eller oppdateringen når det passer.{retry_guidance}\n\n1. Sjekk at {panel} er slått på og koblet til det vanlige Wi-Fi-nettverket eller kablede nettverket. Åpne deretter Panel Assistant på panelet.\n2. Åpne støtterapporten her for å lese den registrerte feilen. Følg eventuelle anvisninger ovenfor før du prøver på nytt.\n\n[Gjenopprettingstrinn]({repair_url}) · [Les mer]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv på nytt",
               "authorize_adb": "Tillat oppdateringer",
@@ -2629,7 +2629,7 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2638,7 +2638,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})",
           "authorize_adb": "Godkjenning i Android på {panel} mangler fortsatt.\n\nSlik løser du problemet:\n1. Les [trinnene for å godkjenne ADB]({approval_url}).\n2. Merk av for **Tillat alltid fra denne datamaskinen** (Always allow from this computer) på {panel}, og trykk på **Tillat** (Allow).\n\nDette fortsetter automatisk etter godkjenningen.\n\n[Les mer]({learn_more_url})"
         },
         "error": {
@@ -2691,7 +2691,7 @@
           },
           "retry_menu": {
             "title": "Løs panelproblemet",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Hvis {panel} fortsatt viser dashbordet ditt, kan du fortsette å bruke det og ta hånd om den ufullførte installasjonen eller oppdateringen når det passer.{retry_guidance}\n\n1. Sjekk at {panel} er slått på og koblet til det vanlige Wi-Fi-nettverket eller kablede nettverket. Åpne deretter Panel Assistant på panelet.\n2. Åpne støtterapporten her for å lese den registrerte feilen. Følg eventuelle anvisninger ovenfor før du prøver på nytt.\n\n[Gjenopprettingstrinn]({repair_url}) · [Les mer]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv på nytt",
               "authorize_adb": "Tillat oppdateringer",
@@ -2723,12 +2723,12 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant stanset det nye forsøket fordi det ikke kunne bekrefte at dette var panelet fra forrige installasjonsforsøk. Sjekk at det er panelet du ville installere på, og bekreft den gjeldende nettverksadressen.",
@@ -2977,7 +2977,7 @@
           },
           "retry_menu": {
             "title": "Løs panelproblemet",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here to read the recorded error. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "Hvis {panel} fortsatt viser dashbordet ditt, kan du fortsette å bruke det og ta hånd om den ufullførte installasjonen eller oppdateringen når det passer.{retry_guidance}\n\n1. Sjekk at {panel} er slått på og koblet til det vanlige Wi-Fi-nettverket eller kablede nettverket. Åpne deretter Panel Assistant på panelet.\n2. Åpne støtterapporten her for å lese den registrerte feilen. Følg eventuelle anvisninger ovenfor før du prøver på nytt.\n\n[Gjenopprettingstrinn]({repair_url}) · [Les mer]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv på nytt",
               "authorize_adb": "Tillat oppdateringer",
@@ -3009,7 +3009,7 @@
             "description": "Når du fjerner denne feilen, slettes den lagrede rapporten. Panelet endres ikke.\n\nSlik går du videre:\n1. [Lagre en støtterapport]({guide_url}) først hvis du trenger den.\n2. Velg **Send inn** for å fjerne feilen og rapporten.\n\n[Les mer]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry on {panel} incomplete",
+            "title": "Nytt forsøk på {panel} ble ikke fullført",
             "description": "Det nye forsøket kunne ikke fullføres. Feilen og rapporten blir derfor liggende i Reparasjoner.{retry_guidance}\n\nSlik løser du problemet:\n1. Følg [gjenopprettingstrinnene]({repair_url}).\n2. Velg **Send inn** og deretter **Støtterapport** for å sjekke årsaken før du prøver på nytt.\n\n[Les mer]({learn_more_url})"
           },
           "authorize_adb": {
@@ -3018,7 +3018,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
+          "retrying": "Home Assistant prøver på nytt å utføre den lagrede operasjonen på {panel}. Resultatet vises her når forsøket er ferdig.\n\nHvis Google Play Protect viser spørsmålet «Vil du sende inn appen til sikkerhetskontroll?» («Send app for a security check?») på {panel}, trykker du på en av knappene i meldingen på panelet. Forsøket venter til du gjør det.\n\nLa dialogboksen stå åpen til forsøket er ferdig. Hvis du lukker den, kan Home Assistant slutte å følge forsøket, mens arbeidet på {panel} kan fortsette i bakgrunnen. Sjekk Reparasjoner før du prøver på nytt.\n\n[Veiledning for å prøve på nytt]({repair_url}) · [Les mer]({learn_more_url})",
           "authorize_adb": "Godkjenning i Android på {panel} mangler fortsatt.\n\nSlik løser du problemet:\n1. Les [trinnene for å godkjenne ADB]({approval_url}).\n2. Merk av for **Tillat alltid fra denne datamaskinen** (Always allow from this computer) på {panel}, og trykk på **Tillat** (Allow).\n\nDette fortsetter automatisk etter godkjenningen.\n\n[Les mer]({learn_more_url})"
         },
         "error": {
