@@ -27,7 +27,9 @@ from custom_components.panel_assistant.const import (
 )
 from custom_components.panel_assistant.panel_operations import panel_operation_active
 from custom_components.panel_assistant.repairs_failure import (
+    async_record_retry_hold,
     async_record_update_failure,
+    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_route import ROUTE_STAGED
 
@@ -99,18 +101,22 @@ async def test_usb_reinstall_respects_live_update_repair(
 
 
 @pytest.mark.parametrize(
-    "usb_reinstall", [False, True], ids=["clear-alone", "usb-then-clear"]
+    "usb_reinstall",
+    [None, "before", "after"],
+    ids=["clear-alone", "usb-then-clear", "clear-then-usb"],
 )
 async def test_clear_after_usb_waits_for_failed_app_target(
     panel: Panel,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
-    usb_reinstall: bool,
+    usb_reinstall: str | None,
 ) -> None:
     await panel.fails_after_delivery()
     panel.attempt.reset_mock()
-    if usb_reinstall:
+    if usb_reinstall == "before":
         await _usb_reinstall(panel, monkeypatch)
     await panel.clear_error()
+    if usb_reinstall == "after":
+        await _usb_reinstall(panel, monkeypatch)
     await panel.panel_reports_old_build()
     assert panel.entry.data.get(CONF_DEVICE_SETUP_AWAITS) == [
         {"target_version": TARGET}
@@ -165,12 +171,17 @@ async def test_a_pass_waiting_for_grants_stops_if_a_later_update_fails(
     assert (panel.visible(), panel.attempt.await_count, panel.owed()) == expected
 
 
-@pytest.mark.parametrize("later_fails", [False, True], ids=["control", "new-repair"])
+@pytest.mark.parametrize(
+    "later",
+    [None, "update-fails", "retry-hold"],
+    ids=["control", "new-repair", "older-retry-hold"],
+)
 async def test_try_again_authority_expires_for_a_later_failure(
     panel: Panel,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
-    later_fails: bool,
+    later: str | None,
 ) -> None:
+    later_fails = later is not None
     await panel.setup_repair_then_failed_update()
     panel.show_update(installed=TARGET, offered=TARGET)
 
@@ -194,7 +205,16 @@ async def test_try_again_authority_expires_for_a_later_failure(
         assert result["type"] == "create_entry"
         assert panel.visible() == set()
         assert panel.attempt.await_count == 1
-        if later_fails:
+        if later == "retry-hold":
+            # An older Try again on the same Repair publishes its hold now.
+            await async_record_retry_hold(
+                panel.hass,
+                panel_failure_issue_id(f"update:{panel.entry.entry_id}"),
+                {"entry_id": panel.entry.entry_id, "panel": panel.entry.title},
+                RuntimeError("download timed out"),
+            )
+            assert panel.visible() == {UPDATE}
+        elif later_fails:
             entity, _client = _entity(panel.hass)
             entity._entry_id = panel.entry.entry_id
             route = (ROUTE_STAGED, None, None)

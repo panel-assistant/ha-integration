@@ -204,14 +204,18 @@ def async_mark_owed(
     """
     data = dict(entry.data)
     owed = data.get(CONF_DEVICE_SETUP_OWED)
-    if owed != OWED_INSTALL and not (
-        owed == OWED_UPDATE and _update_issue(hass, entry.entry_id) is not None
-    ):
-        # The first reason recorded stays; both owe the same pass. An install
-        # does not take the pass from a failed update whose Repair still
-        # stands: clearing that Repair still waits for its build.
+    # An install does not take the pass from a failed update that is still
+    # unconfirmed: its Repair stands, or a cleared one still waits for its
+    # build, and only that build or the Repair's Try again settles it.
+    kept = (
+        reason == OWED_INSTALL
+        and owed == OWED_UPDATE
+        and update_unconfirmed(hass, entry.entry_id)
+    )
+    if owed != OWED_INSTALL and not kept:
+        # The first reason recorded stays; both owe the same pass.
         data[CONF_DEVICE_SETUP_OWED] = reason
-    if replace_awaited:
+    if replace_awaited and not kept:
         # A delivered install or update replaces the cleared update awaited.
         data.pop(CONF_DEVICE_SETUP_AWAITS, None)
     if reason == OWED_INSTALL:
@@ -448,6 +452,10 @@ def async_follow_update_repairs(hass: HomeAssistant) -> CALLBACK_TYPE:
             return
         for entry in hass.config_entries.async_entries(DOMAIN):
             if panel_failure_issue_id(f"update:{entry.entry_id}") == issue_id:
+                if event.data["action"] == "create":
+                    # Raised again, by any route (a failed update, a Retry's
+                    # hold): a Try again that started before it gives way.
+                    async_update_failed(hass, entry.entry_id)
                 # A new failed update's Repair keeps the builds a cleared one
                 # awaits: a WebView-only failure names only the running build.
                 _async_settle(hass, entry.entry_id)
