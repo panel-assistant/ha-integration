@@ -334,6 +334,8 @@ class PendingCommand:
     on_settled: Callable[[], None] | None = None
     # Observe a terminal result synchronously, even after its waiter was cancelled.
     on_outcome: Callable[[CommandOutcome], None] | None = None
+    # Run on every reply recorded for it, interim or final, on time or late.
+    on_reply: Callable[[], None] | None = None
 
     def settle(self) -> None:
         """Run ``on_settled`` once."""
@@ -706,6 +708,24 @@ def _command_error(translation_key: str | None) -> HomeAssistantError:
     )
 
 
+def _no_answer_error() -> HomeAssistantError:
+    """``panel_unavailable`` for a sent request that got no answer at all.
+
+    The same error as a reply that came back unusable, so reports and callers
+    see no difference; ``no_answer`` lets a caller tell the two apart.
+    """
+    err = _command_error(ERR_PANEL_UNAVAILABLE)
+    err.no_answer = True  # type: ignore[attr-defined]
+    return err
+
+
+def no_answer(err: BaseException) -> bool:
+    """Whether a session request failed because nothing answered it."""
+    return isinstance(err, ManagementSessionUnavailable) or getattr(
+        err, "no_answer", False
+    )
+
+
 @callback
 def _stop_waiting(session: PanelSession, command_id: str) -> None:
     """Keep a command whose wait ended, so a late outcome is still recorded."""
@@ -764,7 +784,12 @@ def session_manages(session: PanelSession | None) -> bool:
 
 
 async def async_manage(
-    hass: HomeAssistant, session: PanelSession, op: str, **fields: Any
+    hass: HomeAssistant,
+    session: PanelSession,
+    op: str,
+    *,
+    on_reply: Callable[[], None] | None = None,
+    **fields: Any,
 ) -> dict[str, Any]:
     """Ask a panel one management request on its session and return its result.
 
@@ -775,7 +800,9 @@ async def async_manage(
     but applied raises its translated error.
     """
     timeout = MANAGE_TIMEOUT if op == MANAGE_SNAPSHOT else COMMAND_TIMEOUT
-    outcome = await async_manage_outcome(hass, session, op, timeout, **fields)
+    outcome = await async_manage_outcome(
+        hass, session, op, timeout, on_reply=on_reply, **fields
+    )
     if outcome.outcome in OUTCOMES_WITH_CODE:
         raise _command_error(outcome.code)
     if outcome.outcome != OUTCOME_APPLIED or not isinstance(
@@ -795,6 +822,7 @@ async def async_manage_outcome(
     wait_for_approval: bool = True,
     deadline_ms: int = COMMAND_DEADLINE_MS,
     on_outcome: Callable[[CommandOutcome], None] | None = None,
+    on_reply: Callable[[], None] | None = None,
     **fields: Any,
 ) -> CommandOutcome:
     """Ask one management request and return its final outcome, whatever it is.
@@ -820,6 +848,7 @@ async def async_manage_outcome(
         approval_seconds=approval_seconds,
         wait_for_approval=wait_for_approval,
         on_outcome=on_outcome,
+        on_reply=on_reply,
     )
 
 
@@ -837,6 +866,7 @@ async def async_deliver(
     wait_for_approval: bool = True,
     on_settled: Callable[[], None] | None = None,
     on_outcome: Callable[[CommandOutcome], None] | None = None,
+    on_reply: Callable[[], None] | None = None,
 ) -> CommandOutcome:
     """Send one event on a session once and wait for its final outcome.
 
@@ -855,6 +885,7 @@ async def async_deliver(
         future=hass.loop.create_future(),
         on_settled=on_settled,
         on_outcome=on_outcome,
+        on_reply=on_reply,
     )
     session.pending[command_id] = command
     session.count("sent")
@@ -885,11 +916,9 @@ async def async_deliver(
     except TimeoutError:
         if not future.done():
             session.count("timed_out")
-            raise _command_error(
-                ERR_APPROVAL_PENDING
-                if command.approval_pending
-                else ERR_PANEL_UNAVAILABLE
-            ) from None
+            if command.approval_pending:
+                raise _command_error(ERR_APPROVAL_PENDING) from None
+            raise _no_answer_error() from None
         result = future.result()
     finally:
         # The wait is over: a late interim answer has no timeout left to extend.
@@ -902,5 +931,8 @@ async def async_deliver(
 
     if result is None:
         session.count("session_ended")
-        raise _command_error(ERR_PANEL_UNAVAILABLE)
+        # A panel that answered "pending approval" first did answer.
+        if command.approval_pending:
+            raise _command_error(ERR_PANEL_UNAVAILABLE)
+        raise _no_answer_error()
     return result
