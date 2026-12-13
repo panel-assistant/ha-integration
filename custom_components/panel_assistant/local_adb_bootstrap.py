@@ -18,7 +18,12 @@ from .install_adb import _async_prove_su
 ROOT_PARENT = "/data/local"
 RECOVERY_DIRECTORY = f"{ROOT_PARENT}/panel-assistant-adb-recovery"
 RECOVERY_EXECUTABLE = f"{RECOVERY_DIRECTORY}/helper"
+# ``--adb-recovery`` decides within its own bounds: the recovery directory lock
+# (2 s), the main socket connect (2 s) and its VERSION, BUILDID and STATUS
+# reads (2 s). It is still running after them only once it has started serving.
+SETTLE_SECONDS = 8
 _SHA = re.compile(r"[0-9a-f]{64}")
+_REFUSED = re.compile(r"refused ([1-9][0-9]{0,2})")
 
 
 def prepared_asset(result: dict[str, Any]) -> tuple[str, str, str]:
@@ -89,7 +94,16 @@ def bootstrap_command(path: str, sha: str, nonce: str) -> str:
             f'[ "$(stat -c %u:%a:%h {executable})" = 0:700:1 ] || exit 1; fi',
             f"mv -f {stage}/helper {executable} || exit 1",
             f"nohup {executable} --adb-recovery >/dev/null 2>&1 </dev/null & hp_pid=$!",
-            "echo launched",
+            # launched: still running after its bounds; serving: exit 0, the
+            # current main helper already serves recovery; refused: any other.
+            "hp_wait=0",
+            f'while [ "$hp_wait" -lt {SETTLE_SECONDS} ] && '
+            'kill -0 "$hp_pid" 2>/dev/null; '
+            "do sleep 1; hp_wait=$((hp_wait + 1)); done",
+            'if kill -0 "$hp_pid" 2>/dev/null; then echo launched; '
+            'else wait "$hp_pid"; hp_rc=$?; '
+            'if [ "$hp_rc" = 0 ]; then echo serving; '
+            'else echo "refused $hp_rc"; fi; fi',
         )
     )
     return (
@@ -138,7 +152,16 @@ async def async_bootstrap(
             prefix="BOOTSTRAP",
             nonce=nonce,
         )
-        if status != 0 or lines != ["launched"]:
+        refused = _REFUSED.fullmatch(lines[0]) if len(lines) == 1 else None
+        if status == 0 and refused is not None:
+            # The recovery helper exited at once: nothing was launched to wait for.
+            err = adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_UNREACHABLE)
+            err.local_step = (  # type: ignore[attr-defined]
+                "network bootstrap: the recovery helper exited at once "
+                f"(status {refused[1]})"
+            )
+            raise err
+        if status != 0 or lines not in (["launched"], ["serving"]):
             raise adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_RESPONSE_INVALID)
         return True
     except adb.InstallAdbError as err:

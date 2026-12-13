@@ -127,6 +127,81 @@ async def test_recovery_that_never_answers_after_the_bootstrap_is_named(
     await hass.config_entries.async_unload(panel.entry.entry_id)
 
 
+async def test_a_recovery_helper_that_exits_at_once_is_not_reported_launched(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PA-689533: ``--adb-recovery`` refused and exited, yet the report said launched.
+
+    The real bootstrap runs against a stand-in network ADB device whose shell
+    answers the bootstrap script as a panel does when the helper exits 1.
+    """
+    import re
+
+    from .install_adb_fakes import _identity_root_output, _single_output
+
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    readiness_polls = 0
+
+    class Device:
+        async def streaming_shell(self, command: str, **_kwargs: object) -> object:
+            nonce = re.search(r"HAPANELD_\w+_BEGIN:([a-f0-9]{32})", command)[1]
+            if "HAPANELD_POSTURE_BEGIN" in command:
+                yield _identity_root_output(nonce, uid="0", su_lines=["absent"])
+            else:
+                assert "HAPANELD_BOOTSTRAP_BEGIN" in command
+                yield _single_output("BOOTSTRAP", nonce, ["refused 1"], 0)
+
+        async def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(
+        adb_protocol, "_async_connect", AsyncMock(return_value=Device())
+    )
+
+    async def recovery_never_ready(event: dict[str, Any]) -> None:
+        nonlocal readiness_polls
+        if event["op"] == "adb.ready":
+            readiness_polls += 1
+            await connected.answer(event, "applied", result=NOT_READY)
+            return
+        assert event["op"] == "adb.prepare"
+        await connected.answer(
+            event,
+            "applied",
+            result={
+                "path": f"/data/user/0/{PACKAGE}/cache/adb-recovery/helper-{SHA}",
+                "sha256": SHA,
+                "build_id": BUILD,
+            },
+        )
+
+    result = await _confirm_with_session(
+        hass, flow, connected, recovery_never_ready, []
+    )
+    assert result["type"] == "form"
+    body = await _sent_report(hass, flow, aioclient_mock)
+    note = (
+        "adb.ready: ready false, build none; "
+        "network bootstrap: the recovery helper exited at once (status 1); "
+        "InstallAdbError target_unreachable"
+    )
+    assert f"device_setup.newest_attempt.local_route: {note}" in body
+    assert "network bootstrap: launched" not in body
+    # Nothing was launched, so nothing is polled for after the bootstrap.
+    assert readiness_polls == 1
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
 async def test_a_bootstrap_network_adb_cannot_reach_is_named(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

@@ -454,7 +454,8 @@ async def _bootstrap(
                 before_mutation=lambda: session_for(hass, entry) is session,
             )
         except adb.InstallAdbError as err:
-            err.local_step = "network bootstrap: failed"  # type: ignore[attr-defined]
+            if not getattr(err, "local_step", None):
+                err.local_step = "network bootstrap: failed"  # type: ignore[attr-defined]
             raise
         why.append(
             "network bootstrap: launched"

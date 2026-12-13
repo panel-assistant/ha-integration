@@ -65,6 +65,9 @@ class PanelStatus:
     network_adb_managed: bool | None = None
     #: Seconds until the owner's own Network ADB switch works despite the lease.
     network_adb_switch_wait_s: int | None = None
+    #: Why the panel's ADB recovery is unavailable: the helper's fixed code (app
+    #: 1.0.9 on); None when it is ready or the app does not say.
+    adb_recovery_unavailable: str | None = None
 
     def as_dict(self) -> dict[str, object]:
         """Return a serializable copy suitable for diagnostics."""
@@ -75,6 +78,7 @@ class PanelStatus:
             "root_lost_since_boot": self.root_lost_since_boot,
             "screen_lock_secure": self.screen_lock_secure,
             "transport_refusal": self.transport_refusal,
+            "adb_recovery_unavailable": self.adb_recovery_unavailable,
             "zigbee_gateway": _copy_component(self.zigbee_gateway),
             "storage_health": _copy_component(self.storage_health),
             "renderer": _copy_component(self.renderer),
@@ -554,6 +558,13 @@ def _transport_refusal(value: object) -> str | None:
     return None
 
 
+def _recovery_unavailable(value: object) -> str | None:
+    """A fixed lowercase code only; anything else counts as absent."""
+    if isinstance(value, str) and re.fullmatch(r"[a-z][a-z_]{0,31}", value):
+        return value
+    return None
+
+
 def _network_adb(value: object) -> dict[str, Any]:
     """Keep the app's ADB lease report; anything malformed counts as absent."""
     if not isinstance(value, dict):
@@ -598,6 +609,9 @@ def parse_status_response(body: str) -> PanelStatus:
         root_lost_since_boot=_nullable_boolean(parsed.get("root_lost_since_boot")),
         screen_lock_secure=_nullable_boolean(parsed.get("screen_lock_secure")),
         transport_refusal=_transport_refusal(parsed.get("panel_assistant_transport")),
+        adb_recovery_unavailable=_recovery_unavailable(
+            parsed.get("adb_recovery_unavailable")
+        ),
         **_network_adb(parsed.get("network_adb")),
         zigbee_gateway=_sanitize_component(
             parsed,
