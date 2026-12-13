@@ -686,6 +686,11 @@ _ADB_UNREACHABLE_NEXT_STEP = (
     "Home Assistant could not open an ADB connection to the panel. "
     "Check that network debugging is on, then select Submit."
 )
+# Network ADB worked and ran the recovery helper, which stopped at once.
+_RECOVERY_REFUSED_NEXT_STEP = (
+    "The panel's recovery helper stopped as soon as it started. "
+    "Select Submit to try again; if it stops again, send the support report."
+)
 _NO_ANSWER_NEXT_STEP = (
     "The panel did not answer. Check that it is on and connected, then select Submit."
 )
@@ -1158,7 +1163,9 @@ async def async_attempt(
             "then select Submit."
         )
         network = uses_network_adb or getattr(err, "via_network_adb", False)
-        if (
+        if getattr(err, "recovery_refused", False):
+            next_step = _RECOVERY_REFUSED_NEXT_STEP
+        elif (
             isinstance(err, adb.InstallAdbError)
             and err.code is adb.InstallAdbErrorCode.TARGET_UNREACHABLE
         ):

@@ -119,8 +119,13 @@ async def async_bootstrap(
     sha: str,
     *,
     before_mutation: Callable[[], bool],
-) -> bool:
-    """Use the same physical target and a freshly proven root dialect."""
+) -> str | None:
+    """Use the same physical target and a freshly proven root dialect.
+
+    Returns ``launched`` (still running after its bounds), ``serving`` (it
+    exited 0: the current main helper already serves recovery), or None on a
+    rootless panel, where nothing runs.
+    """
     device = None
     mutation_started = False
     try:
@@ -134,7 +139,7 @@ async def async_bootstrap(
             target,
         )
         if mode is adb.AdbRootMode.ROOTLESS:
-            return False
+            return None
         prefix = (
             await _async_prove_su(device, admitted=None)
             if mode is adb.AdbRootMode.ROOT_SU
@@ -154,8 +159,10 @@ async def async_bootstrap(
         )
         refused = _REFUSED.fullmatch(lines[0]) if len(lines) == 1 else None
         if status == 0 and refused is not None:
-            # The recovery helper exited at once: nothing was launched to wait for.
-            err = adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_UNREACHABLE)
+            # The recovery helper exited at once: nothing was launched to wait
+            # for, and network ADB itself worked, so this is not unreachable.
+            err = adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_RESPONSE_INVALID)
+            err.recovery_refused = True  # type: ignore[attr-defined]
             err.local_step = (  # type: ignore[attr-defined]
                 "network bootstrap: the recovery helper exited at once "
                 f"(status {refused[1]})"
@@ -163,7 +170,7 @@ async def async_bootstrap(
             raise err
         if status != 0 or lines not in (["launched"], ["serving"]):
             raise adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_RESPONSE_INVALID)
-        return True
+        return lines[0]
     except adb.InstallAdbError as err:
         err.via_network_adb = True
         raise

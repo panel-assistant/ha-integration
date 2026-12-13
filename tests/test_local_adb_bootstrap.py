@@ -215,6 +215,6 @@ async def test_bootstrap_proves_root_and_current_authority_before_copy(
                 "network bootstrap: the recovery helper exited at once (status 1)"
             )
     else:
-        assert await call is (mode in ("root-adbd", "su"))
+        assert await call == (outcome if mode in ("root-adbd", "su") else None)
     copies = [command for command in commands if "HAPANELD_BOOTSTRAP_BEGIN" in command]
     assert len(copies) == (1 if mode in ("root-adbd", "su") else 0)
