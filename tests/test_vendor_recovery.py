@@ -195,6 +195,7 @@ async def panel(
         real_format=False,
         old_app=False,
         unanswered_observations=0,
+        miss="timeout",
         after_stop=[],
         session_boot=None,
         session_home=None,
@@ -273,6 +274,11 @@ async def panel(
         observed.append(op)
         if op == "recovery.observe" and state.unanswered_observations:
             state.unanswered_observations -= 1
+            if state.miss == "failed":
+                # What the app replies when its boot id or uptime is unreadable.
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="failed"
+                )
             raise TimeoutError
         if op != "recovery.observe" or state.old_app:
             raise HomeAssistantError("unknown_command")
@@ -891,10 +897,12 @@ async def test_a_connected_shelly_panel_sees_no_adb_from_the_watch(
     assert panel.state.homes == 0
 
 
+@pytest.mark.parametrize("miss", ["timeout", "failed"])
 async def test_an_unanswered_arming_read_is_tried_again_on_the_next_poll(
-    panel: Any, hass: HomeAssistant
+    panel: Any, hass: HomeAssistant, miss: str
 ) -> None:
-    """A session whose first observation went unanswered still gets a witness."""
+    """A session whose first observation missed still gets a witness, and recovers."""
+    panel.state.miss = miss
     panel.state.unanswered_observations = 1
     panel.sessions.open(replace(panel.session, token="session-slow"))
     await hass.async_block_till_done()
@@ -902,12 +910,42 @@ async def test_an_unanswered_arming_read_is_tried_again_on_the_next_poll(
     await panel.coordinator.async_refresh()
     await hass.async_block_till_done()
     assert panel.coordinator._vendor_recovery._witness is not None
-    # One unanswered read, one answered: the arm is retried once, not every poll.
+    # One missed read, one answered: the arm is retried once, not every poll.
     await panel.coordinator.async_refresh()
     await hass.async_block_till_done()
     assert panel.observed == ["recovery.observe"] * 3
     await panel.shutdown()
     assert panel.state.homes == 1
+
+
+@pytest.mark.parametrize("miss", ["timeout", "failed"])
+async def test_a_session_that_never_reads_itself_stops_asking(
+    panel: Any, hass: HomeAssistant, miss: str
+) -> None:
+    """Three missed arming reads for one session, then it stays unarmed."""
+    panel.state.miss = miss
+    panel.state.unanswered_observations = 1000
+    panel.sessions.open(replace(panel.session, token="session-unreadable"))
+    await hass.async_block_till_done()
+    for _ in range(6):
+        await panel.coordinator.async_refresh()
+        await hass.async_block_till_done()
+    assert panel.coordinator._vendor_recovery._witness is None
+    # The fixture's own arm, then three for the unreadable session.
+    assert panel.observed == ["recovery.observe"] * 4
+
+
+async def test_an_app_too_old_to_answer_is_asked_once_per_session(
+    panel: Any, hass: HomeAssistant
+) -> None:
+    panel.state.old_app = True
+    panel.sessions.open(replace(panel.session, token="session-old"))
+    await hass.async_block_till_done()
+    for _ in range(3):
+        await panel.coordinator.async_refresh()
+        await hass.async_block_till_done()
+    assert panel.coordinator._vendor_recovery._witness is None
+    assert panel.observed == ["recovery.observe"] * 2
 
 
 # A Shelly firmware update in progress: never HOME, watch it, recover a stall.

@@ -42,7 +42,7 @@ from .install_network import (
     async_revalidate_install_target,
 )
 from .install_receipt import InstallJobError
-from .transport_protocol import MANAGE_RECOVERY_OBSERVE
+from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_RECOVERY_OBSERVE
 from .transport_sessions import async_get_sessions, async_manage, session_manages
 
 if TYPE_CHECKING:
@@ -416,13 +416,37 @@ async def async_session_observation(
 
     Never ADB and never HTTP. A panel app too old for the request refuses it.
     """
+    try:
+        return await _async_observation(hass, session)
+    except ObservationNotNow:
+        return None
+
+
+class ObservationNotNow(Exception):
+    """The app answers ``recovery.observe`` but could not read itself just now."""
+
+
+# Replies that mean "not now": the app's own read failed (its boot id or
+# uptime), the request outlived its deadline, or the reply was unusable. An
+# app too old for the request refuses it with ``unknown_command`` instead.
+_OBSERVATION_NOT_NOW = frozenset({"failed", "expired", ERR_PANEL_UNAVAILABLE})
+
+
+async def _async_observation(
+    hass: HomeAssistant, session: PanelSession
+) -> SessionObservation | None:
+    """As ``async_session_observation``; a passing miss raises ObservationNotNow."""
     if not session_manages(session):
         return None
     try:
         return _session_observation(
             await async_manage(hass, session, MANAGE_RECOVERY_OBSERVE)
         )
-    except HomeAssistantError, ValueError:
+    except HomeAssistantError as err:
+        if err.translation_key in _OBSERVATION_NOT_NOW:
+            raise ObservationNotNow from err
+        return None
+    except ValueError:
         return None
 
 
@@ -568,6 +592,11 @@ def _vendor_stop(
     return None
 
 
+# Arming reads one session generation may try before it stays unarmed: a
+# panel that cannot read its own boot id now is unlikely to on the next poll.
+_ARM_ATTEMPTS = 3
+
+
 class VendorRecovery:
     """The coordinator owns one witness and at most one bounded task."""
 
@@ -575,6 +604,8 @@ class VendorRecovery:
         self._coordinator = coordinator
         self._task: asyncio.Task[None] | None = None
         self._key: tuple[str, str, str, str] | None = None
+        # The session generation whose arming read missed, and how often.
+        self._arm_misses: tuple[tuple[str, str, str, str] | None, int] = (None, 0)
         self._witness: _Witness | None = None
         self._closed = False
         # The update watch outlives session churn: the app restarts mid-update.
@@ -686,15 +717,22 @@ class VendorRecovery:
             return  # Only a resumed update watch has no session.
         # The app's own statement over its session: no ADB, no HTTP. An app too
         # old to answer leaves the watch unarmed.
+        key = (context.did, context.address, context.session.token, context.package)
         try:
             async with asyncio.timeout(15):
-                observed = await async_session_observation(hass, context.session)
-        except TimeoutError:
-            _LOGGER.debug("Shelly dashboard recovery could not be armed")
-            # Unanswered is not refused: the next poll of this session tries
-            # again. An app too old to answer refuses at once and stays unarmed.
-            key = (context.did, context.address, context.session.token, context.package)
-            if self._key == key:
+                observed = await _async_observation(hass, context.session)
+        except TimeoutError, ObservationNotNow:
+            # Unanswered or not readable just now is not refused: a later poll
+            # of this session tries again, a bounded number of times. An app
+            # too old to answer refuses at once and stays unarmed.
+            misses = self._arm_misses[1] + 1 if self._arm_misses[0] == key else 1
+            self._arm_misses = (key, misses)
+            _LOGGER.debug(
+                "Shelly dashboard recovery could not be armed (%s of %s)",
+                misses,
+                _ARM_ATTEMPTS,
+            )
+            if self._key == key and misses < _ARM_ATTEMPTS:
                 self._key = None
             return
         # Recovery compares this HOME with the one it reads over ADB.
