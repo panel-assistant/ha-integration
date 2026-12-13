@@ -121,11 +121,16 @@ async def test_a_connected_panel_with_a_dead_port_and_late_answers_gets_no_repai
         state = hass.states.get(update_entity)
         assert state is not None and state.state != "unavailable", (when, state)
 
-    async def answered() -> None:
+    async def answered(status: str = STATUS_API) -> None:
         refresh = asyncio.ensure_future(coordinator.async_refresh())
         request = await panel.manage()
         await panel.answer(
-            request, "applied", result={"health": HEALTH_LINE, "status": STATUS_API}
+            request,
+            "applied",
+            result={
+                "health": f"{HEALTH_LINE.strip()} pkg={HEALTH.package}\n",
+                "status": status,
+            },
         )
         await refresh
         # Polls are minutes apart: the route check each one starts finishes.
@@ -158,6 +163,12 @@ async def test_a_connected_panel_with_a_dead_port_and_late_answers_gets_no_repai
         # The session says the panel installs for itself: the leftover goes.
         await answered()
         assert_no_repair("answered")
+        await answered(STATUS_API.replace('"api"', '"none"'))
+        assert capability() == "none"
+        assert coordinator.reachable
+        assert_no_repair("live session, known none, HTTP reachable")
+        # A panel without an install API is updated over ADB, so asking is right.
+        adb_probes.clear()
 
         # The session read is late and the port answers, as before PA-532165:
         # health without status leaves the install route unknown.

@@ -71,6 +71,7 @@ from .repairs_update_route import (
 from .repairs_upgrade import runs_old_app
 from .repairs_webview import async_update_webview
 from .status import PanelCachedUpdate
+from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
     _update_error,
@@ -352,6 +353,12 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             ir.async_delete_issue(
                 self.hass, DOMAIN, no_update_route_issue_id(self._entry_id)
             )
+            return
+        if not has_route and session_manages(
+            async_get_sessions(self.hass).get(self._entry_id)
+        ):
+            # A panel its session manages is never reported as unable to update,
+            # including from a check that began before the session opened.
             return
         async_reconcile_update_route_issue(
             self.hass,
