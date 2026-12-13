@@ -58,6 +58,7 @@ from .feed_coordinator import async_get_feed_coordinator
 from .ha_url import async_offer_ha_url
 from .install_adb import (
     DefiniteCleanupReason,
+    DisplaySettlementError,
     StagedApk,
     async_apply_display_sizing,
     async_cleanup_staged_apk,
@@ -2177,6 +2178,8 @@ def _result_subcode(
         return "credential:unavailable"
     if isinstance(error, InstallNetworkError):
         return f"network:{error.code.value}"
+    if isinstance(error, DisplaySettlementError):
+        return f"display_settlement:{error.step}"
     if isinstance(error, InstallAdbError):
         return f"adb:{error.code.value}"
     return f"artifact:{error.code.value}"

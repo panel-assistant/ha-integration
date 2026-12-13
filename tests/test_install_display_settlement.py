@@ -31,7 +31,10 @@ from custom_components.panel_assistant.display_provisioning import (
     DisplayResult,
     DisplaySizing,
 )
-from custom_components.panel_assistant.install_adb import async_settle_vendor_display
+from custom_components.panel_assistant.install_adb import (
+    DisplaySettlementError,
+    async_settle_vendor_display,
+)
 from custom_components.panel_assistant.install_executor import InstallExecutor
 from custom_components.panel_assistant.install_jobs import (
     InstallJobManager,
@@ -159,6 +162,28 @@ async def test_unproven_native_resume_is_ambiguous_after_mutation(
     assert fake.closed
 
 
+async def test_a_settlement_that_names_its_step_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+    signer: PythonRSASigner,
+    target: AdbInstallTarget,
+    descriptor: InstallDescriptor,
+) -> None:
+    reply = _single_output(
+        "VENDOR_DISPLAY_SETTLEMENT", NONCES[3], ["error:vendor_not_resumed"], 0
+    )
+    fake = FakeDevice([*_installed_reads(), reply])
+    _install_fakes(monkeypatch, [fake])
+
+    with pytest.raises(DisplaySettlementError) as caught:
+        await async_settle_vendor_display(
+            target, signer, descriptor, expected_root_mode=AdbRootMode.ROOTLESS
+        )
+
+    assert caught.value.code is InstallAdbErrorCode.LAUNCH_AMBIGUOUS
+    assert caught.value.step == "vendor_not_resumed"
+    assert fake.closed
+
+
 _X2I_DISPLAY = {
     "physical_pixels": {"width": 720, "height": 1440},
     "recommended": {"density": 216, "font_scale": 1},
@@ -268,6 +293,8 @@ class ShellySettlementHarness(Harness):
         await self.settlement_release.wait()
         if self.settlement_fault == "ambiguous":
             raise InstallAdbError(InstallAdbErrorCode.LAUNCH_AMBIGUOUS)
+        if self.settlement_fault == "named":
+            raise DisplaySettlementError("vendor_not_resumed")
         if self.pending:
             self.stopped = True
             self.events.append("native_exit")
@@ -383,6 +410,31 @@ async def test_shelly_incomplete_settlement_or_changed_custody_never_accepts_set
     assert completed.health_checked_at is None
     assert harness.events.count("native_resume") == 1
     assert harness.events.count("launch") == (2 if fault in {"health", "launch"} else 1)
+
+
+@pytest.mark.parametrize(
+    ("fault", "subcode"),
+    [
+        ("named", "display_settlement:vendor_not_resumed"),
+        ("ambiguous", "adb:launch_ambiguous"),
+    ],
+)
+async def test_a_refused_settlement_names_its_step_in_the_receipt(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, fault: str, subcode: str
+) -> None:
+    """A Shelly that would not settle says where, not that the launch is unknown."""
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+    harness = ShellySettlementHarness(monkeypatch)
+    harness.settlement_fault = fault
+    harness.settlement_release.set()
+
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+
+    assert completed.phase is InstallPhase.RECOVERY_REQUIRED
+    assert completed.failure_stage is InstallPhase.HEALTH_CHECK
+    assert completed.result_code is InstallResultCode.VERIFICATION_REQUIRED
+    assert completed.result_subcode == subcode
 
 
 async def test_an_app_that_answered_before_settlement_then_went_silent_keeps_caution(

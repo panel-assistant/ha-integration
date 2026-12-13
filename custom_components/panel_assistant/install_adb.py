@@ -129,6 +129,7 @@ from .vendor_provisioning import (
     SHELLY_LAUNCHER,
     UNREAD_SETUP_WARNING,
     VENDOR_HOME_COMMAND,
+    DisplaySettlementRefused,
     ShellySetup,
     VendorResponseError,
     VendorSetup,
@@ -221,6 +222,18 @@ class StagedApk:
     remote_path: str
     apk_size: int
     apk_sha256: str
+
+
+class DisplaySettlementError(InstallAdbError):
+    """The vendor display settlement ran and named the step it stopped at.
+
+    The app was not launched again, and the vendor may have been started or
+    sent HOME, so the install still needs verification; ``step`` says why.
+    """
+
+    def __init__(self, step: str) -> None:
+        super().__init__(InstallAdbErrorCode.LAUNCH_AMBIGUOUS)
+        self.step = step
 
 
 class InstallAdbTransferError(InstallAdbError):
@@ -1550,6 +1563,8 @@ async def async_settle_vendor_display(
             return parse_vendor_display_settlement(lines)
     except InstallAdbError:
         raise
+    except DisplaySettlementRefused as err:
+        raise DisplaySettlementError(err.step) from None
     except (
         TimeoutError,
         _MalformedAdbResponse,

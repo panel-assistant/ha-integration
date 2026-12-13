@@ -11,6 +11,7 @@ import pytest
 
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.vendor_provisioning import (
+    DisplaySettlementRefused,
     VendorResponseError,
     parse_vendor_display_settlement,
     vendor_display_settlement_command,
@@ -45,7 +46,11 @@ date() {
   echo "$hp_clock"
 }
 sleep() { :; }
-timeout() { shift; "$@"; }
+timeout() {
+  shift
+  if [ "$MODE" = start-timeout ]; then echo resume >> "$STATE/calls"; return 124; fi
+  "$@"
+}
 am() {
   echo resume >> "$STATE/calls"
   [ "$MODE" != start-error ] || return 1
@@ -164,29 +169,32 @@ def test_native_resume_finishes_before_setup_can_accept(
 
 
 @pytest.mark.parametrize(
-    "mode",
+    ("mode", "step"),
     [
-        "probe-error",
-        "wrong-home",
-        "never-pauses",
-        "start-error",
-        "wrong-pid",
-        "header-only",
-        "cold-exit",
-        "stale-density",
-        "stale-font",
+        ("probe-error", "packages_unread"),
+        ("wrong-home", "home_other"),
+        ("never-pauses", "vendor_not_paused"),
+        ("start-error", "vendor_start"),
+        ("start-timeout", "vendor_start_timeout"),
+        ("wrong-pid", "vendor_not_resumed"),
+        ("header-only", "vendor_not_resumed"),
+        ("cold-exit", "vendor_not_resumed"),
+        ("stale-density", "vendor_not_resumed"),
+        ("stale-font", "vendor_not_resumed"),
     ],
 )
-def test_no_positive_native_completion_refuses_setup(
-    native_panel: Path, mode: str, settlement_program: str
+def test_no_positive_native_completion_refuses_setup_naming_the_step(
+    native_panel: Path, mode: str, step: str, settlement_program: str
 ) -> None:
+    """A refusal says where it stopped, so a report can tell the cause."""
     if mode == "cold-exit":
         (native_panel / "pid").unlink()
         (native_panel / "proc/100").rmdir()
     lines, calls = _run(native_panel, mode, settlement_program)
-    with pytest.raises(VendorResponseError):
+    with pytest.raises(DisplaySettlementRefused) as refused:
         parse_vendor_display_settlement(lines)
-    assert lines == ["error"]
+    assert refused.value.step == step
+    assert lines == [f"error:{step}"]
     if mode in {"probe-error", "wrong-home"}:
         assert "resume" not in calls
     else:
@@ -241,3 +249,10 @@ def test_a_configuration_delivered_after_warmup_is_consumed_by_a_fresh_resume(
     assert (native_panel / "app").read_text().strip() == "stopped"
     assert not (native_panel / "pending").exists()
     assert not (native_panel / "proc/100").exists()
+
+
+@pytest.mark.parametrize("line", ["error", "error:", "error:not_a_step", "settled "])
+def test_an_unnamed_or_unknown_answer_is_still_refused(line: str) -> None:
+    with pytest.raises(VendorResponseError) as refused:
+        parse_vendor_display_settlement([line])
+    assert not isinstance(refused.value, DisplaySettlementRefused)
