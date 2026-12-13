@@ -562,12 +562,15 @@ async def _bootstrap(
                     # copied, so setup goes on over network ADB as on a rootless
                     # panel. The panel's own root is not the shell's.
                     why.append(f"network bootstrap: not run ({err.probe})")
+                    _record_su_refused(hass, entry, session)
                     return None
                 err.local_step = "network bootstrap: failed"  # type: ignore[attr-defined]
                 raise
         finally:
             for device in held:
                 await adb._async_close(device)
+        if launched:
+            _record_su_refused(hass, entry, None)
         why.append(
             "network bootstrap: launched"
             if launched
@@ -975,6 +978,30 @@ async def async_held_lease(
 
 
 _DATA_PROVED = "local_adb_proved_identity"
+_DATA_SU_REFUSED = "local_adb_su_refused"
+
+
+def _record_su_refused(
+    hass: HomeAssistant, entry: ConfigEntry, session: PanelSession | None
+) -> None:
+    """Keep, for this session, that su gave the ADB shell no root."""
+    refused = hass.data.setdefault(DOMAIN, {}).setdefault(_DATA_SU_REFUSED, {})
+    if session is None:
+        refused.pop(entry.entry_id, None)
+    else:
+        refused[entry.entry_id] = session
+
+
+def su_refused(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Whether su refused the ADB shell root on this entry's current session.
+
+    A refused su is not usable root: setup records the panel without it, so
+    nothing relaunches recovery on a poll and asks su again. A new session,
+    or a later bootstrap that launches, asks afresh.
+    """
+    session = session_for(hass, entry)
+    refused = hass.data.get(DOMAIN, {}).get(_DATA_SU_REFUSED, {})
+    return session is not None and refused.get(entry.entry_id) is session
 
 
 def record_identity(

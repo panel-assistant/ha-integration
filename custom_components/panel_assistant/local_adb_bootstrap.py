@@ -150,11 +150,17 @@ async def async_bootstrap(
                 keep_rootless(device)
                 device = None
             return False
-        prefix = (
-            await _async_prove_su(device, admitted=None)
-            if mode is adb.AdbRootMode.ROOT_SU
-            else None
-        )
+        prefix = None
+        if mode is adb.AdbRootMode.ROOT_SU:
+            try:
+                prefix = await _async_prove_su(device, admitted=None)
+            except adb.InstallAdbError as err:
+                if adb.su_did_not_prove_root(err) and keep_rootless is not None:
+                    # su gave this shell no root: as on a rootless panel, the
+                    # caller finishes on this connection.
+                    keep_rootless(device)
+                    device = None
+                raise
         if not before_mutation():
             raise adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_CHANGED)
         nonce = token_hex(16)

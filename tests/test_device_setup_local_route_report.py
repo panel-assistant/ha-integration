@@ -527,3 +527,77 @@ async def test_a_root_posture_nobody_can_classify_is_still_refused_and_named(
         f"bootstrap: failed; InstallAdbError root_state_ambiguous ({probe})"
     ) in body
     await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_su_that_refused_the_adb_shell_is_not_recorded_as_root(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """The refusal is not usable root: later polls never relaunch recovery.
+
+    A panel recorded as rooted gets its recovery restarted on a poll, which
+    would ask su again every few minutes and be refused every time.
+    """
+    from custom_components.panel_assistant.const import CONF_DEVICE_SETUP
+
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    panel.state.posture = {"su_lines": ["present"], "debuggable": "1"}
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    responder = asyncio.create_task(
+        _answer_session(connected, _prepared_helper(connected), [])
+    )
+    try:
+        async with asyncio.timeout(20):
+            result = await flow.async_step_confirm_setup({})
+            assert result["type"] == "create_entry"
+            assert panel.entry.data[CONF_DEVICE_SETUP]["root"] is False
+            assert panel.state.su_asked == 5
+            coordinator = panel.entry.runtime_data.coordinator
+            for _ in range(2):
+                panel.state.now += 301
+                await coordinator.async_refresh()
+            assert panel.state.su_asked == 5
+    finally:
+        responder.cancel()
+        await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+@pytest.mark.parametrize("su_present", [False, True], ids=["rootless", "su-refused"])
+async def test_setup_after_a_su_refusal_finishes_on_the_bootstraps_connection(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    su_present: bool,
+) -> None:
+    """One admitted network connection, as on a rootless panel."""
+    from .test_device_setup_network_fallback import (
+        _needs_bootstrap,
+        _probe_through_real_provisioning,
+    )
+
+    _probe_through_real_provisioning(monkeypatch, panel)
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    if su_present:
+        panel.state.posture = {"su_lines": ["present"], "debuggable": "1"}
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+
+    result = await _confirm_with_session(
+        flow, connected, _needs_bootstrap(connected), []
+    )
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+    assert result["type"] == "create_entry"
+    assert panel.state.su_asked == (5 if su_present else 0)
+    assert (panel.state.connections, panel.state.closes) == (1, 1)
