@@ -146,7 +146,7 @@ async def test_card_keeps_its_readings_while_the_panel_reconnects(
     entry: MockConfigEntry,
     live: SessionPanel,
 ) -> None:
-    """The held session's readings stay on the card; its controls go with the session."""
+    """The held session's readings stay on the card; its controls go with it."""
     sessions = async_get_sessions(hass)
     ended = sessions.get(entry.entry_id)
     assert ended is not None
