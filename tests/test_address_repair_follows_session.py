@@ -113,13 +113,13 @@ async def test_a_power_cut_never_leaves_an_address_repair(
     assert _issue(hass, entry) is None
 
 
-async def test_a_connected_panel_with_a_dead_address_is_reported_once_it_answers(
+async def test_a_connected_answering_panel_gets_no_address_repair(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
 ) -> None:
-    """The Repair still comes, after the session has proved the panel is there."""
+    """A session that answers is a working route, whatever the address does."""
     entry, panel = await _connected(
         hass, hass_ws_client, hass_read_only_user.id, hass_read_only_access_token
     )
@@ -128,23 +128,14 @@ async def test_a_connected_panel_with_a_dead_address_is_reported_once_it_answers
         refresh = asyncio.ensure_future(entry.runtime_data.coordinator.async_refresh())
         request = await panel.manage()
         await _probed(calls)
-        # Every address has failed, but the session has not answered yet.
-        assert _issue(hass, entry) is None
         await panel.answer(
             request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
         )
         await refresh
         await hass.async_block_till_done()
 
-    issue = _issue(hass, entry)
-    assert issue is not None
-    assert issue.translation_placeholders["address"] == "panel.local"
-    assert entry.runtime_data.coordinator.connected
-
-    # And it goes with the session, like any other.
-    await panel.client.close()
-    await hass.async_block_till_done()
     assert _issue(hass, entry) is None
+    assert entry.runtime_data.coordinator.connected
 
 
 async def test_a_session_ending_during_the_probe_raises_nothing_after_it(

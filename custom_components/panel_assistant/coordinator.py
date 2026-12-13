@@ -420,8 +420,10 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     if isinstance(outcome, BaseException):
                         raise outcome
                 assert isinstance(snapshot, PanelSnapshot)
-                if withheld and entry is not None and probe_current():
-                    self._report(entry, *withheld[-1])
+                if entry is not None and probe_current():
+                    # A session that answers is a working route: a panel it
+                    # manages is never reported unreachable at its address.
+                    async_delete_address_issue(self.hass, entry.entry_id)
                 self._vendor_recovery.observe(snapshot)
                 await self._async_keep_recovery(snapshot.health)
                 return snapshot

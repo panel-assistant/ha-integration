@@ -282,6 +282,10 @@ async def async_observe_update_route(
         if capability == "api":
             return True
         if capability is None:
+            if session_manages(async_get_sessions(hass).get(entry_id)):
+                # Unknown until the session's status is read: a late answer
+                # accuses no panel, and its address and ADB are not asked.
+                return None
             try:
                 client = coordinator.client
                 if await client.async_get_legacy_install_capability():
