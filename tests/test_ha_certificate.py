@@ -625,34 +625,6 @@ async def test_a_session_skips_the_refused_bundle_and_takes_a_renewal(
     assert "did not take Home Assistant's certificate" in caplog.text
 
 
-@pytest.mark.parametrize(
-    "code", ["expired", "failed", "hardware_unavailable", "approval_timeout"]
-)
-async def test_a_panel_that_could_not_take_it_just_now_is_sent_it_again(
-    hass: HomeAssistant,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_user: Any,
-    hass_read_only_access_token: str,
-    reads: _Reads,
-    code: str,
-) -> None:
-    """A passing failure is not a refusal: the same bundle goes at the next check."""
-    await _load(hass, hass_read_only_user.id)
-    with _http_answers():
-        panel = await _connect(
-            hass, hass_ws_client, hass_read_only_access_token, FEATURES
-        )
-        event = await _certificate_request(hass, panel)
-        assert event is not None
-        await _settle(hass, panel, event, "failed", code=code)
-        _check(hass, 1)
-        await hass.async_block_till_done()
-        event = await _certificate_request(hass, panel)
-        assert event is not None
-        assert event["settings"]["ha_trusted_certificates"] == BUNDLE_A
-        await _settle(hass, panel, event, "applied")
-
-
 async def test_one_timer_serves_every_entry(
     hass: HomeAssistant, hass_read_only_user: Any
 ) -> None:

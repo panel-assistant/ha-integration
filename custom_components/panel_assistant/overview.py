@@ -183,15 +183,9 @@ def _card(
     heroes: HeroImages,
 ) -> dict[str, Any]:
     coordinator = _coordinator(entry)
-    sessions = async_get_sessions(hass)
-    session = sessions.get(entry.entry_id)
+    session = async_get_sessions(hass).get(entry.entry_id)
     if session is not None and not session.full_sync_complete:
         session = None
-    # What the card shows stays through a reconnect, as the entities' states
-    # do; what it sends needs the live session.
-    shown = sessions.rendered(entry.entry_id)
-    if shown is not None and not shown.full_sync_complete:
-        shown = None
     device = dr.async_get(hass).async_get_device_by_identifier(
         (DOMAIN, entry.entry_id), entry.entry_id
     )
@@ -210,9 +204,9 @@ def _card(
     else:
         state = "offline"
     address = getattr(getattr(coordinator, "client", None), "address", None)
-    screen = _known(shown, "screen") if _described(shown, "screen") else None
+    screen = _known(session, "screen") if _described(session, "screen") else None
     commands = session is not None and CAPABILITY_COMMANDS in session.capabilities
-    kiosk_locked = _known(shown, "kiosk_lock") is True
+    kiosk_locked = _known(session, "kiosk_lock") is True
     relay = session is not None and CAPABILITY_UI_BUNDLE in session.capabilities
     # An older app states nothing; its screen view keeps offering both.
     access = getattr(session, "screen_access", None) or {"view": True, "control": True}
@@ -239,7 +233,7 @@ def _card(
         "version_code": getattr(health, "version_code", None),
         "update": _update(hass, entry.entry_id),
         "address": getattr(address, "host", None),
-        "readings": {channel: _reading(shown, channel) for channel in READINGS},
+        "readings": {channel: _reading(session, channel) for channel in READINGS},
         "screen": {
             "on": bool(screen.get("on")),
             "brightness": screen.get("brightness"),

@@ -64,7 +64,6 @@ from .core_http_bindings import (
 )
 from .local_https import async_local_https
 from .transport_protocol import (
-    ERR_APPROVAL_PENDING,
     ERR_PANEL_UNAVAILABLE,
     FEATURE_HA_TRUSTED_CERTIFICATES,
     MANAGE_SETTINGS,
@@ -89,18 +88,6 @@ CHECK_INTERVAL: Final = timedelta(minutes=10)
 # refuses a setting over 16 KB.
 MAX_BUNDLE_BYTES: Final = 16 * 1024
 _HANDSHAKE_TIMEOUT: Final = 5.0
-# Answers that say "not now" rather than "never": the next check sends the
-# bundle again. Any other code is the panel refusing this bundle.
-_TRY_AGAIN: Final = frozenset(
-    {
-        ERR_PANEL_UNAVAILABLE,
-        ERR_APPROVAL_PENDING,
-        "expired",
-        "failed",
-        "hardware_unavailable",
-        "approval_timeout",
-    }
-)
 _BEGIN: Final = "-----BEGIN CERTIFICATE-----"
 _END: Final = "-----END CERTIFICATE-----"
 _PEM_BLOCK = re.compile(rf"{_BEGIN}[A-Za-z0-9+/=\s]+?{_END}")
@@ -300,9 +287,9 @@ class HaCertificates:
                     settings={SETTING_HA_TRUSTED_CERTIFICATES: certificates},
                 )
             except HomeAssistantError as err:
-                if err.translation_key in _TRY_AGAIN:
-                    # Unanswered, ended, or a panel that could not take it
-                    # just now: the next check or session tries again.
+                if err.translation_key == ERR_PANEL_UNAVAILABLE:
+                    # Unanswered, or the session ended: the next check or
+                    # session tries again.
                     return
                 if session.closed_at is None:
                     session.ha_certificates_refused = certificates

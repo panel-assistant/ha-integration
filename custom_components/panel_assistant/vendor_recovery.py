@@ -691,11 +691,6 @@ class VendorRecovery:
                 observed = await async_session_observation(hass, context.session)
         except TimeoutError:
             _LOGGER.debug("Shelly dashboard recovery could not be armed")
-            # Unanswered is not refused: the next poll of this session tries
-            # again. An app too old to answer refuses at once and stays unarmed.
-            key = (context.did, context.address, context.session.token, context.package)
-            if self._key == key:
-                self._key = None
             return
         # Recovery compares this HOME with the one it reads over ADB.
         if observed is not None and self._current(context, connected=True):

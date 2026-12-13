@@ -194,7 +194,6 @@ async def panel(
         malformed=False,
         real_format=False,
         old_app=False,
-        unanswered_observations=0,
         after_stop=[],
         session_boot=None,
         session_home=None,
@@ -271,9 +270,6 @@ async def panel(
     ) -> dict[str, Any]:
         # What the panel app states about itself over its session.
         observed.append(op)
-        if op == "recovery.observe" and state.unanswered_observations:
-            state.unanswered_observations -= 1
-            raise TimeoutError
         if op != "recovery.observe" or state.old_app:
             raise HomeAssistantError("unknown_command")
         return {
@@ -889,25 +885,6 @@ async def test_a_connected_shelly_panel_sees_no_adb_from_the_watch(
     await panel.shutdown()
     assert attempts == [("192.168.1.23", 5555)]
     assert panel.state.homes == 0
-
-
-async def test_an_unanswered_arming_read_is_tried_again_on_the_next_poll(
-    panel: Any, hass: HomeAssistant
-) -> None:
-    """A session whose first observation went unanswered still gets a witness."""
-    panel.state.unanswered_observations = 1
-    panel.sessions.open(replace(panel.session, token="session-slow"))
-    await hass.async_block_till_done()
-    assert panel.coordinator._vendor_recovery._witness is None
-    await panel.coordinator.async_refresh()
-    await hass.async_block_till_done()
-    assert panel.coordinator._vendor_recovery._witness is not None
-    # One unanswered read, one answered: the arm is retried once, not every poll.
-    await panel.coordinator.async_refresh()
-    await hass.async_block_till_done()
-    assert panel.observed == ["recovery.observe"] * 3
-    await panel.shutdown()
-    assert panel.state.homes == 1
 
 
 # A Shelly firmware update in progress: never HOME, watch it, recover a stall.
