@@ -1758,6 +1758,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     def _report(self, entry: ConfigEntry, issue: str, session_address: str) -> None:
         from .device import panel_display_name
 
+        if session_manages(self._session()):
+            # A session that began during the failed read is a working route.
+            return
         async_raise_address_issue(
             self.hass,
             entry.entry_id,
