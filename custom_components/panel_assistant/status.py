@@ -75,6 +75,9 @@ class PanelStatus:
     #: app does not report one (apps before Panel Assistant kept its backups).
     backup_fingerprint: str | None = None
     device_setup_complete: bool = False
+    #: Why the panel's ADB recovery is unavailable: the helper's fixed code (app
+    #: 1.0.9 on); None when it is ready or the app does not say.
+    adb_recovery_unavailable: str | None = None
 
     @property
     def certificate_untrusted(self) -> bool:
@@ -94,6 +97,7 @@ class PanelStatus:
             "screen_lock_secure": self.screen_lock_secure,
             "transport_refusal": self.transport_refusal,
             "backup_fingerprint": self.backup_fingerprint,
+            "adb_recovery_unavailable": self.adb_recovery_unavailable,
             "zigbee_gateway": _copy_component(self.zigbee_gateway),
             "storage_health": _copy_component(self.storage_health),
             "storage_usage": (
@@ -593,6 +597,13 @@ def _transport_refusal(value: object) -> str | None:
     return None
 
 
+def _recovery_unavailable(value: object) -> str | None:
+    """A fixed lowercase code only; anything else counts as absent."""
+    if isinstance(value, str) and re.fullmatch(r"[a-z][a-z_]{0,31}", value):
+        return value
+    return None
+
+
 def _network_adb(value: object) -> dict[str, Any]:
     """Keep the app's ADB lease report; anything malformed counts as absent."""
     if not isinstance(value, dict):
@@ -660,6 +671,9 @@ def parse_status_response(body: str) -> PanelStatus:
         root_lost_since_boot=_nullable_boolean(parsed.get("root_lost_since_boot")),
         screen_lock_secure=_nullable_boolean(parsed.get("screen_lock_secure")),
         transport_refusal=_transport_refusal(parsed.get("panel_assistant_transport")),
+        adb_recovery_unavailable=_recovery_unavailable(
+            parsed.get("adb_recovery_unavailable")
+        ),
         **_network_adb(parsed.get("network_adb")),
         backup_fingerprint=parse_backup_fingerprint(parsed.get("backup")),
         device_setup_complete=_device_setup_complete(parsed.get("device_setup")),

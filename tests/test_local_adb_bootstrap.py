@@ -73,7 +73,8 @@ def test_bootstrap_executes_only_verified_root_copy(
         ["sh", "-c", command], capture_output=True, timeout=5, check=False
     )
     if damage == "none":
-        assert b"launched\n" in result.stdout, result.stderr
+        # The stand-in exits 0 at once, as a helper whose main socket already serves.
+        assert b"serving\n" in result.stdout, result.stderr
         # Wait for the short fake daemon without assuming scheduler order.
         subprocess.run(
             [
@@ -90,17 +91,63 @@ def test_bootstrap_executes_only_verified_root_copy(
         assert installed.stat().st_mode & 0o777 == 0o700
         assert hashlib.sha256(installed.read_bytes()).hexdigest() == sha
     else:
-        assert b"launched\n" not in result.stdout
+        assert not {b"launched\n", b"serving\n"} & set(result.stdout.splitlines(True))
+        assert b"refused" not in result.stdout
         assert not marker.exists()
     assert source.exists()
 
 
+@needs_root
+@pytest.mark.parametrize(
+    ("behaviour", "outcome"),
+    [
+        ("sleep 3", b"launched"),
+        ("exit 0", b"serving"),
+        ("exit 1", b"refused 1"),
+        ("sleep 0.3; exit 3", b"refused 3"),
+    ],
+)
+def test_bootstrap_reports_how_the_recovery_helper_started(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    behaviour: str,
+    outcome: bytes,
+) -> None:
+    """Launched only while running past its own bounds; an at-once exit says so."""
+    parent = tmp_path / "root-parent"
+    parent.mkdir(mode=0o700)
+    directory = parent / "panel-assistant-adb-recovery"
+    package = tmp_path / "app"
+    private = package / "cache" / "adb-recovery"
+    private.mkdir(mode=0o700, parents=True)
+    source = private / "helper-asset"
+    source.write_text(f"#!/bin/sh\n{behaviour}\n")
+    source.chmod(0o600)
+    for path in (package, private, source):
+        os.chown(path, 10000, 10000)
+    sha = hashlib.sha256(source.read_bytes()).hexdigest()
+    monkeypatch.setattr(bootstrap, "ROOT_PARENT", str(parent))
+    monkeypatch.setattr(bootstrap, "RECOVERY_DIRECTORY", str(directory))
+    monkeypatch.setattr(bootstrap, "RECOVERY_EXECUTABLE", str(directory / "helper"))
+    monkeypatch.setattr(bootstrap, "SETTLE_SECONDS", 2)
+    command = bootstrap.bootstrap_command(str(source), sha, "1" * 32)
+    result = subprocess.run(
+        ["sh", "-c", command], capture_output=True, timeout=10, check=False
+    )
+    begin, *lines, end = result.stdout.splitlines()
+    assert begin == b"HAPANELD_BOOTSTRAP_BEGIN:" + b"1" * 32, result.stderr
+    assert lines == [outcome], result.stderr
+    assert end == b"HAPANELD_BOOTSTRAP_END:" + b"1" * 32 + b":0"
+
+
+@pytest.mark.parametrize("outcome", ["launched", "serving", "refused 1"])
 @pytest.mark.parametrize(
     "mode", ["root-adbd", "su", "rootless", "rootless-userdebug", "revoked"]
 )
 async def test_bootstrap_proves_root_and_current_authority_before_copy(
     monkeypatch: pytest.MonkeyPatch,
     mode: str,
+    outcome: str,
 ) -> None:
     import re
 
@@ -142,7 +189,7 @@ async def test_bootstrap_proves_root_and_current_authority_before_copy(
                 assert "HAPANELD_BOOTSTRAP_BEGIN" in command
                 if mode == "su":
                     assert command.startswith("su 0 ")
-                yield _single_output("BOOTSTRAP", nonce, ["launched"], 0)
+                yield _single_output("BOOTSTRAP", nonce, [outcome], 0)
 
         async def close(self) -> None:
             pass
@@ -160,9 +207,13 @@ async def test_bootstrap_proves_root_and_current_authority_before_copy(
         "a" * 64,
         before_mutation=lambda: mode != "revoked",
     )
-    if mode == "revoked":
-        with pytest.raises(InstallAdbError):
+    if mode == "revoked" or (mode in ("root-adbd", "su") and outcome == "refused 1"):
+        with pytest.raises(InstallAdbError) as refused:
             await call
+        if mode != "revoked":
+            assert refused.value.local_step == (
+                "network bootstrap: the recovery helper exited at once (status 1)"
+            )
     else:
         assert await call is (mode in ("root-adbd", "su"))
     copies = [command for command in commands if "HAPANELD_BOOTSTRAP_BEGIN" in command]

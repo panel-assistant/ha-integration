@@ -554,7 +554,8 @@ async def _bootstrap(
                     device=held.pop() if held else None,
                 )
             except adb.InstallAdbError as err:
-                err.local_step = "network bootstrap: failed"  # type: ignore[attr-defined]
+                if not getattr(err, "local_step", None):
+                    err.local_step = "network bootstrap: failed"  # type: ignore[attr-defined]
                 raise
         finally:
             for device in held:
