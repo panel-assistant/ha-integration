@@ -479,3 +479,204 @@ async def test_an_operation_stopped_by_an_approval_after_the_route_opened_says_s
         "InstallAdbError target_unreachable; caused by HomeAssistantError"
     )
     await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+def _prepared_helper(connected: Any) -> Any:
+    """Recovery not ready; ``adb.prepare`` offers the bundled helper."""
+
+    async def answer(event: dict[str, Any]) -> None:
+        if event["op"] == "adb.ready":
+            await connected.answer(event, "applied", result=NOT_READY)
+            return
+        assert event["op"] == "adb.prepare"
+        await connected.answer(
+            event,
+            "applied",
+            result={
+                "path": f"/data/user/0/{PACKAGE}/cache/adb-recovery/helper-{SHA}",
+                "sha256": SHA,
+                "build_id": BUILD,
+            },
+        )
+
+    return answer
+
+
+async def test_a_rooted_panel_whose_su_refuses_the_adb_shell_finishes_setup(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """PA-835314: the panel's app holds root, but su gives the ADB shell none.
+
+    The bootstrap copies nothing without root, so setup goes on over network
+    ADB as it does on a rootless panel, and the try says why it ran no
+    bootstrap.
+    """
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    panel.state.posture = {"su_lines": ["present"], "debuggable": "1"}
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+
+    result = await _confirm_with_session(
+        hass, flow, connected, _prepared_helper(connected), []
+    )
+    assert result["type"] == "create_entry"
+    # Every su form was asked, then the pass claimed the admin over network ADB.
+    assert panel.state.su_asked == 5
+    assert (panel.directory / "calls").read_text().splitlines() == [
+        f"set-active-admin {PACKAGE}/{PACKAGE}.platform.PanelDeviceAdminReceiver"
+    ]
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_a_try_after_su_refused_the_adb_shell_says_why_no_bootstrap_ran(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """The same panel, where Android then refuses the admin: the try names both."""
+    from custom_components.panel_assistant import device_setup
+
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    panel.state.posture = {"su_lines": ["present"]}
+    panel.state.refused = True
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+
+    result = await _confirm_with_session(
+        hass, flow, connected, _prepared_helper(connected), []
+    )
+    assert result["type"] == "form"
+    tries = device_setup.recent_tries(panel.entry.entry_id)
+    assert tries[-1]["route"] == "network"
+    assert tries[-1]["local_route"] == (
+        "adb.ready: ready false, build none; network bootstrap: not run (su "
+        "proof: no form gave root (su 0: exit 1, su 0 sh -c: exit 1, su root: "
+        "exit 1, su root sh -c: exit 1, su -c: exit 1))"
+    )
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_a_root_posture_nobody_can_classify_is_still_refused_and_named(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """PA-835314: a shell uid with ro.secure=0 and no su is not classified.
+
+    Setup still stops, and the report says which reading was unclear.
+    """
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    panel.state.posture = {"secure": "0"}
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+
+    result = await _confirm_with_session(
+        hass, flow, connected, _prepared_helper(connected), []
+    )
+    assert result["type"] == "form"
+    assert not (panel.directory / "calls").exists()
+    body = await _sent_report(hass, flow, aioclient_mock)
+    probe = "posture uid 2000, ro.secure 0, ro.debuggable 0, su absent"
+    assert (
+        "events[0].reason: network ADB: InstallAdbError: root_state_ambiguous "
+        f"({probe})"
+    ) in body
+    assert (
+        "events[0].local_route: adb.ready: ready false, build none; network "
+        f"bootstrap: failed; InstallAdbError root_state_ambiguous ({probe})"
+    ) in body
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_su_that_refused_the_adb_shell_is_not_recorded_as_root(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """The refusal is not usable root: later polls never relaunch recovery.
+
+    A panel recorded as rooted gets its recovery restarted on a poll, which
+    would ask su again every few minutes and be refused every time.
+    """
+    from custom_components.panel_assistant.const import CONF_DEVICE_SETUP
+
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    panel.state.posture = {"su_lines": ["present"], "debuggable": "1"}
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    responder = asyncio.create_task(
+        _answer_session(connected, _prepared_helper(connected), [])
+    )
+    try:
+        async with asyncio.timeout(20):
+            result = await flow.async_step_confirm_setup({})
+            assert result["type"] == "create_entry"
+            assert panel.entry.data[CONF_DEVICE_SETUP]["root"] is False
+            assert panel.state.su_asked == 5
+            coordinator = panel.entry.runtime_data.coordinator
+            for _ in range(2):
+                panel.state.now += 301
+                await coordinator.async_refresh()
+            assert panel.state.su_asked == 5
+    finally:
+        responder.cancel()
+        await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_polls_ask_a_refused_su_once_on_a_panel_recorded_as_rooted(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+) -> None:
+    """A record from an earlier setup still says root: one refusal is enough.
+
+    The first poll restarts recovery and su refuses the shell; later polls in
+    the same panel session leave it alone instead of asking every few minutes.
+    """
+    from custom_components.panel_assistant.const import CONF_DEVICE_SETUP
+
+    from .test_device_setup_trigger import RECORDED
+
+    panel.state.posture = {"su_lines": ["present"], "debuggable": "1"}
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    hass.config_entries.async_update_entry(
+        panel.entry,
+        data={**panel.entry.data, CONF_DEVICE_SETUP: {**RECORDED, "root": True}},
+    )
+    responder = asyncio.create_task(
+        _answer_session(connected, _prepared_helper(connected), [])
+    )
+    try:
+        async with asyncio.timeout(20):
+            coordinator = panel.entry.runtime_data.coordinator
+            asked = []
+            for _ in range(3):
+                panel.state.now += 301
+                await coordinator.async_refresh()
+                asked.append(panel.state.su_asked)
+            assert asked == [5, 5, 5]
+    finally:
+        responder.cancel()
+        await hass.config_entries.async_unload(panel.entry.entry_id)

@@ -1107,9 +1107,11 @@ async def async_attempt(
             ):
                 return _not_finished(entry, "the panel changed while checked")
             device = await adb._async_connect(target, signer, authorize=False)
-            root = await _async_identity_root(device, target) in (
-                adb.AdbRootMode.ROOT_ADBD,
-                adb.AdbRootMode.ROOT_SU,
+            mode = await _async_identity_root(device, target)
+            # su that refused the ADB shell this session is not usable root.
+            root = mode is adb.AdbRootMode.ROOT_ADBD or (
+                mode is adb.AdbRootMode.ROOT_SU
+                and not local_adb.su_refused(hass, entry)
             )
             if health.home_pending:
                 # Only initial setup's durable pending intent permits a HOME
@@ -1177,9 +1179,11 @@ async def async_attempt(
                 else _LOCAL_FAILED_NEXT_STEP
             )
         route = "network ADB" if network else "local route"
+        unclear = getattr(err, "probe", None)
         return _not_finished(
             entry,
-            f"{route}: {type(err).__name__}: {err}",
+            f"{route}: {type(err).__name__}: {err}"
+            + (f" ({unclear})" if unclear else ""),
             next_step=next_step,
             admin=_helper_refusal(err, claiming),
         )

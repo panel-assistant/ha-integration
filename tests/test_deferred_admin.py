@@ -91,6 +91,11 @@ async def panel(
         pause_at=None,
         paused=asyncio.Event(),
         resume=asyncio.Event(),
+        # The ADB shell's root posture (``_identity_root_output`` keywords) and
+        # how su answers it: a rootless shell unless a test says otherwise.
+        posture={},
+        su_status=1,
+        su_asked=0,
     )
 
     async def pause_at(boundary: str) -> None:
@@ -159,7 +164,15 @@ async def panel(
             match = re.search(r"HAPANELD_\w+_BEGIN:([a-f0-9]{32})", command)
             assert match is not None
             if "HAPANELD_POSTURE_BEGIN" in command:
-                yield _identity_root_output(match[1], serial=state.serial)
+                yield _identity_root_output(
+                    match[1], serial=state.serial, **state.posture
+                )
+                return
+            if command.startswith(f"echo HAPANELD_DELEGATE_BEGIN:{match[1]}"):
+                # su as a manager that refuses the ADB shell answers it.
+                assert state.su_status != 0
+                state.su_asked += 1
+                yield _single_output("DELEGATE", match[1], [], state.su_status)
                 return
             if "HAPANELD_PACKAGE_BEGIN" in command:
                 await pause_at("package")

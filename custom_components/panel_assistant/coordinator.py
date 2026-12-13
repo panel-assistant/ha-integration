@@ -478,6 +478,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         if (
             session is None
             or session is self._recovery_session
+            # su refused the ADB shell this session: asking again is refused
+            # again. A Repair the owner starts still tries.
+            or local_adb.su_refused(self.hass, entry)
             or monotonic() < self._recovery_retry_at
             or not claim_panel_operation(self.hass, entry.entry_id)
         ):
