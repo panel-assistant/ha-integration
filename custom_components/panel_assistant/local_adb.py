@@ -99,6 +99,9 @@ def failure_note(err: BaseException) -> str:
         kind = f"{kind} {_code(err.refusal)}"
     elif isinstance(code, adb.InstallAdbErrorCode):
         kind = f"{kind} {code.value}"
+        probe = getattr(err, "probe", None)
+        if probe:
+            kind = f"{kind} ({probe})"
     # A cause suppressed with ``from None`` is still the error that caused it.
     cause = err.__cause__ or err.__context__
     return f"{step}; {kind}" + (
@@ -554,6 +557,12 @@ async def _bootstrap(
                     device=held.pop() if held else None,
                 )
             except adb.InstallAdbError as err:
+                if adb.su_did_not_prove_root(err):
+                    # The ADB shell sees su but su gives it no root: nothing was
+                    # copied, so setup goes on over network ADB as on a rootless
+                    # panel. The panel's own root is not the shell's.
+                    why.append(f"network bootstrap: not run ({err.probe})")
+                    return None
                 err.local_step = "network bootstrap: failed"  # type: ignore[attr-defined]
                 raise
         finally:

@@ -48,6 +48,7 @@ from .adb_protocol import (
     _SERIAL_PATTERN,
     _SERVICE_COMPONENT,
     _SU_PREFIXES,
+    _SU_PROBE,
     _SU_TIMEOUT_SECONDS,
     _TRANSPORT_TIMEOUT_SECONDS,
     AdbInstallTarget,
@@ -65,6 +66,7 @@ from .adb_protocol import (
     _async_shell,
     _async_wait_for_completion,
     _boot_port_command,
+    _bounded_uid,
     _cleanup_command,
     _decode_lines,
     _identity_root_command,
@@ -451,7 +453,8 @@ async def _async_prove_su(
     is expected exactly where that target was reported.
     """
     clean = admitted is not None
-    answered = False
+    # How each form ended, for the report when none gives root.
+    outcomes: list[str] = []
     for prefix in _SU_PREFIXES:
         nonce = token_hex(16)
         try:
@@ -465,8 +468,8 @@ async def _async_prove_su(
         except TimeoutError, AdbTimeoutError, TcpTimeoutException:
             # Some su dialects wait on stdin for a form they do not take
             # (Magisk's `su 0 '<cmd>'`); the next form may still answer.
+            outcomes.append(f"{prefix}: timeout")
             continue
-        answered = True
         lines = _decode_lines(body)
         if not lines or lines[0] != f"HAPANELD_DELEGATE_BEGIN:{nonce}":
             raise _MalformedAdbResponse
@@ -474,6 +477,7 @@ async def _async_prove_su(
         if status is None:
             raise _MalformedAdbResponse
         if status != 0:
+            outcomes.append(f"{prefix}: exit {status}")
             continue  # A different vendor dialect may be needed.
         names: tuple[str, ...] = ("UID",)
         if clean:
@@ -485,12 +489,20 @@ async def _async_prove_su(
             nonce=nonce,
             names=names,
         )
-        if sections["UID"] != (["0"], 0):
-            raise InstallAdbError(InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS)
+        uid_lines, uid_status = sections["UID"]
+        if (uid_lines, uid_status) != (["0"], 0):
+            shown = _bounded_uid(uid_lines) if uid_status == 0 else "unread"
+            raise InstallAdbError(
+                InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS,
+                probe=f"{_SU_PROBE}{prefix} ran as uid {shown}",
+            )
         if admitted is not None:
-            for index in range(len(_ROOT_DATA_BASES)):
+            for index, base in enumerate(_ROOT_DATA_BASES):
                 if sections[f"BASE{index}"] != (["readable"], 0):
-                    raise InstallAdbError(InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS)
+                    raise InstallAdbError(
+                        InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS,
+                        probe=f"{_SU_PROBE}{prefix} cannot read {base}",
+                    )
             # Root can see data directories the unprivileged shell cannot, so
             # this is the authoritative residue reading. It is judged against
             # the same rule.
@@ -504,10 +516,11 @@ async def _async_prove_su(
                     raise InstallAdbError(InstallAdbErrorCode.TARGET_NOT_CLEAN)
         return prefix
     # No form answering at all means the panel itself is not answering.
+    if all(outcome.endswith(": timeout") for outcome in outcomes):
+        raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
     raise InstallAdbError(
-        InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS
-        if answered
-        else InstallAdbErrorCode.TARGET_UNREACHABLE
+        InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS,
+        probe=f"{_SU_PROBE}no form gave root ({', '.join(outcomes)})",
     )
 
 

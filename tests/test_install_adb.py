@@ -306,6 +306,11 @@ async def test_su_denial_stops_after_five_bounded_dialects(
     with pytest.raises(InstallAdbError) as caught:
         await async_preflight_install(target, signer, descriptor)
     assert caught.value.code is InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS
+    assert caught.value.probe == (
+        "su proof: no form gave root (su 0: exit 1, su 0 sh -c: exit 1, "
+        "su root: exit 1, su root sh -c: exit 1, su -c: exit 1)"
+    )
+    assert adb_protocol.su_did_not_prove_root(caught.value)
     assert len(fake.commands) == 6
     assert all(kwargs["read_timeout_s"] == 3.0 for kwargs in fake.shell_kwargs[1:])
     assert fake.closed
@@ -429,6 +434,7 @@ async def test_su_posture_barrier_reproves_capability_before_package_query(
             package_id=PACKAGE_ID,
         )
     assert caught.value.code is InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS
+    assert caught.value.probe == "su proof: su 0 ran as uid 2000"
     assert len(fake.commands) == 2
     assert all("pm path" not in command for command in fake.commands)
 
@@ -493,15 +499,32 @@ async def test_root_adbd_refuses_an_unreadable_data_inventory(
         await async_preflight_install(target, signer, descriptor)
 
     assert caught.value.code is InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS
+    # The report names the reading that was unclear (PA-835314).
+    assert caught.value.probe == "root adbd cannot read /data/data"
+    assert not adb_protocol.su_did_not_prove_root(caught.value)
 
 
 @pytest.mark.parametrize(
-    "changes",
+    ("changes", "probe"),
     [
-        {"uid": "2000", "secure": "0"},
-        {"uid": "2000", "secure": "0", "debuggable": "1"},
-        {"uid": "1000"},
-        {"uid": "1000", "debuggable": "1"},
+        (
+            {"uid": "2000", "secure": "0"},
+            "posture uid 2000, ro.secure 0, ro.debuggable 0, su absent",
+        ),
+        (
+            {"uid": "2000", "secure": "0", "debuggable": "1"},
+            "posture uid 2000, ro.secure 0, ro.debuggable 1, su absent",
+        ),
+        ({"uid": "1000"}, "posture uid 1000, ro.secure 1, ro.debuggable 0, su absent"),
+        (
+            {"uid": "1000", "debuggable": "1"},
+            "posture uid 1000, ro.secure 1, ro.debuggable 1, su absent",
+        ),
+        # A uid that is not digits is never repeated into the report.
+        (
+            {"uid": "u0_a12 /x"},
+            "posture uid other, ro.secure 1, ro.debuggable 0, su absent",
+        ),
     ],
 )
 async def test_visible_or_ambiguous_root_state_fails_closed(
@@ -510,6 +533,7 @@ async def test_visible_or_ambiguous_root_state_fails_closed(
     target: AdbInstallTarget,
     descriptor: InstallDescriptor,
     changes: dict[str, Any],
+    probe: str,
 ) -> None:
     fake = FakeDevice([_preflight_output(NONCES[0], **changes)])
     _install_fakes(monkeypatch, [fake])
@@ -518,6 +542,8 @@ async def test_visible_or_ambiguous_root_state_fails_closed(
         await async_preflight_install(target, signer, descriptor)
 
     assert caught.value.code is InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS
+    assert caught.value.probe == probe
+    assert not adb_protocol.su_did_not_prove_root(caught.value)
 
 
 @pytest.mark.parametrize(

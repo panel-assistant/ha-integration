@@ -401,3 +401,129 @@ async def test_an_operation_stopped_by_an_approval_after_the_route_opened_says_s
         "InstallAdbError target_unreachable; caused by HomeAssistantError"
     )
     await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+def _prepared_helper(connected: Any) -> Any:
+    """Recovery not ready; ``adb.prepare`` offers the bundled helper."""
+
+    async def answer(event: dict[str, Any]) -> None:
+        if event["op"] == "adb.ready":
+            await connected.reply(event, "applied", result=NOT_READY)
+            return
+        assert event["op"] == "adb.prepare"
+        if event["args"]:
+            # An app without leases: the plain prepare follows.
+            await connected.reply(event, "refused", code="invalid_value")
+            return
+        await connected.reply(
+            event,
+            "applied",
+            result={
+                "path": f"/data/user/0/{PACKAGE_ID}/cache/adb-recovery/helper-{SHA}",
+                "sha256": SHA,
+                "build_id": BUILD,
+            },
+        )
+
+    return answer
+
+
+async def test_a_rooted_panel_whose_su_refuses_the_adb_shell_finishes_setup(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """PA-835314: the panel's app holds root, but su gives the ADB shell none.
+
+    The bootstrap copies nothing without root, so setup goes on over network
+    ADB as it does on a rootless panel, and the try says why it ran no
+    bootstrap.
+    """
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    panel.state.posture = {"su_lines": ["present"], "debuggable": "1"}
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+
+    result = await _confirm_with_session(
+        flow, connected, _prepared_helper(connected), []
+    )
+    assert result["type"] == "create_entry"
+    # Every su form was asked, then the pass claimed the admin over network ADB.
+    assert panel.state.su_asked == 5
+    assert (panel.directory / "calls").read_text().splitlines() == [
+        f"set-active-admin {PACKAGE_ID}/{PACKAGE_ID}.platform.PanelDeviceAdminReceiver"
+    ]
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_a_try_after_su_refused_the_adb_shell_says_why_no_bootstrap_ran(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """The same panel, where Android then refuses the admin: the try names both."""
+    from custom_components.panel_assistant import device_setup
+
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    panel.state.posture = {"su_lines": ["present"]}
+    panel.state.refused = True
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+
+    result = await _confirm_with_session(
+        flow, connected, _prepared_helper(connected), []
+    )
+    assert result["type"] == "form"
+    tries = device_setup.recent_tries(panel.entry.entry_id)
+    assert tries[-1]["route"] == "network"
+    assert tries[-1]["local_route"] == (
+        "adb.ready: ready false, build none; network bootstrap: not run (su "
+        "proof: no form gave root (su 0: exit 1, su 0 sh -c: exit 1, su root: "
+        "exit 1, su root sh -c: exit 1, su -c: exit 1))"
+    )
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_a_root_posture_nobody_can_classify_is_still_refused_and_named(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """PA-835314: a shell uid with ro.secure=0 and no su is not classified.
+
+    Setup still stops, and the report says which reading was unclear.
+    """
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    panel.state.posture = {"secure": "0"}
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+
+    result = await _confirm_with_session(
+        flow, connected, _prepared_helper(connected), []
+    )
+    assert result["type"] == "form"
+    assert not (panel.directory / "calls").exists()
+    body = await _sent_report(hass, flow, aioclient_mock)
+    probe = "posture uid 2000, ro.secure 0, ro.debuggable 0, su absent"
+    assert (
+        "events[0].reason: network ADB: InstallAdbError: root_state_ambiguous "
+        f"({probe})"
+    ) in body
+    assert (
+        "events[0].local_route: adb.ready: ready false, build none; network "
+        f"bootstrap: failed; InstallAdbError root_state_ambiguous ({probe})"
+    ) in body
+    await hass.config_entries.async_unload(panel.entry.entry_id)

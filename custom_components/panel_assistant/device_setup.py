@@ -1455,7 +1455,10 @@ async def async_attempt(
                 local_adb.failure_note(err)
             )
         route = "network ADB" if network else "local route"
-        detail = f"{route}: {type(err).__name__}: {err}"
+        unclear = getattr(err, "probe", None)
+        detail = f"{route}: {type(err).__name__}: {err}" + (
+            f" ({unclear})" if unclear else ""
+        )
         refusal = _helper_refusal(err, claiming)
         if local_adb.approval_pending(err):
             if not approval:
