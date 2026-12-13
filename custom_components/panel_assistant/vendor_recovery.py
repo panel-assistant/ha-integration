@@ -427,7 +427,8 @@ class ObservationNotNow(Exception):
 
 
 # Replies that mean "not now": the app's own read failed (its boot id or
-# uptime), the request outlived its deadline, or the reply was unusable. An
+# uptime), the request outlived its deadline, or the reply was unusable (as
+# is an applied reply whose fields do not parse). An
 # app too old for the request refuses it with ``unknown_command`` instead.
 _OBSERVATION_NOT_NOW = frozenset({"failed", "expired", ERR_PANEL_UNAVAILABLE})
 
@@ -446,8 +447,10 @@ async def _async_observation(
         if err.translation_key in _OBSERVATION_NOT_NOW:
             raise ObservationNotNow from err
         return None
-    except ValueError:
-        return None
+    except ValueError as err:
+        # An applied reply missing or malforming its fields is unusable, not a
+        # refusal: the same bounded retry as a failed read.
+        raise ObservationNotNow from err
 
 
 @dataclass(frozen=True, slots=True)

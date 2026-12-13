@@ -274,6 +274,9 @@ async def panel(
         observed.append(op)
         if op == "recovery.observe" and state.unanswered_observations:
             state.unanswered_observations -= 1
+            if state.miss in ("empty", "partial"):
+                # Applied, but with no result or a field missing.
+                return {} if state.miss == "empty" else {"boot_id": state.boot}
             if state.miss == "failed":
                 # What the app replies when its boot id or uptime is unreadable.
                 raise HomeAssistantError(
@@ -897,7 +900,7 @@ async def test_a_connected_shelly_panel_sees_no_adb_from_the_watch(
     assert panel.state.homes == 0
 
 
-@pytest.mark.parametrize("miss", ["timeout", "failed"])
+@pytest.mark.parametrize("miss", ["timeout", "failed", "empty", "partial"])
 async def test_an_unanswered_arming_read_is_tried_again_on_the_next_poll(
     panel: Any, hass: HomeAssistant, miss: str
 ) -> None:
@@ -918,7 +921,7 @@ async def test_an_unanswered_arming_read_is_tried_again_on_the_next_poll(
     assert panel.state.homes == 1
 
 
-@pytest.mark.parametrize("miss", ["timeout", "failed"])
+@pytest.mark.parametrize("miss", ["timeout", "failed", "empty", "partial"])
 async def test_a_session_that_never_reads_itself_stops_asking(
     panel: Any, hass: HomeAssistant, miss: str
 ) -> None:
