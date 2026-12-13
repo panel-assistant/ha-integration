@@ -1296,9 +1296,11 @@ async def async_attempt(
             require_current_attempt()
             if device is None:
                 device = await adb._async_connect(target, signer, authorize=False)
-            root = await _async_identity_root(device, target) in (
-                adb.AdbRootMode.ROOT_ADBD,
-                adb.AdbRootMode.ROOT_SU,
+            mode = await _async_identity_root(device, target)
+            # su that refused the ADB shell this session is not usable root.
+            root = mode is adb.AdbRootMode.ROOT_ADBD or (
+                mode is adb.AdbRootMode.ROOT_SU
+                and not local_adb.su_refused(hass, entry)
             )
             require_current_attempt()
             if health.home_pending:
@@ -1455,7 +1457,10 @@ async def async_attempt(
                 local_adb.failure_note(err)
             )
         route = "network ADB" if network else "local route"
-        detail = f"{route}: {type(err).__name__}: {err}"
+        unclear = getattr(err, "probe", None)
+        detail = f"{route}: {type(err).__name__}: {err}" + (
+            f" ({unclear})" if unclear else ""
+        )
         refusal = _helper_refusal(err, claiming)
         if local_adb.approval_pending(err):
             if not approval:

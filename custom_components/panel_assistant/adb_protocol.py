@@ -191,15 +191,43 @@ class InstallAdbErrorCode(StrEnum):
 
 
 class InstallAdbError(Exception):
-    """An ADB install failure which never includes peer or filesystem text."""
+    """An ADB install failure which never includes peer or filesystem text.
+
+    ``probe`` says which reading was unclear, for the setup Repair's report:
+    fixed words with only bounded values (digits, 0 or 1, fixed tokens).
+    """
 
     def __init__(
-        self, code: InstallAdbErrorCode, *, via_network_adb: bool = False
+        self,
+        code: InstallAdbErrorCode,
+        *,
+        via_network_adb: bool = False,
+        probe: str | None = None,
     ) -> None:
         self.code = code
         # Raised on the network route a local route's recovery opened.
         self.via_network_adb = via_network_adb
+        self.probe = probe
         super().__init__(code.value)
+
+
+# Every su-proof probe starts with this, so a caller can tell an su that did
+# not give root from a posture nobody can classify.
+_SU_PROBE = "su proof: "
+
+
+def su_did_not_prove_root(err: InstallAdbError) -> bool:
+    """Whether root was refused because su did not give the ADB shell root."""
+    return err.code is InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS and (
+        err.probe or ""
+    ).startswith(_SU_PROBE)
+
+
+def _bounded_uid(lines: list[str]) -> str:
+    """A uid reading for a probe: its digits, or ``other``."""
+    if len(lines) == 1 and re.fullmatch(r"[0-9]{1,10}", lines[0], flags=re.ASCII):
+        return lines[0]
+    return "other"
 
 
 class AdbRootMode(StrEnum):
@@ -1405,7 +1433,13 @@ def _parse_root_mode(
     # identical to readRootMode in frontend/src/preflight.mjs.
     if uid_lines == ["2000"] and secure_lines == ["1"] and su_lines == ["absent"]:
         return AdbRootMode.ROOTLESS
-    raise InstallAdbError(InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS)
+    raise InstallAdbError(
+        InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS,
+        probe=(
+            f"posture uid {_bounded_uid(uid_lines)}, ro.secure {secure_lines[0]}, "
+            f"ro.debuggable {debuggable_lines[0]}, su {su_lines[0]}"
+        ),
+    )
 
 
 def _classify_target_packages(
@@ -1506,12 +1540,13 @@ def _parse_preflight(
         ):
             raise _MalformedAdbResponse
 
-    bases_readable = True
-    for name in base_names:
+    unreadable_bases: list[str] = []
+    for index, name in enumerate(base_names):
         lines, status_code = sections[name]
         if status_code != 0 or lines not in (["readable"], ["unreadable"]):
             raise _MalformedAdbResponse
-        bases_readable = bases_readable and lines == ["readable"]
+        if lines == ["unreadable"]:
+            unreadable_bases.append(_ROOT_DATA_BASES[index])
 
     residue: set[str] = set()
     for index, name in enumerate(residue_names):
@@ -1529,8 +1564,11 @@ def _parse_preflight(
     )
 
     root_mode = _parse_root_mode(sections)
-    if root_mode is AdbRootMode.ROOT_ADBD and not bases_readable:
-        raise InstallAdbError(InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS)
+    if root_mode is AdbRootMode.ROOT_ADBD and unreadable_bases:
+        raise InstallAdbError(
+            InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS,
+            probe=f"root adbd cannot read {', '.join(unreadable_bases)}",
+        )
 
     if (
         observed.android_sdk < descriptor.min_sdk
