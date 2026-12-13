@@ -43,7 +43,8 @@ from custom_components.panel_assistant.presence_sources import (
 from .test_availability import _load
 from .test_device_name import _device
 from .test_management import MANAGED, Panel, _connect
-from .test_transport import WsClientFactory, _receive
+from .test_transport import WsClientFactory, _assert_closed_by_core, _receive, _send
+from .test_transport import forced_socket_cleanup as forced_socket_cleanup
 
 MOTION = "binary_sensor.kitchen_motion"
 DOOR_MOTION = "binary_sensor.kitchen_door_motion"
@@ -494,6 +495,69 @@ async def test_light_history_is_read_once_an_hour_per_sensor(
     assert minutes[1][1] / minutes[1][2] == pytest.approx(20.0)
     assert second["result"] == first["result"]
     assert presence.stats.lux_reads == 1
+
+
+async def test_time_read_samples_the_current_ha_clock_and_time_zone(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _load(hass, hass_admin_user.id)
+    await hass.config.async_set_time_zone("Asia/Kathmandu")
+    panel = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+    first_ms = int(dt_util.utcnow().timestamp() * 1000)
+
+    first = await _read(panel, kind="time")
+
+    freezer.tick(timedelta(seconds=3, milliseconds=125))
+    await hass.config.async_set_time_zone("Pacific/Chatham")
+    # A clock near the Unix epoch does not constrain this read.
+    second = await _read(panel, kind="time", start=0, end=1)
+
+    assert first["success"], first
+    assert first["result"] == {"epoch_ms": first_ms, "time_zone": "Asia/Kathmandu"}
+    assert second["success"], second
+    assert second["result"] == {
+        "epoch_ms": first_ms + 3125,
+        "time_zone": "Pacific/Chatham",
+    }
+
+
+@pytest.mark.usefixtures("forced_socket_cleanup")
+async def test_time_read_requires_authentication_and_a_current_panel_session(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _load(hass, hass_admin_user.id)
+    panel = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+    read = {
+        "type": "panel_assistant/ha_read",
+        "session": panel.token,
+        "kind": "time",
+    }
+
+    http = await hass_client_no_auth()
+    async with http.ws_connect("/api/websocket") as unauthenticated:
+        assert (await _receive(unauthenticated))["type"] == "auth_required"
+        await unauthenticated.send_json({**read, "id": 1})
+        assert (await _receive(unauthenticated))["type"] == "auth_invalid"
+        await _assert_closed_by_core(unauthenticated)
+
+    other = await hass_ws_client(hass, hass_access_token)
+    foreign = await _send(other, read)
+    assert foreign["error"]["code"] == "session_unknown", foreign
+
+    # A new hello ends the first session while its socket is still connected.
+    replacement = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+    ended = await _read(panel, kind="time")
+    assert ended["error"]["code"] == "session_unknown", ended
+    current = await _read(replacement, kind="time")
+    assert current["success"], current
 
 
 async def test_reads_refuse_another_connection_and_a_long_window(

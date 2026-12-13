@@ -39,6 +39,7 @@ HA_READ_KINDS: Final = (
     "lux_history",
     "presence_history",
     "light_sources",
+    "time",
 )
 _MAX_STRING_LENGTH: Final = 255
 _PRESENCE_SOURCE = re.compile(r"^binary_sensor\.[a-z0-9_]+\Z")

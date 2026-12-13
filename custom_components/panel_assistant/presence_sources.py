@@ -22,7 +22,8 @@ that sensor's history at every start. Panel Assistant now does this once.
   Evidence is refreshed daily. Recorder reads run on the recorder's executor.
 * ``panel_assistant/ha_read`` answers on demand: the presence and light
   pickers, a light sensor's minute rows (kept an hour per sensor) and the
-  presence history the Auto sleep activity chart replays.
+  presence history the Auto sleep activity chart replays. It also returns
+  the current Home Assistant time and configured time zone.
 * Room lights that count as presence are their own channel beside presence
   (``lights`` offer, ``lights.update``, ``panel_assistant/lights``): the same
   key rule picks the lights, worked out per panel from the registries and
@@ -1404,9 +1405,18 @@ async def ws_ha_read(
     if session is None:
         connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
         return
+    kind = msg["kind"]
+    if kind == "time":
+        connection.send_result(
+            msg["id"],
+            {
+                "epoch_ms": int(dt_util.utcnow().timestamp() * 1000),
+                "time_zone": hass.config.time_zone,
+            },
+        )
+        return
     sources = async_get_presence_sources(hass)
     user = connection.user
-    kind = msg["kind"]
     try:
         if kind == "presence_sources":
             connection.send_result(
