@@ -568,6 +568,62 @@ async def test_su_that_refused_the_adb_shell_is_not_recorded_as_root(
         await hass.config_entries.async_unload(panel.entry.entry_id)
 
 
+async def test_polls_ask_a_refused_su_once_on_a_panel_recorded_as_rooted(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+) -> None:
+    """A record from an earlier setup still says root: one refusal is enough.
+
+    The first poll restarts recovery and su refuses the shell; later polls in
+    the same panel session leave it alone instead of asking every few minutes.
+    """
+    from custom_components.panel_assistant.const import (
+        CONF_DEVICE_SETUP,
+        CONF_DEVICE_SETUP_OWED,
+    )
+
+    from .test_device_setup_trigger import RECORDED
+
+    panel.state.posture = {"su_lines": ["present"], "debuggable": "1"}
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    data = {**panel.entry.data, CONF_DEVICE_SETUP: {**RECORDED, "root": True}}
+    data.pop(CONF_DEVICE_SETUP_OWED, None)
+    hass.config_entries.async_update_entry(panel.entry, data=data)
+    prepared = _prepared_helper(connected)
+
+    async def answer(event: dict[str, Any]) -> None:
+        if event["op"] != "recovery.observe":
+            await prepared(event)
+            return
+        await connected.reply(
+            event,
+            "applied",
+            result={
+                "boot_id": "11111111-1111-4111-8111-111111111111",
+                "uptime": panel.state.now,
+                "home": f"{PACKAGE_ID}/.DashboardActivity",
+            },
+        )
+
+    responder = asyncio.create_task(_answer_session(connected, answer, []))
+    try:
+        async with asyncio.timeout(20):
+            coordinator = panel.entry.runtime_data.coordinator
+            asked = []
+            for _ in range(3):
+                panel.state.now += 301
+                await coordinator.async_refresh()
+                asked.append(panel.state.su_asked)
+            assert asked == [5, 5, 5]
+    finally:
+        responder.cancel()
+        await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
 @pytest.mark.parametrize("su_present", [False, True], ids=["rootless", "su-refused"])
 async def test_setup_after_a_su_refusal_finishes_on_the_bootstraps_connection(
     hass: HomeAssistant,
