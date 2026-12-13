@@ -172,3 +172,36 @@ async def test_a_session_ending_during_the_probe_raises_nothing_after_it(
         await hass.async_block_till_done()
 
     assert _issue(hass, entry) is None
+
+
+async def test_a_managed_session_opening_during_a_failed_poll_gets_no_address_repair(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """The HTTP poll fails after the panel connected: no address Repair."""
+    entry = await _load(hass, hass_read_only_user.id, address="192.168.1.225")
+    probing = asyncio.Event()
+    release = asyncio.Event()
+
+    async def _get_health(self: HaPaneldClient) -> Any:
+        probing.set()
+        await release.wait()
+        raise CannotConnectError
+
+    with patch.multiple(
+        HaPaneldClient,
+        async_get_health=_get_health,
+        async_get_status=AsyncMock(return_value=STATUS),
+    ):
+        refresh = asyncio.create_task(entry.runtime_data.coordinator.async_refresh())
+        await probing.wait()
+        panel = await _connect_managed(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        release.set()
+        await refresh
+        await hass.async_block_till_done()
+        assert _issue(hass, entry) is None
+        await panel.client.close()
