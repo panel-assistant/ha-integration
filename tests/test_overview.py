@@ -22,6 +22,7 @@ from custom_components.panel_assistant.device import panel_display_name
 from custom_components.panel_assistant.hero_images import HERO_INDEX_URL, hero_images
 from custom_components.panel_assistant.overview import overview_cards
 from custom_components.panel_assistant.status import PanelDevice
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
 from .test_embed import (  # noqa: F401 (shared native session fixtures)
     HELLO,
@@ -138,6 +139,24 @@ async def test_card_reads_the_session_and_follows_its_observations(
     )
     [card] = (await _event(admin))["panels"]
     assert card["readings"]["diag_cpu"]["value"] == 61.0
+
+
+async def test_card_keeps_its_readings_while_the_panel_reconnects(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    """The held session's readings stay on the card; its controls go with it."""
+    sessions = async_get_sessions(hass)
+    ended = sessions.get(entry.entry_id)
+    assert ended is not None
+    sessions.close(ended, "test socket ended")
+    await hass.async_block_till_done()
+    [card] = overview_cards(hass)
+    assert card["readings"]["diag_cpu"] == {"value": 22.5, "unit": "%"}
+    assert card["screen"] == {"on": True, "brightness": 128}
+    assert card["controls"] == []
+    assert card["preview"] is False
 
 
 async def test_card_lists_only_its_own_open_repairs(
