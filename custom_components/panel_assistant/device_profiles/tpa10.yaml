@@ -1,6 +1,6 @@
 schema: 2
 id: tpa10
-version: 2.0.5
+version: 2.0.6
 display_name: Tuya TPA10
 soc_class: rk3566
 soc:
@@ -24,7 +24,8 @@ metadata:
   limitations:
     - The CHT8305 baseline temperature offset is not yet characterised.
 requires:
-  min_core_version: 0.9.5-rc1
+  # provisioning.software.webview ABI/provider fields need the 1.0.0+ parser (debug builds report 1.0.0).
+  min_core_version: 1.0.0
   drivers:
     - input.button-backlight
     - input.evdev
@@ -99,6 +100,11 @@ provisioning:
   software:
     webview:
       artifact: lineageos-156-arm
+      # 32-bit armeabi-v7a userspace only; config_webview_packages.xml whitelists com.android.webview only.
+      abis:
+        - armeabi-v7a
+      providers:
+        - com.android.webview
   display:
     density: 212
     font_scale: 1.0

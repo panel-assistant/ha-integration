@@ -1708,6 +1708,27 @@ class ProfileLibrary:
             **result,
         }
 
+    def yaml_for_entry(self, entry_id: str, profile_id: str | None) -> str | None:
+        """Return the YAML of a panel's assigned or supplied profile, if stored."""
+        by_key = {
+            p["key"]: p for p in (*self._retained, *self._stock, *self._custom)
+        }
+        for scope, target in (("panel", entry_id), ("type", profile_id)):
+            if not target:
+                continue
+            for assignment in self._assignments:
+                if (
+                    assignment.get("scope") == scope
+                    and assignment.get("target") == target
+                    and (profile := by_key.get(assignment.get("key", ""))) is not None
+                ):
+                    return str(profile["yaml"])
+        if profile_id:
+            for profile in self._stock:
+                if profile["ref"]["id"] == profile_id:
+                    return str(profile["yaml"])
+        return None
+
     def _has_catalog_uncertainty(self, panels: dict[str, ConfigEntry | None]) -> bool:
         if self._catalog_evidence_load_error:
             return True

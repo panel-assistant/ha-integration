@@ -25,9 +25,13 @@ from .transport_sessions import (
 from .webview import (
     ACTIVE_STATES,
     WEBVIEW_HOST,
+    WebViewPolicy,
     WebViewStatus,
+    candidate_refusal,
     download_cause_text,
+    parse_profile_webview_policy,
     parse_webview,
+    supplied_webview_policy,
 )
 from .webview_supply import SupplyError, async_offer_webview
 
@@ -36,6 +40,21 @@ _LOGGER = logging.getLogger(__name__)
 # the rest of the step's budget for the HTTP fallback.
 RECONNECT_WAIT = 90.0
 _DATA_LAST_TRANSACTION = "webview_last_transaction"
+_APK_INCOMPATIBILITY_CAUSES = frozenset({"unsupported_abi", "different_provider"})
+
+
+def webview_policy_for_entry(
+    hass: HomeAssistant, entry_id: str, profile_id: str | None
+) -> WebViewPolicy:
+    """Resolve the panel's WebView ABI/provider/ceiling policy from its profile."""
+    from .profile_library import DATA_PROFILES
+
+    library = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
+    if library is not None and hasattr(library, "yaml_for_entry"):
+        document = library.yaml_for_entry(entry_id, profile_id)
+        if document is not None:
+            return parse_profile_webview_policy(document)
+    return supplied_webview_policy(profile_id)
 
 
 async def async_reconcile_webview_issue(
@@ -232,6 +251,16 @@ async def async_update_webview(
                 and status.eligible
                 and status.candidate_sha256
             ):
+                policy = webview_policy_for_entry(hass, entry_id, status.profile_id)
+                if mismatch := candidate_refusal(status, policy):
+                    _LOGGER.warning(
+                        "%s WebView candidate %s refused for %s (%s)",
+                        entry.title,
+                        status.candidate_sha256,
+                        status.profile_id or "panel",
+                        mismatch,
+                    )
+                    return None
                 # The panel reads a request's arguments only from args.
                 args: dict[str, Any] = {
                     "request_id": f"pa-update-{token_hex(16)}",
@@ -248,9 +277,22 @@ async def async_update_webview(
                                 entry_id,
                                 status.candidate_sha256,
                                 status.candidate_size,
+                                policy=policy,
+                                supported_abis=status.supported_abis,
+                                expected_package=status.candidate_package
+                                or status.provider_package,
                             )
                         )
                     except SupplyError as err:
+                        if err.cause in _APK_INCOMPATIBILITY_CAUSES:
+                            _LOGGER.warning(
+                                "%s WebView APK %s refused before delivery for %s (%s)",
+                                entry.title,
+                                status.candidate_sha256,
+                                status.profile_id or "panel",
+                                err.cause,
+                            )
+                            return None
                         # The panel still tries panel-assistant.io itself.
                         supply_cause = err.cause
                     contact_deadline.reschedule(asyncio.get_running_loop().time() + 120)

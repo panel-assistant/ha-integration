@@ -1,6 +1,6 @@
 schema: 2
 id: s9e
-version: 2.2.0
+version: 2.2.1
 display_name: Smatek S9E
 soc_class: rk3566
 soc:
@@ -26,7 +26,8 @@ metadata:
     - Relays, button LEDs and normal-app su access are reported working by an owner on S9_Android_1.1.0; the 1.0.2 st_relay path is unverified on live hardware.
     - The WebView replacement is unverified on live hardware.
 requires:
-  min_core_version: 0.9.5-rc1
+  # provisioning.software.webview ABI/provider fields need the 1.0.0+ parser (debug builds report 1.0.0).
+  min_core_version: 1.0.0
   drivers:
     - access.android-su
     - input.evdev
@@ -132,6 +133,12 @@ provisioning:
   software:
     webview:
       artifact: lineageos-150-arm64
+      # 64-bit arm64-v8a + 32-bit armeabi-v7a userspace; config_webview_packages.xml whitelists com.android.webview only.
+      abis:
+        - arm64-v8a
+        - armeabi-v7a
+      providers:
+        - com.android.webview
   display: {}
   packages: []
   recipes: []

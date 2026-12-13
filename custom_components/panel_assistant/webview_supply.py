@@ -19,8 +19,10 @@ import hashlib
 import logging
 import os
 import shutil
+import struct
 import tempfile
-from collections.abc import AsyncIterator
+import zipfile
+from collections.abc import AsyncIterator, Collection
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
@@ -32,7 +34,12 @@ from homeassistant.helpers.event import async_call_later
 
 from .blob import async_get_blobs
 from .const import DOMAIN
-from .webview import WEBVIEW_HOST
+from .webview import (
+    EMPTY_WEBVIEW_POLICY,
+    WEBVIEW_HOST,
+    WebViewPolicy,
+    abis_compatible,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -266,9 +273,156 @@ async def async_get_webview_supply(hass: HomeAssistant) -> WebViewSupply:
     return supply
 
 
+def _read_axml_string_pool(data: bytes, offset: int, size: int) -> list[str]:
+    """Decode the string pool chunk of an Android binary XML document."""
+    if offset + 28 > len(data) or offset + size > len(data):
+        return []
+    string_count, _style_count, flags, strings_start, _styles_start = (
+        struct.unpack_from("<IIIII", data, offset + 8)
+    )
+    utf8 = bool(flags & (1 << 8))
+    offsets_base = offset + 28
+    pool_base = offset + strings_start
+    end = offset + size
+    if offsets_base + string_count * 4 > end or pool_base > end:
+        return []
+    result: list[str] = []
+    for index in range(string_count):
+        rel = struct.unpack_from("<I", data, offsets_base + index * 4)[0]
+        pos = pool_base + rel
+        if pos >= end:
+            result.append("")
+            continue
+        if utf8:
+            first = data[pos]
+            pos += 2 if (first & 0x80) else 1
+            if pos >= end:
+                result.append("")
+                continue
+            byte_len = data[pos]
+            if byte_len & 0x80:
+                if pos + 1 >= end:
+                    result.append("")
+                    continue
+                byte_len = ((byte_len & 0x7F) << 8) | data[pos + 1]
+                pos += 2
+            else:
+                pos += 1
+            result.append(
+                data[pos : min(pos + byte_len, end)].decode(
+                    "utf-8", errors="replace"
+                )
+            )
+        else:
+            if pos + 2 > end:
+                result.append("")
+                continue
+            char_len = struct.unpack_from("<H", data, pos)[0]
+            if char_len & 0x8000:
+                if pos + 4 > end:
+                    result.append("")
+                    continue
+                char_len = ((char_len & 0x7FFF) << 16) | struct.unpack_from(
+                    "<H", data, pos + 2
+                )[0]
+                pos += 4
+            else:
+                pos += 2
+            result.append(
+                data[pos : min(pos + char_len * 2, end)].decode(
+                    "utf-16le", errors="replace"
+                )
+            )
+    return result
+
+
+def inspect_webview_apk(path: str) -> tuple[str | None, frozenset[str]]:
+    """Read the manifest package name and native ELF ABI directories from an APK."""
+    with zipfile.ZipFile(path) as archive:
+        abis = frozenset(
+            rel.split("/", 1)[0]
+            for name in archive.namelist()
+            if name.startswith("lib/") and name.endswith(".so")
+            for rel in (name[4:],)
+            if "/" in rel and rel.split("/", 1)[0]
+        )
+        manifest = archive.read("AndroidManifest.xml")
+    if len(manifest) < 8:
+        return None, abis
+    chunk_type, header_size, total_size = struct.unpack_from("<HHI", manifest, 0)
+    if chunk_type != 0x0003:
+        return None, abis
+    pos = header_size
+    end = min(total_size, len(manifest))
+    strings: list[str] = []
+    while pos + 8 <= end:
+        c_type, c_hdr, c_size = struct.unpack_from("<HHI", manifest, pos)
+        if c_size < 8 or pos + c_size > end:
+            break
+        if c_type == 0x0001 and not strings:
+            strings = _read_axml_string_pool(manifest, pos, c_size)
+        elif c_type == 0x0102 and strings and pos + 30 <= pos + c_size:
+            name_idx = struct.unpack_from("<i", manifest, pos + 20)[0]
+            elem_name = strings[name_idx] if 0 <= name_idx < len(strings) else ""
+            if elem_name == "manifest":
+                attr_start, attr_size, attr_count = struct.unpack_from(
+                    "<HHH", manifest, pos + 24
+                )
+                attr_pos = pos + c_hdr + attr_start
+                for _ in range(attr_count):
+                    if attr_size < 20 or attr_pos + attr_size > pos + c_size:
+                        break
+                    a_ns, a_name, a_raw, _v_size, _v_zero, v_type, v_data = (
+                        struct.unpack_from("<iiiHBBi", manifest, attr_pos)
+                    )
+                    if (
+                        a_ns == -1
+                        and 0 <= a_name < len(strings)
+                        and strings[a_name] == "package"
+                    ):
+                        if 0 <= a_raw < len(strings):
+                            return strings[a_raw], abis
+                        if v_type == 0x03 and 0 <= v_data < len(strings):
+                            return strings[v_data], abis
+                        return None, abis
+                    attr_pos += attr_size
+                return None, abis
+        pos += c_size
+    return None, abis
+
+
+def apk_compatibility_refusal(
+    path: str,
+    policy: WebViewPolicy = EMPTY_WEBVIEW_POLICY,
+    supported_abis: Collection[str] = (),
+    expected_package: str | None = None,
+) -> str | None:
+    """Verify a downloaded WebView APK's package and native ABIs before delivery."""
+    try:
+        package_name, apk_abis = inspect_webview_apk(path)
+    except (zipfile.BadZipFile, KeyError, OSError, struct.error):
+        return "mismatch"
+    if not package_name:
+        return "different_provider"
+    if not policy.admits_package(package_name):
+        return "different_provider"
+    if expected_package is not None and package_name != expected_package:
+        return "different_provider"
+    if not abis_compatible(supported_abis, apk_abis, policy):
+        return "unsupported_abi"
+    return None
+
+
 @contextlib.asynccontextmanager
 async def async_offer_webview(
-    hass: HomeAssistant, entry_id: str, sha256: str, size: int
+    hass: HomeAssistant,
+    entry_id: str,
+    sha256: str,
+    size: int,
+    *,
+    policy: WebViewPolicy | None = None,
+    supported_abis: Collection[str] = (),
+    expected_package: str | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """Yield the blob reference a panel's ``webview.install`` carries.
 
@@ -277,6 +431,21 @@ async def async_offer_webview(
     """
     supply = await async_get_webview_supply(hass)
     async with supply.async_lease(sha256, size) as path:
+        active_policy = policy or EMPTY_WEBVIEW_POLICY
+        if (
+            not active_policy.is_empty
+            or supported_abis
+            or expected_package is not None
+        ):
+            refusal = await hass.async_add_executor_job(
+                apk_compatibility_refusal,
+                path,
+                active_policy,
+                supported_abis,
+                expected_package,
+            )
+            if refusal is not None:
+                raise SupplyError(refusal)
         _token, reference = async_get_blobs(hass).download_file(
             entry_id, path, size, sha256, APK_TYPE
         )

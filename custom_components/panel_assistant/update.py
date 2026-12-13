@@ -72,7 +72,7 @@ from .repairs_update_route import (
     update_route_issue_revision,
 )
 from .repairs_upgrade import runs_old_app
-from .repairs_webview import async_update_webview
+from .repairs_webview import async_update_webview, webview_policy_for_entry
 from .rest_api_fallback import paired_session_required
 from .status import PanelCachedUpdate
 from .transport_sessions import async_get_sessions, session_manages
@@ -99,6 +99,7 @@ from .update_route import (
     session_route,
 )
 from .update_staging import BuildDelivery
+from .webview import candidate_refusal
 
 _AWAITING_CONFIRMATION_SUMMARY = "Tap Install on the panel to finish the update."
 AWAITING_CONFIRMATION_ATTRIBUTE = "awaiting_confirmation"
@@ -730,6 +731,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             and observation.eligible
             and observation.candidate_sha256 is not None
             and observation.transaction_state in (None, "installed")
+            and candidate_refusal(
+                observation,
+                webview_policy_for_entry(
+                    self.hass, self._entry_id, observation.profile_id
+                ),
+            )
+            is None
         )
 
     def _app_latest_version(self) -> str | None:
