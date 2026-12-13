@@ -73,7 +73,8 @@ def test_bootstrap_executes_only_verified_root_copy(
         ["sh", "-c", command], capture_output=True, timeout=5, check=False
     )
     if damage == "none":
-        assert b"launched\n" in result.stdout, result.stderr
+        # The stand-in exits 0 at once, as a helper whose main socket already serves.
+        assert b"serving\n" in result.stdout, result.stderr
         # Wait for the short fake daemon without assuming scheduler order.
         subprocess.run(
             [
@@ -90,17 +91,63 @@ def test_bootstrap_executes_only_verified_root_copy(
         assert installed.stat().st_mode & 0o777 == 0o700
         assert hashlib.sha256(installed.read_bytes()).hexdigest() == sha
     else:
-        assert b"launched\n" not in result.stdout
+        assert not {b"launched\n", b"serving\n"} & set(result.stdout.splitlines(True))
+        assert b"refused" not in result.stdout
         assert not marker.exists()
     assert source.exists()
 
 
+@needs_root
+@pytest.mark.parametrize(
+    ("behaviour", "outcome"),
+    [
+        ("sleep 3", b"launched"),
+        ("exit 0", b"serving"),
+        ("exit 1", b"refused 1"),
+        ("sleep 0.3; exit 3", b"refused 3"),
+    ],
+)
+def test_bootstrap_reports_how_the_recovery_helper_started(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    behaviour: str,
+    outcome: bytes,
+) -> None:
+    """Launched only while running past its own bounds; an at-once exit says so."""
+    parent = tmp_path / "root-parent"
+    parent.mkdir(mode=0o700)
+    directory = parent / "panel-assistant-adb-recovery"
+    package = tmp_path / "app"
+    private = package / "cache" / "adb-recovery"
+    private.mkdir(mode=0o700, parents=True)
+    source = private / "helper-asset"
+    source.write_text(f"#!/bin/sh\n{behaviour}\n")
+    source.chmod(0o600)
+    for path in (package, private, source):
+        os.chown(path, 10000, 10000)
+    sha = hashlib.sha256(source.read_bytes()).hexdigest()
+    monkeypatch.setattr(bootstrap, "ROOT_PARENT", str(parent))
+    monkeypatch.setattr(bootstrap, "RECOVERY_DIRECTORY", str(directory))
+    monkeypatch.setattr(bootstrap, "RECOVERY_EXECUTABLE", str(directory / "helper"))
+    monkeypatch.setattr(bootstrap, "SETTLE_SECONDS", 2)
+    command = bootstrap.bootstrap_command(str(source), sha, "1" * 32)
+    result = subprocess.run(
+        ["sh", "-c", command], capture_output=True, timeout=10, check=False
+    )
+    begin, *lines, end = result.stdout.splitlines()
+    assert begin == b"HAPANELD_BOOTSTRAP_BEGIN:" + b"1" * 32, result.stderr
+    assert lines == [outcome], result.stderr
+    assert end == b"HAPANELD_BOOTSTRAP_END:" + b"1" * 32 + b":0"
+
+
+@pytest.mark.parametrize("outcome", ["launched", "serving", "refused 1"])
 @pytest.mark.parametrize(
     "mode", ["root-adbd", "su", "rootless", "rootless-userdebug", "revoked"]
 )
 async def test_bootstrap_proves_root_and_current_authority_before_copy(
     monkeypatch: pytest.MonkeyPatch,
     mode: str,
+    outcome: str,
 ) -> None:
     import re
 
@@ -142,7 +189,7 @@ async def test_bootstrap_proves_root_and_current_authority_before_copy(
                 assert "HAPANELD_BOOTSTRAP_BEGIN" in command
                 if mode == "su":
                     assert command.startswith("su 0 ")
-                yield _single_output("BOOTSTRAP", nonce, ["launched"], 0)
+                yield _single_output("BOOTSTRAP", nonce, [outcome], 0)
 
         async def close(self) -> None:
             pass
@@ -160,10 +207,68 @@ async def test_bootstrap_proves_root_and_current_authority_before_copy(
         "a" * 64,
         before_mutation=lambda: mode != "revoked",
     )
-    if mode == "revoked":
-        with pytest.raises(InstallAdbError):
+    if mode == "revoked" or (mode in ("root-adbd", "su") and outcome == "refused 1"):
+        with pytest.raises(InstallAdbError) as refused:
             await call
+        if mode != "revoked":
+            assert refused.value.local_step == (
+                "network bootstrap: the recovery helper exited at once (status 1)"
+            )
     else:
-        assert await call is (mode in ("root-adbd", "su"))
+        assert await call == (outcome if mode in ("root-adbd", "su") else None)
     copies = [command for command in commands if "HAPANELD_BOOTSTRAP_BEGIN" in command]
     assert len(copies) == (1 if mode in ("root-adbd", "su") else 0)
+
+
+async def test_bootstrap_survives_preparation_plus_the_settle_wait_in_silence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The shell prints its outcome only after preparation and the settle wait.
+
+    The stand-in transport refuses a gap between packets longer than the
+    transport deadline the caller gives it, as adb_shell's TCP transport does.
+    """
+    import re
+    from unittest.mock import AsyncMock
+
+    from adb_shell.auth.sign_pythonrsa import PythonRSASigner
+    from adb_shell.exceptions import TcpTimeoutException
+
+    from custom_components.panel_assistant import adb_protocol as adb
+    from custom_components.panel_assistant.client import normalize_address
+
+    from .install_adb_fakes import _identity_root_output, _single_output
+
+    preparation = 2.5  # copying and verifying the staged asset
+
+    class Device:
+        async def streaming_shell(self, command: str, **kwargs: object) -> object:
+            nonce = re.search(r"HAPANELD_\w+_BEGIN:([a-f0-9]{32})", command)[1]
+            if "HAPANELD_POSTURE_BEGIN" in command:
+                yield _identity_root_output(nonce, uid="0", su_lines=["absent"])
+                return
+            assert "HAPANELD_BOOTSTRAP_BEGIN" in command
+            silence = preparation + bootstrap.SETTLE_SECONDS
+            transport = kwargs["transport_timeout_s"]
+            assert isinstance(transport, float | int)
+            if silence > transport:
+                raise TcpTimeoutException
+            yield _single_output("BOOTSTRAP", nonce, ["launched"], 0)
+
+        async def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(adb, "_async_connect", AsyncMock(return_value=Device()))
+    target = adb.AdbInstallTarget(
+        normalize_address("192.168.1.23"), "SERIAL-1", "Test Panel", "arm64-v8a", 34
+    )
+    assert (
+        await bootstrap.async_bootstrap(
+            target,
+            object.__new__(PythonRSASigner),
+            "/unused/app-cache/asset",
+            "a" * 64,
+            before_mutation=lambda: True,
+        )
+        == "launched"
+    )

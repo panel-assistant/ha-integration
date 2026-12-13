@@ -20,8 +20,15 @@ from .install_adb import _async_prove_su
 ROOT_PARENT = "/data/local"
 RECOVERY_DIRECTORY = f"{ROOT_PARENT}/panel-assistant-adb-recovery"
 RECOVERY_EXECUTABLE = f"{RECOVERY_DIRECTORY}/helper"
+# ``--adb-recovery`` decides within its own bounds: the recovery directory lock
+# (2 s), the main socket connect (2 s) and its VERSION, BUILDID and STATUS
+# reads (2 s). It is still running after them only once it has started serving.
+SETTLE_SECONDS = 8
+# The bootstrap shell's whole budget: preparation plus the settle wait.
+BOOTSTRAP_SECONDS = 30
 _SHA = re.compile(r"[0-9a-f]{64}")
 _LEASE = re.compile(r"[0-9a-f]{32}")
+_REFUSED = re.compile(r"refused ([1-9][0-9]{0,2})")
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,7 +115,16 @@ def bootstrap_command(path: str, sha: str, nonce: str) -> str:
             f'[ "$(stat -c %u:%a:%h {executable})" = 0:700:1 ] || exit 1; fi',
             f"mv -f {stage}/helper {executable} || exit 1",
             f"nohup {executable} --adb-recovery >/dev/null 2>&1 </dev/null & hp_pid=$!",
-            "echo launched",
+            # launched: still running after its bounds; serving: exit 0, the
+            # current main helper already serves recovery; refused: any other.
+            "hp_wait=0",
+            f'while [ "$hp_wait" -lt {SETTLE_SECONDS} ] && '
+            'kill -0 "$hp_pid" 2>/dev/null; '
+            "do sleep 1; hp_wait=$((hp_wait + 1)); done",
+            'if kill -0 "$hp_pid" 2>/dev/null; then echo launched; '
+            'else wait "$hp_pid"; hp_rc=$?; '
+            'if [ "$hp_rc" = 0 ]; then echo serving; '
+            'else echo "refused $hp_rc"; fi; fi',
         )
     )
     return (
@@ -126,8 +142,12 @@ async def async_bootstrap(
     before_mutation: Callable[[], bool],
     keep_rootless: Callable[[AdbDeviceAsync], None] | None = None,
     device: AdbDeviceAsync | None = None,
-) -> bool:
+) -> str | None:
     """Use the same physical target and a freshly proven root dialect.
+
+    Returns ``launched`` (still running after its bounds), ``serving`` (it
+    exited 0: the current main helper already serves recovery), or None on a
+    rootless panel, where nothing runs.
 
     A rootless panel cannot launch recovery. ``keep_rootless`` then takes the
     open connection, so its caller can finish on it instead of opening another.
@@ -149,7 +169,7 @@ async def async_bootstrap(
             if keep_rootless is not None:
                 keep_rootless(device)
                 device = None
-            return False
+            return None
         prefix = (
             await _async_prove_su(device, admitted=None)
             if mode is adb.AdbRootMode.ROOT_SU
@@ -163,13 +183,30 @@ async def async_bootstrap(
             command = f"{prefix} {shlex.quote(command)}"
         mutation_started = True
         lines, status = adb._parse_single_section(
-            await adb._async_shell(device, command, read_timeout=30),
+            # The script is silent while it copies and verifies the asset and then
+            # for up to SETTLE_SECONDS, so no packet may be due before its own end.
+            await adb._async_shell(
+                device,
+                command,
+                read_timeout=BOOTSTRAP_SECONDS,
+                transport_timeout=BOOTSTRAP_SECONDS,
+            ),
             prefix="BOOTSTRAP",
             nonce=nonce,
         )
-        if status != 0 or lines != ["launched"]:
+        refused = _REFUSED.fullmatch(lines[0]) if len(lines) == 1 else None
+        if status == 0 and refused is not None:
+            # The recovery helper exited at once: nothing was launched to wait
+            # for, and network ADB itself worked, so this is not unreachable.
+            err = adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_RESPONSE_INVALID)
+            err.local_step = (  # type: ignore[attr-defined]
+                "network bootstrap: the recovery helper exited at once "
+                f"(status {refused[1]})"
+            )
+            raise err
+        if status != 0 or lines not in (["launched"], ["serving"]):
             raise adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_RESPONSE_INVALID)
-        return True
+        return lines[0]
     except adb.InstallAdbError as err:
         err.via_network_adb = True
         raise
