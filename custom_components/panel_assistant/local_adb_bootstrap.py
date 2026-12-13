@@ -22,6 +22,8 @@ RECOVERY_EXECUTABLE = f"{RECOVERY_DIRECTORY}/helper"
 # (2 s), the main socket connect (2 s) and its VERSION, BUILDID and STATUS
 # reads (2 s). It is still running after them only once it has started serving.
 SETTLE_SECONDS = 8
+# The bootstrap shell's whole budget: preparation plus the settle wait.
+BOOTSTRAP_SECONDS = 30
 _SHA = re.compile(r"[0-9a-f]{64}")
 _REFUSED = re.compile(r"refused ([1-9][0-9]{0,2})")
 
@@ -153,7 +155,14 @@ async def async_bootstrap(
             command = f"{prefix} {shlex.quote(command)}"
         mutation_started = True
         lines, status = adb._parse_single_section(
-            await adb._async_shell(device, command, read_timeout=30),
+            # The script is silent while it copies and verifies the asset and then
+            # for up to SETTLE_SECONDS, so no packet may be due before its own end.
+            await adb._async_shell(
+                device,
+                command,
+                read_timeout=BOOTSTRAP_SECONDS,
+                transport_timeout=BOOTSTRAP_SECONDS,
+            ),
             prefix="BOOTSTRAP",
             nonce=nonce,
         )
