@@ -561,7 +561,9 @@ async def _bootstrap(
             for device in held:
                 await adb._async_close(device)
         why.append(
-            "network bootstrap: launched"
+            "network bootstrap: the recovery helper was already serving"
+            if launched == "serving"
+            else "network bootstrap: launched"
             if launched
             else "network bootstrap: not run (the panel is rootless)"
         )

@@ -75,7 +75,16 @@ async def _sent_report(
     return aioclient_mock.mock_calls[-1][2].decode("utf-8")
 
 
+@pytest.mark.parametrize(
+    ("outcome", "step"),
+    [
+        ("launched", "network bootstrap: launched"),
+        ("serving", "network bootstrap: the recovery helper was already serving"),
+    ],
+)
 async def test_recovery_that_never_answers_after_the_bootstrap_is_named(
+    outcome: str,
+    step: str,
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
@@ -90,7 +99,7 @@ async def test_recovery_that_never_answers_after_the_bootstrap_is_named(
     )
     flow = await _open_setup_repair(hass, panel.entry)
     monkeypatch.setattr(
-        local_adb_bootstrap, "async_bootstrap", AsyncMock(return_value=True)
+        local_adb_bootstrap, "async_bootstrap", AsyncMock(return_value=outcome)
     )
 
     async def recovery_never_ready(event: dict[str, Any]) -> None:
@@ -116,7 +125,7 @@ async def test_recovery_that_never_answers_after_the_bootstrap_is_named(
     assert result["type"] == "form"
     body = await _sent_report(hass, flow, aioclient_mock)
     note = (
-        "adb.ready: ready false, build none; network bootstrap: launched; "
+        f"adb.ready: ready false, build none; {step}; "
         "recovery readiness: not ready after "
         "the network bootstrap (ready false, build none); "
         "InstallAdbError target_unreachable"
@@ -150,6 +159,7 @@ async def test_a_recovery_helper_that_exits_at_once_is_not_reported_launched(
     flow = await _open_setup_repair(hass, panel.entry)
     await flow.async_step_init()
     readiness_polls = 0
+    bootstraps: list[str] = []
 
     class Device:
         async def streaming_shell(self, command: str, **_kwargs: object) -> object:
@@ -158,6 +168,7 @@ async def test_a_recovery_helper_that_exits_at_once_is_not_reported_launched(
                 yield _identity_root_output(nonce, uid="0", su_lines=["absent"])
             else:
                 assert "HAPANELD_BOOTSTRAP_BEGIN" in command
+                bootstraps.append(command)
                 yield _single_output("BOOTSTRAP", nonce, ["refused 1"], 0)
 
         async def close(self) -> None:
@@ -194,12 +205,15 @@ async def test_a_recovery_helper_that_exits_at_once_is_not_reported_launched(
     note = (
         "adb.ready: ready false, build none; "
         "network bootstrap: the recovery helper exited at once (status 1); "
-        "InstallAdbError target_unreachable"
+        "InstallAdbError target_response_invalid"
     )
     assert f"device_setup.newest_attempt.local_route: {note}" in body
     assert "network bootstrap: launched" not in body
-    # Nothing was launched, so nothing is polled for after the bootstrap.
+    # Network ADB worked: the owner is not sent to check the connection.
+    assert result["errors"] == {"base": "panel_setup_failed"}
+    # Nothing was launched, so nothing is polled for or run again.
     assert readiness_polls == 1
+    assert len(bootstraps) == 1
     await hass.config_entries.async_unload(panel.entry.entry_id)
 
 
