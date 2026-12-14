@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 Each section is what Home Assistant shows in its update dialog: a short, friendly summary, a few highlights and a link to the full notes on [panel-assistant.io](https://panel-assistant.io/go/release-notes). The full notes, including every pre-release, are kept on the website. From 1.0.0 onward; earlier sections are the full notes as they were released.
 
+## 1.0.9 - 2026-12-14
+
+Panel Assistant 1.0.9 fixes problems owners reported with 1.0.8, mostly on rooted panels, and includes the 1.0.9 Android app.
+
+- **Setup finishes on more rooted panels.** A panel whose root access refuses Android's debug shell, or that is rooted with Magisk, no longer stops setup with an unclear root reading or "ADB recovery unavailable".
+- **Fewer Repairs that don't apply.** A panel that is connected and managed by Panel Assistant no longer gets "address changed" or "cannot be updated" Repairs.
+- **Zigbee pairing works on stock NSPanel Pro 4.x firmware.** Request join now reaches the panel's Zigbee gateway and shows its answer.
+- **The entity list works even when Home Assistant's own list fails.** One entity that breaks Home Assistant's state list no longer stops the entity filter.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.9)
+
 ## 1.0.8 - 2026-12-11
 
 Panel Assistant 1.0.8 handles a failed panel update with a single Repair, finishes setup on more panels and brings the panel app's 1.0.8 fixes.
