@@ -8,9 +8,12 @@ for its build, and its requests through the sidebar's relay (see
 ``ui_relay.py``). The panel never sees the browser's credential, and the
 integration gives the panel no credential of its own either.
 
-The token is good only from the address that opened it, as Core sees the
-client: its forwarded-header handling has already applied the trusted proxies
-by the time a request or the WebSocket reaches this module.
+The session records the WebSocket's client. While the sidebar is subscribed,
+the first admitted request may bind a different frame client, allowing the
+WebSocket and frame to use different address families. Once a request is
+admitted, later requests are restricted to the WebSocket client and that frame
+client, if one was bound. A client is an IPv4 address or an IPv6 /64 network,
+as Core resolves it after applying its trusted-proxy forwarded-header handling.
 
 Every request is checked again, and a request that fails the check is answered
 404 rather than 401: Core records each 401 as a failed login and notifies
