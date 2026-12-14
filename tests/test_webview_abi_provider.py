@@ -666,6 +666,7 @@ async def test_standalone_webview_update_entity_raises_visible_refusal_without_i
         candidate_min_sdk=26,
         accepts_blob=True,
     )
+    coordinator.async_request_refresh = AsyncMock()  # type: ignore[method-assign]
     coordinator.data = SimpleNamespace(
         health=HEALTH,
         status=parse_status_response(
@@ -861,6 +862,7 @@ provisioning:
         candidate_abis=["armeabi-v7a"],
         candidate_version="139.0.7258.0",
     )
+    coordinator.async_request_refresh = AsyncMock()  # type: ignore[method-assign]
     coordinator.data = SimpleNamespace(
         health=HEALTH,
         status=parse_status_response(
