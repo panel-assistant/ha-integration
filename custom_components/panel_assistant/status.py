@@ -263,7 +263,7 @@ def _reason_codes(value: object) -> list[str]:
     return [_token(item) for item in value]
 
 
-_MAC_PATTERN = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
+_MAC_PATTERN = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}\Z")
 _MAX_NETWORK_MACS = 4
 
 

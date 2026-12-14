@@ -61,7 +61,7 @@ MODEL_TYPE: Final = "application/octet-stream"
 # The panel's own bounds (WakeWordCatalog); the panel checks them again.
 MAX_MANIFEST_BYTES: Final = 16 * 1024
 MAX_MODEL_BYTES: Final = 2 * 1024 * 1024
-WAKE_WORD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+WAKE_WORD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
 # Earlier copies a newer model of the same name may replace on a panel.
 MAX_EARLIER: Final = 32
 ISSUE_PREFIX: Final = "wake_word"
@@ -75,7 +75,7 @@ def _decode_model(encoded: str) -> tuple[bytes, str] | None:
     """Decode a shared model and hash it, or None when it is not a valid one."""
     try:
         model = base64.b64decode(encoded, validate=True)
-    except binascii.Error:
+    except binascii.Error, ValueError:
         return None
     if not 0 < len(model) <= MAX_MODEL_BYTES:
         return None

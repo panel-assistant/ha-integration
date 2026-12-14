@@ -719,3 +719,18 @@ async def test_retained_oversized_arena_is_not_redistributed_after_restart(
     await _report(hall)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert not _imports(hall)
+
+
+@pytest.mark.parametrize(
+    ("word_id", "model"),
+    [("hey_pickle", "\x80"), ("hey_pickle\n", base64.b64encode(MODEL).decode())],
+)
+async def test_malformed_import_is_skipped_without_saving_a_shared_word(
+    hass: HomeAssistant, hass_storage: dict[str, Any], word_id: str, model: str
+) -> None:
+    await wake_words.async_get_shared_wake_words(hass).async_record(
+        "source",
+        {"manifest": MANIFEST, "model": model},
+        {"id": word_id, "wake_word": "Hey Pickle"},
+    )
+    assert wake_words.STORAGE_KEY not in hass_storage
