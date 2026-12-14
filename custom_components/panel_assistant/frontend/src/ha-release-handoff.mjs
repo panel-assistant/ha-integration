@@ -249,18 +249,23 @@ export function startReleaseHandoff(hass, installerUrl, {
     catch { /* The installer has gone. */ }
   }
   // Check a USB-installed panel's WebView observation against Home Assistant's
-  // canonical profile policy before the installer posts /api/v1/webview.
+  // canonical profile policy (bound to any registered entry for its identity)
+  // before the installer posts /api/v1/webview.
   async function admitWebView(data) {
+    const validDid = value => value === null || fullMatch(/[0-9a-f]{64}/, value);
     if (!finished || !delivered || child.closed ||
-        !exactKeys(data, ['type', 'nonce', 'requestId', 'observation']) ||
+        !exactKeys(data, ['type', 'nonce', 'requestId', 'observation', 'identity']) ||
         !fullMatch(/[0-9a-f]{32}/, data.requestId) ||
-        !data.observation || typeof data.observation !== 'object' || Array.isArray(data.observation)) return;
+        !data.observation || typeof data.observation !== 'object' || Array.isArray(data.observation) ||
+        !data.identity || typeof data.identity !== 'object' || Array.isArray(data.identity) ||
+        !exactKeys(data.identity, ['discovery_id', 'legacy_discovery_id']) ||
+        !validDid(data.identity.discovery_id) || !validDid(data.identity.legacy_discovery_id)) return;
     let admitted = false;
     let reason = 'policy_unavailable';
     try {
       const response = await hass.fetchWithAuth(WEBVIEW_ADMIT_API, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ observation: data.observation }),
+        body: JSON.stringify({ observation: data.observation, identity: data.identity }),
         redirect: 'error', signal: AbortSignal.timeout(Math.min(timeoutMs, 10000)),
       });
       const body = response.status === 200 ? await response.json().catch(() => null) : null;

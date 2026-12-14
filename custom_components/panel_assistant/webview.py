@@ -377,6 +377,101 @@ def candidate_refusal(
     return None
 
 
+def matching_entry_ids(
+    hass: HomeAssistant,
+    discovery_id: str | None = None,
+    legacy_discovery_id: str | None = None,
+) -> tuple[str, ...]:
+    """Return registered panel entry IDs matching reported health identities."""
+    from .const import CONF_CUTOVER
+    from .identity import (
+        CONF_IDENTITY_PENDING,
+        CONF_LEGACY_DID,
+        CONF_PREVIOUS_IDENTITY,
+        _native_identities,
+    )
+
+    entries = hass.config_entries.async_entries(DOMAIN)
+    if discovery_id is not None:
+        direct: list[str] = []
+        for entry in entries:
+            cutover = entry.data.get(CONF_CUTOVER)
+            pending = entry.data.get(CONF_IDENTITY_PENDING)
+            recorded = (
+                entry.unique_id,
+                entry.data.get(CONF_PREVIOUS_IDENTITY),
+                cutover.get("did") if isinstance(cutover, dict) else None,
+                pending.get("did") if isinstance(pending, dict) else None,
+            )
+            if discovery_id in recorded or discovery_id in _native_identities(
+                hass, entry
+            ):
+                direct.append(entry.entry_id)
+        if direct:
+            return tuple(direct)
+    if legacy_discovery_id is not None:
+        linked: list[str] = []
+        for entry in entries:
+            pending = entry.data.get(CONF_IDENTITY_PENDING)
+            legacy_recorded = (
+                entry.unique_id,
+                entry.data.get(CONF_LEGACY_DID),
+                pending.get("legacy_did") if isinstance(pending, dict) else None,
+            )
+            if (
+                legacy_discovery_id in legacy_recorded
+                or legacy_discovery_id in _native_identities(hass, entry)
+            ):
+                linked.append(entry.entry_id)
+        if linked:
+            return tuple(linked)
+    return ()
+
+
+def candidate_refusal_for_identities(
+    hass: HomeAssistant | None,
+    status: WebViewStatus,
+    *,
+    entry_id: str | None = None,
+    discovery_id: str | None = None,
+    legacy_discovery_id: str | None = None,
+) -> str | None:
+    """Refuse a WebView candidate under the panel's identity-bound canonical policy."""
+    if entry_id is not None:
+        return candidate_refusal(
+            status, resolve_webview_policy(hass, entry_id, status.profile_id)
+        )
+    if hass is None:
+        return candidate_refusal(
+            status, resolve_webview_policy(None, None, status.profile_id)
+        )
+    if discovery_id is not None or legacy_discovery_id is not None:
+        matched = matching_entry_ids(hass, discovery_id, legacy_discovery_id)
+        if matched:
+            for matched_entry_id in matched:
+                if refusal := candidate_refusal(
+                    status,
+                    resolve_webview_policy(hass, matched_entry_id, status.profile_id),
+                ):
+                    return refusal
+            return None
+        return candidate_refusal(
+            status, resolve_webview_policy(hass, None, status.profile_id)
+        )
+    if refusal := candidate_refusal(
+        status, resolve_webview_policy(hass, None, status.profile_id)
+    ):
+        return refusal
+    # Without a reported panel identity we cannot prove this panel is not a
+    # registered entry with a stricter panel-scoped cap; fail closed if any refuses.
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if candidate_refusal(
+            status, resolve_webview_policy(hass, entry.entry_id, status.profile_id)
+        ):
+            return "policy_unavailable"
+    return None
+
+
 def parse_webview(value: object) -> WebViewStatus:
     """Accept the optional v1 contract without keeping arbitrary remote fields."""
     if (
@@ -462,6 +557,8 @@ async def async_provision_webview(
     *,
     hass: HomeAssistant | None = None,
     entry_id: str | None = None,
+    discovery_id: str | None = None,
+    legacy_discovery_id: str | None = None,
 ) -> None:
     """One optional first-install request; lost replies never trigger a replay.
 
@@ -491,8 +588,13 @@ async def async_provision_webview(
                 and status.eligible
                 and status.candidate_sha256
             ):
-                policy = resolve_webview_policy(hass, entry_id, status.profile_id)
-                if mismatch := candidate_refusal(status, policy):
+                if mismatch := candidate_refusal_for_identities(
+                    hass,
+                    status,
+                    entry_id=entry_id,
+                    discovery_id=discovery_id,
+                    legacy_discovery_id=legacy_discovery_id,
+                ):
                     _LOGGER.warning(
                         "WebView step %s: refusing incompatible WebView for %s (%s)",
                         request_id,

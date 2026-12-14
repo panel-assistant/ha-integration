@@ -9,25 +9,49 @@ import { readUsbWebView } from '../src/usb-health.mjs';
 const state = transaction => ({ schema: 1, supported: true, eligible: true,
   candidate: { sha256: 'c'.repeat(64) }, transaction });
 const allowAll = async () => ({ admitted: true, reason: null });
+const sampleIdentity = { discovery_id: 'a'.repeat(64), legacy_discovery_id: 'b'.repeat(64) };
+const stubIdentity = async () => sampleIdentity;
 
 test('USB uses the existing ADB loopback carrier and sends only the pinned identity', async () => {
   const requests = [];
+  const admittedIdentities = [];
   const replies = [state(null), state({state: 'deferred', reason: 'no_privileged_route'})];
+  const healthLine = `ha-paneld 1.1.0-rc1 panel=tpa10 build=1.1.0-rc1 cfg=01234567 did=${sampleIdentity.discovery_id} identity=install legacy_did=${sampleIdentity.legacy_discovery_id}\n`;
   const adb = { createSocket: async service => {
     assert.equal(service, 'tcp:8888\0');
-    const body = JSON.stringify(replies.shift());
-    return { writable: new WritableStream({write(bytes) {requests.push(new TextDecoder().decode(bytes));}}),
-      readable: new ReadableStream({start(controller) {
-        controller.enqueue(new TextEncoder().encode(`HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\n\r\n${body}`));
-        controller.close();
-      }}), close: async () => {} };
+    let reqText = '';
+    let respond;
+    const ready = new Promise(resolve => { respond = resolve; });
+    return {
+      writable: new WritableStream({
+        write(bytes) {
+          reqText += new TextDecoder().decode(bytes);
+          requests.push(reqText);
+          respond(reqText);
+        },
+      }),
+      readable: new ReadableStream({
+        async start(controller) {
+          const text = await ready;
+          const body = text.startsWith('GET /api/v1/health') ? healthLine : JSON.stringify(replies.shift());
+          controller.enqueue(new TextEncoder().encode(`HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\n\r\n${body}`));
+          controller.close();
+        },
+      }),
+      close: async () => {},
+    };
   }};
   let quarantined = false;
   assert.equal(await provisionUsbWebView(adb, 'pa-usb-id',
-    {quarantine: () => {quarantined = true;}, admit: allowAll}), 'deferred');
+    {
+      quarantine: () => {quarantined = true;},
+      admit: async (_obs, identity) => { admittedIdentities.push(identity); return { admitted: true, reason: null }; },
+    }), 'deferred');
   assert.match(requests[0], /^GET \/api\/v1\/webview/);
-  assert.match(requests[1], /^POST \/api\/v1\/webview/);
-  assert.deepEqual(JSON.parse(requests[1].split('\r\n\r\n')[1]), {
+  assert.match(requests[1], /^GET \/api\/v1\/health/);
+  assert.match(requests[2], /^POST \/api\/v1\/webview/);
+  assert.deepEqual(admittedIdentities, [sampleIdentity]);
+  assert.deepEqual(JSON.parse(requests[2].split('\r\n\r\n')[1]), {
     request_id: 'pa-usb-id', artifact_sha256: 'c'.repeat(64),
   });
   assert.equal(quarantined, false);
@@ -55,10 +79,13 @@ test('resumed, unknown, and lost-reply operations are never submitted again', as
     assert.equal(calls[0].request, undefined);
   }
   let submissions = 0;
-  assert.equal(await provisionUsbWebView({}, 'id', {admit: allowAll}, {read: async (_, options) => {
-    if (!options.request) return state(null);
-    submissions++; throw new Error('reply lost');
-  }}), 'unknown');
+  assert.equal(await provisionUsbWebView({}, 'id', {admit: allowAll}, {
+    read: async (_, options) => {
+      if (!options.request) return state(null);
+      submissions++; throw new Error('reply lost');
+    },
+    readIdentity: stubIdentity,
+  }), 'unknown');
   assert.equal(submissions, 1);
 });
 
@@ -98,7 +125,7 @@ test('an installing provider can rebind native HTTP while USB only reconnects it
       const next = replies.shift();
       if (next instanceof Error) throw next;
       return next;
-    }, pause: async () => {}, attempts: 3,
+    }, readIdentity: stubIdentity, pause: async () => {}, attempts: 3,
   });
   assert.equal(result, 'installed');
   assert.equal(requests.filter(Boolean).length, 1);
@@ -120,7 +147,14 @@ test('USB WebView provisioning fails closed without admission and refuses candid
   const read = async (_, options) => { if (options?.request) posts++; return tpa10Pin156; };
 
   // Without an admission callback, provisionUsbWebView fails closed and never POSTs.
-  assert.equal(await provisionUsbWebView({}, 'pa-usb-no-admit', {}, { read }), 'policy_unavailable');
+  assert.equal(await provisionUsbWebView({}, 'pa-usb-no-admit', {}, { read, readIdentity: stubIdentity }), 'policy_unavailable');
+  assert.equal(posts, 0);
+
+  // If panel identity cannot be read, provisionUsbWebView fails closed and never POSTs.
+  assert.equal(await provisionUsbWebView({}, 'pa-usb-no-identity', { admit: allowAll }, {
+    read,
+    readIdentity: async () => { throw new Error('health_unavailable'); },
+  }), 'unknown');
   assert.equal(posts, 0);
 
   // Full opener <-> installer bridge: Home Assistant refuses the TPA10 Chromium 156 pin under a cap.
@@ -178,16 +212,17 @@ test('USB WebView provisioning fails closed without admission and refuses candid
   await handoff.completion;
 
   const outcome = await provisionUsbWebView({}, 'pa-usb-tpa10-156', {
-    admit: observation => requestWebViewAdmission({
+    admit: (observation, identity) => requestWebViewAdmission({
       windowObject: installerWindow,
       options: { origin: 'http://ha.example:8123', nonce },
       observation,
+      identity,
     }),
-  }, { read });
+  }, { read, readIdentity: stubIdentity });
   assert.equal(outcome, 'unsupported_sdk');
   assert.equal(posts, 0);
   assert.equal(calls.at(-1)[0], '/api/panel_assistant/usb/webview_admit');
-  assert.deepEqual(JSON.parse(calls.at(-1)[1].body), { observation: tpa10Pin156 });
+  assert.deepEqual(JSON.parse(calls.at(-1)[1].body), { observation: tpa10Pin156, identity: sampleIdentity });
   handoff.cancel();
 });
 

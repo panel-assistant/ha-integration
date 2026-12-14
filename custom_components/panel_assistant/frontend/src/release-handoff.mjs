@@ -222,13 +222,21 @@ export function requestPanelAssistantKey({ windowObject = window, options, timeo
   });
 }
 
+const DISCOVERY_ID = /^[0-9a-f]{64}$/;
+function isPanelIdentity(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value) &&
+    exactKeys(value, ['discovery_id', 'legacy_discovery_id']) &&
+    (value.discovery_id === null || (typeof value.discovery_id === 'string' && DISCOVERY_ID.test(value.discovery_id))) &&
+    (value.legacy_discovery_id === null || (typeof value.legacy_discovery_id === 'string' && DISCOVERY_ID.test(value.legacy_discovery_id))));
+}
+
 // Ask the Home Assistant window that opened this installer whether the panel's
 // observed WebView candidate passes its profile ABI, provider and Chromium cap.
 // Fails closed when Home Assistant is gone, older or refuses the candidate.
-export function requestWebViewAdmission({ windowObject = window, options, observation, timeoutMs = 10000 } = {}) {
+export function requestWebViewAdmission({ windowObject = window, options, observation, identity, timeoutMs = 10000 } = {}) {
   return new Promise(resolve => {
     const source = windowObject.opener;
-    if (!options || !source || source.closed || !observation || typeof observation !== 'object') {
+    if (!options || !source || source.closed || !observation || typeof observation !== 'object' || !isPanelIdentity(identity)) {
       resolve({ admitted: false, reason: 'policy_unavailable' });
       return;
     }
@@ -261,7 +269,7 @@ export function requestWebViewAdmission({ windowObject = window, options, observ
     timer = setTimeout(() => done({ admitted: false, reason: 'policy_unavailable' }), timeoutMs);
     try {
       source.postMessage({ type: 'ha-paneld/usb-webview-admit', nonce: options.nonce,
-        requestId, observation }, options.origin);
+        requestId, observation, identity }, options.origin);
     } catch { done({ admitted: false, reason: 'policy_unavailable' }); }
   });
 }

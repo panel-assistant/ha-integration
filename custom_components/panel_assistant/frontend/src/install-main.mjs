@@ -344,7 +344,9 @@ async function installAll() {
       ensureCurrent,
       quarantine,
       port: transactionPorts.appPort(),
-      admit: observation => requestWebViewAdmission({ options: handoffSettings, observation }),
+      admit: (observation, identity) => requestWebViewAdmission({
+        options: handoffSettings, observation, identity,
+      }),
     });
   support('webview', webView);
   progress(webViewOutcomeKey(webView), 97);

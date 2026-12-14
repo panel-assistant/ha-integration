@@ -1254,22 +1254,12 @@ class InstallExecutor:
                         from .webview import async_provision_webview
 
                         self._webview_step(receipt.job_id).set()
-                        entry_id = None
-                        if health.discovery_id is not None:
-                            entries = self._hass.config_entries.async_entries(DOMAIN)
-                            entry_id = next(
-                                (
-                                    entry.entry_id
-                                    for entry in entries
-                                    if entry.unique_id == health.discovery_id
-                                ),
-                                None,
-                            )
                         await async_provision_webview(
                             panel,
                             f"pa-install-{receipt.job_id}",
                             hass=self._hass,
-                            entry_id=entry_id,
+                            discovery_id=health.discovery_id,
+                            legacy_discovery_id=health.legacy_discovery_id,
                         )
                         setup_state = await async_offer_ha_url(self._hass, panel)
                         # A rootless panel gets its recommended display and

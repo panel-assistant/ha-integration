@@ -34,6 +34,7 @@ from .client import (
     InvalidAddressError,
     InvalidResponseError,
     PanelAddress,
+    is_valid_discovery_id,
     normalize_address,
 )
 from .const import DEFAULT_PORT, DOMAIN, SOURCE_USB_INSTALL
@@ -43,7 +44,7 @@ from .ha_url import async_offer_ha_url
 from .install_network import is_allowed_install_address
 from .release import is_feed_build_tag, is_install_release_tag, unique_json_object
 from .release_catalog import async_list_install_choices
-from .webview import candidate_refusal, parse_webview, resolve_webview_policy
+from .webview import candidate_refusal_for_identities, parse_webview
 
 DATA_BROWSER_DELIVERY = "browser_delivery"
 _BODY_LIMIT = 1024
@@ -490,15 +491,35 @@ class BrowserWebViewAdmitView(HomeAssistantView):
             async with self.service.async_admit():
                 try:
                     value = await _json_object(request, limit=_WEBVIEW_BODY_LIMIT)
-                    if set(value) != {"observation"}:
+                    if set(value) != {"observation", "identity"}:
                         raise ValueError
                     status = parse_webview(value["observation"])
+                    identity = value["identity"]
+                    if not isinstance(identity, dict) or set(identity) != {
+                        "discovery_id",
+                        "legacy_discovery_id",
+                    }:
+                        raise ValueError
+                    discovery_id = identity["discovery_id"]
+                    legacy_discovery_id = identity["legacy_discovery_id"]
+                    if discovery_id is not None and (
+                        not isinstance(discovery_id, str)
+                        or not is_valid_discovery_id(discovery_id)
+                    ):
+                        raise ValueError
+                    if legacy_discovery_id is not None and (
+                        not isinstance(legacy_discovery_id, str)
+                        or not is_valid_discovery_id(legacy_discovery_id)
+                    ):
+                        raise ValueError
                 except ValueError, InvalidResponseError, TimeoutError, ConnectionError:
                     return _error("browser_webview_invalid_request", 400)
-                policy = resolve_webview_policy(
-                    self.service.hass, None, status.profile_id
+                refusal = candidate_refusal_for_identities(
+                    self.service.hass,
+                    status,
+                    discovery_id=discovery_id,
+                    legacy_discovery_id=legacy_discovery_id,
                 )
-                refusal = candidate_refusal(status, policy)
                 return web.json_response(
                     {"admitted": refusal is None, "reason": refusal},
                     headers=_HEADERS,

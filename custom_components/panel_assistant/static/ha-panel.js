@@ -13805,30 +13805,35 @@ function Oi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		} catch {}
 	}
 	async function ee(t) {
+		let n = (e) => e === null || Z(/[0-9a-f]{64}/, e);
 		if (!f || !y || p.closed || !Q(t, [
 			"type",
 			"nonce",
 			"requestId",
-			"observation"
-		]) || !Z(/[0-9a-f]{32}/, t.requestId) || !t.observation || typeof t.observation != "object" || Array.isArray(t.observation)) return;
-		let n = !1, r = "policy_unavailable";
+			"observation",
+			"identity"
+		]) || !Z(/[0-9a-f]{32}/, t.requestId) || !t.observation || typeof t.observation != "object" || Array.isArray(t.observation) || !t.identity || typeof t.identity != "object" || Array.isArray(t.identity) || !Q(t.identity, ["discovery_id", "legacy_discovery_id"]) || !n(t.identity.discovery_id) || !n(t.identity.legacy_discovery_id)) return;
+		let r = !1, i = "policy_unavailable";
 		try {
-			let i = await e.fetchWithAuth(hi, {
+			let n = await e.fetchWithAuth(hi, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ observation: t.observation }),
+				body: JSON.stringify({
+					observation: t.observation,
+					identity: t.identity
+				}),
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
-			}), a = i.status === 200 ? await i.json().catch(() => null) : null;
-			a && typeof a.admitted == "boolean" && (n = a.admitted, r = n ? null : Z(vi, a.reason) ? a.reason : "policy_unavailable");
+			}), a = n.status === 200 ? await n.json().catch(() => null) : null;
+			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : Z(vi, a.reason) ? a.reason : "policy_unavailable");
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
 				type: "ha-paneld/usb-webview-admit-result",
 				nonce: g,
 				requestId: t.requestId,
-				admitted: n,
-				reason: r
+				admitted: r,
+				reason: i
 			}, h);
 		} catch {}
 	}

@@ -1080,6 +1080,10 @@ provisioning:
     hass.data.setdefault(DOMAIN, {})[DATA_PROFILES] = library
 
     client = await hass_client()
+    new_panel_identity = {
+        "discovery_id": "1" * 64,
+        "legacy_discovery_id": None,
+    }
     # Released TPA10 Chromium 156 pin is refused by the type-assigned 138 cap.
     refused_cap = await client.post(
         "/api/panel_assistant/usb/webview_admit",
@@ -1092,7 +1096,8 @@ provisioning:
                 candidate_package="com.android.webview",
                 candidate_abis=["armeabi-v7a"],
                 candidate_version="156.0.8078.47",
-            )
+            ),
+            "identity": new_panel_identity,
         },
     )
     assert refused_cap.status == 200
@@ -1113,7 +1118,8 @@ provisioning:
                 candidate_package="com.android.webview",
                 candidate_abis=["arm64-v8a"],
                 candidate_version="138.0.7204.63",
-            )
+            ),
+            "identity": new_panel_identity,
         },
     )
     assert refused_abi.status == 200
@@ -1134,18 +1140,34 @@ provisioning:
                 candidate_package="com.android.webview",
                 candidate_abis=["armeabi-v7a"],
                 candidate_version="138.0.7204.63",
-            )
+            ),
+            "identity": new_panel_identity,
         },
     )
     assert admitted.status == 200
     assert await admitted.json() == {"admitted": True, "reason": None}
 
-    # Malformed observation is rejected with 400.
+    # Malformed observation or missing identity is rejected with 400.
     bad = await client.post(
         "/api/panel_assistant/usb/webview_admit",
-        json={"observation": {"schema": 99}},
+        json={"observation": {"schema": 99}, "identity": new_panel_identity},
     )
     assert bad.status == 400
+    missing_identity = await client.post(
+        "/api/panel_assistant/usb/webview_admit",
+        json={
+            "observation": _observation(
+                profile_id="tpa10",
+                sdk=30,
+                supported_abis=["armeabi-v7a"],
+                provider_package="com.android.webview",
+                candidate_package="com.android.webview",
+                candidate_abis=["armeabi-v7a"],
+                candidate_version="138.0.7204.63",
+            )
+        },
+    )
+    assert missing_identity.status == 400
 
 
 async def test_policy_tightened_during_mirror_fetch_refuses_before_webview_install(
@@ -1353,9 +1375,10 @@ provisioning:
         candidate_version="156.0.8078.47",
     )
     http_client = await hass_client()
+    panel_identity = {"discovery_id": "2" * 64, "legacy_discovery_id": None}
     admit_resp = await http_client.post(
         "/api/panel_assistant/usb/webview_admit",
-        json={"observation": tpa10_156},
+        json={"observation": tpa10_156, "identity": panel_identity},
     )
     assert admit_resp.status == 200
     admit_body = await admit_resp.json()
@@ -1382,6 +1405,7 @@ import {{ provisionUsbWebView }} from {webview_uri};
 const resolvedUrl = {json.dumps(resolved_url)};
 const admitBody = {json.dumps(admit_body)};
 const tpa10_156 = {json.dumps(tpa10_156)};
+const panelIdentity = {json.dumps(panel_identity)};
 const metadata = {{
   id: 'a'.repeat(32), tag: 'v1.2.3', checksum: btoa('checksum'),
   checksum_signature: btoa('s'.repeat(256)), descriptor: btoa('{{}}'),
@@ -1461,6 +1485,9 @@ const receiver = receiveReleaseHandoff({{
   options: handoffOptions(openedUrl.hash),
 }});
 receiver.completion.catch(() => {{}});
+// receiveReleaseHandoff already sent usb-ready with webviewAdmit: 1 synchronously;
+// stop receiver before dummy-signature verification posts usb-error.
+receiver.cancel();
 await tick(); await tick();
 const capableNonce = new URLSearchParams(openedUrl.hash.slice(1)).get('nonce');
 openerProxy.postMessage({{ type: 'ha-paneld/usb-verified', nonce: capableNonce }});
@@ -1470,10 +1497,11 @@ const outcome = await provisionUsbWebView(
   {{}},
   'pa-usb-fallback-156',
   {{
-    admit: observation => requestWebViewAdmission({{
+    admit: (observation, identity) => requestWebViewAdmission({{
       windowObject: popupWindow,
       options: {{ origin: 'http://ha.example:8123', nonce: capableNonce }},
       observation,
+      identity,
     }}),
   }},
   {{
@@ -1481,13 +1509,311 @@ const outcome = await provisionUsbWebView(
       if (opts?.request) webviewPosts++;
       return tpa10_156;
     }},
+    readIdentity: async () => panelIdentity,
   }},
 );
 assert.equal(outcome, 'unsupported_sdk');
 assert.equal(webviewPosts, 0);
 assert.equal(capableCalls.at(-1)[0], '/api/panel_assistant/usb/webview_admit');
+assert.deepEqual(
+  JSON.parse(capableCalls.at(-1)[1].body),
+  {{ observation: tpa10_156, identity: panelIdentity }},
+);
 receiver.cancel();
 capable.cancel();
+process.stdout.write('OK');
+"""
+    proc = await asyncio.create_subprocess_exec(
+        "node",
+        "--input-type=module",
+        "-e",
+        script,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await proc.communicate()
+    assert proc.returncode == 0, stderr.decode() or stdout.decode()
+    assert stdout.decode() == "OK"
+
+
+async def test_usb_webview_admit_enforces_panel_scoped_policy_by_identity(
+    hass: HomeAssistant,
+    hass_client: Any,
+) -> None:
+    """USB admission resolves panel-scoped profile overrides via panel identity."""
+    import json
+    from pathlib import Path as FsPath
+
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.panel_assistant import browser_panel
+    from custom_components.panel_assistant.browser_delivery import (
+        async_register_browser_delivery,
+    )
+    from custom_components.panel_assistant.identity import CONF_LEGACY_DID
+
+    assert await async_setup_component(hass, "http", {})
+    async_register_browser_delivery(hass)
+    library = ProfileLibrary(hass)
+    await library.async_load()
+    tpa10_capped_yaml = """\
+schema: 2
+id: custom.tpa10-panel-cap
+version: 1.0.0
+display_name: Custom TPA10 Panel Cap
+soc_class: rk3566
+metadata:
+  author: Maintainer
+  license: Apache-2.0
+  maturity: draft
+requires:
+  min_core_version: 1.1.0-rc1
+  drivers:
+    - update.webview
+match:
+  priority: 500
+  fallback: false
+  any:
+    - priority: 1000
+      all:
+        - field: model
+          op: equals
+          values:
+            - tpa10
+platform:
+  su_form: android
+  app_can_su: false
+hardware:
+  led:
+    mechanism: none
+  screen_off: daemon-blpower
+provisioning:
+  software:
+    webview:
+      abis:
+        - armeabi-v7a
+      providers:
+        - com.android.webview
+      max_major: 138
+"""
+    registered_did = "a" * 64
+    legacy_did = "b" * 64
+    reinstalled_did = "c" * 64
+    unregistered_did = "d" * 64
+    managed_entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=registered_did,
+        data={CONF_LEGACY_DID: legacy_did},
+    )
+    managed_entry.add_to_hass(hass)
+    saved = await library.async_save(tpa10_capped_yaml, library.generation)
+    await library.async_assign(
+        "panel", managed_entry.entry_id, saved["profile"]["key"], library.generation
+    )
+    hass.data.setdefault(DOMAIN, {})[DATA_PROFILES] = library
+
+    tpa10_156 = _observation(
+        profile_id="tpa10",
+        sdk=30,
+        supported_abis=["armeabi-v7a"],
+        provider_package="com.android.webview",
+        candidate_package="com.android.webview",
+        candidate_abis=["armeabi-v7a"],
+        candidate_version="156.0.8078.47",
+    )
+    client = await hass_client()
+
+    # 1) Direct identity match (USB adopt of registered panel): refused under cap 138.
+    direct_resp = await client.post(
+        "/api/panel_assistant/usb/webview_admit",
+        json={
+            "observation": tpa10_156,
+            "identity": {
+                "discovery_id": registered_did,
+                "legacy_discovery_id": legacy_did,
+            },
+        },
+    )
+    assert direct_resp.status == 200
+    direct_body = await direct_resp.json()
+    assert direct_body == {"admitted": False, "reason": "unsupported_sdk"}
+
+    # 2) Clean reinstall (new did, preserved legacy_did): refused under cap 138.
+    reinstall_resp = await client.post(
+        "/api/panel_assistant/usb/webview_admit",
+        json={
+            "observation": tpa10_156,
+            "identity": {
+                "discovery_id": reinstalled_did,
+                "legacy_discovery_id": legacy_did,
+            },
+        },
+    )
+    assert reinstall_resp.status == 200
+    assert await reinstall_resp.json() == {
+        "admitted": False,
+        "reason": "unsupported_sdk",
+    }
+
+    # 3) Brand-new unregistered panel (distinct did): bundled TPA10 admits 156.
+    other_resp = await client.post(
+        "/api/panel_assistant/usb/webview_admit",
+        json={
+            "observation": tpa10_156,
+            "identity": {
+                "discovery_id": unregistered_did,
+                "legacy_discovery_id": None,
+            },
+        },
+    )
+    assert other_resp.status == 200
+    assert await other_resp.json() == {"admitted": True, "reason": None}
+
+    # 4) Unidentified panel while a panel-scoped cap exists: fails closed.
+    unidentified_resp = await client.post(
+        "/api/panel_assistant/usb/webview_admit",
+        json={
+            "observation": tpa10_156,
+            "identity": {
+                "discovery_id": None,
+                "legacy_discovery_id": None,
+            },
+        },
+    )
+    assert unidentified_resp.status == 200
+    assert await unidentified_resp.json() == {
+        "admitted": False,
+        "reason": "policy_unavailable",
+    }
+
+    # 5) Real JS USB caller (provisionUsbWebView + readUsbPanelIdentity over mock ADB
+    # loopback + requestWebViewAdmission + startReleaseHandoff) reads /api/v1/health,
+    # forwards the registered panel's did/legacy_did, and sends zero panel POSTs.
+    frontend_src = (
+        FsPath(browser_panel.__file__).parent / "frontend" / "src"
+    ).resolve()
+    ha_handoff_uri = json.dumps((frontend_src / "ha-release-handoff.mjs").as_uri())
+    rel_handoff_uri = json.dumps((frontend_src / "release-handoff.mjs").as_uri())
+    webview_uri = json.dumps((frontend_src / "webview.mjs").as_uri())
+    health_line = (
+        f"ha-paneld 1.1.0-rc1 panel=tpa10 build=1.1.0-rc1 cfg=01234567 "
+        f"did={registered_did} identity=install legacy_did={legacy_did}\n"
+    )
+    script = f"""
+import assert from 'node:assert/strict';
+import {{ webcrypto }} from 'node:crypto';
+import {{ startReleaseHandoff }} from {ha_handoff_uri};
+import {{ requestWebViewAdmission }} from {rel_handoff_uri};
+import {{ provisionUsbWebView }} from {webview_uri};
+
+const tpa10_156 = {json.dumps(tpa10_156)};
+const directBody = {json.dumps(direct_body)};
+const healthLine = {json.dumps(health_line)};
+const expectedIdentity = {{
+  discovery_id: {json.dumps(registered_did)},
+  legacy_discovery_id: {json.dumps(legacy_did)},
+}};
+const metadata = {{
+  id: 'a'.repeat(32), tag: 'v1.2.3', checksum: btoa('checksum'),
+  checksum_signature: btoa('s'.repeat(256)), descriptor: btoa('{{}}'),
+  descriptor_signature: btoa('d'.repeat(256)), apk_size: 3, apk_sha256: 'b'.repeat(64),
+}};
+const jsonResp = value => new Response(JSON.stringify(value), {{
+  status: 200, headers: {{ 'Content-Type': 'application/json' }},
+}});
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const haListeners = new Set(), popupListeners = new Set(), calls = [];
+let openedUrl;
+const child = {{
+  closed: false,
+  postMessage(data) {{
+    for (const fn of [...popupListeners]) {{
+      fn({{ source: openerProxy, origin: 'http://ha.example:8123', data }});
+    }}
+  }},
+}};
+const openerProxy = {{
+  closed: false,
+  postMessage(data) {{
+    for (const fn of [...haListeners]) {{
+      fn({{ source: child, origin: 'https://installer.example', data }});
+    }}
+  }},
+}};
+const haWindow = {{
+  crypto: webcrypto, location: {{ origin: 'http://ha.example:8123' }},
+  addEventListener: (_, fn) => haListeners.add(fn),
+  removeEventListener: (_, fn) => haListeners.delete(fn),
+  open: url => {{ openedUrl = new URL(url); return child; }},
+}};
+const popupWindow = {{
+  crypto: webcrypto, opener: openerProxy,
+  addEventListener: (_, fn) => popupListeners.add(fn),
+  removeEventListener: (_, fn) => popupListeners.delete(fn),
+}};
+const responses = [jsonResp(metadata), new Response('apk'), jsonResp(directBody)];
+const handoff = startReleaseHandoff(
+  {{
+    fetchWithAuth: async (...a) => {{
+      calls.push(a);
+      return responses.shift();
+    }},
+  }},
+  'https://installer.example/',
+  {{ windowObject: haWindow }},
+);
+const nonce = new URLSearchParams(openedUrl.hash.slice(1)).get('nonce');
+openerProxy.postMessage({{ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1 }});
+await tick(); await tick();
+openerProxy.postMessage({{ type: 'ha-paneld/usb-verified', nonce }});
+await handoff.completion;
+
+let webviewPosts = 0;
+const adb = {{
+  createSocket: async () => {{
+    let reqText = '';
+    let done;
+    const ready = new Promise(resolve => {{ done = resolve; }});
+    return {{
+      writable: new WritableStream({{
+        write(bytes) {{
+          reqText += new TextDecoder().decode(bytes);
+          if (reqText.startsWith('POST /api/v1/webview')) webviewPosts++;
+          done(reqText);
+        }},
+      }}),
+      readable: new ReadableStream({{
+        async start(controller) {{
+          const text = await ready;
+          const body = text.startsWith('GET /api/v1/health')
+            ? healthLine : JSON.stringify(tpa10_156);
+          const head = 'HTTP/1.1 200 OK\\r\\n'
+            + `Content-Length: ${{body.length}}\\r\\n\\r\\n`;
+          controller.enqueue(new TextEncoder().encode(head + body));
+          controller.close();
+        }},
+      }}),
+      close: async () => {{}},
+    }};
+  }},
+}};
+const outcome = await provisionUsbWebView(adb, 'pa-usb-panel-cap-156', {{
+  quarantine: () => {{ throw new Error('unexpected quarantine'); }},
+  admit: (observation, identity) => requestWebViewAdmission({{
+    windowObject: popupWindow,
+    options: {{ origin: 'http://ha.example:8123', nonce }},
+    observation,
+    identity,
+  }}),
+}});
+assert.equal(outcome, 'unsupported_sdk');
+assert.equal(webviewPosts, 0);
+assert.equal(calls.at(-1)[0], '/api/panel_assistant/usb/webview_admit');
+assert.deepEqual(
+  JSON.parse(calls.at(-1)[1].body),
+  {{ observation: tpa10_156, identity: expectedIdentity }},
+);
+handoff.cancel();
 process.stdout.write('OK');
 """
     proc = await asyncio.create_subprocess_exec(
