@@ -529,6 +529,22 @@ def session_available(hass: HomeAssistant, entry_id: str) -> bool:
     return session is not None and session.full_sync_complete
 
 
+def _voice_diagnostics(session: PanelSession) -> dict[str, Any] | None:
+    if (voice := session.voice) is None:
+        return None
+    microphone = voice.microphone
+    return {
+        "enabled": voice.enabled,
+        "microphone": None
+        if microphone is None
+        else {
+            "presence": microphone.presence,
+            "check": microphone.check,
+            "detail": microphone.detail,
+        },
+    }
+
+
 def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
     """Return language-neutral session facts without identity or values.
 
@@ -554,6 +570,9 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
         "observations": len(session.observations),
         "rejected_observations": session.rejected_observations,
         "events_received": session.events_received,
+        # The voice setting the permissions Repair judges the microphone by;
+        # None until the panel reports one this session.
+        "voice": _voice_diagnostics(session),
         # Outcomes and counts only: a command's value may be user data.
         "commands": {
             "counts": dict(sorted(session.command_counts.items())),

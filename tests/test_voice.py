@@ -1055,3 +1055,34 @@ async def test_the_end_event_says_how_the_turn_ended(
     await panel.client.send_bytes(bytes([handler]))
 
     assert (await _turn_events(panel, run_id))[-1] == tail
+
+
+async def test_the_support_report_shows_the_voice_setting_panel_assistant_holds(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+) -> None:
+    """A report says whether the panel's voice setting arrived, and what it said.
+
+    The permissions Repair judges the microphone by this setting; a report
+    without it cannot tell voice on from a setting that never arrived.
+    """
+    from custom_components.panel_assistant.panel_report import panel_report_copy
+
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    assert "panel.transport.voice: null" in panel_report_copy(hass, entry).splitlines()
+    assert (
+        await panel.configure(
+            enabled=False,
+            microphone={"presence": "unproven", "check": "no_audio", "detail": "EIO"},
+        )
+    )["success"]
+    lines = panel_report_copy(hass, entry).splitlines()
+    for line in (
+        "panel.transport.voice.enabled: False",
+        "panel.transport.voice.microphone.presence: unproven",
+        "panel.transport.voice.microphone.check: no_audio",
+        "panel.transport.voice.microphone.detail: EIO",
+    ):
+        assert line in lines, line
