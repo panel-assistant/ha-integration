@@ -547,7 +547,8 @@ hp_config_matches() {
 hp_vendor_start() {
   [ "$(date +%s)" -lt "$hp_deadline" ] || return 1
   hp_start=$(timeout 5 am start -W -n "$hp_component" 2>&1)
-  case $? in 0) ;; 124) hp_why="$1"_timeout; return 1 ;;
+  # toybox before Android 10 returns 127 plus the signal, not 124.
+  case $? in 0) ;; 124|142) hp_why="$1"_timeout; return 1 ;;
     *) hp_why=$1; return 1 ;; esac
   case "$hp_start" in *'Status: ok'*) return 0 ;; *) hp_why=$1; return 1 ;; esac
 }
@@ -625,7 +626,7 @@ def vendor_display_settlement_command(nonce: str, package_id: str) -> str:
         (
             f"echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_BEGIN:{nonce}",
             _DISPLAY_SETTLEMENT_PROGRAM.replace("__HOME_PACKAGE__", package_id),
-            'hp_settle_vendor_display || echo "error:${hp_why:-unknown}"',
+            'hp_settle_vendor_display 2>/dev/null || echo "error:${hp_why:-unknown}"',
             f"echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_END:{nonce}:0",
         )
     )

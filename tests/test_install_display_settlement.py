@@ -149,7 +149,13 @@ async def test_changed_panel_or_installed_bytes_refuses_native_resume(
             _single_output("VENDOR_DISPLAY_SETTLEMENT", NONCES[3], ["settled"], 1),
             "unreadable",
         ),
-        (b"connection lost during native resume", "transport"),
+        (b"connection lost during native resume", "unreadable"),
+        (
+            _single_output(
+                "VENDOR_DISPLAY_SETTLEMENT", NONCES[3], ["settled"], 0
+            ).rsplit(b"HAPANELD_", 1)[0],
+            "unreadable",
+        ),
         (AdbConnectionError("closed"), "transport"),
         (TimeoutError(), "timeout"),
         (AdbTimeoutError(), "timeout"),
