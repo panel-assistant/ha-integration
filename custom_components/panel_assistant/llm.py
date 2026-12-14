@@ -15,11 +15,16 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components.llm import LLMTools
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import llm as ha_llm
 from homeassistant.helpers.llm import LLM_API_ASSIST, LLMContext, Tool, ToolInput
 from homeassistant.util.json import JsonObjectType
 
 from .const import DOMAIN
 from .voice_commands import async_run_command, panel_exposed
+
+# Home Assistant 2026.11 wraps a tool's reply in a ToolResult and warns when a
+# tool returns a plain dict (refused from 2027.11); earlier versions take the dict.
+_TOOL_RESULT: Any = getattr(ha_llm, "ToolResult", None)
 
 PANEL = vol.Optional(
     "panel",
@@ -39,6 +44,10 @@ DESCRIPTIONS = {
 class PanelCommandTool(Tool):
     """One panel command."""
 
+    # Home Assistant 2026.11 asks every tool to name its integration (refused
+    # from 2027.10); earlier versions ignore the attribute.
+    integration = DOMAIN
+
     def __init__(self, command: str) -> None:
         self.command = command
         self.name = f"{DOMAIN}__{command}"
@@ -50,7 +59,7 @@ class PanelCommandTool(Tool):
 
     async def async_call(
         self, hass: HomeAssistant, tool_input: ToolInput, llm_context: LLMContext
-    ) -> JsonObjectType:
+    ) -> Any:
         """Run the command; the reply is what to tell the user."""
         # Home Assistant does not check tool arguments against the schema.
         args = self.parameters(tool_input.tool_args)
@@ -63,7 +72,8 @@ class PanelCommandTool(Tool):
             panel=args.get("panel"),
             assistant=llm_context.assistant,
         )
-        return {"success": done, "speech": speech}
+        reply: JsonObjectType = {"success": done, "speech": speech}
+        return reply if _TOOL_RESULT is None else _TOOL_RESULT(data=reply)
 
 
 @callback
