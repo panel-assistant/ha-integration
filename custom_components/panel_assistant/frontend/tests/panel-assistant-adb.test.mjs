@@ -51,7 +51,7 @@ async function servingOpener(keyResponse, { verify = true } = {}) {
       listener({ source: child, origin: 'https://installer.example', data: { nonce, ...data }, ...overrides });
     }
   };
-  send({ type: 'ha-paneld/usb-ready' });
+  send({ type: 'ha-paneld/usb-ready', webviewAdmit: 1 });
   await tick(); await tick();
   if (verify) { send({ type: 'ha-paneld/usb-verified' }); await handle.completion; }
   return { calls, posts, send, nonce, handle };

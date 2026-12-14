@@ -208,7 +208,7 @@ test('picker default never invents prerelease consent when running PA policy cha
     });
   };
   try {
-    send('ready');
+    send('ready', { webviewAdmit: 1 });
     await tick(); await tick();
     assert.equal(posts[0].type, 'ha-paneld/usb-bundle');
     assert.equal(posts[0].bundle.tag, rc.tag);
@@ -298,7 +298,7 @@ test('the page says the install is finished once the installer hands the panel o
   f.element('start').listeners.click();
   const nonce = new URLSearchParams(opened.hash.slice(1)).get('nonce');
   const send = data => { for (const listener of listeners) listener({ source: child, origin: 'https://installer.example', data: { nonce, ...data } }); };
-  send({ type: 'ha-paneld/usb-ready' });
+  send({ type: 'ha-paneld/usb-ready', webviewAdmit: 1 });
   await tick(); await tick();
   send({ type: 'ha-paneld/usb-verified' });
   await tick(); await tick();
@@ -340,7 +340,7 @@ test('a replaced install\'s late handover answer does not report the new one fin
   f.element('start').listeners.click();
   const nonce = new URLSearchParams(opened.hash.slice(1)).get('nonce');
   const send = data => { for (const listener of listeners) listener({ source: child, origin: 'https://installer.example', data: { nonce, ...data } }); };
-  send({ type: 'ha-paneld/usb-ready' });
+  send({ type: 'ha-paneld/usb-ready', webviewAdmit: 1 });
   await tick(); await tick();
   send({ type: 'ha-paneld/usb-verified' });
   await tick(); await tick();

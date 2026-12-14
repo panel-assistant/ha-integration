@@ -1260,3 +1260,244 @@ provisioning:
 
     assert result == "unsupported_sdk"
     assert [call.args[2] for call in manage.await_args_list] == ["webview.observe"]
+
+
+async def test_missing_installer_copy_blocks_legacy_popup_and_gates_capable_popup(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_client: Any,
+    aioclient_mock: Any,
+) -> None:
+    """When /{version}/ is 404, root fallback blocks 1.0.9 popups before handoff."""
+    import asyncio
+    import json
+    from pathlib import Path as FsPath
+
+    from custom_components.panel_assistant import browser_panel
+    from custom_components.panel_assistant.browser_delivery import (
+        async_register_browser_delivery,
+    )
+    from custom_components.panel_assistant.const import INTEGRATION_VERSION
+
+    assert await async_setup_component(hass, "http", {})
+    await browser_panel.async_register_browser_panel(hass)
+    async_register_browser_delivery(hass)
+    library = ProfileLibrary(hass)
+    await library.async_load()
+    tpa10_capped_yaml = """\
+schema: 2
+id: custom.tpa10-usb-fallback-cap
+version: 1.0.0
+display_name: Custom TPA10 Fallback Cap
+soc_class: rk3566
+metadata:
+  author: Maintainer
+  license: Apache-2.0
+  maturity: draft
+requires:
+  min_core_version: 1.1.0-rc1
+  drivers:
+    - update.webview
+match:
+  priority: 500
+  fallback: false
+  any:
+    - priority: 1000
+      all:
+        - field: model
+          op: equals
+          values:
+            - tpa10
+platform:
+  su_form: android
+  app_can_su: false
+hardware:
+  led:
+    mechanism: none
+  screen_off: daemon-blpower
+provisioning:
+  software:
+    webview:
+      abis:
+        - armeabi-v7a
+      providers:
+        - com.android.webview
+      max_major: 138
+"""
+    saved = await library.async_save(tpa10_capped_yaml, library.generation)
+    await library.async_assign(
+        "type", "tpa10", saved["profile"]["key"], library.generation
+    )
+    hass.data.setdefault(DOMAIN, {})[DATA_PROFILES] = library
+
+    # Missing /{version}/ returns 404 -> WS resolves PUBLISHED_INSTALLER_ROOT.
+    aioclient_mock.head(
+        f"https://install.panel-assistant.io/{INTEGRATION_VERSION}/",
+        status=404,
+    )
+    ws = await hass_ws_client(hass)
+    await ws.send_json_auto_id({"type": "panel_assistant/installer_url"})
+    ws_reply = await ws.receive_json()
+    assert ws_reply["success"], ws_reply
+    resolved_url = ws_reply["result"]["url"]
+    assert resolved_url == browser_panel.PUBLISHED_INSTALLER_ROOT
+
+    # Real HA USB WebView admission endpoint refuses TPA10 Chromium 156 under cap 138.
+    tpa10_156 = _observation(
+        profile_id="tpa10",
+        sdk=30,
+        supported_abis=["armeabi-v7a"],
+        provider_package="com.android.webview",
+        candidate_package="com.android.webview",
+        candidate_abis=["armeabi-v7a"],
+        candidate_version="156.0.8078.47",
+    )
+    http_client = await hass_client()
+    admit_resp = await http_client.post(
+        "/api/panel_assistant/usb/webview_admit",
+        json={"observation": tpa10_156},
+    )
+    assert admit_resp.status == 200
+    admit_body = await admit_resp.json()
+    assert admit_body == {"admitted": False, "reason": "unsupported_sdk"}
+
+    # Replay the real JS opener + popup callers against the resolved fallback URL.
+    frontend_src = (
+        FsPath(browser_panel.__file__).parent / "frontend" / "src"
+    ).resolve()
+    ha_handoff_uri = json.dumps((frontend_src / "ha-release-handoff.mjs").as_uri())
+    rel_handoff_uri = json.dumps((frontend_src / "release-handoff.mjs").as_uri())
+    webview_uri = json.dumps((frontend_src / "webview.mjs").as_uri())
+    script = f"""
+import assert from 'node:assert/strict';
+import {{ webcrypto }} from 'node:crypto';
+import {{ startReleaseHandoff }} from {ha_handoff_uri};
+import {{
+  handoffOptions,
+  receiveReleaseHandoff,
+  requestWebViewAdmission,
+}} from {rel_handoff_uri};
+import {{ provisionUsbWebView }} from {webview_uri};
+
+const resolvedUrl = {json.dumps(resolved_url)};
+const admitBody = {json.dumps(admit_body)};
+const tpa10_156 = {json.dumps(tpa10_156)};
+const metadata = {{
+  id: 'a'.repeat(32), tag: 'v1.2.3', checksum: btoa('checksum'),
+  checksum_signature: btoa('s'.repeat(256)), descriptor: btoa('{{}}'),
+  descriptor_signature: btoa('d'.repeat(256)), apk_size: 3, apk_sha256: 'b'.repeat(64),
+}};
+const jsonResp = value => new Response(JSON.stringify(value), {{
+  status: 200, headers: {{ 'Content-Type': 'application/json' }},
+}});
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
+// 1) Legacy v1.0.9 popup at PUBLISHED_INSTALLER_ROOT: blocked before handoff.
+const haListeners = new Set(), popupListeners = new Set();
+const legacyCalls = [], legacyMessages = [];
+let openedUrl;
+const child = {{
+  closed: false,
+  postMessage(data) {{
+    legacyMessages.push(data);
+    for (const fn of [...popupListeners]) {{
+      fn({{ source: openerProxy, origin: 'http://ha.example:8123', data }});
+    }}
+  }},
+}};
+const openerProxy = {{
+  closed: false,
+  postMessage(data) {{
+    for (const fn of [...haListeners]) {{
+      fn({{ source: child, origin: new URL(resolvedUrl).origin, data }});
+    }}
+  }},
+}};
+const haWindow = {{
+  crypto: webcrypto, location: {{ origin: 'http://ha.example:8123' }},
+  addEventListener: (_, fn) => haListeners.add(fn),
+  removeEventListener: (_, fn) => haListeners.delete(fn),
+  open: url => {{ openedUrl = new URL(url); return child; }},
+}};
+const legacy = startReleaseHandoff(
+  {{
+    fetchWithAuth: async (...a) => {{
+      legacyCalls.push(a);
+      return jsonResp(metadata);
+    }},
+  }},
+  resolvedUrl,
+  {{ windowObject: haWindow }},
+);
+const legacyNonce = new URLSearchParams(openedUrl.hash.slice(1)).get('nonce');
+openerProxy.postMessage({{ type: 'ha-paneld/usb-ready', nonce: legacyNonce }});
+let legacyCode = null;
+try {{ await legacy.completion; }} catch (e) {{ legacyCode = e.code; }}
+assert.equal(legacyCode, 'unavailable');
+assert.equal(legacyCalls.length, 0);
+assert.equal(legacyMessages.length, 0);
+
+// 2) Gate-capable popup at PUBLISHED_INSTALLER_ROOT: WebView 156 refused.
+const capableCalls = [];
+const capableResponses = [jsonResp(metadata), new Response('apk'), jsonResp(admitBody)];
+const capable = startReleaseHandoff(
+  {{
+    fetchWithAuth: async (...a) => {{
+      capableCalls.push(a);
+      return capableResponses.shift();
+    }},
+  }},
+  resolvedUrl,
+  {{ windowObject: haWindow }},
+);
+const popupWindow = {{
+  isSecureContext: true, crypto: webcrypto, opener: openerProxy,
+  location: {{ hash: openedUrl.hash }},
+  addEventListener: (_, fn) => popupListeners.add(fn),
+  removeEventListener: (_, fn) => popupListeners.delete(fn),
+}};
+const receiver = receiveReleaseHandoff({{
+  windowObject: popupWindow,
+  options: handoffOptions(openedUrl.hash),
+}});
+receiver.completion.catch(() => {{}});
+await tick(); await tick();
+const capableNonce = new URLSearchParams(openedUrl.hash.slice(1)).get('nonce');
+openerProxy.postMessage({{ type: 'ha-paneld/usb-verified', nonce: capableNonce }});
+await capable.completion;
+let webviewPosts = 0;
+const outcome = await provisionUsbWebView(
+  {{}},
+  'pa-usb-fallback-156',
+  {{
+    admit: observation => requestWebViewAdmission({{
+      windowObject: popupWindow,
+      options: {{ origin: 'http://ha.example:8123', nonce: capableNonce }},
+      observation,
+    }}),
+  }},
+  {{
+    read: async (_, opts) => {{
+      if (opts?.request) webviewPosts++;
+      return tpa10_156;
+    }},
+  }},
+);
+assert.equal(outcome, 'unsupported_sdk');
+assert.equal(webviewPosts, 0);
+assert.equal(capableCalls.at(-1)[0], '/api/panel_assistant/usb/webview_admit');
+receiver.cancel();
+capable.cancel();
+process.stdout.write('OK');
+"""
+    proc = await asyncio.create_subprocess_exec(
+        "node",
+        "--input-type=module",
+        "-e",
+        script,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await proc.communicate()
+    assert proc.returncode == 0, stderr.decode() or stdout.decode()
+    assert stdout.decode() == "OK"

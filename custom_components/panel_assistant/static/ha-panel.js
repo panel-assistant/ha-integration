@@ -13833,7 +13833,11 @@ function Oi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		} catch {}
 	}
 	function te(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Q(e.data, ["type", "nonce"]) ? f && A() : e.data?.type === "ha-paneld/usb-webview-admit" && e.data.nonce === g ? ee(e.data) : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? O(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? k(e.data) : Q(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Q(e.data, ["type", "nonce"]) ? f && A() : e.data?.type === "ha-paneld/usb-webview-admit" && e.data.nonce === g ? ee(e.data) : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? O(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? k(e.data) : e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === g ? Q(e.data, [
+			"type",
+			"nonce",
+			"webviewAdmit"
+		]) && e.data.webviewAdmit === 1 ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : Q(e.data, ["type", "nonce"]) && !f && E("unavailable") : Q(e.data, ["type", "nonce"]) && e.data.nonce === g && (f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
 	}
 	try {
 		$(e && typeof e.fetchWithAuth == "function" && (n === null || si(n) || li(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");

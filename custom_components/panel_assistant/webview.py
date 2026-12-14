@@ -333,6 +333,13 @@ def candidate_refusal(
     ):
         return "different_provider"
     if (
+        status.candidate_sha256 is not None
+        and policy.providers
+        and status.candidate_package is None
+        and status.provider_package is None
+    ):
+        return "different_provider"
+    if (
         status.candidate_package is not None
         and status.provider_package is not None
         and status.candidate_package != status.provider_package
@@ -343,9 +350,17 @@ def candidate_refusal(
     ):
         return "unsupported_abi"
     if (
-        policy.max_major is not None
-        and status.candidate_version is not None
-        and not policy.admits_major(parse_chromium_major(status.candidate_version))
+        status.candidate_sha256 is not None
+        and policy.abis
+        and not status.candidate_abis
+    ):
+        return "unsupported_abi"
+    if policy.max_major is not None and (
+        (status.candidate_sha256 is not None and status.candidate_version is None)
+        or (
+            status.candidate_version is not None
+            and not policy.admits_major(parse_chromium_major(status.candidate_version))
+        )
     ):
         return "unsupported_sdk"
     if status.android_sdk is not None:

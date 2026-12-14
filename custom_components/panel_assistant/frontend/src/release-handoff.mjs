@@ -129,7 +129,11 @@ export function receiveReleaseHandoff({ windowObject = window,
   }
   windowObject.addEventListener('message', receive);
   timer = setTimeout(cancel, timeoutMs);
-  try { reply('ha-paneld/usb-ready'); } catch { cancel(); }
+  // Announce WebView policy admission capability so Home Assistant never hands
+  // a bundle to an older installer copy that bypasses profile WebView caps.
+  try {
+    source.postMessage({ type: 'ha-paneld/usb-ready', nonce: options.nonce, webviewAdmit: 1 }, options.origin);
+  } catch { cancel(); }
   return Object.freeze({ completion, cancel });
 }
 

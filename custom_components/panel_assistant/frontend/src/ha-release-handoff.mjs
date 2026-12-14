@@ -294,13 +294,18 @@ export function startReleaseHandoff(hass, installerUrl, {
       void handOver(event.data);
       return;
     }
-    if (!exactKeys(event.data, ['type', 'nonce']) || event.data.nonce !== nonce) return;
-    if (event.data.type === 'ha-paneld/usb-ready') {
-      if (!acceptedReady && !finished) { acceptedReady = true; void deliver(); }
-      // The same window reloaded: hand it the same verified bytes again.
-      else if (delivered && !child.closed) child.postMessage(delivered, targetOrigin);
+    if (event.data?.type === 'ha-paneld/usb-ready' && event.data.nonce === nonce) {
+      if (exactKeys(event.data, ['type', 'nonce', 'webviewAdmit']) && event.data.webviewAdmit === 1) {
+        if (!acceptedReady && !finished) { acceptedReady = true; void deliver(); }
+        // The same window reloaded: hand it the same verified bytes again.
+        else if (delivered && !child.closed) child.postMessage(delivered, targetOrigin);
+      } else if (exactKeys(event.data, ['type', 'nonce']) && !finished) {
+        // An older installer copy without WebView policy admission must never receive a bundle.
+        finish('unavailable');
+      }
       return;
     }
+    if (!exactKeys(event.data, ['type', 'nonce']) || event.data.nonce !== nonce) return;
     if (finished) return;
     if (event.data.type === 'ha-paneld/usb-verified' && sent) finish();
     else if (event.data.type === 'ha-paneld/usb-error') finish('verification_failed');

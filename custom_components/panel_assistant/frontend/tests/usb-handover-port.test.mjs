@@ -38,7 +38,7 @@ for (const port of [8888, 8889]) test(`the installer carries USB listener ${port
       addEventListener(_, fn) { parentListeners.add(fn); }, removeEventListener(_, fn) { parentListeners.delete(fn); },
       open(url) { installerUrl = new URL(url); return child; } } });
     const nonce = new URLSearchParams(installerUrl.hash.slice(1)).get('nonce');
-    opener.postMessage({ type: 'ha-paneld/usb-ready', nonce });
+    opener.postMessage({ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1 });
     const tick = () => new Promise(resolve => setImmediate(resolve));
     await tick(); await tick();
     opener.postMessage({ type: 'ha-paneld/usb-verified', nonce }); await handle.completion;
