@@ -7,7 +7,7 @@ Thank you for contributing to Panel Assistant. Bug reports, hardware findings, d
 - Search the existing issues and pull requests to avoid duplicating work.
 - Use the issue template and include the requested diagnostics when reporting a bug.
 - A problem with the panel's own screen or hardware belongs in the [panel app repository](https://github.com/panel-assistant/android/issues/new/choose), not here.
-- Report suspected vulnerabilities privately through the process in the [security policy](https://github.com/panel-assistant/android/blob/main/.github/SECURITY.md), not in a public issue.
+- Report suspected vulnerabilities privately through the process in the [security policy](https://github.com/panel-assistant/ha-integration/security/policy), not in a public issue.
 - Consider opening an issue before starting a substantial change so its scope and approach can be discussed.
 
 ## Pull requests
