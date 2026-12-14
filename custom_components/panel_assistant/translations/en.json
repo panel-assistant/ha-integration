@@ -2056,7 +2056,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "**{panel}** — Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Restore the panel’s connection and check **Support report**, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant could not confirm that Panel Assistant finished updating.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Restore the panel’s connection and check **Support report**, then select **Try again**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",
@@ -2141,7 +2141,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "**{panel}** — The update transfer ran at about {transfer_rate} KB/s before it failed.\n\nTo fix:\n1. Restart the panel, then select **Try again**. See the [recovery steps]({repair_url}).\n2. If it fails again, check **Support report** and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — The update transfer ran at about {transfer_rate} KB/s before it failed.{retry_guidance}\n\nTo fix:\n1. Restart the panel, then select **Try again**. See the [recovery steps]({repair_url}).\n2. If it fails again, check **Support report** and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",
@@ -2226,7 +2226,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "**{panel}** — The panel app is installed, but its WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\nTo fix:\n1. Follow the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Support report** for the saved panel cause before retrying.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — The panel app is installed, but its WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\nTo fix:\n1. For WebView problems, see the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Support report** for the saved panel cause before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",
@@ -2259,7 +2259,7 @@
           },
           "retry_error": {
             "title": "Retry on {panel} incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\n{webview_guidance}\n\nTo fix:\n1. Follow the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\n{webview_guidance}\n\nTo fix:\n1. For WebView problems, see the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Allow updates",
@@ -2310,7 +2310,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "**{panel}** — Retry did not complete, so the saved error and report remain available.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and check the reported cause before retrying. Clearing this error does not authorize an installation.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Retry did not complete, so the saved error and report remain available.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and check the reported cause before retrying. Clearing this error does not authorize an installation.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -2584,7 +2584,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Home Assistant is not yet allowed to update {panel}.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Choose **Allow updates**, then select **Submit** and approve the prompt on {panel}.\n\n[Learn more]({learn_more_url})",
+            "description": "Home Assistant is not yet allowed to update {panel}.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Choose **Allow updates**, then select **Submit** and approve the prompt on {panel}.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",

@@ -446,6 +446,27 @@ class InstallerFailureFlow(RepairsFlow):
         # other installer descriptions simply do not use these placeholders.
         events = await async_failure_events(self.hass, self.issue_id)
         latest = events[-1] if events else {}
+        # The open dialog keeps its original translation key. A safety hold
+        # can replace the issue before a WebView check even starts.
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        if (
+            issue is not None
+            and issue.translation_key == "installer_failure_retry_hold"
+            and latest.get("kind") == "retry_hold"
+        ):
+            errors = await async_get_translations(
+                self.hass, self.hass.config.language, "issues", [DOMAIN]
+            )
+            prefix = f"component.{DOMAIN}.issues.{issue.translation_key}.fix_flow.error"
+            guidance = errors.get(
+                f"{prefix}.{latest.get('reason')}", errors[f"{prefix}.retry_failed"]
+            )
+            return {
+                **(issue.translation_placeholders or {}),
+                "webview_guidance": guidance,
+                "webview_guide_url": help_url("update-webview"),
+                "retry_guidance": f"\n\n{guidance}",
+            }
         value = latest.get("webview")
         webview = value if isinstance(value, dict) else {}
         reason = webview.get("transaction_reason")
@@ -483,6 +504,7 @@ class InstallerFailureFlow(RepairsFlow):
         prefix = f"component.{DOMAIN}.common.webview_recovery_"
         return {
             # Hassfest refuses a URL in a string: the site arrives as a placeholder.
+            "retry_guidance": "",
             "webview_guidance": strings[f"{prefix}{action}"].replace(
                 "{webview_site}", f"https://{WEBVIEW_HOST}"
             ),

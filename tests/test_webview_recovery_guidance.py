@@ -255,8 +255,19 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             before_hold = list(operations)
             hold = await _retry(hass, client, open_menu)
             assert hold["errors"]["base"] == "retry_update_unavailable"
-            assert (
-                "status could not be read"
-                in hold["description_placeholders"]["webview_guidance"]
+            # Home Assistant keeps the WebView translation key until the
+            # dialog closes, even when the latest retry has a different cause.
+            response = await client.post(
+                f"/api/repairs/issues/fix/{open_menu['flow_id']}", json={}
             )
+            returned = await response.json()
+            assert returned["type"] == "menu"
+            for step in (hold, returned):
+                guidance = step["description_placeholders"]["webview_guidance"]
+                assert "update control is unavailable" in guidance
+                assert "status could not be read" not in guidance
+                assert (
+                    "issue=installer_failure_retry_hold"
+                    in (step["description_placeholders"]["learn_more_url"])
+                )
             assert operations == before_hold
