@@ -197,6 +197,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._attr_extra_state_attributes = {}
         self._adb_ready_key: tuple[object, ...] | None = None
         self._route_checked_key: tuple[object, ...] | None = None
+        self._route_refresh_stopped = False
         self._route_task: asyncio.Task[None] | None = None
         self._route_attempt_key: tuple[object, ...] | None = None
         self._route_next_check_at: datetime | None = None
@@ -229,8 +230,19 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 self._offer.release.async_add_listener(self._handle_offer_refresh)
             )
         self._resume_running_operation()
-        self._schedule_route_refresh()
+        self._route_refresh_stopped = False
+        if entry := self.hass.config_entries.async_get_entry(self._entry_id):
+
+            @callback
+            def entry_state_changed() -> None:
+                # Unload can await other cleanup before removing this entity.
+                if entry.state is ConfigEntryState.UNLOAD_IN_PROGRESS:
+                    self._cancel_route_refresh()
+
+            self.async_on_remove(entry.async_on_state_change(entry_state_changed))
+            entry_state_changed()
         self.async_on_remove(self._cancel_route_refresh)
+        self._schedule_route_refresh()
 
     def _handle_coordinator_update(self) -> None:
         """Re-read the build number whenever the app on the panel changes."""
@@ -302,6 +314,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self._attr_extra_state_attributes = attributes
 
     def _schedule_route_refresh(self) -> None:
+        if self._route_refresh_stopped:
+            return
         if api_capability(self.coordinator.data) is None:
             # Until a status read says how the panel installs, its route is
             # unknown rather than lost. That holds whatever carries the panel
@@ -407,6 +421,9 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self._route_timer = None
 
     def _cancel_route_refresh(self) -> None:
+        self._route_refresh_stopped = True
+        self._route_attempt_key = None
+        self._route_next_check_at = None
         self._cancel_route_timer()
         task = self._route_task
         self._route_task = None
