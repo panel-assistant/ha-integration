@@ -1,5 +1,7 @@
 """WebView delivery enforces each panel's profile ABI, provider and Chromium cap."""
 
+# ruff: noqa: F401, F811 -- shared HA and authenticated native-session fixtures.
+
 from __future__ import annotations
 
 import asyncio
@@ -16,10 +18,12 @@ import pytest
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant.client import HaPaneldClient, normalize_address
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
+from custom_components.panel_assistant.profile_convergence import ProfileConvergence
 from custom_components.panel_assistant.profile_library import (
     DATA_PROFILES,
     ProfileLibrary,
@@ -42,14 +46,29 @@ from custom_components.panel_assistant.webview_supply import (
 )
 
 from .test_permission_repairs import HEALTH, _panel
+from .test_profile_convergence import (
+    NativeProfiles,
+    SessionPanel,
+    entry,
+    panel,
+    session_panels,
+)
 from .test_update_finished_proofs import _session
 
 pytest_plugins = ["tests.test_voice"]
 
 
-def _build_axml(package_name: str, *, utf8: bool = False) -> bytes:
-    """Build a minimal valid Android binary XML manifest with a package attribute."""
-    strings = ["manifest", "package", package_name]
+def _build_axml(
+    package_name: str,
+    *,
+    version_name: str | None = "138.0.7204.63",
+    utf8: bool = False,
+) -> bytes:
+    """Build a minimal binary AndroidManifest.xml with package and versionName."""
+    android_ns = "http://schemas.android.com/apk/res/android"
+    strings = ["versionName", "manifest", "package", package_name, android_ns]
+    if version_name is not None:
+        strings.append(version_name)
     pool_bytes = bytearray()
     offsets: list[int] = []
     for text in strings:
@@ -86,22 +105,35 @@ def _build_axml(package_name: str, *, utf8: bool = False) -> bytes:
         + b"".join(struct.pack("<I", off) for off in offsets)
         + bytes(pool_bytes)
     )
-    # ResXMLTree_node (16B) + ResXMLTree_attrExt (20B) + 1 attribute (20B)
-    attr = struct.pack("<iiiHBBi", -1, 1, 2, 8, 0, 0x03, 2)
-    start_elem_hdr = struct.pack("<HHIii", 0x0102, 16, 16 + 20 + len(attr), 1, -1)
-    attr_ext = struct.pack("<iiHHHHHH", -1, 0, 20, 20, 1, 0, 0, 0)
-    start_elem = start_elem_hdr + attr_ext + attr
-    total_size = 8 + len(string_pool) + len(start_elem)
-    return struct.pack("<HHI", 0x0003, 8, total_size) + string_pool + start_elem
+    # RES_XML_RESOURCE_MAP_TYPE mapping index 0 ("versionName") to android:versionName.
+    res_map = struct.pack("<HHII", 0x0180, 8, 12, 0x0101021C)
+    attrs = [struct.pack("<iiiHBBi", -1, 2, 3, 8, 0, 0x03, 3)]
+    if version_name is not None:
+        attrs.append(struct.pack("<iiiHBBi", 4, 0, 5, 8, 0, 0x03, 5))
+    attr_bytes = b"".join(attrs)
+    start_elem_hdr = struct.pack("<HHIii", 0x0102, 16, 16 + 20 + len(attr_bytes), 1, -1)
+    attr_ext = struct.pack("<iiHHHHHH", -1, 1, 20, 20, len(attrs), 0, 0, 0)
+    start_elem = start_elem_hdr + attr_ext + attr_bytes
+    total_size = 8 + len(string_pool) + len(res_map) + len(start_elem)
+    return (
+        struct.pack("<HHI", 0x0003, 8, total_size) + string_pool + res_map + start_elem
+    )
 
 
 def _build_apk(
-    package_name: str, abis: tuple[str, ...], *, utf8: bool = False
+    package_name: str,
+    abis: tuple[str, ...],
+    *,
+    version_name: str | None = "138.0.7204.63",
+    utf8: bool = False,
 ) -> bytes:
     """Create a real ZIP APK containing binary AndroidManifest.xml and ELF paths."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("AndroidManifest.xml", _build_axml(package_name, utf8=utf8))
+        archive.writestr(
+            "AndroidManifest.xml",
+            _build_axml(package_name, version_name=version_name, utf8=utf8),
+        )
         for abi in abis:
             archive.writestr(f"lib/{abi}/libwebviewchromium.so", b"\x7fELF")
     return buf.getvalue()
@@ -177,11 +209,17 @@ def test_apk_inspector_reads_manifest_package_and_native_abis(
 ) -> None:
     apk_path = tmp_path / "webview.apk"
     apk_path.write_bytes(
-        _build_apk("com.android.webview", ("armeabi-v7a",), utf8=utf8)
+        _build_apk(
+            "com.android.webview",
+            ("armeabi-v7a",),
+            version_name="138.0.7204.63",
+            utf8=utf8,
+        )
     )
-    pkg, abis = inspect_webview_apk(str(apk_path))
+    pkg, abis, version_name = inspect_webview_apk(str(apk_path))
     assert pkg == "com.android.webview"
     assert abis == frozenset({"armeabi-v7a"})
+    assert version_name == "138.0.7204.63"
 
 
 @pytest.mark.parametrize(
@@ -335,46 +373,86 @@ async def test_first_install_provision_refuses_mismatched_abi_provider_and_ceili
 
 
 @pytest.mark.parametrize(
-    ("apk_package", "apk_abis", "should_install"),
+    (
+        "profile_id",
+        "supported_abis",
+        "apk_package",
+        "apk_abis",
+        "apk_version",
+        "expected_result",
+    ),
     [
-        ("com.android.webview", ("armeabi-v7a",), True),
-        ("com.android.webview", ("arm64-v8a",), False),
-        ("com.google.android.webview", ("armeabi-v7a",), False),
+        (
+            "tpa10",
+            ["armeabi-v7a", "armeabi"],
+            "com.android.webview",
+            ("armeabi-v7a",),
+            "156.0.8078.47",
+            None,
+        ),
+        (
+            "tpa10",
+            ["armeabi-v7a", "armeabi"],
+            "com.android.webview",
+            ("arm64-v8a",),
+            "156.0.8078.47",
+            "unsupported_abi",
+        ),
+        (
+            "tpa10",
+            ["armeabi-v7a", "armeabi"],
+            "com.google.android.webview",
+            ("armeabi-v7a",),
+            "156.0.8078.47",
+            "different_provider",
+        ),
+        (
+            "nspanel-pro",
+            ["arm64-v8a", "armeabi-v7a"],
+            "com.android.webview",
+            ("arm64-v8a", "armeabi-v7a"),
+            "139.0.7258.143",
+            "unsupported_sdk",
+        ),
     ],
 )
 async def test_update_webview_inspects_downloaded_apk_before_delivering_blob(
     hass: HomeAssistant,
     tmp_path: Path,
+    profile_id: str,
+    supported_abis: list[str],
     apk_package: str,
     apk_abis: tuple[str, ...],
-    should_install: bool,
+    apk_version: str,
+    expected_result: str | None,
 ) -> None:
-    """Home Assistant inspects real APK bytes before delivering over webview.install."""
+    """Inspect real APK bytes (ABI, package, versionName) before blob delivery."""
     assert await async_setup_component(hass, "http", {})
     entry, _coordinator = _panel(hass)
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_TRANSPORT_USER_ID: "owner"}
     )
-    apk_bytes = _build_apk(apk_package, apk_abis)
+    apk_bytes = _build_apk(apk_package, apk_abis, version_name=apk_version)
     sha256 = hashlib.sha256(apk_bytes).hexdigest()
     supply_dir = tmp_path / "supply"
     supply_dir.mkdir()
     (supply_dir / f"{sha256}.apk").write_bytes(apk_bytes)
-    hass.data.setdefault(DOMAIN, {})[DATA_SUPPLY] = WebViewSupply(
-        hass, str(supply_dir)
-    )
+    hass.data.setdefault(DOMAIN, {})[DATA_SUPPLY] = WebViewSupply(hass, str(supply_dir))
 
+    # Candidate metadata passes policy so only real APK inspection catches bad APKs.
     observed_payload = _observation(
-        profile_id="tpa10",
-        sdk=30,
-        supported_abis=["armeabi-v7a", "armeabi"],
+        profile_id=profile_id,
+        sdk=27 if profile_id == "nspanel-pro" else 30,
+        supported_abis=supported_abis,
         provider_package="com.android.webview",
         candidate_package="com.android.webview",
-        candidate_abis=["armeabi-v7a"],
-        candidate_version="156.0.8078.47",
+        candidate_abis=supported_abis[:2]
+        if profile_id == "nspanel-pro"
+        else ["armeabi-v7a"],
+        candidate_version="138.0.7204.63",
         candidate_sha256=sha256,
         candidate_size=len(apk_bytes),
-        candidate_min_sdk=29,
+        candidate_min_sdk=26,
         accepts_blob=True,
     )
     operations: list[tuple[str, dict[str, Any] | None]] = []
@@ -411,7 +489,8 @@ async def test_update_webview_inspects_downloaded_apk_before_delivering_blob(
         sessions.return_value.get.return_value = _session(entry)
         result = await async_update_webview(hass, entry.entry_id)
 
-    assert result is None
+    assert result == expected_result
+    should_install = expected_result is None
     install_calls = [args for op, args in operations if op == "webview.install"]
     assert len(install_calls) == (1 if should_install else 0)
     if should_install:
@@ -501,7 +580,7 @@ provisioning:
     # Update entity suppresses WebView-only offer when candidate exceeds max_major 138,
     # and offers it when Chromium 138 matches the ThinkSmart View policy.
     update_coordinator = SimpleNamespace(
-        async_add_listener=lambda _cb: (lambda: None),
+        async_add_listener=lambda _cb: lambda: None,
         data=None,
     )
     release = SimpleNamespace(
@@ -509,7 +588,7 @@ provisioning:
             version=HEALTH.version, tag=f"v{HEALTH.version}", descriptor=None
         ),
         candidates_for=lambda _pkg: (),
-        async_add_listener=lambda _cb: (lambda: None),
+        async_add_listener=lambda _cb: lambda: None,
     )
     entity = HaPaneldUpdateEntity(
         entry.entry_id, coordinator, update_coordinator, release=release
@@ -545,6 +624,395 @@ provisioning:
         ),
     ):
         sessions.return_value.get.return_value = _session(entry)
-        assert await async_update_webview(hass, entry.entry_id) is None
+        assert await async_update_webview(hass, entry.entry_id) == "unsupported_sdk"
 
     assert [call.args[2] for call in manage.await_args_list] == ["webview.observe"]
+
+
+async def test_standalone_webview_update_entity_raises_visible_refusal_without_install(
+    hass: HomeAssistant,
+    tmp_path: Path,
+) -> None:
+    """Standalone WebView update refuses bad APKs visibly instead of completing."""
+    import json
+
+    assert await async_setup_component(hass, "http", {})
+    entry, coordinator = _panel(hass)
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_TRANSPORT_USER_ID: "owner"}
+    )
+    # Metadata passes nspanel-pro's Chromium 138 cap, but the APK manifest is 139.
+    apk_bytes = _build_apk(
+        "com.android.webview",
+        ("arm64-v8a", "armeabi-v7a"),
+        version_name="139.0.7258.143",
+    )
+    sha256 = hashlib.sha256(apk_bytes).hexdigest()
+    supply_dir = tmp_path / "supply"
+    supply_dir.mkdir()
+    (supply_dir / f"{sha256}.apk").write_bytes(apk_bytes)
+    hass.data.setdefault(DOMAIN, {})[DATA_SUPPLY] = WebViewSupply(hass, str(supply_dir))
+
+    payload = _observation(
+        profile_id="nspanel-pro",
+        sdk=27,
+        supported_abis=["arm64-v8a", "armeabi-v7a"],
+        provider_package="com.android.webview",
+        candidate_package="com.android.webview",
+        candidate_abis=["arm64-v8a", "armeabi-v7a"],
+        candidate_version="138.0.7204.63",
+        candidate_sha256=sha256,
+        candidate_size=len(apk_bytes),
+        candidate_min_sdk=26,
+        accepts_blob=True,
+    )
+    coordinator.data = SimpleNamespace(
+        health=HEALTH,
+        status=parse_status_response(
+            json.dumps({"warnings": [], "capabilities": [], "webview": payload})
+        ),
+    )
+    update_coordinator = SimpleNamespace(
+        async_add_listener=lambda _cb: lambda: None,
+        data=None,
+    )
+    release = SimpleNamespace(
+        data=SimpleNamespace(
+            version=HEALTH.version, tag=f"v{HEALTH.version}", descriptor=None
+        ),
+        candidates_for=lambda _pkg: (),
+        async_add_listener=lambda _cb: lambda: None,
+    )
+    entity = HaPaneldUpdateEntity(
+        entry.entry_id, coordinator, update_coordinator, release=release
+    )
+    entity.hass = hass
+    entity._has_install_route = lambda: True  # type: ignore[method-assign]
+    entity.async_write_ha_state = lambda: None  # type: ignore[method-assign]
+    assert entity.latest_version == f"{HEALTH.version}{WEBVIEW_ONLY_SUFFIX}"
+
+    manage = AsyncMock(return_value=payload)
+    session = _session(entry)
+    with (
+        patch(
+            "custom_components.panel_assistant.update.async_get_sessions"
+        ) as update_sessions,
+        patch(
+            "custom_components.panel_assistant.repairs_webview.async_get_sessions"
+        ) as webview_sessions,
+        patch(
+            "custom_components.panel_assistant.repairs_webview.async_manage",
+            manage,
+        ),
+        patch(
+            "custom_components.panel_assistant.update.async_clear_update_failure_if_installed",
+            new_callable=AsyncMock,
+        ) as clear_failure,
+        pytest.raises(HomeAssistantError, match="unsupported_sdk"),
+    ):
+        update_sessions.return_value.get.return_value = session
+        webview_sessions.return_value.get.return_value = session
+        await entity.async_install(version=None, backup=False)
+
+    assert [call.args[2] for call in manage.await_args_list] == ["webview.observe"]
+    clear_failure.assert_not_awaited()
+
+
+async def test_type_assigned_custom_profile_applies_on_first_install_and_activation(
+    hass: HomeAssistant,
+    socket_enabled: None,
+) -> None:
+    """First-install and post-activation both resolve the canonical revision."""
+    import json
+
+    entry, coordinator = _panel(hass)
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_TRANSPORT_USER_ID: "owner"}
+    )
+    library = ProfileLibrary(hass)
+    await library.async_load()
+    custom_rev1 = """\
+schema: 2
+id: custom.tpa10-capped
+version: 1.0.0
+display_name: Custom TPA10 Capped
+soc_class: rk3566
+metadata:
+  author: Maintainer
+  license: Apache-2.0
+  maturity: draft
+requires:
+  min_core_version: 1.1.0-rc1
+  drivers:
+    - update.webview
+match:
+  priority: 500
+  fallback: false
+  any:
+    - priority: 1000
+      all:
+        - field: model
+          op: equals
+          values:
+            - tpa10
+platform:
+  su_form: android
+  app_can_su: false
+hardware:
+  led:
+    mechanism: none
+  screen_off: daemon-blpower
+provisioning:
+  software:
+    webview:
+      abis:
+        - armeabi-v7a
+      providers:
+        - com.android.webview
+      max_major: 140
+"""
+    custom_rev2 = custom_rev1.replace("version: 1.0.0", "version: 1.0.1").replace(
+        "max_major: 140", "max_major: 138"
+    )
+    saved1 = await library.async_save(custom_rev1, library.generation)
+    await library.async_assign(
+        "type", "tpa10", saved1["profile"]["key"], library.generation
+    )
+    # Edit the assigned logical profile so its head revision tightens max_major to 138.
+    saved2 = await library.async_save(
+        custom_rev2,
+        library.generation,
+        edit_key=saved1["profile"]["key"],
+    )
+    hass.data.setdefault(DOMAIN, {})[DATA_PROFILES] = library
+
+    # Path A: first-install provisioning receives bundled profile_id="tpa10" and must
+    # enforce the type-assigned custom profile's head revision (max_major: 138).
+    over_rev2_first_install = _observation(
+        profile_id="tpa10",
+        sdk=30,
+        supported_abis=["armeabi-v7a"],
+        provider_package="com.android.webview",
+        candidate_package="com.android.webview",
+        candidate_abis=["armeabi-v7a"],
+        candidate_version="139.0.7258.0",
+    )
+    first_install_requests: list[str] = []
+
+    async def observe(_request: web.Request) -> web.Response:
+        first_install_requests.append("GET")
+        return web.json_response(over_rev2_first_install)
+
+    async def install(_request: web.Request) -> web.Response:
+        first_install_requests.append("POST")
+        return web.json_response(over_rev2_first_install, status=202)
+
+    app = web.Application()
+    app.router.add_get("/api/v1/webview", observe)
+    app.router.add_post("/api/v1/webview", install)
+    async with TestServer(app, host="127.0.0.1") as server, ClientSession() as session:
+        client = HaPaneldClient(session, normalize_address(f"127.0.0.1:{server.port}"))
+        async with asyncio.timeout(5):
+            await async_provision_webview(client, "pa-install-type-custom", hass=hass)
+    assert first_install_requests == ["GET"]
+
+    # Path B: after the type-assigned custom profile activates on the panel, the panel
+    # reports profile_id="custom.tpa10-capped" (not "tpa10"). Canonical resolution via
+    # the panel's recorded catalog must still enforce rev 2's max_major: 138.
+    stock_tpa10 = next(
+        p for p in library.view()["profiles"] if p["ref"]["id"] == "tpa10"
+    )
+    recorded_catalog = {
+        "catalog_revision": 3,
+        "profiles": [
+            {
+                "ref": stock_tpa10["ref"],
+                "origin": "bundled",
+                "compatible": True,
+                "matches_this_device": True,
+            },
+            {
+                "ref": saved2["profile"]["ref"],
+                "origin": "imported",
+                "compatible": True,
+                "matches_this_device": True,
+            },
+        ],
+        "selection": {"mode": "pinned", "ref": saved2["profile"]["ref"]},
+        "active": {
+            "ref": saved2["profile"]["ref"],
+            "origin": "imported",
+            "compatible": True,
+            "matches_this_device": True,
+        },
+        "activation": {"state": "active"},
+    }
+    session_obj = _session(entry)
+    intent = await library.async_follow_intent(entry.entry_id, recorded_catalog)
+    assert intent is not None
+    assert intent["ref"] == saved2["profile"]["ref"]
+
+    post_activation = _observation(
+        profile_id="custom.tpa10-capped",
+        sdk=30,
+        supported_abis=["armeabi-v7a"],
+        provider_package="com.android.webview",
+        candidate_package="com.android.webview",
+        candidate_abis=["armeabi-v7a"],
+        candidate_version="139.0.7258.0",
+    )
+    coordinator.data = SimpleNamespace(
+        health=HEALTH,
+        status=parse_status_response(
+            json.dumps({"warnings": [], "capabilities": [], "webview": post_activation})
+        ),
+    )
+    update_coordinator = SimpleNamespace(
+        async_add_listener=lambda _cb: lambda: None,
+        data=None,
+    )
+    release = SimpleNamespace(
+        data=SimpleNamespace(
+            version=HEALTH.version, tag=f"v{HEALTH.version}", descriptor=None
+        ),
+        candidates_for=lambda _pkg: (),
+        async_add_listener=lambda _cb: lambda: None,
+    )
+    entity = HaPaneldUpdateEntity(
+        entry.entry_id, coordinator, update_coordinator, release=release
+    )
+    entity.hass = hass
+    entity._has_install_route = lambda: True  # type: ignore[method-assign]
+    assert entity.latest_version == HEALTH.version
+
+    manage = AsyncMock(return_value=post_activation)
+    with (
+        patch(
+            "custom_components.panel_assistant.repairs_webview.async_get_sessions"
+        ) as sessions,
+        patch(
+            "custom_components.panel_assistant.repairs_webview.async_manage",
+            manage,
+        ),
+    ):
+        sessions.return_value.get.return_value = session_obj
+        assert await async_update_webview(hass, entry.entry_id) == "unsupported_sdk"
+    assert [call.args[2] for call in manage.await_args_list] == ["webview.observe"]
+
+
+async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_builds(
+    hass: HomeAssistant,
+    entry: Any,
+    session_panels: list[SessionPanel],
+    hass_ws_client: Any,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """v1.0.8 panels stay unsupported instead of rejected until 1.1.0-rc1."""
+    from copy import deepcopy
+
+    from custom_components.panel_assistant.device_profiles import (
+        async_get_profile_library,
+    )
+    from custom_components.panel_assistant.profile_convergence import (
+        async_get_profile_convergence,
+    )
+    from custom_components.panel_assistant.transport_sessions import async_get_sessions
+
+    from .test_embed import HELLO, _connect_panel
+
+    if existing := async_get_profile_convergence(hass):
+        await existing.async_stop()
+    library = await async_get_profile_library(hass)
+
+    stock_tpa10 = next(
+        library.get(p["key"])
+        for p in library.view()["profiles"]
+        if p["ref"]["id"] == "tpa10"
+    )
+    older_ref = {"id": "tpa10", "revision": "1" * 64}
+    older_summary = {
+        "ref": older_ref,
+        "origin": "bundled",
+        "compatible": True,
+        "matches_this_device": True,
+        "content_version": "2.0.5",
+    }
+    observed = {
+        "catalog_revision": 4,
+        "profiles": [deepcopy(older_summary)],
+        "selection": {"mode": "auto"},
+        "active": deepcopy(older_summary),
+        "activation": {"state": "active"},
+    }
+    native = NativeProfiles()
+    native.status = deepcopy(observed)
+    v108_panel = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        entry,
+        hass_read_only_user.id,
+        hass_read_only_access_token,
+        {
+            **HELLO,
+            "app": {**HELLO["app"], "version": "1.0.8", "version_code": 2845},
+            "managed_profiles": {"version": 1},
+        },
+    )
+    native.serve(v108_panel)
+    worker = ProfileConvergence(hass, library)
+    try:
+        await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        status = library.convergence(entry.entry_id)
+        assert status["state"] == "unsupported"
+        assert status["source"] == "supplied"
+        assert status["desired_ref"] == stock_tpa10["ref"]
+        assert native.applies == []
+
+        # Once upgraded to 1.1.0-rc1 and reconnected, convergence applies cleanly.
+        await v108_panel.ws.close()
+        upgraded_panel = await _connect_panel(
+            hass,
+            hass_ws_client,
+            hass_client,
+            session_panels,
+            entry,
+            hass_read_only_user.id,
+            hass_read_only_access_token,
+            {
+                **HELLO,
+                "app": {**HELLO["app"], "version": "1.1.0-rc1", "version_code": 3090},
+                "managed_profiles": {"version": 1},
+            },
+        )
+        native.serve(upgraded_panel)
+
+        async def apply_tpa10(event: dict[str, Any]) -> dict[str, Any]:
+            args = deepcopy(event["args"])
+            native.applies.append(args)
+            native.receipt = {
+                key: args[key] for key in ("assignment_id", "intent_id", "sequence")
+            }
+            native.receipt.update(ref=stock_tpa10["ref"], state="applied")
+            native.status["selection"] = {"mode": "pinned", "ref": stock_tpa10["ref"]}
+            native.status["active"] = {
+                "ref": stock_tpa10["ref"],
+                "origin": "imported",
+                "compatible": True,
+                "matches_this_device": True,
+            }
+            native.status["activation"] = {"state": "active"}
+            return native.result()
+
+        upgraded_panel.answers["profiles.managed_apply"] = apply_tpa10
+        worker.changed(entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert len(native.applies) == 1
+        assert native.applies[0]["body"] == stock_tpa10["yaml"]
+        assert library.convergence(entry.entry_id)["state"] == "applied"
+    finally:
+        await worker.async_stop()

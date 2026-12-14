@@ -210,6 +210,8 @@ def _recovery_would_be_overridden(
     catalog: dict[str, Any],
     target: dict[str, Any],
     profile: dict[str, Any],
+    *,
+    app_version: str | None = None,
 ) -> bool:
     # The worker resolves a fresh healthy snapshot after native recovery.
     # A cached intent does not survive an unresolved fresh selection.
@@ -226,7 +228,11 @@ def _recovery_would_be_overridden(
         return False
     follow_ref = projected["profile"]["ref"]
     return follow_ref != profile["ref"] and follow_target_supported(
-        catalog, follow_ref, projected["source"]
+        catalog,
+        follow_ref,
+        projected["source"],
+        intent_yaml=projected["profile"].get("yaml"),
+        app_version=app_version,
     )
 
 
@@ -237,6 +243,7 @@ def _recovery_actions(
     desired: dict[str, Any],
     *,
     legacy_session: bool,
+    app_version: str | None = None,
 ) -> dict[str, bool]:
     """Offer only selections expected to survive central convergence."""
     actions = {"select_auto": False, "rollback": False, "managed": False}
@@ -298,7 +305,12 @@ def _recovery_actions(
         overrides = (
             [
                 _recovery_would_be_overridden(
-                    library, entry_id, catalog, target, profile
+                    library,
+                    entry_id,
+                    catalog,
+                    target,
+                    profile,
+                    app_version=app_version,
                 )
                 for profile in candidates
             ]
@@ -418,6 +430,12 @@ async def ws_profiles(
                         and session.managed_profiles_offer is None
                         and live_ui_session(hass, entry_id) is session
                     ),
+                    app_version=(
+                        session.app_version
+                        if session is not None
+                        and live_ui_session(hass, entry_id) is session
+                        else None
+                    ),
                 ),
             }
         elif action == "reconcile":
@@ -519,6 +537,7 @@ async def ws_profiles(
                     legacy_session=(
                         session is not None and session.managed_profiles_offer is None
                     ),
+                    app_version=session.app_version if session is not None else None,
                 )
                 if not recovery[action]:
                     raise ValueError(

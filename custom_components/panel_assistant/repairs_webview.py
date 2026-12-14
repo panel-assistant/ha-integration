@@ -29,9 +29,8 @@ from .webview import (
     WebViewStatus,
     candidate_refusal,
     download_cause_text,
-    parse_profile_webview_policy,
     parse_webview,
-    supplied_webview_policy,
+    resolve_webview_policy,
 )
 from .webview_supply import SupplyError, async_offer_webview
 
@@ -40,21 +39,16 @@ _LOGGER = logging.getLogger(__name__)
 # the rest of the step's budget for the HTTP fallback.
 RECONNECT_WAIT = 90.0
 _DATA_LAST_TRANSACTION = "webview_last_transaction"
-_APK_INCOMPATIBILITY_CAUSES = frozenset({"unsupported_abi", "different_provider"})
+_APK_INCOMPATIBILITY_CAUSES = frozenset(
+    {"unsupported_abi", "different_provider", "unsupported_sdk"}
+)
 
 
 def webview_policy_for_entry(
     hass: HomeAssistant, entry_id: str, profile_id: str | None
 ) -> WebViewPolicy:
     """Resolve the panel's WebView ABI/provider/ceiling policy from its profile."""
-    from .profile_library import DATA_PROFILES
-
-    library = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
-    if library is not None and hasattr(library, "yaml_for_entry"):
-        document = library.yaml_for_entry(entry_id, profile_id)
-        if document is not None:
-            return parse_profile_webview_policy(document)
-    return supplied_webview_policy(profile_id)
+    return resolve_webview_policy(hass, entry_id, profile_id)
 
 
 async def async_reconcile_webview_issue(
@@ -260,7 +254,7 @@ async def async_update_webview(
                         status.profile_id or "panel",
                         mismatch,
                     )
-                    return None
+                    return mismatch
                 # The panel reads a request's arguments only from args.
                 args: dict[str, Any] = {
                     "request_id": f"pa-update-{token_hex(16)}",
@@ -292,7 +286,7 @@ async def async_update_webview(
                                 status.profile_id or "panel",
                                 err.cause,
                             )
-                            return None
+                            return err.cause
                         # The panel still tries panel-assistant.io itself.
                         supply_cause = err.cause
                     contact_deadline.reschedule(asyncio.get_running_loop().time() + 120)

@@ -227,7 +227,11 @@ async def live(
         entry,
         hass_read_only_user.id,
         hass_read_only_access_token,
-        {**HELLO, "managed_profiles": {"version": 1}},
+        {
+            **HELLO,
+            "app": {**HELLO["app"], "version": "1.1.0-rc1"},
+            "managed_profiles": {"version": 1},
+        },
     )
     native.serve(started)
     return started
@@ -423,7 +427,11 @@ async def test_offline_latest_edit_resumes_at_next_authenticated_hello(
         entry,
         hass_read_only_user.id,
         hass_read_only_access_token,
-        {**HELLO, "managed_profiles": {"version": 1}},
+        {
+            **HELLO,
+            "app": {**HELLO["app"], "version": "1.1.0-rc1"},
+            "managed_profiles": {"version": 1},
+        },
     )
     native.serve(reconnected)
     await _settle(hass)
@@ -457,7 +465,11 @@ async def test_lost_apply_reply_is_observed_after_reconnect_without_duplicate(
         entry,
         hass_read_only_user.id,
         hass_read_only_access_token,
-        {**HELLO, "managed_profiles": {"version": 1}},
+        {
+            **HELLO,
+            "app": {**HELLO["app"], "version": "1.1.0-rc1"},
+            "managed_profiles": {"version": 1},
+        },
     )
     native.serve(reconnected)
     await _settle(hass)

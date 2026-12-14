@@ -14,10 +14,12 @@ from collections.abc import Awaitable, Callable
 from copy import deepcopy
 from typing import Any, Final, Protocol
 
+import yaml  # type: ignore[import-untyped]
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from .client import is_version_at_least
 from .const import DOMAIN
 from .transport_protocol import MANAGED_PROFILES_VERSION, OUTCOME_APPLIED
 from .transport_sessions import (
@@ -120,19 +122,46 @@ def _healthy_ref(data: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
+def _profile_min_core_version(document: str | None) -> str | None:
+    """Return ``requires.min_core_version`` from a profile YAML, if declared."""
+    if not document:
+        return None
+    try:
+        parsed = yaml.safe_load(document)
+    except yaml.YAMLError:
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    requires = parsed.get("requires")
+    min_core = requires.get("min_core_version") if isinstance(requires, dict) else None
+    return min_core if isinstance(min_core, str) and min_core.strip() else None
+
+
 def follow_target_supported(
-    catalog: dict[str, Any], ref: dict[str, Any], source: str | None
+    catalog: dict[str, Any],
+    ref: dict[str, Any],
+    source: str | None,
+    *,
+    intent_yaml: str | None = None,
+    app_version: str | None = None,
 ) -> bool:
-    """Only a compatible app-bundled revision can supply trusted Generic bytes."""
-    return (
-        source != "supplied"
-        or ref["id"] != "generic"
-        or any(
+    """Check whether this panel session can accept the target profile revision."""
+    if (
+        source == "supplied"
+        and ref["id"] == "generic"
+        and not any(
             profile.get("ref") == ref
             and profile.get("origin") == "bundled"
             and profile.get("compatible") is True
             for profile in catalog["profiles"]
         )
+    ):
+        return False
+    min_core = _profile_min_core_version(intent_yaml)
+    return not (
+        min_core is not None
+        and app_version is not None
+        and is_version_at_least(app_version, min_core) is False
     )
 
 
@@ -468,9 +497,16 @@ class ProfileConvergence:
             await self._result(intent, entry_id, "current", data=data)
             self._failures.pop(entry_id, None)
             return
-        if not follow_target_supported(catalog, intent["ref"], intent.get("source")):
-            # Only the app can supply trusted fallback bytes. Observe the next
-            # app session instead of asking it to import a different fallback.
+        if not follow_target_supported(
+            catalog,
+            intent["ref"],
+            intent.get("source"),
+            intent_yaml=intent.get("yaml"),
+            app_version=session.app_version,
+        ):
+            # Only the app can supply trusted fallback bytes, and older cores
+            # reject profiles declaring a higher requires.min_core_version.
+            # Observe the next app session instead of sending a doomed apply.
             await self._result(intent, entry_id, "unsupported", data=data)
             return
         receipt = _receipt(data.get("receipt"))

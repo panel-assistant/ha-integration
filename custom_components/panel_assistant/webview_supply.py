@@ -39,6 +39,7 @@ from .webview import (
     WEBVIEW_HOST,
     WebViewPolicy,
     abis_compatible,
+    parse_chromium_major,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -309,9 +310,7 @@ def _read_axml_string_pool(data: bytes, offset: int, size: int) -> list[str]:
             else:
                 pos += 1
             result.append(
-                data[pos : min(pos + byte_len, end)].decode(
-                    "utf-8", errors="replace"
-                )
+                data[pos : min(pos + byte_len, end)].decode("utf-8", errors="replace")
             )
         else:
             if pos + 2 > end:
@@ -336,8 +335,12 @@ def _read_axml_string_pool(data: bytes, offset: int, size: int) -> list[str]:
     return result
 
 
-def inspect_webview_apk(path: str) -> tuple[str | None, frozenset[str]]:
-    """Read the manifest package name and native ELF ABI directories from an APK."""
+_ANDROID_NS = "http://schemas.android.com/apk/res/android"
+_ATTR_VERSION_NAME_RES_ID = 0x0101021C
+
+
+def inspect_webview_apk(path: str) -> tuple[str | None, frozenset[str], str | None]:
+    """Read manifest package, native ELF ABI directories and versionName from an APK."""
     with zipfile.ZipFile(path) as archive:
         abis = frozenset(
             rel.split("/", 1)[0]
@@ -348,19 +351,23 @@ def inspect_webview_apk(path: str) -> tuple[str | None, frozenset[str]]:
         )
         manifest = archive.read("AndroidManifest.xml")
     if len(manifest) < 8:
-        return None, abis
+        return None, abis, None
     chunk_type, header_size, total_size = struct.unpack_from("<HHI", manifest, 0)
     if chunk_type != 0x0003:
-        return None, abis
+        return None, abis, None
     pos = header_size
     end = min(total_size, len(manifest))
     strings: list[str] = []
+    res_ids: list[int] = []
     while pos + 8 <= end:
         c_type, c_hdr, c_size = struct.unpack_from("<HHI", manifest, pos)
         if c_size < 8 or pos + c_size > end:
             break
         if c_type == 0x0001 and not strings:
             strings = _read_axml_string_pool(manifest, pos, c_size)
+        elif c_type == 0x0180 and not res_ids and c_hdr <= c_size:
+            count = (c_size - c_hdr) // 4
+            res_ids = list(struct.unpack_from(f"<{count}I", manifest, pos + c_hdr))
         elif c_type == 0x0102 and strings and pos + 30 <= pos + c_size:
             name_idx = struct.unpack_from("<i", manifest, pos + 20)[0]
             elem_name = strings[name_idx] if 0 <= name_idx < len(strings) else ""
@@ -369,26 +376,44 @@ def inspect_webview_apk(path: str) -> tuple[str | None, frozenset[str]]:
                     "<HHH", manifest, pos + 24
                 )
                 attr_pos = pos + c_hdr + attr_start
+                package_name: str | None = None
+                version_name: str | None = None
                 for _ in range(attr_count):
                     if attr_size < 20 or attr_pos + attr_size > pos + c_size:
                         break
                     a_ns, a_name, a_raw, _v_size, _v_zero, v_type, v_data = (
                         struct.unpack_from("<iiiHBBi", manifest, attr_pos)
                     )
+                    value: str | None = None
+                    if 0 <= a_raw < len(strings):
+                        value = strings[a_raw]
+                    elif v_type == 0x03 and 0 <= v_data < len(strings):
+                        value = strings[v_data]
                     if (
                         a_ns == -1
                         and 0 <= a_name < len(strings)
                         and strings[a_name] == "package"
                     ):
-                        if 0 <= a_raw < len(strings):
-                            return strings[a_raw], abis
-                        if v_type == 0x03 and 0 <= v_data < len(strings):
-                            return strings[v_data], abis
-                        return None, abis
+                        package_name = value
+                    elif (
+                        0 <= a_name < len(res_ids)
+                        and res_ids[a_name] == _ATTR_VERSION_NAME_RES_ID
+                    ) or (
+                        0 <= a_name < len(strings)
+                        and strings[a_name] == "versionName"
+                        and (
+                            a_ns == -1
+                            or (
+                                0 <= a_ns < len(strings)
+                                and strings[a_ns] == _ANDROID_NS
+                            )
+                        )
+                    ):
+                        version_name = value
                     attr_pos += attr_size
-                return None, abis
+                return package_name, abis, version_name
         pos += c_size
-    return None, abis
+    return None, abis, None
 
 
 def apk_compatibility_refusal(
@@ -397,10 +422,10 @@ def apk_compatibility_refusal(
     supported_abis: Collection[str] = (),
     expected_package: str | None = None,
 ) -> str | None:
-    """Verify a downloaded WebView APK's package and native ABIs before delivery."""
+    """Verify a downloaded WebView APK's package, ABIs and Chromium major."""
     try:
-        package_name, apk_abis = inspect_webview_apk(path)
-    except (zipfile.BadZipFile, KeyError, OSError, struct.error):
+        package_name, apk_abis, version_name = inspect_webview_apk(path)
+    except zipfile.BadZipFile, KeyError, OSError, struct.error:
         return "mismatch"
     if not package_name:
         return "different_provider"
@@ -410,6 +435,10 @@ def apk_compatibility_refusal(
         return "different_provider"
     if not abis_compatible(supported_abis, apk_abis, policy):
         return "unsupported_abi"
+    if policy.max_major is not None and not policy.admits_major(
+        parse_chromium_major(version_name)
+    ):
+        return "unsupported_sdk"
     return None
 
 
@@ -432,11 +461,7 @@ async def async_offer_webview(
     supply = await async_get_webview_supply(hass)
     async with supply.async_lease(sha256, size) as path:
         active_policy = policy or EMPTY_WEBVIEW_POLICY
-        if (
-            not active_policy.is_empty
-            or supported_abis
-            or expected_package is not None
-        ):
+        if not active_policy.is_empty or supported_abis or expected_package is not None:
             refusal = await hass.async_add_executor_job(
                 apk_compatibility_refusal,
                 path,

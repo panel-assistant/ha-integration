@@ -1708,25 +1708,108 @@ class ProfileLibrary:
             **result,
         }
 
-    def yaml_for_entry(self, entry_id: str, profile_id: str | None) -> str | None:
-        """Return the YAML of a panel's assigned or supplied profile, if stored."""
-        by_key = {
-            p["key"]: p for p in (*self._retained, *self._stock, *self._custom)
-        }
-        for scope, target in (("panel", entry_id), ("type", profile_id)):
-            if not target:
-                continue
+    def _head_profile(self, assignment: dict[str, str]) -> dict[str, Any] | None:
+        logical = assignment.get("profile_id", self._members.get(assignment["key"]))
+        key = (
+            self._heads.get(logical, assignment["key"])
+            if logical
+            else assignment["key"]
+        )
+        return next(
+            (
+                p
+                for p in (*self._custom, *self._retained, *self._stock)
+                if p["key"] == key
+            ),
+            None,
+        )
+
+    def yaml_for_entry(
+        self,
+        entry_id: str | None,
+        profile_id: str | None,
+        *,
+        catalog: dict[str, Any] | None = None,
+    ) -> str | None:
+        """Return the YAML of a panel's active resolved profile revision, if stored."""
+        effective_catalog = (
+            catalog
+            if catalog is not None
+            else (self._catalogs.get(entry_id) if entry_id else None)
+        )
+        if effective_catalog is not None:
+            try:
+                resolved = self._resolve(
+                    entry_id or "",
+                    effective_catalog,
+                    self._assignments,
+                    self._heads,
+                    self._members,
+                    self._custom,
+                    self._retained,
+                )
+            except KeyError, StopIteration:
+                resolved = {}
+            if resolved.get("state") == "assigned" and isinstance(
+                resolved.get("profile"), dict
+            ):
+                return str(resolved["profile"]["yaml"])
+            active = effective_catalog.get("active")
+            active_ref = active.get("ref") if isinstance(active, dict) else None
+            if isinstance(active_ref, dict):
+                matched = next(
+                    (
+                        p
+                        for p in (*self._custom, *self._retained, *self._stock)
+                        if p["ref"] == active_ref
+                    ),
+                    None,
+                )
+                if matched is not None:
+                    return str(matched["yaml"])
+        if entry_id:
             for assignment in self._assignments:
                 if (
-                    assignment.get("scope") == scope
-                    and assignment.get("target") == target
-                    and (profile := by_key.get(assignment.get("key", ""))) is not None
+                    assignment.get("scope") == "panel"
+                    and assignment.get("target") == entry_id
+                    and (profile := self._head_profile(assignment)) is not None
                 ):
                     return str(profile["yaml"])
+        if profile_id:
+            for assignment in self._assignments:
+                if (
+                    assignment.get("scope") == "type"
+                    and assignment.get("target") == profile_id
+                    and (profile := self._head_profile(assignment)) is not None
+                ):
+                    return str(profile["yaml"])
+            active_type_matches = [
+                profile
+                for assignment in self._assignments
+                if assignment.get("scope") == "type"
+                and (profile := self._head_profile(assignment)) is not None
+                and profile["ref"]["id"] == profile_id
+            ]
+            if len(active_type_matches) == 1:
+                return str(active_type_matches[0]["yaml"])
+        if (
+            entry_id
+            and isinstance((intent := self._intents.get(entry_id)), dict)
+            and isinstance((intent_yaml := intent.get("yaml")), str)
+        ):
+            return intent_yaml
         if profile_id:
             for profile in self._stock:
                 if profile["ref"]["id"] == profile_id:
                     return str(profile["yaml"])
+            head_keys = set(self._heads.values())
+            custom_matches = [
+                profile
+                for profile in (*self._custom, *self._retained)
+                if profile["key"] in head_keys and profile["ref"]["id"] == profile_id
+            ]
+            if len(custom_matches) == 1:
+                return str(custom_matches[0]["yaml"])
         return None
 
     def _has_catalog_uncertainty(self, panels: dict[str, ConfigEntry | None]) -> bool:

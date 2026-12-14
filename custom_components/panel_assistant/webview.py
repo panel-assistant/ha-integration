@@ -15,11 +15,15 @@ import re
 from collections.abc import Collection
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml  # type: ignore[import-untyped]
 
 from .client import HaPaneldClient, InvalidResponseError
+from .const import DOMAIN
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
 #: How long an install waits for its browser-engine step.
@@ -104,11 +108,7 @@ def parse_profile_webview_policy(document: str) -> WebViewPolicy:
         return EMPTY_WEBVIEW_POLICY
     raw_abis = webview.get("abis")
     abis = (
-        tuple(
-            abi
-            for abi in raw_abis
-            if isinstance(abi, str) and abi in _KNOWN_ABIS
-        )
+        tuple(abi for abi in raw_abis if isinstance(abi, str) and abi in _KNOWN_ABIS)
         if isinstance(raw_abis, list)
         else ()
     )
@@ -123,9 +123,7 @@ def parse_profile_webview_policy(document: str) -> WebViewPolicy:
         else ()
     )
     raw_major = webview.get("max_major")
-    max_major = (
-        raw_major if type(raw_major) is int and 1 <= raw_major <= 9999 else None
-    )
+    max_major = raw_major if type(raw_major) is int and 1 <= raw_major <= 9999 else None
     return WebViewPolicy(abis=abis, providers=providers, max_major=max_major)
 
 
@@ -137,9 +135,26 @@ def supplied_webview_policy(profile_id: str | None) -> WebViewPolicy:
     path = Path(__file__).with_name("device_profiles") / f"{profile_id}.yaml"
     try:
         document = path.read_bytes().decode("utf-8")
-    except (OSError, UnicodeDecodeError):
+    except OSError, UnicodeDecodeError:
         return EMPTY_WEBVIEW_POLICY
     return parse_profile_webview_policy(document)
+
+
+def resolve_webview_policy(
+    hass: HomeAssistant | None,
+    entry_id: str | None,
+    profile_id: str | None,
+) -> WebViewPolicy:
+    """Resolve a panel's WebView policy from the profile library or stock YAML."""
+    if hass is not None:
+        from .profile_library import DATA_PROFILES, ProfileLibrary
+
+        library = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
+        if isinstance(library, ProfileLibrary):
+            document = library.yaml_for_entry(entry_id, profile_id)
+            if document is not None:
+                return parse_profile_webview_policy(document)
+    return supplied_webview_policy(profile_id)
 
 
 def abis_compatible(
@@ -426,7 +441,13 @@ def parse_webview(value: object) -> WebViewStatus:
     )
 
 
-async def async_provision_webview(client: HaPaneldClient, request_id: str) -> None:
+async def async_provision_webview(
+    client: HaPaneldClient,
+    request_id: str,
+    *,
+    hass: HomeAssistant | None = None,
+    entry_id: str | None = None,
+) -> None:
     """One optional first-install request; lost replies never trigger a replay.
 
     A persisted transaction belongs to the panel. A resumed installer only reads
@@ -455,7 +476,7 @@ async def async_provision_webview(client: HaPaneldClient, request_id: str) -> No
                 and status.eligible
                 and status.candidate_sha256
             ):
-                policy = supplied_webview_policy(status.profile_id)
+                policy = resolve_webview_policy(hass, entry_id, status.profile_id)
                 if mismatch := candidate_refusal(status, policy):
                     _LOGGER.warning(
                         "WebView step %s: refusing incompatible WebView for %s (%s)",

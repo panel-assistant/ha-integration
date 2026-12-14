@@ -25,8 +25,8 @@ metadata:
     - NSPanel 86P / 120P 4.0.12 (Android 8.1, px30_evb)
   limitations: []
 requires:
-  # logging.known_noise needs the 1.0.0 parser; older cores reject the field.
-  min_core_version: 1.0.0
+  # logging.known_noise requires 1.0.0+; provisioning.software.webview ABI/provider/max_major fields require 1.1.0-rc1+.
+  min_core_version: 1.1.0-rc1
   drivers:
     - access.toolbox-su
     - radio.siliconlabs-host

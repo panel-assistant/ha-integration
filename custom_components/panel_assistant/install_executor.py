@@ -1255,7 +1255,7 @@ class InstallExecutor:
 
                         self._webview_step(receipt.job_id).set()
                         await async_provision_webview(
-                            panel, f"pa-install-{receipt.job_id}"
+                            panel, f"pa-install-{receipt.job_id}", hass=self._hass
                         )
                         setup_state = await async_offer_ha_url(self._hass, panel)
                         # A rootless panel gets its recommended display and

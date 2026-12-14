@@ -851,7 +851,11 @@ async def test_clear_applied_assignment_restores_supplied_following(
                 entry,
                 hass_read_only_user.id,
                 hass_read_only_access_token,
-                {**HELLO, "managed_profiles": {"version": 1}},
+                {
+                    **HELLO,
+                    "app": {**HELLO["app"], "version": "1.1.0-rc1"},
+                    "managed_profiles": {"version": 1},
+                },
             )
             native.serve(reconnected)
             reconnected.answers["profiles.managed_apply"] = apply
