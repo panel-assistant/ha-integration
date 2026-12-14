@@ -32,11 +32,6 @@ _UNAUTHORIZED = InstallTargetProbe(state=InstallTargetState.ADB_UNAUTHORIZED)
 
 
 @pytest.fixture
-def hass_config_dir(hass_tmp_config_dir):
-    return hass_tmp_config_dir
-
-
-@pytest.fixture
 async def adb_key_path(hass):
     path = Path(hass.config.path(".storage", adb_credentials._STORE_KEY))
 
