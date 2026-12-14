@@ -2127,6 +2127,48 @@ async def test_hello_advertises_cloud_after_local_and_external(
     ]
 
 
+async def test_hello_keeps_the_cloud_instance_domain_beside_a_custom_domain(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Core 2026.12 prefers a custom domain; the instance domain still works.
+
+    A panel offered only the custom domain loses the cloud route whenever that
+    domain's DNS or certificate fails (Core #189471).
+    """
+    from homeassistant.components import cloud
+
+    from custom_components.panel_assistant import ha_url
+
+    core_get_url = ha_url.get_url
+
+    def get_url(hass: HomeAssistant, **options: Any) -> str:
+        if options.get("require_cloud"):
+            return "https://panel-home.example.com/"
+        return core_get_url(hass, **options)
+
+    monkeypatch.setattr(ha_url, "get_url", get_url)
+    monkeypatch.setattr(
+        cloud, "async_remote_ui_url", lambda hass: "https://abc123.ui.nabu.casa"
+    )
+    hass.config.components.add("cloud")
+    hass.config.internal_url = "http://ha.local:8123"
+    hass.config.external_url = None
+    hass.config.api = SimpleNamespace(local_ip="192.0.2.50", port=8123, use_ssl=False)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    reply = await _send(client, _hello())
+    assert reply["success"], reply
+    assert reply["result"]["connection"]["urls"] == [
+        "http://ha.local:8123",
+        "http://192.0.2.50:8123",
+        "https://panel-home.example.com",
+        "https://abc123.ui.nabu.casa",
+    ]
+
+
 async def test_a_panel_that_never_signs_in_says_so_until_its_hello(
     hass: HomeAssistant,
     entry: MockConfigEntry,

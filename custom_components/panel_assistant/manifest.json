@@ -3,6 +3,7 @@
   "name": "Panel Assistant",
   "after_dependencies": [
     "assist_pipeline",
+    "cloud",
     "conversation",
     "frontend",
     "intent",

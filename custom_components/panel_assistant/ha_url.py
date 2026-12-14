@@ -257,6 +257,27 @@ def _connection_origin(value: str) -> str | None:
         return None
 
 
+def _cloud_instance_url(hass: HomeAssistant) -> str | None:
+    """The Nabu Casa instance domain, which works whenever the cloud connects.
+
+    From Core 2026.12 (#189471) ``get_url(require_cloud=True)`` returns a
+    custom domain first; the instance domain still reaches Core when that
+    domain's DNS or certificate fails. On older Cores both are the same URL.
+    """
+    if "cloud" not in hass.config.components:
+        return None
+    # Imported only once cloud has loaded: the cloud integration is optional.
+    from homeassistant.components.cloud import (
+        CloudNotAvailable,
+        async_remote_ui_url,
+    )
+
+    try:
+        return async_remote_ui_url(hass)
+    except CloudNotAvailable:
+        return None
+
+
 def async_connection_urls(hass: HomeAssistant, user: User) -> list[str]:
     """Offer Core-owned routes the authenticated user is allowed to use.
 
@@ -275,6 +296,7 @@ def async_connection_urls(hass: HomeAssistant, user: User) -> list[str]:
         candidates.append(hass.config.external_url)
         with suppress(NoURLAvailableError, ValueError):
             candidates.append(get_url(hass, require_cloud=True))
+        candidates.append(_cloud_instance_url(hass))
     result: list[str] = []
     for value in candidates:
         if (

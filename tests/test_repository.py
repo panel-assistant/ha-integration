@@ -176,6 +176,7 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
         "codeowners": ["@maxlyth"],
         "after_dependencies": [
             "assist_pipeline",
+            "cloud",
             "conversation",
             "frontend",
             "intent",
