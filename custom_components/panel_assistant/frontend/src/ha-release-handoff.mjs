@@ -9,6 +9,7 @@ const API = '/api/panel_assistant/usb/release';
 // set it up. The server validates the address; this only refuses obvious junk.
 const HANDOVER_API = '/api/panel_assistant/usb/handover';
 const ADB_KEY_API = '/api/panel_assistant/usb/adb_key';
+const WEBVIEW_ADMIT_API = '/api/panel_assistant/usb/webview_admit';
 const HANDOVER_MS = 35000;
 const IPV4 = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/;
 const OUTCOME = /[a-z_]{1,48}/;
@@ -247,11 +248,42 @@ export function startReleaseHandoff(hass, installerUrl, {
     try { child.postMessage({ type: 'ha-paneld/usb-adb-key-result', nonce, key }, targetOrigin); }
     catch { /* The installer has gone. */ }
   }
+  // Check a USB-installed panel's WebView observation against Home Assistant's
+  // canonical profile policy before the installer posts /api/v1/webview.
+  async function admitWebView(data) {
+    if (!finished || !delivered || child.closed ||
+        !exactKeys(data, ['type', 'nonce', 'requestId', 'observation']) ||
+        !fullMatch(/[0-9a-f]{32}/, data.requestId) ||
+        !data.observation || typeof data.observation !== 'object' || Array.isArray(data.observation)) return;
+    let admitted = false;
+    let reason = 'policy_unavailable';
+    try {
+      const response = await hass.fetchWithAuth(WEBVIEW_ADMIT_API, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ observation: data.observation }),
+        redirect: 'error', signal: AbortSignal.timeout(Math.min(timeoutMs, 10000)),
+      });
+      const body = response.status === 200 ? await response.json().catch(() => null) : null;
+      if (body && typeof body.admitted === 'boolean') {
+        admitted = body.admitted;
+        reason = admitted ? null : (fullMatch(OUTCOME, body.reason) ? body.reason : 'policy_unavailable');
+      }
+    } catch { /* Offline or older HA fails closed instead of bypassing profile policy. */ }
+    if (!delivered || child.closed) return;
+    try {
+      child.postMessage({ type: 'ha-paneld/usb-webview-admit-result', nonce,
+        requestId: data.requestId, admitted, reason }, targetOrigin);
+    } catch { /* The installer has gone. */ }
+  }
   function receive(event) {
     if (event.source !== child || event.origin !== targetOrigin) return;
     if (event.data?.type === 'ha-paneld/usb-adb-key' && event.data.nonce === nonce &&
         exactKeys(event.data, ['type', 'nonce'])) {
       if (finished) void sendAdbKey();
+      return;
+    }
+    if (event.data?.type === 'ha-paneld/usb-webview-admit' && event.data.nonce === nonce) {
+      void admitWebView(event.data);
       return;
     }
     if (event.data?.type === 'ha-paneld/usb-admission' && event.data.nonce === nonce) {

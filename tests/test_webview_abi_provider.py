@@ -1018,3 +1018,245 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
         assert library.convergence(entry.entry_id)["state"] == "applied"
     finally:
         await worker.async_stop()
+
+
+async def test_usb_webview_admit_endpoint_enforces_canonical_profile_policy(
+    hass: HomeAssistant,
+    hass_client: Any,
+) -> None:
+    """USB installer WebView admission enforces PA's canonical profile policy."""
+    from custom_components.panel_assistant.browser_delivery import (
+        async_register_browser_delivery,
+    )
+
+    assert await async_setup_component(hass, "http", {})
+    async_register_browser_delivery(hass)
+    library = ProfileLibrary(hass)
+    await library.async_load()
+    tpa10_capped_yaml = """\
+schema: 2
+id: custom.tpa10-usb-cap
+version: 1.0.0
+display_name: Custom TPA10 USB Cap
+soc_class: rk3566
+metadata:
+  author: Maintainer
+  license: Apache-2.0
+  maturity: draft
+requires:
+  min_core_version: 1.1.0-rc1
+  drivers:
+    - update.webview
+match:
+  priority: 500
+  fallback: false
+  any:
+    - priority: 1000
+      all:
+        - field: model
+          op: equals
+          values:
+            - tpa10
+platform:
+  su_form: android
+  app_can_su: false
+hardware:
+  led:
+    mechanism: none
+  screen_off: daemon-blpower
+provisioning:
+  software:
+    webview:
+      abis:
+        - armeabi-v7a
+      providers:
+        - com.android.webview
+      max_major: 138
+"""
+    saved = await library.async_save(tpa10_capped_yaml, library.generation)
+    await library.async_assign(
+        "type", "tpa10", saved["profile"]["key"], library.generation
+    )
+    hass.data.setdefault(DOMAIN, {})[DATA_PROFILES] = library
+
+    client = await hass_client()
+    # Released TPA10 Chromium 156 pin is refused by the type-assigned 138 cap.
+    refused_cap = await client.post(
+        "/api/panel_assistant/usb/webview_admit",
+        json={
+            "observation": _observation(
+                profile_id="tpa10",
+                sdk=30,
+                supported_abis=["armeabi-v7a"],
+                provider_package="com.android.webview",
+                candidate_package="com.android.webview",
+                candidate_abis=["armeabi-v7a"],
+                candidate_version="156.0.8078.47",
+            )
+        },
+    )
+    assert refused_cap.status == 200
+    assert await refused_cap.json() == {
+        "admitted": False,
+        "reason": "unsupported_sdk",
+    }
+
+    # Wrong ABI on TPA10 is refused.
+    refused_abi = await client.post(
+        "/api/panel_assistant/usb/webview_admit",
+        json={
+            "observation": _observation(
+                profile_id="tpa10",
+                sdk=30,
+                supported_abis=["armeabi-v7a"],
+                provider_package="com.android.webview",
+                candidate_package="com.android.webview",
+                candidate_abis=["arm64-v8a"],
+                candidate_version="138.0.7204.63",
+            )
+        },
+    )
+    assert refused_abi.status == 200
+    assert await refused_abi.json() == {
+        "admitted": False,
+        "reason": "unsupported_abi",
+    }
+
+    # Compliant 32-bit com.android.webview Chromium 138 is admitted.
+    admitted = await client.post(
+        "/api/panel_assistant/usb/webview_admit",
+        json={
+            "observation": _observation(
+                profile_id="tpa10",
+                sdk=30,
+                supported_abis=["armeabi-v7a"],
+                provider_package="com.android.webview",
+                candidate_package="com.android.webview",
+                candidate_abis=["armeabi-v7a"],
+                candidate_version="138.0.7204.63",
+            )
+        },
+    )
+    assert admitted.status == 200
+    assert await admitted.json() == {"admitted": True, "reason": None}
+
+    # Malformed observation is rejected with 400.
+    bad = await client.post(
+        "/api/panel_assistant/usb/webview_admit",
+        json={"observation": {"schema": 99}},
+    )
+    assert bad.status == 400
+
+
+async def test_policy_tightened_during_mirror_fetch_refuses_before_webview_install(
+    hass: HomeAssistant,
+    tmp_path: Path,
+) -> None:
+    """Re-resolving live policy after mirror fetch blocks delivery when cap tightens."""
+    import contextlib
+
+    assert await async_setup_component(hass, "http", {})
+    panel_entry, _coordinator = _panel(hass)
+    hass.config_entries.async_update_entry(
+        panel_entry, data={**panel_entry.data, CONF_TRANSPORT_USER_ID: "owner"}
+    )
+    library = ProfileLibrary(hass)
+    await library.async_load()
+    hass.data.setdefault(DOMAIN, {})[DATA_PROFILES] = library
+
+    # Initially TPA10 has no max_major cap, so major 139 passes the pre-fetch check.
+    apk_bytes = _build_apk(
+        "com.android.webview",
+        ("armeabi-v7a",),
+        version_name="139.0.7258.143",
+    )
+    sha256 = hashlib.sha256(apk_bytes).hexdigest()
+    supply_dir = tmp_path / "supply"
+    supply_dir.mkdir()
+    apk_file = supply_dir / f"{sha256}.apk"
+    apk_file.write_bytes(apk_bytes)
+    tightened_yaml = """\
+schema: 2
+id: custom.tpa10-tightened
+version: 1.0.0
+display_name: TPA10 Tightened Mid-Fetch
+soc_class: rk3566
+metadata:
+  author: Maintainer
+  license: Apache-2.0
+  maturity: draft
+requires:
+  min_core_version: 1.1.0-rc1
+  drivers:
+    - update.webview
+match:
+  priority: 500
+  fallback: false
+  any:
+    - priority: 1000
+      all:
+        - field: model
+          op: equals
+          values:
+            - tpa10
+platform:
+  su_form: android
+  app_can_su: false
+hardware:
+  led:
+    mechanism: none
+  screen_off: daemon-blpower
+provisioning:
+  software:
+    webview:
+      abis:
+        - armeabi-v7a
+      providers:
+        - com.android.webview
+      max_major: 138
+"""
+
+    class _TighteningSupply(WebViewSupply):
+        @contextlib.asynccontextmanager
+        async def async_lease(self, digest: str, size: int) -> Any:
+            # While mirror acquisition awaits, the owner tightens TPA10's cap to 138.
+            saved = await library.async_save(tightened_yaml, library.generation)
+            await library.async_assign(
+                "panel",
+                panel_entry.entry_id,
+                saved["profile"]["key"],
+                library.generation,
+            )
+            async with super().async_lease(digest, size) as path:
+                yield path
+
+    supply = _TighteningSupply(hass, str(supply_dir))
+    hass.data.setdefault(DOMAIN, {})[DATA_SUPPLY] = supply
+
+    observed_139 = _observation(
+        profile_id="tpa10",
+        sdk=30,
+        supported_abis=["armeabi-v7a"],
+        provider_package="com.android.webview",
+        candidate_package="com.android.webview",
+        candidate_abis=["armeabi-v7a"],
+        candidate_version="139.0.7258.143",
+        candidate_sha256=sha256,
+        candidate_size=len(apk_bytes),
+        accepts_blob=True,
+    )
+    manage = AsyncMock(return_value=observed_139)
+    with (
+        patch(
+            "custom_components.panel_assistant.repairs_webview.async_get_sessions"
+        ) as sessions,
+        patch(
+            "custom_components.panel_assistant.repairs_webview.async_manage",
+            manage,
+        ),
+    ):
+        sessions.return_value.get.return_value = _session(panel_entry)
+        result = await async_update_webview(hass, panel_entry.entry_id)
+
+    assert result == "unsupported_sdk"
+    assert [call.args[2] for call in manage.await_args_list] == ["webview.observe"]

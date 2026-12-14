@@ -22,7 +22,7 @@ import shutil
 import struct
 import tempfile
 import zipfile
-from collections.abc import AsyncIterator, Collection
+from collections.abc import AsyncIterator, Callable, Collection
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
@@ -416,17 +416,14 @@ def inspect_webview_apk(path: str) -> tuple[str | None, frozenset[str], str | No
     return None, abis, None
 
 
-def apk_compatibility_refusal(
-    path: str,
+def _inspected_apk_refusal(
+    package_name: str | None,
+    apk_abis: frozenset[str],
+    version_name: str | None,
     policy: WebViewPolicy = EMPTY_WEBVIEW_POLICY,
     supported_abis: Collection[str] = (),
     expected_package: str | None = None,
 ) -> str | None:
-    """Verify a downloaded WebView APK's package, ABIs and Chromium major."""
-    try:
-        package_name, apk_abis, version_name = inspect_webview_apk(path)
-    except zipfile.BadZipFile, KeyError, OSError, struct.error:
-        return "mismatch"
     if not package_name:
         return "different_provider"
     if not policy.admits_package(package_name):
@@ -442,6 +439,27 @@ def apk_compatibility_refusal(
     return None
 
 
+def apk_compatibility_refusal(
+    path: str,
+    policy: WebViewPolicy = EMPTY_WEBVIEW_POLICY,
+    supported_abis: Collection[str] = (),
+    expected_package: str | None = None,
+) -> str | None:
+    """Verify a downloaded WebView APK's package, ABIs and Chromium major."""
+    try:
+        package_name, apk_abis, version_name = inspect_webview_apk(path)
+    except zipfile.BadZipFile, KeyError, OSError, struct.error:
+        return "mismatch"
+    return _inspected_apk_refusal(
+        package_name,
+        apk_abis,
+        version_name,
+        policy,
+        supported_abis,
+        expected_package,
+    )
+
+
 @contextlib.asynccontextmanager
 async def async_offer_webview(
     hass: HomeAssistant,
@@ -450,6 +468,7 @@ async def async_offer_webview(
     size: int,
     *,
     policy: WebViewPolicy | None = None,
+    policy_resolver: Callable[[], WebViewPolicy] | None = None,
     supported_abis: Collection[str] = (),
     expected_package: str | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
@@ -460,17 +479,42 @@ async def async_offer_webview(
     """
     supply = await async_get_webview_supply(hass)
     async with supply.async_lease(sha256, size) as path:
-        active_policy = policy or EMPTY_WEBVIEW_POLICY
-        if not active_policy.is_empty or supported_abis or expected_package is not None:
-            refusal = await hass.async_add_executor_job(
-                apk_compatibility_refusal,
-                path,
-                active_policy,
-                supported_abis,
-                expected_package,
+        initial_policy = (
+            policy_resolver()
+            if policy_resolver is not None
+            else (policy or EMPTY_WEBVIEW_POLICY)
+        )
+        if (
+            not initial_policy.is_empty
+            or supported_abis
+            or expected_package is not None
+        ):
+            try:
+                (
+                    package_name,
+                    apk_abis,
+                    version_name,
+                ) = await hass.async_add_executor_job(inspect_webview_apk, path)
+            except zipfile.BadZipFile, KeyError, OSError, struct.error:
+                raise SupplyError("mismatch") from None
+            live_policy = (
+                policy_resolver() if policy_resolver is not None else initial_policy
             )
-            if refusal is not None:
-                raise SupplyError(refusal)
+            if (
+                not live_policy.is_empty
+                or supported_abis
+                or expected_package is not None
+            ):
+                refusal = _inspected_apk_refusal(
+                    package_name,
+                    apk_abis,
+                    version_name,
+                    live_policy,
+                    supported_abis,
+                    expected_package,
+                )
+                if refusal is not None:
+                    raise SupplyError(refusal)
         _token, reference = async_get_blobs(hass).download_file(
             entry_id, path, size, sha256, APK_TYPE
         )

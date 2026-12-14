@@ -245,7 +245,11 @@ async def async_update_webview(
                 and status.eligible
                 and status.candidate_sha256
             ):
-                policy = webview_policy_for_entry(hass, entry_id, status.profile_id)
+
+                def resolve_live_policy() -> WebViewPolicy:
+                    return webview_policy_for_entry(hass, entry_id, status.profile_id)
+
+                policy = resolve_live_policy()
                 if mismatch := candidate_refusal(status, policy):
                     _LOGGER.warning(
                         "%s WebView candidate %s refused for %s (%s)",
@@ -271,7 +275,7 @@ async def async_update_webview(
                                 entry_id,
                                 status.candidate_sha256,
                                 status.candidate_size,
-                                policy=policy,
+                                policy_resolver=resolve_live_policy,
                                 supported_abis=status.supported_abis,
                                 expected_package=status.candidate_package
                                 or status.provider_package,
@@ -290,6 +294,16 @@ async def async_update_webview(
                         # The panel still tries panel-assistant.io itself.
                         supply_cause = err.cause
                     contact_deadline.reschedule(asyncio.get_running_loop().time() + 120)
+                    if mismatch := candidate_refusal(status, resolve_live_policy()):
+                        _LOGGER.warning(
+                            "%s WebView candidate %s refused before delivery "
+                            "for %s (%s)",
+                            entry.title,
+                            status.candidate_sha256,
+                            status.profile_id or "panel",
+                            mismatch,
+                        )
+                        return mismatch
                 current = session()
                 if current is None:
                     raise ConnectionError("panel_reconnecting")

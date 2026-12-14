@@ -218,6 +218,50 @@ export function requestPanelAssistantKey({ windowObject = window, options, timeo
   });
 }
 
+// Ask the Home Assistant window that opened this installer whether the panel's
+// observed WebView candidate passes its profile ABI, provider and Chromium cap.
+// Fails closed when Home Assistant is gone, older or refuses the candidate.
+export function requestWebViewAdmission({ windowObject = window, options, observation, timeoutMs = 10000 } = {}) {
+  return new Promise(resolve => {
+    const source = windowObject.opener;
+    if (!options || !source || source.closed || !observation || typeof observation !== 'object') {
+      resolve({ admitted: false, reason: 'policy_unavailable' });
+      return;
+    }
+    const requestId = newNonce(windowObject.crypto);
+    let timer;
+    const done = verdict => {
+      clearTimeout(timer);
+      windowObject.removeEventListener('message', receive);
+      resolve(verdict);
+    };
+    function receive(event) {
+      if (event.source !== source || event.origin !== options.origin ||
+          event.data?.nonce !== options.nonce ||
+          event.data?.type !== 'ha-paneld/usb-webview-admit-result' ||
+          event.data?.requestId !== requestId) return;
+      if (!exactKeys(event.data, ['type', 'nonce', 'requestId', 'admitted', 'reason']) ||
+          typeof event.data.admitted !== 'boolean') {
+        done({ admitted: false, reason: 'policy_unavailable' });
+        return;
+      }
+      if (event.data.admitted === true) {
+        done({ admitted: true, reason: null });
+        return;
+      }
+      const reason = typeof event.data.reason === 'string' && /^[a-z0-9_]{1,48}$/.test(event.data.reason)
+        ? event.data.reason : 'policy_unavailable';
+      done({ admitted: false, reason });
+    }
+    windowObject.addEventListener('message', receive);
+    timer = setTimeout(() => done({ admitted: false, reason: 'policy_unavailable' }), timeoutMs);
+    try {
+      source.postMessage({ type: 'ha-paneld/usb-webview-admit', nonce: options.nonce,
+        requestId, observation }, options.origin);
+    } catch { done({ admitted: false, reason: 'policy_unavailable' }); }
+  });
+}
+
 // The order that matters: the handover lands before the panel's setup page is
 // opened, because the wizard decides its steps when it loads. The final app
 // acceptance must succeed even when the best-effort handover fails.
