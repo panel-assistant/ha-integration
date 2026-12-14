@@ -8,6 +8,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
+from adb_shell.exceptions import (
+    AdbConnectionError,
+    AdbTimeoutError,
+    TcpTimeoutException,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
@@ -134,12 +139,21 @@ async def test_changed_panel_or_installed_bytes_refuses_native_resume(
 
 
 @pytest.mark.parametrize(
-    "reply",
+    ("reply", "step"),
     [
-        _single_output("VENDOR_DISPLAY_SETTLEMENT", NONCES[3], ["error"], 0),
-        _single_output("VENDOR_DISPLAY_SETTLEMENT", NONCES[3], ["settled"], 1),
-        b"connection lost during native resume",
-        TimeoutError(),
+        (
+            _single_output("VENDOR_DISPLAY_SETTLEMENT", NONCES[3], ["error"], 0),
+            "unreadable",
+        ),
+        (
+            _single_output("VENDOR_DISPLAY_SETTLEMENT", NONCES[3], ["settled"], 1),
+            "unreadable",
+        ),
+        (b"connection lost during native resume", "transport"),
+        (AdbConnectionError("closed"), "transport"),
+        (TimeoutError(), "timeout"),
+        (AdbTimeoutError(), "timeout"),
+        (TcpTimeoutException("idle"), "timeout"),
     ],
 )
 async def test_unproven_native_resume_is_ambiguous_after_mutation(
@@ -148,16 +162,19 @@ async def test_unproven_native_resume_is_ambiguous_after_mutation(
     target: AdbInstallTarget,
     descriptor: InstallDescriptor,
     reply: bytes | Exception,
+    step: str,
 ) -> None:
+    """An answer that never arrived whole is still ambiguous, and says how."""
     fake = FakeDevice([*_installed_reads(), reply])
     _install_fakes(monkeypatch, [fake])
 
-    with pytest.raises(InstallAdbError) as caught:
+    with pytest.raises(DisplaySettlementError) as caught:
         await async_settle_vendor_display(
             target, signer, descriptor, expected_root_mode=AdbRootMode.ROOTLESS
         )
 
     assert caught.value.code is InstallAdbErrorCode.LAUNCH_AMBIGUOUS
+    assert caught.value.step == step
     assert len(fake.commands) == 4
     assert fake.closed
 
@@ -326,6 +343,8 @@ class ShellySettlementHarness(Harness):
     ) -> LaunchOutcome:
         if self.launch_arguments:
             assert self.settled, "The final app launch must follow native settlement"
+            if self.settlement_fault == "relaunch":
+                raise InstallAdbError(InstallAdbErrorCode.LAUNCH_AMBIGUOUS)
         outcome = await super().async_launch(
             target,
             signer,
@@ -416,6 +435,7 @@ async def test_shelly_incomplete_settlement_or_changed_custody_never_accepts_set
     ("fault", "subcode"),
     [
         ("named", "display_settlement:vendor_not_resumed"),
+        ("relaunch", "display_settlement:relaunch"),
         ("ambiguous", "adb:launch_ambiguous"),
     ],
 )

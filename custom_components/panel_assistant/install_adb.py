@@ -225,10 +225,12 @@ class StagedApk:
 
 
 class DisplaySettlementError(InstallAdbError):
-    """The vendor display settlement ran and named the step it stopped at.
+    """The vendor display settlement started and did not finish.
 
     The app was not launched again, and the vendor may have been started or
-    sent HOME, so the install still needs verification; ``step`` says why.
+    sent HOME, so the install still needs verification. ``step`` says why: the
+    step the program named, or ``timeout``, ``transport`` or ``unreadable`` when
+    its answer never arrived whole.
     """
 
     def __init__(self, step: str) -> None:
@@ -1571,12 +1573,14 @@ async def async_settle_vendor_display(
         _UnsafeAdbPacket,
         VendorResponseError,
         *_ADB_EXCEPTIONS,
-    ):
-        raise InstallAdbError(
-            InstallAdbErrorCode.LAUNCH_AMBIGUOUS
-            if mutation_started
-            else InstallAdbErrorCode.TARGET_UNREACHABLE
-        ) from None
+    ) as err:
+        if not mutation_started:
+            raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE) from None
+        if isinstance(err, (TimeoutError, AdbTimeoutError, TcpTimeoutException)):
+            raise DisplaySettlementError("timeout") from None
+        if isinstance(err, VendorResponseError):
+            raise DisplaySettlementError("unreadable") from None
+        raise DisplaySettlementError("transport") from None
     finally:
         await _async_close(device)
 
