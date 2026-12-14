@@ -94,11 +94,21 @@ class SharedWakeWord:
     earlier: tuple[str, ...] = ()
 
 
-def _bounded_arena(manifest: str) -> bool:
-    """Mirror the panel's 0..1 MiB arena bound before retaining native input."""
+def _bounded_micro_params(manifest: str) -> bool:
+    """Keep models within the panel's feature, window and memory bounds."""
     try:
-        arena = json.loads(manifest).get("micro", {}).get("tensor_arena_size", 0)
-        return isinstance(arena, int) and 0 <= arena <= 1048576
+        micro = json.loads(manifest).get("micro")
+        step = micro.get("feature_step_size")
+        window = micro.get("sliding_window_size")
+        arena = micro.get("tensor_arena_size", 0)
+        return (
+            type(step) is int
+            and 1 <= step <= 30
+            and type(window) is int
+            and 1 <= window <= 1000
+            and type(arena) is int
+            and 0 <= arena <= 1048576
+        )
     except AttributeError, TypeError, ValueError:
         return False
 
@@ -145,7 +155,7 @@ class SharedWakeWords:
                         )
                     except KeyError, TypeError:
                         continue
-                    if WAKE_WORD_ID.match(word.id) and _bounded_arena(word.manifest):
+                    if WAKE_WORD_ID.match(word.id):
                         self._words[word.id] = word
             return self._words
 
@@ -172,7 +182,7 @@ class SharedWakeWords:
             or not isinstance(phrase, str)
             or not isinstance(manifest, str)
             or len(manifest.encode()) > MAX_MANIFEST_BYTES
-            or not _bounded_arena(manifest)
+            or not _bounded_micro_params(manifest)
             or not isinstance(encoded, str)
         ):
             return
@@ -276,6 +286,9 @@ class SharedWakeWords:
         reported = {word.id: word.sha256 for word in voice.wake_words}
         # A copy: a model recorded while this awaits a panel must not break it.
         for word in list(words.values()):
+            # Retain earlier copies for replacement without sending unsafe models.
+            if not _bounded_micro_params(word.manifest):
+                continue
             if word.id in reported:
                 held = reported[word.id]
                 if held == word.sha256:

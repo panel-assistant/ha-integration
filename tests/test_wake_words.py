@@ -609,19 +609,31 @@ async def test_two_imports_of_one_name_at_once_keep_the_earlier_copy_replaceable
     assert last["replaces"] == [hashlib.sha256(earlier).hexdigest()], imports
 
 
-@pytest.mark.parametrize("arena", [2147483647, 1048577, -1])
-async def test_an_oversized_arena_is_not_retained_or_distributed(
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("tensor_arena_size", 2147483647),
+        ("tensor_arena_size", 1048577),
+        ("tensor_arena_size", -1),
+        ("feature_step_size", 31),
+        ("feature_step_size", 0),
+        ("sliding_window_size", 1001),
+        ("sliding_window_size", 0),
+    ],
+)
+async def test_invalid_model_parameters_are_not_retained_or_distributed(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     entry: MockConfigEntry,  # noqa: F811
     panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
-    arena: int,
+    field: str,
+    value: int,
 ) -> None:
     kitchen, hall, _ = panels
     kitchen.answers["voice.wake_words.set"] = _installed
     hall.answers["voice.wake_words.import"] = _installed
     manifest = json.loads(MANIFEST)
-    manifest["micro"]["tensor_arena_size"] = arena
+    manifest["micro"][field] = value
     admin = await hass_ws_client(hass)
     reply = await _ui(
         admin,
@@ -685,7 +697,17 @@ async def test_bounded_arena_is_shared_through_the_sidebar(
     )
 
 
-async def test_retained_oversized_arena_is_not_redistributed_after_restart(
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("tensor_arena_size", 2147483647),
+        ("feature_step_size", 31),
+        ("sliding_window_size", 1001),
+    ],
+)
+async def test_retained_invalid_model_is_not_redistributed_after_restart(
+    field: str,
+    value: int,
     hass: HomeAssistant,
     panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
 ) -> None:
@@ -700,7 +722,7 @@ async def test_retained_oversized_arena_is_not_redistributed_after_restart(
     )
     (model_dir / f"{hashlib.sha256(MODEL).hexdigest()}.tflite").write_bytes(MODEL)
     manifest = json.loads(MANIFEST)
-    manifest["micro"]["tensor_arena_size"] = 2147483647
+    manifest["micro"][field] = value
     await Store(hass, wake_words.STORAGE_VERSION, wake_words.STORAGE_KEY).async_save(
         {
             "words": [
