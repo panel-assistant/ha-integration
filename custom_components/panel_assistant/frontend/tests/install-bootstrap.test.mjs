@@ -32,7 +32,7 @@ test('the actual installer bootstrap refuses saved offline files before opening 
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--input-type=module', '-e', script], { stdio: 'pipe' }));
 });
 
-for (const locale of ['en', 'de']) test(`a failed handoff from Home Assistant offers the way back it names (${locale})`, () => {
+for (const locale of ['en', 'de']) test(`a failed handoff explains how to restart from Home Assistant (${locale})`, () => {
   const main = new URL('../src/install-main.mjs', import.meta.url).href;
   const script = `
     import assert from 'node:assert/strict';
@@ -57,7 +57,7 @@ for (const locale of ['en', 'de']) test(`a failed handoff from Home Assistant of
     await import(${JSON.stringify(main)});
     assert.equal(node('step-error').hidden, false);
     assert.equal(node('error-text').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS[locale].installer.handoffFailure)});
-    assert.equal(node('retry').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS[locale].installer.backToHa)});
+    assert.equal(node('retry').hidden, true);
     // The installer's own pending timers (the 15 s slow-preparation notice) would otherwise hold the process open.
     process.exit(0);
   `;
@@ -95,6 +95,10 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     Object.defineProperty(globalThis, 'navigator', { value: { locks: {}, usb: {} }, configurable: true });
     globalThis.indexedDB = {};
     globalThis.calls = calls;
+    globalThis.authenticateRelease = async () => {
+      if (scenario === 'handoff_lost') throw new Error('handoff_cancelled');
+      return {};
+    };
     globalThis.portOptions = null;
     globalThis.controllerOptions = null;
     globalThis.installResolve = null;
@@ -109,7 +113,7 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       'job-store.mjs': 'export const openJobStore = async () => ({ close() {} });',
       'usb-transaction-ports.mjs': 'export function createUsbTransactionPorts(options) { globalThis.portOptions = options; return { appPort: () => 8888 }; }',
       'install-controller.mjs': 'export function createInstallController(options) { globalThis.controllerOptions = options; return { preview: async () => { globalThis.calls.preview++; return '+JSON.stringify({receipt:null,adopt:scenario==='adopt',discarded:scenario==='adopt'?{reason:'RAW_REASON'}:null})+'; }, install: async () => { globalThis.calls.install++; return new Promise((resolve, reject) => { globalThis.installResolve = resolve; globalThis.installReject = reject; }); }, completeSetup: async () => { globalThis.settlementStarted = true; if (globalThis.settlementHold) return new Promise(resolve => { globalThis.settlementResolve = resolve; }); return {}; } }; }',
-      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const requestPanelAssistantKey = async () => null; export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({}) }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; options.support("Setup handover", "RAW_OUTCOME"); await options.beforeOpen(); options.open(url); };',
+      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const requestPanelAssistantKey = async () => null; export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: globalThis.authenticateRelease }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; options.support("Setup handover", "RAW_OUTCOME"); await options.beforeOpen(); options.open(url); };',
       'panel-address.mjs': 'export const readSetupUrl = async () => null;',
     };
     if (scenario === 'foreign' || scenario === 'settlement_interrupted') {
@@ -132,6 +136,14 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     await tick();
     await node('connect').listeners.get('click')();
     assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 0, handover: 0 });
+    if (scenario === 'handoff_lost') {
+      await assert.rejects(portOptions.authenticate(), /handoff_cancelled/);
+      portOptions.quarantine();
+      assert.equal(node('step-error').hidden, false);
+      assert.equal(node('error-text').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.handoffFailure)});
+      assert.equal(node('retry').hidden, true);
+      process.exit(0);
+    }
     assert.equal(node('journey').children.findIndex(item => item.attributes.has('aria-current')), 2);
     if (scenario === 'adopt') {
       assert.equal(node('step-confirm').hidden, false);
@@ -233,6 +245,8 @@ test('every admitted catalogue redraws consent, progress, completion and refusal
 });
 
 test('a foreign-server completion translates with a setup link and switches back to English', () => renderedJourney('foreign', 'de', true));
+
+test('a failed handoff stays visible after the transaction stops', () => renderedJourney('handoff_lost'));
 
 test('losing USB while display settlement is pending cannot mark finished or open setup', () => renderedJourney('settlement_interrupted'));
 

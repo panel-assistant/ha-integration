@@ -56,7 +56,7 @@ const supported = Boolean(manager && navigator.locks && globalThis.indexedDB);
 let release, raw, adb, sessionAdb, store, controller, transactionPorts;
 let handoff, handoffSettings, incomingAuthenticate, panelAssistantKey;
 let anotherHomeAssistant = false;
-let busy = false, quarantined = false;
+let busy = false, quarantined = false, handoffFailed = false;
 let receipt = null;
 let deadline;
 let rejectStop;
@@ -109,21 +109,33 @@ function closeResources() {
   try { store?.close(); } catch { /* The connection is already closed. */ }
 }
 
+function hasLiveOpener() {
+  const opener = window.opener;
+  return Boolean(opener && !opener.closed);
+}
+
 // Any safety fault ends this connection. The saved job survives in this
-// browser, so pressing Try again reconnects and carries on from where it stopped.
+// browser, so pressing Try again reconnects when Home Assistant still has
+// the signed handoff.
 function quarantine(key = 'installErrorConnection', group = 'errors') {
   // After success, closing our own USB connection (or the person unplugging)
-  // is not a failure: release quietly and never flash the error screen.
-  if (finished) { quarantined = true; closeResources(); return; }
-  if (!quarantined) {
-    support('stopped', null, { messageKey: key, group });
+  // releases quietly. An explicit handoff failure can also come from Retry
+  // after a failed network reconnect already attempted to restart adbd.
+  if (finished && key !== 'handoffFailure') { quarantined = true; closeResources(); return; }
+  const terminalHandoff = key === 'handoffFailure' || !hasLiveOpener();
+  const firstStop = !quarantined;
+  if (firstStop) {
     quarantined = true;
     clearTimeout(deadline);
     handoff?.cancel();
     rejectStop(new Error('session_closed'));
+  }
+  if (firstStop || (terminalHandoff && !handoffFailed)) {
+    if (terminalHandoff) { key = 'handoffFailure'; group = 'installer'; }
+    support('stopped', null, { messageKey: key, group });
     message('error-text', key, group);
-    // This error sends the person back to Home Assistant; the button says so.
-    if (key === 'handoffFailure') message('retry', 'backToHa');
+    handoffFailed = terminalHandoff;
+    if (handoffFailed) element('retry').hidden = true;
     show('error');
   }
   closeResources();
@@ -131,7 +143,7 @@ function quarantine(key = 'installErrorConnection', group = 'errors') {
 
 function ensureCurrent() {
   if (quarantined) throw new Error('session_closed');
-  if (!incomingAuthenticate || !window.opener || window.opener.closed) {
+  if (!incomingAuthenticate || !hasLiveOpener()) {
     quarantine('handoffFailure', 'installer');
     throw new Error('handoff_invalid');
   }
@@ -160,8 +172,9 @@ function failureCode(error) {
     ? 'usb_busy' : error?.code ?? error?.message;
 }
 function noteFailure(error) {
+  // A handoff stop already tells the person to start again in Home Assistant.
   const code = failureCode(error);
-  if (!firstFailure && code && code !== 'session_closed') {
+  if (!handoffFailed && !firstFailure && code && code !== 'session_closed' && code !== 'handoff_cancelled') {
     firstFailure = code;
     support('cause', String(error?.code ?? error?.message ?? error));
     // Which check refused, when the step names it (the permission parsers do).
@@ -184,7 +197,10 @@ function releaseReady(verified) {
 
 // Starting again stays in this window: the Home Assistant tab hands a reloaded
 // window the same verified release, and the saved job resumes where it stopped.
-element('retry').addEventListener('click', () => { window.location.reload(); });
+element('retry').addEventListener('click', () => {
+  if (hasLiveOpener()) window.location.reload();
+  else quarantine('handoffFailure', 'installer');
+});
 let leaving = false;
 let finished = false;
 window.addEventListener('pagehide', () => { if (!leaving) quarantine('pageClosed', 'installer'); });
@@ -235,7 +251,10 @@ connect.addEventListener('click', async () => {
         adb: sessionAdb, usbDevice: raw, ensureCurrent,
         authenticate: async () => {
           ensureCurrent();
-          const verified = await incomingAuthenticate();
+          const verified = await incomingAuthenticate().catch(error => {
+            quarantine('handoffFailure', 'installer');
+            throw error;
+          });
           ensureCurrent();
           return verified;
         },
@@ -361,9 +380,11 @@ async function reconnect() {
   clearTimeout(deadline);
   support('alreadyInstalled', 'reconnect');
   const outcome = await ensureNetworkAdb(sessionAdb, { beforeRestart: () => { finished = true; } });
+  if (handoffFailed) return;
   support('networkAdb', outcome);
   finished = true;
   if (outcome === 'failed') {
+    if (!hasLiveOpener()) { quarantine('handoffFailure', 'installer'); return; }
     // The session may already be gone with adbd, so say it directly. Home
     // Assistant cannot reach this panel, so the way on is another attempt.
     message('error-text', 'installErrorConnection', 'errors');
@@ -376,6 +397,7 @@ async function reconnect() {
 }
 
 function finish(url) {
+  if (handoffFailed) return;
   finished = true;
   show('done');
   const link = element('open-setup');
