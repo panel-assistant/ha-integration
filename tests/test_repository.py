@@ -635,7 +635,7 @@ def test_shipped_translation_catalogues_preserve_machine_contracts(
 async def test_home_assistant_serves_native_translations(
     hass: HomeAssistant, language: str, category: str
 ) -> None:
-    """Native flow, Repair, entity and error categories reach HA without fallback."""
+    """Core serves native text, with English for pending Repair placeholders."""
     source = _load_translation_catalogue(INTEGRATION / "translations" / "en.json")
     target = _load_translation_catalogue(
         INTEGRATION / "translations" / f"{language}.json"
@@ -647,6 +647,21 @@ async def test_home_assistant_serves_native_translations(
     }
     assert _translation_shape(target[category]) == _translation_shape(source[category])
     actual = await async_get_translations(hass, language, category, {"panel_assistant"})
+    if category == "issues":
+        # Core rejects stale placeholder sets until the retry text is translated.
+        # Check its exact fallback on the changed leaves, and keep checking the
+        # native text everywhere else, including as soon as a locale catches up.
+        for path, english in _translation_leaves(source[category]).items():
+            if not path[0].startswith("installer_failure") or path[1:] not in {
+                ("fix_flow", "step", "init", "description"),
+                ("fix_flow", "step", "retry_error", "title"),
+                ("fix_flow", "progress", "retrying"),
+            }:
+                continue
+            key = prefix + ".".join(path)
+            missing = set(_placeholders(english)) - set(_placeholders(expected[key]))
+            if missing and missing <= {"panel", "retry_guidance"}:
+                expected[key] = english
     assert actual == expected
 
 
