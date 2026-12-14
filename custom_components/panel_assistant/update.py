@@ -243,6 +243,48 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             entry_state_changed()
         self.async_on_remove(self._cancel_route_refresh)
         self._schedule_route_refresh()
+        from .panel_updates import async_get_panel_updates
+
+        if (updates := async_get_panel_updates(self.hass)) is not None:
+            updates.add(self._entry_id, self)
+            self.async_on_remove(partial(updates.remove, self._entry_id, self))
+
+    @callback
+    def set_auto_update(self, enabled: bool, *, write: bool = True) -> None:
+        """Show whether Panel Assistant installs this panel's updates itself."""
+        if self._attr_auto_update == enabled:
+            return
+        self._attr_auto_update = enabled
+        if write:
+            self.async_write_ha_state()
+
+    def panel_name(self) -> str:
+        """The panel's name as Home Assistant shows it."""
+        return self._panel_name()
+
+    def auto_install_offer(self) -> tuple[str, ReleaseArtifact] | None:
+        """The newer app release Install would put on the panel now, if any.
+
+        Its label and the exact artifact, which the automatic install pins so a
+        refreshed offer cannot change what it installs. Not an offer that
+        installs only the WebView, nor a test build from the feed: those stay
+        for the owner. A skipped version counts.
+        """
+        if not self.available or self.in_progress:
+            return None
+        installed, latest = self.installed_version, self.latest_version
+        if (
+            installed is None
+            or latest is None
+            or latest == installed
+            or not self.version_is_newer(latest, installed)
+        ):
+            return None
+        # No newer app (a WebView-only offer included), or a feed test build.
+        artifact = self._offer.host_release()
+        if artifact is None or is_feed_build_tag(artifact.tag):
+            return None
+        return latest, artifact
 
     def _handle_coordinator_update(self) -> None:
         """Re-read the build number whenever the app on the panel changes."""

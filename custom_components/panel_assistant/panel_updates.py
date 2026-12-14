@@ -1,0 +1,363 @@
+"""Update every panel automatically when Panel Assistant offers a newer app.
+
+One All panels System setting, kept by Panel Assistant alone: the panels never
+see it, so unlike the other System settings no panel can keep its own value.
+While it is on, Panel Assistant installs each panel's offered app release
+through that panel's own update entity, by the ``update.install`` service that
+Update all also calls:
+
+- one panel at a time, in name order;
+- a panel that is offline is installed when it comes back, since its entity's
+  state changes then and that starts a pass;
+- only the app build this Panel Assistant release declares
+  (``const.PAIRED_APP``, set by the release that pairs the two), so the
+  binding comes with the Panel Assistant update itself, never from when the
+  release catalogue was read or from a version number an app-only release
+  might share. Any other app release, a WebView-only offer and a test build
+  from the build feed stay for the owner; a Panel Assistant release that
+  declares no app installs nothing;
+- the release chosen is pinned through the install, as the Repair's Try again
+  pins it, so an offer refreshed in between cannot change what is installed;
+- a version the owner skipped is installed anyway: with ``auto_update`` on,
+  Home Assistant no longer lets the owner clear a skip;
+- a failed install leaves the panel's one failed-update Repair, and Panel
+  Assistant does not try that panel again while it stands; its Try again is
+  the retry. A target that failed without a Repair is tried again after
+  ``RETRY_AFTER``, after the panel reconnects, or when the offer changes.
+
+While the setting is on the update entities report ``auto_update``. Home
+Assistant uses it only to refuse Skip; it still lists a pending update, so the
+updates leave Settings > Updates only because they are installed promptly.
+
+Default: on for a new install, known positively: every panel was added after
+this Panel Assistant code was first imported in this Home Assistant run, which
+is before any panel of a new install can exist. An install with any panel added
+earlier keeps manual updates until the owner turns it on. The choice is saved
+when it is first made, with a panel to judge by, so it never changes later.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Final
+
+import voluptuous as vol
+from homeassistant.components import websocket_api
+from homeassistant.components.websocket_api.connection import ActiveConnection
+from homeassistant.components.websocket_api.decorators import (
+    async_response,
+    require_admin,
+    websocket_command,
+)
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    EVENT_HOMEASSISTANT_STOP,
+    STATE_UNAVAILABLE,
+)
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_state_change_event,
+)
+from homeassistant.helpers.storage import Store
+
+from . import update_policy
+from .const import DOMAIN, LOADED_AT
+from .update_offer import stable_retry_artifact
+
+if TYPE_CHECKING:
+    from .release import ReleaseArtifact
+    from .update import HaPaneldUpdateEntity
+
+_LOGGER = logging.getLogger(__name__)
+
+DATA_PANEL_UPDATES: Final = "panel_updates"
+STORAGE_KEY: Final = f"{DOMAIN}.panel_updates"
+STORAGE_VERSION: Final = 1
+# What a new install starts with.
+DEFAULT_NEW_INSTALL: Final = True
+# A target that failed without leaving a Repair is tried again after this:
+# the update entity's own route refresh interval (update._ROUTE_REFRESH_INTERVAL).
+RETRY_AFTER: Final = 10 * 60
+
+
+class PanelUpdates:
+    """The owner's choice and the one pass that installs panels in turn."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self._hass = hass
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+        self._enabled = False
+        self._decided = False
+        # entry id -> the panel's update entity, while it is added.
+        self._entities: dict[str, HaPaneldUpdateEntity] = {}
+        # entry id -> (target, when) of the last automatic attempt.
+        self._attempted: dict[str, tuple[str, float]] = {}
+        self._task: asyncio.Task[None] | None = None
+        self._again = False
+        self._running = False
+        # entry id -> the wake for its retry after RETRY_AFTER.
+        self._timers: dict[str, Callable[[], None]] = {}
+        # The state listener on the panels' update entities, while it is on.
+        self._unlisten: Callable[[], None] | None = None
+        self._stopping = False
+
+    @property
+    def enabled(self) -> bool:
+        """Whether panels are updated automatically."""
+        return self._enabled
+
+    async def async_load(self) -> None:
+        """Read the choice; at the first load decide it once and save it."""
+        stored = await self._store.async_load()
+        if isinstance(stored, dict) and isinstance(stored.get("enabled"), bool):
+            self._enabled = stored["enabled"]
+            self._decided = True
+        else:
+            await self._async_decide()
+        self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._stop)
+
+    async def _async_decide(self) -> None:
+        """Make the first choice once there is a panel to judge by, and save it."""
+        entries = self._hass.config_entries.async_entries(DOMAIN)
+        if self._decided or not entries:
+            return
+        fresh = all(entry.created_at.timestamp() >= LOADED_AT for entry in entries)
+        self._decided = True
+        self._enabled = DEFAULT_NEW_INSTALL and fresh
+        await self._store.async_save({"enabled": self._enabled})
+        for entity in list(self._entities.values()):
+            entity.set_auto_update(self._enabled)
+        self.poke()
+
+    async def async_set_enabled(self, enabled: bool) -> None:
+        """Save the owner's choice and show it on every panel's update."""
+        from .transport_sessions import async_sidebar_changed
+
+        self._enabled = enabled
+        self._decided = True
+        await self._store.async_save({"enabled": self._enabled})
+        for entity in list(self._entities.values()):
+            entity.set_auto_update(enabled)
+        async_sidebar_changed(self._hass, "system")
+        self.poke()
+
+    @callback
+    def add(self, entry_id: str, entity: HaPaneldUpdateEntity) -> None:
+        """A panel's update entity was added."""
+        self._entities[entry_id] = entity
+        entity.set_auto_update(self._enabled, write=False)
+        if not self._decided:
+            self._hass.async_create_task(self._async_decide())
+        self._listen()
+        self.poke()
+
+    @callback
+    def remove(self, entry_id: str, entity: HaPaneldUpdateEntity) -> None:
+        """A panel's update entity was removed."""
+        if self._entities.get(entry_id) is entity:
+            del self._entities[entry_id]
+            if (wake := self._timers.pop(entry_id, None)) is not None:
+                wake()
+            self._listen()
+
+    @callback
+    def _listen(self) -> None:
+        """Follow the panels' update entities only, never every state change."""
+        if self._unlisten is not None:
+            self._unlisten()
+            self._unlisten = None
+        entity_ids = [e.entity_id for e in self._entities.values() if e.entity_id]
+        if not self._stopping and entity_ids:
+            self._unlisten = async_track_state_change_event(
+                self._hass, entity_ids, self._state_changed
+            )
+
+    @callback
+    def _state_changed(self, event: Event[Any]) -> None:
+        old, new = event.data.get("old_state"), event.data.get("new_state")
+        if (
+            old is not None
+            and new is not None
+            and old.state == STATE_UNAVAILABLE
+            and new.state != STATE_UNAVAILABLE
+        ):
+            # Back from offline: a target that failed may be tried again.
+            for entry_id, entity in self._entities.items():
+                if entity.entity_id == new.entity_id:
+                    self._attempted.pop(entry_id, None)
+        self.poke()
+
+    @callback
+    def poke(self) -> None:
+        """Start a pass, or ask the running one to look again when it ends."""
+        if not self._enabled or self._stopping:
+            return
+        # A flag, not the task: the task starts eagerly, and a state write in
+        # its first step calls back here before it is assigned.
+        if self._running:
+            self._again = True
+            return
+        if self._next() is None:
+            return
+        self._running = True
+        self._task = self._hass.async_create_background_task(
+            self._run(), "panel_assistant update every panel"
+        )
+
+    def _repair_open(self, entry_id: str) -> bool:
+        from .repairs_failure import adb_authorization_issue_id, panel_failure_issue_id
+
+        issues = ir.async_get(self._hass)
+        return (
+            issues.async_get_issue(DOMAIN, panel_failure_issue_id(f"update:{entry_id}"))
+            is not None
+            or issues.async_get_issue(DOMAIN, adb_authorization_issue_id(entry_id))
+            is not None
+        )
+
+    def _next(
+        self,
+    ) -> tuple[str, HaPaneldUpdateEntity, str, ReleaseArtifact] | None:
+        """The first panel, by name, with a newer app release to install now."""
+        now = time.monotonic()
+        due: list[tuple[str, str, HaPaneldUpdateEntity, str, ReleaseArtifact]] = []
+        for entry_id, entity in self._entities.items():
+            offer = entity.auto_install_offer()
+            if offer is None:
+                continue
+            target, artifact = offer
+            if not _paired(artifact) or self._repair_open(entry_id):
+                continue
+            tried = self._attempted.get(entry_id)
+            if (
+                tried is not None
+                and tried[0] == target
+                and now - tried[1] < RETRY_AFTER
+            ):
+                continue
+            due.append(
+                (entity.panel_name().casefold(), entry_id, entity, target, artifact)
+            )
+        if not due:
+            return None
+        _, entry_id, entity, target, artifact = min(due, key=lambda each: each[:2])
+        return entry_id, entity, target, artifact
+
+    async def _run(self) -> None:
+        while self._enabled and not self._stopping:
+            self._again = False
+            picked = self._next()
+            if picked is None:
+                break
+            entry_id, entity, target, artifact = picked
+            self._attempted[entry_id] = (target, time.monotonic())
+            # The install refuses (RetrySafetyHold) if the offer changed since.
+            token = stable_retry_artifact.set((entry_id, artifact))
+            try:
+                await self._hass.services.async_call(
+                    "update",
+                    "install",
+                    {ATTR_ENTITY_ID: entity.entity_id},
+                    blocking=True,
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as err:
+                _LOGGER.info(
+                    "Automatic update of %s to %s did not finish: %s",
+                    entity.panel_name(),
+                    target,
+                    err,
+                )
+                self._schedule_retry(entry_id)
+            finally:
+                stable_retry_artifact.reset(token)
+        self._task = None
+        self._running = False
+        if self._again:
+            self.poke()
+
+    def _schedule_retry(self, entry_id: str) -> None:
+        """Wake for this panel when its retry is due; each panel has its own."""
+        if self._stopping:
+            return
+        if (wake := self._timers.pop(entry_id, None)) is not None:
+            wake()
+
+        @callback
+        def due(_now: Any) -> None:
+            self._timers.pop(entry_id, None)
+            self.poke()
+
+        self._timers[entry_id] = async_call_later(self._hass, RETRY_AFTER, due)
+
+    @callback
+    def _stop(self, _event: Event[Any]) -> None:
+        self._stopping = True
+        for wake in self._timers.values():
+            wake()
+        self._timers.clear()
+        if self._unlisten is not None:
+            self._unlisten()
+            self._unlisten = None
+
+
+def _paired(artifact: ReleaseArtifact) -> bool:
+    """Whether this is the app build this Panel Assistant release declares."""
+    descriptor = artifact.descriptor
+    return update_policy.paired_app(
+        artifact.version, descriptor.version_code if descriptor else None
+    )
+
+
+@callback
+def async_get_panel_updates(hass: HomeAssistant) -> PanelUpdates | None:
+    """The setting, once Panel Assistant is set up."""
+    found = hass.data.get(DOMAIN, {}).get(DATA_PANEL_UPDATES)
+    return found if isinstance(found, PanelUpdates) else None
+
+
+async def async_setup_panel_updates(hass: HomeAssistant) -> None:
+    """Load the choice and register its sidebar commands."""
+    if async_get_panel_updates(hass) is not None:
+        return
+    updates = PanelUpdates(hass)
+    hass.data.setdefault(DOMAIN, {})[DATA_PANEL_UPDATES] = updates
+    await updates.async_load()
+    websocket_api.async_register_command(hass, ws_panel_updates)
+    websocket_api.async_register_command(hass, ws_panel_updates_set)
+
+
+@require_admin
+@websocket_command({vol.Required("type"): f"{DOMAIN}/panel_updates"})
+@callback
+def ws_panel_updates(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Whether every panel is updated automatically."""
+    updates = async_get_panel_updates(hass)
+    assert updates is not None
+    connection.send_result(msg["id"], {"enabled": updates.enabled})
+
+
+@require_admin
+@websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/panel_updates/set",
+        vol.Required("enabled"): bool,
+    }
+)
+@async_response
+async def ws_panel_updates_set(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Turn automatic panel updates on or off."""
+    updates = async_get_panel_updates(hass)
+    assert updates is not None
+    await updates.async_set_enabled(msg["enabled"])
+    connection.send_result(msg["id"], {"enabled": updates.enabled})

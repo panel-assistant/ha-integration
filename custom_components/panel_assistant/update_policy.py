@@ -4,6 +4,7 @@ from .client import _version_key, is_valid_panel_version
 from .const import (
     INTEGRATION_VERSION,
     MAX_ANDROID_INTEGER,
+    PAIRED_APP,
     PROTOCOL_MAX,
     PROTOCOL_MIN,
 )
@@ -13,6 +14,11 @@ def prereleases_allowed() -> bool:
     """Allow prereleases when running a proven prerelease of Panel Assistant."""
     version = _version_key(INTEGRATION_VERSION)
     return version is not None and not version[1]
+
+
+def paired_app(version_name: str, version_code: int | None) -> bool:
+    """Whether a build is the app build this Panel Assistant release declares."""
+    return PAIRED_APP is not None and (version_name, version_code) == PAIRED_APP
 
 
 def overlaps(low: int, high: int) -> bool:

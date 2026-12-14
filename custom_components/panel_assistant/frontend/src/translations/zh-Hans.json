@@ -451,6 +451,8 @@
     "systemCard": "系统",
     "systemLanguage": "界面语言",
     "systemLanguageDesc": "所有面板上 Panel Assistant 自身界面使用的语言。",
+    "systemUpdates": "Update panels automatically",
+    "systemUpdatesDesc": "When Panel Assistant is updated, it installs the newer app on every panel, one at a time. A panel that is off installs it when it comes back.",
     "systemLanguageNote": "选择“自动”时，每台面板都使用其登录 Home Assistant 所用账号的语言。",
     "systemLanguageAuto": "自动",
     "systemNotifications": "面板通知",

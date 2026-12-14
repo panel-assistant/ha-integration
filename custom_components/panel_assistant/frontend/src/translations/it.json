@@ -451,6 +451,8 @@
     "systemCard": "Sistema",
     "systemLanguage": "Lingua dell'interfaccia",
     "systemLanguageDesc": "Lingua delle schermate di Panel Assistant su tutti i pannelli.",
+    "systemUpdates": "Update panels automatically",
+    "systemUpdatesDesc": "When Panel Assistant is updated, it installs the newer app on every panel, one at a time. A panel that is off installs it when it comes back.",
     "systemLanguageNote": "Con «Automatica», ogni pannello usa la lingua dell’utente con cui accede a Home Assistant.",
     "systemLanguageAuto": "Automatica",
     "systemNotifications": "Notifiche del pannello",

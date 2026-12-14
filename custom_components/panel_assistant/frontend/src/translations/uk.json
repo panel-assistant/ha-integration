@@ -451,6 +451,8 @@
     "systemCard": "Система",
     "systemLanguage": "Мова інтерфейсу",
     "systemLanguageDesc": "Мова екранів самого Panel Assistant на всіх панелях.",
+    "systemUpdates": "Update panels automatically",
+    "systemUpdatesDesc": "When Panel Assistant is updated, it installs the newer app on every panel, one at a time. A panel that is off installs it when it comes back.",
     "systemLanguageNote": "У режимі «Автоматично» кожна панель використовує мову користувача, під обліковим записом якого вона входить у Home Assistant.",
     "systemLanguageAuto": "Автоматично",
     "systemNotifications": "Сповіщення на панелі",

@@ -388,6 +388,8 @@
     "systemCard": "Rendszer",
     "systemLanguage": "Felület nyelve",
     "systemLanguageDesc": "A Panel Assistant saját képernyőinek nyelve az összes panelen.",
+    "systemUpdates": "Update panels automatically",
+    "systemUpdatesDesc": "When Panel Assistant is updated, it installs the newer app on every panel, one at a time. A panel that is off installs it when it comes back.",
     "systemLanguageNote": "Az Automatikus beállítás minden panelen annak a Home Assistant-felhasználónak a nyelvét követi, akinek a fiókjával a panel bejelentkezik.",
     "systemLanguageAuto": "Automatikus",
     "systemNotifications": "Panelértesítések",

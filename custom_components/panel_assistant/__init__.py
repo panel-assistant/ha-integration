@@ -264,6 +264,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .known_panel_search import async_setup_known_panel_search
 
     await async_setup_known_panel_search(hass)
+    from .panel_updates import async_setup_panel_updates
+
+    await async_setup_panel_updates(hass)
     feed = config.get(DOMAIN, {}).get(CONF_BUILD_FEED)
     if feed is not None:
         try:

@@ -1,6 +1,7 @@
 """Constants for the ha-paneld integration."""
 
 import json
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -9,6 +10,10 @@ from yarl import URL
 from .build import INTEGRATION_BUILD
 
 DOMAIN = "panel_assistant"
+# When this code was first imported in this Home Assistant run: the package
+# imports this module before any of its config flows can add a panel, so a
+# panel added since was added in this run (panel_updates' new-install test).
+LOADED_AT: float = time.time()
 # One definition of this integration's public version: its own manifest.
 INTEGRATION_VERSION: str = json.loads(
     (Path(__file__).parent / "manifest.json").read_text(encoding="utf-8")
@@ -20,6 +25,10 @@ INTEGRATION_VERSION: str = json.loads(
 PROTOCOL_MIN = 5
 PROTOCOL_MAX = 5
 REQUIRED_APP_VERSION = "1.0.0-rc1"
+# The app build released with this Panel Assistant (version name, versionCode),
+# which "Update panels automatically" installs. Set by the release that pairs
+# the two; None, as between releases, installs nothing automatically.
+PAIRED_APP: tuple[str, int] | None = None
 
 # Every outward link goes through the site's own redirect rather than a page
 # path, so pages can move. The version and build travel with it, so a later

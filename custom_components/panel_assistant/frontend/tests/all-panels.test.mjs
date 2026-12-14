@@ -394,6 +394,42 @@ test('the All panels Settings tab turns the search for panels other apps know on
   assert.equal($('#search-result').getAttribute('data-kind'), 'error');
 });
 
+test('the System card turns automatic panel updates on and off', async () => {
+  markup.length = 0;
+  const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', 'Office')] }));
+  let enabled = false;
+  hass.handlers['panel_assistant/panel_updates'] = () => ({ enabled });
+  hass.handlers['panel_assistant/panel_updates/set'] = message => { enabled = message.enabled; return { enabled }; };
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick(); await tick();
+  assert.equal($('#system-row-auto_update').hidden, false);
+  assert.equal($('#label-system-updates').textContent, M.systemUpdates);
+  assert.equal($('#desc-system-updates').textContent, M.systemUpdatesDesc);
+  assert.equal($('#system-updates').checked, false);
+
+  commit($('#system-updates'), true);
+  await tick(); await tick();
+  assert.deepEqual(hass.ws.filter(message => message.type === 'panel_assistant/panel_updates/set'), [
+    { type: 'panel_assistant/panel_updates/set', enabled: true },
+  ]);
+  assert.equal($('#system-updates').checked, true);
+  assert.equal($('#system-updates-result').hidden, true);
+
+  hass.handlers['panel_assistant/panel_updates/set'] = () => { throw Error('refused'); };
+  commit($('#system-updates'), false);
+  await tick(); await tick();
+  assert.equal($('#system-updates').checked, true, 'a refused change shows what Panel Assistant kept');
+  assert.equal($('#system-updates-result').hidden, false);
+  assert.equal($('#system-updates-result').textContent, M.errorFailed);
+});
+
+test('the automatic updates row stays hidden when Panel Assistant has no such setting', async () => {
+  const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', 'Office')] }));
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick(); await tick();
+  assert.equal($('#system-row-auto_update').hidden, true);
+});
+
 test('the search card stays hidden when Panel Assistant has no such setting', async () => {
   const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', 'Office')] }));
   const { $ } = await mount(hass, false, '/all/settings');

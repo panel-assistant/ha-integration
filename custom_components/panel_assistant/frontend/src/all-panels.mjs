@@ -9,6 +9,7 @@ import { tabBar } from './tab-bar.mjs';
 import { APP_TEXT_BASE } from './page-base.mjs';
 import PaneldGestureAnimation from './gesture-animation.mjs';
 import { CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
+import { PanelUpdatesRow } from './panel-updates-row.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
 // panel, with the same tab bar as a panel's pages: the app's .topbar component, sticky in #all, collapsing
 // to the same menu button when the tabs do not fit one line (tab-bar.mjs). The tabs cover an overview card per
@@ -229,6 +230,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
     <!-- First, as in its approved design. -->
     <section class="card vcard rc" id="system-card" hidden><h2 id="system-card-title"></h2>
       <div class="frow" id="system-row-ui_language"><div class="flabel"><span><label for="system-language" id="label-system-language"></label></span><small id="desc-system-language" class="fsum"></small><small id="system-language-note" class="rc-note"></small><div id="system-differs-ui_language" class="rc-differs"></div></div><div class="fctl"><select id="system-language"></select></div></div>
+      <div class="frow frow-compact" id="system-row-auto_update" hidden><div class="flabel"><span><label for="system-updates" id="label-system-updates"></label></span><small id="desc-system-updates" class="fsum"></small><small id="system-updates-result" class="rc-note" role="status" aria-live="polite" hidden></small></div><label class="fctl"><input id="system-updates" type="checkbox"><span class="toggle"></span></label></div>
       <div class="frow frow-compact adv" id="system-row-notifications_enabled"><div class="flabel"><span><label for="system-notifications"><span><span id="label-system-notifications"></span><span class="flabel-tail"><span id="tail-system-notifications"></span><span class="adv-mark" id="mark-system-notifications" role="img"></span></span></span></label></span><small id="desc-system-notifications" class="fsum"></small><div id="system-differs-notifications_enabled" class="rc-differs"></div></div><label class="fctl"><input id="system-notifications" type="checkbox"><span class="toggle"></span></label></div>
       <div class="frow frow-compact adv" id="system-row-dashboard_network_warning"><div class="flabel"><span><label for="system-warning"><span><span id="label-system-warning"></span><span class="flabel-tail"><span id="tail-system-warning"></span><span class="adv-mark" id="mark-system-warning" role="img"></span></span></span></label></span><small id="desc-system-warning" class="fsum"></small><div id="system-differs-dashboard_network_warning" class="rc-differs"></div></div><label class="fctl"><input id="system-warning" type="checkbox"><span class="toggle"></span></label></div>
       <div class="frow frow-compact adv" id="system-row-adb_keep_off"><div class="flabel"><span><label for="system-adb"><span><span id="label-system-adb"></span><span class="flabel-tail"><span id="tail-system-adb"></span><span class="adv-mark" id="mark-system-adb" role="img"></span></span></span></label></span><small id="desc-system-adb" class="fsum"></small><small id="system-adb-note" class="rc-note"></small><div id="system-differs-adb_keep_off" class="rc-differs"></div></div><label class="fctl"><input id="system-adb" type="checkbox"><span class="toggle"></span></label></div>
@@ -318,6 +320,7 @@ const TEXT = {
   'system-card-title': 'systemCard', 'label-system-language': 'systemLanguage', 'desc-system-language': 'systemLanguageDesc',
   'system-language-note': 'systemLanguageNote', 'desc-system-notifications': 'systemNotificationsDesc',
   'desc-system-warning': 'systemWarningDesc', 'desc-system-adb': 'systemAdbDesc',
+  'label-system-updates': 'systemUpdates', 'desc-system-updates': 'systemUpdatesDesc',
 };
 
 function option(value, text) {
@@ -450,7 +453,7 @@ export class AllPanels {
   // The gesture chosen under Add, shown with its drawing and an Add button until added.
   #gestureAdding = null;
   // The central settings cards: System and Built-in renderer.
-  #system; #renderer;
+  #system; #renderer; #updates;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass(), choose(tab), the sidebar's route change for a tab, and openPanel(entryId), which opens
@@ -488,6 +491,7 @@ export class AllPanels {
     };
     this.#system = new CentralCard(root, central, SYSTEM_GROUP);
     this.#renderer = new CentralCard(root, central, RENDERER_GROUP);
+    this.#updates = new PanelUpdatesRow(root, central);
     // The Configure page's Descriptions switch: one stored choice for both pages.
     const descriptions = this.#$('all-desc');
     descriptions.checked = host.descriptions?.() !== false;
@@ -623,6 +627,7 @@ export class AllPanels {
       this.#loadGestures();
       this.#loadVoice();
       this.#system.load();
+      this.#updates.load();
       this.#renderer.load();
       await this.#loadSearch();
     }
@@ -645,7 +650,7 @@ export class AllPanels {
     // The first list only seeds the comparison: opening the tab has just read the backups.
     if (roster !== this.#roster) { const first = this.#roster === null; this.#roster = roster; if (!first && this.#tab === 'backups') this.#backups.load(); }
     if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
-    if (this.#tab === 'settings' && moved) { this.#loadGestures(); this.#loadVoice(); this.#system.load(); this.#renderer.load(); }
+    if (this.#tab === 'settings' && moved) { this.#loadGestures(); this.#loadVoice(); this.#system.load(); this.#updates.load(); this.#renderer.load(); }
   }
 
   // Home Assistant says what one tab shows has changed: `logs` (the fleet log policy), `search`
@@ -657,7 +662,7 @@ export class AllPanels {
     else if (topic === 'gestures' && this.#tab === 'settings') this.#loadGestures();
     else if (topic === 'voice' && this.#tab === 'settings') this.#loadVoice();
     else if (topic === 'renderer' && this.#tab === 'settings') this.#renderer.load();
-    else if (topic === 'system' && this.#tab === 'settings') this.#system.load();
+    else if (topic === 'system' && this.#tab === 'settings') { this.#system.load(); this.#updates.load(); }
     else if (topic === 'profiles' && this.#tab === 'profiles') this.#profiles.changed();
     else if (topic === 'backups' && this.#tab === 'backups') this.#backups.load();
   }
@@ -1321,6 +1326,7 @@ export class AllPanels {
     this.#renderGestures(messages);
     this.#renderVoice(messages);
     this.#system.render(messages);
+    this.#updates.render(messages);
     this.#renderer.render(messages);
     const searchResult = this.#$('search-result');
     setText(searchResult, this.#searchResult ? messages[this.#searchResult.key] : '');

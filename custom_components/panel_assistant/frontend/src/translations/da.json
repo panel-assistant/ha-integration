@@ -388,6 +388,8 @@
     "systemCard": "System",
     "systemLanguage": "Sprog i brugerfladen",
     "systemLanguageDesc": "Sprog på Panel Assistants egne skærmbilleder på alle paneler.",
+    "systemUpdates": "Update panels automatically",
+    "systemUpdatesDesc": "When Panel Assistant is updated, it installs the newer app on every panel, one at a time. A panel that is off installs it when it comes back.",
     "systemLanguageNote": "Automatisk følger sproget for den Home Assistant-bruger, der er logget ind på hvert panel.",
     "systemLanguageAuto": "Automatisk",
     "systemNotifications": "Panelnotifikationer",
