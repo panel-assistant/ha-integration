@@ -16,7 +16,6 @@ from custom_components.panel_assistant.const import (
 
 from .test_one_repair_failed_update import SETUP, UPDATE, Panel, panel  # noqa: F401
 
-
 # The panel's own report after the owner reinstalled the app it had before.
 REINSTALLED = PanelHealth(
     version="1.0.6",
