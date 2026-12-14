@@ -165,16 +165,13 @@ def async_mark_owed(
     that was still awaited stays awaited.
     """
     data = dict(entry.data)
-    if replace_awaited:
-        # A delivered operation replaces the cleared update still awaited.
+    # Reinstalling the same app does not prove a cleared update reached
+    # its target. Only a delivered update replaces that wait.
+    unconfirmed = reason == OWED_INSTALL and update_unconfirmed(hass, entry)
+    if replace_awaited and not unconfirmed:
         data.pop(CONF_DEVICE_SETUP_AWAITS, None)
     owed = data.get(CONF_DEVICE_SETUP_OWED)
-    if owed != OWED_INSTALL and not (
-        owed == OWED_UPDATE and _update_repair_open(hass, entry.entry_id)
-    ):
-        # The first reason recorded stays; both owe the same pass. An install
-        # does not take the pass from a failed update whose Repair still
-        # stands: clearing that Repair still waits for its build.
+    if owed != OWED_INSTALL and not (unconfirmed and owed == OWED_UPDATE):
         data[CONF_DEVICE_SETUP_OWED] = reason
     if reason == OWED_INSTALL:
         # Only a successful install applies the previous setup's defaults.

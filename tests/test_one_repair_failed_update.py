@@ -666,6 +666,8 @@ ROWS: dict[str, tuple[Step, ...]] = {
         Panel.clear_error,
         _not_ready,
         Panel.reinstall,
+        _shows(),
+        Panel.panel_reports_target,
         _shows(SETUP),
         _ready,
         _finish("create_entry"),

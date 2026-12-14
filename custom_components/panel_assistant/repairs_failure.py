@@ -1009,16 +1009,28 @@ async def async_record_retry_hold(
     if webview_failure and entry_id is not None:
         event["webview"] = await _async_failure_webview(hass, entry_id)
         event["translation_key"] = "update_webview_unfinished"
-    await _failure_store(hass).append(
-        issue_id,
-        event,
-        lambda: _issue(
+
+    def published() -> None:
+        _issue(
             hass,
             issue_id,
             panel,
             "update" if webview_failure else "retry_hold",
             "update_webview_unfinished" if webview_failure else reason,
-        ),
+        )
+        if entry is not None and issue_id == panel_failure_issue_id(
+            f"update:{entry.entry_id}"
+        ):
+            # A held Retry raises the update's Repair again, open or not: a
+            # newer Try again's pass gives way to it once it is written.
+            from .device_setup import async_update_failed
+
+            async_update_failed(hass, entry.entry_id)
+
+    await _failure_store(hass).append(
+        issue_id,
+        event,
+        published,
         # A panel removed while its Retry ran took its Repair with it; an
         # update Retry records nothing once its entry is no longer current.
         None

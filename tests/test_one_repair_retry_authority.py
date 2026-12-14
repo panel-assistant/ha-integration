@@ -9,6 +9,10 @@ from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.panel_assistant import device_setup
 from custom_components.panel_assistant import update as product_update
+from custom_components.panel_assistant.repairs_failure import (
+    async_record_retry_hold,
+    panel_failure_issue_id,
+)
 from custom_components.panel_assistant.update_route import ROUTE_STAGED
 
 from .test_one_repair_failed_update import (  # noqa: F401
@@ -22,11 +26,11 @@ from .test_update_failure_repairs import _entity
 from .test_webview_update_outcomes import _app_current, observation
 
 
-@pytest.mark.parametrize("later_fails", [False, True], ids=["control", "new-repair"])
+@pytest.mark.parametrize("later_fails", [None, "retry-hold", "new-repair"])
 async def test_try_again_authority_expires_for_a_later_failure(
     panel: Panel,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
-    later_fails: bool,
+    later_fails: str | None,
 ) -> None:
     await panel.setup_repair_then_failed_update(device_setup.OWED_UPDATE)
     panel.show_update(installed=TARGET, offered=TARGET)
@@ -51,7 +55,15 @@ async def test_try_again_authority_expires_for_a_later_failure(
         assert result["type"] == "create_entry"
         assert panel.visible() == set()
         assert panel.attempt.await_count == 1
-        if later_fails:
+        if later_fails == "retry-hold":
+            await async_record_retry_hold(
+                panel.hass,
+                panel_failure_issue_id(f"update:{panel.entry.entry_id}"),
+                {"entry_id": panel.entry.entry_id},
+                RuntimeError("Download failed"),
+            )
+            assert panel.visible() == {UPDATE}
+        elif later_fails:
             entity, _client = _entity(panel.hass)
             entity._entry_id = panel.entry.entry_id
             route = (ROUTE_STAGED, None, None)
