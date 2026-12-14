@@ -308,6 +308,10 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             # cannot be updated.
             if self._route_observed():
                 self._async_reconcile_route_issue(has_route=True)
+            if self._has_install_route():
+                attributes = dict(self._attr_extra_state_attributes)
+                attributes.pop(ROUTE_UNAVAILABLE_ATTRIBUTE, None)
+                self._attr_extra_state_attributes = attributes
             return
         if self._route_task is not None and not self._route_task.done():
             return

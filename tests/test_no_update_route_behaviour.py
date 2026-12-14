@@ -110,6 +110,7 @@ async def test_a_panel_that_can_install_for_itself_again_is_let_off(
 
     assert route.entity._has_install_route()
     assert _issue(hass, entry) is None
+    assert "update_unavailable_reason" not in route.entity.extra_state_attributes
 
 
 async def test_a_rootless_panel_that_installs_its_own_update_has_a_route(
