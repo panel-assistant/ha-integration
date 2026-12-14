@@ -42,7 +42,7 @@ INTERRUPTED = {
         },
     },
 }
-PLAIN = {"running": False, "component": "", "message": ""}
+PLAIN = {"running": False, "component": "", "message": "", "restore_interrupted": False}
 
 
 @pytest.fixture(autouse=True)
@@ -103,11 +103,49 @@ async def test_interrupted_restore_is_raised_kept_on_failed_read_and_cleared(
     await coordinator.async_refresh()
     assert issue() is None
 
-    answer["body"] = _body(INTERRUPTED)
+    # A new operation replaced the latest result, but the journal is still pending.
+    answer["body"] = _body(
+        {"running": True, "component": "Backup", "restore_interrupted": True}
+    )
     await coordinator.async_refresh()
     assert issue() is not None
     assert await hass.config_entries.async_remove(entry.entry_id)
     assert issue() is None
+
+
+@pytest.mark.parametrize(
+    ("status", "kept"),
+    [
+        ({"running": True, "restore_interrupted": True}, True),
+        ({"result": {"status": "failed"}, "restore_interrupted": True}, True),
+        ({"result": {"status": "succeeded"}, "restore_interrupted": None}, True),
+        ({"result": {"status": "succeeded"}, "restore_interrupted": 0}, True),
+        ({"component": "Backup", "result": {"status": "succeeded"}}, True),
+        ({"result": {"status": "failed"}}, True),
+        ({"result": {"status": "succeeded"}}, False),
+        ({"restore_interrupted": False}, False),
+    ],
+)
+async def test_restore_repair_waits_for_confirmed_recovery(
+    hass: HomeAssistant,
+    hass_admin_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    status: dict[str, Any],
+    kept: bool,
+) -> None:
+    """A new operation can replace the result while the restore remains interrupted."""
+    operation = AsyncMock(return_value=parse_panel_install_status(_body(INTERRUPTED)))
+    monkeypatch.setattr(HaPaneldClient, "async_get_panel_install_status", operation)
+    entry = await _load(hass, hass_admin_user.id)
+    issue_id = f"panel_restore_interrupted_{entry.entry_id}"
+    registry = ir.async_get(hass)
+    assert registry.async_get_issue(DOMAIN, issue_id) is not None
+
+    operation.return_value = parse_panel_install_status(
+        _body({"running": False, "component": "Restore", **status})
+    )
+    await entry.runtime_data.update_coordinator.async_refresh()
+    assert (registry.async_get_issue(DOMAIN, issue_id) is not None) is kept
 
 
 @pytest.mark.parametrize("interrupted", [False, True])

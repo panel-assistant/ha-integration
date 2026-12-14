@@ -312,9 +312,9 @@ class PanelInstallStatus:
     awaiting_confirmation: bool = False
     # The finished operation's result line, such as "refused (<reason>)".
     message: str = ""
-    # A finished restore that Android cut short; the app keeps reporting it
-    # until the next destructive operation. Older apps never send it.
+    # An unreadable restore journal confirms neither interruption nor recovery.
     restore_interrupted: bool = False
+    restore_recovered: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -588,15 +588,28 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
     ):
         message = ""
     result = document.get("result")
-    interrupted = (
-        not running and isinstance(result, dict) and result.get("interrupted") is True
+    custody = document.get("restore_interrupted")
+    # Only legacy panels use the last operation as evidence of restore state.
+    legacy_result = (
+        result
+        if "restore_interrupted" not in document
+        and not running
+        and isinstance(result, dict)
+        else {}
     )
+    interrupted = custody is True or legacy_result.get("interrupted") is True
     return PanelInstallStatus(
         running=running,
         component=component,
         awaiting_confirmation=awaiting,
         message=message,
         restore_interrupted=interrupted,
+        restore_recovered=custody is False
+        or (
+            not interrupted
+            and component == "Restore"
+            and legacy_result.get("status") == "succeeded"
+        ),
     )
 
 

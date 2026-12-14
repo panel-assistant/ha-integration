@@ -1,10 +1,8 @@
 """Tell the owner when the panel app was stopped part way through a restore.
 
 Android kills the app whenever an app-op or permission changes, which a
-restore can trigger. The app then reports the restore as interrupted until
-the next destructive operation. Only the owner can restore the backup again,
-from the panel's own page, so this Repair says so and clears itself once the
-panel stops reporting it.
+restore can trigger. Keep the warning until the panel confirms recovery,
+even when another operation has replaced the interrupted result.
 """
 
 from homeassistant.config_entries import ConfigEntry
@@ -30,7 +28,8 @@ def async_reconcile_restore_issue(
         return
     issue_id = restore_issue_id(entry.entry_id)
     if not snapshot.operation.restore_interrupted:
-        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        if snapshot.operation.restore_recovered:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
     from .device import panel_display_name, sidebar_url
 
