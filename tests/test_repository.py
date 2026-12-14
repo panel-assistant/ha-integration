@@ -660,7 +660,7 @@ async def test_home_assistant_serves_native_translations(
                 continue
             key = prefix + ".".join(path)
             missing = set(_placeholders(english)) - set(_placeholders(expected[key]))
-            if missing and missing <= {"panel", "retry_guidance"}:
+            if missing and missing <= {"{panel}", "{retry_guidance}"}:
                 expected[key] = english
     assert actual == expected
 
