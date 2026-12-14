@@ -58,6 +58,7 @@ from .feed_coordinator import async_get_feed_coordinator
 from .ha_url import async_offer_ha_url
 from .install_adb import (
     DefiniteCleanupReason,
+    DisplaySettlementError,
     StagedApk,
     async_apply_display_sizing,
     async_cleanup_staged_apk,
@@ -1475,13 +1476,19 @@ class InstallExecutor:
             credential, receipt = await self._async_mutation_authority(
                 receipt, execution
             )
-            launch = await async_start_installed_app(
-                execution.adb_target,
-                credential.signer,
-                execution.descriptor,
-                expected_root_mode=_root_mode(receipt),
-                previous_home_job_id=_REMOTE_STAGING_SLOT_ID,
-            )
+            try:
+                launch = await async_start_installed_app(
+                    execution.adb_target,
+                    credential.signer,
+                    execution.descriptor,
+                    expected_root_mode=_root_mode(receipt),
+                    previous_home_job_id=_REMOTE_STAGING_SLOT_ID,
+                )
+            except InstallAdbError as err:
+                # The settlement finished; only this launch is in doubt.
+                if err.code is InstallAdbErrorCode.LAUNCH_AMBIGUOUS:
+                    raise DisplaySettlementError("relaunch") from None
+                raise
             if launch.outcome is not LaunchOutcome.STARTED:
                 return await self._async_recovery(
                     receipt,
@@ -2177,6 +2184,8 @@ def _result_subcode(
         return "credential:unavailable"
     if isinstance(error, InstallNetworkError):
         return f"network:{error.code.value}"
+    if isinstance(error, DisplaySettlementError):
+        return f"display_settlement:{error.step}"
     if isinstance(error, InstallAdbError):
         return f"adb:{error.code.value}"
     return f"artifact:{error.code.value}"

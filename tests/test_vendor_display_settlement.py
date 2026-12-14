@@ -11,6 +11,7 @@ import pytest
 
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.vendor_provisioning import (
+    DisplaySettlementRefused,
     VendorResponseError,
     parse_vendor_display_settlement,
     vendor_display_settlement_command,
@@ -18,23 +19,29 @@ from custom_components.panel_assistant.vendor_provisioning import (
 
 _NONCE = "a" * 32
 _STAND_IN = r"""
+# Each failure writes to stderr, which an ADB shell interleaves with stdout.
 pm() {
-  [ "$MODE" != probe-error ] || return 1
+  if [ "$MODE" = probe-error ]; then echo 'Error: pm failed' >&2; return 1; fi
   [ "$MODE" = other ] || echo package:cloud.shelly.stargate
 }
 cmd() {
+  if [ "$MODE" = home-error ]; then echo 'Error: no service' >&2; return 1; fi
   echo priority=0
   if [ "$MODE" = wrong-home ]; then echo other.app/.Home
   elif [ "$MODE" = chooser-home ]; then
     echo android/com.android.internal.app.ResolverActivity
   else echo io.panelassistant.android/.DashboardActivity; fi
 }
-wm() { echo 'Physical density: 240'; echo 'Override density: 216'; }
+wm() {
+  echo 'Physical density: 240'; echo 'Override density: 216'
+  [ "$MODE" != noisy ] || echo 'WARNING: linker: unused DT entry' >&2
+}
 settings() {
   case "$MODE" in delayed-font|stale-font) echo 0.9 ;; *) echo null ;; esac
 }
 pidof() { [ ! -f "$STATE/pid" ] || cat "$STATE/pid"; }
 input() {
+  if [ "$MODE" = key-error ]; then echo 'Error: no input' >&2; return 1; fi
   echo home >> "$STATE/calls"
   echo running > "$STATE/app"
   [ "$MODE" = never-pauses ] || echo paused > "$STATE/activity"
@@ -45,7 +52,13 @@ date() {
   echo "$hp_clock"
 }
 sleep() { :; }
-timeout() { shift; "$@"; }
+timeout() {
+  shift
+  if [ "$MODE" = start-timeout ]; then echo resume >> "$STATE/calls"; return 124; fi
+  # toybox before Android 10: 127 plus SIGTERM.
+  if [ "$MODE" = legacy-timeout ]; then echo resume >> "$STATE/calls"; return 142; fi
+  "$@"
+}
 am() {
   echo resume >> "$STATE/calls"
   [ "$MODE" != start-error ] || return 1
@@ -120,7 +133,9 @@ def _run(state: Path, mode: str, program: str) -> tuple[list[str], list[str]]:
         ["/bin/sh", "-c", _STAND_IN + program.replace('"/proc/', '"$STATE/proc/')],
         check=True,
         text=True,
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        # An ADB shell interleaves stderr with stdout, so the frame must too.
+        stderr=subprocess.STDOUT,
         # The fake clock bounds every loop; only a real hang reaches this.
         timeout=60,
         env={"PATH": os.environ["PATH"], "STATE": str(state), "MODE": mode},
@@ -143,7 +158,7 @@ def native_panel(tmp_path: Path) -> Path:
     return tmp_path
 
 
-@pytest.mark.parametrize("mode", ["pending", "unchanged", "cold"])
+@pytest.mark.parametrize("mode", ["pending", "unchanged", "cold", "noisy"])
 def test_native_resume_finishes_before_setup_can_accept(
     native_panel: Path, mode: str, settlement_program: str
 ) -> None:
@@ -164,30 +179,36 @@ def test_native_resume_finishes_before_setup_can_accept(
 
 
 @pytest.mark.parametrize(
-    "mode",
+    ("mode", "step"),
     [
-        "probe-error",
-        "wrong-home",
-        "never-pauses",
-        "start-error",
-        "wrong-pid",
-        "header-only",
-        "cold-exit",
-        "stale-density",
-        "stale-font",
+        ("probe-error", "packages_unread"),
+        ("home-error", "home_unread"),
+        ("key-error", "home_key"),
+        ("legacy-timeout", "vendor_start_timeout"),
+        ("wrong-home", "home_other"),
+        ("never-pauses", "vendor_not_paused"),
+        ("start-error", "vendor_start"),
+        ("start-timeout", "vendor_start_timeout"),
+        ("wrong-pid", "vendor_not_resumed"),
+        ("header-only", "vendor_not_resumed"),
+        ("cold-exit", "vendor_not_resumed"),
+        ("stale-density", "vendor_not_resumed"),
+        ("stale-font", "vendor_not_resumed"),
     ],
 )
-def test_no_positive_native_completion_refuses_setup(
-    native_panel: Path, mode: str, settlement_program: str
+def test_no_positive_native_completion_refuses_setup_naming_the_step(
+    native_panel: Path, mode: str, step: str, settlement_program: str
 ) -> None:
+    """A refusal says where it stopped, so a report can tell the cause."""
     if mode == "cold-exit":
         (native_panel / "pid").unlink()
         (native_panel / "proc/100").rmdir()
     lines, calls = _run(native_panel, mode, settlement_program)
-    with pytest.raises(VendorResponseError):
+    with pytest.raises(DisplaySettlementRefused) as refused:
         parse_vendor_display_settlement(lines)
-    assert lines == ["error"]
-    if mode in {"probe-error", "wrong-home"}:
+    assert refused.value.step == step
+    assert lines == [f"error:{step}"]
+    if mode in {"probe-error", "home-error", "wrong-home"}:
         assert "resume" not in calls
     else:
         assert calls.count("resume") == 1
@@ -241,3 +262,10 @@ def test_a_configuration_delivered_after_warmup_is_consumed_by_a_fresh_resume(
     assert (native_panel / "app").read_text().strip() == "stopped"
     assert not (native_panel / "pending").exists()
     assert not (native_panel / "proc/100").exists()
+
+
+@pytest.mark.parametrize("line", ["error", "error:", "error:not_a_step", "settled "])
+def test_an_unnamed_or_unknown_answer_is_still_refused(line: str) -> None:
+    with pytest.raises(VendorResponseError) as refused:
+        parse_vendor_display_settlement([line])
+    assert not isinstance(refused.value, DisplaySettlementRefused)

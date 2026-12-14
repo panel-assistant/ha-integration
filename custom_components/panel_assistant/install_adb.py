@@ -129,6 +129,7 @@ from .vendor_provisioning import (
     SHELLY_LAUNCHER,
     UNREAD_SETUP_WARNING,
     VENDOR_HOME_COMMAND,
+    DisplaySettlementRefused,
     ShellySetup,
     VendorResponseError,
     VendorSetup,
@@ -221,6 +222,21 @@ class StagedApk:
     remote_path: str
     apk_size: int
     apk_sha256: str
+
+
+class DisplaySettlementError(InstallAdbError):
+    """The vendor display settlement started and did not finish.
+
+    The vendor may have been started or sent HOME, so the install still needs
+    verification. ``step`` says why: the step the program named; ``timeout``,
+    ``transport`` or ``unreadable`` when its answer never arrived whole or
+    could not be read; or ``relaunch`` when it settled and the app's launch
+    after it was in doubt.
+    """
+
+    def __init__(self, step: str) -> None:
+        super().__init__(InstallAdbErrorCode.LAUNCH_AMBIGUOUS)
+        self.step = step
 
 
 class InstallAdbTransferError(InstallAdbError):
@@ -1550,18 +1566,22 @@ async def async_settle_vendor_display(
             return parse_vendor_display_settlement(lines)
     except InstallAdbError:
         raise
+    except DisplaySettlementRefused as err:
+        raise DisplaySettlementError(err.step) from None
     except (
         TimeoutError,
         _MalformedAdbResponse,
         _UnsafeAdbPacket,
         VendorResponseError,
         *_ADB_EXCEPTIONS,
-    ):
-        raise InstallAdbError(
-            InstallAdbErrorCode.LAUNCH_AMBIGUOUS
-            if mutation_started
-            else InstallAdbErrorCode.TARGET_UNREACHABLE
-        ) from None
+    ) as err:
+        if not mutation_started:
+            raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE) from None
+        if isinstance(err, (TimeoutError, AdbTimeoutError, TcpTimeoutException)):
+            raise DisplaySettlementError("timeout") from None
+        if isinstance(err, (VendorResponseError, _MalformedAdbResponse)):
+            raise DisplaySettlementError("unreadable") from None
+        raise DisplaySettlementError("transport") from None
     finally:
         await _async_close(device)
 

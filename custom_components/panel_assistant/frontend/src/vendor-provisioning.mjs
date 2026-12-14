@@ -208,34 +208,41 @@ hp_config_matches() {
 }
 hp_vendor_start() {
   [ "$(date +%s)" -lt "$hp_deadline" ] || return 1
-  hp_start=$(timeout 5 am start -W -n "$hp_component" 2>&1) || return 1
-  case "$hp_start" in *'Status: ok'*) return 0 ;; *) return 1 ;; esac
+  hp_start=$(timeout 5 am start -W -n "$hp_component" 2>&1)
+  # toybox before Android 10 returns 127 plus the signal, not 124.
+  case $? in 0) ;; 124|142) hp_why="$1"_timeout; return 1 ;;
+    *) hp_why=$1; return 1 ;; esac
+  case "$hp_start" in *'Status: ok'*) return 0 ;; *) hp_why=$1; return 1 ;; esac
 }
 hp_settle_vendor_display() {
+  hp_why=packages_unread
   hp_packages=$(pm list packages cloud.shelly.stargate) || return 1
   hp_package=$(printf '%s\n' "$hp_packages" |
     grep -Fx 'package:cloud.shelly.stargate')
   if [ -z "$hp_package" ]; then echo skipped; return; fi
   hp_home=$(cmd package resolve-activity --brief \
-    -a android.intent.action.MAIN -c android.intent.category.HOME) || return 1
+    -a android.intent.action.MAIN -c android.intent.category.HOME) || {
+    hp_why=home_unread; return 1; }
   hp_home=$(printf '%s\n' "$hp_home" | tail -n 1)
   # A first setup that deferred its HOME claim leaves Android's chooser;
   # pressing HOME then still pauses the vendor, and the launch that follows
   # brings the app back, so only another launcher refuses.
   case "$hp_home" in __HOME_PACKAGE__/*) ;;
-    android/com.android.internal.app.ResolverActivity) ;; *) return 1 ;; esac
+    android/com.android.internal.app.ResolverActivity) ;;
+    *) hp_why=home_other; return 1 ;; esac
   hp_deadline=$(( $(date +%s) + 20 ))
   hp_matched=
+  hp_why=vendor_not_resumed
   for hp_attempt in 1 2; do
     hp_old=$(pidof cloud.shelly.stargate)
-    case "$hp_old" in *[!0-9]*) return 1 ;; esac
-    hp_vendor_start || return 1
+    case "$hp_old" in *[!0-9]*) hp_why=vendor_pids; return 1 ;; esac
+    hp_vendor_start vendor_start || return 1
     while [ "$(date +%s)" -lt "$hp_deadline" ]; do
       if hp_vendor_dump &&
         [ "$hp_dump_state" = 'mResumed=true mStopped=false mFinished=false' ] &&
         hp_config_matches; then hp_matched=$hp_dump_pid; break; fi
       hp_pid=$(pidof cloud.shelly.stargate)
-      case "$hp_pid" in *[!0-9]*) return 1 ;; esac
+      case "$hp_pid" in *[!0-9]*) hp_why=vendor_pids; return 1 ;; esac
       if [ -z "$hp_old" ] && [ -n "$hp_pid" ]; then hp_old=$hp_pid; fi
       if [ -n "$hp_old" ] && [ ! -d "/proc/$hp_old" ]; then break; fi
       sleep 0.2
@@ -243,7 +250,9 @@ hp_settle_vendor_display() {
     [ -z "$hp_matched" ] || break
   done
   [ -n "$hp_matched" ] || return 1
+  hp_why=home_key
   input keyevent 3 || return 1
+  hp_why=vendor_not_paused
   hp_paused=0
   while [ "$(date +%s)" -lt "$hp_deadline" ]; do
     if hp_vendor_dump && [ "$hp_dump_pid" = "$hp_matched" ] &&
@@ -257,7 +266,8 @@ hp_settle_vendor_display() {
     sleep 0.2
   done
   [ "$hp_paused" = 1 ] || return 1
-  hp_vendor_start || return 1
+  hp_why=vendor_not_settled
+  hp_vendor_start vendor_restart || return 1
   while [ "$(date +%s)" -lt "$hp_deadline" ]; do
     if [ ! -d "/proc/$hp_matched" ]; then echo settled; return; fi
     if hp_vendor_dump && [ "$hp_dump_pid" = "$hp_matched" ] &&
@@ -274,7 +284,7 @@ export function buildVendorDisplaySettlement(nonce, packageId) {
   return [
     `echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_BEGIN:${nonce}`,
     DISPLAY_SETTLEMENT_PROGRAM.replaceAll('__HOME_PACKAGE__', packageId),
-    'hp_settle_vendor_display || echo error',
+    'hp_settle_vendor_display 2>/dev/null || echo "error:${hp_why:-unknown}"',
     `echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_END:${nonce}:0`,
   ].join('\n');
 }
