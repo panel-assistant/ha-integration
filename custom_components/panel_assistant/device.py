@@ -198,8 +198,6 @@ def async_refresh_panel_device(
         )
     }
     area_id = device.area_id
-    if is_literal_null_area(hass, area_id):
-        updates["area_id"] = area_id = None
     connections = fields.get("connections", device.connections)
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is not None and entry.data.get(CONF_INSTALL_AREA_PENDING):
