@@ -11,6 +11,9 @@ from .transport_sessions import async_get_sessions
 
 ISSUE_PANEL_PERMISSIONS = "panel_permissions"
 ISSUE_PERMISSIONS_TURNED_OFF = "permissions_turned_off"
+# Each entry's last accepted status, with the coordinator and panel identity
+# that accepted it.
+_DATA_READINGS = "permission_readings"
 
 #: The owner-facing names an install or update reports as turned off, by the
 #: permission name the panel's status uses.
@@ -76,10 +79,58 @@ def permissions_held(permissions: ComponentStatus | None) -> bool:
     )
 
 
+def async_record_permission_reading(
+    hass: HomeAssistant, entry: ConfigEntry, source: object, status: PanelStatus | None
+) -> None:
+    """Keep the status a coordinator accepted, None when it read none.
+
+    A voice setting judges this reading again, and only while the same
+    coordinator serves the same panel identity: a reload or a reinstall under
+    the same entry starts with nothing to judge.
+    """
+    hass.data.setdefault(DOMAIN, {}).setdefault(_DATA_READINGS, {})[entry.entry_id] = (
+        source,
+        entry.unique_id,
+        status,
+    )
+
+
 def async_reconcile_permission_issue(
-    hass: HomeAssistant, entry: ConfigEntry, status: PanelStatus
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    status: PanelStatus,
+    source: object = None,
 ) -> None:
     """Use accepted, fresh grant observations; unknown readings retain the issue."""
+    async_record_permission_reading(hass, entry, source, status)
+    _reconcile(hass, entry, status)
+
+
+def async_reconcile_permission_issue_for_voice(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Judge the last accepted reading again once the panel turned voice on or off.
+
+    The camera's state arrives with the permissions it decides; the voice
+    setting arrives on its own, so the reading it decides is the one the
+    coordinator last accepted, never older data still waiting to publish. An
+    accepted reading without a status judges nothing.
+    """
+    reading = hass.data.get(DOMAIN, {}).get(_DATA_READINGS, {}).get(entry.entry_id)
+    if reading is None:
+        return
+    source, identity, status = reading
+    coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+    if (
+        status is not None
+        and coordinator is not None
+        and source is coordinator
+        and identity == entry.unique_id
+    ):
+        _reconcile(hass, entry, status)
+
+
+def _reconcile(hass: HomeAssistant, entry: ConfigEntry, status: PanelStatus) -> None:
     issue_id = permission_issue_id(entry.entry_id)
     permissions = permission_observations(hass, entry, status)
     if permissions is not None and "missing" in permissions.values():

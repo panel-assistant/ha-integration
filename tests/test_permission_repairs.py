@@ -1,5 +1,7 @@
 """Missing supported grants stay actionable without interrupting the dashboard."""
 
+import asyncio
+import contextlib
 import json
 from dataclasses import replace
 from types import SimpleNamespace
@@ -26,7 +28,7 @@ from custom_components.panel_assistant.client import (
     StagedApk,
     normalize_address,
 )
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import CONF_DEVICE_SETUP, DOMAIN
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.release import ReleaseArtifact
@@ -34,15 +36,20 @@ from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.repairs_permission import (
+    async_reconcile_permission_issue,
+    async_reconcile_permission_issue_for_voice,
+)
 from custom_components.panel_assistant.status import parse_status_response
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import PanelUpdateCoordinator
 from tests.test_repair_links import assert_repair_links
 
 from .test_lan_staged_update import _backup
+from .test_management import HEALTH_LINE, MANAGED
 from .test_transport import HEALTH as NATIVE_HEALTH
-from .test_transport import WsClientFactory
-from .test_voice import _connect
+from .test_transport import HELLO, WsClientFactory, _receive
+from .test_voice import _configuration, _connect
 
 pytest_plugins = ["tests.test_voice"]
 
@@ -764,3 +771,263 @@ async def test_manual_permission_repair_completes_when_media_is_turned_off(
         result = await response.json()
         assert result["type"] == "create_entry"
         assert _issue(hass, entry) is None
+
+
+# Two Amazon Fire TV devices, 13 December 2026: no camera, a microphone Android
+# lists but no profile proves, and no microphone grant.
+FIRE_TV_STATUS = json.dumps(
+    {
+        "warnings": [],
+        "capabilities": [],
+        "camera": {"state": "absent", "outcome": "camera-unavailable"},
+        "permissions": {
+            **HELD,
+            "notifications": "not_required",
+            "camera": "not_required",
+            "microphone": "missing",
+        },
+    }
+)
+
+
+async def test_voice_configuration_settles_the_microphone_at_once(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+) -> None:
+    """The voice setting decides the microphone the moment it arrives.
+
+    The camera's state comes with the permissions it decides; the voice
+    setting comes separately, after the session's first snapshot. Waiting for
+    the next poll left a panel with voice off showing the Repair meanwhile.
+    """
+    coordinator = entry.runtime_data.coordinator
+    # Its address answers too, so nothing but the poll reads it again.
+    with patch.multiple(
+        HaPaneldClient,
+        async_get_health=AsyncMock(return_value=NATIVE_HEALTH),
+        async_get_status=AsyncMock(return_value=parse_status_response(FIRE_TV_STATUS)),
+    ):
+        ws = await hass_ws_client(hass, hass_read_only_access_token)
+        await ws.send_json_auto_id(
+            {**HELLO, "capabilities": [*MANAGED, "voice", "local_adb"]}
+        )
+        hello = await _receive(ws)
+        assert hello["success"], hello
+        token = hello["result"]["session"]
+
+        async def answer_snapshot(message: dict[str, Any], status: str | None) -> bool:
+            """Answer a snapshot request; with no status, the panel never reads it."""
+            event = message.get("event") or {}
+            if event.get("kind") != "manage" or event.get("op") != "snapshot":
+                return False
+            answer = {
+                "type": "panel_assistant/command_result",
+                "session": token,
+                "command_id": event["command_id"],
+                "outcome": "applied",
+                "result": {"health": HEALTH_LINE, "status": status},
+            }
+            if status is None:
+                answer = {**answer, "outcome": "superseded"}
+                del answer["result"]
+            await ws.send_json_auto_id(answer)
+            return True
+
+        async def refresh(status: str | None = FIRE_TV_STATUS) -> None:
+            refreshing = hass.async_create_task(coordinator.async_refresh())
+            while not refreshing.done():
+                with contextlib.suppress(TimeoutError):
+                    await answer_snapshot(await _receive(ws, 0.05), status)
+            await refreshing
+            assert coordinator.last_update_success
+
+        async def configure(enabled: bool) -> None:
+            request = _configuration(
+                token,
+                enabled=enabled,
+                microphone={"presence": "unproven", "check": "not_run"},
+            )
+            await ws.send_json_auto_id(request)
+            while (reply := await _receive(ws)).get("id") != request["id"]:
+                await answer_snapshot(reply, FIRE_TV_STATUS)
+            assert reply["success"], reply
+
+        # Before the panel reports voice, nothing proves the microphone unused.
+        await refresh()
+        assert _issue(hass, entry) is not None
+        await configure(False)
+        assert _issue(hass, entry) is None
+        await refresh()
+        assert _issue(hass, entry) is None
+        # Voice on: the missing grant is real, and never hidden.
+        await configure(True)
+        assert _issue(hass, entry) is not None
+        await refresh()
+        assert _issue(hass, entry) is not None
+
+        # A newer reading with the grant held is accepted while the address
+        # probe still holds its publication; turning voice off and on again
+        # meanwhile must judge that reading, not the older one still published.
+        held = json.dumps(
+            {
+                **json.loads(FIRE_TV_STATUS),
+                "permissions": {**HELD, "camera": "not_required", "microphone": "held"},
+            }
+        )
+        probing = asyncio.Event()
+        accepted = asyncio.Event()
+        read_session = coordinator._async_read_session
+
+        async def read_and_signal(session: Any) -> Any:
+            snapshot = await read_session(session)
+            accepted.set()
+            return snapshot
+
+        async def held_probe(*args: Any) -> Any:
+            await probing.wait()
+            return NATIVE_HEALTH
+
+        with (
+            patch.object(coordinator, "_async_read_session", read_and_signal),
+            patch.object(coordinator, "_async_probe_address", held_probe),
+        ):
+            refreshing = hass.async_create_task(coordinator.async_refresh())
+            try:
+                while not await answer_snapshot(await _receive(ws), held):
+                    pass
+                await asyncio.wait_for(accepted.wait(), 5)
+                assert _issue(hass, entry) is None
+                assert coordinator.data.status.permissions["microphone"] == "missing"
+                await configure(False)
+                await configure(True)
+                assert _issue(hass, entry) is None
+            finally:
+                probing.set()
+                await refreshing
+        assert coordinator.data.status.permissions["microphone"] == "held"
+        assert _issue(hass, entry) is None
+
+        # The owner ignores a real missing grant. On this rooted panel the next
+        # snapshot is accepted from the address alone, without a status, and
+        # the refresh then waits for the panel's ADB recovery: turning voice
+        # off and on meanwhile has no reading to judge, and the Repair stays
+        # exactly as the owner left it.
+        await refresh()
+        issue_id = f"panel_permissions_{entry.entry_id}"
+        ir.async_ignore_issue(hass, DOMAIN, issue_id, True)
+        hass.config_entries.async_update_entry(
+            entry,
+            data={
+                **entry.data,
+                CONF_DEVICE_SETUP: {"root": True, "did": entry.unique_id},
+            },
+        )
+        with patch.object(
+            coordinator.client,
+            "async_get_health",
+            AsyncMock(return_value=replace(NATIVE_HEALTH, setup_complete=True)),
+        ):
+            refreshing = hass.async_create_task(coordinator.async_refresh())
+            ready: dict[str, Any] = {}
+            try:
+                while not await answer_snapshot(await _receive(ws), None):
+                    pass
+                while (ready := (await _receive(ws)).get("event") or {}).get(
+                    "op"
+                ) != "adb.ready":
+                    pass
+                assert not refreshing.done()
+                assert coordinator.data.status.permissions["microphone"] == "missing"
+                for enabled in (False, True):
+                    await configure(enabled)
+                    issue = _issue(hass, entry)
+                    assert issue is not None
+                    assert issue.dismissed_version is not None
+            finally:
+                if ready.get("op") == "adb.ready":
+                    await ws.send_json_auto_id(
+                        {
+                            "type": "panel_assistant/command_result",
+                            "session": token,
+                            "command_id": ready["command_id"],
+                            "outcome": "applied",
+                            "result": {
+                                "ready": True,
+                                "managed": True,
+                                "recovery_hold": False,
+                            },
+                        }
+                    )
+                else:
+                    refreshing.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await refreshing
+        assert coordinator.data.status is None
+        assert _issue(hass, entry).dismissed_version is not None
+
+
+async def test_voice_judges_no_reading_from_another_coordinator_or_identity(
+    hass: HomeAssistant,
+) -> None:
+    """A reload or a reinstall under the same entry leaves nothing to judge."""
+    entry, coordinator = _panel(hass)
+    status = parse_status_response(FIRE_TV_STATUS)
+    # Only an unknown voice setting keeps the microphone required.
+    async_reconcile_permission_issue(hass, entry, status, coordinator)
+    assert _issue(hass, entry) is not None
+    voice_off = SimpleNamespace(
+        did=entry.unique_id, voice=SimpleNamespace(enabled=False)
+    )
+    with patch(
+        "custom_components.panel_assistant.repairs_permission.async_get_sessions",
+        return_value={entry.entry_id: voice_off},
+    ):
+        entry.runtime_data = SimpleNamespace(coordinator=object())
+        async_reconcile_permission_issue_for_voice(hass, entry)
+        assert _issue(hass, entry) is not None
+        entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+        hass.config_entries.async_update_entry(entry, unique_id="f" * 64)
+        voice_off.did = entry.unique_id
+        async_reconcile_permission_issue_for_voice(hass, entry)
+        assert _issue(hass, entry) is not None
+        # The same coordinator and identity: voice off settles it.
+        async_reconcile_permission_issue(hass, entry, status, coordinator)
+        async_reconcile_permission_issue_for_voice(hass, entry)
+        assert _issue(hass, entry) is None
+
+
+@pytest.mark.parametrize("failure", [CannotConnectError, InvalidResponseError])
+async def test_status_unread_over_http_leaves_voice_nothing_to_judge(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    failure: type[Exception],
+) -> None:
+    """A poll that read health but no status knows no grants for voice to judge."""
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    coordinator = entry.runtime_data.coordinator
+    read = AsyncMock(return_value=parse_status_response(FIRE_TV_STATUS))
+    with (
+        patch.object(
+            coordinator.client,
+            "async_get_health",
+            AsyncMock(return_value=NATIVE_HEALTH),
+        ),
+        patch.object(coordinator.client, "async_get_status", read),
+    ):
+        assert (await panel.configure(enabled=True))["success"]
+        await coordinator.async_refresh()
+        issue_id = f"panel_permissions_{entry.entry_id}"
+        ir.async_ignore_issue(hass, DOMAIN, issue_id, True)
+        read.side_effect = failure
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        assert coordinator.data.status is None
+        for enabled in (False, True):
+            assert (await panel.configure(enabled=enabled))["success"]
+            issue = _issue(hass, entry)
+            assert issue is not None
+            assert issue.dismissed_version is not None
