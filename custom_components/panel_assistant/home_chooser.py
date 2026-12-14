@@ -21,6 +21,7 @@ from typing import Final
 from .app_identity import (
     EQUIVALENT_HOME_COMPONENTS,
     HOME_COMPONENTS,
+    LEGACY_PACKAGE_ID,
     PACKAGE_ID,
 )
 
@@ -48,6 +49,12 @@ CHOOSER_OUTCOMES: Final = (
     "other_home",  # HOME names another launcher outright; no chooser to press.
 )
 
+#: Every HOME candidate, one component per line among Android's other lines.
+HOME_CANDIDATES_QUERY: Final = (
+    "cmd package query-activities --brief "
+    "-a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null"
+)
+
 _QUIET: Final = ">/dev/null 2>&1"
 _ALWAYS: Final = 'resource-id="android:id/button_always"'
 
@@ -71,6 +78,20 @@ def home_claim_command(
     stdin = f" <&{claim_stdin}" if claim_stdin is not None else ""
     home_query = HOME_QUERY.replace("cmd ", f"cmd{stdin} ", 1)
     dump = CHOOSER_DUMP
+    # The window cannot say which package Always selects (every node is
+    # package="android", and another app may carry this app's label), so the
+    # package manager must: every HOME candidate is this app or preinstalled,
+    # and this app is among them. An unexpected line presses nothing.
+    candidates = HOME_CANDIDATES_QUERY.replace("cmd ", f"cmd{stdin} ", 1)
+    trusted = (
+        "hp_own=0; hp_bad=0; hp_sys=$(pm list packages -s"
+        f"{stdin} 2>/dev/null); "
+        f'for hp_c in $({candidates} | grep -F /); do case "$hp_c" in '
+        f"'{PACKAGE_ID}'/*|'{LEGACY_PACKAGE_ID}'/*) hp_own=1 ;; "
+        "*[!A-Za-z0-9_.$/]*|/*) hp_bad=1 ;; "
+        '*) printf \'%s\\n\' "$hp_sys" | grep -qxF "package:${hp_c%%/*}" '
+        "|| hp_bad=1 ;; esac; done"
+    )
     tap = (
         "input tap $(((hp_l+hp_r)/2)) $(((hp_t+hp_b)/2))"
         f"{stdin} {_QUIET}; hp_chooser=tapped; sleep 1"
@@ -102,11 +123,12 @@ def home_claim_command(
             # One Always button and one title, or nothing is pressed.
             "case \"$hp_always$hp_title$hp_box\" in *'\n'*) hp_always= ;; esac",
             'if [ -n "$hp_always" ] && [ -n "$hp_box" ]; then '
-            f'case "$hp_title" in {labels}) '
+            f'case "$hp_title" in {labels}) {trusted}; '
+            'if [ "$hp_own$hp_bad" != 10 ]; then hp_chooser=other_app; else '
             "hp_l=${hp_box%% *}; hp_box=${hp_box#* }; hp_t=${hp_box%% *}; "
             "hp_box=${hp_box#* }; hp_r=${hp_box%% *}; hp_b=${hp_box#* }; "
             'if [ "$hp_r" -gt "$hp_l" ] && [ "$hp_b" -gt "$hp_t" ]; then '
-            f"{tap}; fi ;; "
+            f"{tap}; fi; fi ;; "
             "*) hp_chooser=other_app ;; esac; fi",
             # Always opens the dashboard itself. Otherwise the chooser is
             # dismissed, which returns the panel to the app it showed before;

@@ -112,3 +112,7 @@ export function fromWindow(source, data, origin = 'null') {
   Object.assign(event, { source, data, origin });
   window.dispatchEvent(event);
 }
+// What a page loaded in this frame posts from its own load: it is a page, and the tab it is.
+export function served(frame, page) {
+  fromWindow(frame.contentWindow, { type: 'panel-assistant-ready', page });
+}
