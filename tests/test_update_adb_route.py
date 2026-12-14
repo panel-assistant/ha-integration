@@ -176,6 +176,9 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         update_route, "async_get_durable_adb_credential", get_credential
     )
+    monkeypatch.setattr(
+        update_staging, "async_get_durable_adb_credential", get_credential
+    )
     monkeypatch.setattr(install_network, "async_pin_install_target", pin)
     monkeypatch.setattr(update_route, "async_revalidate_install_target", revalidate)
     monkeypatch.setattr(update_route, "async_probe_install_target", probe_target)

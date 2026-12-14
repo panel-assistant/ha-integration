@@ -16,12 +16,17 @@ from functools import partial
 from pathlib import Path
 from tempfile import mkstemp
 
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import local_adb
-from .adb_credentials import AdbCredential
+from .adb_credentials import (
+    AdbCredential,
+    AdbCredentialError,
+    async_get_durable_adb_credential,
+)
 from .adb_protocol import (
     AdbInstallTarget,
     InstallAdbError,
@@ -48,6 +53,7 @@ from .install_adb import (
 from .panel_backup import PanelBackupInvalidError, async_store_panel_backup
 from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
 from .repairs_permission import turned_off_reporter
+from .repairs_update_route import async_confirm_update_route
 from .session_carrier import SessionCarrier, UpdateCarrier
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
@@ -332,6 +338,7 @@ class BuildDelivery:
                 "The panel changed while preparing the update",
             )
         before = (snapshot.health.build, snapshot.health.package)
+        entry = hass.config_entries.async_get_entry(self._entry_id)
         await self._async_backup_panel(hass)
         if apk is None:
             try:
@@ -346,6 +353,7 @@ class BuildDelivery:
                 raise _verification_error(artifact) from err
         # A download or backup may take minutes. Re-prove the same panel and
         # credential immediately before replacing its installed package.
+        stored_address = self._coordinator.client.address.stored_value
         fresh = await async_adb_route(
             hass, self._entry_id, self._coordinator, self._offer, self._panel_name
         )
@@ -402,6 +410,19 @@ class BuildDelivery:
             ) from err
         self._record_route(ROUTE_ADB, artifact.tag)
         await self.async_wait_for_build(hass, artifact, before)
+        if entry is None:
+            return
+        try:
+            durable = await async_get_durable_adb_credential(hass)
+        except AdbCredentialError:
+            # The build returned, but the key used to deliver it is gone.
+            return
+        if (
+            durable.generation_id == credential.generation_id
+            and hass.config_entries.async_get_entry(self._entry_id) is entry
+            and entry.data.get(CONF_ADDRESS) == stored_address
+        ):
+            async_confirm_update_route(hass, entry)
 
     async def async_wait_for_build(
         self,

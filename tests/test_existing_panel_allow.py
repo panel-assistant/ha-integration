@@ -148,6 +148,7 @@ async def caller(
         original=PanelAddress(host="panel.local", port=8888),
         pinned=PanelAddress(host="192.168.1.23", port=8888),
     )
+    credential = SimpleNamespace(signer=object(), generation_id="ha-key")
     panel = AskingPanel()
     admin = await hass_client()
     async with AsyncExitStack() as stack:
@@ -165,8 +166,11 @@ async def caller(
                 "HaPaneldClient.async_get_health"
             ): AsyncMock(return_value=health),
             (
-                "custom_components.panel_assistant.config_flow.async_get_adb_signer"
-            ): AsyncMock(return_value=object()),
+                "custom_components.panel_assistant.config_flow.async_get_adb_credential"
+            ): AsyncMock(return_value=credential),
+            (
+                "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential"
+            ): AsyncMock(return_value=credential),
             (
                 "custom_components.panel_assistant.config_flow.async_probe_install_target"
             ): panel.probe,
