@@ -540,7 +540,6 @@ def _voice_diagnostics(session: PanelSession) -> dict[str, Any] | None:
         else {
             "presence": microphone.presence,
             "check": microphone.check,
-            "detail": microphone.detail,
         },
     }
 
@@ -571,7 +570,8 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
         "rejected_observations": session.rejected_observations,
         "events_received": session.events_received,
         # The voice setting the permissions Repair judges the microphone by;
-        # None until the panel reports one this session.
+        # None until the panel reports one this session. Its capture error is
+        # the panel's own text, so only the microphone Repair carries it.
         "voice": _voice_diagnostics(session),
         # Outcomes and counts only: a command's value may be user data.
         "commands": {

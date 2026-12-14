@@ -1083,6 +1083,7 @@ async def test_the_support_report_shows_the_voice_setting_panel_assistant_holds(
         "panel.transport.voice.enabled: False",
         "panel.transport.voice.microphone.presence: unproven",
         "panel.transport.voice.microphone.check: no_audio",
-        "panel.transport.voice.microphone.detail: EIO",
     ):
         assert line in lines, line
+    # The capture error is the panel's own text: only its Repair says it.
+    assert not any("EIO" in line for line in lines)
