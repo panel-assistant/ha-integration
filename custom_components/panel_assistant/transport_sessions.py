@@ -215,6 +215,7 @@ class PendingCommand:
     # Run once a command no longer waited for is finally answered, or can no
     # longer be (its session ended, or it was forgotten for a newer one).
     on_settled: Callable[[], None] | None = None
+    on_reply: Callable[[], None] | None = None
 
     def settle(self) -> None:
         """Run ``on_settled`` once."""
@@ -626,7 +627,12 @@ def session_manages(session: PanelSession | None) -> bool:
 
 
 async def async_manage(
-    hass: HomeAssistant, session: PanelSession, op: str, **fields: Any
+    hass: HomeAssistant,
+    session: PanelSession,
+    op: str,
+    *,
+    on_reply: Callable[[], None] | None = None,
+    **fields: Any,
 ) -> dict[str, Any]:
     """Ask a panel one management request on its session and return its result.
 
@@ -637,7 +643,9 @@ async def async_manage(
     but applied raises its translated error.
     """
     timeout = MANAGE_TIMEOUT if op == MANAGE_SNAPSHOT else COMMAND_TIMEOUT
-    outcome = await async_manage_outcome(hass, session, op, timeout, **fields)
+    outcome = await async_manage_outcome(
+        hass, session, op, timeout, on_reply=on_reply, **fields
+    )
     if outcome.outcome in OUTCOMES_WITH_CODE:
         raise _command_error(outcome.code)
     if outcome.outcome != OUTCOME_APPLIED or not isinstance(
@@ -655,6 +663,7 @@ async def async_manage_outcome(
     *,
     approval_seconds: float = 0,
     wait_for_approval: bool = True,
+    on_reply: Callable[[], None] | None = None,
     **fields: Any,
 ) -> CommandOutcome:
     """Ask one management request and return its final outcome, whatever it is.
@@ -678,6 +687,7 @@ async def async_manage_outcome(
         kind="manage",
         approval_seconds=approval_seconds,
         wait_for_approval=wait_for_approval,
+        on_reply=on_reply,
     )
 
 
@@ -694,6 +704,7 @@ async def async_deliver(
     approval_seconds: float = 0,
     wait_for_approval: bool = True,
     on_settled: Callable[[], None] | None = None,
+    on_reply: Callable[[], None] | None = None,
 ) -> CommandOutcome:
     """Send one event on a session once and wait for its final outcome.
 
@@ -706,7 +717,10 @@ async def async_deliver(
     if command_id is None:
         command_id = secrets.token_urlsafe(24)
     command = PendingCommand(
-        channel=label, future=hass.loop.create_future(), on_settled=on_settled
+        channel=label,
+        future=hass.loop.create_future(),
+        on_settled=on_settled,
+        on_reply=on_reply,
     )
     session.pending[command_id] = command
     session.count("sent")

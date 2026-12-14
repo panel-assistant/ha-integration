@@ -95,7 +95,10 @@ def session_candidates(
 
 
 async def async_probe_addresses(
-    hass: HomeAssistant, addresses: tuple[PanelAddress, ...]
+    hass: HomeAssistant,
+    addresses: tuple[PanelAddress, ...],
+    *,
+    failures: dict[PanelAddress, HaPaneldError] | None = None,
 ) -> list[PanelHealth | None]:
     """Read bounded candidates together so a dead primary cannot starve its siblings."""
     http = async_get_clientsession(hass)
@@ -103,7 +106,9 @@ async def async_probe_addresses(
     async def probe(address: PanelAddress) -> PanelHealth | None:
         try:
             return await HaPaneldClient(http, address).async_get_health()
-        except HaPaneldError:
+        except HaPaneldError as err:
+            if failures is not None:
+                failures[address] = err
             return None
 
     return list(await asyncio.gather(*(probe(address) for address in addresses)))

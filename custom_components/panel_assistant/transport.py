@@ -884,6 +884,8 @@ def ws_command_result(
         return
 
     _record_outcome(session, command, msg, late)
+    if command.on_reply is not None:
+        command.on_reply()
     if msg["outcome"] == OUTCOME_PENDING_APPROVAL:
         command.approval_pending = True
         prompts = async_get_sessions(hass).approval_prompts

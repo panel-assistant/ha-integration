@@ -14,6 +14,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import update_coordinator
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
@@ -35,6 +36,8 @@ from .client import (
     HaPaneldClient,
     HaPaneldError,
     InvalidResponseError,
+    NoAnswerError,
+    PanelAddress,
     PanelHealth,
     parse_health_response,
 )
@@ -70,6 +73,13 @@ from .transport_sessions import (
 from .update_policy import prereleases_allowed
 
 _LOGGER = logging.getLogger(__name__)
+
+# Home Assistant 2026.12 logs an unreachable panel at info level rather than as
+# an error; earlier versions have no such class and log a plain UpdateFailed.
+_UNREACHABLE: type[UpdateFailed] = getattr(
+    update_coordinator, "UpdateFailedUnreachable", UpdateFailed
+)
+
 # Refused senders are hints, not sessions. Repeated hellos replace only their
 # own hint, and a bound account cannot grow an unreachable entry's memory forever.
 _MAX_REFUSED_HELLOS = 16
@@ -134,6 +144,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         )
         self.client = client
         self._entry_id = entry_id
+        self._refresh_answered = False
+        self._refresh_generation = 0
         self.identity_mismatch = False
         # A Panel Assistant-driven update restarts the app on purpose, so its
         # failed polls are not reported as errors.
@@ -347,6 +359,24 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             )
 
     async def _async_update_data(self) -> PanelSnapshot:
+        self._refresh_answered = False
+        self._refresh_generation += 1
+        try:
+            return await self._async_read_panel()
+        except UpdateFailed as err:
+            if not self._refresh_answered and (
+                isinstance(err.__cause__, NoAnswerError)
+                or (
+                    isinstance(err.__cause__, HomeAssistantError)
+                    and err.__cause__.translation_key == ERR_PANEL_UNAVAILABLE
+                )
+            ):
+                raise _UNREACHABLE(
+                    translation_domain=DOMAIN, translation_key="health_update_failed"
+                ) from err.__cause__
+            raise
+
+    async def _async_read_panel(self) -> PanelSnapshot:
         """Read the snapshot from the session that manages, else over HTTP."""
         session = self._session()
         if (
@@ -510,7 +540,17 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         """Read health and status from the panel's own session."""
         entry = self._entry()
         try:
-            result = await async_manage(self.hass, session, MANAGE_SNAPSHOT)
+            # A reply can arrive during the parallel HTTP probe, even after
+            # this request timed out. Count it only for its own refresh.
+            generation = self._refresh_generation
+
+            def answered() -> None:
+                if self._refresh_generation == generation:
+                    self._refresh_answered = True
+
+            result = await async_manage(
+                self.hass, session, MANAGE_SNAPSHOT, on_reply=answered
+            )
             health_line, status_body = result["health"], result["status"]
             # The bounds HTTP applies before parsing; the health parser checks its own.
             if (
@@ -572,8 +612,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
 
         try:
             health: PanelHealth | None = await self.client.async_get_health()
-        except HaPaneldError:
+        except HaPaneldError as err:
             health = None
+            if not isinstance(err, NoAnswerError):
+                self._refresh_answered = True
+        else:
+            self._refresh_answered = True
         if retired():
             return None
         if health is None or health.discovery_id != session.did:
@@ -797,7 +841,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     withheld,
                 )
             return None
-        answers = await async_probe_addresses(self.hass, candidates)
+        failures: dict[PanelAddress, HaPaneldError] = {}
+        answers = await async_probe_addresses(self.hass, candidates, failures=failures)
+        if any(answer is not None for answer in answers) or any(
+            not isinstance(error, NoAnswerError) for error in failures.values()
+        ):
+            self._refresh_answered = True
         for candidate, health in zip(candidates, answers, strict=True):  # noqa: B007 — used after the loop
             if health is not None and (
                 health.discovery_id == entry.unique_id
