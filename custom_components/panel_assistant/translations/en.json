@@ -1396,7 +1396,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "The install or update did not finish.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — The install or update did not finish.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -1427,12 +1427,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -1456,7 +1456,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Home Assistant could not connect to the panel to install Panel Assistant.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Approve Home Assistant on the panel if prompted, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant could not connect to the panel to install Panel Assistant.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Approve Home Assistant on the panel if prompted, then select **Try again**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -1487,12 +1487,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -1516,7 +1516,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Panel Assistant could not be installed because the panel failed its safety checks.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and correct the failed safety check before retrying.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant could not be installed because the panel failed its safety checks.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and correct the failed safety check before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -1547,12 +1547,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -1576,7 +1576,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Panel Assistant was not installed because the release or its staging checks were rejected.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Check the selected release and connection, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant was not installed because the release or its staging checks were rejected.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Check the selected release and connection, then select **Try again**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -1607,12 +1607,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -1636,7 +1636,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Home Assistant could not finish transferring or installing Panel Assistant.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Restore the panel’s connection, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant could not finish transferring or installing Panel Assistant.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Restore the panel’s connection, then select **Try again**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -1667,12 +1667,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -1696,7 +1696,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Android rejected the Panel Assistant installation.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and resolve the Android error before retrying.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Android rejected the Panel Assistant installation.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and resolve the Android error before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -1727,12 +1727,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -1756,7 +1756,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Panel Assistant is installed but did not start.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Open Panel Assistant on the panel, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant is installed but did not start.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Open Panel Assistant on the panel, then select **Try again**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -1787,12 +1787,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -1816,7 +1816,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Panel Assistant started but Home Assistant could not confirm it was healthy.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Open Panel Assistant on the panel and restore its connection, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant started but Home Assistant could not confirm it was healthy.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Open Panel Assistant on the panel and restore its connection, then select **Try again**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -1847,12 +1847,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -1876,7 +1876,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Home Assistant cannot tell whether the installation changed the panel.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and check the panel before retrying. Do not reinstall, uninstall or reset it while its state is unknown.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant cannot tell whether the installation changed the panel.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and check the panel before retrying. Do not reinstall, uninstall or reset it while its state is unknown.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -1907,12 +1907,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -1936,7 +1936,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Another installation is blocked until Home Assistant can verify the panel.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and restore panel verification before retrying. Do not reinstall or reset the app.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Another installation is blocked until Home Assistant can verify the panel.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and restore panel verification before retrying. Do not reinstall or reset the app.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -1967,12 +1967,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -1996,7 +1996,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Panel Assistant is installed on the panel, but Home Assistant could not reach it on port 8888.\n\nTo fix:\n1. Let Home Assistant reach the panel on port 8888 in your network's firewall or VLAN rules ([help]({repair_url})).\n2. Add the panel again with the same address, then select **Clear error** here.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant is installed on the panel, but Home Assistant could not reach it on port 8888.\n\nTo fix:\n1. Let Home Assistant reach the panel on port 8888 in your network's firewall or VLAN rules ([help]({repair_url})).\n2. Add the panel again with the same address, then select **Clear error** here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -2027,12 +2027,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -2056,7 +2056,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Restore the panel’s connection and check **Support report**, then select **Try again**.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Restore the panel’s connection and check **Support report**, then select **Try again**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",
@@ -2088,7 +2088,7 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2097,7 +2097,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**.\n\nThis continues automatically after approval.\n\n[Learn more]({learn_more_url})"
         },
         "error": {
@@ -2141,7 +2141,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "The update transfer ran at about {transfer_rate} KB/s before it failed.\n\nTo fix:\n1. Restart the panel, then select **Try again**. See the [recovery steps]({repair_url}).\n2. If it fails again, check **Support report** and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — The update transfer ran at about {transfer_rate} KB/s before it failed.\n\nTo fix:\n1. Restart the panel, then select **Try again**. See the [recovery steps]({repair_url}).\n2. If it fails again, check **Support report** and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",
@@ -2173,7 +2173,7 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2182,7 +2182,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**.\n\nThis continues automatically after approval.\n\n[Learn more]({learn_more_url})"
         },
         "error": {
@@ -2226,7 +2226,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "The panel app is installed, but its WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\nTo fix:\n1. Follow the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Support report** for the saved panel cause before retrying.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — The panel app is installed, but its WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\nTo fix:\n1. Follow the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Support report** for the saved panel cause before retrying.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",
@@ -2258,7 +2258,7 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\n{webview_guidance}\n\nTo fix:\n1. Follow the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2267,7 +2267,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**.\n\nThis continues automatically after approval.\n\n[Learn more]({learn_more_url})"
         },
         "error": {
@@ -2310,7 +2310,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "Retry did not complete, so the saved error and report remain available.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and check the reported cause before retrying. Clearing this error does not authorize an installation.\n\n[Learn more]({learn_more_url})",
+            "description": "**{panel}** — Retry did not complete, so the saved error and report remain available.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** and check the reported cause before retrying. Clearing this error does not authorize an installation.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -2341,12 +2341,12 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})"
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
@@ -2616,7 +2616,7 @@
             "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Retry incomplete",
+            "title": "Retry on {panel} incomplete",
             "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2625,7 +2625,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})",
+          "retrying": "Home Assistant is retrying the saved operation on {panel}. The result appears here when it finishes.\n\nIf {panel} shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nKeep this dialog open until it finishes. Closing it can stop Home Assistant tracking the retry, while work on {panel} may continue in the background, so check Repairs before you try again.\n\n[Retry guidance]({repair_url}) · [Learn more]({learn_more_url})",
           "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**.\n\nThis continues automatically after approval.\n\n[Learn more]({learn_more_url})"
         },
         "error": {

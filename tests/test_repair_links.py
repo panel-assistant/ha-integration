@@ -152,6 +152,12 @@ async def test_repair_descriptions_have_short_linked_fix_steps(
     assert bodies
     for key, text in bodies.items():
         steps = re.findall(r"^\d\. (.+)$", text, re.MULTILINE)
+        if key.endswith(".fix_flow.progress.retrying"):
+            assert not steps, key
+            assert "on {panel}" in text, key
+            assert "work on {panel} may continue" in text, key
+            assert "[Learn more]({learn_more_url})" in text, key
+            continue
         # An owner-started action is a confirmation, rather than a panel fault.
         removal = (".issues.remove_from_panel.", ".issues.remove_previous_apps.")
         heading = "To remove" if any(part in key for part in removal) else "To fix"
