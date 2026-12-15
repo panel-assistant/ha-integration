@@ -36,7 +36,6 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
-from .adb_protocol import http_ok_body as _http_body
 from .const import CONFIG_PATH, DOMAIN
 from .ha_certificate import CHECK_INTERVAL, async_get_ha_certificates
 from .panel_operations import claim_panel_operation, release_panel_operation
@@ -142,6 +141,20 @@ def _request(port: int, body: bytes, proof: dict[str, str]) -> bytes:
         "Connection: close\r\n\r\n"
     )
     return head.encode() + body
+
+
+def _http_body(answer: bytes) -> bytes:
+    """Return the body of a successful response on the closed HTTP stream."""
+    head, separator, body = answer.partition(b"\r\n\r\n")
+    status = head.partition(b"\r\n")[0].split(maxsplit=2)
+    if (
+        not separator
+        or len(status) < 2
+        or status[0] not in (b"HTTP/1.1", b"HTTP/1.0")
+        or status[1] != b"200"
+    ):
+        raise ValueError
+    return body
 
 
 def _taken(answer: bytes) -> bool:
