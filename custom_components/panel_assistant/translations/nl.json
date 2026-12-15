@@ -1396,7 +1396,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "De installatie of update is niet voltooid.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — De installatie of update is niet voltooid.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1427,12 +1427,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -1456,7 +1456,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Home Assistant kon geen verbinding maken met het paneel om Panel Assistant te installeren.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Geef op het paneel toestemming aan Home Assistant als daarom wordt gevraagd en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant kon geen verbinding maken met het paneel om Panel Assistant te installeren.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Geef op het paneel toestemming aan Home Assistant als daarom wordt gevraagd en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1487,12 +1487,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -1516,7 +1516,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Panel Assistant kon niet worden geïnstalleerd omdat het paneel niet door de veiligheidscontroles kwam.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en verhelp de mislukte veiligheidscontrole voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant kon niet worden geïnstalleerd omdat het paneel niet door de veiligheidscontroles kwam.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en verhelp de mislukte veiligheidscontrole voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1547,12 +1547,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -1576,7 +1576,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Panel Assistant is niet geïnstalleerd omdat de release of de controles bij het klaarzetten ervan zijn afgewezen.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Controleer de geselecteerde release en de verbinding en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant is niet geïnstalleerd omdat de release of de controles bij het klaarzetten ervan zijn afgewezen.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Controleer de geselecteerde release en de verbinding en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1607,12 +1607,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -1636,7 +1636,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Home Assistant kon het overdragen of installeren van Panel Assistant niet voltooien.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Herstel de verbinding van het paneel en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant kon het overdragen of installeren van Panel Assistant niet voltooien.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Herstel de verbinding van het paneel en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1667,12 +1667,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -1696,7 +1696,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Android heeft de installatie van Panel Assistant geweigerd.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en verhelp de Android-fout voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Android heeft de installatie van Panel Assistant geweigerd.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en verhelp de Android-fout voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1727,12 +1727,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -1756,7 +1756,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Panel Assistant is geïnstalleerd maar niet gestart.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Open Panel Assistant op het paneel en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant is geïnstalleerd maar niet gestart.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Open Panel Assistant op het paneel en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1787,12 +1787,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -1816,7 +1816,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Panel Assistant is gestart, maar Home Assistant kon niet bevestigen dat de app goed werkt.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Open Panel Assistant op het paneel, herstel de verbinding en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant is gestart, maar Home Assistant kon niet bevestigen dat de app goed werkt.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Open Panel Assistant op het paneel, herstel de verbinding en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1847,12 +1847,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -1876,7 +1876,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Home Assistant kan niet bepalen of de installatie het paneel heeft gewijzigd.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en controleer het paneel voordat je het opnieuw probeert. Installeer de app niet opnieuw, verwijder de app niet en reset het paneel niet zolang de toestand van het paneel onbekend is.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant kan niet bepalen of de installatie het paneel heeft gewijzigd.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en controleer het paneel voordat je het opnieuw probeert. Installeer de app niet opnieuw, verwijder de app niet en reset het paneel niet zolang de toestand van het paneel onbekend is.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1907,12 +1907,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -1936,7 +1936,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Een nieuwe installatie is geblokkeerd totdat Home Assistant het paneel kan verifiëren.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en zorg dat het paneel weer kan worden geverifieerd voordat je het opnieuw probeert. Installeer de app niet opnieuw en reset deze niet.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Een nieuwe installatie is geblokkeerd totdat Home Assistant het paneel kan verifiëren.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en zorg dat het paneel weer kan worden geverifieerd voordat je het opnieuw probeert. Installeer de app niet opnieuw en reset deze niet.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -1967,12 +1967,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -1996,7 +1996,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Panel Assistant is geïnstalleerd op het paneel, maar Home Assistant kon het niet bereiken op poort 8888.\n\nZo los je dit op:\n1. Sta in de firewall- of VLAN-regels van je netwerk toe dat Home Assistant het paneel op poort 8888 bereikt ([hulp]({repair_url})).\n2. Voeg het paneel opnieuw toe met hetzelfde adres en selecteer hier **Fout wissen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant is geïnstalleerd op het paneel, maar Home Assistant kon het niet bereiken op poort 8888.\n\nZo los je dit op:\n1. Sta in de firewall- of VLAN-regels van je netwerk toe dat Home Assistant het paneel op poort 8888 bereikt ([hulp]({repair_url})).\n2. Voeg het paneel opnieuw toe met hetzelfde adres en selecteer hier **Fout wissen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -2027,12 +2027,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -2056,7 +2056,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Home Assistant kon niet bevestigen dat het bijwerken van Panel Assistant is voltooid.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Herstel de verbinding van het paneel, bekijk **Ondersteuningsrapport** en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant kon niet bevestigen dat het bijwerken van Panel Assistant is voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Herstel de verbinding van het paneel, bekijk **Ondersteuningsrapport** en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2088,7 +2088,7 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2097,7 +2097,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})",
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})",
           "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nDit gaat vanzelf verder zodra toestemming is gegeven.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
@@ -2141,7 +2141,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "De update werd vóór de fout met ongeveer {transfer_rate} KB/s overgedragen.\n\nZo lost u dit op:\n1. Start het paneel opnieuw op en selecteer **Opnieuw proberen**. Zie de [herstelstappen]({repair_url}).\n2. Controleer bij een nieuwe fout **Ondersteuningsrapport** en volg de [herstelstappen]({repair_url}).\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — De update werd vóór de fout met ongeveer {transfer_rate} KB/s overgedragen.{retry_guidance}\n\nOm dit op te lossen:\n1. Start het paneel opnieuw op en selecteer **Opnieuw proberen**. Zie de [herstelstappen]({repair_url}).\n2. Controleer bij een nieuwe fout **Ondersteuningsrapport** en volg de [herstelstappen]({repair_url}).\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2173,7 +2173,7 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2182,7 +2182,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})",
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})",
           "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nDit gaat vanzelf verder zodra toestemming is gegeven.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
@@ -2226,7 +2226,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "De paneelapp is geïnstalleerd, maar de update van de WebView (browserengine) ervan is niet voltooid.\n\n{webview_guidance}\n\nOm dit op te lossen:\n1. Volg de [WebView-updatehandleiding voor je model]({webview_guide_url}).\n2. Selecteer **Ondersteuningsrapport** om de opgeslagen oorzaak van het paneel te bekijken voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — De paneelapp is geïnstalleerd, maar de update van de WebView (browserengine) ervan is niet voltooid.\n\n{webview_guidance}\n\nOm dit op te lossen:\n1. Raadpleeg bij WebView-problemen de [WebView-updatehandleiding voor je model]({webview_guide_url}).\n2. Selecteer **Ondersteuningsrapport** om de opgeslagen oorzaak van het paneel te bekijken voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2258,8 +2258,8 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\n{webview_guidance}\n\nOm dit op te lossen:\n1. Volg de [WebView-updatehandleiding voor je model]({webview_guide_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "title": "Nieuwe poging op {panel} niet voltooid",
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\n{webview_guidance}\n\nOm dit op te lossen:\n1. Raadpleeg bij WebView-problemen de [WebView-updatehandleiding voor je model]({webview_guide_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates toestaan",
@@ -2267,7 +2267,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})",
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})",
           "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nDit gaat vanzelf verder zodra toestemming is gegeven.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
@@ -2310,7 +2310,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "De nieuwe poging is niet voltooid, dus de opgeslagen fout en het rapport blijven beschikbaar.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en controleer de gemelde oorzaak voordat je het opnieuw probeert. Deze fout wissen geeft geen toestemming voor een installatie.\n\n[Meer informatie]({learn_more_url})",
+            "description": "**{panel}** — De nieuwe poging is niet voltooid, dus de opgeslagen fout en het rapport blijven beschikbaar.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en controleer de gemelde oorzaak voordat je het opnieuw probeert. Deze fout wissen geeft geen toestemming voor een installatie.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -2341,12 +2341,12 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})"
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Het paneel komt niet meer overeen met het opgeslagen doel. Controleer het voordat je opnieuw probeert.",
@@ -2584,7 +2584,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Home Assistant mag {panel} nog niet bijwerken.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Kies **Updates toestaan**, gebruik daarna de verzendknop en geef toestemming in de melding op {panel}.\n\n[Meer informatie]({learn_more_url})",
+            "description": "Home Assistant mag {panel} nog niet bijwerken.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Kies **Updates toestaan**, selecteer daarna **Verzenden** en geef toestemming in de melding op {panel}.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2616,7 +2616,7 @@
             "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de verzendknop om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opnieuw proberen niet voltooid",
+            "title": "Nieuwe poging op {panel} niet voltooid",
             "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2625,7 +2625,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt om de app te verzenden voor een beveiligingscontrole, tik dan op een van de knoppen in die melding op het paneel. De nieuwe poging wacht tot je reageert.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})",
+          "retrying": "Home Assistant probeert de opgeslagen bewerking op {panel} opnieuw uit te voeren. Het resultaat verschijnt hier zodra de bewerking is voltooid.\n\nAls Google Play Protect op {panel} vraagt \"App verzenden voor een beveiligingscontrole?\", tik dan op een van de knoppen in die melding op het paneel; de nieuwe poging wacht totdat je dat doet.\n\nHoud dit dialoogvenster open totdat de bewerking is voltooid. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl het werk op {panel} op de achtergrond kan doorgaan. Controleer daarom Reparaties voordat je het opnieuw probeert.\n\n[Handleiding voor opnieuw proberen]({repair_url}) · [Meer informatie]({learn_more_url})",
           "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nDit gaat vanzelf verder zodra toestemming is gegeven.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {

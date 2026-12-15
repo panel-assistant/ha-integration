@@ -1396,7 +1396,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Instalace nebo aktualizace se nedokončila.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Instalace nebo aktualizace se nedokončila.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1427,12 +1427,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1456,7 +1456,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant se nemohl připojit k panelu, aby nainstaloval Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Pokud se na panelu zobrazí výzva, povolte Home Assistant a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant se nemohl připojit k panelu, aby nainstaloval Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Pokud se na panelu zobrazí výzva, povolte Home Assistant a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1487,12 +1487,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1516,7 +1516,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Panel Assistant se nepodařilo nainstalovat, protože panel neprošel bezpečnostními kontrolami.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem napravte příčinu neúspěšné bezpečnostní kontroly.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant se nepodařilo nainstalovat, protože panel neprošel bezpečnostními kontrolami.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem napravte příčinu neúspěšné bezpečnostní kontroly.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1547,12 +1547,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1576,7 +1576,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Panel Assistant nebyl nainstalován, protože bylo odmítnuto vydání nebo neprošly kontroly jeho přípravy k instalaci.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zkontrolujte vybrané vydání a připojení a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant nebyl nainstalován, protože bylo odmítnuto vydání nebo neprošly kontroly jeho přípravy k instalaci.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zkontrolujte vybrané vydání a připojení a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1607,12 +1607,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1636,7 +1636,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant nemohl dokončit přenos nebo instalaci Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Obnovte připojení panelu a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant nemohl dokončit přenos nebo instalaci Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Obnovte připojení panelu a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1667,12 +1667,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1696,7 +1696,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Android odmítl instalaci Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem vyřešte chybu systému Android.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Android odmítl instalaci Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem vyřešte chybu systému Android.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1727,12 +1727,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1756,7 +1756,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Panel Assistant je nainstalován, ale nespustil se.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Otevřete Panel Assistant na panelu a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant je nainstalován, ale nespustil se.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Otevřete Panel Assistant na panelu a poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1787,12 +1787,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1816,7 +1816,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Panel Assistant se spustil, ale Home Assistant nemohl potvrdit, že funguje správně.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Otevřete Panel Assistant na panelu a obnovte jeho připojení; poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant se spustil, ale Home Assistant nemohl potvrdit, že funguje správně.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Otevřete Panel Assistant na panelu a obnovte jeho připojení; poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1847,12 +1847,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1876,7 +1876,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant nedokáže určit, zda instalace panel změnila.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem zkontrolujte panel. Dokud je jeho stav neznámý, neprovádějte přeinstalaci, odinstalaci ani reset.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant nedokáže určit, zda instalace panel změnila.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem zkontrolujte panel. Dokud je jeho stav neznámý, neprovádějte přeinstalaci, odinstalaci ani reset.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1907,12 +1907,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1936,7 +1936,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Další instalace je zablokována, dokud Home Assistant nemůže ověřit panel.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem obnovte možnost ověření panelu. Aplikaci nepřeinstalovávejte ani neresetujte.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Další instalace je zablokována, dokud Home Assistant nemůže ověřit panel.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem obnovte možnost ověření panelu. Aplikaci nepřeinstalovávejte ani neresetujte.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -1967,12 +1967,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1996,7 +1996,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Panel Assistant je na panelu nainstalován, ale Home Assistant jej nemohl kontaktovat na portu 8888.\n\nPostup opravy:\n1. V pravidlech firewallu nebo VLAN vaší sítě povolte Home Assistant přístup k panelu na portu 8888 ([nápověda]({repair_url})).\n2. Znovu přidejte panel se stejnou adresou a pak zde vyberte **Vymazat chybu**.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant je na panelu nainstalován, ale Home Assistant jej nemohl kontaktovat na portu 8888.\n\nPostup opravy:\n1. V pravidlech firewallu nebo VLAN vaší sítě povolte Home Assistant přístup k panelu na portu 8888 ([nápověda]({repair_url})).\n2. Znovu přidejte panel se stejnou adresou a pak zde vyberte **Vymazat chybu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -2027,12 +2027,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -2056,7 +2056,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant nemohl potvrdit dokončení aktualizace Panel Assistant.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Obnovte připojení panelu a zkontrolujte **Zprávu pro podporu**; poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant nemohl potvrdit dokončení aktualizace Panel Assistant.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Obnovte připojení panelu a zkontrolujte **Zprávu pro podporu**; poté zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2088,7 +2088,7 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2097,7 +2097,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})",
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
@@ -2141,7 +2141,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Přenos aktualizace před selháním probíhal rychlostí přibližně {transfer_rate} KB/s.\n\nPostup nápravy:\n1. Restartujte panel a vyberte **Zkusit znovu**. Viz [pokyny k obnovení]({repair_url}).\n2. Pokud znovu selže, zkontrolujte zprávu v nabídce **Zpráva pro podporu** a postupujte podle [pokynů k obnovení]({repair_url}).\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Přenos aktualizace před selháním probíhal rychlostí přibližně {transfer_rate} KB/s.{retry_guidance}\n\nPostup nápravy:\n1. Restartujte panel a vyberte **Zkusit znovu**. Viz [pokyny k obnovení]({repair_url}).\n2. Pokud znovu selže, zkontrolujte zprávu v nabídce **Zpráva pro podporu** a postupujte podle [pokynů k obnovení]({repair_url}).\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2173,7 +2173,7 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2182,7 +2182,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})",
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
@@ -2226,7 +2226,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Aplikace panelu je nainstalována, ale její aktualizace WebView (jádra prohlížeče) nebyla dokončena.\n\n{webview_guidance}\n\nPostup opravy:\n1. Postupujte podle [návodu k aktualizaci WebView pro váš model]({webview_guide_url}).\n2. Vyberte **Zpráva pro podporu**, abyste před dalším pokusem zjistili uloženou příčinu z panelu.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Aplikace panelu je nainstalována, ale její aktualizace WebView (jádra prohlížeče) nebyla dokončena.\n\n{webview_guidance}\n\nPostup opravy:\n1. Při problémech s WebView si přečtěte [návod k aktualizaci WebView pro váš model]({webview_guide_url}).\n2. Vyberte **Zpráva pro podporu**, abyste před dalším pokusem zjistili uloženou příčinu z panelu.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2258,8 +2258,8 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
-            "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\n{webview_guidance}\n\nPostup opravy:\n1. Postupujte podle [návodu k aktualizaci WebView pro váš model]({webview_guide_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
+            "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\n{webview_guidance}\n\nPostup opravy:\n1. Při problémech s WebView si přečtěte [návod k aktualizaci WebView pro váš model]({webview_guide_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
@@ -2267,7 +2267,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})",
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
@@ -2310,7 +2310,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Opakovaný pokus se nedokončil, takže uložená chyba a zpráva zůstávají dostupné.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem zkontrolujte uvedenou příčinu. Vymazání této chyby neuděluje souhlas s instalací.\n\n[Další informace]({learn_more_url})",
+            "description": "**{panel}** — Opakovaný pokus se nedokončil, takže uložená chyba a zpráva zůstávají dostupné.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem zkontrolujte uvedenou příčinu. Vymazání této chyby neuděluje souhlas s instalací.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -2341,12 +2341,12 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -2584,7 +2584,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Home Assistant zatím nemá povoleno aktualizovat panel {panel}.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Povolit aktualizace**, poté **Odeslat** a schvalte výzvu na panelu {panel}.\n\n[Další informace]({learn_more_url})",
+            "description": "Home Assistant zatím nemá povoleno aktualizovat panel {panel}.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Povolit aktualizace**, poté **Odeslat** a schvalte výzvu na panelu {panel}.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2616,7 +2616,7 @@
             "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Opakovaný pokus nebyl dokončen",
+            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
             "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2625,7 +2625,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
+          "retrying": "Home Assistant opakuje uloženou operaci na panelu {panel}. Výsledek se zde zobrazí po jejím dokončení.\n\nPokud se na panelu {panel} zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“ od Google Play Protect, klepněte na panelu na jedno z jeho tlačítek; opakovaný pokus do té doby čeká.\n\nNechte toto dialogové okno otevřené až do dokončení. Jeho zavření může způsobit, že Home Assistant přestane sledovat opakovaný pokus, zatímco práce na panelu {panel} může pokračovat na pozadí. Než to tedy zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})",
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {

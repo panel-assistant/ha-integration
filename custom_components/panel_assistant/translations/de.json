@@ -1396,7 +1396,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Die Installation oder das Update wurde nicht abgeschlossen.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Die Installation oder das Update wurde nicht abgeschlossen.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -1427,12 +1427,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -1456,7 +1456,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Home Assistant konnte keine Verbindung zum Panel herstellen, um Panel Assistant zu installieren.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Erlaube Home Assistant auf dem Panel, falls du dazu aufgefordert wirst, und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant konnte keine Verbindung zum Panel herstellen, um Panel Assistant zu installieren.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Erlaube Home Assistant auf dem Panel, falls du dazu aufgefordert wirst, und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -1487,12 +1487,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -1516,7 +1516,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Panel Assistant konnte nicht installiert werden, weil das Panel die Sicherheitsprüfungen nicht bestanden hat.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und behebe die Ursache der fehlgeschlagenen Sicherheitsprüfung, bevor du es erneut versuchst.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant konnte nicht installiert werden, weil das Panel die Sicherheitsprüfungen nicht bestanden hat.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und behebe die Ursache der fehlgeschlagenen Sicherheitsprüfung, bevor du es erneut versuchst.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -1547,12 +1547,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -1576,7 +1576,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Panel Assistant wurde nicht installiert, weil die Version oder die Prüfungen ihrer Bereitstellung abgelehnt wurden.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Prüfe die ausgewählte Version und die Verbindung und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant wurde nicht installiert, weil die Version oder die Prüfungen ihrer Bereitstellung abgelehnt wurden.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Prüfe die ausgewählte Version und die Verbindung und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -1607,12 +1607,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -1636,7 +1636,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Home Assistant konnte die Übertragung oder Installation von Panel Assistant nicht abschließen.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Stelle die Verbindung des Panels wieder her und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant konnte die Übertragung oder Installation von Panel Assistant nicht abschließen.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Stelle die Verbindung des Panels wieder her und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -1667,12 +1667,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -1696,7 +1696,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Android hat die Installation von Panel Assistant abgelehnt.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und behebe den Android-Fehler, bevor du es erneut versuchst.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Android hat die Installation von Panel Assistant abgelehnt.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und behebe den Android-Fehler, bevor du es erneut versuchst.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -1727,12 +1727,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -1756,7 +1756,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Panel Assistant ist installiert, wurde aber nicht gestartet.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Öffne Panel Assistant auf dem Panel und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant ist installiert, wurde aber nicht gestartet.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Öffne Panel Assistant auf dem Panel und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -1787,12 +1787,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -1816,7 +1816,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Panel Assistant wurde gestartet, aber Home Assistant konnte den ordnungsgemäßen Betrieb nicht bestätigen.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Öffne Panel Assistant auf dem Panel, stelle seine Verbindung wieder her und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant wurde gestartet, aber Home Assistant konnte den ordnungsgemäßen Betrieb nicht bestätigen.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Öffne Panel Assistant auf dem Panel, stelle seine Verbindung wieder her und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -1847,12 +1847,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -1876,7 +1876,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Home Assistant kann nicht feststellen, ob die Installation das Panel verändert hat.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und prüfe das Panel, bevor du es erneut versuchst. Installiere es nicht neu, deinstalliere es nicht und setze es nicht zurück, solange sein Zustand unbekannt ist.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant kann nicht feststellen, ob die Installation das Panel verändert hat.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und prüfe das Panel, bevor du es erneut versuchst. Installiere es nicht neu, deinstalliere es nicht und setze es nicht zurück, solange sein Zustand unbekannt ist.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -1907,12 +1907,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -1936,7 +1936,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Eine weitere Installation ist blockiert, bis Home Assistant das Panel überprüfen kann.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und stelle die Überprüfbarkeit des Panels wieder her, bevor du es erneut versuchst. Installiere die App nicht neu und setze sie nicht zurück.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Eine weitere Installation ist blockiert, bis Home Assistant das Panel überprüfen kann.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und stelle die Überprüfbarkeit des Panels wieder her, bevor du es erneut versuchst. Installiere die App nicht neu und setze sie nicht zurück.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -1967,12 +1967,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -1996,7 +1996,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Panel Assistant ist auf dem Panel installiert, aber Home Assistant konnte es auf Port 8888 nicht erreichen.\n\nSo behebst du das Problem:\n1. Erlaube Home Assistant in den Firewall- oder VLAN-Regeln deines Netzwerks den Zugriff auf das Panel auf Port 8888 ([Hilfe]({repair_url})).\n2. Füge das Panel erneut mit derselben Adresse hinzu und wähle hier anschließend **Fehler löschen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant ist auf dem Panel installiert, aber Home Assistant konnte es auf Port 8888 nicht erreichen.\n\nSo behebst du das Problem:\n1. Erlaube Home Assistant in den Firewall- oder VLAN-Regeln deines Netzwerks den Zugriff auf das Panel auf Port 8888 ([Hilfe]({repair_url})).\n2. Füge das Panel erneut mit derselben Adresse hinzu und wähle hier anschließend **Fehler löschen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -2027,12 +2027,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -2056,7 +2056,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Home Assistant konnte nicht bestätigen, dass das Update von Panel Assistant abgeschlossen wurde.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Stelle die Verbindung des Panels wieder her, prüfe **Supportbericht** und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant konnte nicht bestätigen, dass das Update von Panel Assistant abgeschlossen wurde.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Stelle die Verbindung des Panels wieder her, prüfe **Supportbericht** und wähle dann **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -2088,7 +2088,7 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2097,7 +2097,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})",
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})",
           "authorize_adb": "Die Android-Zustimmung auf {panel} ist noch erforderlich.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Aktiviere auf {panel} **Von diesem Computer immer zulassen** und tippe dann auf **Zulassen**.\n\nNach der Zustimmung wird der Vorgang automatisch fortgesetzt.\n\n[Mehr erfahren]({learn_more_url})"
         },
         "error": {
@@ -2141,7 +2141,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Die Übertragung der Aktualisierung lief vor dem Fehler mit etwa {transfer_rate} KB/s.\n\nSo beheben Sie das Problem:\n1. Starten Sie das Panel neu und wählen Sie **Erneut versuchen**. Siehe [Schritte zur Wiederherstellung]({repair_url}).\n2. Prüfen Sie bei einem erneuten Fehler **Supportbericht** und folgen Sie den [Schritten zur Wiederherstellung]({repair_url}).\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Die Übertragung der Aktualisierung lief vor dem Fehler mit etwa {transfer_rate} KB/s.{retry_guidance}\n\nSo behebst du das Problem:\n1. Starte das Panel neu und wähle **Erneut versuchen**. Siehe [Schritte zur Wiederherstellung]({repair_url}).\n2. Prüfe bei einem erneuten Fehler **Supportbericht** und folge den [Schritten zur Wiederherstellung]({repair_url}).\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -2173,7 +2173,7 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2182,7 +2182,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})",
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})",
           "authorize_adb": "Die Android-Zustimmung auf {panel} ist noch erforderlich.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Aktiviere auf {panel} **Von diesem Computer immer zulassen** und tippe dann auf **Zulassen**.\n\nNach der Zustimmung wird der Vorgang automatisch fortgesetzt.\n\n[Mehr erfahren]({learn_more_url})"
         },
         "error": {
@@ -2226,7 +2226,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Die Panel-App ist installiert, aber die Aktualisierung ihrer WebView (Browser-Engine) wurde nicht abgeschlossen.\n\n{webview_guidance}\n\nZur Behebung:\n1. Befolge die [WebView-Update-Anleitung für dein Modell]({webview_guide_url}).\n2. Wähle **Supportbericht**, um vor einem erneuten Versuch die gespeicherte Ursache vom Panel zu prüfen.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Die Panel-App ist installiert, aber die Aktualisierung ihrer WebView (Browser-Engine) wurde nicht abgeschlossen.\n\n{webview_guidance}\n\nSo behebst du das Problem:\n1. Sieh bei WebView-Problemen in der [WebView-Update-Anleitung für dein Modell]({webview_guide_url}) nach.\n2. Wähle **Supportbericht**, um vor einem erneuten Versuch die gespeicherte Ursache vom Panel zu prüfen.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -2258,8 +2258,8 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\n{webview_guidance}\n\nSo behebst du das Problem:\n1. Befolge die [WebView-Update-Anleitung für dein Modell]({webview_guide_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "title": "Erneuter Versuch auf {panel} unvollständig",
+            "description": "Der erneute Versuch konnte nicht abgeschlossen werden. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\n{webview_guidance}\n\nSo behebst du das Problem:\n1. Sieh bei WebView-Problemen in der [WebView-Update-Anleitung für dein Modell]({webview_guide_url}) nach.\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates erlauben",
@@ -2267,7 +2267,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})",
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})",
           "authorize_adb": "Die Android-Zustimmung auf {panel} ist noch erforderlich.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Aktiviere auf {panel} **Von diesem Computer immer zulassen** und tippe dann auf **Zulassen**.\n\nNach der Zustimmung wird der Vorgang automatisch fortgesetzt.\n\n[Mehr erfahren]({learn_more_url})"
         },
         "error": {
@@ -2310,7 +2310,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben der gespeicherte Fehler und der Bericht verfügbar.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und prüfe die gemeldete Ursache, bevor du es erneut versuchst. Das Löschen dieses Fehlers erteilt keine Erlaubnis für eine Installation.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "**{panel}** — Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben der gespeicherte Fehler und der Bericht verfügbar.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und prüfe die gemeldete Ursache, bevor du es erneut versuchst. Das Löschen dieses Fehlers erteilt keine Erlaubnis für eine Installation.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -2341,12 +2341,12 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})"
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
@@ -2584,7 +2584,7 @@
         "step": {
           "init": {
             "title": "Panel-Fehler beheben",
-            "description": "Home Assistant darf {panel} noch nicht aktualisieren.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Updates erlauben**, dann **OK** und bestätige die Anfrage auf {panel}.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "Home Assistant darf {panel} noch nicht aktualisieren.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Updates erlauben**, dann **OK** und bestätige die Anfrage auf {panel}.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -2616,7 +2616,7 @@
             "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Erneuter Versuch unvollständig",
+            "title": "Erneuter Versuch auf {panel} unvollständig",
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2625,7 +2625,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsüberprüfung gesendet werden soll, tippe auf dem Panel auf eine der Schaltflächen in dieser Meldung. Der erneute Versuch wartet auf deine Eingabe.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})",
+          "retrying": "Home Assistant versucht den gespeicherten Vorgang auf {panel} erneut. Das Ergebnis erscheint hier, sobald der Vorgang abgeschlossen ist.\n\nWenn Google Play Protect auf {panel} „App zur Sicherheitsüberprüfung senden?“ anzeigt, tippe auf dem Panel auf eine der Schaltflächen der Meldung. Der erneute Versuch wartet, bis du das tust.\n\nLass diesen Dialog geöffnet, bis der Vorgang abgeschlossen ist. Wenn du ihn schließt, kann Home Assistant den erneuten Versuch möglicherweise nicht mehr verfolgen, während die Arbeit auf {panel} im Hintergrund weiterlaufen kann. Prüfe daher Reparaturen, bevor du es erneut versuchst.\n\n[Hinweise zum erneuten Versuch]({repair_url}) · [Mehr erfahren]({learn_more_url})",
           "authorize_adb": "Die Android-Zustimmung auf {panel} ist noch erforderlich.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Aktiviere auf {panel} **Von diesem Computer immer zulassen** und tippe dann auf **Zulassen**.\n\nNach der Zustimmung wird der Vorgang automatisch fortgesetzt.\n\n[Mehr erfahren]({learn_more_url})"
         },
         "error": {

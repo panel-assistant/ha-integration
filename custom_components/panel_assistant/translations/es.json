@@ -1396,7 +1396,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "La instalación o la actualización no ha finalizado.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** para comprobar la causa y después **Reintentar** cuando esté resuelta.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — La instalación o la actualización no ha finalizado.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** para comprobar la causa y después **Reintentar** cuando esté resuelta.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -1427,12 +1427,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -1456,7 +1456,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Home Assistant no ha podido conectarse al panel para instalar Panel Assistant.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Autoriza a Home Assistant en el panel si se te solicita y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant no ha podido conectarse al panel para instalar Panel Assistant.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Autoriza a Home Assistant en el panel si se te solicita y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -1487,12 +1487,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -1516,7 +1516,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "No se ha podido instalar Panel Assistant porque el panel no ha superado las comprobaciones de seguridad.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y corrige el problema detectado en la comprobación de seguridad antes de reintentarlo.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — No se ha podido instalar Panel Assistant porque el panel no ha superado las comprobaciones de seguridad.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y corrige el problema detectado en la comprobación de seguridad antes de reintentarlo.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -1547,12 +1547,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -1576,7 +1576,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Panel Assistant no se ha instalado porque se han rechazado la versión o sus comprobaciones de preparación.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Comprueba la versión seleccionada y la conexión y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant no se ha instalado porque se han rechazado la versión o sus comprobaciones de preparación.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Comprueba la versión seleccionada y la conexión y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -1607,12 +1607,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -1636,7 +1636,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Home Assistant no ha podido terminar de transferir o instalar Panel Assistant.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Restablece la conexión del panel y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant no ha podido terminar de transferir o instalar Panel Assistant.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Restablece la conexión del panel y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -1667,12 +1667,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -1696,7 +1696,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Android ha rechazado la instalación de Panel Assistant.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y resuelve el error de Android antes de reintentarlo.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — Android ha rechazado la instalación de Panel Assistant.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y resuelve el error de Android antes de reintentarlo.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -1727,12 +1727,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -1756,7 +1756,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Panel Assistant está instalado, pero no se ha iniciado.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Abre Panel Assistant en el panel y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant está instalado, pero no se ha iniciado.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Abre Panel Assistant en el panel y después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -1787,12 +1787,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -1816,7 +1816,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Panel Assistant se ha iniciado, pero Home Assistant no ha podido confirmar que funciona correctamente.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Abre Panel Assistant en el panel y restablece su conexión; después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant se ha iniciado, pero Home Assistant no ha podido confirmar que funciona correctamente.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Abre Panel Assistant en el panel y restablece su conexión; después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -1847,12 +1847,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -1876,7 +1876,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Home Assistant no puede determinar si la instalación ha cambiado el panel.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y comprueba el panel antes de reintentarlo. No lo reinstales, desinstales ni restablezcas mientras se desconozca su estado.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant no puede determinar si la instalación ha cambiado el panel.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y comprueba el panel antes de reintentarlo. No lo reinstales, desinstales ni restablezcas mientras se desconozca su estado.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -1907,12 +1907,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -1936,7 +1936,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Se bloquea otra instalación hasta que Home Assistant pueda verificar el panel.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y restablece la verificación del panel antes de reintentarlo. No reinstales ni restablezcas la app.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — Se bloquea otra instalación hasta que Home Assistant pueda verificar el panel.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y restablece la verificación del panel antes de reintentarlo. No reinstales ni restablezcas la app.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -1967,12 +1967,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -1996,7 +1996,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Panel Assistant está instalado en el panel, pero Home Assistant no ha podido acceder a él en el puerto 8888.\n\nPara solucionarlo:\n1. Permite que Home Assistant acceda al panel en el puerto 8888 en las reglas de cortafuegos o VLAN de tu red ([ayuda]({repair_url})).\n2. Vuelve a añadir el panel con la misma dirección y selecciona aquí **Borrar error**.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — Panel Assistant está instalado en el panel, pero Home Assistant no ha podido acceder a él en el puerto 8888.\n\nPara solucionarlo:\n1. Permite que Home Assistant acceda al panel en el puerto 8888 en las reglas de cortafuegos o VLAN de tu red ([ayuda]({repair_url})).\n2. Vuelve a añadir el panel con la misma dirección y selecciona aquí **Borrar error**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -2027,12 +2027,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -2056,7 +2056,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Home Assistant no ha podido confirmar que Panel Assistant haya terminado de actualizarse.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Restablece la conexión del panel y consulta **Informe de soporte**; después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — Home Assistant no ha podido confirmar que Panel Assistant haya terminado de actualizarse.{retry_guidance}\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Restablece la conexión del panel y consulta **Informe de soporte**; después selecciona **Reintentar**.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
@@ -2088,7 +2088,7 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2097,7 +2097,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})",
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})",
           "authorize_adb": "Aún se necesita la autorización de Android en {panel}.\n\nPara solucionarlo:\n1. Lee los [pasos de autorización de ADB]({approval_url}).\n2. En {panel}, marca **Permitir siempre desde este ordenador** y después toca **Permitir**.\n\nEl proceso continúa automáticamente tras la autorización.\n\n[Más información]({learn_more_url})"
         },
         "error": {
@@ -2141,7 +2141,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "La transferencia de la actualización avanzó a unos {transfer_rate} KB/s antes de fallar.\n\nPara solucionarlo:\n1. Reinicie el panel y seleccione **Reintentar**. Consulte los [pasos de recuperación]({repair_url}).\n2. Si vuelve a fallar, consulte **Informe de soporte** y siga los [pasos de recuperación]({repair_url}).\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — La transferencia de la actualización avanzó a unos {transfer_rate} KB/s antes de fallar.{retry_guidance}\n\nPara solucionarlo:\n1. Reinicia el panel y selecciona **Reintentar**. Consulta los [pasos de recuperación]({repair_url}).\n2. Si vuelve a fallar, consulta **Informe de soporte** y sigue los [pasos de recuperación]({repair_url}).\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
@@ -2173,7 +2173,7 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2182,7 +2182,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})",
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})",
           "authorize_adb": "Aún se necesita la autorización de Android en {panel}.\n\nPara solucionarlo:\n1. Lee los [pasos de autorización de ADB]({approval_url}).\n2. En {panel}, marca **Permitir siempre desde este ordenador** y después toca **Permitir**.\n\nEl proceso continúa automáticamente tras la autorización.\n\n[Más información]({learn_more_url})"
         },
         "error": {
@@ -2226,7 +2226,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "La aplicación del panel está instalada, pero su actualización de WebView (motor del navegador) no ha terminado.\n\n{webview_guidance}\n\nPara solucionarlo:\n1. Sigue la [guía de actualización de WebView específica de tu modelo]({webview_guide_url}).\n2. Selecciona **Informe de soporte** para consultar la causa guardada del panel antes de reintentarlo.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — La aplicación del panel está instalada, pero su actualización de WebView (motor del navegador) no ha terminado.\n\n{webview_guidance}\n\nPara solucionarlo:\n1. Si hay problemas con WebView, consulta la [guía de actualización de WebView específica de tu modelo]({webview_guide_url}).\n2. Selecciona **Informe de soporte** para consultar la causa guardada del panel antes de reintentarlo.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
@@ -2258,8 +2258,8 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
-            "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\n{webview_guidance}\n\nPara solucionarlo:\n1. Sigue la [guía de actualización de WebView específica de tu modelo]({webview_guide_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
+            "title": "Reintento en {panel} incompleto",
+            "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\n{webview_guidance}\n\nPara solucionarlo:\n1. Si hay problemas con WebView, consulta la [guía de actualización de WebView específica de tu modelo]({webview_guide_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir actualizaciones",
@@ -2267,7 +2267,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})",
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})",
           "authorize_adb": "Aún se necesita la autorización de Android en {panel}.\n\nPara solucionarlo:\n1. Lee los [pasos de autorización de ADB]({approval_url}).\n2. En {panel}, marca **Permitir siempre desde este ordenador** y después toca **Permitir**.\n\nEl proceso continúa automáticamente tras la autorización.\n\n[Más información]({learn_more_url})"
         },
         "error": {
@@ -2310,7 +2310,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "El reintento no se ha completado, por lo que el error y el informe guardados siguen disponibles.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y comprueba la causa indicada antes de reintentarlo. Borrar este error no autoriza ninguna instalación.\n\n[Más información]({learn_more_url})",
+            "description": "**{panel}** — El reintento no se ha completado, por lo que el error y el informe guardados siguen disponibles.{retry_guidance}\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y comprueba la causa indicada antes de reintentarlo. Borrar este error no autoriza ninguna instalación.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -2341,12 +2341,12 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})"
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "El panel ya no coincide con el destino guardado. Compruébalo antes de reintentar.",
@@ -2584,7 +2584,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Home Assistant aún no tiene permiso para actualizar {panel}.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Elige **Permitir actualizaciones**, después selecciona **Enviar** y autoriza la solicitud en {panel}.\n\n[Más información]({learn_more_url})",
+            "description": "Home Assistant aún no tiene permiso para actualizar {panel}.{retry_guidance}\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Elige **Permitir actualizaciones**, después selecciona **Enviar** y autoriza la solicitud en {panel}.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
@@ -2616,7 +2616,7 @@
             "description": "Borrar este error elimina su informe guardado sin cambiar el panel.\n\nPara solucionarlo:\n1. [Guarda primero un informe de soporte]({guide_url}) si lo necesitas.\n2. Selecciona **Enviar** para eliminar este error y su informe.\n\n[Más información]({learn_more_url})"
           },
           "retry_error": {
-            "title": "Reintento incompleto",
+            "title": "Reintento en {panel} incompleto",
             "description": "El reintento no ha podido finalizar, por lo que este error y su informe permanecen en Reparaciones.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Enviar** y después **Informe de soporte** para comprobar la causa antes de reintentarlo.\n\n[Más información]({learn_more_url})"
           },
           "authorize_adb": {
@@ -2625,7 +2625,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant está comprobando el panel y reintentando la operación guardada. Si aparece en el panel un aviso de Google Play Protect que pregunta si quieres enviar la aplicación para una comprobación de seguridad, toca uno de los botones del aviso. El reintento queda en espera hasta que respondas.\n\nPara solucionarlo:\n1. Lee las [indicaciones para el reintento]({repair_url}) si lo necesitas.\n2. Espera aquí al resultado antes de decidir qué hacer después.\n\n[Más información]({learn_more_url})",
+          "retrying": "Home Assistant está reintentando la operación guardada en {panel}. El resultado aparecerá aquí cuando termine.\n\nSi Google Play Protect muestra en {panel} «¿Enviar la aplicación para una comprobación de seguridad?», toca uno de sus botones en el panel; el reintento espera hasta que lo hagas.\n\nMantén este diálogo abierto hasta que termine. Cerrarlo puede hacer que Home Assistant deje de seguir el reintento, mientras que el trabajo en {panel} puede continuar en segundo plano, así que consulta Reparaciones antes de volver a intentarlo.\n\n[Guía de reintentos]({repair_url}) · [Más información]({learn_more_url})",
           "authorize_adb": "Aún se necesita la autorización de Android en {panel}.\n\nPara solucionarlo:\n1. Lee los [pasos de autorización de ADB]({approval_url}).\n2. En {panel}, marca **Permitir siempre desde este ordenador** y después toca **Permitir**.\n\nEl proceso continúa automáticamente tras la autorización.\n\n[Más información]({learn_more_url})"
         },
         "error": {
