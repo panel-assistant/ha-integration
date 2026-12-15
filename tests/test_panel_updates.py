@@ -638,6 +638,117 @@ async def test_a_renamed_offline_panel_is_updated_when_it_comes_back(
     await entity.async_remove()
 
 
+async def _online_panel_whose_install_failed(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    key: Any,
+) -> tuple[Any, PanelUpdates, list[Any]]:
+    """A real panel entity, added by Core, whose first automatic install failed.
+
+    The install raises without leaving a Repair, so the panel waits for its
+    retry; every later install succeeds. Each install records its pin.
+    """
+    # Turned on once Core's update actions exist, as at a real start.
+    _choice(hass_storage, False)
+    github, _ = _public_pool(key, monkeypatch, [("1.1.0", 900, (5, 5))])
+    entity, _ = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    # Added by Core's entity platform and registry, not by hand.
+    del entity.async_write_ha_state
+    entity.hass = None
+    entity.entity_id = None
+    # No polls: the retry's own wake is the only thing that can start a pass.
+    for coordinator in (entity.coordinator, entity._update_coordinator):
+        coordinator.update_interval = None
+    entity._offer.release.update_interval = None
+    installs: list[Any] = []
+
+    async def install(version: str | None, backup: bool, **_: Any) -> None:
+        installs.append(stable_retry_artifact.get())
+        if len(installs) == 1:
+            raise HomeAssistantError("lost the session")
+
+    monkeypatch.setattr(entity, "async_install", install)
+    await async_setup_panel_updates(hass)
+    updates = module.async_get_panel_updates(hass)
+    assert updates is not None
+    setup_test_component_platform(hass, "update", [entity])
+    assert await async_setup_component(hass, "update", {"update": {"platform": "test"}})
+    await updates.async_set_enabled(True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(installs) == 1
+    assert not updates._repair_open(entity._entry_id)
+    return entity, updates, installs
+
+
+@pytest.mark.parametrize("renamed", [True, False], ids=["renamed", "kept"])
+async def test_a_failed_online_panel_is_retried_on_time_after_a_rename(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+    freezer: Any,
+    renamed: bool,
+) -> None:
+    # The owner renames the update entity of a panel that is still online
+    # while its failed automatic install waits for its retry.
+    entity, updates, installs = await _online_panel_whose_install_failed(
+        hass, hass_storage, monkeypatch, key
+    )
+    if renamed:
+        er.async_get(hass).async_update_entity(
+            entity.entity_id, new_entity_id="update.porch_renamed"
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert entity.entity_id == "update.porch_renamed"
+    assert hass.states.get(entity.entity_id).state == "on"
+    assert updates._entities == {entity._entry_id: entity}
+
+    # The cooldown still holds: no retry before it is due.
+    freezer.tick(RETRY_AFTER - 1)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(installs) == 1
+
+    # Nothing else happens: the retry's own wake installs the same release.
+    freezer.tick(2)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [(entry, artifact.version) for entry, artifact in installs] == [
+        (entity._entry_id, "1.1.0")
+    ] * 2
+    assert updates._timers == {}
+    await entity.async_remove()
+
+
+async def test_a_removed_panel_keeps_no_retry(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+    freezer: Any,
+) -> None:
+    # The panel's update entity goes away while its retry is pending.
+    entity, updates, installs = await _online_panel_whose_install_failed(
+        hass, hass_storage, monkeypatch, key
+    )
+    assert set(updates._timers) == {entity._entry_id}
+
+    await entity.async_remove()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert updates._entities == {}
+    assert updates._timers == {}
+
+    freezer.tick(RETRY_AFTER + 1)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(installs) == 1
+
+
 class _Write:
     """The setting's own Store write, held open or made to fail.
 
