@@ -79,11 +79,15 @@ def _managed_panel(
     While ``invalid`` holds True, loopback answers 200 with a body that is
     not a status. Each LAN read takes the next ``lan_ready`` entry; True
     answers with a ready HOME, as a read from a recorded address would.
+    ``harness.loopback_devices`` holds the ADB connection each read used, and
+    ``harness.loopback_reached`` is set once a read reaches the panel.
     """
     (tmp_path / "home").write_text(f"{_OWNED_HOME}\n")
     harness = _app_panel(monkeypatch, tmp_path, setup_complete=True)
     loopback: list[tuple[int, bytes]] = []
     lan_reads: list[None] = []
+    harness.loopback_devices = []
+    harness.loopback_reached = asyncio.Event()
 
     class ManagedLan(install_executor.HaPaneldClient):  # type: ignore[misc,name-defined]
         async def async_get_status(
@@ -94,8 +98,10 @@ def _managed_panel(
                 return _READY
             raise refusal
 
-    async def exchange(_device: Any, port: int, request: bytes) -> bytes:
+    async def exchange(device: Any, port: int, request: bytes) -> bytes:
         loopback.append((port, request))
+        harness.loopback_devices.append(device)
+        harness.loopback_reached.set()
         if stalled:
             await asyncio.Event().wait()
         assert request.startswith(b"GET /api/v1/status?home_proof=1 HTTP/1.1\r\n")
@@ -115,7 +121,7 @@ async def test_a_managed_panel_proves_home_over_its_own_loopback(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The install and its final verification both read the refused proof."""
-    _harness, loopback, _lan = _managed_panel(
+    harness, loopback, _lan = _managed_panel(
         monkeypatch, tmp_path, RequestRefusedError(403, _REST_OFF)
     )
     manager = InstallJobManager(hass)
@@ -131,6 +137,7 @@ async def test_a_managed_panel_proves_home_over_its_own_loopback(
     )
     assert outcome.outcome is FinalizationOutcome.VERIFIED
     assert len(loopback) == 2
+    assert [device.closed for device in harness.loopback_devices] == [True, True]
 
 
 async def test_another_refusal_still_ends_unavailable_without_loopback(
@@ -154,7 +161,7 @@ async def test_a_stalled_loopback_costs_its_timeout_once_per_health_phase(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A hung ADB read ends the fallback; the remaining attempts stay quick."""
-    _harness, loopback, lan_reads = _managed_panel(
+    harness, loopback, lan_reads = _managed_panel(
         monkeypatch, tmp_path, RequestRefusedError(403, _REST_OFF), stalled=True
     )
     monkeypatch.setattr(adb_protocol, "_CONNECT_TIMEOUT_SECONDS", 0.05)
@@ -168,6 +175,7 @@ async def test_a_stalled_loopback_costs_its_timeout_once_per_health_phase(
     assert completed.result_subcode == "home_ui:unavailable"
     assert len(loopback) == 1
     assert len(lan_reads) == install_executor._HEALTH_ATTEMPTS
+    assert harness.loopback_devices[0].closed, "the timed-out read closed its ADB"
 
 
 async def test_loopback_never_uses_a_key_generation_the_receipt_did_not_approve(
@@ -203,7 +211,7 @@ async def test_an_unusable_loopback_answer_ends_the_fallback_for_the_phase(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A 200 that is not a status counts as the phase's one failed read."""
-    _harness, loopback, lan_reads = _managed_panel(
+    harness, loopback, lan_reads = _managed_panel(
         monkeypatch, tmp_path, RequestRefusedError(403, _REST_OFF), invalid=[True]
     )
     manager = InstallJobManager(hass)
@@ -214,6 +222,7 @@ async def test_an_unusable_loopback_answer_ends_the_fallback_for_the_phase(
     assert completed.result_subcode == "home_ui:unavailable"
     assert len(loopback) == 1
     assert len(lan_reads) == install_executor._HEALTH_ATTEMPTS
+    assert harness.loopback_devices[0].closed, "the refused answer closed its ADB"
 
 
 async def test_final_verification_refuses_an_unusable_loopback_answer(
@@ -317,3 +326,25 @@ async def test_a_settlement_relaunch_does_not_restore_a_spent_loopback_read(
     assert len(harness.app_launches) == 2, "the settlement relaunched the app"
     assert len(lan_reads) == 2 + install_executor._HEALTH_ATTEMPTS
     assert len(loopback) == 1
+
+
+async def test_a_cancelled_loopback_read_closes_its_adb_connection(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Cancelling the install mid-read still closes the read's connection."""
+    harness, _loopback, _lan = _managed_panel(
+        monkeypatch, tmp_path, RequestRefusedError(403, _REST_OFF), stalled=True
+    )
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+    worker = await InstallExecutor(hass, manager).async_ensure_job(receipt.job_id)
+    assert worker is not None
+    async with asyncio.timeout(5):
+        await harness.loopback_reached.wait()
+
+    worker.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await worker
+
+    assert len(harness.loopback_devices) == 1
+    assert harness.loopback_devices[0].closed
