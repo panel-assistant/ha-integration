@@ -293,6 +293,10 @@ def _setup_screen_hidden(status: PanelStatus, home_claim_deferred: bool) -> bool
     )
 
 
+class _LoopbackInvalidResponseError(InvalidResponseError):
+    """The panel's loopback answered, but not with a status it could prove."""
+
+
 class _CancellationObserved(Exception):
     """Carry a freshly read cancellation without losing its receipt revision."""
 
@@ -699,7 +703,8 @@ class InstallExecutor:
         install may come from another address, so that refusal is answered
         through ADB with the key generation the receipt approved. Without
         ``loopback`` the refusal is raised as it came. A failed loopback read
-        raises ``AdbCredentialError`` or ``InstallAdbError``.
+        raises ``AdbCredentialError`` or ``InstallAdbError``; an unusable
+        loopback answer raises ``_LoopbackInvalidResponseError``.
         """
         try:
             return await panel.async_get_status(
@@ -715,12 +720,12 @@ class InstallExecutor:
             panel.address.port,
             str(URL(STATUS_PATH).with_query(home_proof_query(setup_foreground))),
         )
-        if len(body) > MAX_STATUS_RESPONSE_BYTES:
-            raise InvalidResponseError
         try:
+            if len(body) > MAX_STATUS_RESPONSE_BYTES:
+                raise InvalidResponseError
             return parse_status_response(body.decode("utf-8"))
-        except UnicodeDecodeError as err:
-            raise InvalidResponseError from err
+        except (InvalidResponseError, UnicodeDecodeError) as err:
+            raise _LoopbackInvalidResponseError from err
 
     async def _async_reject_healthy(
         self, receipt: InstallJobReceipt, subcode: str
@@ -1851,7 +1856,11 @@ class InstallExecutor:
                         setup_foreground,
                         loopback=loopback,
                     )
-                except AdbCredentialError, InstallAdbError:
+                except (
+                    AdbCredentialError,
+                    InstallAdbError,
+                    _LoopbackInvalidResponseError,
+                ):
                     # One failed loopback read ends the fallback for this
                     # phase, so a stalled ADB costs its timeout once, not on
                     # every attempt.

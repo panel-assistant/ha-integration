@@ -51,7 +51,7 @@ _REST_OFF = json.dumps(
 )
 
 
-def _http(status: str, body: dict[str, Any]) -> bytes:
+def _http(status: str, body: Any) -> bytes:
     data = json.dumps(body).encode()
     return (
         f"HTTP/1.1 {status}\r\nContent-Type: application/json\r\n"
@@ -65,10 +65,13 @@ def _managed_panel(
     refusal: RequestRefusedError,
     *,
     stalled: bool = False,
+    invalid: list[bool] | None = None,
 ) -> tuple[Harness, list[tuple[int, bytes]], list[None]]:
     """A set-up panel that refuses LAN status, and serves loopback as the app does.
 
     ``stalled`` leaves every loopback read unanswered, as a hung adbd does.
+    While ``invalid`` holds True, loopback answers 200 with a body that is
+    not a status.
     """
     (tmp_path / "home").write_text(f"{_OWNED_HOME}\n")
     harness = _app_panel(monkeypatch, tmp_path, setup_complete=True)
@@ -88,6 +91,8 @@ def _managed_panel(
             await asyncio.Event().wait()
         assert request.startswith(b"GET /api/v1/status?home_proof=1 HTTP/1.1\r\n")
         assert f"Host: 127.0.0.1:{port}\r\n".encode() in request
+        if invalid and invalid[0]:
+            return _http("200 OK", [])
         return _http(
             "200 OK",
             {
@@ -192,3 +197,44 @@ async def test_loopback_never_uses_a_key_generation_the_receipt_did_not_approve(
 
     assert completed.result_subcode == "home_ui:unavailable"
     assert loopback == []
+
+
+async def test_an_unusable_loopback_answer_ends_the_fallback_for_the_phase(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A 200 that is not a status counts as the phase's one failed read."""
+    _harness, loopback, lan_reads = _managed_panel(
+        monkeypatch, tmp_path, RequestRefusedError(403, _REST_OFF), invalid=[True]
+    )
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+
+    assert completed.result_subcode == "home_ui:unavailable"
+    assert len(loopback) == 1
+    assert len(lan_reads) == install_executor._HEALTH_ATTEMPTS
+
+
+async def test_final_verification_refuses_an_unusable_loopback_answer(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Final verification keeps its invalid-response outcome over loopback."""
+    invalid = [False]
+    _managed_panel(
+        monkeypatch, tmp_path, RequestRefusedError(403, _REST_OFF), invalid=invalid
+    )
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+    assert completed.phase is InstallPhase.HEALTHY_UNCLAIMED
+
+    invalid[0] = True
+    outcome = await InstallExecutor(hass, manager).async_verify_finalization(
+        receipt.job_id, "flow_one"
+    )
+
+    assert outcome.outcome is FinalizationOutcome.RECOVERY_REQUIRED
+    assert (await manager.async_get(receipt.job_id)).result_subcode == (
+        "home_ui:invalid_response"
+    )
