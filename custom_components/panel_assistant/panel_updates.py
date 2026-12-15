@@ -94,6 +94,10 @@ class PanelUpdates:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self._enabled = False
         self._decided = False
+        # One choice is saved and shown at a time, so what is shown is what
+        # was saved: a save that fails changes nothing, and requests that
+        # overlap are shown in the order they were saved.
+        self._choosing = asyncio.Lock()
         # entry id -> the panel's update entity, while it is added.
         self._entities: dict[str, HaPaneldUpdateEntity] = {}
         # entry id -> (target, when) of the last automatic attempt.
@@ -124,27 +128,29 @@ class PanelUpdates:
 
     async def _async_decide(self) -> None:
         """Make the first choice once there is a panel to judge by, and save it."""
-        entries = self._hass.config_entries.async_entries(DOMAIN)
-        if self._decided or not entries:
-            return
-        fresh = all(entry.created_at.timestamp() >= LOADED_AT for entry in entries)
-        self._decided = True
-        self._enabled = DEFAULT_NEW_INSTALL and fresh
-        await self._store.async_save({"enabled": self._enabled})
-        for entity in list(self._entities.values()):
-            entity.set_auto_update(self._enabled)
-        self.poke()
+        async with self._choosing:
+            entries = self._hass.config_entries.async_entries(DOMAIN)
+            # The owner may have chosen while this waited.
+            if self._decided or not entries:
+                return
+            fresh = all(entry.created_at.timestamp() >= LOADED_AT for entry in entries)
+            await self._async_choose(DEFAULT_NEW_INSTALL and fresh)
 
     async def async_set_enabled(self, enabled: bool) -> None:
         """Save the owner's choice and show it on every panel's update."""
         from .transport_sessions import async_sidebar_changed
 
+        async with self._choosing:
+            await self._async_choose(enabled)
+        async_sidebar_changed(self._hass, "system")
+
+    async def _async_choose(self, enabled: bool) -> None:
+        """Save the choice, then follow it; a save that raises changes nothing."""
+        await self._store.async_save({"enabled": enabled})
         self._enabled = enabled
         self._decided = True
-        await self._store.async_save({"enabled": self._enabled})
         for entity in list(self._entities.values()):
             entity.set_auto_update(enabled)
-        async_sidebar_changed(self._hass, "system")
         self.poke()
 
     @callback

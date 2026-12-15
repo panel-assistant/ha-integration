@@ -154,6 +154,8 @@ async def _fleet(
     assert updates is not None
     for panel in panels:
         updates.add(panel.entry_id, panel)
+        # The real entity is added before its first state is written.
+        panel.async_write_ha_state()
     await hass.async_block_till_done()
     return updates, log
 
@@ -576,3 +578,211 @@ async def test_a_declared_build_behind_an_unchanged_newer_offer_is_installed(
     domain, service, pin = calls[0]
     assert (domain, service) == ("update", "install")
     assert pin[0] == entity._entry_id and pin[1].version == "1.1.0"
+
+
+class _Write:
+    """The setting's own Store write, held open or made to fail.
+
+    Below Store's write lock, where a real disk write runs. An OSError raised
+    here reaches the caller, as one from creating the storage folder does; a
+    WriteError would not, since Store logs and absorbs it.
+    """
+
+    def __init__(self, updates: PanelUpdates, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.gates: list[asyncio.Event] = []
+        self.fail: list[bool] = []
+        self.started = 0
+        store = updates._store
+        original = store._async_write_data
+
+        async def write(data: dict[str, Any]) -> None:
+            index = self.started
+            self.started += 1
+            if index < len(self.gates):
+                await self.gates[index].wait()
+            if index < len(self.fail) and self.fail[index]:
+                raise OSError("storage unavailable")
+            await original(data)
+
+        monkeypatch.setattr(store, "_async_write_data", write)
+
+
+async def _views(
+    hass: HomeAssistant,
+    client: Any,
+    hass_storage: dict[str, Any],
+    updates: PanelUpdates,
+    panel: _Panel,
+) -> dict[str, bool]:
+    """The setting as each of its readers sees it."""
+    await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
+    sidebar = (await client.receive_json())["result"]["enabled"]
+    return {
+        "stored": hass_storage[STORAGE_KEY]["data"]["enabled"],
+        "sidebar": sidebar,
+        "entity": hass.states.get(panel.entity_id).attributes["auto_update"],
+        "scheduler": updates.enabled,
+    }
+
+
+def _agree(views: dict[str, bool], value: bool) -> None:
+    assert views == dict.fromkeys(("stored", "sidebar", "entity", "scheduler"), value)
+
+
+async def _until(condition: Any) -> None:
+    for _ in range(200):
+        if condition():
+            return
+        await asyncio.sleep(0)
+    raise AssertionError("never happened")
+
+
+@pytest.mark.parametrize("before", [False, True])
+async def test_a_failed_save_changes_nothing(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    before: bool,
+) -> None:
+    _choice(hass_storage, before)
+    porch = _Panel("b", "Porch", "1.1.0", None)
+    updates, _ = await _fleet(hass, porch)
+    write = _Write(updates, monkeypatch)
+    write.fail = [True]
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/panel_updates/set", "enabled": not before}
+    )
+    assert (await client.receive_json())["success"] is False
+    await hass.async_block_till_done()
+    _agree(await _views(hass, client, hass_storage, updates, porch), before)
+
+    # A newer app is then offered: installed only if the setting was on.
+    porch._attr_latest_version = "1.2.0"
+    porch.async_write_ha_state()
+    await hass.async_block_till_done()
+    assert porch.installs == (["1.2.0"] if before else [])
+
+
+@pytest.mark.parametrize(
+    ("fail", "after"),
+    [
+        # Both saved: the later request is the setting.
+        ([False, False], False),
+        # The first could not be saved: the second still is.
+        ([True, False], False),
+        # The second could not be saved: the first stands.
+        ([False, True], True),
+    ],
+)
+async def test_overlapping_requests_settle_on_what_was_saved(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    fail: list[bool],
+    after: bool,
+) -> None:
+    _choice(hass_storage, False)
+    porch = _Panel("b", "Porch", "1.1.0", None)
+    updates, _ = await _fleet(hass, porch)
+    write = _Write(updates, monkeypatch)
+    write.gates = [asyncio.Event(), asyncio.Event()]
+    write.fail = fail
+    on = await hass_ws_client(hass)
+    off = await hass_ws_client(hass)
+    reader = await hass_ws_client(hass)
+
+    await on.send_json_auto_id({"type": f"{DOMAIN}/panel_updates/set", "enabled": True})
+    await _until(lambda: write.started == 1)
+    _agree(await _views(hass, reader, hass_storage, updates, porch), False)
+    await off.send_json_auto_id(
+        {"type": f"{DOMAIN}/panel_updates/set", "enabled": False}
+    )
+    await asyncio.sleep(0.01)
+    # Nothing is saved yet, so nothing has changed.
+    _agree(await _views(hass, reader, hass_storage, updates, porch), False)
+
+    write.gates[0].set()
+    assert (await on.receive_json())["success"] is not fail[0]
+    await _until(lambda: write.started == 2)
+    # The first request alone is settled: on if it was saved.
+    _agree(await _views(hass, reader, hass_storage, updates, porch), not fail[0])
+
+    write.gates[1].set()
+    assert (await off.receive_json())["success"] is not fail[1]
+    await hass.async_block_till_done()
+    _agree(await _views(hass, reader, hass_storage, updates, porch), after)
+
+    porch._attr_latest_version = "1.2.0"
+    porch.async_write_ha_state()
+    await hass.async_block_till_done()
+    assert porch.installs == (["1.2.0"] if after else [])
+
+
+async def test_the_first_choice_waits_for_the_owners_save(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # No panel yet, so nothing is decided; the owner turns it off.
+    porch = _Panel("b", "Porch", "1.1.0", None)
+    porch.log = []
+    setup_test_component_platform(hass, "update", [porch])
+    assert await async_setup_component(hass, "update", {"update": {"platform": "test"}})
+    await async_setup_panel_updates(hass)
+    updates = module.async_get_panel_updates(hass)
+    assert updates is not None
+    write = _Write(updates, monkeypatch)
+    write.gates = [asyncio.Event()]
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/panel_updates/set", "enabled": False}
+    )
+    await _until(lambda: write.started == 1)
+
+    # A new install's first panel arrives while that save is under way.
+    _entry(hass, dt_util.utcnow())
+    updates.add(porch.entry_id, porch)
+    await asyncio.sleep(0.01)
+
+    write.gates[0].set()
+    assert (await client.receive_json())["success"] is True
+    await hass.async_block_till_done()
+    # The owner's choice, not the new-install default.
+    _agree(await _views(hass, client, hass_storage, updates, porch), False)
+
+
+async def test_requests_queued_behind_a_save_are_each_shown_as_saved(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Store keeps only the newest data waiting for its write, so two requests
+    # queued behind a held write must not share one: each answers with what
+    # was saved for it.
+    _choice(hass_storage, False)
+    porch = _Panel("b", "Porch", "1.1.0", None)
+    updates, _ = await _fleet(hass, porch)
+    write = _Write(updates, monkeypatch)
+    write.gates = [asyncio.Event(), asyncio.Event(), asyncio.Event()]
+    clients = [await hass_ws_client(hass) for _ in range(4)]
+    reader = clients.pop()
+    requests = [True, False, True]
+
+    for client, enabled in zip(clients, requests, strict=True):
+        await client.send_json_auto_id(
+            {"type": f"{DOMAIN}/panel_updates/set", "enabled": enabled}
+        )
+        await _until(lambda: write.started == 1)
+        await asyncio.sleep(0.01)
+
+    for index, (client, enabled) in enumerate(zip(clients, requests, strict=True)):
+        write.gates[index].set()
+        assert (await client.receive_json())["result"] == {"enabled": enabled}
+        _agree(await _views(hass, reader, hass_storage, updates, porch), enabled)
+    assert write.started == 3
