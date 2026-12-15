@@ -167,6 +167,12 @@ class PanelUpdates:
             self._listen()
 
     @callback
+    def renamed(self, entry_id: str, entity: HaPaneldUpdateEntity) -> None:
+        """A panel's update entity kept its place under a new entity ID."""
+        if self._entities.get(entry_id) is entity:
+            self._listen()
+
+    @callback
     def _listen(self) -> None:
         """Follow the panels' update entities only, never every state change."""
         if self._unlisten is not None:

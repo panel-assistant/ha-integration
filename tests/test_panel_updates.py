@@ -19,6 +19,7 @@ from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -576,3 +577,60 @@ async def test_a_declared_build_behind_an_unchanged_newer_offer_is_installed(
     domain, service, pin = calls[0]
     assert (domain, service) == ("update", "install")
     assert pin[0] == entity._entry_id and pin[1].version == "1.1.0"
+
+
+@pytest.mark.parametrize("enabled", [True, False], ids=["on", "off"])
+async def test_a_renamed_offline_panel_is_updated_when_it_comes_back(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+    enabled: bool,
+) -> None:
+    # The owner renames a panel's update entity while the panel is offline.
+    _choice(hass_storage, enabled)
+    github, _ = _public_pool(key, monkeypatch, [("1.1.0", 900, (5, 5))])
+    entity, _ = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    # Added by Core's entity platform and registry, not by hand.
+    del entity.async_write_ha_state
+    entity.hass = None
+    entity.entity_id = None
+    entity.coordinator.reachable = False
+    installs: list[Any] = []
+
+    async def install(version: str | None, backup: bool, **_: Any) -> None:
+        installs.append(stable_retry_artifact.get())
+
+    monkeypatch.setattr(entity, "async_install", install)
+    await async_setup_panel_updates(hass)
+    updates = module.async_get_panel_updates(hass)
+    assert updates is not None
+    setup_test_component_platform(hass, "update", [entity])
+    assert await async_setup_component(hass, "update", {"update": {"platform": "test"}})
+    await hass.async_block_till_done()
+    assert updates._entities == {entity._entry_id: entity}
+    assert hass.states.get(entity.entity_id).state == STATE_UNAVAILABLE
+
+    old = entity.entity_id
+    er.async_get(hass).async_update_entity(old, new_entity_id="update.porch_renamed")
+    await hass.async_block_till_done()
+    assert entity.entity_id == "update.porch_renamed"
+    assert hass.states.get(old) is None
+    assert updates._entities == {entity._entry_id: entity}
+    assert installs == []
+
+    entity.coordinator.reachable = True
+    entity.coordinator.async_update_listeners()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    state = hass.states.get("update.porch_renamed")
+    assert state.state == "on"
+    assert state.attributes["auto_update"] is enabled
+    assert [(entry, artifact.version) for entry, artifact in installs] == (
+        [(entity._entry_id, "1.1.0")] if enabled else []
+    )
+    # Core before 2026.11 re-adds the entity on rename, which restarts its
+    # coordinators' refresh timers.
+    await entity.async_remove()

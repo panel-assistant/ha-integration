@@ -210,6 +210,10 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         # Core before 2026.11 has no hook and still removes/re-adds on rename.
         if changed := getattr(super(), "async_entity_id_changed", None):
             changed(old_entity_id)
+        from .panel_updates import async_get_panel_updates
+
+        if (updates := async_get_panel_updates(self.hass)) is not None:
+            updates.renamed(self._entry_id, self)
 
     async def async_added_to_hass(self) -> None:
         """Refresh presentation when the panel's local operation state changes."""
