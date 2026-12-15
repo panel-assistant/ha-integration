@@ -9,7 +9,7 @@ again right before each command that changes the panel.
 from __future__ import annotations
 
 from collections.abc import Callable
-from contextvars import ContextVar
+from contextvars import ContextVar, copy_context
 
 from .app_identity import PACKAGE_ID, reports_package
 from .build_feed import BuildFeed, FeedBuild, build_label, feed_release_artifact
@@ -40,6 +40,13 @@ _FIRST_LAN_UPDATE_VERSION = "0.8.6"
 stable_retry_artifact: ContextVar[tuple[str, ReleaseArtifact] | None] = ContextVar(
     "stable_retry_artifact", default=None
 )
+
+
+def unpinned[T](func: Callable[[], T]) -> T:
+    """Run ``func`` as if no install were pinned to a build."""
+    context = copy_context()
+    context.run(stable_retry_artifact.set, None)
+    return context.run(func)
 
 
 class UpdateOffer:

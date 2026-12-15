@@ -83,7 +83,7 @@ from .update_errors import (
     refusal_error,
     route_unavailable_reason,
 )
-from .update_offer import UpdateOffer, stable_retry_artifact
+from .update_offer import UpdateOffer, stable_retry_artifact, unpinned
 from .update_panel_install import async_repair_update_permissions
 from .update_policy import feed_build_newer
 from .update_progress import UpdateProgress
@@ -271,7 +271,9 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         the app alone is also offered. A WebView-only offer, a feed test build
         and any other release stay for the owner. A skipped version counts.
         """
-        if not self.available or self.in_progress:
+        if not self.available or self.in_progress or not self._has_install_route():
+            # Without a route Core refuses the install; the check that finds
+            # one writes the offer's state, which wakes automatic updates.
             return None
         artifact = self._offer.paired_release()
         if artifact is None:
@@ -308,7 +310,9 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         snapshot: PanelSnapshot | None = self.coordinator.data
         if snapshot is None:
             return None
-        artifact = self._offer.adb_artifact()
+        # The background check proves the route for the offer itself. An
+        # install pinned to the declared build admits that build afresh.
+        artifact = unpinned(self._offer.adb_artifact)
         return (
             snapshot.health.panel_id,
             snapshot.health.package,
@@ -354,6 +358,11 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self._attr_extra_state_attributes = attributes
 
     def _schedule_route_refresh(self) -> None:
+        if stable_retry_artifact.get() is not None:
+            # A pinned install can trigger this; its check and timer still
+            # prove the offer itself, as _route_key says.
+            unpinned(self._schedule_route_refresh)
+            return
         if self._route_refresh_stopped:
             return
         if api_capability(self.coordinator.data) is None:
