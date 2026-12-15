@@ -127,7 +127,9 @@ def _offer(
         if has_feed
         else None
     )
-    return UpdateOffer(coordinator, feed, _Release(artifacts), lambda: fallback_code)
+    return UpdateOffer(
+        "entry", coordinator, feed, _Release(artifacts), lambda: fallback_code
+    )
 
 
 @st.composite

@@ -164,6 +164,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry_id)})
         self._update_coordinator = update_coordinator
         self._offer = UpdateOffer(
+            entry_id,
             coordinator,
             feed,
             release,
@@ -263,28 +264,19 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         return self._panel_name()
 
     def auto_install_offer(self) -> tuple[str, ReleaseArtifact] | None:
-        """The newer app release Install would put on the panel now, if any.
+        """The app build this Panel Assistant release declares, when offered.
 
-        Its label and the exact artifact, which the automatic install pins so a
-        refreshed offer cannot change what it installs. Not an offer that
-        installs only the WebView, nor a test build from the feed: those stay
-        for the owner. A skipped version counts.
+        Its label and the exact artifact, which the automatic install pins:
+        Install then puts that build on the panel even when a newer release of
+        the app alone is also offered. A WebView-only offer, a feed test build
+        and any other release stay for the owner. A skipped version counts.
         """
         if not self.available or self.in_progress:
             return None
-        installed, latest = self.installed_version, self.latest_version
-        if (
-            installed is None
-            or latest is None
-            or latest == installed
-            or not self.version_is_newer(latest, installed)
-        ):
+        artifact = self._offer.paired_release()
+        if artifact is None:
             return None
-        # No newer app (a WebView-only offer included), or a feed test build.
-        artifact = self._offer.host_release()
-        if artifact is None or is_feed_build_tag(artifact.tag):
-            return None
-        return latest, artifact
+        return self._offer.label(artifact), artifact
 
     def _handle_coordinator_update(self) -> None:
         """Re-read the build number whenever the app on the panel changes."""

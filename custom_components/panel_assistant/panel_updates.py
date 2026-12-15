@@ -15,7 +15,9 @@ Update all also calls:
   release catalogue was read or from a version number an app-only release
   might share. Any other app release, a WebView-only offer and a test build
   from the build feed stay for the owner; a Panel Assistant release that
-  declares no app installs nothing;
+  declares no app installs nothing. A panel that missed that build gets it
+  even when a newer release of the app alone is also offered, so it catches
+  up to the rest of the fleet;
 - the release chosen is pinned through the install, as the Repair's Try again
   pins it, so an offer refreshed in between cannot change what is installed;
 - a version the owner skipped is installed anyway: with ``auto_update`` on,
@@ -65,7 +67,6 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.storage import Store
 
-from . import update_policy
 from .const import DOMAIN, LOADED_AT
 from .update_offer import stable_retry_artifact
 
@@ -231,7 +232,7 @@ class PanelUpdates:
             if offer is None:
                 continue
             target, artifact = offer
-            if not _paired(artifact) or self._repair_open(entry_id):
+            if self._repair_open(entry_id):
                 continue
             tried = self._attempted.get(entry_id)
             if (
@@ -305,14 +306,6 @@ class PanelUpdates:
         if self._unlisten is not None:
             self._unlisten()
             self._unlisten = None
-
-
-def _paired(artifact: ReleaseArtifact) -> bool:
-    """Whether this is the app build this Panel Assistant release declares."""
-    descriptor = artifact.descriptor
-    return update_policy.paired_app(
-        artifact.version, descriptor.version_code if descriptor else None
-    )
 
 
 @callback

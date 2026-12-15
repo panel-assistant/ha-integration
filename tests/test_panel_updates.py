@@ -47,6 +47,7 @@ from .test_update_candidate_selection import (
     _add_feed,
     _panel,
     _public_pool,
+    _restart_for_install,
     key,
     real_release_reader,
     trust,
@@ -324,19 +325,6 @@ async def test_the_install_is_pinned_to_the_release_chosen(
     assert stable_retry_artifact.get() is None
 
 
-async def test_a_release_published_while_running_waits_for_the_owner(
-    hass: HomeAssistant, hass_storage: dict[str, Any]
-) -> None:
-    _choice(hass_storage, True)
-    porch = _Panel("b", "Porch", "1.0.0", "1.1.0")
-    await _fleet(hass, porch)
-    assert porch.installs == ["1.1.0"]
-    porch._attr_latest_version = "1.2.0"
-    porch.async_write_ha_state()
-    await hass.async_block_till_done()
-    assert porch.installs == ["1.1.0"]
-
-
 async def test_owner_turns_it_on_and_off(
     hass: HomeAssistant, hass_ws_client: Any, hass_storage: dict[str, Any]
 ) -> None:
@@ -398,8 +386,9 @@ async def test_the_entity_refuses_a_pinned_release_the_offer_no_longer_names(
     )
     offer = entity.auto_install_offer()
     assert offer is not None
-    # The offer was refreshed between the pass choosing it and the install.
-    stale = replace(offer[1], tag="v1.0.5", version="1.0.5")
+    # The offer was refreshed between the pass choosing it and the install:
+    # the declared build the pass chose is no longer the one offered.
+    stale = replace(offer[1], tag="v1.1.0-withdrawn")
     token = stable_retry_artifact.set((entity._entry_id, stale))
     try:
         with pytest.raises(RetrySafetyHold, match="retry_release_changed"):
@@ -407,29 +396,6 @@ async def test_the_entity_refuses_a_pinned_release_the_offer_no_longer_names(
     finally:
         stable_retry_artifact.reset(token)
     client.async_stage_apk.assert_not_awaited()
-
-
-async def test_a_newer_app_waits_for_the_panel_assistant_update_it_pairs_with(
-    hass: HomeAssistant,
-    hass_storage: dict[str, Any],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    # Current at load; a release newer than Panel Assistant arrives in the run.
-    _choice(hass_storage, True)
-    porch = _Panel("b", "Porch", "1.1.0", None)
-    updates, _ = await _fleet(hass, porch)
-    porch._attr_latest_version = "1.2.0"
-    porch.async_write_ha_state()
-    await hass.async_block_till_done()
-    assert porch.installs == []
-
-    # Panel Assistant 1.2.0 loads, adding the panel's update again: the
-    # paired app is installed.
-    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "1.2.0")
-    monkeypatch.setattr(update_policy, "PAIRED_APP", ("1.2.0", 900))
-    updates.add(porch.entry_id, porch)
-    await hass.async_block_till_done()
-    assert porch.installs == ["1.2.0"]
 
 
 async def test_each_failed_panel_keeps_its_own_retry(
@@ -478,38 +444,94 @@ async def test_off_follows_no_panel_state(
 
 
 @pytest.mark.parametrize(
-    ("target", "installed"),
-    [("1.0.7", False), ("1.1.0", True), ("1.2.0", False)],
+    ("releases", "declared", "offered"),
+    [
+        # A newer release of the app alone is also out: the declared build.
+        ([("1.1.0", 900), ("1.2.0", 901)], ("1.1.0", 900), "1.1.0"),
+        # An app-only release sharing the declared version stays for the owner.
+        ([("1.1.0", 901)], ("1.1.0", 900), None),
+        # An app newer than Panel Assistant waits for the release declaring it.
+        ([("1.2.0", 901)], ("1.1.0", 900), None),
+        # A Panel Assistant release that declares no app installs nothing.
+        ([("1.1.0", 900)], None, None),
+    ],
 )
-async def test_only_the_app_paired_with_panel_assistant_is_installed(
-    hass: HomeAssistant, hass_storage: dict[str, Any], target: str, installed: bool
+async def test_the_entity_offers_only_the_declared_app_build(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+    releases: list[tuple[str, int]],
+    declared: tuple[str, int] | None,
+    offered: str | None,
 ) -> None:
-    # A panel current at load; a release arrives while Panel Assistant 1.1.0
-    # runs, however late its catalogue was read. Only the paired 1.1.0 goes on.
-    _choice(hass_storage, True)
-    porch = _Panel("b", "Porch", "1.0.6", None)
-    await _fleet(hass, porch)
-    porch._attr_latest_version = target
-    porch.async_write_ha_state()
-    await hass.async_block_till_done()
-    assert porch.installs == ([target] if installed else [])
+    monkeypatch.setattr(update_policy, "PAIRED_APP", declared)
+    github, _ = _public_pool(key, monkeypatch, [(*r, (5, 5)) for r in releases])
+    entity, _ = await _panel(
+        hass, monkeypatch, github, installed=("1.0.6", 800), with_feed=False
+    )
+    assert entity.state == "on"
+    offer = entity.auto_install_offer()
+    assert (offer[0] if offer else None) == offered
 
 
-async def test_an_app_only_release_sharing_the_version_stays_for_the_owner(
-    hass: HomeAssistant, hass_storage: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+async def test_a_returning_panel_catches_up_to_the_declared_build(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, trust: None, key: Any
 ) -> None:
-    # Panel Assistant 1.1.0 declares app build 1.1.0 (900); an app-only
-    # release later takes the same version with build 901.
-    _choice(hass_storage, True)
-    porch = _Panel("b", "Porch", "1.0.6", "1.1.0")
-    porch.code = 901
-    await _fleet(hass, porch)
-    assert porch.installs == []
+    # Offline while the fleet took 1.1.0; an app-only 1.2.0 came out since.
+    github, apks = _public_pool(
+        key, monkeypatch, [("1.1.0", 900, (5, 5)), ("1.2.0", 901, (5, 5))]
+    )
+    entity, client = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    assert entity.latest_version == "1.2.0"
+    offer = entity.auto_install_offer()
+    assert offer is not None and offer[0] == "1.1.0"
+    _restart_for_install(entity, client, "1.1.0", 900)
+    token = stable_retry_artifact.set((entity._entry_id, offer[1]))
+    try:
+        await entity.async_install(None, False)
+    finally:
+        stable_retry_artifact.reset(token)
+    client.async_stage_apk.assert_awaited_once_with(apks[("1.1.0", 900)])
 
-    # A Panel Assistant release that declares no app installs nothing.
-    monkeypatch.setattr(update_policy, "PAIRED_APP", None)
-    porch.code = 900
-    porch._attr_latest_version = "1.1.0 build 900"
-    porch.async_write_ha_state()
-    await hass.async_block_till_done()
-    assert porch.installs == []
+
+@pytest.mark.parametrize(
+    ("declared", "pinned_entry"),
+    [
+        # A Repair's Try again pinned to an outranked build it does not declare.
+        (None, None),
+        # A pin held for another panel.
+        (("1.1.0", 900), "other"),
+    ],
+)
+async def test_only_the_declared_build_for_this_panel_outranks_the_newest(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+    declared: tuple[str, int] | None,
+    pinned_entry: str | None,
+) -> None:
+    monkeypatch.setattr(update_policy, "PAIRED_APP", declared)
+    github, _ = _public_pool(
+        key, monkeypatch, [("1.1.0", 900, (5, 5)), ("1.2.0", 901, (5, 5))]
+    )
+    entity, client = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    older = next(
+        artifact
+        for artifact in entity._offer._eligible()
+        if artifact.version == "1.1.0"
+    )
+    token = stable_retry_artifact.set((pinned_entry or entity._entry_id, older))
+    try:
+        assert entity._offer.host_release().version == "1.2.0"
+        if pinned_entry is None:
+            with pytest.raises(RetrySafetyHold, match="retry_release_changed"):
+                await entity.async_install(None, False)
+    finally:
+        stable_retry_artifact.reset(token)
+    client.async_stage_apk.assert_not_awaited()

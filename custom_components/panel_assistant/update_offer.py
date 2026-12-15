@@ -26,6 +26,7 @@ from .update_errors import _update_error
 from .update_policy import (
     build_allowed,
     feed_build_newer,
+    paired_app,
     prereleases_allowed,
     version_allowed,
 )
@@ -46,11 +47,13 @@ class UpdateOffer:
 
     def __init__(
         self,
+        entry_id: str,
         coordinator: HaPaneldDataUpdateCoordinator,
         feed: BuildFeedCoordinator | None,
         release: StableReleaseCoordinator | None,
         installed_code: Callable[[], int | None],
     ) -> None:
+        self._entry_id = entry_id
         self._coordinator = coordinator
         # A signed build feed, when configured. Internal builds
         # share one version name, so they are told apart by build number.
@@ -93,19 +96,49 @@ class UpdateOffer:
             )
 
     def host_release(self) -> ReleaseArtifact | None:
-        """Choose the newest eligible artifact across the authenticated sources."""
+        """Choose the newest eligible artifact across the authenticated sources.
+
+        An install pinned to the app build this Panel Assistant release
+        declares gets that build while it is still eligible, so a panel that
+        missed it catches up to the rest of the fleet rather than to a newer
+        release of the app alone.
+        """
+        eligible = self._eligible()
+        pin = stable_retry_artifact.get()
+        if (
+            pin is not None
+            and pin[0] == self._entry_id
+            and pin[1] in eligible
+            and _declared(pin[1])
+        ):
+            return pin[1]
+        return max(
+            eligible,
+            key=lambda artifact: (
+                _version_key(artifact.version),
+                artifact.descriptor.version_code if artifact.descriptor else 0,
+            ),
+            default=None,
+        )
+
+    def paired_release(self) -> ReleaseArtifact | None:
+        """The app build this Panel Assistant release declares, if offered."""
+        return next(filter(_declared, self._eligible()), None)
+
+    def _eligible(self) -> list[ReleaseArtifact]:
+        """Every authenticated artifact newer than the panel's app."""
         snapshot: PanelSnapshot | None = self._coordinator.data
         if snapshot is None or is_newer_stable_version(
             _FIRST_LAN_UPDATE_VERSION, snapshot.health.version
         ):
-            return None
+            return []
         if not reports_package(snapshot.health.package, PACKAGE_ID):
             # A panel still on the old app is offered nothing (repairs_upgrade).
-            return None
+            return []
         package_id = PACKAGE_ID
         installed_key = _version_key(snapshot.health.version)
         if installed_key is None:
-            return None
+            return []
         installed_code = snapshot.health.version_code or self._installed_code()
         eligible = []
         if self.feed is not None and self.feed.last_update_success and self.feed.data:
@@ -141,14 +174,7 @@ class UpdateOffer:
                 and code > installed_code
             ):
                 eligible.append(artifact)
-        return max(
-            eligible,
-            key=lambda artifact: (
-                _version_key(artifact.version),
-                artifact.descriptor.version_code if artifact.descriptor else 0,
-            ),
-            default=None,
-        )
+        return eligible
 
     def adb_artifact(self) -> ReleaseArtifact | None:
         """The offered build, when it carries the details an ADB install needs."""
@@ -210,3 +236,11 @@ class UpdateOffer:
         if snapshot is None:
             return None
         return snapshot.health.package
+
+
+def _declared(artifact: ReleaseArtifact) -> bool:
+    """Whether this is the declared app build, not a feed test build."""
+    return not is_feed_build_tag(artifact.tag) and paired_app(
+        artifact.version,
+        artifact.descriptor.version_code if artifact.descriptor else None,
+    )
