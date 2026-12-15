@@ -41,6 +41,8 @@ Other panel apps make grander claims about features, but reliability is what tur
 
 Panel Assistant runs on almost any Android wall panel with Android 8.0 or newer, and has tuned support for the [Sonoff NSPanel Pro](https://panel-assistant.io/hardware/panels/sonoff/), [Shelly Wall Display](https://panel-assistant.io/hardware/panels/shelly/), [Meta Portal](https://panel-assistant.io/hardware/panels/meta/) and panels from Smatek, Lenovo, Tuya, Amazon and [others](https://panel-assistant.io/install/supported-panels/), so their screen, sensors, buttons, relays and LEDs work too.
 
+Our [buyer's guide](https://panel-assistant.io/install/find-a-good-panel/) helps you choose your first wall panel for Home Assistant. If you already have one, start with the [setup notes for your model](https://panel-assistant.io/hardware/).
+
 ## Everything happens in Home Assistant
 
 - **Install, update and repair from Home Assistant.** Add a panel from **Settings**, update it from its update entity, and put problems right from Repairs that name the panel and say what to do.
