@@ -600,7 +600,13 @@ async def ws_profiles(
             result = {
                 "facts": {
                     key: facts.get(key)
-                    for key in ("model", "device", "product_version")
+                    for key in (
+                        "model",
+                        "device",
+                        "product_version",
+                        "lineage_device",
+                        "system_device",
+                    )
                 }
                 if isinstance(facts, dict)
                 else None

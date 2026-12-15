@@ -514,8 +514,19 @@ async def test_panel_catalog_requests_match_evidence_only_with_explicit_opt_in(
 async def test_report_returns_only_the_panel_hardware_facts(
     admin: Any, entry: MockConfigEntry, live: SessionPanel
 ) -> None:
-    facts = {"model": "NSPanel", "device": "nspanel_86p", "product_version": "1.2"}
-    report = {"generated_at_epoch_ms": 1, "facts": facts, "items": [], "issues": []}
+    facts = {
+        "model": "Echo Show 5 (2nd Generation)",
+        "device": "cronos",
+        "product_version": "1.2",
+        "lineage_device": "cronos",
+        "system_device": "cronos",
+    }
+    report = {
+        "generated_at_epoch_ms": 1,
+        "facts": {**facts, "serial": "redacted"},
+        "items": [],
+        "issues": [],
+    }
 
     async def answer(event: dict[str, Any]) -> dict[str, Any]:
         return {
@@ -525,6 +536,29 @@ async def test_report_returns_only_the_panel_hardware_facts(
 
     live.answers["profiles.report"] = answer
     assert await _ok(admin, "report", entry_id=entry.entry_id) == {"facts": facts}
+
+    # Older panels that do not report lineage_device / system_device still return
+    # those keys as None alongside the base identity fields.
+    base_facts = {"model": "NSPanel", "device": "nspanel_86p", "product_version": "1.2"}
+    base_report = {
+        "generated_at_epoch_ms": 2,
+        "facts": base_facts,
+        "items": [],
+        "issues": [],
+    }
+
+    async def base_answer(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {
+                "blob": await live.upload(event, json.dumps(base_report).encode())
+            },
+        }
+
+    live.answers["profiles.report"] = base_answer
+    assert await _ok(admin, "report", entry_id=entry.entry_id) == {
+        "facts": {**base_facts, "lineage_device": None, "system_device": None}
+    }
 
     # The app answers its 404 passive-report-unavailable, and an older app the
     # unknown op, alike (OpRoutes.manageReplyFor).
