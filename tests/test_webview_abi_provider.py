@@ -1827,3 +1827,34 @@ process.stdout.write('OK');
     stdout, stderr = await proc.communicate()
     assert proc.returncode == 0, stderr.decode() or stdout.decode()
     assert stdout.decode() == "OK"
+
+
+def test_supplied_profiles_enforce_fleet_webview_regimes_and_pure_abis() -> None:
+    """Supplied profiles gate WebView provider regimes and pure-ABI panels."""
+    sunworld = supplied_webview_policy("sunworld-p76s01")
+    assert sunworld.abis == ("arm64-v8a",)
+    assert sunworld.providers == ("com.google.android.webview",)
+    assert not sunworld.admits_package("com.android.webview")
+    assert sunworld.admits_package("com.google.android.webview")
+    assert not sunworld.admits_abis(("armeabi-v7a",))
+    assert sunworld.admits_abis(("arm64-v8a",))
+
+    for portal_id in ("meta-portal", "meta-portal-10-gen2"):
+        portal = supplied_webview_policy(portal_id)
+        assert portal.providers == ("com.facebook.portal.webview",)
+        assert not portal.admits_package("com.android.webview")
+        assert not portal.admits_package("com.google.android.webview")
+        assert portal.admits_package("com.facebook.portal.webview")
+
+    smt1019 = supplied_webview_policy("smt1019")
+    assert smt1019.admits_package("com.android.webview")
+    assert smt1019.admits_package("com.google.android.webview")
+
+    shelly = supplied_webview_policy("shelly-wall-display")
+    assert shelly.abis == ("armeabi-v7a",)
+    assert shelly.providers == ("com.android.webview",)
+    assert shelly.max_major == 119
+    assert not shelly.admits_abis(("arm64-v8a",))
+    assert shelly.admits_abis(("armeabi-v7a",))
+    assert not shelly.admits_major(120)
+    assert shelly.admits_major(119)
