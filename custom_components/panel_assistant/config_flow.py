@@ -68,6 +68,7 @@ from .client import (
     RequestRefusedError,
     is_valid_discovery_id,
     normalize_address,
+    refused_as_rest_off,
 )
 from .const import (
     CONF_LOCAL_ACCOUNT_SETUP_DID,
@@ -230,13 +231,6 @@ _INSTALL_PROGRESS_PHASES = (
 )
 _INSTALL_APP_SHARE = 0.7
 _INSTALL_PROGRESS_SECONDS = 2
-
-
-def _setup_reports_rest_off(error: RequestRefusedError | None) -> bool:
-    """Recognize the panel's REST-off refusal in the bounded reason."""
-    return (
-        error is not None and error.status == 403 and '"rest_api_off"' in error.reason
-    )
 
 
 class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -827,7 +821,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             state = await self._found_client().async_get_setup_state()
             needs_user = not state.complete
         except RequestRefusedError as err:
-            if removed is not None and _setup_reports_rest_off(err):
+            if removed is not None and refused_as_rest_off(err):
                 return await self.async_step_reconnect_removed()
             needs_user = True
         except HaPaneldError:
@@ -2338,7 +2332,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             if not setup_complete and (
                 requires_proof
                 or (request is not None and request.setup_proof)
-                or _setup_reports_rest_off(self._setup_refusal)
+                or refused_as_rest_off(self._setup_refusal)
             ):
                 self._pending_address = address
                 self._pending_health = health
