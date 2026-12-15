@@ -790,27 +790,35 @@ async def test_requests_queued_behind_a_save_are_each_shown_as_saved(
 
 async def test_a_first_choice_that_cannot_be_saved_waits_for_the_next_panel(
     hass: HomeAssistant,
+    hass_ws_client: Any,
     hass_storage: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     _entry(hass, dt_util.utcnow())
-    updates = PanelUpdates(hass)
-    write = _Write(updates, monkeypatch)
-    write.fail = [True]
-    with pytest.raises(OSError):
-        await updates.async_load()
-    # Nothing was saved, so nothing is decided or running.
-    assert updates.enabled is False
-    assert STORAGE_KEY not in hass_storage
-
-    # The next panel to arrive decides it again, and that is saved.
     porch = _Panel("b", "Porch", "1.1.0", None)
     porch.log = []
     setup_test_component_platform(hass, "update", [porch])
     assert await async_setup_component(hass, "update", {"update": {"platform": "test"}})
+    # The first choice is made while Panel Assistant sets up, and its save fails.
+    with monkeypatch.context() as patch:
+        patch.setattr(module.Store, "_async_write_data", _failing_write)
+        await async_setup_panel_updates(hass)
+    updates = module.async_get_panel_updates(hass)
+    assert updates is not None
+    assert "Could not save whether to update panels automatically" in caplog.text
+    # Set up all the same: nothing saved, so nothing decided or running.
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
+    assert (await client.receive_json())["result"] == {"enabled": False}
+    assert STORAGE_KEY not in hass_storage
+
+    # The next panel to arrive decides it again, and that is saved.
     updates.add(porch.entry_id, porch)
     porch.async_write_ha_state()
     await hass.async_block_till_done()
-    assert updates.enabled is True
-    assert hass_storage[STORAGE_KEY]["data"]["enabled"] is True
-    assert hass.states.get(porch.entity_id).attributes["auto_update"] is True
+    _agree(await _views(hass, client, hass_storage, updates, porch), True)
+
+
+async def _failing_write(_store: Any, _data: dict[str, Any]) -> None:
+    raise OSError("storage unavailable")

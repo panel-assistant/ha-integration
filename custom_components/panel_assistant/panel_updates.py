@@ -118,13 +118,13 @@ class PanelUpdates:
 
     async def async_load(self) -> None:
         """Read the choice; at the first load decide it once and save it."""
+        self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._stop)
         stored = await self._store.async_load()
         if isinstance(stored, dict) and isinstance(stored.get("enabled"), bool):
             self._enabled = stored["enabled"]
             self._decided = True
         else:
             await self._async_decide()
-        self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._stop)
 
     async def _async_decide(self) -> None:
         """Make the first choice once there is a panel to judge by, and save it."""
@@ -134,7 +134,15 @@ class PanelUpdates:
             if self._decided or not entries:
                 return
             fresh = all(entry.created_at.timestamp() >= LOADED_AT for entry in entries)
-            await self._async_choose(DEFAULT_NEW_INSTALL and fresh)
+            try:
+                await self._async_choose(DEFAULT_NEW_INSTALL and fresh)
+            except Exception:
+                # Nothing changed, so it stays undecided and off; the next
+                # panel to arrive, or the next start, decides it again.
+                _LOGGER.warning(
+                    "Could not save whether to update panels automatically",
+                    exc_info=True,
+                )
 
     async def async_set_enabled(self, enabled: bool) -> None:
         """Save the owner's choice and show it on every panel's update."""
