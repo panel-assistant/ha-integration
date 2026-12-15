@@ -178,9 +178,14 @@ class PanelUpdates:
             del self._entities[entry_id]
             # Core before 2026.11 renames an entity by removing it and adding
             # it again; its registry entry already has the new entity ID. The
-            # panel's pending retry stays for when it is back.
+            # panel's pending retry stays for when it is back, unless the same
+            # update disabled it, which removes it for good.
             entry = entity.registry_entry
-            renaming = entry is not None and entry.entity_id != entity.entity_id
+            renaming = (
+                entry is not None
+                and not entry.disabled
+                and entry.entity_id != entity.entity_id
+            )
             if not renaming and (wake := self._timers.pop(entry_id, None)) is not None:
                 wake()
             self._listen()

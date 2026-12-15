@@ -749,6 +749,14 @@ async def _disable(hass: HomeAssistant, entity: Any) -> None:
     )
 
 
+async def _rename_and_disable(hass: HomeAssistant, entity: Any) -> None:
+    er.async_get(hass).async_update_entity(
+        entity.entity_id,
+        new_entity_id="update.porch_renamed",
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+
+
 async def _rename_then_delete(hass: HomeAssistant, entity: Any) -> None:
     await _rename(hass, entity, "update.porch_renamed")
     er.async_get(hass).async_remove(entity.entity_id)
@@ -756,8 +764,14 @@ async def _rename_then_delete(hass: HomeAssistant, entity: Any) -> None:
 
 @pytest.mark.parametrize(
     "remove",
-    [_unload, _delete, _disable, _rename_then_delete],
-    ids=["unloaded", "deleted", "disabled", "deleted-after-rename"],
+    [_unload, _delete, _disable, _rename_and_disable, _rename_then_delete],
+    ids=[
+        "unloaded",
+        "deleted",
+        "disabled",
+        "renamed-and-disabled",
+        "deleted-after-rename",
+    ],
 )
 async def test_a_removed_panel_keeps_no_retry(
     hass: HomeAssistant,
