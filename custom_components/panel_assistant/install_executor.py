@@ -297,6 +297,18 @@ class _LoopbackInvalidResponseError(InvalidResponseError):
     """The panel's loopback answered, but not with a status it could prove."""
 
 
+@dataclass(slots=True)
+class _HomeLoopback:
+    """Whether this run's HEALTH_CHECK may still read HOME over loopback.
+
+    One failed loopback read ends the fallback for the whole phase, a
+    display-settlement relaunch's poll included, so a stalled ADB costs its
+    timeout once.
+    """
+
+    available: bool = True
+
+
 class _CancellationObserved(Exception):
     """Carry a freshly read cancellation without losing its receipt revision."""
 
@@ -937,6 +949,7 @@ class InstallExecutor:
         local_artifact: CustodiedArtifact | None = None
         staged: StagedApk | None = None
         stale_partial_removed = False
+        home_loopback = _HomeLoopback()
         receipt: InstallJobReceipt | None = None
         try:
             receipt = await self._manager.async_get(job_id)
@@ -1288,7 +1301,7 @@ class InstallExecutor:
                         async_get_clientsession(self._hass), execution.pinned.pinned
                     )
                     health, health_subcode = await self._async_health(
-                        execution, panel, receipt
+                        execution, panel, receipt, home_loopback
                     )
                     if health is None or not health_is_installed_app(
                         health, receipt.artifact
@@ -1353,7 +1366,7 @@ class InstallExecutor:
                         # Even equal sizing must settle a restart left by an
                         # earlier attempt before this health becomes final.
                         receipt = await self._async_settle_display_and_launch(
-                            receipt, execution, panel
+                            receipt, execution, panel, home_loopback
                         )
                         if (
                             receipt.phase is not InstallPhase.HEALTH_CHECK
@@ -1490,6 +1503,7 @@ class InstallExecutor:
         receipt: InstallJobReceipt,
         execution: _FrozenExecution,
         panel: HaPaneldClient,
+        home_loopback: _HomeLoopback,
     ) -> InstallJobReceipt:
         """Only settled native display state may precede final app acceptance."""
         try:
@@ -1563,7 +1577,7 @@ class InstallExecutor:
                 _result_subcode(err),
             )
         health, subcode = await self._async_health(
-            execution, panel, receipt, answered=True
+            execution, panel, receipt, home_loopback, answered=True
         )
         if health is None or not health_is_installed_app(health, receipt.artifact):
             return await self._async_recovery(
@@ -1797,6 +1811,7 @@ class InstallExecutor:
         execution: _FrozenExecution,
         client: HaPaneldClient,
         receipt: InstallJobReceipt,
+        home_loopback: _HomeLoopback,
         *,
         answered: bool = False,
     ) -> tuple[PanelHealth | None, str | None]:
@@ -1808,7 +1823,6 @@ class InstallExecutor:
         hidden_health: PanelHealth | None = None
         deadline = monotonic() + _HEALTH_WAIT_SECONDS
         unanswered = False
-        loopback = True
         for attempt in range(attempts):
             hidden_health = None
             last = attempt + 1 >= attempts
@@ -1854,17 +1868,14 @@ class InstallExecutor:
                         receipt,
                         execution.adb_target,
                         setup_foreground,
-                        loopback=loopback,
+                        loopback=home_loopback.available,
                     )
                 except (
                     AdbCredentialError,
                     InstallAdbError,
                     _LoopbackInvalidResponseError,
                 ):
-                    # One failed loopback read ends the fallback for this
-                    # phase, so a stalled ADB costs its timeout once, not on
-                    # every attempt.
-                    loopback = False
+                    home_loopback.available = False
                     failure_subcode = "home_ui:unavailable"
                 except CannotConnectError, InvalidResponseError:
                     failure_subcode = "home_ui:unavailable"

@@ -36,6 +36,7 @@ from custom_components.panel_assistant.status import PanelStatus
 from .install_executor_harness import (  # noqa: F401 - shared autouse Store fixture
     OTHER_CREDENTIAL_ID,
     Harness,
+    artifact,
     create_job,
     emulate_home_assistant_store_file,
 )
@@ -49,6 +50,10 @@ _REST_OFF = json.dumps(
         "System, REST API.",
     }
 )
+
+
+_READY_HOME = {"state": "ready", "reason": "activity", "evidence": "foreground"}
+_READY = PanelStatus(warning_count=0, capability_count=0, home_ui=_READY_HOME)
 
 
 def _http(status: str, body: Any) -> bytes:
@@ -66,12 +71,14 @@ def _managed_panel(
     *,
     stalled: bool = False,
     invalid: list[bool] | None = None,
+    lan_ready: list[bool] | None = None,
 ) -> tuple[Harness, list[tuple[int, bytes]], list[None]]:
     """A set-up panel that refuses LAN status, and serves loopback as the app does.
 
     ``stalled`` leaves every loopback read unanswered, as a hung adbd does.
     While ``invalid`` holds True, loopback answers 200 with a body that is
-    not a status.
+    not a status. Each LAN read takes the next ``lan_ready`` entry; True
+    answers with a ready HOME, as a read from a recorded address would.
     """
     (tmp_path / "home").write_text(f"{_OWNED_HOME}\n")
     harness = _app_panel(monkeypatch, tmp_path, setup_complete=True)
@@ -83,6 +90,8 @@ def _managed_panel(
             self, *, home_proof: bool = False, setup_foreground: bool = False
         ) -> PanelStatus:
             lan_reads.append(None)
+            if lan_ready and lan_ready.pop(0):
+                return _READY
             raise refusal
 
     async def exchange(_device: Any, port: int, request: bytes) -> bytes:
@@ -94,16 +103,7 @@ def _managed_panel(
         if invalid and invalid[0]:
             return _http("200 OK", [])
         return _http(
-            "200 OK",
-            {
-                "warnings": [],
-                "capabilities": [],
-                "home_ui": {
-                    "state": "ready",
-                    "reason": "activity",
-                    "evidence": "foreground",
-                },
-            },
+            "200 OK", {"warnings": [], "capabilities": [], "home_ui": _READY_HOME}
         )
 
     monkeypatch.setattr(install_executor, "HaPaneldClient", ManagedLan)
@@ -238,3 +238,82 @@ async def test_final_verification_refuses_an_unusable_loopback_answer(
     assert (await manager.async_get(receipt.job_id)).result_subcode == (
         "home_ui:invalid_response"
     )
+
+
+def _settles_display(
+    monkeypatch: pytest.MonkeyPatch, harness: Harness, invalid: list[bool]
+) -> None:
+    """The vendor display settles, so the app is relaunched in HEALTH_CHECK.
+
+    From the relaunch on, loopback answers as ``invalid[1]`` says.
+    """
+    harness.installed_bytes = artifact().apk_size
+
+    async def settle(*_args: Any, **_kwargs: Any) -> str:
+        invalid[0] = invalid[1]
+        return "settled"
+
+    monkeypatch.setattr(install_executor, "async_settle_vendor_display", settle)
+
+
+@pytest.mark.parametrize(
+    ("after", "subcode"),
+    [
+        # Both polls prove HOME over loopback: a read that works costs nothing.
+        (False, None),
+        # The first poll proves HOME; the relaunch's poll fails once, then not again.
+        (True, "home_ui:unavailable"),
+    ],
+)
+async def test_a_settlement_relaunch_reads_loopback_until_one_read_fails(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    after: bool,
+    subcode: str | None,
+) -> None:
+    """Each HOME poll may read loopback; only a failed read ends the fallback."""
+    invalid = [False, after]
+    harness, loopback, _lan = _managed_panel(
+        monkeypatch, tmp_path, RequestRefusedError(403, _REST_OFF), invalid=invalid
+    )
+    _settles_display(monkeypatch, harness, invalid)
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+
+    assert completed.result_subcode == subcode
+    assert (completed.phase is InstallPhase.HEALTHY_UNCLAIMED) is (subcode is None)
+    assert len(harness.app_launches) == 2, "the settlement relaunched the app"
+    assert len(loopback) == 2
+
+
+async def test_a_settlement_relaunch_does_not_restore_a_spent_loopback_read(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """One failed loopback read in HEALTH_CHECK covers the relaunch's poll too.
+
+    The first poll's loopback read fails and a LAN read then proves HOME; the
+    vendor display settles and relaunches the app, and the poll that follows
+    goes on without loopback.
+    """
+    invalid = [True, True]
+    harness, loopback, lan_reads = _managed_panel(
+        monkeypatch,
+        tmp_path,
+        RequestRefusedError(403, _REST_OFF),
+        invalid=invalid,
+        lan_ready=[False, True],
+    )
+    _settles_display(monkeypatch, harness, invalid)
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+
+    assert completed.result_code is InstallResultCode.VERIFICATION_REQUIRED
+    assert completed.result_subcode == "home_ui:unavailable"
+    assert len(harness.app_launches) == 2, "the settlement relaunched the app"
+    assert len(lan_reads) == 2 + install_executor._HEALTH_ATTEMPTS
+    assert len(loopback) == 1
