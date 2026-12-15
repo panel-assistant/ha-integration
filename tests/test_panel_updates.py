@@ -786,3 +786,31 @@ async def test_requests_queued_behind_a_save_are_each_shown_as_saved(
         assert (await client.receive_json())["result"] == {"enabled": enabled}
         _agree(await _views(hass, reader, hass_storage, updates, porch), enabled)
     assert write.started == 3
+
+
+async def test_a_first_choice_that_cannot_be_saved_waits_for_the_next_panel(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _entry(hass, dt_util.utcnow())
+    updates = PanelUpdates(hass)
+    write = _Write(updates, monkeypatch)
+    write.fail = [True]
+    with pytest.raises(OSError):
+        await updates.async_load()
+    # Nothing was saved, so nothing is decided or running.
+    assert updates.enabled is False
+    assert STORAGE_KEY not in hass_storage
+
+    # The next panel to arrive decides it again, and that is saved.
+    porch = _Panel("b", "Porch", "1.1.0", None)
+    porch.log = []
+    setup_test_component_platform(hass, "update", [porch])
+    assert await async_setup_component(hass, "update", {"update": {"platform": "test"}})
+    updates.add(porch.entry_id, porch)
+    porch.async_write_ha_state()
+    await hass.async_block_till_done()
+    assert updates.enabled is True
+    assert hass_storage[STORAGE_KEY]["data"]["enabled"] is True
+    assert hass.states.get(porch.entity_id).attributes["auto_update"] is True
