@@ -176,7 +176,12 @@ class PanelUpdates:
         """A panel's update entity was removed."""
         if self._entities.get(entry_id) is entity:
             del self._entities[entry_id]
-            if (wake := self._timers.pop(entry_id, None)) is not None:
+            # Core before 2026.11 renames an entity by removing it and adding
+            # it again; its registry entry already has the new entity ID. The
+            # panel's pending retry stays for when it is back.
+            entry = entity.registry_entry
+            renaming = entry is not None and entry.entity_id != entity.entity_id
+            if not renaming and (wake := self._timers.pop(entry_id, None)) is not None:
                 wake()
             self._listen()
 

@@ -683,6 +683,14 @@ async def _online_panel_whose_install_failed(
     return entity, updates, installs
 
 
+async def _rename(hass: HomeAssistant, entity: Any, new_entity_id: str) -> None:
+    er.async_get(hass).async_update_entity(
+        entity.entity_id, new_entity_id=new_entity_id
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert entity.entity_id == new_entity_id
+
+
 @pytest.mark.parametrize("renamed", [True, False], ids=["renamed", "kept"])
 async def test_a_failed_online_panel_is_retried_on_time_after_a_rename(
     hass: HomeAssistant,
@@ -693,37 +701,64 @@ async def test_a_failed_online_panel_is_retried_on_time_after_a_rename(
     freezer: Any,
     renamed: bool,
 ) -> None:
-    # The owner renames the update entity of a panel that is still online
-    # while its failed automatic install waits for its retry.
+    # Halfway to its retry, the owner renames the update entity of a panel
+    # that is still online.
     entity, updates, installs = await _online_panel_whose_install_failed(
         hass, hass_storage, monkeypatch, key
     )
+    attempted = dict(updates._attempted)
+    freezer.tick(RETRY_AFTER / 2)
+    async_fire_time_changed(hass)
     if renamed:
-        er.async_get(hass).async_update_entity(
-            entity.entity_id, new_entity_id="update.porch_renamed"
-        )
-        await hass.async_block_till_done(wait_background_tasks=True)
-        assert entity.entity_id == "update.porch_renamed"
+        await _rename(hass, entity, "update.porch_renamed")
     assert hass.states.get(entity.entity_id).state == "on"
     assert updates._entities == {entity._entry_id: entity}
 
-    # The cooldown still holds: no retry before it is due.
-    freezer.tick(RETRY_AFTER - 1)
+    # The cooldown still holds, whatever wakes the scheduler before it ends.
+    updates.poke()
+    freezer.tick(RETRY_AFTER / 2 - 1)
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(installs) == 1
+    assert updates._attempted == attempted
 
-    # Nothing else happens: the retry's own wake installs the same release.
+    # Nothing else happens: the retry's own wake, due when the failure's was,
+    # installs the same pinned release.
     freezer.tick(2)
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert [(entry, artifact.version) for entry, artifact in installs] == [
-        (entity._entry_id, "1.1.0")
-    ] * 2
+    assert len(installs) == 2
+    assert installs[1] == installs[0]
+    assert installs[0][0] == entity._entry_id
+    assert installs[0][1].version == "1.1.0"
     assert updates._timers == {}
     await entity.async_remove()
 
 
+async def _unload(hass: HomeAssistant, entity: Any) -> None:
+    await entity.async_remove()
+
+
+async def _delete(hass: HomeAssistant, entity: Any) -> None:
+    er.async_get(hass).async_remove(entity.entity_id)
+
+
+async def _disable(hass: HomeAssistant, entity: Any) -> None:
+    er.async_get(hass).async_update_entity(
+        entity.entity_id, disabled_by=er.RegistryEntryDisabler.USER
+    )
+
+
+async def _rename_then_delete(hass: HomeAssistant, entity: Any) -> None:
+    await _rename(hass, entity, "update.porch_renamed")
+    er.async_get(hass).async_remove(entity.entity_id)
+
+
+@pytest.mark.parametrize(
+    "remove",
+    [_unload, _delete, _disable, _rename_then_delete],
+    ids=["unloaded", "deleted", "disabled", "deleted-after-rename"],
+)
 async def test_a_removed_panel_keeps_no_retry(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
@@ -731,6 +766,7 @@ async def test_a_removed_panel_keeps_no_retry(
     trust: None,
     key: Any,
     freezer: Any,
+    remove: Any,
 ) -> None:
     # The panel's update entity goes away while its retry is pending.
     entity, updates, installs = await _online_panel_whose_install_failed(
@@ -738,7 +774,7 @@ async def test_a_removed_panel_keeps_no_retry(
     )
     assert set(updates._timers) == {entity._entry_id}
 
-    await entity.async_remove()
+    await remove(hass, entity)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert updates._entities == {}
     assert updates._timers == {}
