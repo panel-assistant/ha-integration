@@ -1304,15 +1304,15 @@
       "description": "Panel {panel} můžete dál probouzet dotykem obrazovky. Nastavení může počkat, dokud ho nebudete chtít probouzet mávnutím.\n\n1. Otevřete [nastavení snímače přiblížení]({configure_url}) a spusťte nastavení na panelu.\n2. Postavte se před panel a postupujte podle pokynů na obrazovce (asi minutu). Po uložení kalibrace tato oprava zmizí.\n3. Pokud panel nechcete probouzet mávnutím, funkci vypněte nebo tuto opravu ignorujte.\n\n[Další informace]({learn_more_url})"
     },
     "shelly_update_stuck": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Aktualizace Shelly na panelu {panel} se zasekla.",
       "description": "Pokud řídicí panel stále funguje, můžete zaseknutou aktualizaci Shelly na zařízení {panel} vyřešit později. Nechte panel zapnutý, dokud aktualizace může ještě probíhat.\n\nPanel {panel} stáhl aktualizaci firmwaru Shelly, ale aplikace Shelly neodpověděla při kontrole podpisu, a aktualizaci proto nelze dokončit. Panel Assistant dvakrát požádal aplikaci Shelly o opakování kontroly, ale bez úspěchu.\n\nPostup opravy:\n1. Přečtěte si, [jak dokončit zaseknutou aktualizaci Shelly]({learn_more_url}).\n2. Počkejte, až aktualizační program sám pokus ukončí. Nevypínejte panel {panel}, dokud se aktualizace ještě může instalovat. Aktualizačnímu programu bezpečnostního balíčku může ukončení trvat až 5 minut.\n3. Restartujte panel {panel} a spusťte aktualizaci Shelly znovu.\n\n[Další informace]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Aktualizace Shelly na panelu {panel} se zasekla.",
       "description": "Pokud řídicí panel stále funguje, můžete zaseknutou aktualizaci Shelly na zařízení {panel} vyřešit později. Nechte panel zapnutý, dokud aktualizace může ještě probíhat.\n\nPanel {panel} stáhl aktualizaci firmwaru Shelly, ale aplikace Shelly neodpověděla při kontrole podpisu, a aktualizaci proto nelze dokončit. Panel Assistant nezjistil, na který soubor aktualizace kontrola čeká, a proto nepožádal aplikaci Shelly o její opakování.\n\nPostup opravy:\n1. Přečtěte si, [jak dokončit zaseknutou aktualizaci Shelly]({learn_more_url}).\n2. Počkejte, až aktualizační program sám pokus ukončí. Nevypínejte panel {panel}, dokud se aktualizace ještě může instalovat. Aktualizačnímu programu bezpečnostního balíčku může ukončení trvat až 5 minut.\n3. Restartujte panel {panel} a spusťte aktualizaci Shelly znovu.\n\n[Další informace]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Aktualizace Shelly na panelu {panel} se zasekla.",
       "description": "Pokud řídicí panel stále funguje, můžete zaseknutou aktualizaci Shelly na zařízení {panel} vyřešit později. Nechte panel zapnutý, dokud aktualizace může ještě probíhat.\n\nPanel {panel} stáhl aktualizaci firmwaru Shelly, ale aplikace Shelly neodpověděla při kontrole podpisu, a aktualizaci proto nelze dokončit. Panel {panel} má zámek obrazovky, a proto Panel Assistant aplikaci Shelly o opakování kontroly nepožádal. Aktualizace může panel restartovat a zamčený panel nemůže spustit Panel Assistant, dokud ho neodemknete.\n\nPostup opravy:\n1. Přečtěte si, [jak dokončit zaseknutou aktualizaci Shelly]({learn_more_url}).\n2. Odemkněte panel {panel} přímo na něm.\n3. Spusťte aktualizaci Shelly znovu.\n\n[Další informace]({learn_more_url})"
     },
     "voice_microphone_silent": {

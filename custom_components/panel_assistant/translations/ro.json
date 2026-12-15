@@ -1304,15 +1304,15 @@
       "description": "Poți trezi în continuare panoul {panel} atingând ecranul. Configurarea poate aștepta până când vrei să-l trezești cu un gest al mâinii.\n\n1. Deschide [configurarea senzorului de proximitate]({configure_url}) și pornește configurarea pe panou.\n2. Stai în fața panoului și urmează instrucțiunile de pe ecran (aproximativ un minut). Această remediere dispare când se salvează calibrarea.\n3. Dacă nu vrei să trezești panoul cu un gest al mâinii, dezactivează funcția sau ignoră remedierea.\n\n[Află mai multe]({learn_more_url})"
     },
     "shelly_update_stuck": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "O actualizare Shelly pe {panel} este blocată.",
       "description": "Dacă tabloul de bord încă funcționează, te poți ocupa mai târziu de actualizarea Shelly blocată pe {panel}. Lasă panoul pornit cât timp actualizarea poate fi încă în curs.\n\n{panel} a descărcat o actualizare de firmware Shelly, dar aplicația Shelly nu a răspuns la verificarea semnăturii, așa că actualizarea nu se poate termina. Panel Assistant i-a cerut de două ori aplicației Shelly să repete verificarea, fără succes.\n\nPentru remediere:\n1. Citește [cum să termini o actualizare Shelly blocată]({learn_more_url}).\n2. Așteaptă ca actualizarea să se oprească singură. Nu opri {panel} cât timp actualizarea ar putea încă să se aplice. Actualizatorul pachetului de securitate poate avea nevoie de până la 5 minute ca să se oprească.\n3. Repornește {panel}, apoi pornește din nou actualizarea Shelly.\n\n[Află mai multe]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "O actualizare Shelly pe {panel} este blocată.",
       "description": "Dacă tabloul de bord încă funcționează, te poți ocupa mai târziu de actualizarea Shelly blocată pe {panel}. Lasă panoul pornit cât timp actualizarea poate fi încă în curs.\n\n{panel} a descărcat o actualizare de firmware Shelly, dar aplicația Shelly nu a răspuns la verificarea semnăturii, așa că actualizarea nu se poate termina. Panel Assistant nu a putut stabili ce fișier de actualizare așteaptă verificarea, așa că nu i-a cerut aplicației Shelly să o repete.\n\nPentru remediere:\n1. Citește [cum să termini o actualizare Shelly blocată]({learn_more_url}).\n2. Așteaptă ca actualizarea să se oprească singură. Nu opri {panel} cât timp actualizarea ar putea încă să se aplice. Actualizatorul pachetului de securitate poate avea nevoie de până la 5 minute ca să se oprească.\n3. Repornește {panel}, apoi pornește din nou actualizarea Shelly.\n\n[Află mai multe]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "O actualizare Shelly pe {panel} este blocată.",
       "description": "Dacă tabloul de bord încă funcționează, te poți ocupa mai târziu de actualizarea Shelly blocată pe {panel}. Lasă panoul pornit cât timp actualizarea poate fi încă în curs.\n\n{panel} a descărcat o actualizare de firmware Shelly, dar aplicația Shelly nu a răspuns la verificarea semnăturii, așa că actualizarea nu se poate termina. {panel} are ecranul protejat prin blocare, așa că Panel Assistant nu i-a cerut aplicației Shelly să repete verificarea. Actualizarea poate reporni panoul, iar Panel Assistant nu poate porni cât timp panoul nu a fost deblocat.\n\nPentru remediere:\n1. Citește [cum să termini o actualizare Shelly blocată]({learn_more_url}).\n2. Deblochează {panel} direct de pe panou.\n3. Pornește din nou actualizarea Shelly.\n\n[Află mai multe]({learn_more_url})"
     },
     "voice_microphone_silent": {

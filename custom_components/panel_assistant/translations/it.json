@@ -1304,15 +1304,15 @@
       "description": "Puoi ancora riattivare {panel} toccando lo schermo. La configurazione può aspettare finché non vuoi riattivarlo con un gesto della mano.\n\n1. Apri [la configurazione della prossimità]({configure_url}) e avviala sul pannello.\n2. Mettiti davanti al pannello e segui le istruzioni a schermo (circa un minuto). Questa riparazione scompare quando il pannello salva la calibrazione.\n3. Se non vuoi riattivare il pannello con un gesto della mano, disattiva la funzione o ignora questa riparazione.\n\n[Scopri di più]({learn_more_url})"
     },
     "shelly_update_stuck": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Un aggiornamento Shelly su {panel} è bloccato.",
       "description": "Se la tua plancia funziona ancora, puoi rimandare l’aggiornamento Shelly bloccato su {panel}. Lascia il pannello acceso finché l’aggiornamento potrebbe essere ancora in corso.\n\n{panel} ha scaricato un aggiornamento del firmware Shelly, ma l’app Shelly non ha risposto alla verifica della firma. L’aggiornamento non può quindi concludersi. Panel Assistant ha chiesto due volte all’app Shelly di ripetere la verifica, senza successo.\n\nPer risolvere:\n1. Leggi [come completare un aggiornamento Shelly bloccato]({learn_more_url}).\n2. Aspetta che l’aggiornamento si interrompa da solo. Non spegnere {panel} finché l’aggiornamento potrebbe essere ancora in corso. Con lo strumento di aggiornamento del pacchetto di sicurezza, l’interruzione può richiedere fino a 5 minuti.\n3. Riavvia {panel}, poi avvia di nuovo l’aggiornamento Shelly.\n\n[Scopri di più]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Un aggiornamento Shelly su {panel} è bloccato.",
       "description": "Se la tua plancia funziona ancora, puoi rimandare l’aggiornamento Shelly bloccato su {panel}. Lascia il pannello acceso finché l’aggiornamento potrebbe essere ancora in corso.\n\n{panel} ha scaricato un aggiornamento del firmware Shelly, ma l’app Shelly non ha risposto alla verifica della firma. L’aggiornamento non può quindi concludersi. Panel Assistant non è riuscito a capire quale file di aggiornamento fosse in attesa di verifica e non ha chiesto all’app Shelly di ripeterla.\n\nPer risolvere:\n1. Leggi [come completare un aggiornamento Shelly bloccato]({learn_more_url}).\n2. Aspetta che l’aggiornamento si interrompa da solo. Non spegnere {panel} finché l’aggiornamento potrebbe essere ancora in corso. Con lo strumento di aggiornamento del pacchetto di sicurezza, l’interruzione può richiedere fino a 5 minuti.\n3. Riavvia {panel}, poi avvia di nuovo l’aggiornamento Shelly.\n\n[Scopri di più]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Un aggiornamento Shelly su {panel} è bloccato.",
       "description": "Se la tua plancia funziona ancora, puoi rimandare l’aggiornamento Shelly bloccato su {panel}. Lascia il pannello acceso finché l’aggiornamento potrebbe essere ancora in corso.\n\n{panel} ha scaricato un aggiornamento del firmware Shelly, ma l’app Shelly non ha risposto alla verifica della firma. L’aggiornamento non può quindi concludersi. Su {panel} è attivo il blocco dello schermo. Panel Assistant non ha chiesto all’app Shelly di ripetere la verifica perché l’aggiornamento può riavviare il pannello e Panel Assistant non può avviarsi finché il pannello non viene sbloccato.\n\nPer risolvere:\n1. Leggi [come completare un aggiornamento Shelly bloccato]({learn_more_url}).\n2. Sblocca {panel} direttamente dal pannello.\n3. Avvia di nuovo l’aggiornamento Shelly.\n\n[Scopri di più]({learn_more_url})"
     },
     "voice_microphone_silent": {

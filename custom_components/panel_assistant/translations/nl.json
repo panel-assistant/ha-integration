@@ -1304,15 +1304,15 @@
       "description": "Je kunt {panel} nog steeds wekken door het scherm aan te raken. De configuratie kan wachten tot je het paneel wilt wekken door te zwaaien.\n\n1. Open de [nabijheidsinstellingen]({configure_url}) en start de configuratie op het paneel.\n2. Ga voor het paneel staan en volg de aanwijzingen op het scherm (ongeveer een minuut). Deze reparatie verdwijnt automatisch zodra de kalibratie is opgeslagen.\n3. Wil je het paneel niet wekken door te zwaaien, schakel die functie dan uit of negeer deze reparatie.\n\n[Meer informatie]({learn_more_url})"
     },
     "shelly_update_stuck": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Een Shelly-update op {panel} is vastgelopen.",
       "description": "Als je dashboard nog werkt, kan de vastgelopen Shelly-update op {panel} wachten. Laat het paneel aan zolang de update mogelijk nog bezig is.\n\n{panel} heeft een firmware-update van Shelly gedownload, maar de Shelly-app heeft niet op de handtekeningcontrole van de update gereageerd. Daardoor kan de update niet worden voltooid. Panel Assistant heeft de Shelly-app twee keer tevergeefs gevraagd de controle opnieuw uit te voeren.\n\nZo los je dit op:\n1. Lees [hoe je een vastgelopen Shelly-update voltooit]({learn_more_url}).\n2. Wacht tot de update vanzelf afbreekt. Schakel {panel} niet uit zolang de update mogelijk nog wordt toegepast. Bij gebruik van de updater voor het beveiligingspakket kan het tot 5 minuten duren voordat de update afbreekt.\n3. Start {panel} opnieuw op en start daarna de Shelly-update weer.\n\n[Meer informatie]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Een Shelly-update op {panel} is vastgelopen.",
       "description": "Als je dashboard nog werkt, kan de vastgelopen Shelly-update op {panel} wachten. Laat het paneel aan zolang de update mogelijk nog bezig is.\n\n{panel} heeft een firmware-update van Shelly gedownload, maar de Shelly-app heeft niet op de handtekeningcontrole van de update gereageerd. Daardoor kan de update niet worden voltooid. Panel Assistant kon niet bepalen op welk updatebestand de controle wachtte en heeft de Shelly-app daarom niet gevraagd de controle opnieuw uit te voeren.\n\nZo los je dit op:\n1. Lees [hoe je een vastgelopen Shelly-update voltooit]({learn_more_url}).\n2. Wacht tot de update vanzelf afbreekt. Schakel {panel} niet uit zolang de update mogelijk nog wordt toegepast. Bij gebruik van de updater voor het beveiligingspakket kan het tot 5 minuten duren voordat de update afbreekt.\n3. Start {panel} opnieuw op en start daarna de Shelly-update weer.\n\n[Meer informatie]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Een Shelly-update op {panel} is vastgelopen.",
       "description": "Als je dashboard nog werkt, kan de vastgelopen Shelly-update op {panel} wachten. Laat het paneel aan zolang de update mogelijk nog bezig is.\n\n{panel} heeft een firmware-update van Shelly gedownload, maar de Shelly-app heeft niet op de handtekeningcontrole van de update gereageerd. Daardoor kan de update niet worden voltooid. {panel} heeft een schermvergrendeling. Daarom heeft Panel Assistant de Shelly-app niet gevraagd de controle opnieuw uit te voeren. De update kan het paneel opnieuw opstarten, en op een vergrendeld paneel kan Panel Assistant pas starten zodra het paneel is ontgrendeld.\n\nZo los je dit op:\n1. Lees [hoe je een vastgelopen Shelly-update voltooit]({learn_more_url}).\n2. Ontgrendel {panel} op het paneel zelf.\n3. Start de Shelly-update opnieuw.\n\n[Meer informatie]({learn_more_url})"
     },
     "voice_microphone_silent": {

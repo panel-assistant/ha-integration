@@ -1304,15 +1304,15 @@
       "description": "仍可以透過觸碰螢幕喚醒 {panel}，等到想使用揮手喚醒時再設定即可。\n\n1. 開啟[近距離感測設定]({configure_url})，在面板上開始設定。\n2. 站在面板前，按照螢幕上的說明操作（約一分鐘）。儲存校準結果後，這項修復事項會自動消失。\n3. 如果不想揮手喚醒面板，可以關閉該功能或忽略這項修復事項。\n\n[瞭解詳情]({learn_more_url})"
     },
     "shelly_update_stuck": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "{panel} 上的 Shelly 更新已卡住。",
       "description": "如果儀表板仍可使用，{panel} 上卡住的 Shelly 更新可以稍後處理。只要更新可能仍在進行，就請保持面板通電。\n\n{panel} 已下載 Shelly 韌體更新，但 Shelly 應用程式沒有回應更新的簽章檢查，導致更新無法完成。 Panel Assistant 已兩次請 Shelly 應用程式重新進行檢查，均未成功。\n\n修復方式：\n1. 閱讀[如何完成卡住的 Shelly 更新]({learn_more_url})。\n2. 等待更新自行停止。只要更新可能還在安裝，就不要關閉 {panel} 的電源。如果是安全性套件更新程式，最多可能要等 5 分鐘才會停止。\n3. 重啟 {panel}，然後再次執行 Shelly 更新。\n\n[瞭解詳情]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "{panel} 上的 Shelly 更新已卡住。",
       "description": "如果儀表板仍可使用，{panel} 上卡住的 Shelly 更新可以稍後處理。只要更新可能仍在進行，就請保持面板通電。\n\n{panel} 已下載 Shelly 韌體更新，但 Shelly 應用程式沒有回應更新的簽章檢查，導致更新無法完成。 Panel Assistant 無法確定檢查正在等待哪個更新文件，因此沒有要求 Shelly 應用程式重新進行檢查。\n\n修復方式：\n1. 閱讀[如何完成卡住的 Shelly 更新]({learn_more_url})。\n2. 等待更新自行停止。只要更新可能還在安裝，就不要關閉 {panel} 的電源。如果是安全性套件更新程式，最多可能要等 5 分鐘才會停止。\n3. 重啟 {panel}，然後再次執行 Shelly 更新。\n\n[瞭解詳情]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "{panel} 上的 Shelly 更新已卡住。",
       "description": "如果儀表板仍可使用，{panel} 上卡住的 Shelly 更新可以稍後處理。只要更新可能仍在進行，就請保持面板通電。\n\n{panel} 已下載 Shelly 韌體更新，但 Shelly 應用程式沒有回應更新的簽章檢查，導致更新無法完成。 {panel} 設定了螢幕鎖定，因此 Panel Assistant 沒有要求 Shelly 應用程式重新檢查。更新可能會重啟面板，處於鎖定狀態的面板須先解鎖才能啟動 Panel Assistant。\n\n修復方式：\n1. 閱讀[如何完成卡住的 Shelly 更新]({learn_more_url})。\n2. 在 {panel} 的螢幕上解鎖面板。\n3. 再次執行 Shelly 更新。\n\n[瞭解詳情]({learn_more_url})"
     },
     "voice_microphone_silent": {

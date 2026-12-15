@@ -1304,15 +1304,15 @@
       "description": "Wciąż możesz wybudzać panel {panel} dotknięciem ekranu. Konfiguracja może poczekać, aż zechcesz wybudzać go machnięciem ręką.\n\n1. Otwórz [konfigurację czujnika zbliżeniowego]({configure_url}) i rozpocznij konfigurację na panelu.\n2. Stań przed panelem i postępuj według instrukcji na jego ekranie (około minuty). Zgłoszenie zniknie po zapisaniu kalibracji.\n3. Jeśli nie chcesz wybudzać panelu machnięciem ręką, wyłącz tę funkcję lub zignoruj to zgłoszenie w Problemach.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "shelly_update_stuck": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Aktualizacja Shelly na panelu {panel} utknęła.",
       "description": "Jeśli pulpit nadal działa, możesz zająć się później zatrzymaną aktualizacją Shelly na panelu {panel}. Nie wyłączaj jednak panelu, dopóki aktualizacja może wciąż trwać.\n\nPanel {panel} pobrał aktualizację oprogramowania układowego Shelly, ale aplikacja Shelly nie odpowiedziała na sprawdzanie podpisu, więc aktualizacja nie może się zakończyć. Panel Assistant dwukrotnie prosił aplikację Shelly o powtórzenie kontroli, ale bez skutku.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak dokończyć zatrzymaną aktualizację Shelly]({learn_more_url}).\n2. Poczekaj, aż program aktualizujący przerwie próbę. Nie wyłączaj panelu {panel}, dopóki aktualizacja może się jeszcze instalować. Program aktualizujący z pakietu bezpieczeństwa może potrzebować do 5 minut, aby przerwać próbę.\n3. Uruchom panel {panel} ponownie, a następnie ponów aktualizację Shelly.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Aktualizacja Shelly na panelu {panel} utknęła.",
       "description": "Jeśli pulpit nadal działa, możesz zająć się później zatrzymaną aktualizacją Shelly na panelu {panel}. Nie wyłączaj jednak panelu, dopóki aktualizacja może wciąż trwać.\n\nPanel {panel} pobrał aktualizację oprogramowania układowego Shelly, ale aplikacja Shelly nie odpowiedziała na sprawdzanie podpisu, więc aktualizacja nie może się zakończyć. Panel Assistant nie mógł ustalić, na który plik aktualizacji czeka kontrola, dlatego nie prosił aplikacji Shelly o jej powtórzenie.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak dokończyć zatrzymaną aktualizację Shelly]({learn_more_url}).\n2. Poczekaj, aż program aktualizujący przerwie próbę. Nie wyłączaj panelu {panel}, dopóki aktualizacja może się jeszcze instalować. Program aktualizujący z pakietu bezpieczeństwa może potrzebować do 5 minut, aby przerwać próbę.\n3. Uruchom panel {panel} ponownie, a następnie ponów aktualizację Shelly.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Aktualizacja Shelly na panelu {panel} utknęła.",
       "description": "Jeśli pulpit nadal działa, możesz zająć się później zatrzymaną aktualizacją Shelly na panelu {panel}. Nie wyłączaj jednak panelu, dopóki aktualizacja może wciąż trwać.\n\nPanel {panel} pobrał aktualizację oprogramowania układowego Shelly, ale aplikacja Shelly nie odpowiedziała na sprawdzanie podpisu, więc aktualizacja nie może się zakończyć. Panel {panel} ma blokadę ekranu, więc Panel Assistant nie prosił aplikacji Shelly o powtórzenie kontroli. Aktualizacja może ponownie uruchomić panel, a zablokowany panel nie uruchomi Panel Assistant do czasu odblokowania.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak dokończyć zatrzymaną aktualizację Shelly]({learn_more_url}).\n2. Odblokuj panel {panel} bezpośrednio na jego ekranie.\n3. Ponów aktualizację Shelly.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "voice_microphone_silent": {

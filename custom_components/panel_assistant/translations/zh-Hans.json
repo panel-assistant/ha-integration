@@ -1304,15 +1304,15 @@
       "description": "仍可以通过触摸屏幕唤醒 {panel}，等到想使用挥手唤醒时再设置即可。\n\n1. 打开[接近感应设置]({configure_url})，在面板上开始设置。\n2. 站在面板前，按照屏幕上的说明操作（约一分钟）。保存校准结果后，此修复项会自动消失。\n3. 如果不想挥手唤醒面板，可以关闭该功能或忽略此修复项。\n\n[了解更多]({learn_more_url})"
     },
     "shelly_update_stuck": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "{panel} 上的 Shelly 更新已卡住。",
       "description": "如果仪表盘仍可使用，{panel} 上卡住的 Shelly 更新可以稍后处理。只要更新可能仍在进行，就请保持面板通电。\n\n{panel} 已下载 Shelly 固件更新，但 Shelly 应用没有响应更新的签名检查，导致更新无法完成。 Panel Assistant 已两次请 Shelly 应用重新进行检查，均未成功。\n\n解决方法：\n1. 阅读[如何完成卡住的 Shelly 更新]({learn_more_url})。\n2. 等待更新自行停止。只要更新可能还在安装，就不要关闭 {panel} 的电源。如果使用的是安全软件包更新程序，最多可能要等 5 分钟才会停止。\n3. 重启 {panel}，然后重新启动 Shelly 更新。\n\n[了解更多]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "{panel} 上的 Shelly 更新已卡住。",
       "description": "如果仪表盘仍可使用，{panel} 上卡住的 Shelly 更新可以稍后处理。只要更新可能仍在进行，就请保持面板通电。\n\n{panel} 已下载 Shelly 固件更新，但 Shelly 应用没有响应更新的签名检查，导致更新无法完成。 Panel Assistant 无法确定检查正在等待哪个更新文件，因此没有要求 Shelly 应用重新进行检查。\n\n解决方法：\n1. 阅读[如何完成卡住的 Shelly 更新]({learn_more_url})。\n2. 等待更新自行停止。只要更新可能还在安装，就不要关闭 {panel} 的电源。如果使用的是安全软件包更新程序，最多可能要等 5 分钟才会停止。\n3. 重启 {panel}，然后重新启动 Shelly 更新。\n\n[了解更多]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "{panel} 上的 Shelly 更新已卡住。",
       "description": "如果仪表盘仍可使用，{panel} 上卡住的 Shelly 更新可以稍后处理。只要更新可能仍在进行，就请保持面板通电。\n\n{panel} 已下载 Shelly 固件更新，但 Shelly 应用没有响应更新的签名检查，导致更新无法完成。 {panel} 设置了屏幕锁定，因此 Panel Assistant 没有要求 Shelly 应用重新检查。更新可能会重启面板，处于锁定状态的面板须先解锁才能启动 Panel Assistant。\n\n解决方法：\n1. 阅读[如何完成卡住的 Shelly 更新]({learn_more_url})。\n2. 在 {panel} 的屏幕上解锁面板。\n3. 重新启动 Shelly 更新。\n\n[了解更多]({learn_more_url})"
     },
     "voice_microphone_silent": {

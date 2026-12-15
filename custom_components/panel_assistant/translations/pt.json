@@ -1304,15 +1304,15 @@
       "description": "Pode continuar a despertar {panel} tocando no ecrã. A configuração pode esperar até querer despertá-lo com um gesto da mão.\n\n1. Abra [a configuração de proximidade]({configure_url}) e inicie a configuração no painel.\n2. Coloque-se em frente ao painel e siga as instruções no ecrã (cerca de um minuto). Esta Reparação desaparece assim que a calibração for guardada.\n3. Se não quiser despertar o painel com um gesto da mão, desative essa função ou ignore esta Reparação.\n\n[Saiba mais]({learn_more_url})"
     },
     "shelly_update_stuck": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Uma atualização Shelly em {panel} está bloqueada.",
       "description": "Se o painel de controlo ainda funciona, a atualização Shelly bloqueada em {panel} pode esperar. Deixe o painel ligado enquanto a atualização puder estar em curso.\n\n{panel} descarregou uma atualização do firmware Shelly, mas a aplicação Shelly não respondeu à verificação da assinatura da atualização. Assim, a atualização não pode terminar. O Panel Assistant pediu duas vezes à aplicação Shelly que repetisse a verificação, sem sucesso.\n\nPara resolver:\n1. Leia [como concluir uma atualização Shelly bloqueada]({learn_more_url}).\n2. Aguarde que a atualização pare por si só. Não desligue {panel} enquanto a atualização puder estar a ser aplicada. A ferramenta de atualização do pacote de segurança pode demorar até 5 minutos a parar.\n3. Reinicie {panel} e inicie novamente a atualização Shelly.\n\n[Saiba mais]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Uma atualização Shelly em {panel} está bloqueada.",
       "description": "Se o painel de controlo ainda funciona, a atualização Shelly bloqueada em {panel} pode esperar. Deixe o painel ligado enquanto a atualização puder estar em curso.\n\n{panel} descarregou uma atualização do firmware Shelly, mas a aplicação Shelly não respondeu à verificação da assinatura da atualização. Assim, a atualização não pode terminar. O Panel Assistant não conseguiu determinar qual era o ficheiro de atualização que aguardava a verificação e não pediu à aplicação Shelly que a repetisse.\n\nPara resolver:\n1. Leia [como concluir uma atualização Shelly bloqueada]({learn_more_url}).\n2. Aguarde que a atualização pare por si só. Não desligue {panel} enquanto a atualização puder estar a ser aplicada. A ferramenta de atualização do pacote de segurança pode demorar até 5 minutos a parar.\n3. Reinicie {panel} e inicie novamente a atualização Shelly.\n\n[Saiba mais]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Uma atualização Shelly em {panel} está bloqueada.",
       "description": "Se o painel de controlo ainda funciona, a atualização Shelly bloqueada em {panel} pode esperar. Deixe o painel ligado enquanto a atualização puder estar em curso.\n\n{panel} descarregou uma atualização do firmware Shelly, mas a aplicação Shelly não respondeu à verificação da assinatura da atualização. Assim, a atualização não pode terminar. {panel} tem um bloqueio de ecrã, pelo que o Panel Assistant não pediu à aplicação Shelly que repetisse a verificação. A atualização pode reiniciar o painel, e o Panel Assistant só pode arrancar depois de o painel ser desbloqueado.\n\nPara resolver:\n1. Leia [como concluir uma atualização Shelly bloqueada]({learn_more_url}).\n2. Desbloqueie {panel} diretamente no painel.\n3. Inicie novamente a atualização Shelly.\n\n[Saiba mais]({learn_more_url})"
     },
     "voice_microphone_silent": {

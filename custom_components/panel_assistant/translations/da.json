@@ -1304,15 +1304,15 @@
       "description": "Du kan stadig vække {panel} ved at trykke på skærmen. Opsætningen kan vente, til du vil vække panelet med en håndbevægelse.\n\n1. Åbn [opsætning af nærhedssensoren]({configure_url}), og start opsætningen på panelet.\n2. Stil dig foran panelet, og følg anvisningerne på skærmen. Det tager cirka et minut. Reparationen forsvinder automatisk, når kalibreringen er gemt.\n3. Hvis du ikke vil vække panelet med en håndbevægelse, kan du slå funktionen fra eller ignorere reparationen.\n\n[Læs mere]({learn_more_url})"
     },
     "shelly_update_stuck": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "En Shelly-opdatering på {panel} sidder fast.",
       "description": "Hvis dit dashboard stadig fungerer, kan den fastlåste Shelly-opdatering på {panel} vente. Lad panelet være tændt, så længe opdateringen muligvis stadig kører.\n\n{panel} har hentet en firmwareopdatering fra Shelly, men Shelly-appen svarede ikke på opdateringens signaturkontrol. Opdateringen kan derfor ikke blive færdig. Panel Assistant har to gange bedt Shelly-appen om at køre kontrollen igen uden held.\n\nSådan gør du:\n1. Læs, [hvordan du færdiggør en fastlåst Shelly-opdatering]({learn_more_url}).\n2. Vent, til opdateringen stopper af sig selv. Sluk ikke {panel}, så længe opdateringen muligvis stadig installeres. Hvis opdateringsværktøjet til sikkerhedspakken bruges, kan der gå op til 5 minutter, før opdateringen stopper.\n3. Genstart {panel}, og start derefter Shelly-opdateringen igen.\n\n[Læs mere]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "En Shelly-opdatering på {panel} sidder fast.",
       "description": "Hvis dit dashboard stadig fungerer, kan den fastlåste Shelly-opdatering på {panel} vente. Lad panelet være tændt, så længe opdateringen muligvis stadig kører.\n\n{panel} har hentet en firmwareopdatering fra Shelly, men Shelly-appen svarede ikke på opdateringens signaturkontrol. Opdateringen kan derfor ikke blive færdig. Panel Assistant kunne ikke afgøre, hvilken opdateringsfil kontrollen ventede på, og bad derfor ikke Shelly-appen om at køre kontrollen igen.\n\nSådan gør du:\n1. Læs, [hvordan du færdiggør en fastlåst Shelly-opdatering]({learn_more_url}).\n2. Vent, til opdateringen stopper af sig selv. Sluk ikke {panel}, så længe opdateringen muligvis stadig installeres. Hvis opdateringsværktøjet til sikkerhedspakken bruges, kan der gå op til 5 minutter, før opdateringen stopper.\n3. Genstart {panel}, og start derefter Shelly-opdateringen igen.\n\n[Læs mere]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "En Shelly-opdatering på {panel} sidder fast.",
       "description": "Hvis dit dashboard stadig fungerer, kan den fastlåste Shelly-opdatering på {panel} vente. Lad panelet være tændt, så længe opdateringen muligvis stadig kører.\n\n{panel} har hentet en firmwareopdatering fra Shelly, men Shelly-appen svarede ikke på opdateringens signaturkontrol. Opdateringen kan derfor ikke blive færdig. {panel} har skærmlås, så Panel Assistant bad ikke Shelly-appen om at køre kontrollen igen. Opdateringen kan genstarte panelet, og Panel Assistant kan først starte på et låst panel, når det er låst op.\n\nSådan gør du:\n1. Læs, [hvordan du færdiggør en fastlåst Shelly-opdatering]({learn_more_url}).\n2. Lås {panel} op på selve panelet.\n3. Start Shelly-opdateringen igen.\n\n[Læs mere]({learn_more_url})"
     },
     "voice_microphone_silent": {

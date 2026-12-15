@@ -1304,15 +1304,15 @@
       "description": "Voit yhä herättää paneelin {panel} koskettamalla näyttöä. Käyttöönotto voi odottaa, kunnes haluat herättää paneelin käden heilautuksella.\n\n1. Avaa [lähestymisanturin määritys]({configure_url}) ja aloita määritys paneelissa.\n2. Seiso paneelin edessä ja noudata näytön ohjeita. Tämä vie noin minuutin. Korjaus poistuu automaattisesti, kun kalibrointi on tallennettu.\n3. Jos et halua herättää paneelia käden heilautuksella, poista toiminto käytöstä tai ohita tämä korjaus.\n\n[Lisätietoja]({learn_more_url})"
     },
     "shelly_update_stuck": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Paneelin {panel} Shelly-päivitys on jumissa.",
       "description": "Jos kojelautasi toimii yhä, paneelin {panel} jumiutunut Shelly-päivitys voi odottaa. Pidä paneeli päällä niin kauan kuin päivitys voi yhä olla käynnissä.\n\nPaneeli {panel} latasi Shelly-laiteohjelmiston päivityksen, mutta Shelly-sovellus ei vastannut päivityksen allekirjoituksen tarkistukseen. Päivitys ei siksi voi valmistua. Panel Assistant pyysi Shelly-sovellusta suorittamaan tarkistuksen uudelleen kaksi kertaa siinä onnistumatta.\n\nToimi näin:\n1. Lue, [miten jumiutunut Shelly-päivitys viimeistellään]({learn_more_url}).\n2. Odota, että päivitys keskeytyy itsestään. Älä sammuta paneelia {panel}, kun päivitys voi yhä olla käynnissä. Tietoturvapaketin päivitystyökalua käytettäessä päivityksen keskeytyminen voi kestää jopa 5 minuuttia.\n3. Käynnistä paneeli {panel} uudelleen ja aloita sitten Shelly-päivitys uudelleen.\n\n[Lisätietoja]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Paneelin {panel} Shelly-päivitys on jumissa.",
       "description": "Jos kojelautasi toimii yhä, paneelin {panel} jumiutunut Shelly-päivitys voi odottaa. Pidä paneeli päällä niin kauan kuin päivitys voi yhä olla käynnissä.\n\nPaneeli {panel} latasi Shelly-laiteohjelmiston päivityksen, mutta Shelly-sovellus ei vastannut päivityksen allekirjoituksen tarkistukseen. Päivitys ei siksi voi valmistua. Panel Assistant ei tiennyt, mitä päivitystiedostoa tarkistus odottaa, joten se ei pyytänyt Shelly-sovellusta suorittamaan tarkistusta uudelleen.\n\nToimi näin:\n1. Lue, [miten jumiutunut Shelly-päivitys viimeistellään]({learn_more_url}).\n2. Odota, että päivitys keskeytyy itsestään. Älä sammuta paneelia {panel}, kun päivitys voi yhä olla käynnissä. Tietoturvapaketin päivitystyökalua käytettäessä päivityksen keskeytyminen voi kestää jopa 5 minuuttia.\n3. Käynnistä paneeli {panel} uudelleen ja aloita sitten Shelly-päivitys uudelleen.\n\n[Lisätietoja]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
-      "title": "A Shelly update on {panel} is stuck.",
+      "title": "Paneelin {panel} Shelly-päivitys on jumissa.",
       "description": "Jos kojelautasi toimii yhä, paneelin {panel} jumiutunut Shelly-päivitys voi odottaa. Pidä paneeli päällä niin kauan kuin päivitys voi yhä olla käynnissä.\n\nPaneeli {panel} latasi Shelly-laiteohjelmiston päivityksen, mutta Shelly-sovellus ei vastannut päivityksen allekirjoituksen tarkistukseen. Päivitys ei siksi voi valmistua. Paneelissa {panel} on näytön lukitus, joten Panel Assistant ei pyytänyt Shelly-sovellusta suorittamaan tarkistusta uudelleen. Päivitys voi käynnistää paneelin uudelleen, ja lukitussa paneelissa Panel Assistant voi käynnistyä vasta, kun lukitus on avattu.\n\nToimi näin:\n1. Lue, [miten jumiutunut Shelly-päivitys viimeistellään]({learn_more_url}).\n2. Avaa paneelin {panel} lukitus paneelin näytöltä.\n3. Käynnistä Shelly-päivitys uudelleen.\n\n[Lisätietoja]({learn_more_url})"
     },
     "voice_microphone_silent": {
