@@ -12,6 +12,7 @@ the ADB connection the install already holds.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,8 @@ from custom_components.panel_assistant.install_jobs import (
 from custom_components.panel_assistant.status import PanelStatus
 
 from .install_executor_harness import (  # noqa: F401 - shared autouse Store fixture
+    OTHER_CREDENTIAL_ID,
+    Harness,
     create_job,
     emulate_home_assistant_store_file,
 )
@@ -57,21 +60,32 @@ def _http(status: str, body: dict[str, Any]) -> bytes:
 
 
 def _managed_panel(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, refusal: RequestRefusedError
-) -> list[tuple[int, bytes]]:
-    """A set-up panel that refuses LAN status, and serves loopback as the app does."""
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    refusal: RequestRefusedError,
+    *,
+    stalled: bool = False,
+) -> tuple[Harness, list[tuple[int, bytes]], list[None]]:
+    """A set-up panel that refuses LAN status, and serves loopback as the app does.
+
+    ``stalled`` leaves every loopback read unanswered, as a hung adbd does.
+    """
     (tmp_path / "home").write_text(f"{_OWNED_HOME}\n")
-    _app_panel(monkeypatch, tmp_path, setup_complete=True)
+    harness = _app_panel(monkeypatch, tmp_path, setup_complete=True)
     loopback: list[tuple[int, bytes]] = []
+    lan_reads: list[None] = []
 
     class ManagedLan(install_executor.HaPaneldClient):  # type: ignore[misc,name-defined]
         async def async_get_status(
             self, *, home_proof: bool = False, setup_foreground: bool = False
         ) -> PanelStatus:
+            lan_reads.append(None)
             raise refusal
 
     async def exchange(_device: Any, port: int, request: bytes) -> bytes:
         loopback.append((port, request))
+        if stalled:
+            await asyncio.Event().wait()
         assert request.startswith(b"GET /api/v1/status?home_proof=1 HTTP/1.1\r\n")
         assert f"Host: 127.0.0.1:{port}\r\n".encode() in request
         return _http(
@@ -89,14 +103,14 @@ def _managed_panel(
 
     monkeypatch.setattr(install_executor, "HaPaneldClient", ManagedLan)
     monkeypatch.setattr(adb_protocol, "async_loopback_exchange", exchange)
-    return loopback
+    return harness, loopback, lan_reads
 
 
 async def test_a_managed_panel_proves_home_over_its_own_loopback(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The install and its final verification both read the refused proof."""
-    loopback = _managed_panel(
+    _harness, loopback, _lan = _managed_panel(
         monkeypatch, tmp_path, RequestRefusedError(403, _REST_OFF)
     )
     manager = InstallJobManager(hass)
@@ -118,7 +132,7 @@ async def test_another_refusal_still_ends_unavailable_without_loopback(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Only the managed REST refusal is taken to loopback."""
-    loopback = _managed_panel(
+    _harness, loopback, _lan = _managed_panel(
         monkeypatch, tmp_path, RequestRefusedError(404, "not found")
     )
     manager = InstallJobManager(hass)
@@ -127,5 +141,54 @@ async def test_another_refusal_still_ends_unavailable_without_loopback(
     completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
 
     assert completed.result_code is InstallResultCode.VERIFICATION_REQUIRED
+    assert completed.result_subcode == "home_ui:unavailable"
+    assert loopback == []
+
+
+async def test_a_stalled_loopback_costs_its_timeout_once_per_health_phase(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A hung ADB read ends the fallback; the remaining attempts stay quick."""
+    _harness, loopback, lan_reads = _managed_panel(
+        monkeypatch, tmp_path, RequestRefusedError(403, _REST_OFF), stalled=True
+    )
+    monkeypatch.setattr(adb_protocol, "_CONNECT_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(adb_protocol, "_READ_TIMEOUT_SECONDS", 0.05)
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+
+    assert completed.result_code is InstallResultCode.VERIFICATION_REQUIRED
+    assert completed.result_subcode == "home_ui:unavailable"
+    assert len(loopback) == 1
+    assert len(lan_reads) == install_executor._HEALTH_ATTEMPTS
+
+
+async def test_loopback_never_uses_a_key_generation_the_receipt_did_not_approve(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A credential replaced after launch is not used to read the panel."""
+    harness, loopback, _lan = _managed_panel(
+        monkeypatch, tmp_path, RequestRefusedError(403, _REST_OFF)
+    )
+    approved = harness.async_credential
+
+    async def replaced_after_launch(hass: HomeAssistant) -> Any:
+        credential = await approved(hass)
+        if harness.app_launches:
+            credential = type(credential)(
+                signer=credential.signer, generation_id=OTHER_CREDENTIAL_ID
+            )
+        return credential
+
+    monkeypatch.setattr(
+        install_executor, "async_get_durable_adb_credential", replaced_after_launch
+    )
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+
     assert completed.result_subcode == "home_ui:unavailable"
     assert loopback == []

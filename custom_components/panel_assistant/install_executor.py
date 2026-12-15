@@ -667,9 +667,9 @@ class InstallExecutor:
             return await self._async_reject_healthy(receipt, "health:identity_mismatch")
         try:
             status = await self._async_home_status(
-                panel, adb_target, receipt.home_claim_deferred
+                panel, receipt, adb_target, receipt.home_claim_deferred
             )
-        except CannotConnectError:
+        except CannotConnectError, AdbCredentialError, InstallAdbError:
             return FinalizationResult(FinalizationOutcome.RETRY)
         except InvalidResponseError:
             return await self._async_reject_healthy(receipt, "home_ui:invalid_response")
@@ -686,34 +686,35 @@ class InstallExecutor:
     async def _async_home_status(
         self,
         panel: HaPaneldClient,
+        receipt: InstallJobReceipt,
         adb_target: AdbInstallTarget,
         setup_foreground: bool,
+        *,
+        loopback: bool = True,
     ) -> PanelStatus:
         """Read the HOME proof, over the panel's own loopback when REST is managed.
 
         A set-up panel whose REST API is managed serves its status only to the
         Home Assistant addresses its session recorded, and to loopback. This
         install may come from another address, so that refusal is answered
-        through ADB, which the install already holds.
+        through ADB with the key generation the receipt approved. Without
+        ``loopback`` the refusal is raised as it came. A failed loopback read
+        raises ``AdbCredentialError`` or ``InstallAdbError``.
         """
         try:
             return await panel.async_get_status(
                 home_proof=True, setup_foreground=setup_foreground
             )
         except RequestRefusedError as err:
-            if not refused_as_rest_off(err):
+            if not loopback or not refused_as_rest_off(err):
                 raise
-            refusal = err
-        try:
-            credential = await async_get_durable_adb_credential(self._hass)
-            body = await async_loopback_get(
-                adb_target,
-                credential.signer,
-                panel.address.port,
-                str(URL(STATUS_PATH).with_query(home_proof_query(setup_foreground))),
-            )
-        except (AdbCredentialError, InstallAdbError) as err:
-            raise refusal from err
+        credential = await self._async_current_credential(receipt)
+        body = await async_loopback_get(
+            adb_target,
+            credential.signer,
+            panel.address.port,
+            str(URL(STATUS_PATH).with_query(home_proof_query(setup_foreground))),
+        )
         if len(body) > MAX_STATUS_RESPONSE_BYTES:
             raise InvalidResponseError
         try:
@@ -1802,6 +1803,7 @@ class InstallExecutor:
         hidden_health: PanelHealth | None = None
         deadline = monotonic() + _HEALTH_WAIT_SECONDS
         unanswered = False
+        loopback = True
         for attempt in range(attempts):
             hidden_health = None
             last = attempt + 1 >= attempts
@@ -1843,8 +1845,18 @@ class InstallExecutor:
             if health_is_installed_app(health, artifact):
                 try:
                     status = await self._async_home_status(
-                        client, execution.adb_target, setup_foreground
+                        client,
+                        receipt,
+                        execution.adb_target,
+                        setup_foreground,
+                        loopback=loopback,
                     )
+                except AdbCredentialError, InstallAdbError:
+                    # One failed loopback read ends the fallback for this
+                    # phase, so a stalled ADB costs its timeout once, not on
+                    # every attempt.
+                    loopback = False
+                    failure_subcode = "home_ui:unavailable"
                 except CannotConnectError, InvalidResponseError:
                     failure_subcode = "home_ui:unavailable"
                 else:
