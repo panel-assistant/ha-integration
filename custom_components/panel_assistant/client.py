@@ -159,6 +159,25 @@ class RequestRefusedError(CannotConnectError):
         self.reason = reason
 
 
+def home_proof_query(setup_foreground: bool) -> dict[str, str]:
+    """The status query that asks the app for a fresh HOME proof.
+
+    ``setup_foreground`` lets a fresh panel prove its setup screen is in front
+    instead of owning HOME; the app honours it only before setup.
+    """
+    query = {"home_proof": "1"}
+    if setup_foreground:
+        query["setup_foreground"] = "1"
+    return query
+
+
+def refused_as_rest_off(error: RequestRefusedError | None) -> bool:
+    """Recognize the panel's managed REST-off refusal in the bounded reason."""
+    return (
+        error is not None and error.status == 403 and '"rest_api_off"' in error.reason
+    )
+
+
 class NoAnswerError(CannotConnectError):
     """Raised when the connection failed or timed out before any response began.
 
@@ -1141,11 +1160,10 @@ class HaPaneldClient:
         """
         from .status import parse_status_response
 
-        query = {"home_proof": "1"}
-        if setup_foreground:
-            query["setup_foreground"] = "1"
         body = await self._async_get_bounded(
-            self.status_url.with_query(query) if home_proof else self.status_url,
+            self.status_url.with_query(home_proof_query(setup_foreground))
+            if home_proof
+            else self.status_url,
             MAX_STATUS_RESPONSE_BYTES,
         )
         try:

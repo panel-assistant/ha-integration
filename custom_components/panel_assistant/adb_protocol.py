@@ -1938,6 +1938,60 @@ async def async_loopback_exchange(
     return bytes(answer)
 
 
+def http_ok_body(answer: bytes) -> bytes:
+    """Return the body of a successful response on the closed HTTP stream."""
+    head, separator, body = answer.partition(b"\r\n\r\n")
+    status = head.partition(b"\r\n")[0].split(maxsplit=2)
+    if (
+        not separator
+        or len(status) < 2
+        or status[0] not in (b"HTTP/1.1", b"HTTP/1.0")
+        or status[1] != b"200"
+    ):
+        raise ValueError
+    return body
+
+
+async def async_loopback_get(
+    target: AdbInstallTarget, signer: PythonRSASigner | None, port: int, path: str
+) -> bytes:
+    """GET ``path`` from the app on the panel's own ``port``, as a loopback peer.
+
+    The app serves loopback whatever its REST API setting, so this reads what a
+    managed panel refuses to a Home Assistant it has not recorded. Uses only
+    existing ADB trust. Any failure, or an answer other than 200, is
+    ``TARGET_UNREACHABLE``.
+    """
+    device: AdbDeviceAsync | None = None
+    try:
+        async with asyncio.timeout(_CONNECT_TIMEOUT_SECONDS + _READ_TIMEOUT_SECONDS):
+            device = await _async_connect(target, signer, authorize=False)
+            answer = await async_loopback_exchange(
+                device,
+                port,
+                (
+                    f"GET {path} HTTP/1.1\r\n"
+                    f"Host: 127.0.0.1:{port}\r\n"
+                    "Content-Length: 0\r\nConnection: close\r\n\r\n"
+                ).encode(),
+            )
+        if answer is None:
+            raise ValueError
+        return http_ok_body(answer)
+    except InstallAdbError:
+        raise
+    except (
+        ValueError,
+        TimeoutError,
+        _MalformedAdbResponse,
+        _UnsafeAdbPacket,
+        *_ADB_EXCEPTIONS,
+    ):
+        raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE) from None
+    finally:
+        await _async_close(device)
+
+
 async def _async_wait_for_completion[T](task: asyncio.Task[T]) -> bool:
     """Drain one owned task while recording every caller cancellation."""
     cancelled = False
