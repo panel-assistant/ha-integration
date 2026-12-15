@@ -289,6 +289,12 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._route_checked_key = None
         self._schedule_route_refresh()
         self.async_write_ha_state()
+        # A refresh can add the declared build behind an unchanged newer offer,
+        # which leaves the state as it was: wake automatic updates directly.
+        from .panel_updates import async_get_panel_updates
+
+        if (updates := async_get_panel_updates(self.hass)) is not None:
+            updates.poke()
 
     def _panel_name(self) -> str:
         entry = self.hass.config_entries.async_get_entry(self._entry_id)

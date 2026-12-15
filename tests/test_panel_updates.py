@@ -535,3 +535,44 @@ async def test_only_the_declared_build_for_this_panel_outranks_the_newest(
     finally:
         stable_retry_artifact.reset(token)
     client.async_stage_apk.assert_not_awaited()
+
+
+async def test_a_declared_build_behind_an_unchanged_newer_offer_is_installed(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+) -> None:
+    # The newer app-only offer is already shown when the declared build
+    # becomes eligible, which leaves the entity's state as it was.
+    _choice(hass_storage, True)
+    await async_setup_panel_updates(hass)
+    updates = module.async_get_panel_updates(hass)
+    assert updates is not None
+    monkeypatch.setattr(update_policy, "PAIRED_APP", None)
+    github, _ = _public_pool(
+        key, monkeypatch, [("1.1.0", 900, (5, 5)), ("1.2.0", 901, (5, 5))]
+    )
+    entity, _ = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    calls: list[tuple[Any, ...]] = []
+
+    async def record(call: Any) -> None:
+        calls.append((call.domain, call.service, stable_retry_artifact.get()))
+
+    hass.services.async_register("update", "install", record)
+    updates.add(entity._entry_id, entity)
+    await hass.async_block_till_done()
+    assert calls == []
+    state = entity.state, entity.latest_version
+
+    monkeypatch.setattr(update_policy, "PAIRED_APP", ("1.1.0", 900))
+    entity._handle_offer_refresh()
+    await hass.async_block_till_done()
+    assert (entity.state, entity.latest_version) == state
+    assert len(calls) == 1
+    domain, service, pin = calls[0]
+    assert (domain, service) == ("update", "install")
+    assert pin[0] == entity._entry_id and pin[1].version == "1.1.0"
