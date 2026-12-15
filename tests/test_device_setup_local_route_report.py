@@ -574,14 +574,14 @@ async def test_a_root_posture_nobody_can_classify_is_still_refused_and_named(
     sent: list[str],  # noqa: F811
     aioclient_mock: AiohttpClientMocker,
 ) -> None:
-    """PA-835314: a shell uid with ro.secure=0 and no su is not classified.
+    """PA-835314: an unexpected uid with no su is not classified.
 
     Setup still stops, and the report says which reading was unclear.
     """
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
-    panel.state.posture = {"secure": "0"}
+    panel.state.posture = {"uid": "1000"}
     flow = await _open_setup_repair(hass, panel.entry)
     await flow.async_step_init()
 
@@ -591,7 +591,7 @@ async def test_a_root_posture_nobody_can_classify_is_still_refused_and_named(
     assert result["type"] == "form"
     assert not (panel.directory / "calls").exists()
     body = await _sent_report(hass, flow, aioclient_mock)
-    probe = "posture uid 2000, ro.secure 0, ro.debuggable 0, su absent"
+    probe = "posture uid 1000, ro.secure 1, ro.debuggable 0, su absent"
     assert (
         "events[0].reason: network ADB: InstallAdbError: root_state_ambiguous "
         f"({probe})"

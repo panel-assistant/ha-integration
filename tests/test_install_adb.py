@@ -439,18 +439,28 @@ async def test_su_posture_barrier_reproves_capability_before_package_query(
     assert all("pm path" not in command for command in fake.commands)
 
 
+@pytest.mark.parametrize(
+    ("secure", "debuggable"),
+    [
+        ("1", "1"),
+        ("0", "1"),
+        ("0", "0"),
+    ],
+)
 async def test_unrooted_userdebug_build_installs_as_rootless(
     monkeypatch: pytest.MonkeyPatch,
     signer: PythonRSASigner,
     target: AdbInstallTarget,
     descriptor: InstallDescriptor,
+    secure: str,
+    debuggable: str,
 ) -> None:
-    # A LineageOS-style userdebug build with rooted debugging off: ADB runs
-    # as shell, ro.secure=1 and no su, but ro.debuggable=1 (ha-integration #48).
+    # A LineageOS-style userdebug build without app su or rooted adbd: ADB runs
+    # as shell with no su regardless of ro.secure/ro.debuggable (ha-integration #48).
     fake = FakeDevice(
         [
-            _preflight_output(NONCES[0], debuggable="1"),
-            _identity_root_output(NONCES[1], debuggable="1"),
+            _preflight_output(NONCES[0], secure=secure, debuggable=debuggable),
+            _identity_root_output(NONCES[1], secure=secure, debuggable=debuggable),
             _single_output(
                 "PACKAGE", NONCES[2], ["package:/data/app/ha-paneld/base.apk"], 0
             ),
@@ -507,18 +517,14 @@ async def test_root_adbd_refuses_an_unreadable_data_inventory(
 @pytest.mark.parametrize(
     ("changes", "probe"),
     [
-        (
-            {"uid": "2000", "secure": "0"},
-            "posture uid 2000, ro.secure 0, ro.debuggable 0, su absent",
-        ),
-        (
-            {"uid": "2000", "secure": "0", "debuggable": "1"},
-            "posture uid 2000, ro.secure 0, ro.debuggable 1, su absent",
-        ),
         ({"uid": "1000"}, "posture uid 1000, ro.secure 1, ro.debuggable 0, su absent"),
         (
             {"uid": "1000", "debuggable": "1"},
             "posture uid 1000, ro.secure 1, ro.debuggable 1, su absent",
+        ),
+        (
+            {"uid": "1000", "secure": "0", "debuggable": "1"},
+            "posture uid 1000, ro.secure 0, ro.debuggable 1, su absent",
         ),
         # A uid that is not digits is never repeated into the report.
         (

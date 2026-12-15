@@ -1419,10 +1419,11 @@ def _parse_root_mode(
     # This is only a candidate. Async admission must prove delegated UID0.
     if uid_lines == ["2000"] and su_lines == ["present"]:
         return AdbRootMode.ROOT_SU
-    # ro.debuggable=1 with shell adbd, ro.secure=1 and no su is an unrooted
-    # userdebug build (rooted debugging off): rootless. Keep this rule
-    # identical to readRootMode in frontend/src/preflight.mjs.
-    if uid_lines == ["2000"] and secure_lines == ["1"] and su_lines == ["absent"]:
+    # Shell adbd with no su is rootless even when ro.debuggable=1 or
+    # ro.secure=0 (userdebug ROMs such as LineageOS without app su or rooted
+    # adbd). Keep this rule identical to readRootMode in
+    # frontend/src/preflight.mjs.
+    if uid_lines == ["2000"] and su_lines == ["absent"]:
         return AdbRootMode.ROOTLESS
     raise InstallAdbError(
         InstallAdbErrorCode.ROOT_STATE_AMBIGUOUS,
