@@ -677,3 +677,45 @@ def test_only_clean_or_byte_identical_installed_targets_are_planned() -> None:
             CREDENTIAL_ID,
         )
         assert built.artifact.package_id == candidate.descriptor.package_id
+
+
+@pytest.mark.parametrize(
+    ("model", "primary_abi", "android_sdk", "mismatched_abis"),
+    [
+        # Pure 64-bit arm64-v8a-only (Sunworld P76S01): refuses 32-bit-only APK.
+        ("P76S01", "arm64-v8a", 34, ("armeabi-v7a",)),
+        # Pure 32-bit armeabi-v7a-only panels (TPA10, Aqara S1 Plus, ThinkSmart View,
+        # Echo Show, Shelly Gen 1).
+        ("TPA10", "armeabi-v7a", 30, ("arm64-v8a",)),
+        ("QUAD-CORE R818 EVB2", "armeabi-v7a", 29, ("arm64-v8a",)),
+        ("ThinkSmart View", "armeabi-v7a", 27, ("arm64-v8a",)),
+        ("Echo Show 5", "armeabi-v7a", 30, ("arm64-v8a",)),
+    ],
+)
+def test_install_plan_handles_pure_arm64_and_pure_arm32_panels(
+    model: str,
+    primary_abi: str,
+    android_sdk: int,
+    mismatched_abis: tuple[str, ...],
+) -> None:
+    """Universal APKs plan cleanly; mismatched single-ABI APKs are refused."""
+    universal = release(
+        descriptor=descriptor(supported_abis=("arm64-v8a", "armeabi-v7a"))
+    )
+    target = pinned_target()
+    observed = probe(model=model, primary_abi=primary_abi, android_sdk=android_sdk)
+    plan = build_install_plan(target, observed, universal, CREDENTIAL_ID)
+    assert plan.target.primary_abi == primary_abi
+
+    mismatched = release(descriptor=descriptor(supported_abis=mismatched_abis))
+    with pytest.raises(InstallPlanError) as caught:
+        build_install_plan(target, observed, mismatched, CREDENTIAL_ID)
+    assert caught.value.code is InstallPlanErrorCode.INVALID_RELEASE
+
+    # Valid universal release still refuses a target whose primary ABI is absent.
+    unsupported_target = probe(
+        model="x86-panel", primary_abi="x86", android_sdk=android_sdk
+    )
+    with pytest.raises(InstallPlanError) as caught:
+        build_install_plan(target, unsupported_target, universal, CREDENTIAL_ID)
+    assert caught.value.code is InstallPlanErrorCode.INCOMPATIBLE_RELEASE

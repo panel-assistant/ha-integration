@@ -1278,7 +1278,11 @@ async def test_managed_v1_recovery_without_native_auto_ref(
         hass_read_only_user.id,
         hass_read_only_access_token,
     )
-    managed_hello = {**HELLO, "managed_profiles": {"version": 1}}
+    managed_hello = {
+        **HELLO,
+        "app": {"version": "1.1.0", "version_code": 3141},
+        "managed_profiles": {"version": 1},
+    }
     swapping = target == "session-replacement"
     live = await _connect_panel(*connect_args, HELLO if swapping else managed_hello)
     listing = await _ok(admin, "list")
