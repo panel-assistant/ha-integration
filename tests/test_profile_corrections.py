@@ -1,5 +1,6 @@
 """Verify Panel Assistant's supplied profiles carry the hardware corrections."""
 
+import hashlib
 from pathlib import Path
 
 import yaml
@@ -80,3 +81,32 @@ def test_smt1019_vi530x_abs_hat1x_comment() -> None:
     raw = (PROFILES / "smt1019.yaml").read_text(encoding="utf-8")
     assert "ABS_HAT1X 0x0012" in raw
     assert "ABS_DISTANCE 0x0012" not in raw
+
+
+async def test_profile_library_loads_named_corrected_profile_set(hass) -> None:
+    """Prove the named supplied profile set loads through ProfileLibrary."""
+    from custom_components.panel_assistant.device_profiles import (
+        async_get_profile_library,
+        async_setup_device_profiles,
+    )
+
+    await async_setup_device_profiles(hass)
+    library = await async_get_profile_library(hass)
+    by_id = {p["ref"]["id"]: p for p in library.view()["profiles"]}
+    expected_ids = {
+        "meta-portal",
+        "meta-portal-plus-gen1",
+        "meta-portal-10-gen1",
+        "sunworld-p76s01",
+        "tpa10",
+        "nspanel-pro-gen2",
+        "smt1019",
+    }
+    assert expected_ids <= set(by_id)
+    for pid in expected_ids:
+        path = PROFILES / f"{pid}.yaml"
+        assert path.is_file()
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert by_id[pid]["ref"]["revision"] == digest
+        doc = _load(f"{pid}.yaml")
+        assert doc["requires"]["min_core_version"] == "1.1.0-rc1"
