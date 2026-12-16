@@ -1277,7 +1277,8 @@ async def test_typed_target_survives_retry_without_submission(
         component="APK", running=False, message="", awaiting_confirmation=False
     )
     entity._update_coordinator.data = PanelUpdateSnapshot(operation=None, error=None)
-    attempts = 6 if interruption == "rollover" else 1
+    # Enough Retries to pass the saved-event cap: each adds a failure and a hold.
+    attempts = 8 if interruption == "rollover" else 1
     with monkeypatch.context() as route_patch:
         if interruption == "no-route":
             route_patch.setattr(

@@ -799,3 +799,71 @@ async def test_paired_bundle_restart_follows_app_evidence(
             hass, issue_id
         )
         assert client.async_commit_apk.await_count == 2
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize(
+    ("message", "reason"),
+    [
+        ("update not confirmed on the panel in time", None),
+        ("install failed: storage full", "no_space"),
+    ],
+    ids=["confirmation-timeout", "typed"],
+)
+async def test_paired_refusal_before_the_app_installs_reports_only_the_refusal(
+    hass: HomeAssistant,
+    added: list[Any],  # noqa: F811
+    message: str,
+    reason: str | None,
+) -> None:
+    """A refused app leaves no WebView half: the report names only the refusal."""
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    entity_id = await _register_update(hass, entity, added)
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    coordinator._entry_id = entry.entry_id
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_TRANSPORT_USER_ID: "paired-user"}
+    )
+    client.address = normalize_address("panel.local")
+    client.async_get_health = AsyncMock(return_value=coordinator.data.health)
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    params: dict[str, str] = {"component": "apk"}
+    if reason is not None:
+        params["install_reason"] = reason
+    terminal = parse_panel_install_status(
+        json.dumps(
+            {
+                "component": "APK",
+                "running": False,
+                "message": message,
+                "attempt_id": "52fda16b-8cdd-4d5b-90da-967ae374d116",
+                "presentation": {
+                    "code": "install-retryable-failure",
+                    "params": params,
+                },
+            }
+        ).encode()
+    )
+    client.async_commit_apk.return_value = terminal.attempt_id
+    client.async_get_panel_install_status.return_value = terminal
+
+    with pytest.raises(HomeAssistantError, match=message):
+        await hass.services.async_call(
+            UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+        )
+    client.async_commit_apk.assert_awaited_once()
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    events = await async_failure_events(hass, issue_id)
+    assert message in events[-1]["reason"]
+    # The APK this attempt submitted stays on record as its goal.
+    assert [event.get("apk_submission") for event in events[:-1]] == [True]
+    assert not any(event.get("webview_pending") for event in events)
+    report = await async_support_report(hass, issue_id)
+    assert "WebView update is unfinished" not in report
+    assert "webview_pending" not in report
