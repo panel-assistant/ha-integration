@@ -1854,13 +1854,17 @@ def test_supplied_profiles_enforce_fleet_webview_regimes_and_pure_abis() -> None
     assert smt1019.admits_abis(("arm64-v8a", "armeabi-v7a"))
     assert not smt1019.admits_abis(("armeabi-v7a",))
 
-    for shelly_id in ("shelly-wall-display", "shelly-wall-display-x1"):
-        shelly = supplied_webview_policy(shelly_id)
-        assert shelly.abis == ("armeabi-v7a",)
-        assert shelly.admits_package("com.android.webview")
-        assert shelly.admits_package("com.google.android.webview")
-        assert shelly.max_major == 119
-        assert not shelly.admits_abis(("arm64-v8a",))
-        assert shelly.admits_abis(("armeabi-v7a",))
-        assert not shelly.admits_major(120)
-        assert shelly.admits_major(119)
+    shelly_x1 = supplied_webview_policy("shelly-wall-display-x1")
+    assert shelly_x1.abis == ("armeabi-v7a",)
+    assert shelly_x1.admits_package("com.android.webview")
+    assert shelly_x1.admits_package("com.google.android.webview")
+    assert shelly_x1.max_major == 119
+    assert not shelly_x1.admits_abis(("arm64-v8a",))
+    assert shelly_x1.admits_abis(("armeabi-v7a",))
+    assert not shelly_x1.admits_major(120)
+    assert shelly_x1.admits_major(119)
+
+    # Aggregate legacy Shelly matches Pegasus/X2 too, so leave X1-only caps off it.
+    shelly_legacy = supplied_webview_policy("shelly-wall-display")
+    assert shelly_legacy.is_empty
+    assert shelly_legacy.admits_major(138)
