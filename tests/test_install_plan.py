@@ -711,3 +711,11 @@ def test_install_plan_handles_pure_arm64_and_pure_arm32_panels(
     with pytest.raises(InstallPlanError) as caught:
         build_install_plan(target, observed, mismatched, CREDENTIAL_ID)
     assert caught.value.code is InstallPlanErrorCode.INVALID_RELEASE
+
+    # Valid universal release still refuses a target whose primary ABI is absent.
+    unsupported_target = probe(
+        model="x86-panel", primary_abi="x86", android_sdk=android_sdk
+    )
+    with pytest.raises(InstallPlanError) as caught:
+        build_install_plan(target, unsupported_target, universal, CREDENTIAL_ID)
+    assert caught.value.code is InstallPlanErrorCode.INCOMPATIBLE_RELEASE
