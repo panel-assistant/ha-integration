@@ -52,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "502dc6575cdd214a3cc0890ea3594e60758c8b97"
-_ANDROID_PRODUCER_REVISION = "728deed20"
+_ANDROID_PRODUCER_REVISION = "6bbaa9b4636e38334b94f6c3e0ce7d7574f338c9"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "e68a23b8ee958a5dd33c95f2d29910a76685745741e0ef130801bf9004a9f7a3"
+        == "180243318d5cc12f0e1b9136ac8e875f715ad5fa04903619dc3523601f937920"
     )
 
 
@@ -245,9 +245,6 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         "companion_auto_update",
         "companion_update_channel",
         "webview_auto_update",
-        # Microphone mute: temporary until the pinned Android export is
-        # refreshed with this channel.
-        "microphone_mute",
     }
 
 
@@ -280,7 +277,6 @@ _SAMPLES: dict[str, list[Any]] = {
 _SENSOR_KINDS = {
     "battery_health": "option",
     "battery_status": "option",
-    "power_source": "option",
     "diag_boot": "timestamp",
     "diag_ip": "text",
     "diag_wifi_ssid": "text",
@@ -288,11 +284,8 @@ _SENSOR_KINDS = {
     "zigbee_gateway_health": "option",
     **dict.fromkeys(
         (
-            "battery_current",
             "battery_level",
-            "battery_power",
             "battery_temperature",
-            "battery_voltage",
             "diag_cpu",
             "diag_memory",
             "diag_soc_temp",

@@ -880,27 +880,27 @@ async def test_battery_entities_follow_native_full_sync_and_power_changes(
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    """A full battery can be plugged in and missing current replaces the last value."""
+    """Q8 Pro gets all five entities; batteryless and excluded channels create none."""
     values = {
-        "battery_level": 100,
+        "battery_level": 94,
         "battery_status": "full",
         "external_power": True,
-        "power_source": "usb",
         "battery_temperature": 24.6,
-        "battery_voltage": 4.17,
-        "battery_current": -748,
         "battery_health": "good",
-        "battery_power": -3.11916,
     }
+    excluded_channels = (
+        "battery_voltage",
+        "battery_current",
+        "battery_power",
+        "power_source",
+    )
     fixture = Path(__file__).parent / "fixtures" / "android_producer_v1.json"
-    descriptors = [
-        item
-        for item in json.loads(fixture.read_text(encoding="utf-8"))[
-            "channelDescriptors"
-        ]
-        if item["channel"] in values
+    all_descriptors = json.loads(fixture.read_text(encoding="utf-8"))[
+        "channelDescriptors"
     ]
-    assert len(descriptors) == len(values)
+    descriptors = [item for item in all_descriptors if item["channel"] in values]
+    assert {item["channel"] for item in descriptors} == set(values)
+    assert not any(item["channel"] in excluded_channels for item in all_descriptors)
     registry = er.async_get(hass)
 
     def entity_id(platform: str, channel: str) -> str:
@@ -908,9 +908,14 @@ async def test_battery_entities_follow_native_full_sync_and_power_changes(
         assert result is not None
         return result
 
-    async def report(token: str, sync: str, observations: list[dict[str, Any]]) -> None:
+    async def report(
+        ws_client: Any,
+        token: str,
+        sync: str,
+        observations: list[dict[str, Any]],
+    ) -> None:
         response = await _send(
-            client,
+            ws_client,
             {
                 "type": "panel_assistant/report_state",
                 "session": token,
@@ -922,22 +927,41 @@ async def test_battery_entities_follow_native_full_sync_and_power_changes(
         assert response["result"]["rejected"] == []
         await hass.async_block_till_done()
 
-    # An older app describes its existing channels without creating battery entities.
-    older_client = await hass_ws_client(hass, hass_read_only_access_token)
-    await _open(older_client)
-    assert (
-        registry.async_get_entity_id("sensor", DOMAIN, f"{DID}_battery_level") is None
-    )
-
-    await older_client.close()
+    # Batteryless panels (Sonoff NSPanel 86, Android 14 desk panel, LineageOS
+    # test_battery) state the five channels unsupported and create no entities.
+    batteryless_client = await hass_ws_client(hass, hass_read_only_access_token)
+    await _open(batteryless_client, unsupported=sorted(values))
+    for descriptor in descriptors:
+        assert (
+            registry.async_get_entity_id(
+                descriptor["platform"], DOMAIN, f"{DID}_{descriptor['channel']}"
+            )
+            is None
+        )
+    await batteryless_client.close()
     await hass.async_block_till_done()
+
+    # Q8 Pro-like panel describes the five battery channels; excluded channels
+    # are refused even if sent.
+    excluded_descriptors = [
+        {
+            "channel": ch,
+            "platform": "sensor",
+            "translation_key": ch,
+            "unique_suffix": ch,
+            "entity_category": "diagnostic",
+            "enabled_default": True,
+        }
+        for ch in excluded_channels
+    ]
     client = await hass_ws_client(hass, hass_read_only_access_token)
     token = await _open(
         client,
-        channels=[*HELLO["channels"], *descriptors],
+        channels=[*HELLO["channels"], *descriptors, *excluded_descriptors],
         capabilities=[*HELLO["capabilities"], "unknown_state"],
     )
     await report(
+        client,
         token,
         "full_begin",
         [
@@ -945,34 +969,36 @@ async def test_battery_entities_follow_native_full_sync_and_power_changes(
             for channel, value in values.items()
         ],
     )
-    await report(token, "full_end", [])
+    await report(client, token, "full_end", [])
 
     for descriptor in descriptors:
         assert hass.states.get(entity_id(descriptor["platform"], descriptor["channel"]))
+    for ch in excluded_channels:
+        assert registry.async_get_entity_id("sensor", DOMAIN, f"{DID}_{ch}") is None
+    assert hass.states.is_state(entity_id("sensor", "battery_level"), "94")
     assert hass.states.is_state(entity_id("sensor", "battery_status"), "full")
     assert hass.states.is_state(entity_id("binary_sensor", "external_power"), "on")
-    power = hass.states.get(entity_id("sensor", "battery_power"))
-    assert power is not None
-    assert float(power.state) == -3.11916
-    assert power.attributes["unit_of_measurement"] == "W"
+    assert hass.states.is_state(entity_id("sensor", "battery_temperature"), "24.6")
+    assert hass.states.is_state(entity_id("sensor", "battery_health"), "good")
 
     await report(
+        client,
         token,
         "delta",
         [
             {"channel": "external_power", "state": "known", "value": False},
             {
-                "channel": "battery_current",
+                "channel": "battery_temperature",
                 "state": "unknown",
                 "reason": "not_readable",
             },
         ],
     )
     assert hass.states.is_state(entity_id("binary_sensor", "external_power"), "off")
-    current = hass.states.get(entity_id("sensor", "battery_current"))
-    assert current is not None
-    assert current.state == "unknown"
-    assert current.attributes["unknown_reason"] == "not_readable"
+    temp = hass.states.get(entity_id("sensor", "battery_temperature"))
+    assert temp is not None
+    assert temp.state == "unknown"
+    assert temp.attributes["unknown_reason"] == "not_readable"
 
 
 async def test_full_sync_must_begin_before_it_ends(

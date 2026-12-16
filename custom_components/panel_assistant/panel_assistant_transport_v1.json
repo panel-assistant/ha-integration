@@ -665,14 +665,6 @@
       "attributes": []
     },
     {
-      "channel": "power_source",
-      "family": null,
-      "platform": "sensor",
-      "translation_key": "power_source",
-      "unique_suffix": "power_source",
-      "attributes": []
-    },
-    {
       "channel": "battery_temperature",
       "family": null,
       "platform": "sensor",
@@ -681,35 +673,11 @@
       "attributes": []
     },
     {
-      "channel": "battery_voltage",
-      "family": null,
-      "platform": "sensor",
-      "translation_key": "battery_voltage",
-      "unique_suffix": "battery_voltage",
-      "attributes": []
-    },
-    {
-      "channel": "battery_current",
-      "family": null,
-      "platform": "sensor",
-      "translation_key": "battery_current",
-      "unique_suffix": "battery_current",
-      "attributes": []
-    },
-    {
       "channel": "battery_health",
       "family": null,
       "platform": "sensor",
       "translation_key": "battery_health",
       "unique_suffix": "battery_health",
-      "attributes": []
-    },
-    {
-      "channel": "battery_power",
-      "family": null,
-      "platform": "sensor",
-      "translation_key": "battery_power",
-      "unique_suffix": "battery_power",
       "attributes": []
     }
   ]
