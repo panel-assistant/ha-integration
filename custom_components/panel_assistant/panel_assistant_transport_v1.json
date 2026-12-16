@@ -555,6 +555,78 @@
       "translation_key": "update_paneld",
       "unique_suffix": "ha_paneld_update",
       "attributes": []
+    },
+    {
+      "channel": "battery_level",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_level",
+      "unique_suffix": "battery_level",
+      "attributes": []
+    },
+    {
+      "channel": "battery_status",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_status",
+      "unique_suffix": "battery_status",
+      "attributes": []
+    },
+    {
+      "channel": "external_power",
+      "family": null,
+      "platform": "binary_sensor",
+      "translation_key": "external_power",
+      "unique_suffix": "external_power",
+      "attributes": []
+    },
+    {
+      "channel": "power_source",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "power_source",
+      "unique_suffix": "power_source",
+      "attributes": []
+    },
+    {
+      "channel": "battery_temperature",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_temperature",
+      "unique_suffix": "battery_temperature",
+      "attributes": []
+    },
+    {
+      "channel": "battery_voltage",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_voltage",
+      "unique_suffix": "battery_voltage",
+      "attributes": []
+    },
+    {
+      "channel": "battery_current",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_current",
+      "unique_suffix": "battery_current",
+      "attributes": []
+    },
+    {
+      "channel": "battery_health",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_health",
+      "unique_suffix": "battery_health",
+      "attributes": []
+    },
+    {
+      "channel": "battery_power",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_power",
+      "unique_suffix": "battery_power",
+      "attributes": []
     }
   ]
 }
