@@ -137,6 +137,25 @@ def _profile_min_core_version(document: str | None) -> str | None:
     return min_core if isinstance(min_core, str) and min_core.strip() else None
 
 
+def _profile_has_binary_proximity_calibration(document: str | None) -> bool:
+    """Return whether a profile YAML declares a binary proximity calibration."""
+    if not document:
+        return False
+    try:
+        parsed = yaml.safe_load(document)
+    except yaml.YAMLError:
+        return False
+    if not isinstance(parsed, dict):
+        return False
+    sensors = parsed.get("sensors")
+    cal = (
+        sensors.get("proximity_calibration")
+        if isinstance(sensors, dict)
+        else None
+    )
+    return isinstance(cal, dict) and cal.get("mode") == "binary"
+
+
 def follow_target_supported(
     catalog: dict[str, Any],
     ref: dict[str, Any],
@@ -146,14 +165,22 @@ def follow_target_supported(
     app_version: str | None = None,
 ) -> bool:
     """Check whether this panel session can accept the target profile revision."""
+    has_bundled_ref = any(
+        profile.get("ref") == ref
+        and profile.get("origin") == "bundled"
+        and profile.get("compatible") is True
+        for profile in catalog["profiles"]
+    )
+    if source == "supplied" and ref["id"] == "generic" and not has_bundled_ref:
+        return False
     if (
         source == "supplied"
-        and ref["id"] == "generic"
-        and not any(
-            profile.get("ref") == ref
-            and profile.get("origin") == "bundled"
-            and profile.get("compatible") is True
-            for profile in catalog["profiles"]
+        and ref["id"] == "nspanel-pro-gen2"
+        and _profile_has_binary_proximity_calibration(intent_yaml)
+        and not has_bundled_ref
+        and (
+            app_version is None
+            or is_version_at_least(app_version, "1.1.0-rc2") is False
         )
     ):
         return False

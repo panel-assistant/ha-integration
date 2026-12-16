@@ -110,3 +110,60 @@ async def test_profile_library_loads_named_corrected_profile_set(hass) -> None:
         assert by_id[pid]["ref"]["revision"] == digest
         doc = _load(f"{pid}.yaml")
         assert doc["requires"]["min_core_version"] == "1.1.0-rc1"
+
+
+def test_gen2_binary_calibration_blocked_on_unfixed_rc1_receiver() -> None:
+    """Managed delivery must not push Gen 2 1.0.5 onto an unfixed 1.1.0-rc1 core."""
+    from custom_components.panel_assistant.profile_convergence import (
+        follow_target_supported,
+    )
+
+    gen2_path = PROFILES / "nspanel-pro-gen2.yaml"
+    gen2_yaml = gen2_path.read_text(encoding="utf-8")
+    gen2_ref = {
+        "id": "nspanel-pro-gen2",
+        "revision": hashlib.sha256(gen2_path.read_bytes()).hexdigest(),
+    }
+    older_ref = {"id": "nspanel-pro-gen2", "revision": "0" * 64}
+
+    unfixed_catalog = {
+        "profiles": [
+            {"ref": older_ref, "origin": "bundled", "compatible": True},
+        ]
+    }
+    assert (
+        follow_target_supported(
+            unfixed_catalog,
+            gen2_ref,
+            "supplied",
+            intent_yaml=gen2_yaml,
+            app_version="1.1.0-rc1",
+        )
+        is False
+    )
+
+    fixed_rc1_catalog = {
+        "profiles": [
+            {"ref": gen2_ref, "origin": "bundled", "compatible": True},
+        ]
+    }
+    assert (
+        follow_target_supported(
+            fixed_rc1_catalog,
+            gen2_ref,
+            "supplied",
+            intent_yaml=gen2_yaml,
+            app_version="1.1.0-rc1",
+        )
+        is True
+    )
+    assert (
+        follow_target_supported(
+            unfixed_catalog,
+            gen2_ref,
+            "supplied",
+            intent_yaml=gen2_yaml,
+            app_version="1.1.0-rc2",
+        )
+        is True
+    )
