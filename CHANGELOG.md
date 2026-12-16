@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 Each section is what Home Assistant shows in its update dialog: a short, friendly summary, a few highlights and a link to the full notes on [panel-assistant.io](https://panel-assistant.io/go/release-notes). The full notes, including every pre-release, are kept on the website. From 1.0.0 onward; earlier sections are the full notes as they were released.
 
+## 1.0.10 - 2026-12-16
+
+Panel Assistant 1.0.10 fixes problems owners reported with 1.0.9, most importantly setup on rooted panels, and includes the 1.0.10 Android app.
+
+- **Setup finishes on more rooted panels.** Setup no longer stops when the panel's root helper refuses to take over the setup connection. This covers the Lenovo ThinkSmart View, Android 11 panels such as the NSPanel Pro Gen2, and Android 15 to 17 devices. Trying setup again no longer fails because a helper from an earlier attempt is still running, and panels left in that state by 1.0.9 don't need a reboot.
+- **Updates replace an older recovery helper.** On a rooted panel, an app update no longer leaves an earlier helper running in its place, which made setup report "the recovery helper exited at once".
+- **Update Repairs that make sense.** An update Repair names the panel, shows the current retry hold and what closing it does, and goes away once the panel can be updated again.
+- **The microphone Repair clears as soon as the panel reports voice.**
+- **Shelly Wall Display setup says what stopped.** If the display step fails, Panel Assistant names the step that stopped and why.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.10)
+
 ## 1.0.9 - 2026-12-14
 
 Panel Assistant 1.0.9 fixes problems owners reported with 1.0.8, mostly on rooted panels, and includes the 1.0.9 Android app.
