@@ -742,81 +742,81 @@
         }
       },
       "battery_level": {
-        "name": "Battery level",
+        "name": "Nivel de batería",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Esperando la primera lectura",
+              "not_shared": "El panel no lo comparte",
+              "not_readable": "El panel no puede leerlo",
+              "not_on_wifi": "No conectado por Wi-Fi",
+              "turned_off": "Desactivado",
+              "not_ready": "No está listo"
             }
           }
         }
       },
       "battery_status": {
-        "name": "Battery status",
+        "name": "Estado de carga de la batería",
         "state": {
-          "charging": "Charging",
-          "discharging": "Discharging",
-          "full": "Full",
-          "not_charging": "Not charging",
-          "unknown": "Unknown"
+          "charging": "Cargando",
+          "discharging": "Descargando",
+          "full": "Completamente cargada",
+          "not_charging": "No se está cargando",
+          "unknown": "Desconocido"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Esperando la primera lectura",
+              "not_shared": "El panel no lo comparte",
+              "not_readable": "El panel no puede leerlo",
+              "not_on_wifi": "No conectado por Wi-Fi",
+              "turned_off": "Desactivado",
+              "not_ready": "No está listo"
             }
           }
         }
       },
       "battery_temperature": {
-        "name": "Battery temperature",
+        "name": "Temperatura de la batería",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Esperando la primera lectura",
+              "not_shared": "El panel no lo comparte",
+              "not_readable": "El panel no puede leerlo",
+              "not_on_wifi": "No conectado por Wi-Fi",
+              "turned_off": "Desactivado",
+              "not_ready": "No está listo"
             }
           }
         }
       },
       "battery_health": {
-        "name": "Battery health",
+        "name": "Salud de la batería",
         "state": {
-          "unknown": "Unknown",
-          "good": "Good",
-          "overheat": "Overheat",
-          "dead": "Dead",
-          "over_voltage": "Over voltage",
-          "unspecified_failure": "Unspecified failure",
-          "cold": "Cold"
+          "unknown": "Desconocida",
+          "good": "Buena",
+          "overheat": "Sobrecalentamiento",
+          "dead": "Inservible",
+          "over_voltage": "Sobretensión",
+          "unspecified_failure": "Fallo sin especificar",
+          "cold": "Fría"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Esperando la primera lectura",
+              "not_shared": "El panel no lo comparte",
+              "not_readable": "El panel no puede leerlo",
+              "not_on_wifi": "No conectado por Wi-Fi",
+              "turned_off": "Desactivado",
+              "not_ready": "No está listo"
             }
           }
         }
@@ -900,17 +900,17 @@
         }
       },
       "external_power": {
-        "name": "External power connected",
+        "name": "Alimentación externa conectada",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Esperando la primera lectura",
+              "not_shared": "El panel no lo comparte",
+              "not_readable": "El panel no puede leerlo",
+              "not_on_wifi": "No conectado por Wi-Fi",
+              "turned_off": "Desactivado",
+              "not_ready": "No está listo"
             }
           }
         }

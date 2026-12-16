@@ -298,17 +298,17 @@
         }
       },
       "external_power": {
-        "name": "External power connected",
+        "name": "Külső tápellátás csatlakoztatva",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Ok",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Várakozás az első leolvasásra",
+              "not_shared": "A panel nem osztja meg",
+              "not_readable": "A panel nem tudja beolvasni",
+              "not_on_wifi": "Nem csatlakozik Wi-Fi-n",
+              "turned_off": "Kikapcsolva",
+              "not_ready": "Nem áll készen"
             }
           }
         }
@@ -983,81 +983,81 @@
         }
       },
       "battery_level": {
-        "name": "Battery level",
+        "name": "Akkumulátor töltöttsége",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Ok",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Várakozás az első leolvasásra",
+              "not_shared": "A panel nem osztja meg",
+              "not_readable": "A panel nem tudja beolvasni",
+              "not_on_wifi": "Nem csatlakozik Wi-Fi-n",
+              "turned_off": "Kikapcsolva",
+              "not_ready": "Nem áll készen"
             }
           }
         }
       },
       "battery_status": {
-        "name": "Battery status",
+        "name": "Akkumulátor töltési állapota",
         "state": {
-          "charging": "Charging",
-          "discharging": "Discharging",
-          "full": "Full",
-          "not_charging": "Not charging",
-          "unknown": "Unknown"
+          "charging": "Töltés alatt",
+          "discharging": "Merül",
+          "full": "Teljesen feltöltve",
+          "not_charging": "Nem töltődik",
+          "unknown": "Ismeretlen"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Ok",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Várakozás az első leolvasásra",
+              "not_shared": "A panel nem osztja meg",
+              "not_readable": "A panel nem tudja beolvasni",
+              "not_on_wifi": "Nem csatlakozik Wi-Fi-n",
+              "turned_off": "Kikapcsolva",
+              "not_ready": "Nem áll készen"
             }
           }
         }
       },
       "battery_temperature": {
-        "name": "Battery temperature",
+        "name": "Akkumulátor hőmérséklete",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Ok",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Várakozás az első leolvasásra",
+              "not_shared": "A panel nem osztja meg",
+              "not_readable": "A panel nem tudja beolvasni",
+              "not_on_wifi": "Nem csatlakozik Wi-Fi-n",
+              "turned_off": "Kikapcsolva",
+              "not_ready": "Nem áll készen"
             }
           }
         }
       },
       "battery_health": {
-        "name": "Battery health",
+        "name": "Akkumulátor állapota",
         "state": {
-          "unknown": "Unknown",
-          "good": "Good",
-          "overheat": "Overheat",
-          "dead": "Dead",
-          "over_voltage": "Over voltage",
-          "unspecified_failure": "Unspecified failure",
-          "cold": "Cold"
+          "unknown": "Ismeretlen",
+          "good": "Rendben",
+          "overheat": "Túlmelegedés",
+          "dead": "Működésképtelen",
+          "over_voltage": "Túlfeszültség",
+          "unspecified_failure": "Meghatározatlan hiba",
+          "cold": "Túl hideg"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Ok",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Várakozás az első leolvasásra",
+              "not_shared": "A panel nem osztja meg",
+              "not_readable": "A panel nem tudja beolvasni",
+              "not_on_wifi": "Nem csatlakozik Wi-Fi-n",
+              "turned_off": "Kikapcsolva",
+              "not_ready": "Nem áll készen"
             }
           }
         }

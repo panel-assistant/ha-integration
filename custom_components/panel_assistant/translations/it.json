@@ -742,81 +742,81 @@
         }
       },
       "battery_level": {
-        "name": "Battery level",
+        "name": "Livello della batteria",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "In attesa della prima lettura",
+              "not_shared": "Non condiviso dal pannello",
+              "not_readable": "Il pannello non riesce a leggerlo",
+              "not_on_wifi": "Non connesso tramite Wi-Fi",
+              "turned_off": "Disattivato",
+              "not_ready": "Non pronto"
             }
           }
         }
       },
       "battery_status": {
-        "name": "Battery status",
+        "name": "Stato di ricarica della batteria",
         "state": {
-          "charging": "Charging",
-          "discharging": "Discharging",
-          "full": "Full",
-          "not_charging": "Not charging",
-          "unknown": "Unknown"
+          "charging": "In carica",
+          "discharging": "In scarica",
+          "full": "Carica completa",
+          "not_charging": "Non in carica",
+          "unknown": "Sconosciuto"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "In attesa della prima lettura",
+              "not_shared": "Non condiviso dal pannello",
+              "not_readable": "Il pannello non riesce a leggerlo",
+              "not_on_wifi": "Non connesso tramite Wi-Fi",
+              "turned_off": "Disattivato",
+              "not_ready": "Non pronto"
             }
           }
         }
       },
       "battery_temperature": {
-        "name": "Battery temperature",
+        "name": "Temperatura della batteria",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "In attesa della prima lettura",
+              "not_shared": "Non condiviso dal pannello",
+              "not_readable": "Il pannello non riesce a leggerlo",
+              "not_on_wifi": "Non connesso tramite Wi-Fi",
+              "turned_off": "Disattivato",
+              "not_ready": "Non pronto"
             }
           }
         }
       },
       "battery_health": {
-        "name": "Battery health",
+        "name": "Stato di salute della batteria",
         "state": {
-          "unknown": "Unknown",
-          "good": "Good",
-          "overheat": "Overheat",
-          "dead": "Dead",
-          "over_voltage": "Over voltage",
-          "unspecified_failure": "Unspecified failure",
-          "cold": "Cold"
+          "unknown": "Sconosciuto",
+          "good": "In buono stato",
+          "overheat": "Surriscaldamento",
+          "dead": "Fuori uso",
+          "over_voltage": "Sovratensione",
+          "unspecified_failure": "Guasto non specificato",
+          "cold": "Troppo fredda"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "In attesa della prima lettura",
+              "not_shared": "Non condiviso dal pannello",
+              "not_readable": "Il pannello non riesce a leggerlo",
+              "not_on_wifi": "Non connesso tramite Wi-Fi",
+              "turned_off": "Disattivato",
+              "not_ready": "Non pronto"
             }
           }
         }
@@ -900,17 +900,17 @@
         }
       },
       "external_power": {
-        "name": "External power connected",
+        "name": "Alimentazione esterna collegata",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motivo",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "In attesa della prima lettura",
+              "not_shared": "Non condiviso dal pannello",
+              "not_readable": "Il pannello non riesce a leggerlo",
+              "not_on_wifi": "Non connesso tramite Wi-Fi",
+              "turned_off": "Disattivato",
+              "not_ready": "Non pronto"
             }
           }
         }

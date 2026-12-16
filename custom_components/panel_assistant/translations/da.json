@@ -298,17 +298,17 @@
         }
       },
       "external_power": {
-        "name": "External power connected",
+        "name": "Ekstern strøm tilsluttet",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Årsag",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Venter på første måling",
+              "not_shared": "Panelet deler ikke værdien",
+              "not_readable": "Panelet kan ikke aflæse værdien",
+              "not_on_wifi": "Ikke forbundet via Wi-Fi",
+              "turned_off": "Slået fra",
+              "not_ready": "Ikke klar"
             }
           }
         }
@@ -983,81 +983,81 @@
         }
       },
       "battery_level": {
-        "name": "Battery level",
+        "name": "Batteriniveau",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Årsag",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Venter på første måling",
+              "not_shared": "Panelet deler ikke værdien",
+              "not_readable": "Panelet kan ikke aflæse værdien",
+              "not_on_wifi": "Ikke forbundet via Wi-Fi",
+              "turned_off": "Slået fra",
+              "not_ready": "Ikke klar"
             }
           }
         }
       },
       "battery_status": {
-        "name": "Battery status",
+        "name": "Batteristatus",
         "state": {
-          "charging": "Charging",
-          "discharging": "Discharging",
-          "full": "Full",
-          "not_charging": "Not charging",
-          "unknown": "Unknown"
+          "charging": "Oplader",
+          "discharging": "Aflader",
+          "full": "Fuldt opladet",
+          "not_charging": "Oplader ikke",
+          "unknown": "Ukendt"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Årsag",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Venter på første måling",
+              "not_shared": "Panelet deler ikke værdien",
+              "not_readable": "Panelet kan ikke aflæse værdien",
+              "not_on_wifi": "Ikke forbundet via Wi-Fi",
+              "turned_off": "Slået fra",
+              "not_ready": "Ikke klar"
             }
           }
         }
       },
       "battery_temperature": {
-        "name": "Battery temperature",
+        "name": "Batteritemperatur",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Årsag",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Venter på første måling",
+              "not_shared": "Panelet deler ikke værdien",
+              "not_readable": "Panelet kan ikke aflæse værdien",
+              "not_on_wifi": "Ikke forbundet via Wi-Fi",
+              "turned_off": "Slået fra",
+              "not_ready": "Ikke klar"
             }
           }
         }
       },
       "battery_health": {
-        "name": "Battery health",
+        "name": "Batteriets tilstand",
         "state": {
-          "unknown": "Unknown",
-          "good": "Good",
-          "overheat": "Overheat",
-          "dead": "Dead",
-          "over_voltage": "Over voltage",
-          "unspecified_failure": "Unspecified failure",
-          "cold": "Cold"
+          "unknown": "Ukendt",
+          "good": "God",
+          "overheat": "Overophedning",
+          "dead": "Defekt",
+          "over_voltage": "Overspænding",
+          "unspecified_failure": "Uspecificeret fejl",
+          "cold": "Koldt"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Årsag",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Venter på første måling",
+              "not_shared": "Panelet deler ikke værdien",
+              "not_readable": "Panelet kan ikke aflæse værdien",
+              "not_on_wifi": "Ikke forbundet via Wi-Fi",
+              "turned_off": "Slået fra",
+              "not_ready": "Ikke klar"
             }
           }
         }

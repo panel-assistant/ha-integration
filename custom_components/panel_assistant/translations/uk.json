@@ -742,81 +742,81 @@
         }
       },
       "battery_level": {
-        "name": "Battery level",
+        "name": "Рівень заряду батареї",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Причина",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Очікування першого вимірювання",
+              "not_shared": "Панель не надає цих даних",
+              "not_readable": "Панель не може це зчитати",
+              "not_on_wifi": "Не підключено через Wi-Fi",
+              "turned_off": "Вимкнено",
+              "not_ready": "Не готово"
             }
           }
         }
       },
       "battery_status": {
-        "name": "Battery status",
+        "name": "Стан заряджання батареї",
         "state": {
-          "charging": "Charging",
-          "discharging": "Discharging",
-          "full": "Full",
-          "not_charging": "Not charging",
-          "unknown": "Unknown"
+          "charging": "Заряджається",
+          "discharging": "Розряджається",
+          "full": "Повністю заряджена",
+          "not_charging": "Не заряджається",
+          "unknown": "Невідомо"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Причина",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Очікування першого вимірювання",
+              "not_shared": "Панель не надає цих даних",
+              "not_readable": "Панель не може це зчитати",
+              "not_on_wifi": "Не підключено через Wi-Fi",
+              "turned_off": "Вимкнено",
+              "not_ready": "Не готово"
             }
           }
         }
       },
       "battery_temperature": {
-        "name": "Battery temperature",
+        "name": "Температура батареї",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Причина",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Очікування першого вимірювання",
+              "not_shared": "Панель не надає цих даних",
+              "not_readable": "Панель не може це зчитати",
+              "not_on_wifi": "Не підключено через Wi-Fi",
+              "turned_off": "Вимкнено",
+              "not_ready": "Не готово"
             }
           }
         }
       },
       "battery_health": {
-        "name": "Battery health",
+        "name": "Справність батареї",
         "state": {
-          "unknown": "Unknown",
-          "good": "Good",
-          "overheat": "Overheat",
-          "dead": "Dead",
-          "over_voltage": "Over voltage",
-          "unspecified_failure": "Unspecified failure",
-          "cold": "Cold"
+          "unknown": "Невідомо",
+          "good": "Справна",
+          "overheat": "Перегрів",
+          "dead": "Вийшла з ладу",
+          "over_voltage": "Перенапруга",
+          "unspecified_failure": "Неуточнена несправність",
+          "cold": "Надто низька температура"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Причина",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Очікування першого вимірювання",
+              "not_shared": "Панель не надає цих даних",
+              "not_readable": "Панель не може це зчитати",
+              "not_on_wifi": "Не підключено через Wi-Fi",
+              "turned_off": "Вимкнено",
+              "not_ready": "Не готово"
             }
           }
         }
@@ -895,17 +895,17 @@
         }
       },
       "external_power": {
-        "name": "External power connected",
+        "name": "Зовнішнє живлення підключено",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Причина",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Очікування першого вимірювання",
+              "not_shared": "Панель не надає цих даних",
+              "not_readable": "Панель не може це зчитати",
+              "not_on_wifi": "Не підключено через Wi-Fi",
+              "turned_off": "Вимкнено",
+              "not_ready": "Не готово"
             }
           }
         }

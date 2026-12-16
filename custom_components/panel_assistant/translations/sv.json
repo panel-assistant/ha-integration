@@ -298,17 +298,17 @@
         }
       },
       "external_power": {
-        "name": "External power connected",
+        "name": "Extern ström ansluten",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Orsak",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Väntar på det första mätvärdet",
+              "not_shared": "Delas inte av panelen",
+              "not_readable": "Kan inte läsas av panelen",
+              "not_on_wifi": "Inte ansluten via Wi-Fi",
+              "turned_off": "Avstängd",
+              "not_ready": "Inte redo"
             }
           }
         }
@@ -983,81 +983,81 @@
         }
       },
       "battery_level": {
-        "name": "Battery level",
+        "name": "Batterinivå",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Orsak",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Väntar på det första mätvärdet",
+              "not_shared": "Delas inte av panelen",
+              "not_readable": "Kan inte läsas av panelen",
+              "not_on_wifi": "Inte ansluten via Wi-Fi",
+              "turned_off": "Avstängd",
+              "not_ready": "Inte redo"
             }
           }
         }
       },
       "battery_status": {
-        "name": "Battery status",
+        "name": "Batteristatus",
         "state": {
-          "charging": "Charging",
-          "discharging": "Discharging",
-          "full": "Full",
-          "not_charging": "Not charging",
-          "unknown": "Unknown"
+          "charging": "Laddar",
+          "discharging": "Laddas ur",
+          "full": "Fulladdat",
+          "not_charging": "Laddar inte",
+          "unknown": "Okänd"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Orsak",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Väntar på det första mätvärdet",
+              "not_shared": "Delas inte av panelen",
+              "not_readable": "Kan inte läsas av panelen",
+              "not_on_wifi": "Inte ansluten via Wi-Fi",
+              "turned_off": "Avstängd",
+              "not_ready": "Inte redo"
             }
           }
         }
       },
       "battery_temperature": {
-        "name": "Battery temperature",
+        "name": "Batteritemperatur",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Orsak",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Väntar på det första mätvärdet",
+              "not_shared": "Delas inte av panelen",
+              "not_readable": "Kan inte läsas av panelen",
+              "not_on_wifi": "Inte ansluten via Wi-Fi",
+              "turned_off": "Avstängd",
+              "not_ready": "Inte redo"
             }
           }
         }
       },
       "battery_health": {
-        "name": "Battery health",
+        "name": "Batterihälsa",
         "state": {
-          "unknown": "Unknown",
-          "good": "Good",
-          "overheat": "Overheat",
-          "dead": "Dead",
-          "over_voltage": "Over voltage",
-          "unspecified_failure": "Unspecified failure",
-          "cold": "Cold"
+          "unknown": "Okänd",
+          "good": "Bra",
+          "overheat": "Överhettning",
+          "dead": "Ur funktion",
+          "over_voltage": "Överspänning",
+          "unspecified_failure": "Ospecificerat fel",
+          "cold": "För låg temperatur"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Orsak",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Väntar på det första mätvärdet",
+              "not_shared": "Delas inte av panelen",
+              "not_readable": "Kan inte läsas av panelen",
+              "not_on_wifi": "Inte ansluten via Wi-Fi",
+              "turned_off": "Avstängd",
+              "not_ready": "Inte redo"
             }
           }
         }

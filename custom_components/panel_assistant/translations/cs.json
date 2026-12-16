@@ -298,17 +298,17 @@
         }
       },
       "external_power": {
-        "name": "External power connected",
+        "name": "Připojeno k externímu napájení",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Důvod",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Čeká se na první měření",
+              "not_shared": "Panel hodnotu nesdílí",
+              "not_readable": "Panel hodnotu nedokáže přečíst",
+              "not_on_wifi": "Nepřipojeno přes Wi-Fi",
+              "turned_off": "Vypnuto",
+              "not_ready": "Nepřipraveno"
             }
           }
         }
@@ -983,81 +983,81 @@
         }
       },
       "battery_level": {
-        "name": "Battery level",
+        "name": "Úroveň nabití baterie",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Důvod",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Čeká se na první měření",
+              "not_shared": "Panel hodnotu nesdílí",
+              "not_readable": "Panel hodnotu nedokáže přečíst",
+              "not_on_wifi": "Nepřipojeno přes Wi-Fi",
+              "turned_off": "Vypnuto",
+              "not_ready": "Nepřipraveno"
             }
           }
         }
       },
       "battery_status": {
-        "name": "Battery status",
+        "name": "Stav nabíjení baterie",
         "state": {
-          "charging": "Charging",
-          "discharging": "Discharging",
-          "full": "Full",
-          "not_charging": "Not charging",
-          "unknown": "Unknown"
+          "charging": "Nabíjí se",
+          "discharging": "Vybíjí se",
+          "full": "Plně nabitá",
+          "not_charging": "Nenabíjí se",
+          "unknown": "Neznámý"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Důvod",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Čeká se na první měření",
+              "not_shared": "Panel hodnotu nesdílí",
+              "not_readable": "Panel hodnotu nedokáže přečíst",
+              "not_on_wifi": "Nepřipojeno přes Wi-Fi",
+              "turned_off": "Vypnuto",
+              "not_ready": "Nepřipraveno"
             }
           }
         }
       },
       "battery_temperature": {
-        "name": "Battery temperature",
+        "name": "Teplota baterie",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Důvod",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Čeká se na první měření",
+              "not_shared": "Panel hodnotu nesdílí",
+              "not_readable": "Panel hodnotu nedokáže přečíst",
+              "not_on_wifi": "Nepřipojeno přes Wi-Fi",
+              "turned_off": "Vypnuto",
+              "not_ready": "Nepřipraveno"
             }
           }
         }
       },
       "battery_health": {
-        "name": "Battery health",
+        "name": "Kondice baterie",
         "state": {
-          "unknown": "Unknown",
-          "good": "Good",
-          "overheat": "Overheat",
-          "dead": "Dead",
-          "over_voltage": "Over voltage",
-          "unspecified_failure": "Unspecified failure",
-          "cold": "Cold"
+          "unknown": "Neznámá",
+          "good": "Dobrá",
+          "overheat": "Přehřátí",
+          "dead": "Nefunkční",
+          "over_voltage": "Přepětí",
+          "unspecified_failure": "Nespecifikovaná porucha",
+          "cold": "Studená"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Důvod",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "Čeká se na první měření",
+              "not_shared": "Panel hodnotu nesdílí",
+              "not_readable": "Panel hodnotu nedokáže přečíst",
+              "not_on_wifi": "Nepřipojeno přes Wi-Fi",
+              "turned_off": "Vypnuto",
+              "not_ready": "Nepřipraveno"
             }
           }
         }

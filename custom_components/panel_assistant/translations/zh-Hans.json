@@ -742,81 +742,81 @@
         }
       },
       "battery_level": {
-        "name": "Battery level",
+        "name": "电池电量",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "正在等待首次读数",
+              "not_shared": "面板未共享",
+              "not_readable": "面板无法读取",
+              "not_on_wifi": "未通过 Wi-Fi 连接",
+              "turned_off": "已关闭",
+              "not_ready": "未就绪"
             }
           }
         }
       },
       "battery_status": {
-        "name": "Battery status",
+        "name": "电池状态",
         "state": {
-          "charging": "Charging",
-          "discharging": "Discharging",
-          "full": "Full",
-          "not_charging": "Not charging",
-          "unknown": "Unknown"
+          "charging": "正在充电",
+          "discharging": "正在放电",
+          "full": "已充满",
+          "not_charging": "未在充电",
+          "unknown": "未知"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "正在等待首次读数",
+              "not_shared": "面板未共享",
+              "not_readable": "面板无法读取",
+              "not_on_wifi": "未通过 Wi-Fi 连接",
+              "turned_off": "已关闭",
+              "not_ready": "未就绪"
             }
           }
         }
       },
       "battery_temperature": {
-        "name": "Battery temperature",
+        "name": "电池温度",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "正在等待首次读数",
+              "not_shared": "面板未共享",
+              "not_readable": "面板无法读取",
+              "not_on_wifi": "未通过 Wi-Fi 连接",
+              "turned_off": "已关闭",
+              "not_ready": "未就绪"
             }
           }
         }
       },
       "battery_health": {
-        "name": "Battery health",
+        "name": "电池健康状况",
         "state": {
-          "unknown": "Unknown",
-          "good": "Good",
-          "overheat": "Overheat",
-          "dead": "Dead",
-          "over_voltage": "Over voltage",
-          "unspecified_failure": "Unspecified failure",
-          "cold": "Cold"
+          "unknown": "未知",
+          "good": "良好",
+          "overheat": "过热",
+          "dead": "失效",
+          "over_voltage": "过压",
+          "unspecified_failure": "未指明的故障",
+          "cold": "温度过低"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "正在等待首次读数",
+              "not_shared": "面板未共享",
+              "not_readable": "面板无法读取",
+              "not_on_wifi": "未通过 Wi-Fi 连接",
+              "turned_off": "已关闭",
+              "not_ready": "未就绪"
             }
           }
         }
@@ -900,17 +900,17 @@
         }
       },
       "external_power": {
-        "name": "External power connected",
+        "name": "外部电源已连接",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "正在等待首次读数",
+              "not_shared": "面板未共享",
+              "not_readable": "面板无法读取",
+              "not_on_wifi": "未通过 Wi-Fi 连接",
+              "turned_off": "已关闭",
+              "not_ready": "未就绪"
             }
           }
         }

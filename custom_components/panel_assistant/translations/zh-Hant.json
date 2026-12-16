@@ -298,17 +298,17 @@
         }
       },
       "external_power": {
-        "name": "External power connected",
+        "name": "外部電源已連接",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "等待第一筆讀數",
+              "not_shared": "面板未分享這項資料",
+              "not_readable": "面板無法讀取",
+              "not_on_wifi": "未透過 Wi-Fi 連線",
+              "turned_off": "已關閉",
+              "not_ready": "尚未就緒"
             }
           }
         }
@@ -983,81 +983,81 @@
         }
       },
       "battery_level": {
-        "name": "Battery level",
+        "name": "電池電量",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "等待第一筆讀數",
+              "not_shared": "面板未分享這項資料",
+              "not_readable": "面板無法讀取",
+              "not_on_wifi": "未透過 Wi-Fi 連線",
+              "turned_off": "已關閉",
+              "not_ready": "尚未就緒"
             }
           }
         }
       },
       "battery_status": {
-        "name": "Battery status",
+        "name": "電池狀態",
         "state": {
-          "charging": "Charging",
-          "discharging": "Discharging",
-          "full": "Full",
-          "not_charging": "Not charging",
-          "unknown": "Unknown"
+          "charging": "充電中",
+          "discharging": "放電中",
+          "full": "已充飽",
+          "not_charging": "未在充電",
+          "unknown": "未知"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "等待第一筆讀數",
+              "not_shared": "面板未分享這項資料",
+              "not_readable": "面板無法讀取",
+              "not_on_wifi": "未透過 Wi-Fi 連線",
+              "turned_off": "已關閉",
+              "not_ready": "尚未就緒"
             }
           }
         }
       },
       "battery_temperature": {
-        "name": "Battery temperature",
+        "name": "電池溫度",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "等待第一筆讀數",
+              "not_shared": "面板未分享這項資料",
+              "not_readable": "面板無法讀取",
+              "not_on_wifi": "未透過 Wi-Fi 連線",
+              "turned_off": "已關閉",
+              "not_ready": "尚未就緒"
             }
           }
         }
       },
       "battery_health": {
-        "name": "Battery health",
+        "name": "電池健康狀況",
         "state": {
-          "unknown": "Unknown",
-          "good": "Good",
-          "overheat": "Overheat",
-          "dead": "Dead",
-          "over_voltage": "Over voltage",
-          "unspecified_failure": "Unspecified failure",
-          "cold": "Cold"
+          "unknown": "未知",
+          "good": "良好",
+          "overheat": "過熱",
+          "dead": "失效",
+          "over_voltage": "過電壓",
+          "unspecified_failure": "未指明的故障",
+          "cold": "溫度過低"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "原因",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "等待第一筆讀數",
+              "not_shared": "面板未分享這項資料",
+              "not_readable": "面板無法讀取",
+              "not_on_wifi": "未透過 Wi-Fi 連線",
+              "turned_off": "已關閉",
+              "not_ready": "尚未就緒"
             }
           }
         }

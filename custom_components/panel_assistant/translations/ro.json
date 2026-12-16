@@ -298,17 +298,17 @@
         }
       },
       "external_power": {
-        "name": "External power connected",
+        "name": "Alimentare externă conectată",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motiv",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "În așteptarea primei citiri",
+              "not_shared": "Panoul nu transmite valoarea",
+              "not_readable": "Panoul nu poate citi valoarea",
+              "not_on_wifi": "Panoul nu este conectat prin Wi-Fi",
+              "turned_off": "Dezactivat",
+              "not_ready": "Încă indisponibil"
             }
           }
         }
@@ -983,81 +983,81 @@
         }
       },
       "battery_level": {
-        "name": "Battery level",
+        "name": "Nivelul bateriei",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motiv",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "În așteptarea primei citiri",
+              "not_shared": "Panoul nu transmite valoarea",
+              "not_readable": "Panoul nu poate citi valoarea",
+              "not_on_wifi": "Panoul nu este conectat prin Wi-Fi",
+              "turned_off": "Dezactivat",
+              "not_ready": "Încă indisponibil"
             }
           }
         }
       },
       "battery_status": {
-        "name": "Battery status",
+        "name": "Starea bateriei",
         "state": {
-          "charging": "Charging",
-          "discharging": "Discharging",
-          "full": "Full",
-          "not_charging": "Not charging",
-          "unknown": "Unknown"
+          "charging": "Se încarcă",
+          "discharging": "Se descarcă",
+          "full": "Complet încărcată",
+          "not_charging": "Nu se încarcă",
+          "unknown": "Necunoscută"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motiv",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "În așteptarea primei citiri",
+              "not_shared": "Panoul nu transmite valoarea",
+              "not_readable": "Panoul nu poate citi valoarea",
+              "not_on_wifi": "Panoul nu este conectat prin Wi-Fi",
+              "turned_off": "Dezactivat",
+              "not_ready": "Încă indisponibil"
             }
           }
         }
       },
       "battery_temperature": {
-        "name": "Battery temperature",
+        "name": "Temperatura bateriei",
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motiv",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "În așteptarea primei citiri",
+              "not_shared": "Panoul nu transmite valoarea",
+              "not_readable": "Panoul nu poate citi valoarea",
+              "not_on_wifi": "Panoul nu este conectat prin Wi-Fi",
+              "turned_off": "Dezactivat",
+              "not_ready": "Încă indisponibil"
             }
           }
         }
       },
       "battery_health": {
-        "name": "Battery health",
+        "name": "Sănătatea bateriei",
         "state": {
-          "unknown": "Unknown",
-          "good": "Good",
-          "overheat": "Overheat",
-          "dead": "Dead",
-          "over_voltage": "Over voltage",
-          "unspecified_failure": "Unspecified failure",
-          "cold": "Cold"
+          "unknown": "Necunoscută",
+          "good": "Bună",
+          "overheat": "Supraîncălzire",
+          "dead": "Nefuncțională",
+          "over_voltage": "Supratensiune",
+          "unspecified_failure": "Defecțiune nespecificată",
+          "cold": "Temperatură prea scăzută"
         },
         "state_attributes": {
           "unknown_reason": {
-            "name": "Reason",
+            "name": "Motiv",
             "state": {
-              "waiting": "Waiting for the first reading",
-              "not_shared": "Not shared by the panel",
-              "not_readable": "The panel can't read it",
-              "not_on_wifi": "Not connected over Wi-Fi",
-              "turned_off": "Turned off",
-              "not_ready": "Not ready"
+              "waiting": "În așteptarea primei citiri",
+              "not_shared": "Panoul nu transmite valoarea",
+              "not_readable": "Panoul nu poate citi valoarea",
+              "not_on_wifi": "Panoul nu este conectat prin Wi-Fi",
+              "turned_off": "Dezactivat",
+              "not_ready": "Încă indisponibil"
             }
           }
         }
