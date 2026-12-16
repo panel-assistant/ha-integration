@@ -148,11 +148,7 @@ def _profile_has_binary_proximity_calibration(document: str | None) -> bool:
     if not isinstance(parsed, dict):
         return False
     sensors = parsed.get("sensors")
-    cal = (
-        sensors.get("proximity_calibration")
-        if isinstance(sensors, dict)
-        else None
-    )
+    cal = sensors.get("proximity_calibration") if isinstance(sensors, dict) else None
     return isinstance(cal, dict) and cal.get("mode") == "binary"
 
 
@@ -174,8 +170,7 @@ def follow_target_supported(
     if source == "supplied" and ref["id"] == "generic" and not has_bundled_ref:
         return False
     if (
-        source == "supplied"
-        and ref["id"] == "nspanel-pro-gen2"
+        ref["id"] == "nspanel-pro-gen2"
         and _profile_has_binary_proximity_calibration(intent_yaml)
         and not has_bundled_ref
         and (
