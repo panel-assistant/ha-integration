@@ -132,16 +132,17 @@ def test_gen2_binary_calibration_blocked_on_unfixed_rc1_receiver() -> None:
         ]
     }
     for source in ("supplied", "panel", "type"):
-        assert (
-            follow_target_supported(
-                unfixed_catalog,
-                gen2_ref,
-                source,
-                intent_yaml=gen2_yaml,
-                app_version="1.1.0-rc1",
+        for version in ("1.1.0-rc1", "dev-build", None):
+            assert (
+                follow_target_supported(
+                    unfixed_catalog,
+                    gen2_ref,
+                    source,
+                    intent_yaml=gen2_yaml,
+                    app_version=version,
+                )
+                is False
             )
-            is False
-        )
 
     fixed_rc1_catalog = {
         "profiles": [

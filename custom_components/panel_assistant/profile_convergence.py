@@ -175,7 +175,7 @@ def follow_target_supported(
         and not has_bundled_ref
         and (
             app_version is None
-            or is_version_at_least(app_version, "1.1.0-rc2") is False
+            or is_version_at_least(app_version, "1.1.0-rc2") is not True
         )
     ):
         return False
