@@ -132,7 +132,12 @@ def test_gen2_binary_calibration_blocked_on_unfixed_rc1_receiver() -> None:
         ]
     }
     for source in ("supplied", "panel", "type"):
-        for version in ("1.1.0-rc1", "dev-build", None):
+        for version, code in (
+            ("1.1.0-rc1", 3172),
+            ("1.1.0", 1),
+            ("dev-build", 1),
+            (None, None),
+        ):
             assert (
                 follow_target_supported(
                     unfixed_catalog,
@@ -140,6 +145,7 @@ def test_gen2_binary_calibration_blocked_on_unfixed_rc1_receiver() -> None:
                     source,
                     intent_yaml=gen2_yaml,
                     app_version=version,
+                    app_version_code=code,
                 )
                 is False
             )
@@ -155,7 +161,19 @@ def test_gen2_binary_calibration_blocked_on_unfixed_rc1_receiver() -> None:
             gen2_ref,
             "supplied",
             intent_yaml=gen2_yaml,
+            app_version="1.1.0",
+            app_version_code=1,
+        )
+        is True
+    )
+    assert (
+        follow_target_supported(
+            fixed_rc1_catalog,
+            gen2_ref,
+            "supplied",
+            intent_yaml=gen2_yaml,
             app_version="1.1.0-rc1",
+            app_version_code=3179,
         )
         is True
     )
@@ -166,6 +184,7 @@ def test_gen2_binary_calibration_blocked_on_unfixed_rc1_receiver() -> None:
             "supplied",
             intent_yaml=gen2_yaml,
             app_version="1.1.0-rc2",
+            app_version_code=3181,
         )
         is True
     )

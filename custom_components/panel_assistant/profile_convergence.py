@@ -159,6 +159,7 @@ def follow_target_supported(
     *,
     intent_yaml: str | None = None,
     app_version: str | None = None,
+    app_version_code: int | None = None,
 ) -> bool:
     """Check whether this panel session can accept the target profile revision."""
     has_bundled_ref = any(
@@ -176,6 +177,7 @@ def follow_target_supported(
         and (
             app_version is None
             or is_version_at_least(app_version, "1.1.0-rc2") is not True
+            or (app_version_code is not None and app_version_code < 3179)
         )
     ):
         return False
@@ -525,6 +527,7 @@ class ProfileConvergence:
             intent.get("source"),
             intent_yaml=intent.get("yaml"),
             app_version=session.app_version,
+            app_version_code=session.app_version_code,
         ):
             # Only the app can supply trusted fallback bytes, and older cores
             # reject profiles declaring a higher requires.min_core_version.

@@ -212,6 +212,7 @@ def _recovery_would_be_overridden(
     profile: dict[str, Any],
     *,
     app_version: str | None = None,
+    app_version_code: int | None = None,
 ) -> bool:
     # The worker resolves a fresh healthy snapshot after native recovery.
     # A cached intent does not survive an unresolved fresh selection.
@@ -233,6 +234,7 @@ def _recovery_would_be_overridden(
         projected["source"],
         intent_yaml=projected["profile"].get("yaml"),
         app_version=app_version,
+        app_version_code=app_version_code,
     )
 
 
@@ -244,6 +246,7 @@ def _recovery_actions(
     *,
     legacy_session: bool,
     app_version: str | None = None,
+    app_version_code: int | None = None,
 ) -> dict[str, bool]:
     """Offer only selections expected to survive central convergence."""
     actions = {"select_auto": False, "rollback": False, "managed": False}
@@ -311,6 +314,7 @@ def _recovery_actions(
                     target,
                     profile,
                     app_version=app_version,
+                    app_version_code=app_version_code,
                 )
                 for profile in candidates
             ]
@@ -436,6 +440,12 @@ async def ws_profiles(
                         and live_ui_session(hass, entry_id) is session
                         else None
                     ),
+                    app_version_code=(
+                        session.app_version_code
+                        if session is not None
+                        and live_ui_session(hass, entry_id) is session
+                        else None
+                    ),
                 ),
             }
         elif action == "reconcile":
@@ -538,6 +548,9 @@ async def ws_profiles(
                         session is not None and session.managed_profiles_offer is None
                     ),
                     app_version=session.app_version if session is not None else None,
+                    app_version_code=(
+                        session.app_version_code if session is not None else None
+                    ),
                 )
                 if not recovery[action]:
                     raise ValueError(
