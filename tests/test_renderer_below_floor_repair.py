@@ -1,6 +1,9 @@
 """A panel below the modern floor gets a Repair only when an update lifts it."""
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -8,14 +11,18 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import HaPaneldClient, normalize_address
+from custom_components.panel_assistant.client import (
+    HaPaneldClient,
+    PanelInstallStatus,
+    normalize_address,
+)
 from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
@@ -23,10 +30,16 @@ from custom_components.panel_assistant.const import (
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.frontend_floor import parse_modern_floor
+from custom_components.panel_assistant.panel_operations import (
+    claim_panel_operation,
+    release_panel_operation,
+)
 from custom_components.panel_assistant.status import parse_status_response
-from custom_components.panel_assistant.webview import WebViewPolicy
+from custom_components.panel_assistant.webview import WebViewPolicy, parse_webview
 from tests.test_repair_links import assert_repair_links
 
+from .test_integration import HEALTH as INTEGRATION_HEALTH
+from .test_integration import STATUS, _entry
 from .test_management import HEALTH_LINE, MANAGED, Panel, _http_blocked
 from .test_native import _setup
 from .test_permission_repairs import HEALTH
@@ -243,18 +256,53 @@ async def test_an_update_failure_repair_speaks_for_the_panel(
     assert _issue(hass, entry) is None
 
 
+CLIENT = "custom_components.panel_assistant.client.HaPaneldClient"
+# The panel's side of a WebView install, below the real update entity.
+WEBVIEW_STEP = "custom_components.panel_assistant.update.async_update_webview"
+
+
+@contextmanager
+def _panel_answers(read: AsyncMock) -> Iterator[None]:
+    with (
+        patch(f"{CLIENT}.async_get_health", AsyncMock(return_value=INTEGRATION_HEALTH)),
+        patch(f"{CLIENT}.async_get_status", read),
+        patch(
+            f"{CLIENT}.async_get_panel_install_status",
+            AsyncMock(
+                return_value=PanelInstallStatus(running=False, component="ha-paneld")
+            ),
+        ),
+        patch(
+            "custom_components.panel_assistant.async_resume_loaded_install_jobs",
+            AsyncMock(return_value=()),
+        ),
+    ):
+        yield
+
+
+def _snapshot(webview: dict[str, Any]) -> Any:
+    return replace(STATUS, webview=parse_webview(webview))
+
+
 async def _open_repair(
-    hass: HomeAssistant, hass_client: Any, install: Any
-) -> tuple[MockConfigEntry, HaPaneldDataUpdateCoordinator, Any, dict[str, Any]]:
+    hass: HomeAssistant, hass_client: Any, read: AsyncMock
+) -> tuple[MockConfigEntry, Any, dict[str, Any]]:
+    """A set-up panel below the floor, with its Repair open on Submit."""
     assert await async_setup_component(hass, "repairs", {})
-    assert await async_setup_component(hass, DOMAIN, {})
-    _set_floor(hass)
-    entry, coordinator = _panel(hass)
-    er.async_get(hass).async_get_or_create(
-        "update", DOMAIN, update_unique_id(entry.entry_id), config_entry=entry
+    entry = _entry(hass)
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_TRANSPORT_USER_ID: "panel-user"}
     )
-    hass.services.async_register("update", "install", install)
-    await _observe(coordinator, _webview())
+    _set_floor(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    # The real update entity offers the panel's WebView.
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "update", DOMAIN, update_unique_id(entry.entry_id)
+    )
+    state = hass.states.get(entity_id or "")
+    assert state is not None
+    assert state.attributes["latest_version"].endswith(" + WebView")
     client = await hass_client()
     response = await client.post(
         "/api/repairs/issues/fix",
@@ -262,7 +310,7 @@ async def _open_repair(
     )
     form = await response.json()
     assert form["type"] == "form" and form["step_id"] == "confirm", form
-    return entry, coordinator, client, form
+    return entry, client, form
 
 
 async def _submit(client: Any, form: dict[str, Any]) -> dict[str, Any]:
@@ -270,76 +318,132 @@ async def _submit(client: Any, form: dict[str, Any]) -> dict[str, Any]:
     return await response.json()
 
 
-async def test_submit_installs_through_the_panels_update_entity(
+async def _abort_as_read(hass: HomeAssistant, result: dict[str, Any]) -> str:
+    """The abort as the dialog shows it, from what the abort itself carries.
+
+    The Repair may already be gone (a removed panel), so the issue's own
+    placeholders are not counted on.
+    """
+    assert result["type"] == "abort", result
+    strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    text = strings[
+        f"component.{DOMAIN}.issues.renderer_below_floor.fix_flow.abort."
+        f"{result['reason']}"
+    ]
+    filled = text.format_map(result["description_placeholders"])
+    assert "{" not in filled
+    assert "[Learn more](https://panel-assistant.io/go/repair?" in filled
+    return filled
+
+
+async def test_submit_installs_through_the_real_update_entity(
     hass: HomeAssistant, hass_client: Any
 ) -> None:
-    calls: list[ServiceCall] = []
+    read = AsyncMock(return_value=_snapshot(_webview()))
 
-    async def install(call: ServiceCall) -> None:
-        calls.append(call)
+    async def install(*_args: Any, **_kwargs: Any) -> None:
+        # The panel now runs the new WebView.
+        read.return_value = _snapshot(_webview(engine=ABOVE, candidate=None))
 
-    entry, _coordinator, client, form = await _open_repair(hass, hass_client, install)
-    # Opening the Repair installs nothing.
-    assert calls == []
-    result = await _submit(client, form)
+    step = AsyncMock(side_effect=install)
+    with _panel_answers(read), patch(WEBVIEW_STEP, step):
+        entry, client, form = await _open_repair(hass, hass_client, read)
+        # Opening the Repair installs nothing.
+        step.assert_not_awaited()
+        result = await _submit(client, form)
     assert result["type"] == "create_entry", result
-    (call,) = calls
-    entity_id = er.async_get(hass).async_get_entity_id(
-        "update", DOMAIN, update_unique_id(entry.entry_id)
-    )
-    # The service schema may or may not list a single target.
-    assert call.data["entity_id"] in (entity_id, [entity_id])
+    step.assert_awaited_once()
+    assert _issue(hass, entry) is None
 
 
-@pytest.mark.parametrize(
-    ("key", "reason"),
-    [("update_busy", "panel_busy"), ("update_webview_unfinished", "update_failed")],
-)
-async def test_an_install_that_does_not_finish_aborts_with_its_reason(
-    hass: HomeAssistant, hass_client: Any, key: str, reason: str
+async def test_an_install_that_ends_still_below_keeps_the_repair(
+    hass: HomeAssistant, hass_client: Any
 ) -> None:
-    async def install(_call: ServiceCall) -> None:
-        raise HomeAssistantError(translation_domain=DOMAIN, translation_key=key)
+    """A download deferred because the files are unpublished is not a fix."""
+    read = AsyncMock(return_value=_snapshot(_webview()))
+    step = AsyncMock(return_value="webview_download_deferred")
+    with _panel_answers(read), patch(WEBVIEW_STEP, step):
+        entry, client, form = await _open_repair(hass, hass_client, read)
+        result = await _submit(client, form)
+    assert result["reason"] == "update_not_finished", result
+    text = await _abort_as_read(hass, result)
+    assert f"still has WebView {BELOW}" in text
+    assert _issue(hass, entry) is not None
 
-    _entry, _coordinator, client, form = await _open_repair(hass, hass_client, install)
-    result = await _submit(client, form)
-    assert result["type"] == "abort" and result["reason"] == reason, result
+
+async def test_a_failed_install_points_to_the_update_repair_it_raised(
+    hass: HomeAssistant, hass_client: Any
+) -> None:
+    from custom_components.panel_assistant.repairs_failure import (
+        panel_failure_issue_id,
+    )
+
+    read = AsyncMock(return_value=_snapshot(_webview()))
+    with (
+        _panel_answers(read),
+        patch(WEBVIEW_STEP, AsyncMock(return_value="webview_deferred")),
+    ):
+        entry, client, form = await _open_repair(hass, hass_client, read)
+        result = await _submit(client, form)
+    assert result["reason"] == "update_failed", result
+    await _abort_as_read(hass, result)
+    assert ir.async_get(hass).async_get_issue(
+        DOMAIN, panel_failure_issue_id(f"update:{entry.entry_id}")
+    )
+
+
+async def test_a_competing_update_asks_to_try_again(
+    hass: HomeAssistant, hass_client: Any
+) -> None:
+    read = AsyncMock(return_value=_snapshot(_webview()))
+    step = AsyncMock(return_value=None)
+    with _panel_answers(read), patch(WEBVIEW_STEP, step):
+        entry, client, form = await _open_repair(hass, hass_client, read)
+        assert claim_panel_operation(hass, entry.entry_id)
+        try:
+            result = await _submit(client, form)
+        finally:
+            release_panel_operation(hass, entry.entry_id)
+    assert result["reason"] == "panel_busy", result
+    assert "Open this Repair again" in await _abort_as_read(hass, result)
+    step.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
     ("webview", "outcome"),
     [
-        (_webview(engine="132.0.6834.79", candidate=None), "create_entry"),
+        (_webview(engine=ABOVE, candidate=None), "create_entry"),
         (_webview(transaction="downloading"), "update_unavailable"),
     ],
 )
 async def test_submit_judges_the_newest_status_before_installing(
     hass: HomeAssistant, hass_client: Any, webview: Any, outcome: str
 ) -> None:
-    calls: list[ServiceCall] = []
-
-    async def install(call: ServiceCall) -> None:
-        calls.append(call)
-
-    _entry, coordinator, client, form = await _open_repair(hass, hass_client, install)
-    # The status changes while the dialog is open.
-    await _observe(coordinator, webview)
-    result = await _submit(client, form)
-    assert calls == []
+    read = AsyncMock(return_value=_snapshot(_webview()))
+    step = AsyncMock(return_value=None)
+    with _panel_answers(read), patch(WEBVIEW_STEP, step):
+        entry, client, form = await _open_repair(hass, hass_client, read)
+        # The status changes while the dialog is open.
+        read.return_value = _snapshot(webview)
+        await entry.runtime_data.coordinator.async_refresh()
+        result = await _submit(client, form)
+    step.assert_not_awaited()
     assert result.get("reason", result["type"]) == outcome, result
+    if outcome != "create_entry":
+        # No update Repair exists, so the abort sends the owner to Settings.
+        assert "**Settings** > **Updates**" in await _abort_as_read(hass, result)
 
 
 async def test_a_removed_panel_aborts_and_clears_its_repair(
     hass: HomeAssistant, hass_client: Any
 ) -> None:
-    calls: list[ServiceCall] = []
-
-    async def install(call: ServiceCall) -> None:
-        calls.append(call)
-
-    entry, _coordinator, client, form = await _open_repair(hass, hass_client, install)
-    await hass.config_entries.async_remove(entry.entry_id)
-    result = await _submit(client, form)
-    assert result["type"] == "abort" and result["reason"] == "entry_removed", result
-    assert calls == []
+    read = AsyncMock(return_value=_snapshot(_webview()))
+    step = AsyncMock(return_value=None)
+    with _panel_answers(read), patch(WEBVIEW_STEP, step):
+        entry, client, form = await _open_repair(hass, hass_client, read)
+        await hass.config_entries.async_remove(entry.entry_id)
+        result = await _submit(client, form)
+    assert result["reason"] == "entry_removed", result
+    await _abort_as_read(hass, result)
+    step.assert_not_awaited()
     assert _issue(hass, entry) is None

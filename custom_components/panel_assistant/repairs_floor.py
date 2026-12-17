@@ -101,32 +101,70 @@ def async_reconcile_floor_issue(
 
 
 class RendererBelowFloorFlow(ConfirmRepairFlow):
-    """Install the panel's offered update through its update entity."""
+    """Install the panel's offered update through its update entity.
+
+    Every way out names the next step that exists: the update's own Repair
+    only when one was raised, otherwise the panel's update in Settings.
+    """
 
     def __init__(self, entry_id: str) -> None:
         self._entry_id = entry_id
+        self._placeholders: dict[str, str] = {}
+
+    def _abort(self, reason: str) -> RepairsFlowResult:
+        # Core fills an abort only from the placeholders it is given.
+        return self.async_abort(
+            reason=reason, description_placeholders=self._placeholders
+        )
+
+    def _not_installed(self) -> RepairsFlowResult:
+        from .repairs_failure import panel_failure_issue_id
+
+        failure = ir.async_get(self.hass).async_get_issue(
+            DOMAIN, panel_failure_issue_id(f"update:{self._entry_id}")
+        )
+        return self._abort("update_failed" if failure else "update_unavailable")
 
     async def async_step_confirm(
         self, user_input: dict[str, str] | None = None
     ) -> RepairsFlowResult:
-        if user_input is None:
-            return await super().async_step_confirm()
+        from .device import panel_display_name
+
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if user_input is None:
+            issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+            self._placeholders = {
+                "panel": panel_display_name(self.hass, entry)
+                if entry is not None
+                else "",
+                "learn_more_url": help_url("repair", issue=ISSUE_RENDERER_BELOW_FLOOR),
+                **((issue.translation_placeholders or {}) if issue else {}),
+            }
+            return await super().async_step_confirm()
         if entry is None or entry.domain != DOMAIN:
             ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
-            return self.async_abort(reason="entry_removed")
+            return self._abort("entry_removed")
         coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
-        snapshot = getattr(coordinator, "data", None)
         # Judged again on the newest status: it may have changed while the
         # dialog was open.
-        decision = _decide(self.hass, entry, getattr(snapshot, "status", None))
+        decision = _decide(
+            self.hass,
+            entry,
+            getattr(getattr(coordinator, "data", None), "status", None),
+        )
         if decision == "above":
             return self.async_create_entry(data={})
         entity_id = er.async_get(self.hass).async_get_entity_id(
             "update", DOMAIN, update_unique_id(self._entry_id)
         )
         if decision != "raise" or entity_id is None:
-            return self.async_abort(reason="update_unavailable")
+            return self._not_installed()
+        state = self.hass.states.get(entity_id)
+        if state is not None and state.attributes.get("in_progress") not in (
+            None,
+            False,
+        ):
+            return self._abort("panel_busy")
         try:
             # The update entity's own install: it claims the panel, shows
             # progress, and records an update Repair if it does not finish.
@@ -135,6 +173,16 @@ class RendererBelowFloorFlow(ConfirmRepairFlow):
             )
         except HomeAssistantError as err:
             if err.translation_key == "update_busy":
-                return self.async_abort(reason="panel_busy")
-            return self.async_abort(reason="update_failed")
-        return self.async_create_entry(data={})
+                return self._abort("panel_busy")
+            return self._not_installed()
+        # An install can end without the new WebView (its files not published
+        # yet): only a panel that now reports it above the floor is fixed. The
+        # install itself asked the coordinator for the panel's new status; a
+        # stale one keeps the Repair until the next status read clears it.
+        snapshot = getattr(coordinator, "data", None)
+        if _decide(self.hass, entry, getattr(snapshot, "status", None)) == "above":
+            return self.async_create_entry(data={})
+        webview = getattr(getattr(snapshot, "status", None), "webview", None)
+        if webview is not None and webview.provider_engine_version:
+            self._placeholders["engine"] = webview.provider_engine_version
+        return self._abort("update_not_finished")
