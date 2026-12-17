@@ -182,7 +182,4 @@ class RendererBelowFloorFlow(ConfirmRepairFlow):
         snapshot = getattr(coordinator, "data", None)
         if _decide(self.hass, entry, getattr(snapshot, "status", None)) == "above":
             return self.async_create_entry(data={})
-        webview = getattr(getattr(snapshot, "status", None), "webview", None)
-        if webview is not None and webview.provider_engine_version:
-            self._placeholders["engine"] = webview.provider_engine_version
-        return self._abort("update_not_finished")
+        return self._abort("update_not_confirmed")

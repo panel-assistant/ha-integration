@@ -356,19 +356,47 @@ async def test_submit_installs_through_the_real_update_entity(
     assert _issue(hass, entry) is None
 
 
-async def test_an_install_that_ends_still_below_keeps_the_repair(
-    hass: HomeAssistant, hass_client: Any
+def _deferred_unpublished() -> dict[str, Any]:
+    """The panel keeps reporting its deferred attempt for the same WebView."""
+    document = _webview(transaction="deferred")
+    document["transaction"].update(reason="download_failed", cause="not_found")
+    return document
+
+
+@pytest.mark.parametrize(
+    ("after", "offered"),
+    [
+        # The refreshed status names no engine: nothing to call current.
+        (_webview(engine=None), True),
+        # A download deferred because the files are unpublished.
+        (_deferred_unpublished(), False),
+    ],
+    ids=["engine_unknown", "deferred_receipt"],
+)
+async def test_an_install_it_cannot_confirm_says_so_without_naming_an_engine(
+    hass: HomeAssistant, hass_client: Any, after: dict[str, Any], offered: bool
 ) -> None:
-    """A download deferred because the files are unpublished is not a fix."""
     read = AsyncMock(return_value=_snapshot(_webview()))
-    step = AsyncMock(return_value="webview_download_deferred")
-    with _panel_answers(read), patch(WEBVIEW_STEP, step):
+
+    async def install(*_args: Any, **_kwargs: Any) -> str:
+        read.return_value = _snapshot(after)
+        return "webview_download_deferred"
+
+    with _panel_answers(read), patch(WEBVIEW_STEP, AsyncMock(side_effect=install)):
         entry, client, form = await _open_repair(hass, hass_client, read)
         result = await _submit(client, form)
-    assert result["reason"] == "update_not_finished", result
+        await hass.async_block_till_done()
+    assert result["reason"] == "update_not_confirmed", result
     text = await _abort_as_read(hass, result)
-    assert f"still has WebView {BELOW}" in text
-    assert _issue(hass, entry) is not None
+    assert BELOW not in text and "could not confirm" in text
+    # The first step is conditional because Settings may offer nothing:
+    # after a deferred attempt the panel's update entity offers no WebView.
+    assert "If **Settings** > **Updates** offers an update" in text
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "update", DOMAIN, update_unique_id(entry.entry_id)
+    )
+    state = hass.states.get(entity_id or "")
+    assert state is not None and (state.state == "on") is offered
 
 
 async def test_a_failed_install_points_to_the_update_repair_it_raised(
