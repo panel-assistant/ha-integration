@@ -15,7 +15,94 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 
 To receive pre-release updates, [open Panel Assistant in Marketplace or HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=panel-assistant&repository=ha-integration) and enable pre-releases for the repository.
 
+## 1.0.10 - 2026-12-16
+
+Panel Assistant 1.0.10 fixes problems owners reported with 1.0.9, most importantly setup on rooted panels, and includes the 1.0.10 Android app.
+
+- **Setup finishes on more rooted panels.** Setup no longer stops when the panel's root helper refuses to take over the setup connection. This covers the Lenovo ThinkSmart View, Android 11 panels such as the NSPanel Pro Gen2, and Android 15 to 17 devices. Trying setup again no longer fails because a helper from an earlier attempt is still running, and panels left in that state by 1.0.9 don't need a reboot.
+- **Updates replace an older recovery helper.** On a rooted panel, an app update no longer leaves an earlier helper running in its place, which made setup report "the recovery helper exited at once".
+- **Update Repairs that make sense.** An update Repair names the panel, shows the current retry hold and what closing it does, and goes away once the panel can be updated again.
+- **The microphone Repair clears as soon as the panel reports voice.**
+- **Shelly Wall Display setup says what stopped.** If the display step fails, Panel Assistant names the step that stopped and why.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.10)
+
+## 1.0.9 - 2026-12-14
+
+Panel Assistant 1.0.9 fixes problems owners reported with 1.0.8, mostly on rooted panels, and includes the 1.0.9 Android app.
+
+- **Setup finishes on more rooted panels.** A panel whose root access refuses Android's debug shell, or that is rooted with Magisk, no longer stops setup with an unclear root reading or "ADB recovery unavailable".
+- **Fewer Repairs that don't apply.** A panel that is connected and managed by Panel Assistant no longer gets "address changed" or "cannot be updated" Repairs.
+- **Zigbee pairing works on stock NSPanel Pro 4.x firmware.** Request join now reaches the panel's Zigbee gateway and shows its answer.
+- **The entity list works even when Home Assistant's own list fails.** One entity that breaks Home Assistant's state list no longer stops the entity filter.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.9)
+
+## 1.0.8 - 2026-12-11
+
+Panel Assistant 1.0.8 handles a failed panel update with a single Repair, finishes setup on more panels and brings the panel app's 1.0.8 fixes.
+
+- **One Repair for a failed update.** When an update fails before its last step, a single Repair covers it. Try again and Clear error keep track of the build the panel still has to reach, and Finish setting up stays hidden until the failure is confirmed.
+- **Setup finishes on panels that keep their own launcher.** When Android refuses to make the panel app the home screen, setup completes anyway and keeps a short notice instead of failing.
+- **Unrooted userdebug tablets.** They now install as rootless panels.
+- **Clearer setup reports.** The report says why the panel's local setup route was not used and names failures after it opened.
+- **Translations.** The Shelly USB setup guide and the failed-update Repair are translated, and Dutch and Simplified Chinese text is corrected.
+
+A big thank you to everyone who has started sending error reports with **Send to the developer**. It keeps long, verbose and potentially identifiable logs out of the forums, and it lets me find and fix problems even when you don't raise a GitHub issue. Reports are stored in Europe and are subject to GDPR deletion rules. They don't contain any personal identifiers, so the report ID is the only way I can match a report to you: if you think you might want a report deleted in the future, keep its report ID.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.8)
+
+## 1.0.7 - 2026-12-03
+
+Panel Assistant 1.0.7 lets every Repair that reports a failure send its report straight to the developer, and finishes setup in more cases.
+
+- **Send a report from any failing Repair.** Repairs that report a failure, and each panel's Configure menu, offer Send to the developer and a copyable report with the panel's status at the top. Quote the reference it gives you on an issue, discussion or Discord post, or open a GitHub issue with it already filled in. Panels updated to 1.0.7 send their own reports through Panel Assistant too.
+- **Setup finishes over network debugging.** When the panel's local setup route cannot open, the Finish setting up Repair completes over network debugging instead of waiting for an approval prompt that never appears (#38).
+- **Android's own answer when device administrator setup fails.** The Repair shows what Android said instead of a general failure.
+- **Removing a panel leaves nothing behind.** Its setup Repair and the tries it remembered go with it.
+- **Download counts on the Marketplace.** Each release now carries the package the Home Assistant Marketplace counts.
+- **Clearer messages in every language.** Setup, installer and Repair messages are corrected in all eleven languages.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.7)
+
+## 1.0.6 - 2026-11-26
+
+Panel Assistant 1.0.6 makes its Repairs say what to check when setup or an update stops, and makes moving a panel over from the Companion app work first time.
+
+- **Repairs that say what to check.** When setup stalls or a panel refuses an app update, the Repair now says what to check, and retrying an update shows its progress (#38). A panel still on the old ha-paneld app gets steps that work.
+- **Moving from the Companion app.** The panel keeps its identity, so it connects to Home Assistant, and setup carries on by itself once you finish the panel's own setup page.
+- **Apps from your previous setup.** A new Repair lists them and links to the panel's Install page, where you can remove them.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.6)
+
+## 1.0.5 - 2026-11-25
+
+Panel Assistant 1.0.5 improves the Finish setting up Repair, keeps a panel's entities steady while it reconnects, and includes the 1.0.5 Android app with support for more panel hardware.
+
+- **Finish setting up, or stop asking.** The Repair now offers Stop asking, and when the setup cannot finish it says which check stopped it (#38).
+- **No flashes of unavailable.** A panel that reconnects within a minute keeps its entities available (#25).
+- **More panel hardware.** The NSPanel Pro Gen2 has its own profile, so its two relays appear in Home Assistant, and the Electron SMT97T's two relays and the light strip on some Electron WF1589T panels are now supported. Thank you to @cyraxx, who worked out the Gen2 relay settings and tested them on their own panel (panel-assistant/android#215), and to @GrisuBerlin, who supplied the SMT97T and WF1589T details (#37, #42).
+- **Wake word straight after a reply.** Saying the wake word again right after a reply now starts a new question. Thank you to @Ste05 for the report (panel-assistant/android#221).
+- **Restarts no longer skip setup.** An update interrupted by a Home Assistant restart now leaves the Finish setting up Repair, so its last step can still run.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.5)
+
+## 1.0.4 - 2026-11-14
+
+Panel Assistant 1.0.4 has no user-facing features. It makes the changes asked for in the review of our submission to the HACS default list. Panels keep the 1.0.3 Android app.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.4)
+
 ## 1.0.3 - 2026-11-13
+
+Panel Assistant 1.0.3 makes panels on a separate network, such as a VLAN or an IoT network, easier to add and keep working, and includes the 1.0.3 Android app.
+
+- **Firewall problems explained.** When a panel and Home Assistant cannot reach each other, Panel Assistant says which address and port to allow.
+- **Add a panel at any of its addresses.** IPv4, IPv6 or a name now all find the same panel, with one discovered card.
+- **WebView updates without panel internet.** Home Assistant can fetch the update and hand it to the panel.
+- **Your choices on the panel are kept.** Installs and updates no longer turn back on permissions or settings you changed on the panel.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.3)
 
 ## 1.0.2 - 2026-11-11
 
