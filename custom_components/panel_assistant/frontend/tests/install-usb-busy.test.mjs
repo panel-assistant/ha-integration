@@ -60,6 +60,13 @@ for (const scenario of ['busy', 'generic', 'transaction_busy']) {
       assert.equal(commands, 0, 'failed connection sends no commands');
       for (let i = 0; i < 2; i++) node('retry').listeners.get('click')();
       assert.equal(reloads, 2, 'retry reloads to obtain a fresh session');
+      globalThis.location.search = '?lang=en';
+      handlers.get('popstate')();
+      window.opener.closed = true;
+      node('retry').listeners.get('click')();
+      assert.equal(reloads, 2, 'a closed Home Assistant tab can no longer supply a session');
+      assert.equal(node('error-text').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.handoffFailure)});
+      assert.equal(node('retry').hidden, true);
     `;
     execFileSync(process.execPath, ['--input-type=module'], { cwd: new URL('..', import.meta.url), input: script, stdio: 'pipe' });
   });
