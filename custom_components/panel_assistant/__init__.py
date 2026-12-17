@@ -55,6 +55,7 @@ from .embed import (
 from .entry_issues import async_delete_entry_issues, async_reconcile_issues
 from .feed_coordinator import CONF_BUILD_FEED, DATA_BUILD_FEED, BuildFeedCoordinator
 from .foreign_ha import async_clear_foreign_ha_issue
+from .frontend_floor import async_load_modern_floor
 from .ha_certificate import async_get_ha_certificates
 from .ha_facts import async_get_ha_facts
 from .ha_url import async_setup_connection_info
@@ -194,6 +195,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         # to a running instance is not a start.
         hass.data.setdefault(DOMAIN, {})[DATA_SETUP_TIMES] = times
         async_at_started(hass, _log_setup_time)
+    # Read once per run, before any panel's status sensor reports against it.
+    await async_load_modern_floor(hass)
     if CONF_NATIVE_ENTITIES in config.get(DOMAIN, {}):
         _LOGGER.warning(
             "%s: %s is no longer used and can be removed: every panel talks to"
