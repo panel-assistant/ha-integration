@@ -18,11 +18,16 @@ session has nothing to take it with at a reconnect either.
 
 The voice settings (active wake words, each word's pipeline, the stop word)
 start unseeded: nothing is sent, and every panel keeps its own. They are
-seeded once, from what the panels that can follow them use (``seed_voice``),
-at the first of the All panels card's first read and ten minutes after Home
-Assistant starts with such a panel connected. From then on every panel
-sending the hello field ``voice_central`` receives them in each apply; a panel
-that cannot follow them is sent none and keeps its own.
+seeded from what the panels that can follow them use (``seed_voice``), at the
+first of the All panels card's first read and ten minutes after Home
+Assistant starts with such a panel connected. Panels update one at a time, so
+until the owner first changes them each further panel that can follow them
+adds what it uses once. It stays local until its stop word is known and all
+its active words fit. A panel that holds the settings reports them
+rather than its own, so this is the one moment its own can be read. Once the
+owner has changed them, every panel sending the hello field ``voice_central``
+receives them in each apply and adds nothing. A panel that cannot follow them
+is sent none and keeps its own.
 
 
 Each group of central settings (``central_settings``: the built-in renderer
@@ -162,21 +167,23 @@ class VoicePanel:
     # None when the panel could not be asked.
     stop_word: bool | None
 
+    def seed_order(self) -> tuple[str, str]:
+        """Use the same precedence for capacity and pipeline conflicts."""
+        return self.panel.casefold(), self.entry_id
+
 
 def seed_voice(
     panels: Iterable[VoicePanel],
+    current: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any] | None, dict[str, dict[str, Any]]]:
-    """The first central voice settings, and per panel what it gains and loses.
+    """Append active words in panel name order, keeping the first nonblank pipeline.
 
-    The one place the seeding policy lives. For now
-    it is the union of every panel's active wake words, in the order the
-    panels list them (by name); a word's pipeline is the first non-blank one a
-    panel holding it maps; the stop word is on when any panel has it on. None
-    when no panel listens for anything: nothing is seeded then.
+    Existing choices come first. Any panel can turn on the stop word.
+    Return the bounded union and what following it changes for each panel.
     """
-    panels = sorted(panels, key=lambda each: (each.panel.casefold(), each.entry_id))
-    words: list[str] = []
-    pipelines: dict[str, str] = {}
+    panels = sorted(panels, key=VoicePanel.seed_order)
+    words: list[str] = list(current["wake_words"]) if current else []
+    pipelines: dict[str, str] = dict(current["pipelines"]) if current else {}
     for panel in panels:
         for word in panel.active:
             if word not in words:
@@ -191,7 +198,8 @@ def seed_voice(
         {
             "wake_words": words,
             "pipelines": pipelines,
-            "stop_word": any(panel.stop_word is True for panel in panels),
+            "stop_word": bool(current and current["stop_word"])
+            or any(panel.stop_word is True for panel in panels),
         }
     )
     return voice, {
@@ -222,6 +230,15 @@ def _saved_voice(value: Any) -> dict[str, Any] | None:
     voice["seeded_at"] = (
         value["seeded_at"] if isinstance(value.get("seeded_at"), str) else None
     )
+    # Settings saved before panels could add to them count as the owner's:
+    # nothing is withheld from a panel and nothing more is added.
+    voice["growing"] = value.get("growing") is True
+    contributed = value.get("contributed")
+    voice["contributed"] = [
+        entry_id
+        for entry_id in (contributed if isinstance(contributed, list) else [])
+        if isinstance(entry_id, str)
+    ]
     voice["differed"] = {
         entry_id: {
             "panel": row["panel"],
@@ -314,14 +331,18 @@ class SharedSettings:
 
     @property
     def token(self) -> str:
-        """The ``id`` a panel echoes: the installation, revision and values.
+        """The ``id`` a panel echoes: installation, revision, values and delivery.
 
         A digest rather than the installation alone, so a Home Assistant
         restored from an older backup and edited back up to a revision number
         a panel already holds still sends an ``id`` that panel does not hold.
         """
+        parts = [self._installation, self._revision, self._settings()]
+        if self._voice is not None and self._voice["growing"]:
+            # After a restore the same words may go to different panels.
+            parts.append(sorted(self._voice["contributed"]))
         material = json.dumps(
-            [self._installation, self._revision, self._settings()],
+            parts,
             sort_keys=True,
             separators=(",", ":"),
         )
@@ -551,16 +572,29 @@ class SharedSettings:
         changed = valid_voice(changed)
         if self._voice is not None and changed == current:
             return False
+        if self._voice is not None:
+            # The owner's change wins: no later panel adds to it.
+            self._voice["growing"] = False
         await self._async_adopt_voice(changed, {})
         return True
 
     async def _async_adopt_voice(
-        self, voice: dict[str, Any], differed: dict[str, dict[str, Any]]
+        self,
+        voice: dict[str, Any],
+        differed: dict[str, dict[str, Any]],
+        contributed: list[str] | None = None,
     ) -> None:
+        """Save and deliver voice settings.
+
+        ``contributed`` lists the panels seeded from; None when the owner's
+        choice seeds them, which no later panel adds to.
+        """
         if self._voice is None:
             self._voice = {
                 **voice,
                 "seeded_at": dt_util.utcnow().isoformat(),
+                "growing": contributed is not None,
+                "contributed": list(contributed or []),
                 "differed": {
                     entry_id: {**row, "dismissed": False}
                     for entry_id, row in differed.items()
@@ -692,14 +726,33 @@ class SharedSettings:
                 self.async_seed_voice(), f"{DOMAIN} voice seed"
             )
 
+    def _withheld(self, entry_id: str) -> bool:
+        """Whether a following panel is sent no voice settings until it adds its own."""
+        return (
+            self._voice is not None
+            and self._voice["growing"]
+            and entry_id not in self._voice["contributed"]
+        )
+
     @callback
     def voice_reported(self, session: PanelSession) -> None:
         """A panel reported its voice configuration."""
-        if self._voice is None:
-            if self._seed_due and _follows_voice(session):
-                self._request_voice_seed()
-            return
         voice = session.voice
+        if self._voice is None or self._withheld(session.entry_id):
+            if (
+                (self._voice is not None or self._seed_due or self._seed_lock.locked())
+                and voice is not None
+                and voice.enabled
+                and not voice.central
+                and _follows_voice(session)
+            ):
+                # The first seed may finish while this report waits for the lock.
+                self._hass.async_create_background_task(
+                    self.async_seed_voice(session.entry_id), f"{DOMAIN} voice seed"
+                )
+            if self._voice is not None:
+                async_sidebar_changed(self._hass, VOICE_TOPIC)
+            return
         entry = self._hass.config_entries.async_get_entry(session.entry_id)
         if (
             voice is not None
@@ -725,56 +778,70 @@ class SharedSettings:
                 self._store.async_delay_save(self._data, 1)
         async_sidebar_changed(self._hass, VOICE_TOPIC)
 
-    async def async_seed_voice(self) -> bool:
-        """Seed the voice settings from the panels that can follow them, once.
+    async def async_seed_voice(self, reported: str | None = None) -> bool:
+        """Seed from all panels or add a report received during or after seeding."""
+        from .device import panel_display_name
 
-        False when already seeded, or when no such panel listens for anything.
-        """
-        # The voice lock is held while the panels are read, so a choice made
-        # meanwhile waits and applies to the seeded words rather than seeding
-        # alone in their place.
         async with self.voice_command_lock, self._seed_lock, self._voice_lock:
-            if self._voice is not None:
+            if self._voice is not None and (
+                reported is None or not self._withheld(reported)
+            ):
                 return False
-            from .device import panel_display_name
-
             sessions = async_get_sessions(self._hass)
-            found: list[tuple[str, str, PanelSession]] = []
+            found = []
             for entry in self._hass.config_entries.async_entries(DOMAIN):
+                if self._voice is not None and entry.entry_id != reported:
+                    continue
                 session = sessions.get(entry.entry_id)
                 if session is None or not _follows_voice(session):
                     continue
                 voice = session.voice
-                if voice is None or not voice.enabled:
-                    continue
-                found.append(
-                    (entry.entry_id, panel_display_name(self._hass, entry), session)
-                )
+                if voice is not None and voice.enabled and not voice.central:
+                    found.append((entry, session, voice))
+
             stop_words = await asyncio.gather(
-                *(_async_stop_word(self._hass, session) for _, _, session in found)
+                *(_async_stop_word(self._hass, session) for _, session, _ in found)
             )
+            # Recheck the whole batch after the last reply. A replacement
+            # report has its own turn under the lock and needs its own read.
             panels = [
                 VoicePanel(
-                    entry_id,
-                    name,
-                    session.voice.active,
-                    dict(session.voice.pipelines),
+                    entry.entry_id,
+                    panel_display_name(self._hass, entry),
+                    voice.active,
+                    dict(voice.pipelines),
                     stop_word,
                 )
-                for (entry_id, name, session), stop_word in zip(
+                for (entry, session, voice), stop_word in zip(
                     found, stop_words, strict=True
                 )
-                if session.voice is not None
+                if stop_word is not None
+                and sessions.get(entry.entry_id) is session
+                and session.voice is voice
+                and _follows_voice(session)
+                and self._hass.config_entries.async_get_entry(entry.entry_id) is entry
             ]
-            seeded, differed = seed_voice(panels)
-            if seeded is None or self._voice is not None:
+            current = self.voice
+            # Don't take a partial contribution or send a panel a shorter list.
+            words = set(current["wake_words"]) if current else set()
+            complete = []
+            for panel in sorted(panels, key=VoicePanel.seed_order):
+                combined = words.union(panel.active)
+                if len(combined) <= MAX_VOICE_WAKE_WORDS:
+                    words = combined
+                    complete.append(panel)
+            seeded, differed = seed_voice(complete, current)
+            if not complete or seeded is None:
                 return False
-            _LOGGER.info(
-                "Central voice settings seeded from %d panels: %s",
-                len(panels),
-                ", ".join(seeded["wake_words"]),
-            )
-            await self._async_adopt_voice(seeded, differed)
+            contributors = [p.entry_id for p in complete]
+            if self._voice is not None:
+                self._voice["contributed"].extend(contributors)
+                for key, change in differed.items():
+                    self._voice["differed"].setdefault(
+                        key, {**change, "dismissed": False}
+                    )
+            # Even an unchanged union needs a new revision for a withheld panel.
+            await self._async_adopt_voice(seeded, differed, contributors)
             return True
 
     @callback
@@ -873,8 +940,13 @@ class SharedSettings:
         }
         if "logs" in session.capabilities:
             args["settings"]["logs"] = {"sources": dict(session.log_sources)}
-        # Only to a panel that follows them; absence tells it to use its own.
-        if (voice := self.voice) is not None and session.voice_central:
+        # Only to a panel that follows them; absence tells it to use its own,
+        # which it then reports, so it can add them first.
+        if (
+            (voice := self.voice) is not None
+            and session.voice_central
+            and not self._withheld(session.entry_id)
+        ):
             args["settings"]["voice"] = voice
         # Each group only to a panel that follows it; absence tells it to use
         # its own values.

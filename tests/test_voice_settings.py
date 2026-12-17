@@ -1,4 +1,4 @@
-"""Central voice settings: seeded once, then followed by every panel that can.
+"""Central voice settings: seeded from panels, then followed by every one that can.
 
 Driven through the real callers: panel hellos and voice reports on the Home
 Assistant WebSocket, the All panels Voice card's commands and the timer after
@@ -144,13 +144,14 @@ class VoicePanelStandIn(StandIn):
         central: bool = False,
         missing: list[str] | None = None,
         held: list[str] | None = None,
+        enabled: bool = True,
     ) -> None:
         words = held if held is not None else [*BUNDLED, *active]
         await self.ws.send_json_auto_id(
             {
                 "type": "panel_assistant/voice_configuration",
                 "session": self.token,
-                "enabled": True,
+                "enabled": enabled,
                 "wake_words": [
                     {"id": word, "wake_word": BUNDLED.get(word, word.title())}
                     for word in dict.fromkeys(words)
@@ -173,9 +174,12 @@ async def _panel(
     capabilities: tuple[str, ...] = FOLLOWS,
     stop_word: bool | None = False,
     central: Any = 1,
+    offer: dict[str, Any] | None = None,
 ) -> VoicePanelStandIn:
     client = await hass_ws_client(hass, token)
-    hello = _hello(did=did, capabilities=list(capabilities), shared_settings={})
+    hello = _hello(
+        did=did, capabilities=list(capabilities), shared_settings=offer or {}
+    )
     if central is not None:
         # The hello field of an app that follows the central voice settings.
         hello["voice_central"] = central
@@ -353,18 +357,66 @@ async def test_a_restart_with_no_panels_seeds_from_the_first_and_the_rest_follow
     assert shared.voice == seeded
     assert alpha.voices[-1] == seeded
 
-    # A later panel is not seeded from: it is sent the settings at its hello.
+    # A later panel keeps its own until it has reported them, then adds them.
     beta = await _panel(
         hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID, stop_word=True
     )
-    assert beta.voices == [seeded]
+    assert beta.voices == [None]
     await beta.report(["alexa"])
     await _settle(hass)
-    assert shared.voice == seeded
+    grown = {
+        "wake_words": ["okay_nabu", "hey_jarvis", "alexa"],
+        "pipelines": {"hey_jarvis": "pipe_j"},
+        "stop_word": True,
+    }
+    assert shared.voice == grown
+    assert alpha.voices[-1] == grown
+    assert beta.voices[-1] == grown
     # What it changes for that panel is shown, as for the panels seeded from.
     assert [
         (row["panel"], row["gains"], row["loses"]) for row in shared.voice_differed
-    ] == [("beta", ["okay_nabu", "hey_jarvis"], ["alexa"])]
+    ] == [("beta", ["okay_nabu", "hey_jarvis"], [])]
+    alpha.stop()
+    beta.stop()
+
+
+@pytest.mark.parametrize("late", [False, True], ids=["initial", "late"])
+async def test_a_panel_stays_local_until_all_its_words_fit(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    identities: None,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    late: bool,
+) -> None:
+    await _second_entry(hass, hass_read_only_user.id, name="beta")
+    _name_panels(hass)
+    alpha = await _panel(hass, hass_ws_client, hass_read_only_access_token)
+    first = [f"alpha_{i}" for i in range(17)]
+    second = [f"beta_{i}" for i in range(16)]
+    await alpha.report(first)
+    await _settle(hass)
+    if late:
+        await _card(hass, hass_ws_client)
+    beta = await _panel(
+        hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID
+    )
+    await beta.report(second)
+    await _settle(hass)
+    if not late:
+        await _card(hass, hass_ws_client)
+
+    assert alpha.voices[-1] is not None
+    assert beta.voices and all(voice is None for voice in beta.voices)
+
+    # With one fewer active word the union fits the 32-word wire limit.
+    await beta.report(second[:-1])
+    await _settle(hass)
+    applied = beta.voices[-1]
+    assert applied is not None
+    assert applied["wake_words"] == first + second[:-1]
+    assert alpha.voices[-1] == applied
     alpha.stop()
     beta.stop()
 
