@@ -1,4 +1,4 @@
-"""Central voice settings: seeded once, then followed by every panel that can.
+"""Central voice settings: seeded from panels, then followed by every one that can.
 
 Driven through the real callers: panel hellos and voice reports on the Home
 Assistant WebSocket, the All panels Voice card's commands and the timer after
@@ -144,13 +144,14 @@ class VoicePanelStandIn(StandIn):
         central: bool = False,
         missing: list[str] | None = None,
         held: list[str] | None = None,
+        enabled: bool = True,
     ) -> None:
         words = held if held is not None else [*BUNDLED, *active]
         await self.ws.send_json_auto_id(
             {
                 "type": "panel_assistant/voice_configuration",
                 "session": self.token,
-                "enabled": True,
+                "enabled": enabled,
                 "wake_words": [
                     {"id": word, "wake_word": BUNDLED.get(word, word.title())}
                     for word in dict.fromkeys(words)
@@ -353,18 +354,25 @@ async def test_a_restart_with_no_panels_seeds_from_the_first_and_the_rest_follow
     assert shared.voice == seeded
     assert alpha.voices[-1] == seeded
 
-    # A later panel is not seeded from: it is sent the settings at its hello.
+    # A later panel keeps its own until it has reported them, then adds them.
     beta = await _panel(
         hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID, stop_word=True
     )
-    assert beta.voices == [seeded]
+    assert beta.voices == [None]
     await beta.report(["alexa"])
     await _settle(hass)
-    assert shared.voice == seeded
+    grown = {
+        "wake_words": ["okay_nabu", "hey_jarvis", "alexa"],
+        "pipelines": {"hey_jarvis": "pipe_j"},
+        "stop_word": True,
+    }
+    assert shared.voice == grown
+    assert alpha.voices[-1] == grown
+    assert beta.voices[-1] == grown
     # What it changes for that panel is shown, as for the panels seeded from.
     assert [
         (row["panel"], row["gains"], row["loses"]) for row in shared.voice_differed
-    ] == [("beta", ["okay_nabu", "hey_jarvis"], ["alexa"])]
+    ] == [("beta", ["okay_nabu", "hey_jarvis"], [])]
     alpha.stop()
     beta.stop()
 
