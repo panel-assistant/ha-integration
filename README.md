@@ -54,7 +54,7 @@ Our [buyer's guide](https://panel-assistant.io/install/find-a-good-panel/) helps
 - **Fast dashboards.** Panel Assistant learns which entities each dashboard really uses and keeps the rest of your home's chatter away from the panel, so it responds the moment you touch it. Built-in tools show exactly what is slowing a dashboard down.
 - **The panel's hardware in Home Assistant.** Its screen, sensors, buttons, relays, LEDs, camera, speaker and microphone all work in Home Assistant, set up automatically.
 - **Every panel from one page.** However many panels you own, of whatever make, you run them all from one page in the Home Assistant sidebar, where they look and behave the same: no addresses to remember, no browser tab for each panel, and settings kept consistent across them.
-- **A voice assistant on the wall.** A panel with a microphone becomes an Assist satellite with several wake words, even one of your own, and sends no audio until it hears one.
+- **A voice assistant on the wall.** A panel with a microphone answers to several wake words, even one of your own, talks to Assist, and sends no audio until it hears one.
 - **Panel and house, working together.** The panel knows which room it is in and uses that room's sensors to wake and dim its screen, with no scripts to write.
 - **Open and local.** Free and open source under Apache 2.0, working securely with your own Home Assistant on your own network. Read [our approach to security](https://panel-assistant.io/start/research-and-interoperability/).
 
