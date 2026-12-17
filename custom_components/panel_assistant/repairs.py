@@ -81,6 +81,11 @@ from .repairs_failure import (
     update_failure_entry_id,
     updates_reached,
 )
+from .repairs_floor import (
+    ISSUE_RENDERER_BELOW_FLOOR,
+    RendererBelowFloorFlow,
+    floor_issue_id,
+)
 from .repairs_permission import (
     ISSUE_PANEL_PERMISSIONS,
     permission_issue_id,
@@ -1334,6 +1339,11 @@ async def async_create_fix_flow(
         if not isinstance(entry_id, str) or issue_id != root_issue_id(entry_id):
             raise UnknownStep
         return PanelRootLostFlow(entry_id)
+    if issue_id.startswith(f"{ISSUE_RENDERER_BELOW_FLOOR}_"):
+        entry_id = values.get("entry_id")
+        if not isinstance(entry_id, str) or issue_id != floor_issue_id(entry_id):
+            raise UnknownStep
+        return RendererBelowFloorFlow(entry_id)
     if issue_id.startswith(f"{ISSUE_REMOVE_FROM_PANEL}_"):
         entry_id = values.get("entry_id")
         if not isinstance(entry_id, str) or issue_id != removal_issue_id(entry_id):

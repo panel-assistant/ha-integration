@@ -38,7 +38,6 @@ from .build_feed import (
 from .client import UpdateRejectedError, _version_key
 from .const import (
     CONF_DEVICE_SETUP_OWED,
-    CONF_TRANSPORT_USER_ID,
     DOMAIN,
     update_unique_id,
 )
@@ -72,7 +71,7 @@ from .repairs_update_route import (
     update_route_issue_revision,
 )
 from .repairs_upgrade import runs_old_app
-from .repairs_webview import async_update_webview, webview_policy_for_entry
+from .repairs_webview import async_update_webview, webview_offer_ready
 from .rest_api_fallback import paired_session_required
 from .status import PanelCachedUpdate
 from .transport_sessions import async_get_sessions, session_manages
@@ -99,7 +98,6 @@ from .update_route import (
     session_route,
 )
 from .update_staging import BuildDelivery
-from .webview import candidate_refusal
 
 _AWAITING_CONFIRMATION_SUMMARY = "Tap Install on the panel to finish the update."
 AWAITING_CONFIRMATION_ATTRIBUTE = "awaiting_confirmation"
@@ -792,22 +790,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             if snapshot is not None and snapshot.status is not None
             else None
         )
-        return (
-            entry is not None
-            and bool(entry.data.get(CONF_TRANSPORT_USER_ID))
-            and app_latest == self._running_version()
-            and observation is not None
-            and observation.supported
-            and observation.eligible
-            and observation.candidate_sha256 is not None
-            and observation.transaction_state in (None, "installed")
-            and candidate_refusal(
-                observation,
-                webview_policy_for_entry(
-                    self.hass, self._entry_id, observation.profile_id
-                ),
-            )
-            is None
+        return app_latest == self._running_version() and webview_offer_ready(
+            self.hass, entry, observation
         )
 
     def _app_latest_version(self) -> str | None:

@@ -79,6 +79,7 @@ from .local_account_transport import panel_auth_matches
 from .panel_operations import idle_panel_operation_revision
 from .panel_storage import StorageUsage, async_get_panel_storage
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
+from .repairs_floor import async_reconcile_floor_issue
 from .repairs_permission import (
     async_reconcile_permission_issue,
     async_record_permission_reading,
@@ -1162,6 +1163,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             async_reconcile_entity_hold_issue(self.hass, entry, status)
             async_reconcile_root_issue(self.hass, entry, status)
             await async_reconcile_webview_issue(self.hass, entry, status)
+            async_reconcile_floor_issue(self.hass, entry, status)
         if (
             entry is not None
             and setup_revision is not None
@@ -1411,6 +1413,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             async_reconcile_entity_hold_issue(self.hass, entry, status)
             async_reconcile_root_issue(self.hass, entry, status)
             await async_reconcile_webview_issue(self.hass, entry, status)
+            async_reconcile_floor_issue(self.hass, entry, status)
         return PanelSnapshot(
             health=health,
             status=status,

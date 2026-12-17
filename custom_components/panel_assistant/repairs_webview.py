@@ -51,6 +51,31 @@ def webview_policy_for_entry(
     return resolve_webview_policy(hass, entry_id, profile_id)
 
 
+def webview_offer_ready(
+    hass: HomeAssistant, entry: ConfigEntry | None, observation: WebViewStatus | None
+) -> bool:
+    """The panel offers a WebView Panel Assistant may install now.
+
+    One rule for the update entity's WebView offer and the modern floor Repair:
+    a bound panel, an eligible candidate within its profile, and no WebView
+    work running or left unfinished.
+    """
+    return (
+        entry is not None
+        and bool(entry.data.get(CONF_TRANSPORT_USER_ID))
+        and observation is not None
+        and observation.supported
+        and observation.eligible
+        and observation.candidate_sha256 is not None
+        and observation.transaction_state in (None, "installed")
+        and candidate_refusal(
+            observation,
+            webview_policy_for_entry(hass, entry.entry_id, observation.profile_id),
+        )
+        is None
+    )
+
+
 async def async_reconcile_webview_issue(
     hass: HomeAssistant, entry: ConfigEntry, status: PanelStatus
 ) -> None:

@@ -46,6 +46,7 @@ STRINGS = json.loads(
 )["issues"]
 # Repairs that tell the owner something rather than report a failure.
 INFORMATIONAL = {
+    "renderer_below_floor",
     "another_home_assistant",
     "home_screen_kept",
     "old_app_needs_090",
