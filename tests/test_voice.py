@@ -1345,3 +1345,35 @@ async def test_a_central_word_still_installing_is_not_offered_as_active(
         },
     )
     assert configuration["result"]["active_wake_words"] == ["okay_nabu"]
+
+
+async def test_the_support_report_shows_the_voice_setting_panel_assistant_holds(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+) -> None:
+    """A report says whether the panel's voice setting arrived, and what it said.
+
+    The permissions Repair judges the microphone by this setting; a report
+    without it cannot tell voice on from a setting that never arrived.
+    """
+    from custom_components.panel_assistant.panel_report import panel_report_copy
+
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    assert "panel.transport.voice: null" in panel_report_copy(hass, entry).splitlines()
+    assert (
+        await panel.configure(
+            enabled=False,
+            microphone={"presence": "unproven", "check": "no_audio", "detail": "EIO"},
+        )
+    )["success"]
+    lines = panel_report_copy(hass, entry).splitlines()
+    for line in (
+        "panel.transport.voice.enabled: False",
+        "panel.transport.voice.microphone.presence: unproven",
+        "panel.transport.voice.microphone.check: no_audio",
+    ):
+        assert line in lines, line
+    # The capture error is the panel's own text: only its Repair says it.
+    assert not any("EIO" in line for line in lines)
