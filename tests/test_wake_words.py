@@ -1230,3 +1230,18 @@ async def test_a_community_model_that_arrives_in_pieces_is_read_whole(
         )
     assert reply["success"], reply
     await _until_imports(kitchen, 1)
+
+
+@pytest.mark.parametrize(
+    ("word_id", "model"),
+    [("hey_pickle", "\x80"), ("hey_pickle\n", base64.b64encode(MODEL).decode())],
+)
+async def test_malformed_import_is_skipped_without_saving_a_shared_word(
+    hass: HomeAssistant, hass_storage: dict[str, Any], word_id: str, model: str
+) -> None:
+    await wake_words.async_get_shared_wake_words(hass).async_record(
+        "source",
+        {"manifest": MANIFEST, "model": model},
+        {"id": word_id, "wake_word": "Hey Pickle"},
+    )
+    assert wake_words.STORAGE_KEY not in hass_storage

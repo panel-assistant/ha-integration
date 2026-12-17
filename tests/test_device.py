@@ -704,6 +704,7 @@ async def test_sparse_polls_keep_metadata_and_an_empty_address_list_clears_links
     ("macs", "kept"),
     [
         ('"00:1a:2b:3c:4d:5e"', []),
+        (r'["00:1a:2b:3c:4d:5e\n"]', []),
         ('["00:1A:2B:3C:4D:5E","001a2b3c4d5e",1,"00:1a:2b:3c:4d:5e"]', [SHELLY_MAC]),
         (
             '["00:00:00:00:00:01","00:00:00:00:00:02","00:00:00:00:00:03",'
