@@ -174,9 +174,12 @@ async def _panel(
     capabilities: tuple[str, ...] = FOLLOWS,
     stop_word: bool | None = False,
     central: Any = 1,
+    offer: dict[str, Any] | None = None,
 ) -> VoicePanelStandIn:
     client = await hass_ws_client(hass, token)
-    hello = _hello(did=did, capabilities=list(capabilities), shared_settings={})
+    hello = _hello(
+        did=did, capabilities=list(capabilities), shared_settings=offer or {}
+    )
     if central is not None:
         # The hello field of an app that follows the central voice settings.
         hello["voice_central"] = central

@@ -124,6 +124,53 @@ def _apps() -> dict[str, App]:
 ALL = ["okay_nabu", "hey_jarvis", "alexa", "hey_mycroft"]
 
 
+async def test_restore_with_different_contributors(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    identities: None,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+) -> None:
+    """An old central record must not hide the local words after a restore."""
+    await _second_entry(hass, hass_read_only_user.id, name="beta")
+    token = hass_read_only_access_token
+    backup = SharedSettings(hass)
+    await backup.async_load()
+    beta = await _panel(hass, hass_ws_client, token, did=OTHER_DID)
+    await beta.report(["okay_nabu"])
+    await _settle(hass)
+    await _card(hass, hass_ws_client)
+    held = beta.applies[-1]["args"]
+    assert held["settings"]["voice"]["wake_words"] == ["okay_nabu"]
+    beta.stop()
+    await beta.ws.close()
+    await _settle(hass)
+
+    # Restore the pre-seed backup and reach the same revision with alpha alone.
+    hass.data[DOMAIN][DATA_SHARED_SETTINGS] = backup
+    alpha = await _panel(hass, hass_ws_client, token)
+    await alpha.report(["okay_nabu"])
+    await _settle(hass)
+    await _card(hass, hass_ws_client)
+    assert backup.revision == held["revision"]
+    assert backup.voice == held["settings"]["voice"]
+    beta = await _panel(
+        hass,
+        hass_ws_client,
+        token,
+        did=OTHER_DID,
+        offer={key: held[key] for key in ("id", "revision")},
+    )
+    assert beta.voices == [None]
+    await beta.report(["alexa"])
+    await _settle(hass)
+    assert beta.voices[-1]["wake_words"] == ["okay_nabu", "alexa"]
+    assert alpha.voices[-1] == beta.voices[-1]
+    alpha.stop()
+    beta.stop()
+
+
 @pytest.mark.parametrize("during", ["arrival", "edit", "reconnect", "missing stop"])
 async def test_reports_during_a_stop_word_read(
     during: str,

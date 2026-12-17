@@ -331,14 +331,18 @@ class SharedSettings:
 
     @property
     def token(self) -> str:
-        """The ``id`` a panel echoes: the installation, revision and values.
+        """The ``id`` a panel echoes: installation, revision, values and delivery.
 
         A digest rather than the installation alone, so a Home Assistant
         restored from an older backup and edited back up to a revision number
         a panel already holds still sends an ``id`` that panel does not hold.
         """
+        parts = [self._installation, self._revision, self._settings()]
+        if self._voice is not None and self._voice["growing"]:
+            # After a restore the same words may go to different panels.
+            parts.append(sorted(self._voice["contributed"]))
         material = json.dumps(
-            [self._installation, self._revision, self._settings()],
+            parts,
             sort_keys=True,
             separators=(",", ":"),
         )
