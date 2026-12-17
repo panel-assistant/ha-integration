@@ -86,6 +86,14 @@ def test_the_served_frontend_is_read_whatever_its_version() -> None:
     assert served.state(f"{served.chromium - 1}.0.0.0") == "below"
 
 
+def test_a_missing_frontend_package_is_unknown() -> None:
+    with patch(
+        "homeassistant.components.frontend._frontend_root",
+        side_effect=ImportError("hass_frontend"),
+    ):
+        assert _read_served_floor() is None
+
+
 def _webview(engine_version: str | None) -> Any:
     provider: dict[str, Any] = {"package": "com.android.webview"}
     if engine_version is not None:

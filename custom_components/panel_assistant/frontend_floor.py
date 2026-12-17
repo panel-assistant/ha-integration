@@ -80,11 +80,15 @@ def parse_modern_floor(html: str) -> ModernFloor | None:
 
 
 def _read_served_floor() -> ModernFloor | None:
-    """Parse the ``index.html`` of the installed frontend package (executor)."""
-    try:
-        import hass_frontend
+    """Parse the ``index.html`` Core's frontend serves (executor).
 
-        html = (Path(hass_frontend.where()) / "index.html").read_text(encoding="utf-8")
+    The path comes from the frontend component itself, which IndexView also
+    uses; Panel Assistant does not import or require the frontend package.
+    """
+    try:
+        from homeassistant.components.frontend import _frontend_root
+
+        html = (Path(_frontend_root(None)) / "index.html").read_text(encoding="utf-8")
     except (ImportError, OSError, UnicodeDecodeError) as error:
         _LOGGER.debug("Cannot read the served frontend: %s", error)
         return None
