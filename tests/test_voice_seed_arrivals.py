@@ -10,11 +10,14 @@ Each stand-in behaves as the app does: holding no central settings it
 reports its own, holding them it reports them as central.
 """
 
+import asyncio
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -27,6 +30,10 @@ from custom_components.panel_assistant.shared_settings import (
     VOICE_SEED_DELAY,
     SharedSettings,
     async_get_shared_settings,
+)
+from custom_components.panel_assistant.transport_sessions import (
+    async_get_sessions,
+    signal_session_changed,
 )
 from tests.test_shared_settings import _settle
 from tests.test_transport import DID, OTHER_DID, WsClientFactory
@@ -115,6 +122,91 @@ def _apps() -> dict[str, App]:
 
 
 ALL = ["okay_nabu", "hey_jarvis", "alexa", "hey_mycroft"]
+
+
+@pytest.mark.parametrize("during", ["arrival", "edit", "reconnect", "missing stop"])
+async def test_reports_during_a_stop_word_read(
+    during: str,
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    identities: None,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+) -> None:
+    """Only a complete, current report can move a panel off its local settings."""
+    other = await _second_entry(hass, hass_read_only_user.id)
+    _name_panels(hass)
+    token = hass_read_only_access_token
+    alpha = await _panel(hass, hass_ws_client, token)
+    beta = await _panel(hass, hass_ws_client, token, did=OTHER_DID)
+    await alpha.report(["okay_nabu"])
+    await _settle(hass)
+    due = dt_util.utcnow() + timedelta(seconds=VOICE_SEED_DELAY + 1)
+    if during != "arrival":
+        async_fire_time_changed(hass, due)
+        await _settle(hass)
+
+    # Hold the first config.values reply, leaving both WebSockets free.
+    waiting = alpha if during == "arrival" else beta
+    send = waiting.ws.send_json_auto_id
+    reply: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
+
+    async def hold(message: dict[str, Any]) -> Any:
+        if not reply.done() and "settings" in message.get("result", {}):
+            reply.set_result(message)
+            return None
+        return await send(message)
+
+    with patch.object(waiting.ws, "send_json_auto_id", hold):
+        if during == "arrival":
+            async_fire_time_changed(hass, due)
+        else:
+            await beta.report(["hey_jarvis"], {"hey_jarvis": "old"})
+        async with asyncio.timeout(5):
+            answer = await reply
+    if during == "reconnect":
+        beta.stop()
+        beta = await _panel(hass, hass_ws_client, token, did=OTHER_DID)
+        assert not any(beta.voices)
+    if during == "missing stop":
+        answer["result"]["settings"] = {}
+        await send(answer)
+        await _settle(hass)
+        assert not any(beta.voices)
+        assert alpha.voices[-1]["wake_words"] == ["okay_nabu"]
+    beta.stop_word = True
+    reported = asyncio.Event()
+
+    @callback
+    def changed() -> None:
+        session = async_get_sessions(hass).get(other.entry_id)
+        if session and session.voice and session.voice.active == ("alexa",):
+            reported.set()
+
+    remove = async_dispatcher_connect(
+        hass, signal_session_changed(other.entry_id), changed
+    )
+    try:
+        await beta.report(["alexa"], {"alexa": "new"})
+        async with asyncio.timeout(5):
+            await reported.wait()
+    finally:
+        remove()
+    if during in ("arrival", "edit"):
+        await send(answer)
+    await _settle(hass)
+    alpha.stop()
+    beta.stop()
+    expected = {
+        "wake_words": ["okay_nabu", "alexa"],
+        "pipelines": {"alexa": "new"},
+        "stop_word": True,
+    }
+    assert async_get_shared_settings(hass).voice == expected
+    assert alpha.voices[-1] == beta.voices[-1] == expected
+    assert all(voice is None or voice == expected for voice in beta.voices)
+
 
 # id: (steps, the central voice settings at the end, words whose pipeline a
 # panel gave up for the one already set, panels that arrived after the

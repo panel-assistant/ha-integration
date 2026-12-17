@@ -377,6 +377,47 @@ async def test_a_restart_with_no_panels_seeds_from_the_first_and_the_rest_follow
     beta.stop()
 
 
+@pytest.mark.parametrize("late", [False, True], ids=["initial", "late"])
+async def test_a_panel_stays_local_until_all_its_words_fit(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    identities: None,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    late: bool,
+) -> None:
+    await _second_entry(hass, hass_read_only_user.id, name="beta")
+    _name_panels(hass)
+    alpha = await _panel(hass, hass_ws_client, hass_read_only_access_token)
+    first = [f"alpha_{i}" for i in range(17)]
+    second = [f"beta_{i}" for i in range(16)]
+    await alpha.report(first)
+    await _settle(hass)
+    if late:
+        await _card(hass, hass_ws_client)
+    beta = await _panel(
+        hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID
+    )
+    await beta.report(second)
+    await _settle(hass)
+    if not late:
+        await _card(hass, hass_ws_client)
+
+    assert alpha.voices[-1] is not None
+    assert beta.voices and all(voice is None for voice in beta.voices)
+
+    # With one fewer active word the union fits the 32-word wire limit.
+    await beta.report(second[:-1])
+    await _settle(hass)
+    applied = beta.voices[-1]
+    assert applied is not None
+    assert applied["wake_words"] == first + second[:-1]
+    assert alpha.voices[-1] == applied
+    alpha.stop()
+    beta.stop()
+
+
 async def test_a_panel_reporting_before_the_delay_seeds_nothing(
     hass: HomeAssistant,
     entry: MockConfigEntry,
