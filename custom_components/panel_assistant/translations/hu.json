@@ -3462,6 +3462,7 @@
           "panel_home_pending": "A(z) {panel} panel még nem erősítette meg a kezdőképernyőjét. Ha az Android a kezdőképernyő kiválasztását kéri, válaszd a Panel Assistantot. Várd meg, amíg a panel visszatér a kezdőképernyőjére, majd ha ez a javítás még nyitva van, válaszd újra a Mehet gombot.",
           "panel_setup_timeout": "Lejárt a Home Assistant várakozási ideje, mielőtt a(z) {panel} panel befejezte volna a műveletet. Nézd meg, maradt-e hátra beállítás vagy jóváhagyás a panelen, majd válaszd újra a Mehet gombot.",
           "panel_setup_failed": "A Home Assistant nem tudta befejezni a(z) {panel} panel beállítását. Újabb próbálkozás előtt nézd meg a panel üzeneteit, és kövesd a Javítások súgóját.",
+          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
           "cannot_connect": "Nem sikerült érvényes Panel Assistant-állapotvégponthoz csatlakozni.",
           "invalid_install_address": "Enter only the panel hostname or IP address.",
           "install_resolution_failed": "A Home Assistant nem tudta feloldani a panel címét. Ellenőrizd a címet és a helyi DNS-t, majd próbálkozz újra.",

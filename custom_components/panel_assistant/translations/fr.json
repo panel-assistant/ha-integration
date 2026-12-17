@@ -3462,6 +3462,7 @@
           "panel_home_pending": "{panel} n’a pas encore confirmé son écran d’accueil. Si Android vous propose de choisir un écran d’accueil, sélectionnez Panel Assistant. Attendez que le panneau revienne à son écran d’accueil, puis sélectionnez de nouveau « Valider » si cette réparation est toujours ouverte.",
           "panel_setup_timeout": "Le délai d’attente de Home Assistant a expiré avant que {panel} ait terminé. Vérifiez s’il reste des demandes de configuration ou d’autorisation sur le panneau, puis sélectionnez de nouveau « Valider ».",
           "panel_setup_failed": "Home Assistant n’a pas pu terminer la configuration sur {panel}. Vérifiez les messages affichés sur l’écran du panneau et suivez les instructions de l’aide sur les réparations avant de réessayer.",
+          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
           "cannot_connect": "Impossible de se connecter à un point de terminaison d'état Panel Assistant valide.",
           "invalid_install_address": "Saisissez uniquement le nom d’hôte ou l’adresse IP du panneau.",
           "install_resolution_failed": "Home Assistant n'a pas pu résoudre l'adresse de ce panneau. Vérifiez l'adresse et le DNS local, puis réessayez.",

@@ -1486,6 +1486,9 @@ async def async_attempt(
                 return blocked("panel_connection_unavailable", detail, admin=refusal)
             if err.code is adb.InstallAdbErrorCode.TARGET_CHANGED:
                 return blocked("panel_identity_changed", detail, admin=refusal)
+        if getattr(err, "recovery_refused", False):
+            # Network ADB worked and ran the recovery helper, which stopped at once.
+            return blocked("panel_recovery_refused", detail, admin=refusal)
         return blocked("panel_setup_failed", detail, admin=refusal)
     finally:
         try:

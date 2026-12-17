@@ -3462,6 +3462,7 @@
           "panel_home_pending": "{panel} aún no ha confirmado su pantalla de inicio. Si Android muestra un selector de pantalla de inicio, selecciona allí Panel Assistant. Espera a que el panel vuelva a su pantalla de inicio y vuelve a seleccionar «Enviar» si esta reparación sigue abierta.",
           "panel_setup_timeout": "Se ha agotado el tiempo de espera de Home Assistant para que {panel} termine. Comprueba si quedan solicitudes de configuración o autorización pendientes en el panel y vuelve a seleccionar «Enviar».",
           "panel_setup_failed": "Home Assistant no ha podido terminar la configuración de {panel}. Busca mensajes en la pantalla del panel y sigue la ayuda de Reparaciones antes de volver a intentarlo.",
+          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
           "cannot_connect": "No se puede conectar a un punto de conexión de estado válido de Panel Assistant.",
           "invalid_install_address": "Introduce solo el nombre de host o la dirección IP del panel.",
           "install_resolution_failed": "Home Assistant no ha podido resolver la dirección de este panel. Comprueba la dirección y el DNS local y vuelve a intentarlo.",

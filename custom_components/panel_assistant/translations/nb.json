@@ -3462,6 +3462,7 @@
           "panel_home_pending": "{panel} har ikke bekreftet startskjermen ennå. Hvis Android ber deg velge startskjerm, velger du Panel Assistant. Vent til panelet går tilbake til startskjermen, og velg «Send inn» på nytt hvis denne reparasjonen fortsatt er åpen.",
           "panel_setup_timeout": "Ventetiden gikk ut før Home Assistant fikk bekreftet at {panel} var ferdig. Sjekk om det gjenstår oppsett eller godkjenning på panelet, og velg «Send inn» på nytt.",
           "panel_setup_failed": "Home Assistant kunne ikke fullføre oppsettet på {panel}. Sjekk om panelet viser meldinger, og følg reparasjonsveiledningen før du prøver på nytt.",
+          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
           "cannot_connect": "Kunne ikke koble til et gyldig endepunkt for helsestatus i Panel Assistant.",
           "invalid_install_address": "Enter only the panel hostname or IP address.",
           "install_resolution_failed": "Home Assistant kunne ikke slå opp denne paneladressen. Sjekk adressen og lokal DNS, og prøv på nytt.",

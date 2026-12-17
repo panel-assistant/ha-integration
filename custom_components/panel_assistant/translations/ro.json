@@ -3462,6 +3462,7 @@
           "panel_home_pending": "{panel} nu și-a confirmat încă ecranul de pornire. Dacă Android afișează un selector pentru ecranul de pornire, alege Panel Assistant acolo. Așteaptă ca panoul să revină la ecranul de pornire, apoi alege din nou Trimite dacă această remediere este încă deschisă.",
           "panel_setup_timeout": "Timpul de așteptare al Home Assistant a expirat înainte ca {panel} să termine. Verifică dacă pe panou mai sunt solicitări de configurare sau de aprobare, apoi alege din nou Trimite.",
           "panel_setup_failed": "Home Assistant nu a putut finaliza configurarea pe {panel}. Verifică mesajele de pe ecranul panoului și urmează ajutorul pentru remedieri înainte de a încerca din nou.",
+          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
           "cannot_connect": "Nu s-a putut stabili o conexiune la un punct final valid de verificare a stării Panel Assistant.",
           "invalid_install_address": "Enter only the panel hostname or IP address.",
           "install_resolution_failed": "Home Assistant nu a putut rezolva adresa acestui panou. Verifică adresa și DNS-ul local, apoi încearcă din nou.",

@@ -205,6 +205,7 @@ async def async_bootstrap(
             # The recovery helper exited at once: nothing was launched to wait
             # for, and network ADB itself worked, so this is not unreachable.
             err = adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_RESPONSE_INVALID)
+            err.recovery_refused = True  # type: ignore[attr-defined]
             err.local_step = (  # type: ignore[attr-defined]
                 "network bootstrap: the recovery helper exited at once "
                 f"(status {refused[1]})"

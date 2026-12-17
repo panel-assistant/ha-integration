@@ -3462,6 +3462,7 @@
           "panel_home_pending": "{panel} ei ole vielä vahvistanut aloitusnäyttöään. Jos Android pyytää valitsemaan aloitusnäytön, valitse Panel Assistant. Odota, että paneeli palaa aloitusnäyttöönsä, ja valitse Lähetä uudelleen, jos tämä korjaus on yhä auki.",
           "panel_setup_timeout": "Home Assistant ei ehtinyt saada vahvistusta paneelin {panel} vaiheen päättymisestä. Tarkista, odottaako paneelissa vielä käyttöönotto- tai hyväksyntäkehotteita, ja valitse sitten Lähetä uudelleen.",
           "panel_setup_failed": "Home Assistant ei voinut viimeistellä paneelin {panel} käyttöönottoa. Tarkista paneelin näytössä näkyvät viestit ja noudata Korjausten ohjetta ennen uutta yritystä.",
+          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
           "cannot_connect": "Kelvolliseen Panel Assistantin toimintakuntorajapintaan ei voitu muodostaa yhteyttä.",
           "invalid_install_address": "Enter only the panel hostname or IP address.",
           "install_resolution_failed": "Home Assistant ei pystynyt selvittämään paneelin osoitetta. Tarkista osoite ja paikallinen DNS ja yritä uudelleen.",

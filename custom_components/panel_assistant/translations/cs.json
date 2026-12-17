@@ -3462,6 +3462,7 @@
           "panel_home_pending": "Panel {panel} ještě nepotvrdil domovskou obrazovku. Pokud Android nabídne výběr domovské obrazovky, vyberte Panel Assistant. Počkejte, až se panel vrátí na domovskou obrazovku. Pokud je tato oprava stále otevřená, znovu zvolte Odeslat.",
           "panel_setup_timeout": "Vypršel čas, po který Home Assistant čekal na dokončení nastavení panelu {panel}. Zkontrolujte, zda na panelu nezůstaly výzvy k nastavení nebo schválení. Poté znovu zvolte Odeslat.",
           "panel_setup_failed": "Home Assistant nemohl dokončit nastavení panelu {panel}. Zkontrolujte zprávy na obrazovce panelu a před dalším pokusem postupujte podle nápovědy k Opravám.",
+          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
           "cannot_connect": "Nelze se připojit k platnému koncovému bodu Panel Assistant pro kontrolu stavu.",
           "invalid_install_address": "Zadejte pouze název hostitele nebo IP adresu panelu.",
           "install_resolution_failed": "Home Assistant nedokázal přeložit tuto adresu panelu. Zkontrolujte adresu a místní DNS a pak to zkuste znovu.",

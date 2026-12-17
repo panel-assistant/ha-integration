@@ -3462,6 +3462,7 @@
           "panel_home_pending": "{panel} 尚未確認使用哪個主畫面。如果 Android 顯示主畫面選擇器，請選取 Panel Assistant。等面板回到主畫面後，如果這項修復事項仍未關閉，再次選取「傳送」。",
           "panel_setup_timeout": "Home Assistant 等待 {panel} 完成作業時已逾時。請查看面板是否還有設定或授權提示，再次選取「傳送」。",
           "panel_setup_failed": "Home Assistant 無法完成 {panel} 的設定。請查看面板畫面上的訊息，依照修復說明操作後再試一次。",
+          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
           "cannot_connect": "無法連線到有效的 Panel Assistant 運作狀態端點。",
           "invalid_install_address": "Enter only the panel hostname or IP address.",
           "install_resolution_failed": "Home Assistant 無法解析這個面板位址。請檢查位址和區域網路的 DNS，再試一次。",

@@ -209,8 +209,9 @@ async def test_a_recovery_helper_that_exits_at_once_is_not_reported_launched(
     )
     assert f"device_setup.newest_attempt.local_route: {note}" in body
     assert "network bootstrap: launched" not in body
-    # Network ADB worked: the owner is not sent to check the connection.
-    assert result["errors"] == {"base": "panel_setup_failed"}
+    # Network ADB worked: the owner is not sent to check the connection, and
+    # is told the helper stopped at once.
+    assert result["errors"] == {"base": "panel_recovery_refused"}
     # Nothing was launched, so nothing is polled for or run again.
     assert readiness_polls == 1
     assert len(bootstraps) == 1
