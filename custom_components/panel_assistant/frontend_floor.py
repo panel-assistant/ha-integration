@@ -15,9 +15,10 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from .const import DOMAIN
 
@@ -26,7 +27,11 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 _DATA_FLOOR = "modern_frontend_floor"
-_IS_MODERN = re.compile(r"isModern=/(.+?)/\.test\(navigator\.userAgent\)", re.S)
+_IS_MODERN = re.compile(
+    r"isModern=/(.+?)/\.test\(navigator\.userAgent\)(.*?)(?=</script>|;)", re.S
+)
+# The one extra condition current frontends add; anything else is unreadable.
+_KNOWN_TAIL = re.compile(r'(?:&&"findLast"in Array\.prototype)?')
 _CHROMIUM_VERSION = re.compile(r"\d+(?:\.\d+){1,3}")
 # The user agent of an Android System WebView, with the engine version filled in.
 _WEBVIEW_UA = (
@@ -57,7 +62,7 @@ class ModernFloor:
 def parse_modern_floor(html: str) -> ModernFloor | None:
     """Read the modern-build test from ``index.html``, or None when it has none."""
     match = _IS_MODERN.search(html)
-    if match is None:
+    if match is None or _KNOWN_TAIL.fullmatch(match.group(2).strip()) is None:
         return None
     try:
         test = re.compile(match.group(1))
@@ -92,11 +97,22 @@ def _read_served_floor() -> ModernFloor | None:
     return floor
 
 
-async def async_load_modern_floor(hass: HomeAssistant) -> None:
-    """Read the served frontend's floor once per Home Assistant run."""
+async def async_load_modern_floor(
+    hass: HomeAssistant, config: Mapping[str, Any]
+) -> None:
+    """Read the served frontend's floor once per Home Assistant run.
+
+    A development frontend (``development_repo`` or ``development_pr``) is not
+    the installed package, so its floor is left unknown.
+    """
     data = hass.data.setdefault(DOMAIN, {})
-    if _DATA_FLOOR not in data:
-        data[_DATA_FLOOR] = await hass.async_add_executor_job(_read_served_floor)
+    if _DATA_FLOOR in data:
+        return
+    frontend = config.get("frontend") or {}
+    if any(key in frontend for key in ("development_repo", "development_pr")):
+        data[_DATA_FLOOR] = None
+        return
+    data[_DATA_FLOOR] = await hass.async_add_executor_job(_read_served_floor)
 
 
 def modern_floor(hass: HomeAssistant) -> ModernFloor | None:

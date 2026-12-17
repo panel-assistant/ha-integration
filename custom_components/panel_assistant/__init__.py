@@ -196,7 +196,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         hass.data.setdefault(DOMAIN, {})[DATA_SETUP_TIMES] = times
         async_at_started(hass, _log_setup_time)
     # Read once per run, before any panel's status sensor reports against it.
-    await async_load_modern_floor(hass)
+    await async_load_modern_floor(hass, config)
     if CONF_NATIVE_ENTITIES in config.get(DOMAIN, {}):
         _LOGGER.warning(
             "%s: %s is no longer used and can be removed: every panel talks to"

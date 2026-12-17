@@ -319,7 +319,8 @@ def test_status_availability_and_attributes(
     """
     data = (
         SimpleNamespace(
-            health=SimpleNamespace(build=build, config_hash="h", ha_state="s")
+            health=SimpleNamespace(build=build, config_hash="h", ha_state="s"),
+            status=None,
         )
         if has_data
         else None
@@ -330,6 +331,7 @@ def test_status_availability_and_attributes(
         reachable=reachable,
         connected=connected,
         data=data,
+        hass=SimpleNamespace(data={}),
     )
     assert sensor.available is (available or notice is not None)
     attributes = sensor.extra_state_attributes
@@ -339,6 +341,9 @@ def test_status_availability_and_attributes(
     assert ("scope" in attributes) is (notice is not None)
     assert ("expected_back_ms" in attributes) is (notice is not None)
     assert ("build" in attributes) is has_data
+    if has_data:
+        # No status and no frontend floor read: the renderer is never "below".
+        assert attributes["renderer_floor"] == "unknown"
     if notice is not None:
         assert attributes["scope"] == notice.scope
 

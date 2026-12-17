@@ -14,6 +14,8 @@ from custom_components.panel_assistant.client import PanelInstallStatus
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.frontend_floor import (
     _read_served_floor,
+    async_load_modern_floor,
+    modern_floor,
     parse_modern_floor,
 )
 from custom_components.panel_assistant.webview import parse_webview
@@ -55,6 +57,23 @@ def test_an_unreadable_test_or_engine_is_unknown_never_below() -> None:
     assert floor is not None
     for engine in (None, "", "unknown", "131 beta"):
         assert floor.state(engine) == "unknown"
+
+
+def test_a_condition_it_cannot_read_is_unknown() -> None:
+    html = _fixture("20261125.5")
+    assert parse_modern_floor(html) is not None
+    for tail in ("&&false", '&&"findLast"in Object.prototype'):
+        changed = html.replace('&&"findLast"in Array.prototype', tail)
+        assert changed != html
+        assert parse_modern_floor(changed) is None
+
+
+@pytest.mark.parametrize("override", ["development_repo", "development_pr"])
+async def test_a_development_frontend_is_unknown(
+    hass: HomeAssistant, override: str
+) -> None:
+    await async_load_modern_floor(hass, {"frontend": {override: 1}})
+    assert modern_floor(hass) is None
 
 
 def test_the_served_frontend_is_read_whatever_its_version() -> None:
