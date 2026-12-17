@@ -70,6 +70,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
 from .repairs_microphone import async_reconcile_microphone_issue
+from .repairs_permission import async_reconcile_permission_issue_for_voice
 from .shared_settings import async_shared_settings
 from .transport_protocol import (
     _CONTROL_CHARACTERS,
@@ -474,6 +475,8 @@ def ws_voice_configuration(
             msg["id"], ERR_VOICE_UNAVAILABLE, "Voice was not granted to this session."
         )
         return
+    # Only turning voice on or off changes which grants the panel needs.
+    switched = session.voice is None or session.voice.enabled != msg["enabled"]
     session.voice = VoiceConfiguration(
         enabled=msg["enabled"],
         wake_words=tuple(
@@ -494,6 +497,8 @@ def ws_voice_configuration(
     async_get_sessions(hass).mark_changed(session)
     if (entry := hass.config_entries.async_get_entry(session.entry_id)) is not None:
         async_reconcile_microphone_issue(hass, entry, session.voice)
+        if switched:
+            async_reconcile_permission_issue_for_voice(hass, entry)
         async_get_shared_wake_words(hass).converge(entry.entry_id)
         if (shared := async_shared_settings(hass)) is not None:
             shared.voice_reported(session)

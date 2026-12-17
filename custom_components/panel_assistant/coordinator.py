@@ -81,6 +81,7 @@ from .panel_storage import StorageUsage, async_get_panel_storage
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
 from .repairs_permission import (
     async_reconcile_permission_issue,
+    async_record_permission_reading,
 )
 from .repairs_proximity import async_reconcile_proximity_issue
 from .repairs_root import async_reconcile_root_issue
@@ -951,6 +952,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     snapshot = PanelSnapshot(
                         health=health, status=None, status_error="unavailable"
                     )
+                    self._accept_no_permissions(entry)
             if session_unavailable and not session_manages(self._session()):
                 # If the panel disconnected during the outbound fallback, poll
                 # it as we do a panel without management on the next path.
@@ -1076,6 +1078,11 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         finally:
             release_panel_operation(self.hass, entry.entry_id)
 
+    def _accept_no_permissions(self, entry: ConfigEntry | None) -> None:
+        """An accepted snapshot without a status knows no grants, from now on."""
+        if entry is not None:
+            async_record_permission_reading(self.hass, entry, self, None)
+
     async def _async_read_session(self, session: PanelSession) -> PanelSnapshot:
         """Read health and status from the panel's own session."""
         entry = self._entry()
@@ -1150,7 +1157,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 translation_domain=DOMAIN, translation_key="health_address_retired"
             )
         if entry is not None:
-            async_reconcile_permission_issue(self.hass, entry, status)
+            async_reconcile_permission_issue(self.hass, entry, status, self)
             async_reconcile_proximity_issue(self.hass, entry, status)
             async_reconcile_entity_hold_issue(self.hass, entry, status)
             async_reconcile_root_issue(self.hass, entry, status)
@@ -1371,9 +1378,11 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             status = await self.client.async_get_status()
         except CannotConnectError:
             self._retire_http_status(status_carrier)
+            self._accept_no_permissions(entry)
             return PanelSnapshot(health=health, status=None, status_error="unavailable")
         except InvalidResponseError:
             self._retire_http_status(status_carrier)
+            self._accept_no_permissions(entry)
             return PanelSnapshot(
                 health=health, status=None, status_error="invalid_response"
             )
@@ -1394,9 +1403,10 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 translation_domain=DOMAIN, translation_key="health_address_retired"
             )
         if self._http_status_carrier != status_carrier:
+            self._accept_no_permissions(entry)
             return PanelSnapshot(health=health, status=None, status_error="unavailable")
         if entry is not None:
-            async_reconcile_permission_issue(self.hass, entry, status)
+            async_reconcile_permission_issue(self.hass, entry, status, self)
             async_reconcile_proximity_issue(self.hass, entry, status)
             async_reconcile_entity_hold_issue(self.hass, entry, status)
             async_reconcile_root_issue(self.hass, entry, status)
