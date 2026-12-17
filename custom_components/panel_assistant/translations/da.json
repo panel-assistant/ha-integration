@@ -3602,7 +3602,7 @@
           "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
           "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
           "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair goes away once the panel reports a WebView above the floor, and comes back if a WebView update is offered again.\n\n[Learn more]({learn_more_url})"
+          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
         }
       }
     }

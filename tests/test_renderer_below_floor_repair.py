@@ -397,6 +397,10 @@ async def test_an_install_it_cannot_confirm_says_so_without_naming_an_engine(
     )
     state = hass.states.get(entity_id or "")
     assert state is not None and (state.state == "on") is offered
+    # With nothing offered the Repair closes for now, as its text says.
+    assert (_issue(hass, entry) is None) is not offered
+    if not offered:
+        assert "may close for now" in text
 
 
 async def test_a_failed_install_points_to_the_update_repair_it_raised(
