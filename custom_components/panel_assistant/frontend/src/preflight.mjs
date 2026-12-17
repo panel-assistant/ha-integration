@@ -84,15 +84,17 @@ export function readIdentity(s, f = fail) {
 }
 /** Root SU means presence only: this never executes su or proves UID0. */
 export function readRootMode(s, f = fail) {
-  const uid = one(s.UID, null, f), secure = one(s.SECURE, ['0', '1'], f);
-  // DEBUGGABLE is read for shape only: it does not decide the mode.
+  const uid = one(s.UID, null, f);
+  // SECURE and DEBUGGABLE are read for shape only: they do not decide the mode.
+  one(s.SECURE, ['0', '1'], f);
   one(s.DEBUGGABLE, ['0', '1'], f);
   const su = one(s.SU, ['absent', 'present'], f);
   if (uid === '0') return 'root_adbd';
   if (uid === '2000' && su === 'present') return 'root_su';
-  // ro.debuggable=1 with shell adbd, ro.secure=1 and no su is an unrooted userdebug build
-  // (rooted debugging off): rootless. Keep this rule identical to adb_protocol._parse_root_mode.
-  if (uid === '2000' && secure === '1' && su === 'absent') return 'rootless';
+  // Shell adbd with no su is rootless even when ro.debuggable=1 or ro.secure=0
+  // (userdebug ROMs such as LineageOS without app su or rooted adbd). Keep this
+  // rule identical to adb_protocol._parse_root_mode.
+  if (uid === '2000' && su === 'absent') return 'rootless';
   f('root_state_ambiguous');
 }
 function isPackagePath(line) { return fullMatch(/^package:\/[^ \t]+$/, line); }
