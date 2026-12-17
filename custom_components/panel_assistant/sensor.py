@@ -25,6 +25,7 @@ from .coordinator import (
     PanelSnapshot,
 )
 from .device import version_with_build
+from .frontend_floor import modern_floor
 from .native import NativeEntity, async_setup_native_platform, enum_or_none
 from .panel_status import panel_status
 from .panel_storage import (
@@ -119,11 +120,18 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
         if snapshot is None:
             return availability
         health = snapshot.health
+        webview = snapshot.status.webview if snapshot.status is not None else None
+        engine = webview.provider_engine_version if webview is not None else None
+        floor = modern_floor(self.coordinator.hass)
         return {
             **availability,
             "build": health.build,
             "config_hash": health.config_hash,
             "home_assistant_state": health.ha_state,
+            # Whether this panel's WebView gets Home Assistant's modern dashboard build.
+            "renderer_engine": engine,
+            "modern_floor": floor.chromium if floor is not None else None,
+            "renderer_floor": floor.state(engine) if floor is not None else "unknown",
         }
 
 

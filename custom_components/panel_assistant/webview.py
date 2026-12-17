@@ -201,6 +201,8 @@ class WebViewStatus:
     candidate_version: str | None = None
     candidate_min_sdk: int | None = None
     candidate_max_sdk: int | None = None
+    # The Chromium version the provider's own user agent reports.
+    provider_engine_version: str | None = None
 
     @property
     def refused(self) -> bool:
@@ -492,6 +494,13 @@ def parse_webview(value: object) -> WebViewStatus:
     provider_package = (
         _text(provider.get("package")) if isinstance(provider, dict) else None
     )
+    # Informational only: an unexpected value is dropped, never a parse failure.
+    engine = provider.get("engine_version") if isinstance(provider, dict) else None
+    provider_engine_version = (
+        engine
+        if isinstance(engine, str) and re.fullmatch(r"\d+(?:\.\d+){1,3}", engine)
+        else None
+    )
     candidate = value.get("candidate")
     digest = size = candidate_package = candidate_version = None
     candidate_abis: tuple[str, ...] = ()
@@ -548,6 +557,7 @@ def parse_webview(value: object) -> WebViewStatus:
         candidate_version,
         candidate_min_sdk,
         candidate_max_sdk,
+        provider_engine_version,
     )
 
 
