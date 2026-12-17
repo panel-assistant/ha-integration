@@ -64,6 +64,7 @@
     "ha_certificate_untrusted_owner": "/home-assistant/repairs/#home-assistant-certificate",
     "another_home_assistant": "/home-assistant/repairs/#another-home-assistant",
     "dashboard_unfiltered": "/home-assistant/repairs/#dashboard-unfiltered",
-    "entity_filter_not_converged": "/home-assistant/repairs/#entity-filter-not-converged"
+    "entity_filter_not_converged": "/home-assistant/repairs/#entity-filter-not-converged",
+    "renderer_below_floor": "/hardware/guides/home-assistant-frontend-floor/#what-the-legacy-build-costs"
   }
 }

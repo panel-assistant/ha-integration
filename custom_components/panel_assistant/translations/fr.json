@@ -3586,6 +3586,23 @@
     "remove_previous_apps": {
       "title": "Supprimer les applications de l’ancienne configuration de {panel}",
       "description": "Vous pouvez continuer à utiliser Panel Assistant sur {panel} et retirer les applications de la configuration précédente lorsque vous êtes prêt.\n\n{panel} contient encore des applications de la configuration utilisée avant Panel Assistant : {apps}. Toutes leurs fonctions peuvent désormais être configurées depuis Home Assistant.\n\nPour les retirer :\n1. Ouvrez la [page Installer]({panel_install}) du panneau et désinstallez-y chaque application. Le panneau demande de confirmer chaque désinstallation. Panel Assistant reste installé.\n2. Cette réparation disparaît la prochaine fois que le panneau se connecte à Home Assistant.\n\nPour conserver les applications, ignorez cette réparation."
+    },
+    "renderer_below_floor": {
+      "title": "{panel} gets Home Assistant's older dashboard",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Update {panel}'s WebView",
+            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+          }
+        },
+        "abort": {
+          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
+          "update_unavailable": "The WebView update is no longer ready for this panel.\n\nTo fix:\n1. Check the panel's update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
+          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
+          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {

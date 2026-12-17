@@ -3586,6 +3586,23 @@
     "remove_previous_apps": {
       "title": "Elimină aplicațiile din configurația anterioară a panoului {panel}",
       "description": "Poți folosi în continuare Panel Assistant pe {panel} și poți elimina aplicațiile din configurația anterioară când ești gata.\n\nPe {panel} se află încă aplicații din configurația folosită înainte de Panel Assistant: {apps}. Toate funcțiile lor pot fi configurate acum din Home Assistant.\n\nPentru a le elimina:\n1. Deschide [pagina Instalare]({panel_install}) a panoului și dezinstalează fiecare aplicație de acolo. Panoul cere confirmare pentru fiecare. Panel Assistant rămâne instalat.\n2. Această remediere dispare data viitoare când panoul se conectează la Home Assistant.\n\nPentru a păstra aplicațiile, ignoră această remediere."
+    },
+    "renderer_below_floor": {
+      "title": "{panel} gets Home Assistant's older dashboard",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Update {panel}'s WebView",
+            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+          }
+        },
+        "abort": {
+          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
+          "update_unavailable": "The WebView update is no longer ready for this panel.\n\nTo fix:\n1. Check the panel's update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
+          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
+          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
