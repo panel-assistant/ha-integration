@@ -407,6 +407,7 @@ class _FailureStore:
         when: Callable[[], bool] | None = None,
         *,
         reopen_report: bool = False,
+        supersedes: Callable[[dict[str, Any]], bool] | None = None,
     ) -> None:
         async with self.lock:
             records = await self.load()
@@ -416,6 +417,12 @@ class _FailureStore:
             events = previous.get("events", [])
             if not isinstance(events, list):
                 events = []
+            if supersedes is not None:
+                events = [
+                    saved
+                    for saved in events
+                    if not (isinstance(saved, dict) and supersedes(saved))
+                ]
             recent = [*events, event]
             if len(recent) > _MAX_EVENTS:
                 # Drop the oldest diagnostics first. Keep unresolved goals,
@@ -676,6 +683,18 @@ def clear_install_failure_of(hass: HomeAssistant, adb_serial: str) -> None:
     )
 
 
+_BUNDLE_UNFINISHED = "The combined app and WebView update is unfinished"
+
+
+def _is_unverified_bundle(event: dict[str, Any], target_version: str | None) -> bool:
+    """The intent an update saved for its target before the panel had the app."""
+    return (
+        event.get("reason") == _BUNDLE_UNFINISHED
+        and event.get("app_verified") is not True
+        and event.get("target_version") == target_version
+    )
+
+
 async def async_record_update_bundle(
     hass: HomeAssistant,
     entry_id: str,
@@ -708,7 +727,7 @@ async def async_record_update_bundle(
         entry_id,
         "",
         target_version,
-        RuntimeError("The combined app and WebView update is unfinished"),
+        RuntimeError(_BUNDLE_UNFINISHED),
         artifact=artifact,
         webview_pending=paired,
         app_verified=app_verified,
@@ -963,6 +982,9 @@ async def async_record_update_failure(
         # An entry removed during the awaits above keeps neither report nor Repair.
         lambda: hass.config_entries.async_get_entry(entry_id) is entry,
         reopen_report=raise_issue,
+        # A later record for the same build replaces the intent an update saved
+        # before the app was delivered: a refused app has no WebView half.
+        supersedes=lambda saved: _is_unverified_bundle(saved, target_version),
     )
     if raise_issue:
         from .device_setup import async_update_failed

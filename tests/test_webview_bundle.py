@@ -345,3 +345,45 @@ async def test_rootless_panel_without_install_route_finishes_app_update(
         event.get("webview_pending")
         for event in await async_failure_events(hass, issue_id)
     )
+
+
+async def test_a_failure_replaces_only_its_own_targets_unverified_bundle(
+    hass: HomeAssistant,
+) -> None:
+    """App evidence and another target's intent outlive a later failure."""
+    from custom_components.panel_assistant.repairs_failure import (
+        async_record_update_bundle,
+        saved_apk_update,
+    )
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Panel",
+        data={CONF_ADDRESS: "panel.local", CONF_TRANSPORT_USER_ID: "owner"},
+    )
+    entry.add_to_hass(hass)
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    # A restart during the WebView step leaves only the app-verified intent;
+    # the WebView-only attempt that follows fails for the same build.
+    await async_record_update_bundle(hass, entry.entry_id, "0.9.10", None)
+    await async_record_update_bundle(
+        hass, entry.entry_id, "0.9.10", None, app_verified=True
+    )
+    webview_error = HomeAssistantError(
+        "The app is installed; its WebView update is unfinished",
+        translation_domain=DOMAIN,
+        translation_key="update_webview_unfinished",
+    )
+    await async_record_update_failure(
+        hass, entry.entry_id, "Panel", "0.9.10", webview_error, webview_pending=True
+    )
+    events = await async_failure_events(hass, issue_id)
+    assert saved_apk_update(events) is not None
+    assert saved_apk_update(events).get("app_verified") is True
+    # A cancelled update's intent for another build stays with that build.
+    await async_record_update_bundle(hass, entry.entry_id, "0.9.11", None)
+    await async_record_update_failure(
+        hass, entry.entry_id, "Panel", "0.9.12", RuntimeError("stage failed")
+    )
+    events = await async_failure_events(hass, issue_id)
+    assert any(event.get("target_version") == "0.9.11" for event in events)
