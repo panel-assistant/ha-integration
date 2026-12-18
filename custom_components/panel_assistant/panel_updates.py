@@ -61,6 +61,11 @@ from homeassistant.components.websocket_api.decorators import (
     require_admin,
     websocket_command,
 )
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntry,
+    ConfigEntryChange,
+)
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     EVENT_HOMEASSISTANT_STOP,
@@ -68,6 +73,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -79,6 +85,7 @@ from .update_offer import stable_retry_artifact
 
 if TYPE_CHECKING:
     from .release import ReleaseArtifact
+    from .repairs_failure import UnprovenAppBuild
     from .update import HaPaneldUpdateEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -117,9 +124,10 @@ class PanelUpdates:
         # The state listener on the panels' update entities, while it is on.
         self._unlisten: Callable[[], None] | None = None
         self._stopping = False
-        # App versions some panel was sent and has not shown it runs, as the
+        # App builds some panel was sent and has not shown it runs, as the
         # running pass last read them.
-        self._unproven: dict[str, str] = {}
+        self._unproven: dict[UnprovenAppBuild, str] = {}
+        self._unlisten_entries: Callable[[], None] | None = None
 
     @property
     def enabled(self) -> bool:
@@ -129,6 +137,9 @@ class PanelUpdates:
     async def async_load(self) -> None:
         """Read the choice; at the first load decide it once and save it."""
         self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._stop)
+        self._unlisten_entries = async_dispatcher_connect(
+            self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._entry_changed
+        )
         stored = await self._store.async_load()
         if isinstance(stored, dict) and isinstance(stored.get("enabled"), bool):
             self._enabled = stored["enabled"]
@@ -199,7 +210,10 @@ class PanelUpdates:
             if not renaming and (wake := self._timers.pop(entry_id, None)) is not None:
                 wake()
             self._listen()
-            # A panel that is gone no longer holds a build back from the rest.
+
+    @callback
+    def _entry_changed(self, change: ConfigEntryChange, entry: ConfigEntry) -> None:
+        if change is ConfigEntryChange.REMOVED and entry.domain == DOMAIN:
             self.poke()
 
     @callback
@@ -238,7 +252,7 @@ class PanelUpdates:
     @callback
     def poke(self) -> None:
         """Start a pass, or ask the running one to look again when it ends."""
-        if not self._enabled or self._stopping:
+        if not self._can_run():
             return
         # A flag, not the task: the task starts eagerly, and a state write in
         # its first step calls back here before it is assigned.
@@ -266,19 +280,26 @@ class PanelUpdates:
 
     async def _async_read_unproven(self) -> None:
         """Read which builds a panel was sent and has not shown it runs."""
-        from .repairs_failure import async_unproven_app_versions
+        from .repairs_failure import async_unproven_app_builds
 
-        found: dict[str, str] = {}
-        for entry_id, entity in list(self._entities.items()):
-            for version in await async_unproven_app_versions(self._hass, entry_id):
-                found.setdefault(version, entity.panel_name())
-        for version, panel in found.items():
-            if version not in self._unproven:
+        found: dict[UnprovenAppBuild, str] = {}
+        entries = self._hass.config_entries.async_entries(DOMAIN)
+        reports = await async_unproven_app_builds(
+            self._hass, (entry.entry_id for entry in entries)
+        )
+        for entry_id, builds in reports.items():
+            if (
+                entry := self._hass.config_entries.async_get_entry(entry_id)
+            ) is not None:
+                for build in builds:
+                    found.setdefault(build, entry.title)
+        for build, panel in found.items():
+            if build not in self._unproven:
                 _LOGGER.warning(
                     "Automatic panel updates to %s are stopped: %s was sent it "
                     "and has not come back on it. Use that panel's Repair to "
                     "try again or clear it",
-                    version,
+                    build.version,
                     panel,
                 )
         self._unproven = found
@@ -290,8 +311,6 @@ class PanelUpdates:
 
         With ``held``, a build some panel has not shown it runs is no one's.
         """
-        from .repairs_failure import app_version
-
         now = time.monotonic()
         due: list[tuple[str, str, HaPaneldUpdateEntity, str, ReleaseArtifact]] = []
         for entry_id, entity in self._entities.items():
@@ -299,7 +318,9 @@ class PanelUpdates:
             if offer is None:
                 continue
             target, artifact = offer
-            if held and app_version(target) in self._unproven:
+            if held and any(
+                build.matches(target, artifact) for build in self._unproven
+            ):
                 continue
             if self._repair_open(entry_id):
                 continue
@@ -320,9 +341,11 @@ class PanelUpdates:
 
     async def _run(self) -> None:
         try:
-            while self._enabled and not self._stopping:
+            while self._can_run():
                 self._again = False
                 await self._async_read_unproven()
+                if not self._can_run():
+                    break
                 picked = self._next()
                 if picked is None:
                     break
@@ -356,6 +379,9 @@ class PanelUpdates:
         if self._again:
             self.poke()
 
+    def _can_run(self) -> bool:
+        return self._enabled and not self._stopping
+
     def _schedule_retry(self, entry_id: str) -> None:
         """Wake for this panel when its retry is due; each panel has its own."""
         if self._stopping:
@@ -373,6 +399,9 @@ class PanelUpdates:
     @callback
     def _stop(self, _event: Event[Any]) -> None:
         self._stopping = True
+        if self._unlisten_entries is not None:
+            self._unlisten_entries()
+            self._unlisten_entries = None
         for wake in self._timers.values():
             wake()
         self._timers.clear()

@@ -8,7 +8,7 @@ import os
 import re
 import secrets
 import traceback
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from contextlib import suppress
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
@@ -1153,7 +1153,7 @@ def _unresolved_apk_updates(
     events: object, *, retractable: dict[str, Any] | None = None
 ) -> list[dict[str, Any]]:
     """Track each APK goal until a result for that goal settles its outcome."""
-    unresolved: dict[tuple[str, int | None, str], dict[str, Any]] = {}
+    unresolved: dict[UnprovenAppBuild, dict[str, Any]] = {}
     prior = None
     if not isinstance(events, list):
         return []
@@ -1163,12 +1163,7 @@ def _unresolved_apk_updates(
         target = event.get("target_version")
         if not isinstance(target, str):
             continue
-        artifact = event.get("artifact")
-        goal = (
-            target.partition(" build ")[0].removeprefix("v"),
-            _saved_target_code(target, artifact),
-            _saved_target_package(artifact),
-        )
+        goal = _saved_app_build(target, event.get("artifact"))
         reason = saved_panel_install_reason(event)
         if event.get("apk_refused") is True:
             continue
@@ -1185,7 +1180,18 @@ def _unresolved_apk_updates(
         ):
             # Legacy terminal reports carried the whole goal. Current attempts
             # settle their own submission through its exact callback.
-            unresolved.pop(goal, None)
+            for saved in tuple(unresolved):
+                if (
+                    saved.version == goal.version
+                    and saved.code == goal.code
+                    and saved.package == goal.package
+                    and (
+                        saved.sha256 is None
+                        or goal.sha256 is None
+                        or saved.sha256 == goal.sha256
+                    )
+                ):
+                    del unresolved[saved]
     retained = list(unresolved.values())
     if prior is not None:
         # Withdrawing the current attempt cannot settle an earlier one.
@@ -1370,8 +1376,42 @@ async def async_setup_update_pending(
     )
 
 
-async def async_unproven_app_versions(hass: HomeAssistant, entry_id: str) -> set[str]:
-    """The app versions sent to this panel that it has not answered for.
+@dataclass(frozen=True, slots=True)
+class UnprovenAppBuild:
+    """Saved identity of a dispatched APK, including legacy receipts."""
+
+    version: str
+    code: int | None
+    package: str
+    sha256: str | None
+
+    def matches(self, target: str, artifact: ReleaseArtifact) -> bool:
+        """Match the offer with the identity available in the receipt."""
+        descriptor = artifact.descriptor
+        if self.version != app_version(target):
+            return False
+        if self.sha256 is not None and self.sha256 != artifact.sha256:
+            return False
+        return descriptor is None or (
+            self.package == descriptor.package_id
+            and (self.code is None or self.code == descriptor.version_code)
+        )
+
+
+def _saved_app_build(target: str, artifact: object) -> UnprovenAppBuild:
+    sha = artifact.get("sha256") if isinstance(artifact, dict) else None
+    return UnprovenAppBuild(
+        app_version(target),
+        _saved_target_code(target, artifact),
+        _saved_target_package(artifact),
+        sha if isinstance(sha, str) and sha else None,
+    )
+
+
+async def async_unproven_app_builds(
+    hass: HomeAssistant, entry_ids: Iterable[str]
+) -> dict[str, set[UnprovenAppBuild]]:
+    """Take one snapshot of unanswered app builds across the requested panels.
 
     A build is on this list from the moment its install request leaves Home
     Assistant until the panel reports that build, refuses it, says why the
@@ -1380,26 +1420,22 @@ async def async_unproven_app_versions(hass: HomeAssistant, entry_id: str) -> set
     before anything was sent, was never asked.
     """
     store = _failure_store(hass)
-    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    found: dict[str, set[UnprovenAppBuild]] = {}
     async with store.lock:
-        record = (await store.load()).get(issue_id, {})
-        events = record.get("events")
-        unresolved = _unresolved_apk_updates(events)
-    if record.get("owner_cleared") is True or not isinstance(events, list):
-        # The owner cleared the Repair: what is still awaited is theirs now.
-        return set()
-    silent: set[str] = set()
-    for sent in unresolved:
-        at = next(i for i, event in enumerate(events) if event is sent)
-        if not any(
-            isinstance(event, dict)
-            and event.get("target_version") == sent["target_version"]
-            and saved_panel_install_reason(event)
-            not in (None, "unknown_reply", "helper_failure")
-            for event in events[at + 1 :]
-        ):
-            silent.add(app_version(sent["target_version"]))
-    return silent
+        records = await store.load()
+        for entry_id in entry_ids:
+            record = records.get(panel_failure_issue_id(f"update:{entry_id}"), {})
+            if record.get("owner_cleared") is True:
+                # What is still awaited is the owner's now.
+                continue
+            # Typed retry results settle their own submission via its callback,
+            # never an older outstanding submission with the same label.
+            if builds := {
+                _saved_app_build(sent["target_version"], sent.get("artifact"))
+                for sent in _unresolved_apk_updates(record.get("events"))
+            }:
+                found[entry_id] = builds
+    return found
 
 
 def app_version(label: str) -> str:

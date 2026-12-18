@@ -396,12 +396,18 @@ class BuildDelivery:
             # an install that actually committed.
             if (
                 refuse_submission is not None
-                and attempt_id is not None
                 and self._panel_target_current(hass, panel)
                 and (
-                    isinstance(failure, StagedInstallRefusedError)
-                    or failure.install_reason
-                    in PANEL_INSTALL_FAILURE_REASONS - {"unknown_reply"}
+                    (
+                        isinstance(failure, StagedInstallRefusedError)
+                        and attempt_id is not None
+                    )
+                    or (
+                        isinstance(failure, PanelInstallFailureError)
+                        and failure.install_reason
+                        in PANEL_INSTALL_FAILURE_REASONS
+                        - {"unknown_reply", "helper_failure"}
+                    )
                 )
             ):
                 await refuse_submission()
