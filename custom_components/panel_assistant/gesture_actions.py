@@ -215,7 +215,9 @@ async def _async_fleet_gestures(
     hass: HomeAssistant, bindings: dict[str, str]
 ) -> tuple[dict[str, list[dict[str, str]]], frozenset[str]]:
     """Per trigger, the connected panels whose own choice is not the fleet's."""
-    entries = hass.config_entries.async_entries(DOMAIN)
+    entries = hass.config_entries.async_entries(
+        DOMAIN, include_ignore=False, include_disabled=False
+    )
     read = await asyncio.gather(
         *(_async_panel_gestures(hass, entry.entry_id) for entry in entries)
     )
@@ -280,7 +282,9 @@ async def ws_gestures_set(
     # ignoring a touch separate from assigning an executable action.
     if msg["action"] not in (NONE, IGNORE) and any(
         _predates_gestures(hass, entry.entry_id)
-        for entry in hass.config_entries.async_entries(DOMAIN)
+        for entry in hass.config_entries.async_entries(
+            DOMAIN, include_ignore=False, include_disabled=False
+        )
     ):
         connection.send_error(
             msg["id"], "gesture_unavailable", "A panel does not support gestures."

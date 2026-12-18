@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 from homeassistant.auth.const import GROUP_ID_USER
+from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryDisabler
 from homeassistant.const import EVENT_CALL_SERVICE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
@@ -818,6 +819,58 @@ async def test_card_with_a_pre_gesture_panel(
             recent.stop()
     finally:
         stable.stop()
+
+
+@pytest.mark.parametrize("ignored", [False, True], ids=["disabled", "ignored"])
+async def test_only_enabled_panels_limit_shared_gestures(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    ignored: bool,
+) -> None:
+    def old_panel(disabled_by: ConfigEntryDisabler | None) -> None:
+        old = MockConfigEntry(domain=DOMAIN, disabled_by=disabled_by)
+        old.add_to_hass(hass)
+        dr.async_get(hass).async_get_or_create(
+            config_entry_id=old.entry_id,
+            identifiers={(DOMAIN, old.entry_id)},
+            sw_version="1.0.10 (3196)",
+        )
+
+    if ignored:
+        MockConfigEntry(
+            domain=DOMAIN, source=SOURCE_IGNORE, unique_id=OTHER_DID, data={}
+        ).add_to_hass(hass)
+    else:
+        old_panel(ConfigEntryDisabler.USER)
+
+    def choices(view: dict[str, Any]) -> set[str]:
+        return {o["action"] for group in view["menu"] for o in group["options"]}
+
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    panel.actions = ["reload", "screensaver"]
+    try:
+        view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+        change = {"type": SET, "trigger": "two_up", "action": "screensaver"}
+        saved = await _admin(hass, hass_ws_client, change)
+        assert choices(view) == set(panel.actions)
+        assert saved["success"] and choices(saved["result"]) == set(panel.actions)
+
+        if ignored:
+            return
+
+        # An enabled offline panel still limits new choices, keeping the saved one.
+        old_panel(None)
+        denied = await _admin(hass, hass_ws_client, {**change, "action": "reload"})
+        after = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+        assert (
+            denied["error"]["code"],
+            choices(after),
+            after["bindings"]["two_up"],
+        ) == ("gesture_unavailable", set(), "screensaver")
+    finally:
+        panel.stop()
 
 
 async def test_card_offers_only_actions_shared_by_the_fleet(
