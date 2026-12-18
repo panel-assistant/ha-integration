@@ -632,3 +632,59 @@ async def test_shutdown_during_delivery_waits_for_actual_receipt_write(
         writer_release.set()
         hass.set_state(CoreState.running)
         await runner.cleanup()
+
+
+@pytest.mark.parametrize("blocked", ["lock", "write"])
+async def test_stalled_receipt_answers_once_and_keeps_custody(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    blocked: str,
+) -> None:
+    """A reply must not depend on an earlier panel's write or our own."""
+    import asyncio
+    import logging
+
+    from custom_components.panel_assistant.panel_logs import (
+        PanelLogRouter,
+        async_get_log_router,
+    )
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    grant = await _reliable(client)
+    batch = _report(grant["session"])
+    router = async_get_log_router(hass)
+    release = asyncio.Event()
+    write = router.receipt_store._async_write_data
+
+    async def stalled(data: dict[str, Any]) -> None:
+        await release.wait()
+        await write(data)
+
+    if blocked == "lock":
+        await router._receipt_lock.acquire()
+    else:
+        monkeypatch.setattr(router.receipt_store, "_async_write_data", stalled)
+    caplog.set_level(logging.DEBUG, logger=PanelLogRouter.__module__)
+    try:
+        # Leave room for all ten seconds of collector delivery in a 15 s session.
+        refused = await _send(client, batch, receive_timeout=4.5)
+        assert refused["error"]["code"] == "log_delivery_failed"
+        busy = await _send(client, batch)
+        assert busy["error"]["code"] == "log_busy"
+    finally:
+        release.set()
+        if blocked == "lock":
+            router._receipt_lock.release()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    # A stray late ACK would be consumed instead of the duplicate response.
+    replay = await _send(client, batch)
+    assert replay["result"]["duplicate"]
+    assert any(
+        record.levelno == logging.DEBUG and "receipt save" in record.message.lower()
+        for record in caplog.records
+    ) == (blocked == "write")
