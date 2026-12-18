@@ -22,7 +22,8 @@
     "panel_install_recovery_pm_failed": "Android n’a pas pu installer la mise à jour. Vérifiez le stockage interne du panneau et suivez le guide de récupération avant de sélectionner « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
     "panel_install_recovery_unknown_reply": "Le programme d’installation du panneau n’a pas donné de précisions sur le résultat. Vérifiez la version installée et l’espace de stockage interne disponible sur le panneau avant de sélectionner « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
     "panel_install_recovery_helper_failure": "Le programme d’installation du panneau a signalé un échec sans en indiquer la raison. Vérifiez l’espace de stockage interne disponible sur le panneau, puis sélectionnez « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
-    "install_portal_verifier": "Sur un Meta Portal, Panel Assistant désactive la vérification des paquets d’Android pour que son application puisse se mettre à jour elle-même. Le Portal cesse alors de vérifier que les nouvelles applications sont signées par Meta avant de les installer. Pour réactiver cette vérification, sélectionnez « Retirer de ce panneau » dans les options de Panel Assistant pour ce panneau."
+    "install_portal_verifier": "Sur un Meta Portal, Panel Assistant désactive la vérification des paquets d’Android pour que son application puisse se mettre à jour elle-même. Le Portal cesse alors de vérifier que les nouvelles applications sont signées par Meta avant de les installer. Pour réactiver cette vérification, sélectionnez « Retirer de ce panneau » dans les options de Panel Assistant pour ce panneau.",
+    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
   },
   "config": {
     "flow_title": "{name}",
@@ -2394,7 +2395,7 @@
         "step": {
           "init": {
             "title": "Vérifier l’installation sur le panneau",
-            "description": "Si le panneau affiche toujours votre tableau de bord, vous pouvez continuer à l’utiliser et reprendre la mise à jour plus tard.\n\nHome Assistant n’a pas pu vérifier que la mise à jour de Panel Assistant s’était terminée.\n\n1. Vérifiez que le panneau est allumé et connecté à son réseau Wi-Fi ou filaire habituel, puis ouvrez-y Panel Assistant.\n2. Ouvrez le rapport d’assistance ici pour voir l’erreur enregistrée, puis réessayez après l’avoir vérifiée.\n\n[Étapes de récupération]({repair_url}) · [En savoir plus]({learn_more_url})",
+            "description": "Si le panneau affiche toujours votre tableau de bord, vous pouvez continuer à l’utiliser et reprendre la mise à jour plus tard.\n\nHome Assistant n’a pas pu vérifier que la mise à jour de Panel Assistant s’était terminée.\n\n1. Vérifiez que le panneau est allumé et connecté à son réseau Wi-Fi ou filaire habituel, puis ouvrez-y Panel Assistant.\n2. Ouvrez le rapport d’assistance ici pour voir l’erreur enregistrée, puis réessayez après l’avoir vérifiée.\n\n[Étapes de récupération]({repair_url}) · [En savoir plus]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2490,7 +2491,7 @@
         "step": {
           "init": {
             "title": "Vérifier l’installation sur le panneau",
-            "description": "Si le panneau affiche toujours votre tableau de bord, vous pouvez continuer à l’utiliser et reprendre la mise à jour plus tard.\n\nHome Assistant n’a pas pu vérifier que la mise à jour de Panel Assistant s’était terminée.\n\n1. Vérifiez que le panneau est allumé et connecté à son réseau Wi-Fi ou filaire habituel, puis ouvrez-y Panel Assistant.\n2. {panel_install_guidance}\n\n[Étapes de récupération]({repair_url}) · [En savoir plus]({learn_more_url})",
+            "description": "Si le panneau affiche toujours votre tableau de bord, vous pouvez continuer à l’utiliser et reprendre la mise à jour plus tard.\n\nHome Assistant n’a pas pu vérifier que la mise à jour de Panel Assistant s’était terminée.\n\n1. Vérifiez que le panneau est allumé et connecté à son réseau Wi-Fi ou filaire habituel, puis ouvrez-y Panel Assistant.\n2. {panel_install_guidance}\n\n[Étapes de récupération]({repair_url}) · [En savoir plus]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2586,7 +2587,7 @@
         "step": {
           "init": {
             "title": "Vérifier l’installation sur le panneau",
-            "description": "Si le panneau affiche toujours votre tableau de bord, vous pouvez continuer à l’utiliser et reprendre la mise à jour plus tard.\n\nLe transfert de la mise à jour était d’environ {transfer_rate} KB/s avant son échec.\n\n1. Vérifiez la connexion Wi-Fi ou filaire du panneau. Redémarrez le panneau, puis choisissez l’option permettant de réessayer. Consultez les [étapes de récupération]({repair_url}).\n2. En cas de nouvel échec, consultez le rapport d’assistance et suivez les [étapes de récupération]({repair_url}).\n\n[En savoir plus]({learn_more_url})",
+            "description": "Si le panneau affiche toujours votre tableau de bord, vous pouvez continuer à l’utiliser et reprendre la mise à jour plus tard.\n\nLe transfert de la mise à jour était d’environ {transfer_rate} KB/s avant son échec.\n\n1. Vérifiez la connexion Wi-Fi ou filaire du panneau. Redémarrez le panneau, puis choisissez l’option permettant de réessayer. Consultez les [étapes de récupération]({repair_url}).\n2. En cas de nouvel échec, consultez le rapport d’assistance et suivez les [étapes de récupération]({repair_url}).\n\n[En savoir plus]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2682,7 +2683,7 @@
         "step": {
           "init": {
             "title": "Vérifier l’installation sur le panneau",
-            "description": "Panel Assistant est installé. Si votre tableau de bord se charge et fonctionne toujours, la mise à jour du moteur du navigateur peut attendre.\n\nLa mise à jour de WebView (le moteur du navigateur) ne s’est pas terminée.\n\n{webview_guidance}\n\n1. Ouvrez Panel Assistant sur le panneau et vérifiez que son tableau de bord se charge.\n2. Suivez le [guide de mise à jour de WebView pour ce modèle]({webview_guide_url}) et ouvrez le rapport d’assistance pour connaître la cause enregistrée avant de réessayer.\n\n[En savoir plus]({learn_more_url})",
+            "description": "Panel Assistant est installé. Si votre tableau de bord se charge et fonctionne toujours, la mise à jour du moteur du navigateur peut attendre.\n\nLa mise à jour de WebView (le moteur du navigateur) ne s’est pas terminée.\n\n{webview_guidance}\n\n1. Ouvrez Panel Assistant sur le panneau et vérifiez que son tableau de bord se charge.\n2. Suivez le [guide de mise à jour de WebView pour ce modèle]({webview_guide_url}) et ouvrez le rapport d’assistance pour connaître la cause enregistrée avant de réessayer.\n\n[En savoir plus]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",
@@ -2777,7 +2778,7 @@
         "step": {
           "init": {
             "title": "Vérifier l’installation sur le panneau",
-            "description": "Si le panneau affiche toujours votre tableau de bord, vous pouvez continuer à l’utiliser et revenir à cet échec plus tard.\n\nLa nouvelle tentative n’a pas abouti. L’erreur et le rapport restent disponibles.\n\n1. Vérifiez que le panneau est allumé et connecté à son réseau Wi-Fi ou filaire habituel, puis ouvrez-y Panel Assistant.\n2. Ouvrez le rapport d’assistance ici et lisez l’erreur enregistrée avant de réessayer. Effacer cette erreur n’autorise pas une installation.\n\n[Étapes de récupération]({repair_url}) · [En savoir plus]({learn_more_url})",
+            "description": "Si le panneau affiche toujours votre tableau de bord, vous pouvez continuer à l’utiliser et revenir à cet échec plus tard.\n\nLa nouvelle tentative n’a pas abouti. L’erreur et le rapport restent disponibles.\n\n1. Vérifiez que le panneau est allumé et connecté à son réseau Wi-Fi ou filaire habituel, puis ouvrez-y Panel Assistant.\n2. Ouvrez le rapport d’assistance ici et lisez l’erreur enregistrée avant de réessayer. Effacer cette erreur n’autorise pas une installation.\n\n[Étapes de récupération]({repair_url}) · [En savoir plus]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",
@@ -3062,7 +3063,7 @@
         "step": {
           "init": {
             "title": "Vérifier l’installation sur le panneau",
-            "description": "Si {panel} fonctionne comme prévu, vous pouvez continuer à l’utiliser et autoriser les mises à jour lorsque vous en aurez besoin.\n\nHome Assistant n’a pas encore l’autorisation de mettre le panneau à jour.\n\n1. Choisissez l’option permettant d’autoriser les mises à jour, puis envoyez le formulaire d’autorisation et acceptez la demande sur {panel}.\n2. Revenez à cette réparation et choisissez l’option permettant de relancer la mise à jour.\n\n[Étapes de récupération]({repair_url}) · [En savoir plus]({learn_more_url})",
+            "description": "Si {panel} fonctionne comme prévu, vous pouvez continuer à l’utiliser et autoriser les mises à jour lorsque vous en aurez besoin.\n\nHome Assistant n’a pas encore l’autorisation de mettre le panneau à jour.\n\n1. Choisissez l’option permettant d’autoriser les mises à jour, puis envoyez le formulaire d’autorisation et acceptez la demande sur {panel}.\n2. Revenez à cette réparation et choisissez l’option permettant de relancer la mise à jour.\n\n[Étapes de récupération]({repair_url}) · [En savoir plus]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Réessayer",
               "authorize_adb": "Autoriser les mises à jour",

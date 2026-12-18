@@ -1325,3 +1325,30 @@ async def test_the_setting_names_the_panel_that_stops_the_others(
     await async_clear_failure(hass, panel_failure_issue_id("update:a"))
     await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
     assert (await client.receive_json())["result"]["stopped_by"] == []
+
+
+@pytest.mark.parametrize("change", ["new-version", "same-label-new-apk"])
+async def test_the_setting_does_not_report_a_hold_for_a_different_offer(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_storage: dict[str, Any],
+    change: str,
+) -> None:
+    updates, (_, garage, porch) = await _three(hass, hass_storage, "unproven")
+    client = await hass_ws_client(hass)
+    for panel in (garage, porch):
+        if change == "new-version":
+            panel._attr_latest_version = "1.1.1"
+        else:
+            panel.sha256 = "1" * 64
+    # Read while the replacement is still on offer; no state write starts it.
+    await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
+    assert (await client.receive_json())["result"] == {
+        "enabled": True,
+        "stopped_by": [],
+    }
+    assert (garage.installs, porch.installs) == ([], [])
+    updates.poke()
+    await hass.async_block_till_done()
+    version = "1.1.1" if change == "new-version" else "1.1.0"
+    assert (garage.installs, porch.installs) == ([version], [version])

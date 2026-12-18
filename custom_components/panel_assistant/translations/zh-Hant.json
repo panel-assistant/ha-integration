@@ -22,7 +22,8 @@
     "panel_install_recovery_pm_failed": "Android 無法安裝更新。請先檢查面板的內部儲存空間並依照復原指南操作，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
     "panel_install_recovery_unknown_reply": "面板的安裝程式未說明作業結果。請先查看面板上安裝的版本和剩餘的內部儲存空間，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
     "panel_install_recovery_helper_failure": "面板的安裝程式回報失敗，但未說明原因。請查看面板還有多少內部儲存空間，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on."
+    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
+    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
   },
   "config": {
     "flow_title": "{name}",
@@ -2394,7 +2395,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "如果面板仍顯示原本的儀表板，可以繼續使用，等方便時再處理未完成的更新。\n\nHome Assistant 無法確認 Panel Assistant 是否已完成更新。\n\n1. 確認面板已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 請先查看此處的支援報告，瞭解記錄的錯誤。 核對錯誤後再重試。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
+            "description": "如果面板仍顯示原本的儀表板，可以繼續使用，等方便時再處理未完成的更新。\n\nHome Assistant 無法確認 Panel Assistant 是否已完成更新。\n\n1. 確認面板已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 請先查看此處的支援報告，瞭解記錄的錯誤。 核對錯誤後再重試。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2490,7 +2491,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "如果面板仍顯示原本的儀表板，可以繼續使用，等方便時再處理未完成的更新。\n\nHome Assistant 無法確認 Panel Assistant 是否已完成更新。\n\n1. 確認面板已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. {panel_install_guidance}\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
+            "description": "如果面板仍顯示原本的儀表板，可以繼續使用，等方便時再處理未完成的更新。\n\nHome Assistant 無法確認 Panel Assistant 是否已完成更新。\n\n1. 確認面板已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. {panel_install_guidance}\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2586,7 +2587,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "如果面板仍顯示原本的儀表板，可以繼續使用，等方便時再處理未完成的更新。\n\n更新傳輸失敗前，傳輸速度約為 {transfer_rate} KB/s。\n\n1. 檢查面板的 Wi-Fi 或有線網路連線。重啟面板，然後選擇重試選項。請參閱[復原步驟]({repair_url})。\n2. 如果再次失敗，請查看支援報告，並按照[復原步驟]({repair_url})操作。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "如果面板仍顯示原本的儀表板，可以繼續使用，等方便時再處理未完成的更新。\n\n更新傳輸失敗前，傳輸速度約為 {transfer_rate} KB/s。\n\n1. 檢查面板的 Wi-Fi 或有線網路連線。重啟面板，然後選擇重試選項。請參閱[復原步驟]({repair_url})。\n2. 如果再次失敗，請查看支援報告，並按照[復原步驟]({repair_url})操作。\n\n[瞭解詳情]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2682,7 +2683,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "Panel Assistant 已安裝。如果儀表板仍能加載並正常使用，可以稍後更新瀏覽器引擎。\n\nWebView（瀏覽器引擎）未完成更新。\n\n{webview_guidance}\n\n1. 在面板上開啟 Panel Assistant，檢查儀表板能否加載。\n2. 重試前，請按照[此型號的 WebView 更新指南]({webview_guide_url})操作，並開啟支援報告查看記錄的原因。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "Panel Assistant 已安裝。如果儀表板仍能加載並正常使用，可以稍後更新瀏覽器引擎。\n\nWebView（瀏覽器引擎）未完成更新。\n\n{webview_guidance}\n\n1. 在面板上開啟 Panel Assistant，檢查儀表板能否加載。\n2. 重試前，請按照[此型號的 WebView 更新指南]({webview_guide_url})操作，並開啟支援報告查看記錄的原因。\n\n[瞭解詳情]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2777,7 +2778,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "如果面板仍顯示原本的儀表板，可以繼續使用，等方便時再處理此次重試失敗。\n\n重試未完成，仍可查看錯誤及報告。\n\n1. 確認面板已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 重試前，請開啟此處的支援報告，查看記錄的錯誤。清除此錯誤不會授權安裝。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
+            "description": "如果面板仍顯示原本的儀表板，可以繼續使用，等方便時再處理此次重試失敗。\n\n重試未完成，仍可查看錯誤及報告。\n\n1. 確認面板已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 重試前，請開啟此處的支援報告，查看記錄的錯誤。清除此錯誤不會授權安裝。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "重試",
               "send_report": "傳送給開發者",
@@ -3062,7 +3063,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "如果 {panel} 運作符合預期，可以繼續使用，等到下次需要更新時再授權。\n\nHome Assistant 尚未獲准更新面板。\n\n1. 選擇允許更新的選項，送出授權表單，然後在 {panel} 上核准提示中的請求。\n2. 返回這項修復事項，選擇重試選項以重新嘗試更新。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
+            "description": "如果 {panel} 運作符合預期，可以繼續使用，等到下次需要更新時再授權。\n\nHome Assistant 尚未獲准更新面板。\n\n1. 選擇允許更新的選項，送出授權表單，然後在 {panel} 上核准提示中的請求。\n2. 返回這項修復事項，選擇重試選項以重新嘗試更新。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",

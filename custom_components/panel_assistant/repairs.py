@@ -486,7 +486,9 @@ class InstallerFailureFlow(RepairsFlow):
             and issue.translation_key != self._initial_issue_key
         )
         placeholders = await self._async_recovery_guidance(
-            events[-1] if events else {}, show_current_issue=show_current_issue
+            events[-1] if events else {},
+            show_current_issue=show_current_issue,
+            entry_id=entry_id,
         )
         if entry is not None:
             placeholders["panel"] = panel_display_name(self.hass, entry)
@@ -508,6 +510,7 @@ class InstallerFailureFlow(RepairsFlow):
         retry_result: str | None = None,
         *,
         show_current_issue: bool = False,
+        entry_id: str | None = None,
     ) -> dict[str, str]:
         """Explain the latest saved panel observation without starting more work."""
         # A retry can replace the registry issue while its original WebView
@@ -603,13 +606,26 @@ class InstallerFailureFlow(RepairsFlow):
                 f"{error_prefix}.{latest.get('reason')}",
                 errors[f"{error_prefix}.retry_failed"],
             )
+        stopped_guidance = ""
+        if entry_id is not None:
+            from .panel_updates import async_get_panel_updates
+
+            updates = async_get_panel_updates(self.hass)
+            if (
+                updates is not None
+                and entry_id in await updates.async_stopped_by_entries()
+            ):
+                stopped_guidance = f"\n\n{strings[f'{prefix}.panel_updates_held']}"
         links = (issue.translation_placeholders or {}) if issue is not None else {}
         return {
             # Hassfest refuses a URL in a string: the site arrives as a placeholder.
             "webview_guidance": webview_guidance,
             "webview_guide_url": webview_guide_url,
             "panel_install_guidance": panel_install_guidance,
-            "retry_guidance": f"\n\n{retry_guidance}" if retry_guidance else "",
+            "retry_guidance": (
+                (f"\n\n{retry_guidance}" if retry_guidance else "") + stopped_guidance
+            ),
+            "stopped_guidance": stopped_guidance,
             # The original dialog still has the earlier issue's help links.
             **{
                 key: links[key]
