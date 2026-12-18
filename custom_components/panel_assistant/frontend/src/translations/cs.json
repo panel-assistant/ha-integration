@@ -453,6 +453,7 @@
     "systemLanguageDesc": "Jazyk vlastních obrazovek Panel Assistantu na všech panelech.",
     "systemUpdates": "Automaticky aktualizovat panely",
     "systemUpdatesDesc": "Po aktualizaci Panel Assistantu se na všechny panely postupně nainstaluje novější aplikace, vždy na jeden panel najednou. Vypnutý panel ji nainstaluje, až bude opět dostupný.",
+    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
     "systemLanguageNote": "Při volbě „Automaticky“ se každý panel řídí jazykem uživatele, pod kterým se přihlašuje do Home Assistantu.",
     "systemLanguageAuto": "Automaticky",
     "systemNotifications": "Oznámení na panelu",

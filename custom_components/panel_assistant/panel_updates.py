@@ -304,6 +304,13 @@ class PanelUpdates:
                 )
         self._unproven = found
 
+    async def async_stopped_by(self) -> list[str]:
+        """The panels holding a build back from the others, by name, read now."""
+        if not self._enabled:
+            return []
+        await self._async_read_unproven()
+        return sorted(set(self._unproven.values()), key=str.casefold)
+
     def _next(
         self, *, held: bool = True
     ) -> tuple[str, HaPaneldUpdateEntity, str, ReleaseArtifact] | None:
@@ -428,16 +435,24 @@ async def async_setup_panel_updates(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_panel_updates_set)
 
 
+async def _async_view(updates: PanelUpdates) -> dict[str, Any]:
+    """The setting, and the panels whose unanswered update stops the rest."""
+    return {
+        "enabled": updates.enabled,
+        "stopped_by": await updates.async_stopped_by(),
+    }
+
+
 @require_admin
 @websocket_command({vol.Required("type"): f"{DOMAIN}/panel_updates"})
-@callback
-def ws_panel_updates(
+@async_response
+async def ws_panel_updates(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Whether every panel is updated automatically."""
+    """Whether every panel is updated automatically, and what stops it."""
     updates = async_get_panel_updates(hass)
     assert updates is not None
-    connection.send_result(msg["id"], {"enabled": updates.enabled})
+    connection.send_result(msg["id"], await _async_view(updates))
 
 
 @require_admin
@@ -455,4 +470,4 @@ async def ws_panel_updates_set(
     updates = async_get_panel_updates(hass)
     assert updates is not None
     await updates.async_set_enabled(msg["enabled"])
-    connection.send_result(msg["id"], {"enabled": updates.enabled})
+    connection.send_result(msg["id"], await _async_view(updates))

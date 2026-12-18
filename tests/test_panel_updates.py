@@ -346,11 +346,17 @@ async def test_owner_turns_it_on_and_off(
     await _fleet(hass)
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
-    assert (await client.receive_json())["result"] == {"enabled": False}
+    assert (await client.receive_json())["result"] == {
+        "enabled": False,
+        "stopped_by": [],
+    }
     await client.send_json_auto_id(
         {"type": f"{DOMAIN}/panel_updates/set", "enabled": True}
     )
-    assert (await client.receive_json())["result"] == {"enabled": True}
+    assert (await client.receive_json())["result"] == {
+        "enabled": True,
+        "stopped_by": [],
+    }
     await hass.async_block_till_done()
     assert hass_storage[STORAGE_KEY]["data"]["enabled"] is True
 
@@ -1013,7 +1019,7 @@ async def test_requests_queued_behind_a_save_are_each_shown_as_saved(
 
     for index, (client, enabled) in enumerate(zip(clients, requests, strict=True)):
         write.gates[index].set()
-        assert (await client.receive_json())["result"] == {"enabled": enabled}
+        assert (await client.receive_json())["result"]["enabled"] is enabled
         _agree(await _views(hass, reader, hass_storage, updates, porch), enabled)
     assert write.started == 3
 
@@ -1040,7 +1046,7 @@ async def test_a_first_choice_that_cannot_be_saved_waits_for_the_next_panel(
     # Set up all the same: nothing saved, so nothing decided or running.
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
-    assert (await client.receive_json())["result"] == {"enabled": False}
+    assert (await client.receive_json())["result"]["enabled"] is False
     assert STORAGE_KEY not in hass_storage
 
     # The next panel to arrive decides it again, and that is saved.
@@ -1292,3 +1298,30 @@ async def test_owner_can_turn_off_while_the_pass_waits_for_reports(
     await updates.async_set_enabled(True)
     await hass.async_block_till_done()
     assert porch.installs == ["1.2.0"]
+
+
+async def test_the_setting_names_the_panel_that_stops_the_others(
+    hass: HomeAssistant, hass_ws_client: Any, hass_storage: dict[str, Any]
+) -> None:
+    updates, _ = await _three(hass, hass_storage, "unproven")
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
+    assert (await client.receive_json())["result"] == {
+        "enabled": True,
+        "stopped_by": ["Attic"],
+    }
+
+    # Turned off, nothing is being installed, so nothing is stopped.
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/panel_updates/set", "enabled": False}
+    )
+    assert (await client.receive_json())["result"] == {
+        "enabled": False,
+        "stopped_by": [],
+    }
+
+    # Read from the saved report each time, not from the last pass.
+    await updates.async_set_enabled(True)
+    await async_clear_failure(hass, panel_failure_issue_id("update:a"))
+    await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
+    assert (await client.receive_json())["result"]["stopped_by"] == []

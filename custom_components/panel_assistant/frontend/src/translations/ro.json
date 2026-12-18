@@ -390,6 +390,7 @@
     "systemLanguageDesc": "Limba ecranelor proprii Panel Assistant pe toate panourile.",
     "systemUpdates": "Actualizează panourile automat",
     "systemUpdatesDesc": "Când Panel Assistant este actualizat, instalează aplicația mai nouă pe toate panourile, câte unul pe rând. Un panou oprit o instalează când devine din nou disponibil.",
+    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
     "systemLanguageNote": "Opțiunea Automat folosește limba utilizatorului Home Assistant cu care este autentificat fiecare panou.",
     "systemLanguageAuto": "Automat",
     "systemNotifications": "Notificări pe panou",
