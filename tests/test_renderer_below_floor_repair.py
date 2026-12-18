@@ -401,6 +401,20 @@ async def test_an_install_it_cannot_confirm_says_so_without_naming_an_engine(
     assert (_issue(hass, entry) is None) is not offered
     if not offered:
         assert "may close for now" in text
+        at_floor = "132.0.6834.79"
+        with _panel_answers(read):
+            read.return_value = _snapshot(_webview(engine=None, candidate=at_floor))
+            await entry.runtime_data.coordinator.async_refresh()
+            await hass.async_block_till_done()
+            assert hass.states.is_state(entity_id or "", "on")
+            assert _issue(hass, entry) is None
+
+            read.return_value = _snapshot(_webview(engine=BELOW, candidate=at_floor))
+            await entry.runtime_data.coordinator.async_refresh()
+            issue = _issue(hass, entry)
+            assert issue is not None and issue.translation_placeholders
+            assert issue.translation_placeholders["candidate"] == at_floor
+    assert text.count("meets the floor") == 2
 
 
 async def test_a_failed_install_points_to_the_update_repair_it_raised(
