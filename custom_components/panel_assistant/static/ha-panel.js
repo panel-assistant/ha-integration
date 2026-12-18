@@ -8639,7 +8639,7 @@ var Ue = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		this.render();
 	}
 	#Le(e, t = this.#K) {
-		t >= this.#J && (this.#J = t, this.#Re(e.panels ?? [], t)), !(Number.isInteger(e.generation) && e.generation < this.#o) && (this.#i = e.profiles ?? [], this.#o = e.generation, this.#r = !0, this.#_ = e.writable !== !1, this.#v = e.storage_status ?? "", this.#y = e.stored_yaml_bytes ?? null, this.#s && !this.#l && !this.#i.some((e) => e.key === this.#s) && (this.#s = "", this.#te = "", this.#ee = !1, this.#De("", !1)), this.#te && !this.#l && this.#i.find((e) => e.key === this.#te)?.is_head === !1 && (this.#te = "", this.#B = !1, this.#De(this.#b.getValue(), !1, this.#z)), this.#A = e.assignments ?? [], this.#j = e.migrations ?? {}, this.#M = e.recovery ?? [], this.#ne = e.discovery ?? null);
+		t >= this.#J && (this.#J = t, this.#Re(e.panels ?? [], t)), Number.isInteger(e.generation) && e.generation < this.#o || (this.#i = e.profiles ?? [], this.#o = e.generation, this.#r = !0, this.#_ = e.writable !== !1, this.#v = e.storage_status ?? "", this.#y = e.stored_yaml_bytes ?? null, this.#s && !this.#l && !this.#i.some((e) => e.key === this.#s) && (this.#s = "", this.#te = "", this.#ee = !1, this.#De("", !1)), this.#te && !this.#l && this.#i.find((e) => e.key === this.#te)?.is_head === !1 && (this.#te = "", this.#B = !1, this.#De(this.#b.getValue(), !1, this.#z)), this.#A = e.assignments ?? [], this.#j = e.migrations ?? {}, this.#M = e.recovery ?? [], this.#ne = e.discovery ?? null);
 	}
 	#Re(e, t) {
 		this.#a = e;
@@ -9397,7 +9397,7 @@ var dt = "panel_assistant/entity_filter/document/", ft = 100, pt = 50, mt = 50, 
 	"changes_24h",
 	"bytes_1h",
 	"bytes_24h"
-], Et = (e) => e === void 0 || e && typeof e.recorded == "boolean" && Tt.every((t) => W(e[t]) && typeof e[t + "_rank"] == "number" && e[t + "_rank"] >= 0 && e[t + "_rank"] <= 1), Dt = (e) => e >= 1073741824 ? `${(e / 1073741824).toFixed(1)} GB` : e >= 1048576 ? `${(e / 1048576).toFixed(1)} MB` : e >= 1024 ? `${(e / 1024).toFixed(1)} KB` : `${e} B`, Ot = (e) => `metric-rank rank-${e <= 1 / 3 ? "low" : e <= 2 / 3 ? "mid" : "high"}`, kt = ({ volume: e, ...t }) => t, U = (e, t, n) => {
+], Et = (e) => e === void 0 || e && typeof e.recorded == "boolean" && Tt.every((t) => W(e[t]) && typeof e[t + "_rank"] == "number" && e[t + "_rank"] >= 0 && e[t + "_rank"] <= 1), Dt = (e) => e >= 0x40000000 ? `${(e / 0x40000000).toFixed(1)} GB` : e >= 1048576 ? `${(e / 1048576).toFixed(1)} MB` : e >= 1024 ? `${(e / 1024).toFixed(1)} KB` : `${e} B`, Ot = (e) => `metric-rank rank-${e <= 1 / 3 ? "low" : e <= 2 / 3 ? "mid" : "high"}`, kt = ({ volume: e, ...t }) => t, U = (e, t, n) => {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
 }, At = (e) => {
@@ -10898,7 +10898,7 @@ function wn(e) {
 	if (!e?.children) return null;
 	if (bn.has(e)) return bn.get(e);
 	let t = globalThis.requestAnimationFrame?.bind(globalThis) ?? ((e) => setTimeout(e, 0)), n = null, r = !1, i = () => {
-		n !== null && (clearTimeout(n), n = null), !r && (r = !0, t(() => {
+		n !== null && (clearTimeout(n), n = null), r || (r = !0, t(() => {
 			r = !1, Cn(e), n = setTimeout(() => {
 				n = null, Cn(e);
 			}, xn);
@@ -13077,12 +13077,12 @@ var Jr = class extends HTMLElement {
 		let a = e.querySelector("#device");
 		a.setAttribute("aria-label", this.#e.device), a.setAttribute("title", this.#e.device), a.addEventListener("click", (e) => {
 			let t = a.getAttribute("href");
-			this.#F(!1), !(!t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", qr(this.#u, this.#b)), X(t));
+			this.#F(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", qr(this.#u, this.#b)), X(t));
 		});
 		for (let [t, n] of [["add", kr], ["settings", Ar]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#F(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), X(n));
+				this.#F(!1), e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), X(n));
 			});
 		}
 		e.querySelector("#empty-backups").addEventListener("click", (e) => {
@@ -13633,7 +13633,7 @@ Object.freeze({
 	[Zr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
 	[Qr]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
 }), Object.freeze({ [Qr]: Object.freeze([$r[Zr]]) });
-var ei = 262144, ti = 2147483647, ni = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ri = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, ii = /^build-([1-9][0-9]{0,9})(-successor)?$/, ai = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, oi = (e) => ai(ni, e), si = (e) => ai(ri, e), ci = (e) => oi(e) || si(e);
+var ei = 262144, ti = 0x7fffffff, ni = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ri = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, ii = /^build-([1-9][0-9]{0,9})(-successor)?$/, ai = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, oi = (e) => ai(ni, e), si = (e) => ai(ri, e), ci = (e) => oi(e) || si(e);
 function li(e) {
 	if (!ai(ii, e)) return null;
 	let t = Number(ii.exec(e)[1]);
