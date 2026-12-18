@@ -453,7 +453,7 @@
     "systemLanguageDesc": "Idioma das telas do próprio Panel Assistant em todos os painéis.",
     "systemUpdates": "Atualizar os painéis automaticamente",
     "systemUpdatesDesc": "Quando o Panel Assistant é atualizado, ele instala uma versão mais nova do aplicativo em todos os painéis, um de cada vez. Um painel desligado o instala quando volta a ficar disponível.",
-    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
+    "systemUpdatesStopped": "Atualizações pausadas ({panel}). O novo aplicativo foi enviado, mas ainda não respondeu. Abra o reparo correspondente à atualização para tentar novamente ou limpar o erro. Em seguida, as atualizações serão retomadas nos outros painéis.",
     "systemLanguageNote": "Com “Automático”, cada painel usa o idioma do usuário com que entra no Home Assistant.",
     "systemLanguageAuto": "Automático",
     "systemNotifications": "Notificações do painel",

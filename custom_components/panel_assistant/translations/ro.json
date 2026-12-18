@@ -23,7 +23,7 @@
     "panel_install_recovery_unknown_reply": "Programul de instalare al panoului nu a explicat rezultatul. Verifică versiunea instalată și spațiul liber din memoria internă a panoului înainte să alegi Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
     "panel_install_recovery_helper_failure": "Programul de instalare al panoului a raportat o eroare fără să precizeze cauza. Verifică spațiul liber din memoria internă a panoului, apoi alege Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "panel_updates_held": "Actualizările automate la această versiune sunt suspendate pe celelalte panouri. Alege „Încearcă din nou” pentru a verifica acest panou sau „Șterge eroarea” pentru a relua actualizările."
   },
   "config": {
     "flow_title": "{name}",

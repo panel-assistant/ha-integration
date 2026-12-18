@@ -23,7 +23,7 @@
     "panel_install_recovery_unknown_reply": "Paneelin asennusohjelma ei selittänyt tulosta. Tarkista paneeliin asennettu versio ja vapaa sisäinen tallennustila ennen kuin valitset Yritä uudelleen. Tallenna tukiraportti, jos yritykset epäonnistuvat edelleen.",
     "panel_install_recovery_helper_failure": "Paneelin asennusohjelma ilmoitti virheestä kertomatta sen syytä. Tarkista vapaan sisäisen tallennustilan määrä paneelissa ja valitse sitten Yritä uudelleen. Tallenna tukiraportti, jos yritykset epäonnistuvat edelleen.",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "panel_updates_held": "Automaattiset päivitykset tähän koontiversioon on keskeytetty muilla paneeleilla. Tarkista tämä paneeli valitsemalla ”Yritä uudelleen” tai jatka päivityksiä valitsemalla ”Poista virhe”."
   },
   "config": {
     "flow_title": "{name}",

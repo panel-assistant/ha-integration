@@ -23,7 +23,7 @@
     "panel_install_recovery_unknown_reply": "A panel telepítője nem indokolta meg az eredményt. A Próbáld újra kiválasztása előtt ellenőrizd a panelen telepített verziót és a szabad belső tárhelyet. Ha továbbra sem sikerül, ments egy támogatási jelentést.",
     "panel_install_recovery_helper_failure": "A panel telepítője hibát jelentett, de az okot nem adta meg. Ellenőrizd, mennyi szabad hely van a panel belső tárhelyén, majd válaszd a Próbáld újra lehetőséget. Ha továbbra sem sikerül, ments egy támogatási jelentést.",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "panel_updates_held": "A többi panelen szünetel az automatikus frissítés erre a buildre. A panel ellenőrzéséhez válaszd a „Próbáld újra”, a frissítések folytatásához pedig a „Hiba törlése” lehetőséget."
   },
   "config": {
     "flow_title": "{name}",

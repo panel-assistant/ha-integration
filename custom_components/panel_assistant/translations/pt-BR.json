@@ -23,7 +23,7 @@
     "panel_install_recovery_unknown_reply": "O instalador do painel não esclareceu o resultado da instalação. Antes de selecionar Tentar novamente, verifique a versão instalada e o espaço livre no armazenamento interno do painel. Se o problema persistir, salve um relatório de suporte.",
     "panel_install_recovery_helper_failure": "O instalador do painel informou uma falha sem indicar o motivo. Verifique quanto espaço livre há no armazenamento interno do painel e selecione Tentar novamente. Se o problema persistir, salve um relatório de suporte.",
     "install_portal_verifier": "Em um Meta Portal, o Panel Assistant desativa o verificador de pacotes do Android para que seu aplicativo possa se atualizar por conta própria. Com isso, o Portal deixa de verificar se novos aplicativos foram assinados pela Meta antes de instalá-los. Para reativar o verificador, escolha “Remover deste painel” nas opções do Panel Assistant para esse painel.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "panel_updates_held": "As atualizações automáticas para esta compilação estão pausadas nos outros painéis. Selecione “Tentar novamente” para verificar este painel ou “Limpar erro” para retomar as atualizações."
   },
   "config": {
     "flow_title": "{name}",

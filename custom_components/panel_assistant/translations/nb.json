@@ -23,7 +23,7 @@
     "panel_install_recovery_unknown_reply": "Installasjonsprogrammet på panelet forklarte ikke resultatet. Sjekk den installerte versjonen og ledig intern lagring på panelet før du velger Prøv på nytt. Lagre en supportrapport hvis det fortsatt ikke går.",
     "panel_install_recovery_helper_failure": "Installasjonsprogrammet på panelet meldte om en feil uten å oppgi årsaken. Sjekk hvor mye intern lagringsplass som er ledig på panelet, og velg Prøv på nytt. Lagre en supportrapport hvis det fortsatt ikke går.",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "panel_updates_held": "Automatiske oppdateringer til denne programvareversjonen er satt på pause på de andre panelene. Velg «Prøv på nytt» for å kontrollere dette panelet eller «Fjern feilen» for å gjenoppta oppdateringene."
   },
   "config": {
     "flow_title": "{name}",

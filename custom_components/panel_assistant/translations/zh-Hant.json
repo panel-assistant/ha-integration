@@ -23,7 +23,7 @@
     "panel_install_recovery_unknown_reply": "面板的安裝程式未說明作業結果。請先查看面板上安裝的版本和剩餘的內部儲存空間，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
     "panel_install_recovery_helper_failure": "面板的安裝程式回報失敗，但未說明原因。請查看面板還有多少內部儲存空間，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "panel_updates_held": "其他面板已暫停自動更新至此版本。請選擇「重試」以驗證此面板，或選擇「清除錯誤」以恢復自動更新。"
   },
   "config": {
     "flow_title": "{name}",

@@ -23,7 +23,7 @@
     "panel_install_recovery_unknown_reply": "Le programme d’installation du panneau n’a pas donné de précisions sur le résultat. Vérifiez la version installée et l’espace de stockage interne disponible sur le panneau avant de sélectionner « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
     "panel_install_recovery_helper_failure": "Le programme d’installation du panneau a signalé un échec sans en indiquer la raison. Vérifiez l’espace de stockage interne disponible sur le panneau, puis sélectionnez « Réessayer ». Si l’échec se reproduit, enregistrez un rapport d’assistance.",
     "install_portal_verifier": "Sur un Meta Portal, Panel Assistant désactive la vérification des paquets d’Android pour que son application puisse se mettre à jour elle-même. Le Portal cesse alors de vérifier que les nouvelles applications sont signées par Meta avant de les installer. Pour réactiver cette vérification, sélectionnez « Retirer de ce panneau » dans les options de Panel Assistant pour ce panneau.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "panel_updates_held": "Les mises à jour automatiques vers cette version sont en pause sur les autres panneaux. Choisissez Réessayer pour vérifier ce panneau, ou Effacer l'erreur pour lever cette pause."
   },
   "config": {
     "flow_title": "{name}",

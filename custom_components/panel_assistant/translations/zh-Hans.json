@@ -23,7 +23,7 @@
     "panel_install_recovery_unknown_reply": "面板的安装程序未说明安装结果。请在选择“重试”前检查面板上已安装的版本及内部存储的可用空间。如果问题反复出现，请保存支持报告。",
     "panel_install_recovery_helper_failure": "面板的安装程序报告安装失败，但没有说明原因。请检查面板的内部存储还有多少可用空间，然后选择“重试”。如果问题反复出现，请保存支持报告。",
     "install_portal_verifier": "在 Meta Portal 上，Panel Assistant 会关闭 Android 软件包验证功能，以便其应用能够自行更新。此后，Portal 在安装新应用之前将不再检查应用是否由 Meta 签名。要重新启用验证功能，请在 Panel Assistant 中该面板的选项里选择“从此面板移除”。",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "panel_updates_held": "其他面板已暂停自动更新到此版本。请选择“重试”以验证此面板，或选择“清除错误”以恢复自动更新。"
   },
   "config": {
     "flow_title": "{name}",

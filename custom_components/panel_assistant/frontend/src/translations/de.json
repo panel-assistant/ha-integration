@@ -453,7 +453,7 @@
     "systemLanguageDesc": "Sprache der eigenen Ansichten von Panel Assistant auf allen Panels.",
     "systemUpdates": "Panels automatisch aktualisieren",
     "systemUpdatesDesc": "Wenn Panel Assistant aktualisiert wird, installiert es die neuere App auf jedem Panel, eines nach dem anderen. Ein ausgeschaltetes Panel installiert sie, sobald es wieder verfügbar ist.",
-    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
+    "systemUpdatesStopped": "Angehalten durch {panel}: Die neue App wurde gesendet und hat sich noch nicht zurückgemeldet. Öffne die zugehörige Update-Reparatur, um es erneut zu versuchen oder den Fehler zu löschen; die anderen Panels fahren dann fort.",
     "systemLanguageNote": "Bei „Automatisch“ folgt jedes Panel der Sprache des Benutzers, mit dem es bei Home Assistant angemeldet ist.",
     "systemLanguageAuto": "Automatisch",
     "systemNotifications": "Panel-Benachrichtigungen",

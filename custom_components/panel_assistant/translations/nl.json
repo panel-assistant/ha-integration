@@ -23,7 +23,7 @@
     "panel_install_recovery_unknown_reply": "Het installatieprogramma van het paneel heeft de uitkomst niet toegelicht. Controleer de geïnstalleerde versie en hoeveel interne opslagruimte er op het paneel vrij is voordat je Opnieuw proberen selecteert. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
     "panel_install_recovery_helper_failure": "Het installatieprogramma van het paneel heeft een fout gemeld zonder opgaaf van reden. Controleer hoeveel interne opslagruimte er op het paneel vrij is en selecteer daarna Opnieuw proberen. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
     "install_portal_verifier": "Op een Meta Portal schakelt Panel Assistant de pakketverificatie van Android uit, zodat de app zichzelf kan bijwerken. De Portal controleert dan vóór de installatie van nieuwe apps niet meer of die door Meta zijn ondertekend. Kies in de opties van Panel Assistant voor het paneel ‘Van dit paneel verwijderen’ om de pakketverificatie weer in te schakelen.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "panel_updates_held": "Automatische updates naar deze build zijn gepauzeerd op andere panelen. Kies Opnieuw proberen om dit paneel te controleren, of Fout wissen om deze pauze op te heffen."
   },
   "config": {
     "flow_title": "{name}",

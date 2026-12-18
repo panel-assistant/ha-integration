@@ -390,7 +390,7 @@
     "systemLanguageDesc": "Sprog på Panel Assistants egne skærmbilleder på alle paneler.",
     "systemUpdates": "Opdater paneler automatisk",
     "systemUpdatesDesc": "Når Panel Assistant opdateres, installerer den den nyere app på alle paneler, ét ad gangen. Et panel, der er slukket, installerer den, når det er tilgængeligt igen.",
-    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
+    "systemUpdatesStopped": "Opdateringer sat på pause ({panel}). Den nye app blev sendt, men har endnu ikke meldt tilbage. Åbn den tilhørende reparation for opdateringen for at prøve igen eller rydde fejlen. Derefter fortsætter de andre paneler.",
     "systemLanguageNote": "Automatisk følger sproget for den Home Assistant-bruger, der er logget ind på hvert panel.",
     "systemLanguageAuto": "Automatisk",
     "systemNotifications": "Panelnotifikationer",

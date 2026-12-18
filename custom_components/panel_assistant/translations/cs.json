@@ -23,7 +23,7 @@
     "panel_install_recovery_unknown_reply": "Instalační program panelu neupřesnil výsledek instalace. Než zvolíte „Zkusit znovu“, zkontrolujte nainstalovanou verzi a volné místo ve vnitřním úložišti panelu. Pokud se problém opakuje, uložte zprávu pro podporu.",
     "panel_install_recovery_helper_failure": "Instalační program panelu oznámil neúspěch, ale neuvedl důvod. Zkontrolujte, kolik místa zbývá ve vnitřním úložišti panelu, a zvolte „Zkusit znovu“. Pokud se problém opakuje, uložte zprávu pro podporu.",
     "install_portal_verifier": "Na zařízení Meta Portal vypne Panel Assistant ověřování balíčků v Androidu, aby se jeho aplikace mohla sama aktualizovat. Portal pak před instalací nových aplikací přestane kontrolovat, zda je podepsala společnost Meta. Ověřování znovu zapnete volbou „Odebrat z tohoto panelu“ v možnostech Panel Assistant pro daný panel.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "panel_updates_held": "Automatické aktualizace na toto sestavení jsou na ostatních panelech pozastaveny. Zvolte „Zkusit znovu“, chcete-li tento panel ověřit, nebo „Vymazat chybu“, chcete-li aktualizace obnovit."
   },
   "config": {
     "flow_title": "{name}",

@@ -390,7 +390,7 @@
     "systemLanguageDesc": "A Panel Assistant saját képernyőinek nyelve az összes panelen.",
     "systemUpdates": "Panelek automatikus frissítése",
     "systemUpdatesDesc": "A Panel Assistant frissítésekor egyenként telepíti az újabb alkalmazást minden panelre. A kikapcsolt panel akkor telepíti, amikor újra elérhetővé válik.",
-    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
+    "systemUpdatesStopped": "A frissítések szünetelnek ({panel}). Az új alkalmazást elküldtük, de még nem jelentkezett vissza. Nyisd meg a frissítéshez tartozó javítást, és próbáld újra vagy töröld a hibát. Ezután a többi panelen folytatódik a frissítés.",
     "systemLanguageNote": "Az Automatikus beállítás minden panelen annak a Home Assistant-felhasználónak a nyelvét követi, akinek a fiókjával a panel bejelentkezik.",
     "systemLanguageAuto": "Automatikus",
     "systemNotifications": "Panelértesítések",
