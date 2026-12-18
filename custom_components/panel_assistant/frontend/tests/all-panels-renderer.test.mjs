@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, tick, fakeHass, mount, row } from './fixtures/sidebar-harness.mjs';
-import { frontendMessages } from '../src/frontend-localization.mjs';
+import { frontendMessages, formatFrontendMessage } from '../src/frontend-localization.mjs';
 
 const M = frontendMessages('allPanels', 'en');
 const EVIL = '<b>Kitchen</b> & co';
@@ -121,6 +121,36 @@ test('only panels that applied these values count as using them; the rest are na
     assert.ok(!markup.some(html => html.includes(EVIL) || html.includes(HALL)), 'panel names never reach markup');
   } finally {
     delete globalThis.localStorage;
+  }
+});
+
+test('Ukrainian renderer notices use singular wording only for one named panel', async () => {
+  const messages = frontendMessages('allPanels', 'uk');
+  const names = Array.from({ length: 21 }, (_, index) => `Panel ${index + 1}`);
+  const values = { ...VALUES, dashboard_theme: 'Ambient' };
+  const hass = settingsHass(renderer({ values, pending: names, older: names, ambient_off: names }));
+  hass.language = 'uk-UA';
+  const { $, panel } = await mount(hass, false, '/all/settings');
+  const check = (suffix, panels) => {
+    for (const [id, key] of [
+      ['renderer-pending', 'rendererPending'],
+      ['renderer-older', 'rendererOlder'],
+      ['renderer-ambient-note', 'rendererAmbientNote'],
+    ]) {
+      assert.equal($(`#${id}`).textContent, formatFrontendMessage(messages[key + suffix], { panels }));
+    }
+  };
+  try {
+    await tick();
+    check('Many', names.join(', '));
+    const [name] = names;
+    hass.state = renderer({ values, pending: [name], older: [name], ambient_off: [name] });
+    await hass.notice('renderer');
+    await tick();
+    check('One', name);
+  } finally {
+    panel.isConnected = false;
+    panel.disconnectedCallback();
   }
 });
 

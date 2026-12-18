@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frontendLocale, frontendMessages, installerLocale, formatFrontendMessage, ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
+import { frontendLocale, frontendMessages, installerLocale, formatFrontendMessage, formatFrontendPlural, ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
 import { FRONTEND_TRANSLATIONS } from '../src/translations/index.mjs';
 
 test('every admitted frontend catalogue preserves English coverage and placeholders', () => {
@@ -9,10 +9,12 @@ test('every admitted frontend catalogue preserves English coverage and placehold
   const count = (text, literal) => text.split(literal).length - 1;
   for (const [language, catalogue] of Object.entries(FRONTEND_TRANSLATIONS)) {
     for (const [group, english] of Object.entries(ENGLISH_MESSAGES)) {
-      assert.deepEqual(Object.keys(catalogue[group]).sort(), Object.keys(english).sort(), `${language}.${group}`);
+      const requiredKeys = keys => keys.filter(key => !key.includes('.')).sort();
+      assert.deepEqual(requiredKeys(Object.keys(catalogue[group])), requiredKeys(Object.keys(english)), `${language}.${group}`);
       assert.deepEqual(frontendMessages(group, language), catalogue[group], `${language}.${group} must not silently fall back`);
-      for (const [key, source] of Object.entries(english)) {
-        const target = catalogue[group][key];
+      for (const [key, target] of Object.entries(catalogue[group])) {
+        assert.ok(Object.hasOwn(english, key), `Unknown key ${language}.${group}.${key}`);
+        const source = english[key];
         assert.equal(typeof target, 'string');
         if (source) assert.ok(target.length > 0, `${language}.${group}.${key} is empty`);
         for (const literal of frozen.filter(value => source.includes(value))) assert.equal(count(target, literal), count(source, literal), `${language}.${group}.${key} changed ${literal}`);
@@ -64,4 +66,27 @@ for (const language of ['cs', 'pt-BR', 'de', 'nl', 'pl', 'uk']) test(`${language
   for (const key of ['opening', 'restarting', 'versionLabel', 'admin']) assert.equal(messages[key], ENGLISH_MESSAGES.sidebar[key]);
   assert.deepEqual(frontendMessages('sidebar', 'ja', fixture), ENGLISH_MESSAGES.sidebar);
   assert.equal(formatFrontendMessage('{panel} and {panel}', { panel: '<b>$&</b>' }), '<b>$&</b> and <b>$&</b>');
+});
+
+test('a literal singular stays at one and a count-safe form can cover Ukrainian 21', () => {
+  const catalogue = { uk: { backups: { backupsOne: 'Literal 1', backupsMany: 'Generic {count}' } } };
+  const text = count => formatFrontendPlural(frontendMessages('backups', 'uk-UA', catalogue), 'backups', 'backupsMany', count, { count });
+  assert.equal(text(1), 'Literal 1');
+  assert.equal(text(21), 'Generic 21');
+  catalogue.uk.backups['backups.one'] = 'Singular {count}';
+  assert.equal(text(1), 'Literal 1');
+  assert.equal(text(21), 'Singular 21');
+  catalogue.uk.backups['backups.one'] = 'Singular {bad}';
+  assert.equal(text(21), 'Generic 21');
+  delete catalogue.uk.backups.backupsMany;
+  assert.equal(text(21), '21 backups kept');
+});
+
+test('the Portuguese sidebar catalogues retain their own plural rules at zero', () => {
+  const backups = { 'backups.one': 'One {count}', backupsMany: 'Other {count}' };
+  const catalogues = { pt: { backups }, 'pt-BR': { backups } };
+  const text = language => formatFrontendPlural(frontendMessages('backups', language, catalogues),
+    'backups', 'backupsMany', 0, { count: 0 });
+  assert.equal(text('pt-PT'), 'Other 0');
+  assert.equal(text('pt-BR'), 'One 0');
 });

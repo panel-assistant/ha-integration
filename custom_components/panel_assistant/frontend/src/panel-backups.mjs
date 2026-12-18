@@ -1,4 +1,4 @@
-import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
+import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 // All panels → Backups: what Panel Assistant keeps of each panel's settings, and the way back.
 // One card per panel: its last backup and why it was taken, its last check, the space its backups use,
@@ -318,7 +318,7 @@ export class PanelBackups {
       const list = el('details', { class: 'disclosure' });
       list.open = this.#open.has(panel.entry_id);
       list.addEventListener('toggle', () => { if (list.open) this.#open.add(panel.entry_id); else this.#open.delete(panel.entry_id); });
-      list.append(el('summary', {}, formatFrontendMessage(panel.snapshots.length === 1 ? m.backupsOne : m.backupsMany, { count: panel.snapshots.length })));
+      list.append(el('summary', {}, formatFrontendPlural(m, 'backups', 'backupsMany', panel.snapshots.length, { count: panel.snapshots.length })));
       const rows = el('div', { class: 'fact-rows' });
       for (const snapshot of panel.snapshots) {
         rows.append(this.#snapshotRow(panel, snapshot, m, language));

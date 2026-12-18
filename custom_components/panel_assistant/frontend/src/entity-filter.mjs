@@ -1,4 +1,4 @@
-import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
+import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { cardSizeMemory } from './card-size-memory.mjs';
 
@@ -623,7 +623,7 @@ export class EntityFilter {
       if (!doc.analysis_available || doc.unavailable || referenced.some(item => !PROOF.test(item.exclusion_confirmation))) {
         refuse('confirmationRequired'); return;
       }
-      const question = this.#text(items.length === 1 ? 'bulkExcludeConfirmOne' : 'bulkExcludeConfirmOther', { count: items.length });
+      const question = formatFrontendPlural(this.#messages, 'bulkExcludeConfirm', 'bulkExcludeConfirmOther', items.length, { count: items.length });
       if (!window.confirm(`${question}${referenced.length ? ' ' + this.#text('bulkExcludeReferenced', { count: referenced.length }) : ''}`)) return;
       for (const item of referenced) confirmations[item.entity_id] = item.exclusion_confirmation;
     }
@@ -911,7 +911,7 @@ export class EntityFilter {
           || entity.pinned !== false || entity.inactive_exclusion !== undefined) throw Error('unconfirmed activation readback');
       }
       const skipped = bulk ? reply.skipped ?? 0 : 0;
-      this.#result = { kind: 'ok', key: skipped ? (skipped === 1 ? 'bulkSavedSkippedOne' : 'bulkSavedSkippedOther') : success, ...(adopting ? { values: {
+      this.#result = { kind: 'ok', key: skipped ? 'bulkSavedSkippedOther' : success, ...(adopting ? { values: {
         added: reply.added, already: reply.already_pinned, skipped: reply.skipped_excluded,
       } } : bulk ? { values: { changed: reply.changed, requested: reply.requested, skipped } } : {}) };
       if (adopting) this.#retiredResult = this.#result;
@@ -1121,7 +1121,7 @@ export class EntityFilter {
       }
     }
     const selected = this.#selected.size;
-    setText(this.#$('ef-selected'), selected ? this.#text(selected === 1 ? 'selectedOne' : 'selectedOther', { count: selected }) : messages.selectedNone);
+    setText(this.#$('ef-selected'), selected ? formatFrontendPlural(messages, 'selected', 'selectedOther', selected, { count: selected }) : messages.selectedNone);
     const page = this.#$('ef-select-page');
     const picked = items.filter(item => this.#selected.has(item.entity_id)).length;
     page.checked = items.length > 0 && picked === items.length;
@@ -1174,7 +1174,10 @@ export class EntityFilter {
     for (const id of ['ef-discovery', 'ef-findings-card', 'ef-detail']) setHidden(this.#$(id), !this.#doc);
     const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved', 'observedCleared'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
-    setText(this.#$('ef-status'), result ? this.#text(result.key, result.values) : '');
+    const status = result?.key === 'bulkSavedSkippedOther'
+      ? formatFrontendPlural(messages, 'bulkSavedSkipped', result.key, result.values.skipped, result.values)
+      : result ? this.#text(result.key, result.values) : '';
+    setText(this.#$('ef-status'), status);
     setAttr(this.#$('ef-status'), 'data-kind', result?.kind ?? '');
     setText(this.#$('ef-live-status'), this.#subscription?.unavailable ? messages.liveUnavailable : '');
     this.#renderRetired();

@@ -1,7 +1,7 @@
 // An All panels Settings card for one group of central settings (central_settings.py): its values for every
 // panel, the panels that keep their own value with a Reset each, and who uses them. The Built-in renderer and
 // System cards are two declarations of this one card (the approved designs, draft 1 of each).
-import { formatFrontendMessage } from './frontend-localization.mjs';
+import { formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 
 function element(tag, attributes = {}, text = null) {
@@ -201,21 +201,21 @@ export class CentralCard {
     }
     const older = view.older.filter(each => typeof each === 'string');
     setText(this.#$(`${name}-following`), view.following
-      ? formatFrontendMessage(view.following === 1 ? messages.rendererFollowingOne : messages.rendererFollowingMany, { count: view.following }) : '');
+      ? formatFrontendPlural(messages, 'rendererFollowing', 'rendererFollowingMany', view.following, { count: view.following }) : '');
     setHidden(this.#$(`${name}-following`), !view.following);
     // How many panels keep their own value for some setting, where the card says so.
     if (group.own) {
       const ownLine = this.#$(`${name}-own`);
-      setText(ownLine, owners.size ? formatFrontendMessage(owners.size === 1 ? messages.systemOwnOne : messages.systemOwnMany, { count: owners.size }) : '');
+      setText(ownLine, owners.size ? formatFrontendPlural(messages, 'systemOwn', 'systemOwnMany', owners.size, { count: owners.size }) : '');
       setHidden(ownLine, owners.size === 0);
     }
     setText(this.#$(`${name}-older`), older.length
-      ? formatFrontendMessage(older.length === 1 ? messages.rendererOlderOne : messages.rendererOlderMany, { panels: names(older) }) : '');
+      ? formatFrontendPlural(messages, 'rendererOlder', 'rendererOlderMany', older.length, { panels: names(older) }) : '');
     setHidden(this.#$(`${name}-older`), older.length === 0);
     // Panels that follow these settings but have not reported applying these values are never counted as using them.
     const pending = view.pending.filter(each => typeof each === 'string');
     setText(this.#$(`${name}-pending`), pending.length
-      ? formatFrontendMessage(pending.length === 1 ? messages.rendererPendingOne : messages.rendererPendingMany, { panels: names(pending) }) : '');
+      ? formatFrontendPlural(messages, 'rendererPending', 'rendererPendingMany', pending.length, { panels: names(pending) }) : '');
     setHidden(this.#$(`${name}-pending`), pending.length === 0);
     setHidden(this.#$(`${name}-status`), !view.following && pending.length === 0 && older.length === 0);
   }
@@ -254,11 +254,11 @@ export const RENDERER_GROUP = Object.freeze({
     const ambientOff = view.ambient_off.filter(each => typeof each === 'string');
     const ambient = $('renderer-ambient-note');
     setHidden(ambient, value('dashboard_theme') !== 'Ambient' || ambientOff.length === 0);
-    setText(ambient, formatFrontendMessage(ambientOff.length === 1 ? messages.rendererAmbientNoteOne : messages.rendererAmbientNoteMany, { panels: names(ambientOff) }));
+    setText(ambient, formatFrontendPlural(messages, 'rendererAmbientNote', 'rendererAmbientNoteMany', ambientOff.length, { panels: names(ambientOff) }));
     // Only worth saying when some panel that answered has no Android bars to hide.
     const bars = $('renderer-bars-note');
     setHidden(bars, view.bars >= view.read);
-    setText(bars, formatFrontendMessage(view.bars === 1 ? messages.rendererBarsNoteOne : messages.rendererBarsNoteMany, { count: view.bars }));
+    setText(bars, formatFrontendPlural(messages, 'rendererBarsNote', 'rendererBarsNoteMany', view.bars, { count: view.bars }));
   },
   differs(key, row, messages) {
     const value = key === 'dashboard_theme' ? messages[RENDERER_THEMES[row.value]] ?? String(row.value) : onOff(row.value, messages);
@@ -304,7 +304,7 @@ export const SYSTEM_GROUP = Object.freeze({
   notes(view, _value, messages, $) {
     const adb = $('system-adb-note');
     setHidden(adb, view.read === 0);
-    setText(adb, formatFrontendMessage(view.adb_capable === 1 ? messages.systemAdbNoteOne : messages.systemAdbNoteMany, { count: view.adb_capable }));
+    setText(adb, formatFrontendPlural(messages, 'systemAdbNote', 'systemAdbNoteMany', view.adb_capable, { count: view.adb_capable }));
   },
   differs(key, row, messages) {
     const value = key === 'ui_language' ? languageName(row.value, messages) : onOff(row.value, messages);
