@@ -26,6 +26,13 @@ Update all also calls:
   Assistant does not try that panel again while it stands; its Try again is
   the retry. A target that failed without a Repair is tried again after
   ``RETRY_AFTER``, after the panel reconnects, or when the offer changes.
+- a panel that was sent a build and has not shown it runs it stops the pass
+  for that build on every panel: one that leaves the app unable to start is
+  not installed on the rest. The saved update report is what says so, so it
+  holds across a restart or a reload; the panel reporting the build, a retry
+  that succeeds, the owner clearing the Repair or removing the panel, or a
+  different declared build ends it. A panel that was offline, or refused
+  before anything was sent, stops nobody.
 
 While the setting is on the update entities report ``auto_update``. Home
 Assistant uses it only to refuse Skip; it still lists a pending update, so the
@@ -54,6 +61,11 @@ from homeassistant.components.websocket_api.decorators import (
     require_admin,
     websocket_command,
 )
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntry,
+    ConfigEntryChange,
+)
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     EVENT_HOMEASSISTANT_STOP,
@@ -61,6 +73,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -72,6 +85,7 @@ from .update_offer import stable_retry_artifact
 
 if TYPE_CHECKING:
     from .release import ReleaseArtifact
+    from .repairs_failure import UnprovenAppBuild
     from .update import HaPaneldUpdateEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -110,6 +124,10 @@ class PanelUpdates:
         # The state listener on the panels' update entities, while it is on.
         self._unlisten: Callable[[], None] | None = None
         self._stopping = False
+        # App builds some panel was sent and has not shown it runs, as the
+        # running pass last read them.
+        self._unproven: dict[UnprovenAppBuild, str] = {}
+        self._unlisten_entries: Callable[[], None] | None = None
 
     @property
     def enabled(self) -> bool:
@@ -119,6 +137,9 @@ class PanelUpdates:
     async def async_load(self) -> None:
         """Read the choice; at the first load decide it once and save it."""
         self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._stop)
+        self._unlisten_entries = async_dispatcher_connect(
+            self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._entry_changed
+        )
         stored = await self._store.async_load()
         if isinstance(stored, dict) and isinstance(stored.get("enabled"), bool):
             self._enabled = stored["enabled"]
@@ -191,6 +212,11 @@ class PanelUpdates:
             self._listen()
 
     @callback
+    def _entry_changed(self, change: ConfigEntryChange, entry: ConfigEntry) -> None:
+        if change is ConfigEntryChange.REMOVED and entry.domain == DOMAIN:
+            self.poke()
+
+    @callback
     def renamed(self, entry_id: str, entity: HaPaneldUpdateEntity) -> None:
         """A panel's update entity kept its place under a new entity ID."""
         if self._entities.get(entry_id) is entity:
@@ -226,14 +252,15 @@ class PanelUpdates:
     @callback
     def poke(self) -> None:
         """Start a pass, or ask the running one to look again when it ends."""
-        if not self._enabled or self._stopping:
+        if not self._can_run():
             return
         # A flag, not the task: the task starts eagerly, and a state write in
         # its first step calls back here before it is assigned.
         if self._running:
             self._again = True
             return
-        if self._next() is None:
+        # Whether a build is unproven is read by the pass itself, from disk.
+        if self._next(held=False) is None:
             return
         self._running = True
         self._task = self._hass.async_create_background_task(
@@ -251,10 +278,39 @@ class PanelUpdates:
             is not None
         )
 
+    async def _async_read_unproven(self) -> None:
+        """Read which builds a panel was sent and has not shown it runs."""
+        from .repairs_failure import async_unproven_app_builds
+
+        found: dict[UnprovenAppBuild, str] = {}
+        entries = self._hass.config_entries.async_entries(DOMAIN)
+        reports = await async_unproven_app_builds(
+            self._hass, (entry.entry_id for entry in entries)
+        )
+        for entry_id, builds in reports.items():
+            if (
+                entry := self._hass.config_entries.async_get_entry(entry_id)
+            ) is not None:
+                for build in builds:
+                    found.setdefault(build, entry.title)
+        for build, panel in found.items():
+            if build not in self._unproven:
+                _LOGGER.warning(
+                    "Automatic panel updates to %s are stopped: %s was sent it "
+                    "and has not come back on it. Use that panel's Repair to "
+                    "try again or clear it",
+                    build.version,
+                    panel,
+                )
+        self._unproven = found
+
     def _next(
-        self,
+        self, *, held: bool = True
     ) -> tuple[str, HaPaneldUpdateEntity, str, ReleaseArtifact] | None:
-        """The first panel, by name, with a newer app release to install now."""
+        """The first panel, by name, with a newer app release to install now.
+
+        With ``held``, a build some panel has not shown it runs is no one's.
+        """
         now = time.monotonic()
         due: list[tuple[str, str, HaPaneldUpdateEntity, str, ReleaseArtifact]] = []
         for entry_id, entity in self._entities.items():
@@ -262,6 +318,10 @@ class PanelUpdates:
             if offer is None:
                 continue
             target, artifact = offer
+            if held and any(
+                build.matches(target, artifact) for build in self._unproven
+            ):
+                continue
             if self._repair_open(entry_id):
                 continue
             tried = self._attempted.get(entry_id)
@@ -280,38 +340,47 @@ class PanelUpdates:
         return entry_id, entity, target, artifact
 
     async def _run(self) -> None:
-        while self._enabled and not self._stopping:
-            self._again = False
-            picked = self._next()
-            if picked is None:
-                break
-            entry_id, entity, target, artifact = picked
-            self._attempted[entry_id] = (target, time.monotonic())
-            # The install refuses (RetrySafetyHold) if the offer changed since.
-            token = stable_retry_artifact.set((entry_id, artifact))
-            try:
-                await self._hass.services.async_call(
-                    "update",
-                    "install",
-                    {ATTR_ENTITY_ID: entity.entity_id},
-                    blocking=True,
-                )
-            except asyncio.CancelledError:
-                raise
-            except Exception as err:
-                _LOGGER.info(
-                    "Automatic update of %s to %s did not finish: %s",
-                    entity.panel_name(),
-                    target,
-                    err,
-                )
-                self._schedule_retry(entry_id)
-            finally:
-                stable_retry_artifact.reset(token)
-        self._task = None
-        self._running = False
+        try:
+            while self._can_run():
+                self._again = False
+                await self._async_read_unproven()
+                if not self._can_run():
+                    break
+                picked = self._next()
+                if picked is None:
+                    break
+                entry_id, entity, target, artifact = picked
+                self._attempted[entry_id] = (target, time.monotonic())
+                # The install refuses (RetrySafetyHold) if the offer changed since.
+                token = stable_retry_artifact.set((entry_id, artifact))
+                try:
+                    await self._hass.services.async_call(
+                        "update",
+                        "install",
+                        {ATTR_ENTITY_ID: entity.entity_id},
+                        blocking=True,
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as err:
+                    _LOGGER.info(
+                        "Automatic update of %s to %s did not finish: %s",
+                        entity.panel_name(),
+                        target,
+                        err,
+                    )
+                    self._schedule_retry(entry_id)
+                finally:
+                    stable_retry_artifact.reset(token)
+        finally:
+            # Also when the saved reports cannot be read: the next poke tries again.
+            self._task = None
+            self._running = False
         if self._again:
             self.poke()
+
+    def _can_run(self) -> bool:
+        return self._enabled and not self._stopping
 
     def _schedule_retry(self, entry_id: str) -> None:
         """Wake for this panel when its retry is due; each panel has its own."""
@@ -330,6 +399,9 @@ class PanelUpdates:
     @callback
     def _stop(self, _event: Event[Any]) -> None:
         self._stopping = True
+        if self._unlisten_entries is not None:
+            self._unlisten_entries()
+            self._unlisten_entries = None
         for wake in self._timers.values():
             wake()
         self._timers.clear()

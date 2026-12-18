@@ -51,11 +51,16 @@ from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
     _DATA_KEY,
     RetrySafetyHold,
+    _failure_store,
+    async_clear_failure,
+    async_clear_update_failure_if_installed,
     async_failure_events,
+    async_record_apk_submission,
     async_record_retry_hold,
     async_record_update_failure,
     async_restore_update_failure,
     async_support_report,
+    async_unproven_app_builds,
     panel_failure_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
@@ -1172,6 +1177,8 @@ async def test_staged_ambiguity_survives_health_loss(
         await install()
         assert entity.installed_version == "0.9.7-rc4 build 772"
         assert issues.async_get_issue(DOMAIN, issue_id) is None
+        # A build the panel proved stops no other panel's automatic update.
+        assert not await async_unproven_app_builds(hass, ["entry-id"])
     else:
         with pytest.raises(HomeAssistantError, match=message_after_relaunch) as error:
             await install()
@@ -1196,6 +1203,162 @@ async def test_staged_ambiguity_survives_health_loss(
             await install()
         assert error.value.translation_key == "update_not_complete"
         assert client.async_commit_apk.await_count == 2
+        # Sent and never proven: what stops the other panels' automatic update.
+        builds = await async_unproven_app_builds(hass, ["entry-id"])
+        assert {build.version for build in builds["entry-id"]} == {"0.9.7-rc4"}
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize("cleared", [False, True])
+async def test_install_success_preserves_a_distinct_unanswered_apk(
+    hass: HomeAssistant,
+    added: list[Any],  # noqa: F811
+    cleared: bool,
+) -> None:
+    entity, client = _entity(hass)
+    entity_id = await _register_update(hass, entity, added)
+    installed = feed_release_artifact(_build(772))
+    assert installed.descriptor is not None
+    unanswered = replace(
+        installed,
+        sha256="f" * 64,
+        descriptor=replace(installed.descriptor, apk_sha256="f" * 64),
+    )
+    await async_record_apk_submission(
+        hass, "entry-id", entity._offer.label(unanswered), unanswered
+    )
+    if cleared:
+        await async_clear_failure(hass, panel_failure_issue_id("update:entry-id"))
+    else:
+        await async_record_apk_submission(
+            hass, "entry-id", entity._offer.label(installed), installed
+        )
+        await async_clear_update_failure_if_installed(
+            hass,
+            "entry-id",
+            installed.version,
+            772,
+            installed_package=installed.descriptor.package_id,
+            read_home_proof=AsyncMock(
+                return_value=PanelStatus(
+                    0, 0, home_ui={"state": "ready"}, install_capability="api"
+                )
+            ),
+        )
+        assert (
+            len((await async_unproven_app_builds(hass, ["entry-id"]))["entry-id"]) == 2
+        )
+    _restart_into(entity, client, 772)
+    await hass.services.async_call(
+        UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+    )
+    assert entity.installed_version == "0.9.7-rc4 build 772"
+    hass.data.pop(_DATA_KEY)
+    # A subsequent health-only proof cannot mistake the running APK for A.
+    await async_clear_update_failure_if_installed(
+        hass,
+        "entry-id",
+        installed.version,
+        772,
+        installed_package=installed.descriptor.package_id,
+        read_home_proof=client.async_get_status,
+        webview_completed=True,
+    )
+    held = (await async_unproven_app_builds(hass, ["entry-id"])).get("entry-id", set())
+    if cleared:
+        assert not held
+        record = (await _failure_store(hass).load())[
+            panel_failure_issue_id("update:entry-id")
+        ]
+        assert record["owner_cleared"] is True
+        assert any(
+            event.get("artifact", {}).get("sha256") == unanswered.sha256
+            for event in record["events"]
+        )
+    else:
+        assert len(held) == 1
+        assert next(iter(held)).matches(unanswered.version, unanswered)
+
+
+@pytest.mark.usefixtures("repairs_ready")
+async def test_concrete_retry_refusal_keeps_earlier_unanswered_apk(
+    hass: HomeAssistant,
+    added: list[Any],  # noqa: F811
+) -> None:
+    entity, _ = _stable_entity(hass)
+    await _register_update(hass, entity, added)
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    release = catalogue.artifact_for(PACKAGE_ID)
+    assert release is not None and release.descriptor is not None
+
+    await async_record_apk_submission(hass, "entry-id", release.version, release)
+    retry = await async_record_apk_submission(
+        hass, "entry-id", release.version, release
+    )
+    await retry.refuse()
+    await async_record_update_failure(
+        hass,
+        "entry-id",
+        "Test panel",
+        release.version,
+        PanelInstallFailureError(
+            "Test panel", "no_space", "The panel ran out of space"
+        ),
+        artifact=asdict(release),
+        apk_attempt_scoped=True,
+    )
+
+    held = await async_unproven_app_builds(hass, ["entry-id", "missing"])
+    assert set(held) == {"entry-id"}
+    (build,) = held["entry-id"]
+    assert build.matches(release.version, release)
+    distinct = replace(
+        release, descriptor=replace(release.descriptor, version_code=999)
+    )
+    assert not build.matches(release.version, distinct)
+    assert not build.matches(release.version, replace(release, sha256="f" * 64))
+
+
+@pytest.mark.usefixtures("repairs_ready")
+async def test_saved_proof_settles_its_signed_apk_with_legacy_receipt_fallback(
+    hass: HomeAssistant,
+    added: list[Any],  # noqa: F811
+) -> None:
+    entity, _ = _stable_entity(hass)
+    await _register_update(hass, entity, added)
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    release = catalogue.artifact_for(PACKAGE_ID)
+    assert release is not None and release.descriptor is not None
+    distinct = replace(
+        release,
+        sha256="f" * 64,
+        descriptor=replace(release.descriptor, apk_sha256="f" * 64),
+    )
+    for artifact in (release, distinct):
+        await async_record_apk_submission(hass, "entry-id", artifact.version, artifact)
+
+    async def prove(artifact: dict[str, Any]) -> None:
+        await async_record_update_failure(
+            hass,
+            "entry-id",
+            "Test panel",
+            release.version,
+            RuntimeError("WebView step unfinished"),
+            artifact=artifact,
+            app_verified=True,
+            raise_issue=False,
+        )
+
+    await prove(asdict(release))
+    held = await async_unproven_app_builds(hass, ["entry-id"])
+    (remaining,) = held["entry-id"]
+    assert remaining.matches(distinct.version, distinct)
+    legacy = asdict(distinct)
+    del legacy["sha256"]
+    await prove(legacy)
+    assert not await async_unproven_app_builds(hass, ["entry-id"])
 
 
 @pytest.mark.usefixtures("delivery", "repairs_ready")
@@ -1233,15 +1396,18 @@ async def test_typed_target_survives_retry_without_submission(
     assert entity.latest_version == target
     operation = parse_panel_install_status(
         b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"attempt_id":"01234567-89ab-cdef-0123-456789abcdef",'
         b'"presentation":{"code":"install-retryable-failure",'
         b'"params":{"component":"apk","install_reason":"no_space"}}}'
     )
 
-    async def commit(_token: str) -> None:
+    async def commit(_token: str) -> str:
         client.async_get_panel_install_status.return_value = operation
         entity._update_coordinator.data = PanelUpdateSnapshot(
             operation=operation, error=None
         )
+        assert operation.attempt_id is not None
+        return operation.attempt_id
 
     client.async_commit_apk.side_effect = commit
     with pytest.raises(HomeAssistantError, match="storage full"):
@@ -1251,6 +1417,9 @@ async def test_typed_target_survives_retry_without_submission(
     issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
     issues = ir.async_get(hass)
     assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    # The panel said the install failed: no build is left unproven, so this
+    # stops no other panel's automatic update.
+    assert not await async_unproven_app_builds(hass, [entry.entry_id])
 
     admin = await hass_client()
     response = await admin.post(
@@ -1299,6 +1468,8 @@ async def test_typed_target_survives_retry_without_submission(
                 await admin.post(f"/api/repairs/issues/fix/{flow['flow_id']}", json={})
             ).status == 200
     client.async_commit_apk.assert_awaited_once()
+    # Nor does a retry that failed before anything was sent.
+    assert not await async_unproven_app_builds(hass, [entry.entry_id])
 
     saved = await async_failure_events(hass, issue_id)
     diagnostic = {
@@ -1358,6 +1529,7 @@ async def test_typed_target_survives_retry_without_submission(
         operation = parse_panel_install_status(
             b'{"running":false,"component":"APK",'
             b'"message":"install failed: signer mismatch",'
+            b'"attempt_id":"11234567-89ab-cdef-0123-456789abcdef",'
             b'"presentation":{"code":"install-retryable-failure",'
             b'"params":{"component":"apk","install_reason":"signature_mismatch"}}}'
         )

@@ -503,6 +503,7 @@ async def test_verified_panel_success_clears_previous_repair(
     await entity.async_install(None, backup=False)
 
     client.async_commit_apk.assert_awaited_once_with("token-1")
+    assert entity._offer.feed is not None and entity._offer.feed.data is not None
     repairs.clear.assert_awaited_once_with(
         hass,
         "entry-id",
@@ -514,6 +515,7 @@ async def test_verified_panel_success_clears_previous_repair(
         installed_package=PACKAGE_ID,
         verified_successor=True,
         verified_stable_code=None,
+        installed_artifact=feed_release_artifact(entity._offer.feed.data.builds[0]),
     )
     repairs.record.assert_not_awaited()
 

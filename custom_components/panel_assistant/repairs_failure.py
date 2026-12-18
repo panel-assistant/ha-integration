@@ -8,7 +8,7 @@ import os
 import re
 import secrets
 import traceback
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from contextlib import suppress
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
@@ -432,6 +432,17 @@ class _FailureStore:
                     id(event),
                     id(saved_apk_update(events)),
                     id(saved_typed_update(events)),
+                    id(
+                        next(
+                            (
+                                saved
+                                for saved in reversed(events)
+                                if isinstance(saved, dict)
+                                and _verified_app_bundle(saved)
+                            ),
+                            None,
+                        )
+                    ),
                     *(
                         id(goal)
                         for goal in _unresolved_apk_updates(
@@ -500,7 +511,7 @@ class _FailureStore:
         when: Callable[[dict[str, Any]], bool] | None = None,
         *,
         dismiss_report: bool = False,
-        retain_apk: Callable[[dict[str, Any]], bool] | None = None,
+        retain_apk: Callable[[dict[str, Any], dict[str, Any]], bool] | None = None,
         read: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         async with self.lock:
@@ -509,19 +520,21 @@ class _FailureStore:
                 read(records.get(issue_id, {}))
             if when is not None and not when(records.get(issue_id, {})):
                 return
+            keep_repair = False
             if issue_id in records:
                 updated = {
                     key: value for key, value in records.items() if key != issue_id
                 }
                 if dismiss_report or retain_apk is not None:
-                    events = records[issue_id].get("events")
+                    previous = records[issue_id]
+                    events = previous.get("events")
                     pending = self.submissions.get(issue_id)
                     unresolved = [
                         event
                         for event in _unresolved_apk_updates(
                             events, retractable=pending[0] if pending else None
                         )
-                        if retain_apk is None or retain_apk(event)
+                        if retain_apk is None or retain_apk(event, previous)
                     ]
                     if unresolved:
                         submission = unresolved[-1]
@@ -537,11 +550,33 @@ class _FailureStore:
                         )
                         # A dismissed report can still have a package-changing
                         # command outstanding on the panel.
-                        updated[issue_id] = {
-                            "events": unresolved,
-                            "owner_cleared": True,
-                            "report_hidden": not active,
-                        }
+                        if dismiss_report:
+                            updated[issue_id] = {
+                                "events": unresolved,
+                                "owner_cleared": True,
+                                "report_hidden": not active,
+                            }
+                        else:
+                            # A verified APK can disambiguate later health reads
+                            # that report only version, build code and package.
+                            assert isinstance(events, list)
+                            kept = [
+                                event
+                                for event in events
+                                if isinstance(event, dict)
+                                and (event in unresolved or _verified_app_bundle(event))
+                            ]
+                            keep_repair = any(
+                                _verified_app_bundle(event) for event in kept
+                            )
+                            retained = {**previous, "events": kept}
+                            if not keep_repair:
+                                # Keep the outstanding delivery for the fleet,
+                                # even if this health proof resolves the Repair.
+                                retained["report_hidden"] = not active
+                            if keep_repair and retained == previous:
+                                return
+                            updated[issue_id] = retained
                 if when is None:
                     await self.store.async_save(updated)
                 elif not await self.store.async_save_if_current(
@@ -549,7 +584,13 @@ class _FailureStore:
                 ):
                     return
                 self.records = updated
-            if after_clear is not None:
+                # A cleared update report may be the one that held a build
+                # back from the other panels.
+                from .panel_updates import async_get_panel_updates
+
+                if (updates := async_get_panel_updates(self.store.hass)) is not None:
+                    updates.poke()
+            if after_clear is not None and not keep_repair:
                 after_clear()
 
 
@@ -706,7 +747,7 @@ async def async_record_update_bundle(
     """Retain the bundle intent, or hand an already verified app to WebView."""
     entry = hass.config_entries.async_get_entry(entry_id)
     paired = bool(entry and entry.data.get(CONF_TRANSPORT_USER_ID))
-    if app_verified and not paired:
+    if app_verified and not paired and artifact is None:
         return
     events = await async_failure_events(
         hass, panel_failure_issue_id(f"update:{entry_id}")
@@ -1147,7 +1188,7 @@ def _unresolved_apk_updates(
     events: object, *, retractable: dict[str, Any] | None = None
 ) -> list[dict[str, Any]]:
     """Track each APK goal until a result for that goal settles its outcome."""
-    unresolved: dict[tuple[str, int | None, str], dict[str, Any]] = {}
+    unresolved: dict[UnprovenAppBuild, dict[str, Any]] = {}
     prior = None
     if not isinstance(events, list):
         return []
@@ -1157,12 +1198,7 @@ def _unresolved_apk_updates(
         target = event.get("target_version")
         if not isinstance(target, str):
             continue
-        artifact = event.get("artifact")
-        goal = (
-            target.partition(" build ")[0].removeprefix("v"),
-            _saved_target_code(target, artifact),
-            _saved_target_package(artifact),
-        )
+        goal = _saved_app_build(target, event.get("artifact"))
         reason = saved_panel_install_reason(event)
         if event.get("apk_refused") is True:
             continue
@@ -1179,7 +1215,18 @@ def _unresolved_apk_updates(
         ):
             # Legacy terminal reports carried the whole goal. Current attempts
             # settle their own submission through its exact callback.
-            unresolved.pop(goal, None)
+            for saved in tuple(unresolved):
+                if (
+                    saved.version == goal.version
+                    and saved.code == goal.code
+                    and saved.package == goal.package
+                    and (
+                        saved.sha256 is None
+                        or goal.sha256 is None
+                        or saved.sha256 == goal.sha256
+                    )
+                ):
+                    del unresolved[saved]
     retained = list(unresolved.values())
     if prior is not None:
         # Withdrawing the current attempt cannot settle an earlier one.
@@ -1197,6 +1244,7 @@ def _matches_failed_app(
     package: str | None,
     verified_successor: bool,
     verified_stable_code: int | None,
+    installed_sha256: str | None = None,
 ) -> bool:
     target = event.get("target_version")
     if not isinstance(target, str):
@@ -1210,7 +1258,8 @@ def _matches_failed_app(
     # descriptor for this version can supply their missing build identity.
     exact_code = target_code if target_code is not None else verified_stable_code
     if version == target_version and code is not None and code == exact_code:
-        return True
+        saved_sha = _saved_app_build(target, artifact).sha256
+        return installed_sha256 is None or saved_sha in (None, installed_sha256)
     if not verified_successor:
         return False
     if target_code is not None:
@@ -1364,6 +1413,73 @@ async def async_setup_update_pending(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class UnprovenAppBuild:
+    """Saved identity of a dispatched APK, including legacy receipts."""
+
+    version: str
+    code: int | None
+    package: str
+    sha256: str | None
+
+    def matches(self, target: str, artifact: ReleaseArtifact) -> bool:
+        """Match the offer with the identity available in the receipt."""
+        descriptor = artifact.descriptor
+        if self.version != app_version(target):
+            return False
+        if self.sha256 is not None and self.sha256 != artifact.sha256:
+            return False
+        return descriptor is None or (
+            self.package == descriptor.package_id
+            and (self.code is None or self.code == descriptor.version_code)
+        )
+
+
+def _saved_app_build(target: str, artifact: object) -> UnprovenAppBuild:
+    sha = artifact.get("sha256") if isinstance(artifact, dict) else None
+    return UnprovenAppBuild(
+        app_version(target),
+        _saved_target_code(target, artifact),
+        _saved_target_package(artifact),
+        sha if isinstance(sha, str) and sha else None,
+    )
+
+
+async def async_unproven_app_builds(
+    hass: HomeAssistant, entry_ids: Iterable[str]
+) -> dict[str, set[UnprovenAppBuild]]:
+    """Take one snapshot of unanswered app builds across the requested panels.
+
+    A build is on this list from the moment its install request leaves Home
+    Assistant until the panel reports that build, refuses it, says why the
+    install failed, or the owner clears the update's Repair. A panel that
+    answered is still running its app; one that was offline, or failed
+    before anything was sent, was never asked.
+    """
+    store = _failure_store(hass)
+    found: dict[str, set[UnprovenAppBuild]] = {}
+    async with store.lock:
+        records = await store.load()
+        for entry_id in entry_ids:
+            record = records.get(panel_failure_issue_id(f"update:{entry_id}"), {})
+            if record.get("owner_cleared") is True:
+                # What is still awaited is the owner's now.
+                continue
+            # Typed retry results settle their own submission via its callback,
+            # never an older outstanding submission with the same label.
+            if builds := {
+                _saved_app_build(sent["target_version"], sent.get("artifact"))
+                for sent in _unresolved_apk_updates(record.get("events"))
+            }:
+                found[entry_id] = builds
+    return found
+
+
+def app_version(label: str) -> str:
+    """The app version a target label names, without its build number."""
+    return label.partition(" build ")[0].removeprefix("v")
+
+
 async def async_awaited_replacement_pending(hass: HomeAssistant, entry_id: str) -> bool:
     """Whether an APK sent after Clear error still owes the proof that ends the wait."""
     entry = hass.config_entries.async_get_entry(entry_id)
@@ -1392,6 +1508,7 @@ async def async_clear_update_failure_if_installed(
     verified_successor: bool = False,
     verified_stable_code: int | None = None,
     read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
+    installed_artifact: ReleaseArtifact | None = None,
 ) -> None:
     """Resolve a saved failure only after this panel reaches its failed build."""
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
@@ -1402,6 +1519,64 @@ async def async_clear_update_failure_if_installed(
     apk_delivered = False
     proved_record: dict[str, Any] | None = None
     store = _failure_store(hass)
+
+    def matches(
+        event: dict[str, Any], record: dict[str, Any], *, successor: bool
+    ) -> bool:
+        sha = installed_artifact.sha256 if installed_artifact is not None else None
+        if installed_artifact is not None:
+            target = event.get("target_version")
+            if isinstance(target, str):
+                saved = _saved_app_build(target, event.get("artifact"))
+                if saved.sha256 is not None:
+                    return saved.matches(installed_version, installed_artifact)
+        events = record.get("events")
+        if sha is None and isinstance(events, list):
+            for proof in reversed(events):
+                if not isinstance(proof, dict) or not _verified_app_bundle(proof):
+                    continue
+                target = proof.get("target_version")
+                if isinstance(target, str) and _matches_failed_app(
+                    proof,
+                    installed_version,
+                    installed_code,
+                    installed_package,
+                    False,
+                    verified_stable_code,
+                ):
+                    sha = _saved_app_build(target, proof.get("artifact")).sha256
+                    break
+        if sha is None and _matches_failed_app(
+            event,
+            installed_version,
+            installed_code,
+            installed_package,
+            False,
+            verified_stable_code,
+        ):
+            digests = {
+                _saved_app_build(saved["target_version"], saved.get("artifact")).sha256
+                for saved in _unresolved_apk_updates(events)
+                if _matches_failed_app(
+                    saved,
+                    installed_version,
+                    installed_code,
+                    installed_package,
+                    False,
+                    verified_stable_code,
+                )
+            }
+            if len(digests - {None}) > 1:
+                return False
+        return _matches_failed_app(
+            event,
+            installed_version,
+            installed_code,
+            installed_package,
+            successor,
+            verified_stable_code,
+            sha,
+        )
 
     # Fetch live readiness outside the storage lock. Only the inspected report
     # can be resolved with this observation.
@@ -1416,14 +1591,7 @@ async def async_clear_update_failure_if_installed(
                 or panel_operation_active(hass, entry_id)
                 or (is_current is not None and not is_current())
                 or (previous.get("webview_pending") and not webview_completed)
-                or not _matches_failed_app(
-                    previous,
-                    installed_version,
-                    installed_code,
-                    installed_package,
-                    verified_successor,
-                    verified_stable_code,
-                )
+                or not matches(previous, record, successor=verified_successor)
             ):
                 return
             try:
@@ -1464,14 +1632,7 @@ async def async_clear_update_failure_if_installed(
                     hass, entry_id
                 )
             else:
-                proved = _matches_failed_app(
-                    previous,
-                    installed_version,
-                    installed_code,
-                    installed_package,
-                    verified_successor,
-                    verified_stable_code,
-                )
+                proved = matches(previous, record, successor=verified_successor)
             if not proved:
                 return False
             apk_delivered = previous.get("replaces_awaited") is True
@@ -1550,15 +1711,8 @@ async def async_clear_update_failure_if_installed(
             issue_id,
             cleared,
             reached,
-            retain_apk=lambda event: (
-                not _matches_failed_app(
-                    event,
-                    installed_version,
-                    installed_code,
-                    installed_package,
-                    verified_successor,
-                    verified_stable_code,
-                )
+            retain_apk=lambda event, record: (
+                not matches(event, record, successor=verified_successor)
             ),
         ),
         "Resolve proved panel update",
