@@ -22,7 +22,8 @@
     "panel_install_recovery_pm_failed": "Android could not install the update. Check the panel’s internal storage and follow the recovery guide before selecting Try again. Save a Support report if it keeps failing.",
     "panel_install_recovery_unknown_reply": "The panel’s installer did not explain the result. Check the installed version and free internal storage on the panel before selecting Try again. Save a Support report if it keeps failing.",
     "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. Save a Support report if it keeps failing.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on."
+    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
+    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
   },
   "config": {
     "flow_title": "{name}",
@@ -2400,7 +2401,7 @@
         "step": {
           "init": {
             "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here for the recorded error, then retry after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here for the recorded error, then retry after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",
@@ -2502,7 +2503,7 @@
         "step": {
           "init": {
             "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. {panel_install_guidance}\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. {panel_install_guidance}\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",
@@ -2604,7 +2605,7 @@
         "step": {
           "init": {
             "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then choose the retry option. See the [recovery steps]({repair_url}).\n2. If it fails again, check the support report and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then choose the retry option. See the [recovery steps]({repair_url}).\n2. If it fails again, check the support report and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",
@@ -2706,7 +2707,7 @@
         "step": {
           "init": {
             "title": "Check the panel installation",
-            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and open the support report for the recorded cause before retrying.\n\n[Learn more]({learn_more_url})",
+            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and open the support report for the recorded cause before retrying.\n\n[Learn more]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",
@@ -2807,7 +2808,7 @@
         "step": {
           "init": {
             "title": "Check the panel installation",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nRetry did not complete, so the error and report remain available.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here and read the recorded error before retrying. Clearing this error does not authorize an installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nRetry did not complete, so the error and report remain available.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Open the support report here and read the recorded error before retrying. Clearing this error does not authorize an installation.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Try again",
               "send_report": "Send to the developer",
@@ -3098,7 +3099,7 @@
         "step": {
           "init": {
             "title": "Check the panel installation",
-            "description": "If {panel} is working as expected, you can keep using it and allow updates when you next need one.\n\nHome Assistant is not yet allowed to update the panel.\n\n1. Choose the option to allow updates, then submit the approval form and approve the prompt on {panel}.\n2. Return to this Repair and choose the retry option to retry the update.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If {panel} is working as expected, you can keep using it and allow updates when you next need one.\n\nHome Assistant is not yet allowed to update the panel.\n\n1. Choose the option to allow updates, then submit the approval form and approve the prompt on {panel}.\n2. Return to this Repair and choose the retry option to retry the update.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Try again",
               "authorize_adb": "Allow updates",

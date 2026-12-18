@@ -22,7 +22,8 @@
     "panel_install_recovery_pm_failed": "Android non ha potuto installare l’aggiornamento. Controlla la memoria interna del pannello e segui la guida al ripristino prima di selezionare «Riprova». Se l’errore si ripete, salva un rapporto di assistenza.",
     "panel_install_recovery_unknown_reply": "Il programma di installazione del pannello non ha fornito dettagli sull’esito. Controlla la versione installata e lo spazio libero nella memoria interna del pannello prima di selezionare «Riprova». Se l’errore si ripete, salva un rapporto di assistenza.",
     "panel_install_recovery_helper_failure": "Il programma di installazione del pannello ha segnalato un errore senza indicarne il motivo. Controlla quanto spazio è libero nella memoria interna del pannello, poi seleziona «Riprova». Se l’errore si ripete, salva un rapporto di assistenza.",
-    "install_portal_verifier": "Su un Meta Portal, Panel Assistant disattiva il verificatore dei pacchetti di Android per consentire alla propria app di aggiornarsi da sola. Il Portal smette quindi di verificare che le nuove app siano firmate da Meta prima di installarle. Per riattivare il verificatore, seleziona «Rimuovi da questo pannello» nelle opzioni di Panel Assistant per il pannello."
+    "install_portal_verifier": "Su un Meta Portal, Panel Assistant disattiva il verificatore dei pacchetti di Android per consentire alla propria app di aggiornarsi da sola. Il Portal smette quindi di verificare che le nuove app siano firmate da Meta prima di installarle. Per riattivare il verificatore, seleziona «Rimuovi da questo pannello» nelle opzioni di Panel Assistant per il pannello.",
+    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
   },
   "config": {
     "flow_title": "{name}",
@@ -2400,7 +2401,7 @@
         "step": {
           "init": {
             "title": "Verifica l’installazione sul pannello",
-            "description": "Se il pannello mostra ancora la tua plancia, puoi continuare a usarla e lasciare in sospeso l’aggiornamento finché non ti è comodo riprenderlo.\n\nHome Assistant non ha potuto confermare che Panel Assistant abbia completato l’aggiornamento.\n\n1. Verifica che il pannello sia acceso e collegato alla sua rete abituale, Wi-Fi o cablata, poi apri Panel Assistant sul pannello.\n2. Apri qui il rapporto di assistenza per vedere l’errore registrato. Controllalo prima di riprovare.\n\n[Passaggi di ripristino]({repair_url}) · [Scopri di più]({learn_more_url})",
+            "description": "Se il pannello mostra ancora la tua plancia, puoi continuare a usarla e lasciare in sospeso l’aggiornamento finché non ti è comodo riprenderlo.\n\nHome Assistant non ha potuto confermare che Panel Assistant abbia completato l’aggiornamento.\n\n1. Verifica che il pannello sia acceso e collegato alla sua rete abituale, Wi-Fi o cablata, poi apri Panel Assistant sul pannello.\n2. Apri qui il rapporto di assistenza per vedere l’errore registrato. Controllalo prima di riprovare.\n\n[Passaggi di ripristino]({repair_url}) · [Scopri di più]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",
@@ -2502,7 +2503,7 @@
         "step": {
           "init": {
             "title": "Verifica l’installazione sul pannello",
-            "description": "Se il pannello mostra ancora la tua plancia, puoi continuare a usarla e lasciare in sospeso l’aggiornamento finché non ti è comodo riprenderlo.\n\nHome Assistant non ha potuto confermare che Panel Assistant abbia completato l’aggiornamento.\n\n1. Verifica che il pannello sia acceso e collegato alla sua rete abituale, Wi-Fi o cablata, poi apri Panel Assistant sul pannello.\n2. {panel_install_guidance}\n\n[Passaggi di ripristino]({repair_url}) · [Scopri di più]({learn_more_url})",
+            "description": "Se il pannello mostra ancora la tua plancia, puoi continuare a usarla e lasciare in sospeso l’aggiornamento finché non ti è comodo riprenderlo.\n\nHome Assistant non ha potuto confermare che Panel Assistant abbia completato l’aggiornamento.\n\n1. Verifica che il pannello sia acceso e collegato alla sua rete abituale, Wi-Fi o cablata, poi apri Panel Assistant sul pannello.\n2. {panel_install_guidance}\n\n[Passaggi di ripristino]({repair_url}) · [Scopri di più]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",
@@ -2604,7 +2605,7 @@
         "step": {
           "init": {
             "title": "Verifica l’installazione sul pannello",
-            "description": "Se il pannello mostra ancora la tua plancia, puoi continuare a usarla e lasciare in sospeso l’aggiornamento finché non ti è comodo riprenderlo.\n\nPrima di interrompersi, il trasferimento dell’aggiornamento procedeva a circa {transfer_rate} KB/s.\n\n1. Controlla la connessione Wi-Fi o cablata del pannello. Riavvia il pannello, poi scegli l’opzione per riprovare. Consulta i [passaggi di ripristino]({repair_url}).\n2. Se il tentativo fallisce di nuovo, consulta il rapporto di assistenza e segui i [passaggi di ripristino]({repair_url}).\n\n[Scopri di più]({learn_more_url})",
+            "description": "Se il pannello mostra ancora la tua plancia, puoi continuare a usarla e lasciare in sospeso l’aggiornamento finché non ti è comodo riprenderlo.\n\nPrima di interrompersi, il trasferimento dell’aggiornamento procedeva a circa {transfer_rate} KB/s.\n\n1. Controlla la connessione Wi-Fi o cablata del pannello. Riavvia il pannello, poi scegli l’opzione per riprovare. Consulta i [passaggi di ripristino]({repair_url}).\n2. Se il tentativo fallisce di nuovo, consulta il rapporto di assistenza e segui i [passaggi di ripristino]({repair_url}).\n\n[Scopri di più]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",
@@ -2706,7 +2707,7 @@
         "step": {
           "init": {
             "title": "Verifica l’installazione sul pannello",
-            "description": "Panel Assistant è installato. Se la plancia si carica e funziona ancora, l’aggiornamento del motore del browser può aspettare.\n\nL’aggiornamento di WebView (il motore del browser) non si è concluso.\n\n{webview_guidance}\n\n1. Apri Panel Assistant sul pannello e verifica se la plancia si carica.\n2. Segui la [guida all’aggiornamento di WebView per questo modello]({webview_guide_url}) e apri il rapporto di assistenza per vedere la causa registrata prima di riprovare.\n\n[Scopri di più]({learn_more_url})",
+            "description": "Panel Assistant è installato. Se la plancia si carica e funziona ancora, l’aggiornamento del motore del browser può aspettare.\n\nL’aggiornamento di WebView (il motore del browser) non si è concluso.\n\n{webview_guidance}\n\n1. Apri Panel Assistant sul pannello e verifica se la plancia si carica.\n2. Segui la [guida all’aggiornamento di WebView per questo modello]({webview_guide_url}) e apri il rapporto di assistenza per vedere la causa registrata prima di riprovare.\n\n[Scopri di più]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",
@@ -2807,7 +2808,7 @@
         "step": {
           "init": {
             "title": "Verifica l’installazione sul pannello",
-            "description": "Se il pannello mostra ancora la tua plancia, puoi continuare a usarla e occuparti del tentativo fallito quando ti è comodo.\n\nIl nuovo tentativo non si è concluso. L’errore e il rapporto restano disponibili.\n\n1. Verifica che il pannello sia acceso e collegato alla sua rete abituale, Wi-Fi o cablata, poi apri Panel Assistant sul pannello.\n2. Apri qui il rapporto di assistenza e leggi l’errore registrato prima di riprovare. Cancellare l’errore non autorizza l’installazione.\n\n[Passaggi di ripristino]({repair_url}) · [Scopri di più]({learn_more_url})",
+            "description": "Se il pannello mostra ancora la tua plancia, puoi continuare a usarla e occuparti del tentativo fallito quando ti è comodo.\n\nIl nuovo tentativo non si è concluso. L’errore e il rapporto restano disponibili.\n\n1. Verifica che il pannello sia acceso e collegato alla sua rete abituale, Wi-Fi o cablata, poi apri Panel Assistant sul pannello.\n2. Apri qui il rapporto di assistenza e leggi l’errore registrato prima di riprovare. Cancellare l’errore non autorizza l’installazione.\n\n[Passaggi di ripristino]({repair_url}) · [Scopri di più]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Riprova",
               "send_report": "Invia allo sviluppatore",
@@ -3098,7 +3099,7 @@
         "step": {
           "init": {
             "title": "Verifica l’installazione sul pannello",
-            "description": "Se {panel} funziona come previsto, puoi continuare a usarlo e consentire gli aggiornamenti quando ti servirà il prossimo.\n\nHome Assistant non è ancora autorizzato ad aggiornare il pannello.\n\n1. Scegli l’opzione per consentire gli aggiornamenti, poi invia il modulo di autorizzazione e accetta la richiesta su {panel}.\n2. Torna a questa riparazione e scegli l’opzione per riprovare ad aggiornare.\n\n[Passaggi di ripristino]({repair_url}) · [Scopri di più]({learn_more_url})",
+            "description": "Se {panel} funziona come previsto, puoi continuare a usarlo e consentire gli aggiornamenti quando ti servirà il prossimo.\n\nHome Assistant non è ancora autorizzato ad aggiornare il pannello.\n\n1. Scegli l’opzione per consentire gli aggiornamenti, poi invia il modulo di autorizzazione e accetta la richiesta su {panel}.\n2. Torna a questa riparazione e scegli l’opzione per riprovare ad aggiornare.\n\n[Passaggi di ripristino]({repair_url}) · [Scopri di più]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",

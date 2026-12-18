@@ -346,11 +346,17 @@ async def test_owner_turns_it_on_and_off(
     await _fleet(hass)
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
-    assert (await client.receive_json())["result"] == {"enabled": False}
+    assert (await client.receive_json())["result"] == {
+        "enabled": False,
+        "stopped_by": [],
+    }
     await client.send_json_auto_id(
         {"type": f"{DOMAIN}/panel_updates/set", "enabled": True}
     )
-    assert (await client.receive_json())["result"] == {"enabled": True}
+    assert (await client.receive_json())["result"] == {
+        "enabled": True,
+        "stopped_by": [],
+    }
     await hass.async_block_till_done()
     assert hass_storage[STORAGE_KEY]["data"]["enabled"] is True
 
@@ -1013,7 +1019,7 @@ async def test_requests_queued_behind_a_save_are_each_shown_as_saved(
 
     for index, (client, enabled) in enumerate(zip(clients, requests, strict=True)):
         write.gates[index].set()
-        assert (await client.receive_json())["result"] == {"enabled": enabled}
+        assert (await client.receive_json())["result"]["enabled"] is enabled
         _agree(await _views(hass, reader, hass_storage, updates, porch), enabled)
     assert write.started == 3
 
@@ -1040,7 +1046,7 @@ async def test_a_first_choice_that_cannot_be_saved_waits_for_the_next_panel(
     # Set up all the same: nothing saved, so nothing decided or running.
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
-    assert (await client.receive_json())["result"] == {"enabled": False}
+    assert (await client.receive_json())["result"]["enabled"] is False
     assert STORAGE_KEY not in hass_storage
 
     # The next panel to arrive decides it again, and that is saved.
@@ -1084,6 +1090,13 @@ class _SentPanel(_Panel):
         if self.outcome == "refused":
             await submission.refuse()
             raise HomeAssistantError("The panel refused the update")
+        if self.outcome == "in-flight":
+            # Sent, and the panel is still installing it: no failure, no Repair.
+            assert self.gate is not None
+            await self.gate.wait()
+            await submission.discard()
+            self._attr_installed_version = self.latest_version
+            return
         # As the real install does: the failure is saved with the Repair.
         error = HomeAssistantError("The panel update did not complete")
         await async_record_update_failure(
@@ -1292,3 +1305,97 @@ async def test_owner_can_turn_off_while_the_pass_waits_for_reports(
     await updates.async_set_enabled(True)
     await hass.async_block_till_done()
     assert porch.installs == ["1.2.0"]
+
+
+async def test_the_setting_names_the_panel_that_stops_the_others(
+    hass: HomeAssistant, hass_ws_client: Any, hass_storage: dict[str, Any]
+) -> None:
+    updates, _ = await _three(hass, hass_storage, "unproven")
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
+    assert (await client.receive_json())["result"] == {
+        "enabled": True,
+        "stopped_by": ["Attic"],
+    }
+
+    # Turned off, nothing is being installed, so nothing is stopped.
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/panel_updates/set", "enabled": False}
+    )
+    assert (await client.receive_json())["result"] == {
+        "enabled": False,
+        "stopped_by": [],
+    }
+
+    # Read from the saved report each time, not from the last pass.
+    await updates.async_set_enabled(True)
+    await async_clear_failure(hass, panel_failure_issue_id("update:a"))
+    await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
+    assert (await client.receive_json())["result"]["stopped_by"] == []
+
+
+@pytest.mark.parametrize("change", ["new-version", "same-label-new-apk"])
+async def test_the_setting_does_not_report_a_hold_for_a_different_offer(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_storage: dict[str, Any],
+    change: str,
+) -> None:
+    updates, (_, garage, porch) = await _three(hass, hass_storage, "unproven")
+    client = await hass_ws_client(hass)
+    for panel in (garage, porch):
+        if change == "new-version":
+            panel._attr_latest_version = "1.1.1"
+        else:
+            panel.sha256 = "1" * 64
+    # Read while the replacement is still on offer; no state write starts it.
+    await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
+    assert (await client.receive_json())["result"] == {
+        "enabled": True,
+        "stopped_by": [],
+    }
+    assert (garage.installs, porch.installs) == ([], [])
+    updates.poke()
+    await hass.async_block_till_done()
+    version = "1.1.1" if change == "new-version" else "1.1.0"
+    assert (garage.installs, porch.installs) == ([version], [version])
+
+
+async def test_a_delivery_still_in_flight_is_not_reported_as_a_stop(
+    hass: HomeAssistant, hass_ws_client: Any, hass_storage: dict[str, Any]
+) -> None:
+    # Off while the fleet is built: an install held open would hold the setup too.
+    _choice(hass_storage, False)
+    panels = [
+        _SentPanel(entry_id, name, "1.0.0", "1.1.0")
+        for entry_id, name in (("a", "Attic"), ("g", "Garage"), ("p", "Porch"))
+    ]
+    for panel in panels:
+        MockConfigEntry(
+            domain=DOMAIN,
+            entry_id=panel.entry_id,
+            title=panel.panel_name(),
+            data={CONF_ADDRESS: "192.0.2.10"},
+        ).add_to_hass(hass)
+    attic, garage, porch = panels
+    attic.outcome, attic.gate = "in-flight", asyncio.Event()
+    updates, _ = await _fleet(hass, *panels)
+    await updates.async_set_enabled(True)
+    for _ in range(100):
+        if attic.installs:
+            break
+        await asyncio.sleep(0)
+    await asyncio.sleep(0.05)
+
+    # The others wait their turn, and nothing tells the owner to look for a Repair.
+    assert (garage.installs, porch.installs) == ([], [])
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
+    assert (await client.receive_json())["result"] == {
+        "enabled": True,
+        "stopped_by": [],
+    }
+
+    attic.gate.set()
+    await hass.async_block_till_done()
+    assert [panel.installs for panel in panels] == [["1.1.0"]] * 3

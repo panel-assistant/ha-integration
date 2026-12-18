@@ -22,7 +22,8 @@
     "panel_install_recovery_pm_failed": "Android no ha podido instalar la actualización. Comprueba el almacenamiento interno del panel y sigue la guía de recuperación antes de seleccionar «Reintentar». Si el fallo se repite, guarda un informe de soporte.",
     "panel_install_recovery_unknown_reply": "El instalador del panel no ha dado detalles sobre el resultado. Comprueba la versión instalada y el espacio libre en el almacenamiento interno del panel antes de seleccionar «Reintentar». Si el fallo se repite, guarda un informe de soporte.",
     "panel_install_recovery_helper_failure": "El instalador del panel ha indicado que la instalación ha fallado sin explicar el motivo. Comprueba cuánto espacio queda libre en el almacenamiento interno del panel y selecciona «Reintentar». Si el fallo se repite, guarda un informe de soporte.",
-    "install_portal_verifier": "En un Meta Portal, Panel Assistant desactiva el verificador de paquetes de Android para que su aplicación pueda actualizarse por sí sola. El Portal deja entonces de comprobar si las aplicaciones nuevas están firmadas por Meta antes de instalarlas. Para volver a activar el verificador, selecciona «Quitar de este panel» en las opciones de Panel Assistant para el panel."
+    "install_portal_verifier": "En un Meta Portal, Panel Assistant desactiva el verificador de paquetes de Android para que su aplicación pueda actualizarse por sí sola. El Portal deja entonces de comprobar si las aplicaciones nuevas están firmadas por Meta antes de instalarlas. Para volver a activar el verificador, selecciona «Quitar de este panel» en las opciones de Panel Assistant para el panel.",
+    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
   },
   "config": {
     "flow_title": "{name}",
@@ -2400,7 +2401,7 @@
         "step": {
           "init": {
             "title": "Comprobar la instalación en el panel",
-            "description": "Si el panel sigue mostrando tu panel de control, puedes seguir usándolo y dejar la actualización pendiente para cuando te venga bien.\n\nHome Assistant no pudo confirmar que terminara la actualización de Panel Assistant.\n\n1. Comprueba que el panel esté encendido y conectado a su red habitual, ya sea por Wi-Fi o por cable. Después, abre Panel Assistant en el panel.\n2. Abre el informe de soporte aquí y revisa el error registrado antes de volver a intentarlo.\n\n[Pasos de recuperación]({repair_url}) · [Más información]({learn_more_url})",
+            "description": "Si el panel sigue mostrando tu panel de control, puedes seguir usándolo y dejar la actualización pendiente para cuando te venga bien.\n\nHome Assistant no pudo confirmar que terminara la actualización de Panel Assistant.\n\n1. Comprueba que el panel esté encendido y conectado a su red habitual, ya sea por Wi-Fi o por cable. Después, abre Panel Assistant en el panel.\n2. Abre el informe de soporte aquí y revisa el error registrado antes de volver a intentarlo.\n\n[Pasos de recuperación]({repair_url}) · [Más información]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
@@ -2502,7 +2503,7 @@
         "step": {
           "init": {
             "title": "Comprobar la instalación en el panel",
-            "description": "Si el panel sigue mostrando tu panel de control, puedes seguir usándolo y dejar la actualización pendiente para cuando te venga bien.\n\nHome Assistant no pudo confirmar que terminara la actualización de Panel Assistant.\n\n1. Comprueba que el panel esté encendido y conectado a su red habitual, ya sea por Wi-Fi o por cable. Después, abre Panel Assistant en el panel.\n2. {panel_install_guidance}\n\n[Pasos de recuperación]({repair_url}) · [Más información]({learn_more_url})",
+            "description": "Si el panel sigue mostrando tu panel de control, puedes seguir usándolo y dejar la actualización pendiente para cuando te venga bien.\n\nHome Assistant no pudo confirmar que terminara la actualización de Panel Assistant.\n\n1. Comprueba que el panel esté encendido y conectado a su red habitual, ya sea por Wi-Fi o por cable. Después, abre Panel Assistant en el panel.\n2. {panel_install_guidance}\n\n[Pasos de recuperación]({repair_url}) · [Más información]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
@@ -2604,7 +2605,7 @@
         "step": {
           "init": {
             "title": "Comprobar la instalación en el panel",
-            "description": "Si el panel sigue mostrando tu panel de control, puedes seguir usándolo y dejar la actualización pendiente para cuando te venga bien.\n\nLa actualización se transfería a unos {transfer_rate} KB/s antes de fallar.\n\n1. Comprueba la conexión Wi-Fi o por cable del panel. Reinicia el panel y elige la opción para volver a intentarlo. Consulta los [pasos de recuperación]({repair_url}).\n2. Si vuelve a fallar, consulta el informe de soporte y sigue los [pasos de recuperación]({repair_url}).\n\n[Más información]({learn_more_url})",
+            "description": "Si el panel sigue mostrando tu panel de control, puedes seguir usándolo y dejar la actualización pendiente para cuando te venga bien.\n\nLa actualización se transfería a unos {transfer_rate} KB/s antes de fallar.\n\n1. Comprueba la conexión Wi-Fi o por cable del panel. Reinicia el panel y elige la opción para volver a intentarlo. Consulta los [pasos de recuperación]({repair_url}).\n2. Si vuelve a fallar, consulta el informe de soporte y sigue los [pasos de recuperación]({repair_url}).\n\n[Más información]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
@@ -2706,7 +2707,7 @@
         "step": {
           "init": {
             "title": "Comprobar la instalación en el panel",
-            "description": "Panel Assistant está instalado. Si tu panel de control se sigue cargando y funciona, la actualización del motor del navegador puede esperar.\n\nLa actualización de WebView (el motor del navegador) quedó sin terminar.\n\n{webview_guidance}\n\n1. Abre Panel Assistant en el panel y comprueba que se cargue su panel de control.\n2. Sigue la [guía de actualización de WebView para este modelo]({webview_guide_url}) y abre el informe de soporte para consultar la causa registrada antes de volver a intentarlo.\n\n[Más información]({learn_more_url})",
+            "description": "Panel Assistant está instalado. Si tu panel de control se sigue cargando y funciona, la actualización del motor del navegador puede esperar.\n\nLa actualización de WebView (el motor del navegador) quedó sin terminar.\n\n{webview_guidance}\n\n1. Abre Panel Assistant en el panel y comprueba que se cargue su panel de control.\n2. Sigue la [guía de actualización de WebView para este modelo]({webview_guide_url}) y abre el informe de soporte para consultar la causa registrada antes de volver a intentarlo.\n\n[Más información]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
@@ -2807,7 +2808,7 @@
         "step": {
           "init": {
             "title": "Comprobar la instalación en el panel",
-            "description": "Si el panel sigue mostrando tu panel de control, puedes seguir usándolo y revisar este intento fallido cuando te venga bien.\n\nEl nuevo intento quedó sin terminar, así que el error y el informe siguen disponibles.\n\n1. Comprueba que el panel esté encendido y conectado a su red habitual, ya sea por Wi-Fi o por cable. Después, abre Panel Assistant en el panel.\n2. Abre el informe de soporte aquí y lee el error registrado antes de volver a intentarlo. Borrar este error no autoriza la instalación.\n\n[Pasos de recuperación]({repair_url}) · [Más información]({learn_more_url})",
+            "description": "Si el panel sigue mostrando tu panel de control, puedes seguir usándolo y revisar este intento fallido cuando te venga bien.\n\nEl nuevo intento quedó sin terminar, así que el error y el informe siguen disponibles.\n\n1. Comprueba que el panel esté encendido y conectado a su red habitual, ya sea por Wi-Fi o por cable. Después, abre Panel Assistant en el panel.\n2. Abre el informe de soporte aquí y lee el error registrado antes de volver a intentarlo. Borrar este error no autoriza la instalación.\n\n[Pasos de recuperación]({repair_url}) · [Más información]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",
@@ -3098,7 +3099,7 @@
         "step": {
           "init": {
             "title": "Comprobar la instalación en el panel",
-            "description": "Si {panel} funciona como esperas, puedes seguir usándolo y permitir las actualizaciones cuando necesites la próxima.\n\nHome Assistant todavía no tiene permiso para actualizar el panel.\n\n1. Elige la opción para permitir actualizaciones, envía el formulario de autorización y acepta la solicitud en {panel}.\n2. Vuelve a esta reparación y elige la opción para volver a intentar la actualización.\n\n[Pasos de recuperación]({repair_url}) · [Más información]({learn_more_url})",
+            "description": "Si {panel} funciona como esperas, puedes seguir usándolo y permitir las actualizaciones cuando necesites la próxima.\n\nHome Assistant todavía no tiene permiso para actualizar el panel.\n\n1. Elige la opción para permitir actualizaciones, envía el formulario de autorización y acepta la solicitud en {panel}.\n2. Vuelve a esta reparación y elige la opción para volver a intentar la actualización.\n\n[Pasos de recuperación]({repair_url}) · [Más información]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",

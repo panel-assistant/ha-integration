@@ -50,7 +50,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
@@ -126,7 +126,7 @@ class PanelUpdates:
         self._stopping = False
         # App builds some panel was sent and has not shown it runs, as the
         # running pass last read them.
-        self._unproven: dict[UnprovenAppBuild, str] = {}
+        self._unproven: dict[UnprovenAppBuild, dict[str, str]] = {}
         self._unlisten_entries: Callable[[], None] | None = None
 
     @property
@@ -278,11 +278,11 @@ class PanelUpdates:
             is not None
         )
 
-    async def _async_read_unproven(self) -> None:
-        """Read which builds a panel was sent and has not shown it runs."""
+    async def _async_unproven_holders(self) -> dict[UnprovenAppBuild, dict[str, str]]:
+        """Snapshot which panels received each still-unanswered build."""
         from .repairs_failure import async_unproven_app_builds
 
-        found: dict[UnprovenAppBuild, str] = {}
+        found: dict[UnprovenAppBuild, dict[str, str]] = {}
         entries = self._hass.config_entries.async_entries(DOMAIN)
         reports = await async_unproven_app_builds(
             self._hass, (entry.entry_id for entry in entries)
@@ -292,17 +292,61 @@ class PanelUpdates:
                 entry := self._hass.config_entries.async_get_entry(entry_id)
             ) is not None:
                 for build in builds:
-                    found.setdefault(build, entry.title)
-        for build, panel in found.items():
+                    found.setdefault(build, {})[entry_id] = entry.title
+        return found
+
+    async def _async_read_unproven(self) -> None:
+        found = await self._async_unproven_holders()
+        for build, panels in found.items():
             if build not in self._unproven:
                 _LOGGER.warning(
                     "Automatic panel updates to %s are stopped: %s was sent it "
                     "and has not come back on it. Use that panel's Repair to "
                     "try again or clear it",
                     build.version,
-                    panel,
+                    ", ".join(panels.values()),
                 )
         self._unproven = found
+
+    @staticmethod
+    def _matching_holders(
+        holds: dict[UnprovenAppBuild, dict[str, str]],
+        target: str,
+        artifact: ReleaseArtifact,
+    ) -> dict[str, str]:
+        return {
+            entry_id: panel
+            for build, panels in holds.items()
+            if build.matches(target, artifact)
+            for entry_id, panel in panels.items()
+        }
+
+    async def async_stopped_by_entries(self) -> dict[str, str]:
+        """The panels actually blocking an automatic offer on another panel."""
+        if not self._can_run():
+            return {}
+        holds = await self._async_unproven_holders()
+        if not holds or not self._can_run():
+            return {}
+        stopped_by: dict[str, str] = {}
+        for _, entry_id, _, target, artifact in self._due():
+            stopped_by.update(
+                (holder_id, name)
+                for holder_id, name in self._matching_holders(
+                    holds, target, artifact
+                ).items()
+                # A delivery still in flight holds the others too, but it is
+                # not a stop: only a panel whose update Repair stands is named,
+                # so the owner is never sent to a Repair that does not exist.
+                if holder_id != entry_id and self._repair_open(holder_id)
+            )
+        return stopped_by
+
+    async def async_stopped_by(self) -> list[str]:
+        """The panels actually holding a build back, sorted by name."""
+        return sorted(
+            set((await self.async_stopped_by_entries()).values()), key=str.casefold
+        )
 
     def _next(
         self, *, held: bool = True
@@ -311,17 +355,25 @@ class PanelUpdates:
 
         With ``held``, a build some panel has not shown it runs is no one's.
         """
+        due = [
+            item
+            for item in self._due()
+            if not held or not self._matching_holders(self._unproven, item[3], item[4])
+        ]
+        if not due:
+            return None
+        _, entry_id, entity, target, artifact = min(due, key=lambda each: each[:2])
+        return entry_id, entity, target, artifact
+
+    def _due(
+        self,
+    ) -> Iterable[tuple[str, str, HaPaneldUpdateEntity, str, ReleaseArtifact]]:
         now = time.monotonic()
-        due: list[tuple[str, str, HaPaneldUpdateEntity, str, ReleaseArtifact]] = []
         for entry_id, entity in self._entities.items():
             offer = entity.auto_install_offer()
             if offer is None:
                 continue
             target, artifact = offer
-            if held and any(
-                build.matches(target, artifact) for build in self._unproven
-            ):
-                continue
             if self._repair_open(entry_id):
                 continue
             tried = self._attempted.get(entry_id)
@@ -331,13 +383,7 @@ class PanelUpdates:
                 and now - tried[1] < RETRY_AFTER
             ):
                 continue
-            due.append(
-                (entity.panel_name().casefold(), entry_id, entity, target, artifact)
-            )
-        if not due:
-            return None
-        _, entry_id, entity, target, artifact = min(due, key=lambda each: each[:2])
-        return entry_id, entity, target, artifact
+            yield entity.panel_name().casefold(), entry_id, entity, target, artifact
 
     async def _run(self) -> None:
         try:
@@ -428,16 +474,24 @@ async def async_setup_panel_updates(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_panel_updates_set)
 
 
+async def _async_view(updates: PanelUpdates) -> dict[str, Any]:
+    """The setting, and the panels whose unanswered update stops the rest."""
+    return {
+        "enabled": updates.enabled,
+        "stopped_by": await updates.async_stopped_by(),
+    }
+
+
 @require_admin
 @websocket_command({vol.Required("type"): f"{DOMAIN}/panel_updates"})
-@callback
-def ws_panel_updates(
+@async_response
+async def ws_panel_updates(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Whether every panel is updated automatically."""
+    """Whether every panel is updated automatically, and what stops it."""
     updates = async_get_panel_updates(hass)
     assert updates is not None
-    connection.send_result(msg["id"], {"enabled": updates.enabled})
+    connection.send_result(msg["id"], await _async_view(updates))
 
 
 @require_admin
@@ -455,4 +509,4 @@ async def ws_panel_updates_set(
     updates = async_get_panel_updates(hass)
     assert updates is not None
     await updates.async_set_enabled(msg["enabled"])
-    connection.send_result(msg["id"], {"enabled": updates.enabled})
+    connection.send_result(msg["id"], await _async_view(updates))

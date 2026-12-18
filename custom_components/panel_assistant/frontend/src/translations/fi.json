@@ -390,6 +390,7 @@
     "systemLanguageDesc": "Panel Assistantin omien näkymien kieli kaikissa paneeleissa.",
     "systemUpdates": "Päivitä paneelit automaattisesti",
     "systemUpdatesDesc": "Kun Panel Assistant päivitetään, se asentaa uudemman sovelluksen kaikkiin paneeleihin yksi kerrallaan. Sammutettu paneeli asentaa sen, kun se on taas käytettävissä.",
+    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
     "systemLanguageNote": "Automaattinen valinta noudattaa sen Home Assistant -käyttäjän kieltä, jolla kukin paneeli kirjautuu sisään.",
     "systemLanguageAuto": "Automaattinen",
     "systemNotifications": "Paneelin ilmoitukset",

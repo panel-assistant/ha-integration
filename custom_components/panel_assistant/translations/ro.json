@@ -22,7 +22,8 @@
     "panel_install_recovery_pm_failed": "Android nu a putut instala actualizarea. Verifică memoria internă a panoului și urmează ghidul de recuperare înainte să alegi Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
     "panel_install_recovery_unknown_reply": "Programul de instalare al panoului nu a explicat rezultatul. Verifică versiunea instalată și spațiul liber din memoria internă a panoului înainte să alegi Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
     "panel_install_recovery_helper_failure": "Programul de instalare al panoului a raportat o eroare fără să precizeze cauza. Verifică spațiul liber din memoria internă a panoului, apoi alege Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on."
+    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
+    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
   },
   "config": {
     "flow_title": "{name}",
@@ -2400,7 +2401,7 @@
         "step": {
           "init": {
             "title": "Verifică instalarea pe panou",
-            "description": "Dacă panoul afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la actualizarea neterminată când îți convine.\n\nHome Assistant nu a putut confirma că actualizarea Panel Assistant s-a terminat.\n\n1. Verifică dacă panoul este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență și verifică eroarea înregistrată înainte să încerci din nou.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
+            "description": "Dacă panoul afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la actualizarea neterminată când îți convine.\n\nHome Assistant nu a putut confirma că actualizarea Panel Assistant s-a terminat.\n\n1. Verifică dacă panoul este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență și verifică eroarea înregistrată înainte să încerci din nou.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2502,7 +2503,7 @@
         "step": {
           "init": {
             "title": "Verifică instalarea pe panou",
-            "description": "Dacă panoul afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la actualizarea neterminată când îți convine.\n\nHome Assistant nu a putut confirma că actualizarea Panel Assistant s-a terminat.\n\n1. Verifică dacă panoul este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. {panel_install_guidance}\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
+            "description": "Dacă panoul afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la actualizarea neterminată când îți convine.\n\nHome Assistant nu a putut confirma că actualizarea Panel Assistant s-a terminat.\n\n1. Verifică dacă panoul este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. {panel_install_guidance}\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2604,7 +2605,7 @@
         "step": {
           "init": {
             "title": "Verifică instalarea pe panou",
-            "description": "Dacă panoul afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la actualizarea neterminată când îți convine.\n\nActualizarea se transfera cu aproximativ {transfer_rate} KB/s înainte ca transferul să eșueze.\n\n1. Verifică dacă legătura panoului la rețea, prin Wi-Fi sau cablu, funcționează. Repornește panoul, apoi alege opțiunea de a încerca din nou. Consultă [pașii de recuperare]({repair_url}).\n2. Dacă încercarea eșuează din nou, consultă raportul pentru asistență și urmează [pașii de recuperare]({repair_url}).\n\n[Află mai multe]({learn_more_url})",
+            "description": "Dacă panoul afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la actualizarea neterminată când îți convine.\n\nActualizarea se transfera cu aproximativ {transfer_rate} KB/s înainte ca transferul să eșueze.\n\n1. Verifică dacă legătura panoului la rețea, prin Wi-Fi sau cablu, funcționează. Repornește panoul, apoi alege opțiunea de a încerca din nou. Consultă [pașii de recuperare]({repair_url}).\n2. Dacă încercarea eșuează din nou, consultă raportul pentru asistență și urmează [pașii de recuperare]({repair_url}).\n\n[Află mai multe]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2706,7 +2707,7 @@
         "step": {
           "init": {
             "title": "Verifică instalarea pe panou",
-            "description": "Panel Assistant este instalat. Actualizarea motorului de browser poate aștepta dacă tabloul de bord încă se încarcă și funcționează.\n\nActualizarea WebView (motorul de browser) nu s-a terminat.\n\n{webview_guidance}\n\n1. Deschide Panel Assistant pe panou și verifică dacă se încarcă tabloul de bord.\n2. Urmează [ghidul de actualizare WebView pentru acest model]({webview_guide_url}) și deschide raportul pentru asistență ca să vezi cauza înregistrată înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Panel Assistant este instalat. Actualizarea motorului de browser poate aștepta dacă tabloul de bord încă se încarcă și funcționează.\n\nActualizarea WebView (motorul de browser) nu s-a terminat.\n\n{webview_guidance}\n\n1. Deschide Panel Assistant pe panou și verifică dacă se încarcă tabloul de bord.\n2. Urmează [ghidul de actualizare WebView pentru acest model]({webview_guide_url}) și deschide raportul pentru asistență ca să vezi cauza înregistrată înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",
@@ -2807,7 +2808,7 @@
         "step": {
           "init": {
             "title": "Verifică instalarea pe panou",
-            "description": "Dacă panoul afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la această încercare eșuată când îți convine.\n\nNoua încercare nu s-a terminat, așa că eroarea și raportul rămân disponibile.\n\n1. Verifică dacă panoul este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență și citește eroarea înregistrată înainte de a încerca din nou. Ștergerea erorii nu autorizează o instalare.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
+            "description": "Dacă panoul afișează încă tabloul de bord, îl poți folosi în continuare și poți reveni la această încercare eșuată când îți convine.\n\nNoua încercare nu s-a terminat, așa că eroarea și raportul rămân disponibile.\n\n1. Verifică dacă panoul este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență și citește eroarea înregistrată înainte de a încerca din nou. Ștergerea erorii nu autorizează o instalare.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",
@@ -3098,7 +3099,7 @@
         "step": {
           "init": {
             "title": "Verifică instalarea pe panou",
-            "description": "Dacă {panel} funcționează cum te aștepți, îl poți folosi în continuare și poți permite actualizările când ai nevoie de următoarea.\n\nHome Assistant nu are încă permisiunea de a actualiza panoul.\n\n1. Alege opțiunea de a permite actualizările, trimite formularul de aprobare și acceptă solicitarea de pe {panel}.\n2. Revino la această remediere și alege opțiunea de a încerca din nou actualizarea.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
+            "description": "Dacă {panel} funcționează cum te aștepți, îl poți folosi în continuare și poți permite actualizările când ai nevoie de următoarea.\n\nHome Assistant nu are încă permisiunea de a actualiza panoul.\n\n1. Alege opțiunea de a permite actualizările, trimite formularul de aprobare și acceptă solicitarea de pe {panel}.\n2. Revino la această remediere și alege opțiunea de a încerca din nou actualizarea.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Încearcă din nou",
               "authorize_adb": "Permite actualizările",

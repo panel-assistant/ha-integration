@@ -22,7 +22,8 @@
     "panel_install_recovery_pm_failed": "Android kunne ikke installere opdateringen. Kontrollér panelets interne lagerplads, og følg gendannelsesvejledningen, før du vælger Prøv igen. Gem en supportrapport, hvis det bliver ved med at mislykkes.",
     "panel_install_recovery_unknown_reply": "Installationsprogrammet på panelet forklarede ikke resultatet. Kontrollér den installerede version og panelets ledige interne lagerplads, før du vælger Prøv igen. Gem en supportrapport, hvis det bliver ved med at mislykkes.",
     "panel_install_recovery_helper_failure": "Installationsprogrammet på panelet meldte om en fejl uden at angive en årsag. Kontrollér, hvor meget intern lagerplads der er ledig på panelet, og vælg derefter Prøv igen. Gem en supportrapport, hvis det bliver ved med at mislykkes.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on."
+    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
+    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
   },
   "config": {
     "flow_title": "{name}",
@@ -2400,7 +2401,7 @@
         "step": {
           "init": {
             "title": "Kontrollér installationen på panelet",
-            "description": "Hvis panelet stadig viser dit dashboard, kan du fortsat bruge det og tage dig af den ufuldførte opdatering, når det passer dig.\n\nHome Assistant kunne ikke bekræfte, at opdateringen af Panel Assistant blev fuldført.\n\n1. Kontrollér, at panelet er tændt og tilsluttet sit sædvanlige Wi-Fi eller kablede netværk. Åbn derefter Panel Assistant på panelet.\n2. Åbn supportrapporten her, og kontrollér den registrerede fejl, inden du prøver igen.\n\n[Gendannelsestrin]({repair_url}) · [Læs mere]({learn_more_url})",
+            "description": "Hvis panelet stadig viser dit dashboard, kan du fortsat bruge det og tage dig af den ufuldførte opdatering, når det passer dig.\n\nHome Assistant kunne ikke bekræfte, at opdateringen af Panel Assistant blev fuldført.\n\n1. Kontrollér, at panelet er tændt og tilsluttet sit sædvanlige Wi-Fi eller kablede netværk. Åbn derefter Panel Assistant på panelet.\n2. Åbn supportrapporten her, og kontrollér den registrerede fejl, inden du prøver igen.\n\n[Gendannelsestrin]({repair_url}) · [Læs mere]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2502,7 +2503,7 @@
         "step": {
           "init": {
             "title": "Kontrollér installationen på panelet",
-            "description": "Hvis panelet stadig viser dit dashboard, kan du fortsat bruge det og tage dig af den ufuldførte opdatering, når det passer dig.\n\nHome Assistant kunne ikke bekræfte, at opdateringen af Panel Assistant blev fuldført.\n\n1. Kontrollér, at panelet er tændt og tilsluttet sit sædvanlige Wi-Fi eller kablede netværk. Åbn derefter Panel Assistant på panelet.\n2. {panel_install_guidance}\n\n[Gendannelsestrin]({repair_url}) · [Læs mere]({learn_more_url})",
+            "description": "Hvis panelet stadig viser dit dashboard, kan du fortsat bruge det og tage dig af den ufuldførte opdatering, når det passer dig.\n\nHome Assistant kunne ikke bekræfte, at opdateringen af Panel Assistant blev fuldført.\n\n1. Kontrollér, at panelet er tændt og tilsluttet sit sædvanlige Wi-Fi eller kablede netværk. Åbn derefter Panel Assistant på panelet.\n2. {panel_install_guidance}\n\n[Gendannelsestrin]({repair_url}) · [Læs mere]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2604,7 +2605,7 @@
         "step": {
           "init": {
             "title": "Kontrollér installationen på panelet",
-            "description": "Hvis panelet stadig viser dit dashboard, kan du fortsat bruge det og tage dig af den ufuldførte opdatering, når det passer dig.\n\nOpdateringen blev overført med cirka {transfer_rate} KB/s, inden overførslen mislykkedes.\n\n1. Kontrollér panelets Wi-Fi- eller kabelforbindelse til netværket. Genstart panelet, og vælg så muligheden for at prøve igen. Se [gendannelsestrinnene]({repair_url}).\n2. Hvis det mislykkes igen, skal du kontrollere supportrapporten og følge [gendannelsestrinnene]({repair_url}).\n\n[Læs mere]({learn_more_url})",
+            "description": "Hvis panelet stadig viser dit dashboard, kan du fortsat bruge det og tage dig af den ufuldførte opdatering, når det passer dig.\n\nOpdateringen blev overført med cirka {transfer_rate} KB/s, inden overførslen mislykkedes.\n\n1. Kontrollér panelets Wi-Fi- eller kabelforbindelse til netværket. Genstart panelet, og vælg så muligheden for at prøve igen. Se [gendannelsestrinnene]({repair_url}).\n2. Hvis det mislykkes igen, skal du kontrollere supportrapporten og følge [gendannelsestrinnene]({repair_url}).\n\n[Læs mere]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2706,7 +2707,7 @@
         "step": {
           "init": {
             "title": "Kontrollér installationen på panelet",
-            "description": "Panel Assistant er installeret. Opdateringen af browsermotoren kan vente, hvis dit dashboard stadig åbner og fungerer.\n\nOpdateringen af WebView (browsermotoren) blev ikke fuldført.\n\n{webview_guidance}\n\n1. Åbn Panel Assistant på panelet, og kontrollér, om dashboardet åbner.\n2. Følg [vejledningen til opdatering af WebView for denne model]({webview_guide_url}), og åbn supportrapporten for at se den registrerede årsag, inden du prøver igen.\n\n[Læs mere]({learn_more_url})",
+            "description": "Panel Assistant er installeret. Opdateringen af browsermotoren kan vente, hvis dit dashboard stadig åbner og fungerer.\n\nOpdateringen af WebView (browsermotoren) blev ikke fuldført.\n\n{webview_guidance}\n\n1. Åbn Panel Assistant på panelet, og kontrollér, om dashboardet åbner.\n2. Følg [vejledningen til opdatering af WebView for denne model]({webview_guide_url}), og åbn supportrapporten for at se den registrerede årsag, inden du prøver igen.\n\n[Læs mere]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
@@ -2807,7 +2808,7 @@
         "step": {
           "init": {
             "title": "Kontrollér installationen på panelet",
-            "description": "Hvis panelet stadig viser dit dashboard, kan du fortsat bruge det og tage dig af det mislykkede forsøg, når det passer dig.\n\nDet nye forsøg blev ikke fuldført, så fejlen og rapporten er stadig tilgængelige.\n\n1. Kontrollér, at panelet er tændt og tilsluttet sit sædvanlige Wi-Fi eller kablede netværk. Åbn derefter Panel Assistant på panelet.\n2. Åbn supportrapporten her, og læs den registrerede fejl, før du prøver igen. Du godkender ikke en installation ved at rydde fejlen.\n\n[Gendannelsestrin]({repair_url}) · [Læs mere]({learn_more_url})",
+            "description": "Hvis panelet stadig viser dit dashboard, kan du fortsat bruge det og tage dig af det mislykkede forsøg, når det passer dig.\n\nDet nye forsøg blev ikke fuldført, så fejlen og rapporten er stadig tilgængelige.\n\n1. Kontrollér, at panelet er tændt og tilsluttet sit sædvanlige Wi-Fi eller kablede netværk. Åbn derefter Panel Assistant på panelet.\n2. Åbn supportrapporten her, og læs den registrerede fejl, før du prøver igen. Du godkender ikke en installation ved at rydde fejlen.\n\n[Gendannelsestrin]({repair_url}) · [Læs mere]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Prøv igen",
               "send_report": "Send til udvikleren",
@@ -3098,7 +3099,7 @@
         "step": {
           "init": {
             "title": "Kontrollér installationen på panelet",
-            "description": "Hvis {panel} fungerer som forventet, kan du fortsætte med at bruge det og tillade opdateringer, næste gang du har brug for en.\n\nHome Assistant har endnu ikke tilladelse til at opdatere panelet.\n\n1. Vælg muligheden for at tillade opdateringer, indsend godkendelsesformularen, og godkend anmodningen på {panel}.\n2. Vend tilbage til denne reparation, og vælg muligheden for at prøve opdateringen igen.\n\n[Gendannelsestrin]({repair_url}) · [Læs mere]({learn_more_url})",
+            "description": "Hvis {panel} fungerer som forventet, kan du fortsætte med at bruge det og tillade opdateringer, næste gang du har brug for en.\n\nHome Assistant har endnu ikke tilladelse til at opdatere panelet.\n\n1. Vælg muligheden for at tillade opdateringer, indsend godkendelsesformularen, og godkend anmodningen på {panel}.\n2. Vend tilbage til denne reparation, og vælg muligheden for at prøve opdateringen igen.\n\n[Gendannelsestrin]({repair_url}) · [Læs mere]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Prøv igen",
               "authorize_adb": "Tillad opdateringer",
