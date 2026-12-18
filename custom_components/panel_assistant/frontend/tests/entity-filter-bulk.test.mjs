@@ -123,7 +123,7 @@ test('excluding entities the dashboard references asks once and sends each one i
 
 test('the heading tick then Pin pins every entity on the page and leaves out a row that is not an entity', async () => {
   const { hass, get } = server({ present: ['light.kitchen', 'sensor.indoor'] });
-  const { $ } = await mount(hass);
+  const { $, panel } = await mount(hass);
   const all = $('#ef-select-page'); all.checked = true; all.fire('change', { target: all });
   const shown = get('lovelace').entities.map(item => item.entity_id);
   assert.ok(shown.includes('sensor.future'), 'a listed name Home Assistant has no entity for');
@@ -136,6 +136,11 @@ test('the heading tick then Pin pins every entity on the page and leaves out a r
   const reply = { changed: get('lovelace').entities.filter(item => item.pinned).length, requested: shown.length };
   assert.equal($('#ef-status').textContent, formatFrontendMessage(M.bulkSavedSkippedOne, { ...reply, skipped: 1 }));
   assert.equal($('#ef-selected').textContent, M.selectedNone);
+  panel.hass = { ...hass, language: 'zh-Hans' };
+  await settle();
+  const chinese = frontendMessages('entityFilter', 'zh-Hans');
+  assert.equal($('#ef-status').textContent, formatFrontendMessage(chinese.bulkSavedSkippedOne, { ...reply, skipped: 1 }));
+  assert.equal(sent(hass, 'set_modes').length, 1);
 });
 
 test('a reply without a left-out count, from a server not yet restarted, is still a stored edit', async () => {

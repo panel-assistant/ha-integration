@@ -7321,8 +7321,8 @@ function u(e, t, i = n) {
 	}), f;
 }
 function d(e, t, n, r, i) {
-	let { english: a, locale: s, available: l } = o.get(e), u = c(s, r), d = `${t}One`, p = Object.hasOwn(a, `${t}.one`);
-	return f((u === "one" && (!p || r === 1) ? l[d] : void 0) ?? l[`${t}.${u}`] ?? l[n] ?? a[c("en", r) === "one" ? d : n], i);
+	let { english: a, locale: s, available: l } = o.get(e), u = c(s, r), d = `${t}One`;
+	return f((r === 1 ? l[d] : void 0) ?? l[`${t}.${u}`] ?? l[n] ?? a[r === 1 ? d : n], i);
 }
 function f(e, t) {
 	return e.replace(/\{([A-Za-z_]+)\}/g, (e, n) => Object.hasOwn(t, n) ? String(t[n]) : e);

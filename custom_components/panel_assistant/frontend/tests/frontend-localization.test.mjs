@@ -83,10 +83,10 @@ test('a literal singular stays at one and a count-safe form can cover Ukrainian 
 });
 
 test('the Portuguese sidebar catalogues retain their own plural rules at zero', () => {
-  const overview = { summaryPanelsOne: 'One {count}', summaryPanels: 'Other {count}' };
-  const catalogues = { pt: { overview }, 'pt-BR': { overview } };
-  const text = language => formatFrontendPlural(frontendMessages('overview', language, catalogues),
-    'summaryPanels', 'summaryPanels', 0, { count: 0 });
+  const backups = { 'backups.one': 'One {count}', backupsMany: 'Other {count}' };
+  const catalogues = { pt: { backups }, 'pt-BR': { backups } };
+  const text = language => formatFrontendPlural(frontendMessages('backups', language, catalogues),
+    'backups', 'backupsMany', 0, { count: 0 });
   assert.equal(text('pt-PT'), 'Other 0');
   assert.equal(text('pt-BR'), 'One 0');
 });

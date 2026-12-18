@@ -56,11 +56,10 @@ export function formatFrontendPlural(messages, stem, otherKey, count, values) {
   const { english, locale, available } = messageSources.get(messages);
   const category = cardinalCategory(locale, count);
   const oneKey = `${stem}One`;
-  const countSafeOne = Object.hasOwn(english, `${stem}.one`);
-  // The preserved singular for these families contains the literal 1.
-  const single = category === 'one' && (!countSafeOne || count === 1) ? available[oneKey] : undefined;
+  // Legacy One messages describe exactly one item in every locale.
+  const single = count === 1 ? available[oneKey] : undefined;
   const template = single ?? available[`${stem}.${category}`] ?? available[otherKey]
-    ?? english[cardinalCategory('en', count) === 'one' ? oneKey : otherKey];
+    ?? english[count === 1 ? oneKey : otherKey];
   return formatFrontendMessage(template, values);
 }
 
