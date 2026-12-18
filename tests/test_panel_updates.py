@@ -1361,8 +1361,12 @@ async def test_the_setting_does_not_report_a_hold_for_a_different_offer(
     assert (garage.installs, porch.installs) == ([version], [version])
 
 
+@pytest.mark.parametrize("older_repair", [False, True])
 async def test_a_delivery_still_in_flight_is_not_reported_as_a_stop(
-    hass: HomeAssistant, hass_ws_client: Any, hass_storage: dict[str, Any]
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_storage: dict[str, Any],
+    older_repair: bool,
 ) -> None:
     # Off while the fleet is built: an install held open would hold the setup too.
     _choice(hass_storage, False)
@@ -1380,6 +1384,23 @@ async def test_a_delivery_still_in_flight_is_not_reported_as_a_stop(
     attic, garage, porch = panels
     attic.outcome, attic.gate = "in-flight", asyncio.Event()
     updates, _ = await _fleet(hass, *panels)
+    if older_repair:
+        # An earlier failure, before anything was sent, left Attic's Repair.
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            panel_failure_issue_id("update:a"),
+            is_fixable=True,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key="installer_failure",
+        )
+        # The owner starts the install by hand: the automatic pass skips a
+        # panel whose Repair stands.
+        hass.async_create_task(
+            hass.services.async_call(
+                "update", "install", {"entity_id": attic.entity_id}, blocking=True
+            )
+        )
     await updates.async_set_enabled(True)
     for _ in range(100):
         if attic.installs:
@@ -1397,5 +1418,7 @@ async def test_a_delivery_still_in_flight_is_not_reported_as_a_stop(
     }
 
     attic.gate.set()
+    if older_repair:
+        ir.async_delete_issue(hass, DOMAIN, panel_failure_issue_id("update:a"))
     await hass.async_block_till_done()
     assert [panel.installs for panel in panels] == [["1.1.0"]] * 3

@@ -278,14 +278,18 @@ class PanelUpdates:
             is not None
         )
 
-    async def _async_unproven_holders(self) -> dict[UnprovenAppBuild, dict[str, str]]:
+    async def _async_unproven_holders(
+        self, *, settled_only: bool = False
+    ) -> dict[UnprovenAppBuild, dict[str, str]]:
         """Snapshot which panels received each still-unanswered build."""
         from .repairs_failure import async_unproven_app_builds
 
         found: dict[UnprovenAppBuild, dict[str, str]] = {}
         entries = self._hass.config_entries.async_entries(DOMAIN)
         reports = await async_unproven_app_builds(
-            self._hass, (entry.entry_id for entry in entries)
+            self._hass,
+            (entry.entry_id for entry in entries),
+            settled_only=settled_only,
         )
         for entry_id, builds in reports.items():
             if (
@@ -325,7 +329,9 @@ class PanelUpdates:
         """The panels actually blocking an automatic offer on another panel."""
         if not self._can_run():
             return {}
-        holds = await self._async_unproven_holders()
+        # A delivery still in flight holds the others too, but it is not a
+        # stop: nobody is told to act on it, whatever older Repair is open.
+        holds = await self._async_unproven_holders(settled_only=True)
         if not holds or not self._can_run():
             return {}
         stopped_by: dict[str, str] = {}
@@ -335,10 +341,7 @@ class PanelUpdates:
                 for holder_id, name in self._matching_holders(
                     holds, target, artifact
                 ).items()
-                # A delivery still in flight holds the others too, but it is
-                # not a stop: only a panel whose update Repair stands is named,
-                # so the owner is never sent to a Repair that does not exist.
-                if holder_id != entry_id and self._repair_open(holder_id)
+                if holder_id != entry_id
             )
         return stopped_by
 
