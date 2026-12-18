@@ -1090,6 +1090,13 @@ class _SentPanel(_Panel):
         if self.outcome == "refused":
             await submission.refuse()
             raise HomeAssistantError("The panel refused the update")
+        if self.outcome == "in-flight":
+            # Sent, and the panel is still installing it: no failure, no Repair.
+            assert self.gate is not None
+            await self.gate.wait()
+            await submission.discard()
+            self._attr_installed_version = self.latest_version
+            return
         # As the real install does: the failure is saved with the Repair.
         error = HomeAssistantError("The panel update did not complete")
         await async_record_update_failure(
@@ -1352,3 +1359,43 @@ async def test_the_setting_does_not_report_a_hold_for_a_different_offer(
     await hass.async_block_till_done()
     version = "1.1.1" if change == "new-version" else "1.1.0"
     assert (garage.installs, porch.installs) == ([version], [version])
+
+
+async def test_a_delivery_still_in_flight_is_not_reported_as_a_stop(
+    hass: HomeAssistant, hass_ws_client: Any, hass_storage: dict[str, Any]
+) -> None:
+    # Off while the fleet is built: an install held open would hold the setup too.
+    _choice(hass_storage, False)
+    panels = [
+        _SentPanel(entry_id, name, "1.0.0", "1.1.0")
+        for entry_id, name in (("a", "Attic"), ("g", "Garage"), ("p", "Porch"))
+    ]
+    for panel in panels:
+        MockConfigEntry(
+            domain=DOMAIN,
+            entry_id=panel.entry_id,
+            title=panel.panel_name(),
+            data={CONF_ADDRESS: "192.0.2.10"},
+        ).add_to_hass(hass)
+    attic, garage, porch = panels
+    attic.outcome, attic.gate = "in-flight", asyncio.Event()
+    updates, _ = await _fleet(hass, *panels)
+    await updates.async_set_enabled(True)
+    for _ in range(100):
+        if attic.installs:
+            break
+        await asyncio.sleep(0)
+    await asyncio.sleep(0.05)
+
+    # The others wait their turn, and nothing tells the owner to look for a Repair.
+    assert (garage.installs, porch.installs) == ([], [])
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/panel_updates"})
+    assert (await client.receive_json())["result"] == {
+        "enabled": True,
+        "stopped_by": [],
+    }
+
+    attic.gate.set()
+    await hass.async_block_till_done()
+    assert [panel.installs for panel in panels] == [["1.1.0"]] * 3

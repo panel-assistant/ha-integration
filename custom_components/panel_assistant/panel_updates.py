@@ -335,7 +335,10 @@ class PanelUpdates:
                 for holder_id, name in self._matching_holders(
                     holds, target, artifact
                 ).items()
-                if holder_id != entry_id
+                # A delivery still in flight holds the others too, but it is
+                # not a stop: only a panel whose update Repair stands is named,
+                # so the owner is never sent to a Repair that does not exist.
+                if holder_id != entry_id and self._repair_open(holder_id)
             )
         return stopped_by
 
