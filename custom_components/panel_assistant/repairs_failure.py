@@ -549,6 +549,12 @@ class _FailureStore:
                 ):
                     return
                 self.records = updated
+                # A cleared update report may be the one that held a build
+                # back from the other panels.
+                from .panel_updates import async_get_panel_updates
+
+                if (updates := async_get_panel_updates(self.store.hass)) is not None:
+                    updates.poke()
             if after_clear is not None:
                 after_clear()
 
@@ -1365,22 +1371,35 @@ async def async_setup_update_pending(
 
 
 async def async_unproven_app_versions(hass: HomeAssistant, entry_id: str) -> set[str]:
-    """The app versions sent to this panel that it has not shown it runs.
+    """The app versions sent to this panel that it has not answered for.
 
     A build is on this list from the moment its install request leaves Home
-    Assistant until the panel reports that build, refuses it, or the owner
-    clears the update's Repair. A panel that was offline, or refused the
-    update before anything was sent, is never on it.
+    Assistant until the panel reports that build, refuses it, says why the
+    install failed, or the owner clears the update's Repair. A panel that
+    answered is still running its app; one that was offline, or failed
+    before anything was sent, was never asked.
     """
     store = _failure_store(hass)
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
     async with store.lock:
         record = (await store.load()).get(issue_id, {})
-        unresolved = _unresolved_apk_updates(record.get("events"))
+        events = record.get("events")
+        unresolved = _unresolved_apk_updates(events)
     if record.get("owner_cleared") is True:
         # The owner cleared the Repair: what is still awaited is theirs now.
         return set()
-    return {app_version(event["target_version"]) for event in unresolved}
+    silent: set[str] = set()
+    for sent in unresolved:
+        at = next(i for i, event in enumerate(events) if event is sent)
+        if not any(
+            isinstance(event, dict)
+            and event.get("target_version") == sent["target_version"]
+            and saved_panel_install_reason(event)
+            not in (None, "unknown_reply", "helper_failure")
+            for event in events[at + 1 :]
+        ):
+            silent.add(app_version(sent["target_version"]))
+    return silent
 
 
 def app_version(label: str) -> str:

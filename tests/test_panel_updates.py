@@ -13,6 +13,7 @@ import asyncio
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
@@ -45,6 +46,7 @@ from custom_components.panel_assistant.repairs_failure import (
     RetrySafetyHold,
     async_clear_failure,
     async_record_apk_submission,
+    async_record_update_failure,
     panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_offer import stable_retry_artifact
@@ -1078,7 +1080,17 @@ class _SentPanel(_Panel):
         if self.outcome == "refused":
             await submission.refuse()
             raise HomeAssistantError("The panel refused the update")
-        raise HomeAssistantError("The panel update did not complete")
+        # As the real install does: the failure is saved with the Repair.
+        error = HomeAssistantError("The panel update did not complete")
+        await async_record_update_failure(
+            self.hass,
+            self.entry_id,
+            self.panel_name(),
+            target,
+            error,
+            apk_attempt_scoped=True,
+        )
+        raise error
 
 
 async def _three(
@@ -1165,11 +1177,9 @@ async def test_the_others_continue_once_the_unproven_build_is_dealt_with(
 
     if ending == "owner-clears":
         await async_clear_failure(hass, panel_failure_issue_id("update:a"))
-        updates.poke()
         installed = "1.1.0"
     elif ending == "panel-removed":
         updates.remove("a", attic)
-        updates.poke()
         installed = "1.1.0"
     else:
         # A different declared build is not the one the panel failed to prove.
@@ -1179,3 +1189,49 @@ async def test_the_others_continue_once_the_unproven_build_is_dealt_with(
         installed = "1.1.1"
     await hass.async_block_till_done()
     assert (garage.installs, porch.installs) == ([installed], [installed])
+
+
+async def test_a_build_unproven_again_after_the_owner_cleared_it_stops_the_others_again(
+    hass: HomeAssistant, hass_storage: dict[str, Any], freezer: Any
+) -> None:
+    _, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
+    # The others are away while the owner clears the Repair and it is retried.
+    for panel in (garage, porch):
+        panel.offline = True
+        panel.async_write_ha_state()
+    issue_id = panel_failure_issue_id("update:a")
+    await async_clear_failure(hass, issue_id)
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+    freezer.tick(RETRY_AFTER + 1)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert attic.installs == ["1.1.0", "1.1.0"]
+
+    for panel in (garage, porch):
+        panel.offline = False
+        panel.async_write_ha_state()
+    await hass.async_block_till_done()
+    assert (garage.installs, porch.installs) == ([], [])
+
+
+async def test_a_pass_that_cannot_read_the_saved_reports_does_not_end_all_passes(
+    hass: HomeAssistant, hass_storage: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _choice(hass_storage, True)
+    porch = _Panel("b", "Porch", "1.1.0", None)
+    updates, _ = await _fleet(hass, porch)
+    read = updates._async_read_unproven
+    monkeypatch.setattr(
+        updates, "_async_read_unproven", AsyncMock(side_effect=OSError("disk"))
+    )
+    porch._attr_latest_version = "1.2.0"
+    porch.async_write_ha_state()
+    await hass.async_block_till_done()
+    assert porch.installs == []
+
+    # The storage is readable again: the next thing to wake it runs a pass.
+    monkeypatch.setattr(updates, "_async_read_unproven", read)
+    porch.async_write_ha_state()
+    updates.poke()
+    await hass.async_block_till_done()
+    assert porch.installs == ["1.2.0"]

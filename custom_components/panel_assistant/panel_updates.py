@@ -199,6 +199,8 @@ class PanelUpdates:
             if not renaming and (wake := self._timers.pop(entry_id, None)) is not None:
                 wake()
             self._listen()
+            # A panel that is gone no longer holds a build back from the rest.
+            self.poke()
 
     @callback
     def renamed(self, entry_id: str, entity: HaPaneldUpdateEntity) -> None:
@@ -317,37 +319,40 @@ class PanelUpdates:
         return entry_id, entity, target, artifact
 
     async def _run(self) -> None:
-        while self._enabled and not self._stopping:
-            self._again = False
-            await self._async_read_unproven()
-            picked = self._next()
-            if picked is None:
-                break
-            entry_id, entity, target, artifact = picked
-            self._attempted[entry_id] = (target, time.monotonic())
-            # The install refuses (RetrySafetyHold) if the offer changed since.
-            token = stable_retry_artifact.set((entry_id, artifact))
-            try:
-                await self._hass.services.async_call(
-                    "update",
-                    "install",
-                    {ATTR_ENTITY_ID: entity.entity_id},
-                    blocking=True,
-                )
-            except asyncio.CancelledError:
-                raise
-            except Exception as err:
-                _LOGGER.info(
-                    "Automatic update of %s to %s did not finish: %s",
-                    entity.panel_name(),
-                    target,
-                    err,
-                )
-                self._schedule_retry(entry_id)
-            finally:
-                stable_retry_artifact.reset(token)
-        self._task = None
-        self._running = False
+        try:
+            while self._enabled and not self._stopping:
+                self._again = False
+                await self._async_read_unproven()
+                picked = self._next()
+                if picked is None:
+                    break
+                entry_id, entity, target, artifact = picked
+                self._attempted[entry_id] = (target, time.monotonic())
+                # The install refuses (RetrySafetyHold) if the offer changed since.
+                token = stable_retry_artifact.set((entry_id, artifact))
+                try:
+                    await self._hass.services.async_call(
+                        "update",
+                        "install",
+                        {ATTR_ENTITY_ID: entity.entity_id},
+                        blocking=True,
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as err:
+                    _LOGGER.info(
+                        "Automatic update of %s to %s did not finish: %s",
+                        entity.panel_name(),
+                        target,
+                        err,
+                    )
+                    self._schedule_retry(entry_id)
+                finally:
+                    stable_retry_artifact.reset(token)
+        finally:
+            # Also when the saved reports cannot be read: the next poke tries again.
+            self._task = None
+            self._running = False
         if self._again:
             self.poke()
 

@@ -1256,6 +1256,9 @@ async def test_typed_target_survives_retry_without_submission(
     issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
     issues = ir.async_get(hass)
     assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    # The panel said the install failed: no build is left unproven, so this
+    # stops no other panel's automatic update.
+    assert await async_unproven_app_versions(hass, entry.entry_id) == set()
 
     admin = await hass_client()
     response = await admin.post(
@@ -1304,6 +1307,8 @@ async def test_typed_target_survives_retry_without_submission(
                 await admin.post(f"/api/repairs/issues/fix/{flow['flow_id']}", json={})
             ).status == 200
     client.async_commit_apk.assert_awaited_once()
+    # Nor does a retry that failed before anything was sent.
+    assert await async_unproven_app_versions(hass, entry.entry_id) == set()
 
     saved = await async_failure_events(hass, issue_id)
     diagnostic = {
