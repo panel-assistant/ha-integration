@@ -681,3 +681,71 @@ async def test_setup_sign_in_again_retires_pending_offer(
     assert await _exchange(http, other_grant) is not None
     assert other.data[CONF_TRANSPORT_USER_ID] == hass_owner_user.id
     assert _issue(hass, entry.entry_id) is None
+
+
+@pytest.mark.usefixtures("forced_socket_cleanup")
+@pytest.mark.parametrize("panel_online", [True, False])
+@pytest.mark.parametrize(
+    "cause", ["user_deleted", "user_deactivated", "token_revoked_or_expired"]
+)
+async def test_panel_whose_managed_sign_in_is_gone_comes_back_by_signing_in_again(
+    hass,
+    hass_ws_client,
+    hass_client_no_auth,
+    hass_client,
+    hass_owner_user,
+    cause,
+    panel_online,
+):
+    """Home Assistant no longer holds the panel's grant: a new sign-in is the way back.
+
+    A store restored from an older backup is the same state seen from here:
+    the entry names a grant Home Assistant does not hold.
+    """
+    assert await async_setup_component(hass, "auth", {})
+    http = await hass_client_no_auth()
+    entry, _setup_grant, managed, socket = await _managed_panel(
+        hass, hass_ws_client, http, hass_owner_user
+    )
+    if not panel_online:
+        await socket.close()
+        await hass.async_block_till_done()
+    grant = hass.auth.async_get_refresh_token(entry.data[CONF_LOCAL_ACCOUNT_REFRESH_ID])
+    assert grant is not None
+    if cause == "user_deleted":
+        await hass.auth.async_remove_user(grant.user)
+    elif cause == "user_deactivated":
+        await hass.auth.async_deactivate_user(grant.user)
+    else:
+        hass.auth.async_remove_refresh_token(grant)
+    await hass.async_block_till_done()
+
+    # The panel stays bound, and its token is refused as one Home Assistant
+    # does not hold (`_exchange` checks the 400 `invalid_grant` answer).
+    custody = dict(entry.data)
+    assert custody[CONF_LOCAL_ACCOUNT_REFRESH_ID] == grant.id
+    assert await _exchange(http, managed) is None
+
+    # The owner signs in again at the panel with an ordinary account.
+    signed_in = await hass.auth.async_create_refresh_token(hass_owner_user, _CLIENT_ID)
+    access = await _exchange(http, signed_in.token)
+    assert access is not None
+    panel = await hass_ws_client(hass, access)
+    refused = await _hello_as(panel, DID, management=False)
+    assert refused["error"]["code"] == "panel_user_mismatch"
+    assert entry.data == custody
+    issue = _issue(hass, entry.entry_id)
+    assert issue is not None
+    assert issue.translation_placeholders["panel"] == "alpha"
+
+    owner = await hass_client(access)
+    status, form = await _start_fix_flow(owner, issue.issue_id)
+    assert status == 200
+    result = await _submit_fix_flow(owner, form["flow_id"])
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+
+    assert (await _hello_as(panel, DID, management=False))["success"]
+    assert entry.data[CONF_TRANSPORT_USER_ID] == hass_owner_user.id
+    assert CONF_LOCAL_ACCOUNT_REFRESH_ID not in entry.data
+    assert _issue(hass, entry.entry_id) is None
