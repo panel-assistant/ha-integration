@@ -1385,7 +1385,7 @@ async def async_unproven_app_versions(hass: HomeAssistant, entry_id: str) -> set
         record = (await store.load()).get(issue_id, {})
         events = record.get("events")
         unresolved = _unresolved_apk_updates(events)
-    if record.get("owner_cleared") is True:
+    if record.get("owner_cleared") is True or not isinstance(events, list):
         # The owner cleared the Repair: what is still awaited is theirs now.
         return set()
     silent: set[str] = set()
