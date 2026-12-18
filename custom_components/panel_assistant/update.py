@@ -1114,6 +1114,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 ),
                 app_completed=True,
                 webview_completed=True,
+                installed_artifact=repair_artifact,
             )
         finally:
             self._progress.end()

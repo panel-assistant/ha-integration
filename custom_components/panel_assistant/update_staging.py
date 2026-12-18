@@ -392,22 +392,17 @@ class BuildDelivery:
                 carrier=carrier,
             )
         except (StagedInstallRefusedError, PanelInstallFailureError) as failure:
-            # Generic errors and an indeterminate helper reply can follow
-            # an install that actually committed.
+            # Only a status tied to this request can refuse its submission.
+            # Generic errors and indeterminate replies can follow a commit.
             if (
                 refuse_submission is not None
+                and attempt_id is not None
                 and self._panel_target_current(hass, panel)
                 and (
-                    (
-                        isinstance(failure, StagedInstallRefusedError)
-                        and attempt_id is not None
-                    )
-                    or (
-                        isinstance(failure, PanelInstallFailureError)
-                        and failure.install_reason
-                        in PANEL_INSTALL_FAILURE_REASONS
-                        - {"unknown_reply", "helper_failure"}
-                    )
+                    isinstance(failure, StagedInstallRefusedError)
+                    or failure.install_reason
+                    in PANEL_INSTALL_FAILURE_REASONS
+                    - {"unknown_reply", "helper_failure"}
                 )
             ):
                 await refuse_submission()
