@@ -23,7 +23,10 @@ from custom_components.panel_assistant.client import (
     CannotConnectError,
     HaPaneldClient,
 )
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import (
+    CONF_LOCAL_ACCOUNT_REFRESH_ID,
+    DOMAIN,
+)
 from custom_components.panel_assistant.foreign_ha import async_raise_foreign_ha_issue
 from custom_components.panel_assistant.ha_url import DATA_INSTANCE_ID
 from custom_components.panel_assistant.status import parse_status_response
@@ -334,6 +337,59 @@ async def test_a_panel_that_home_assistant_answered_is_not_told_about_its_networ
     assert _status(hass, entry) == status
     assert _repairs(hass, entry) == {status}
     assert len(_warnings(caplog)) == (status == "cannot_reach_home_assistant")
+
+
+async def test_a_managed_panel_whose_sign_in_was_refused_can_sign_in_at_the_panel(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: Any,
+) -> None:
+    """A panel on the managed account that stopped retrying gets a Repair it can act on.
+
+    Its REST API is normally off, so a sign-in cannot be started from a
+    browser: the first step has to offer the panel's own screen.
+    """
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_LOCAL_ACCOUNT_REFRESH_ID: "no-longer-held"}
+    )
+    aioclient_mock.get(f"{SAVED}/api/panel_assistant/instance", exc=ClientError())
+    reported = parse_status_response(
+        json.dumps(
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "credential_rejected",
+                },
+            }
+        )
+    )
+    with (
+        _saved_account(SAVED),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=reported)
+        ),
+    ):
+        await _polls(hass, freezer, 6)
+
+    assert _repairs(hass, entry) == {"not_signed_in"}
+    issue = ir.async_get(hass).async_get_issue(
+        DOMAIN, f"not_signed_in_{entry.entry_id}"
+    )
+    assert issue is not None
+    strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    prefix = f"component.{DOMAIN}.issues.not_signed_in."
+    assert (
+        strings[prefix + "title"]
+        .format(**issue.translation_placeholders)
+        .startswith("alpha ")
+    )
+    first_step = strings[prefix + "fix_flow.step.init.description"].split("\n1. ")[1]
+    assert first_step.index("the panel\u2019s own screen") < first_step.index(
+        "{panel_page}"
+    )
 
 
 async def test_a_panel_waiting_for_its_account_to_be_confirmed_is_left_to_that(
