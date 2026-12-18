@@ -1023,7 +1023,8 @@ export class AllPanels {
     head.append(tail);
     const label = element('div', { class: 'flabel' });
     label.append(head, element('small', { class: 'fsum' }, messages[gestureKey('Desc', trigger)] ?? ''));
-    const chosen = texts.get(current) ?? current;
+    const title = action => texts.get(action) ?? messages[gestureKey('Action', action)] ?? action.slice(action.indexOf(':') + 1);
+    const chosen = title(current);
     // Shown whatever the Descriptions switch says: it is the setting itself, not narrative.
     if (chosen.length > FULL_NAME_AFTER) label.append(element('small', { class: 'gesture-full' }, chosen));
     if (ha.has(current)) label.append(element('small', { class: 'fsum' }, messages.gestureRunsInHa));
@@ -1049,15 +1050,16 @@ export class AllPanels {
       reset.addEventListener('click', () => this.#queueGesture(`reset:${differ.entry_id}:${trigger}`,
         { type: 'panel_assistant/gestures/reset', entry_id: differ.entry_id, trigger }));
       line.append(element('span', { class: 'pill dot' }, messages.gestureDiffers),
-        element('span', {}, `${formatFrontendMessage(messages.gestureDiffersLine, { panel: differ.panel, action: texts.get(differ.action) ?? differ.action })} `),
+        element('span', {}, `${formatFrontendMessage(messages.gestureDiffersLine, { panel: differ.panel, action: title(differ.action) })} `),
         reset);
       exceptions.append(line);
     }
     const select = element('select', { class: 'pkgsel', id: `gesture-select-${trigger}`, 'aria-label': name });
     // A row with no action yet (just added, or shown for a panel that differs) asks for one; Remove, not the
     // menu, hands a gesture back to the dashboard.
-    if (current === 'none') {
-      const ask = option('none', messages.gestureChoose);
+    // Preserve an earlier binding absent from this fleet's menu without offering it again.
+    if (current === 'none' || !texts.has(current)) {
+      const ask = option(current, current === 'none' ? messages.gestureChoose : chosen);
       ask.disabled = true;
       select.append(ask);
     }

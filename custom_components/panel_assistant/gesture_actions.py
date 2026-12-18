@@ -30,11 +30,14 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from .client import is_version_at_least
 from .const import DOMAIN
 from .device import panel_display_name
 from .gestures import (
     DEFAULTS,
+    IGNORE,
     MENU,
+    NONE,
     TARGETS,
     TRIGGERS,
     action,
@@ -69,30 +72,84 @@ _CONFIG_VALUES: Final = "config.values"
 TOPIC: Final = "gestures"
 
 
-async def async_panel_overrides(
-    hass: HomeAssistant, entry_id: str
-) -> dict[str, str] | None:
-    """The panel's own gesture choices; None while they cannot be read.
+# Gesture builds before the action report. Keep this fixed until those builds
+# retire so a new menu entry never opts an older panel in.
+_LEGACY_ACTIONS: Final = frozenset(
+    {
+        "back",
+        "next_view",
+        "previous_view",
+        "default_dashboard",
+        "reload",
+        "dashboard:",
+        "wake",
+        "screen_off",
+        "brightness_up",
+        "brightness_down",
+        "navbar",
+        "settings",
+        "launcher",
+        "lock",
+        "assist",
+        "script:",
+        "automation:",
+        "area:lights_off",
+        "area:lights_on",
+        "event",
+    }
+)
 
-    A panel whose app predates overrides reports no such key: it has none.
-    """
+
+def _predates_gestures(hass: HomeAssistant, entry_id: str) -> bool:
+    """Even before action reports, gesture builds advertised the event channel."""
+    session = async_get_sessions(hass).latest(entry_id)
+    if session is not None:
+        return session.descriptors.get("gesture", {}).get("platform") != "event"
+
+    # Before the first hello after a restart, the registry retains the app
+    # version, optionally followed by " (build)". Stable and development
+    # builds overlap in number. Exclude only releases before the 1.1 series,
+    # including its prereleases in the eligible series.
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry_id), entry_id
+    )
+    if device is None or not device.sw_version:
+        return False
+    version = device.sw_version.partition(" (")[0]
+    return is_version_at_least(version, "1.1.0-0") is False
+
+
+async def _async_panel_gestures(
+    hass: HomeAssistant, entry_id: str
+) -> tuple[dict[str, str] | None, frozenset[str]]:
+    """Read overrides and performed actions together in one management request."""
+    if _predates_gestures(hass, entry_id):
+        return None, frozenset()
     session = async_get_sessions(hass).get(entry_id)
     if not session_manages(session):
-        return None
+        return None, _LEGACY_ACTIONS
     assert session is not None
     try:
         outcome = await async_manage_outcome(
             hass, session, _CONFIG_VALUES, MANAGE_TIMEOUT
         )
     except HomeAssistantError:
-        return None
+        return None, _LEGACY_ACTIONS
     result = outcome.result
     if outcome.outcome != OUTCOME_APPLIED or not isinstance(result, dict):
-        return None
+        return None, _LEGACY_ACTIONS
     settings = result.get("settings")
     if not isinstance(settings, dict):
-        return None
-    return parse_overrides(settings.get(OVERRIDES_KEY))
+        return None, _LEGACY_ACTIONS
+    actions = _LEGACY_ACTIONS
+    if "gesture_actions" in result:
+        reported = result["gesture_actions"]
+        actions = (
+            frozenset(item for item in reported if isinstance(item, str))
+            if isinstance(reported, list)
+            else frozenset()
+        )
+    return parse_overrides(settings.get(OVERRIDES_KEY)), actions
 
 
 def _named(hass: HomeAssistant, domain: str) -> list[dict[str, str]]:
@@ -103,7 +160,9 @@ def _named(hass: HomeAssistant, domain: str) -> list[dict[str, str]]:
     )
 
 
-async def _async_menu(hass: HomeAssistant, bound: set[str]) -> list[dict[str, Any]]:
+async def _async_menu(
+    hass: HomeAssistant, bound: set[str], performed: frozenset[str]
+) -> list[dict[str, Any]]:
     """Each menu group in order, with its fixed actions or its current targets.
 
     A bound target Home Assistant no longer has (a removed script) stays in its
@@ -119,6 +178,9 @@ async def _async_menu(hass: HomeAssistant, bound: set[str]) -> list[dict[str, An
         dashboards = []
     found: dict[str, list[dict[str, Any]]] = {}
     for prefix, (group, domain) in TARGETS.items():
+        if f"{prefix}:" not in performed:
+            found[group] = []
+            continue
         rows = dashboards if domain is None else _named(hass, domain)
         found[group] = [
             {"action": f"{prefix}:{row['target']}", "name": row["name"]} for row in rows
@@ -139,7 +201,9 @@ async def _async_menu(hass: HomeAssistant, bound: set[str]) -> list[dict[str, An
                 for option in (
                     found[group]
                     if actions is None
-                    else [{"action": choice} for choice in actions]
+                    else [
+                        {"action": choice} for choice in actions if choice in performed
+                    ]
                 )
             ],
         }
@@ -147,20 +211,16 @@ async def _async_menu(hass: HomeAssistant, bound: set[str]) -> list[dict[str, An
     ]
 
 
-async def _async_differs(
+async def _async_fleet_gestures(
     hass: HomeAssistant, bindings: dict[str, str]
-) -> dict[str, list[dict[str, str]]]:
+) -> tuple[dict[str, list[dict[str, str]]], frozenset[str]]:
     """Per trigger, the connected panels whose own choice is not the fleet's."""
-    entries = [
-        entry
-        for entry in hass.config_entries.async_entries(DOMAIN)
-        if session_manages(async_get_sessions(hass).get(entry.entry_id))
-    ]
+    entries = hass.config_entries.async_entries(DOMAIN)
     read = await asyncio.gather(
-        *(async_panel_overrides(hass, entry.entry_id) for entry in entries)
+        *(_async_panel_gestures(hass, entry.entry_id) for entry in entries)
     )
     differs: dict[str, list[dict[str, str]]] = {}
-    for entry, overrides in zip(entries, read, strict=True):
+    for entry, (overrides, _) in zip(entries, read, strict=True):
         for trigger, choice in (overrides or {}).items():
             if choice != bindings[trigger]:
                 differs.setdefault(trigger, []).append(
@@ -172,12 +232,15 @@ async def _async_differs(
                 )
     for rows in differs.values():
         rows.sort(key=lambda row: (row["panel"].casefold(), row["entry_id"]))
-    return differs
+    # A shared binding must work on every panel, including disconnected ones
+    # for which we can only assume the original gesture set.
+    reports = [actions for _, actions in read]
+    return differs, frozenset.intersection(*reports) if reports else _LEGACY_ACTIONS
 
 
 async def _async_view(hass: HomeAssistant) -> dict[str, Any]:
     bindings = async_get_shared_settings(hass).gestures["bindings"]
-    differs = await _async_differs(hass, bindings)
+    differs, performed = await _async_fleet_gestures(hass, bindings)
     bound = {*bindings.values()} | {
         row["action"] for rows in differs.values() for row in rows
     }
@@ -185,7 +248,7 @@ async def _async_view(hass: HomeAssistant) -> dict[str, Any]:
         "triggers": list(TRIGGERS),
         "defaults": dict(DEFAULTS),
         "bindings": bindings,
-        "menu": await _async_menu(hass, bound),
+        "menu": await _async_menu(hass, bound, performed),
         "differs": differs,
     }
 
@@ -213,6 +276,16 @@ async def ws_gestures_set(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Bind one trigger for every panel; panels take it in their sessions."""
+    # A panel may have joined while the card was open. Keep removal and
+    # ignoring a touch separate from assigning an executable action.
+    if msg["action"] not in (NONE, IGNORE) and any(
+        _predates_gestures(hass, entry.entry_id)
+        for entry in hass.config_entries.async_entries(DOMAIN)
+    ):
+        connection.send_error(
+            msg["id"], "gesture_unavailable", "A panel does not support gestures."
+        )
+        return
     shared = async_get_shared_settings(hass)
     if await shared.async_set_gesture(msg["trigger"], msg["action"]):
         async_sidebar_changed(hass, TOPIC)
@@ -234,7 +307,7 @@ async def ws_gestures_reset(
     """Remove one panel's own choice for a trigger, so it follows the fleet map."""
     entry_id, trigger = msg["entry_id"], msg["trigger"]
     session = async_get_sessions(hass).get(entry_id)
-    overrides = await async_panel_overrides(hass, entry_id)
+    overrides, _ = await _async_panel_gestures(hass, entry_id)
     if session is None or overrides is None:
         connection.send_error(
             msg["id"], "panel_unavailable", "The panel is not connected."
@@ -275,18 +348,16 @@ async def _async_perform(
             trigger,
         )
         return
-    if not async_get_shared_settings(hass).granted(
-        entry.entry_id, trigger, chosen
-    ) and (
-        (await async_panel_overrides(hass, entry.entry_id) or {}).get(trigger) != chosen
-    ):
-        _LOGGER.warning(
-            "%s: gesture %s not run; %s is not set for it on this panel",
-            entry.title,
-            trigger,
-            chosen,
-        )
-        return
+    if not async_get_shared_settings(hass).granted(entry.entry_id, trigger, chosen):
+        overrides, _ = await _async_panel_gestures(hass, entry.entry_id)
+        if (overrides or {}).get(trigger) != chosen:
+            _LOGGER.warning(
+                "%s: gesture %s not run; %s is not set for it on this panel",
+                entry.title,
+                trigger,
+                chosen,
+            )
+            return
     device = dr.async_get(hass).async_get_device_by_identifier(
         (DOMAIN, entry.entry_id), entry.entry_id
     )

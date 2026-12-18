@@ -12423,18 +12423,18 @@ var fr = class {
 		p.addEventListener("click", () => this.#ve(this.#z === e ? null : e, p)), f.append(p), d.append(f);
 		let m = Y("div", { class: "flabel" });
 		m.append(d, Y("small", { class: "fsum" }, r[J("Desc", e)] ?? ""));
-		let h = a.get(t) ?? t;
-		h.length > Yn && m.append(Y("small", { class: "gesture-full" }, h)), o.has(t) && m.append(Y("small", { class: "fsum" }, r.gestureRunsInHa)), t === "ignore" && m.append(Y("small", { class: "fsum" }, r.gestureIgnoreNote));
-		let g = Y("button", {
+		let h = (e) => a.get(e) ?? r[J("Action", e)] ?? e.slice(e.indexOf(":") + 1), g = h(t);
+		g.length > Yn && m.append(Y("small", { class: "gesture-full" }, g)), o.has(t) && m.append(Y("small", { class: "fsum" }, r.gestureRunsInHa)), t === "ignore" && m.append(Y("small", { class: "fsum" }, r.gestureIgnoreNote));
+		let _ = Y("button", {
 			class: "linkbtn",
 			type: "button",
 			id: `gesture-remove-${e}`,
 			"aria-label": s(r.gestureRemoveLabel, { gesture: c })
 		}, r.gestureRemove);
-		g.addEventListener("click", () => this.#he(e));
-		let _ = Y("small", { class: "cfg-row-message gesture-remove" });
-		_.append(g), (t !== "none" || this.#P.has(e)) && m.append(_);
-		let v = Y("ul", { class: "gesture-exceptions" });
+		_.addEventListener("click", () => this.#he(e));
+		let v = Y("small", { class: "cfg-row-message gesture-remove" });
+		v.append(_), (t !== "none" || this.#P.has(e)) && m.append(v);
+		let y = Y("ul", { class: "gesture-exceptions" });
 		for (let t of n) {
 			let n = Y("li", { class: "cfg-row-message" }), i = Y("button", {
 				class: "linkbtn",
@@ -12451,34 +12451,34 @@ var fr = class {
 				trigger: e
 			})), n.append(Y("span", { class: "pill dot" }, r.gestureDiffers), Y("span", {}, `${s(r.gestureDiffersLine, {
 				panel: t.panel,
-				action: a.get(t.action) ?? t.action
-			})} `), i), v.append(n);
+				action: h(t.action)
+			})} `), i), y.append(n);
 		}
-		let y = Y("select", {
+		let b = Y("select", {
 			class: "pkgsel",
 			id: `gesture-select-${e}`,
 			"aria-label": c
 		});
-		if (t === "none") {
-			let e = q("none", r.gestureChoose);
-			e.disabled = !0, y.append(e);
+		if (t === "none" || !a.has(t)) {
+			let e = q(t, t === "none" ? r.gestureChoose : g);
+			e.disabled = !0, b.append(e);
 		}
-		(e !== "wave" || t === "ignore") && y.append(q("ignore", r.gestureNothing));
+		(e !== "wave" || t === "ignore") && b.append(q("ignore", r.gestureNothing));
 		for (let [e, t] of i) {
 			let n = Y("optgroup", { label: e });
-			n.append(...t.map(([e, t]) => q(e, t))), y.append(n);
+			n.append(...t.map(([e, t]) => q(e, t))), b.append(n);
 		}
-		y.value = t, y.addEventListener("change", (n) => {
-			let r = n?.target?.value ?? y.value;
+		b.value = t, b.addEventListener("change", (n) => {
+			let r = n?.target?.value ?? b.value;
 			r !== t && this.#me(e, r);
 		});
-		let b = Y("div", { class: "fctl" });
-		b.append(y);
-		let x = Y("div", {
+		let x = Y("div", { class: "fctl" });
+		x.append(b);
+		let S = Y("div", {
 			class: "frow",
 			id: `gesture-${e}`
 		});
-		return x.append(m, b), n.length && x.append(v), x.gestureSelect = y, x;
+		return S.append(m, x), n.length && S.append(y), S.gestureSelect = b, S;
 	}
 	#xe({ free: e, adding: t }, n) {
 		let r = Y("select", {

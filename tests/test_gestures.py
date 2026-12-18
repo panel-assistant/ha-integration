@@ -86,6 +86,7 @@ class Panel:
     """
 
     def __init__(self, ws: Any, token: str, overrides: dict[str, str] | None) -> None:
+        self.actions: list[str] | None = None
         self.values_outcome = "applied"
         self.apply_outcome = "applied"
         # Gestures sent straight after the next apply's answer, unawaited.
@@ -145,6 +146,8 @@ class Panel:
                 if self.overrides is not None:
                     settings["gesture_overrides"] = json.dumps(self.overrides)
                 result = {"settings": settings}
+                if self.actions is not None:
+                    result["gesture_actions"] = self.actions
             elif op == "settings" and self.overrides is not None:
                 written = event["settings"]
                 if "gesture_override_clear" in written:
@@ -214,6 +217,7 @@ async def _connect(
     token: str,
     *,
     did: str = DID,
+    gesture_channel: bool = True,
     overrides: dict[str, str] | None = None,
     offer: dict[str, Any] | None = None,
     capabilities: tuple[str, ...] = ("state", "events", "management"),
@@ -222,7 +226,9 @@ async def _connect(
     changes: dict[str, Any] = {
         "did": did,
         "capabilities": list(capabilities),
-        "channels": [BUTTON_EVENT, GESTURE_EVENT],
+        "channels": [BUTTON_EVENT, GESTURE_EVENT]
+        if gesture_channel
+        else [BUTTON_EVENT],
     }
     if offer is not None:
         changes["shared_settings"] = offer
@@ -713,6 +719,150 @@ async def test_area_lights_act_on_the_panels_own_area(
         assert made == {"turn_off": [{"area_id": area_id}], "turn_on": []}
         assert [call.context.user_id for call in calls[service]] == [user_id]
     panel.stop()
+
+
+@pytest.mark.parametrize(
+    ("software", "offered"),
+    [
+        ("1.0.10 (3196)", False),
+        ("0.9.8-rc1", False),
+        ("1.1.0-rc1 (3000)", True),
+        ("development", True),
+        (None, True),
+    ],
+)
+async def test_before_the_first_hello_after_restart(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    software: str | None,
+    offered: bool,
+) -> None:
+    await _scripts(hass)
+    devices = dr.async_get(hass)
+    device = devices.async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
+    assert device is not None
+    devices.async_update_device(device.id, sw_version=software)
+    chosen = "script:script.goodnight"
+    view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+    choices = {o["action"] for group in view["menu"] for o in group["options"]}
+    assert (chosen in choices) is offered
+    reply = await _admin(
+        hass, hass_ws_client, {"type": SET, "trigger": "two_up", "action": chosen}
+    )
+    assert reply["success"] is offered
+    if not offered:
+        assert async_get_shared_settings(hass).gestures["bindings"] == view["bindings"]
+        # The hello's gesture channel supersedes the old registry version.
+        panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+        try:
+            saved = await _bind(hass, hass_ws_client, "two_up", chosen)
+            assert saved["bindings"]["two_up"] == chosen
+        finally:
+            panel.stop()
+
+
+@pytest.mark.parametrize("management", [True, False])
+async def test_card_with_a_pre_gesture_panel(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    management: bool,
+) -> None:
+    await _scripts(hass)
+    stable = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        gesture_channel=False,
+        capabilities=("state", "events", "management")
+        if management
+        else ("state", "events"),
+    )
+
+    async def check_card() -> None:
+        view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+        assert not any(group["options"] for group in view["menu"])
+        # A card opened before this panel connected can still submit a choice.
+        reply = await _admin(
+            hass,
+            hass_ws_client,
+            {"type": SET, "trigger": "two_up", "action": "script:script.goodnight"},
+        )
+        assert not reply["success"] and reply["error"]["code"] == "gesture_unavailable"
+        assert async_get_shared_settings(hass).gestures["bindings"] == view["bindings"]
+
+    try:
+        await check_card()
+        await _second_entry(hass, hass_read_only_user.id)
+        recent = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID
+        )
+        try:
+            recent.actions = ["reload", "script:"]
+            await check_card()
+            ignored = await _bind(hass, hass_ws_client, "edge_top", "ignore")
+            assert ignored["bindings"]["edge_top"] == "ignore"
+            cleared = await _bind(hass, hass_ws_client, "edge_top", "none")
+            assert cleared["bindings"]["edge_top"] == "none"
+            stable.stop()
+            await stable.ws.close()
+            await _settle(hass)
+            await check_card()
+        finally:
+            recent.stop()
+    finally:
+        stable.stop()
+
+
+async def test_card_offers_only_actions_shared_by_the_fleet(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+) -> None:
+    await _second_entry(hass, hass_read_only_user.id)
+    hass.states.async_set("camera.door", "idle")
+    await _scripts(hass)
+    alpha = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    beta = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID
+    )
+
+    async def choices() -> set[str]:
+        view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+        return {o["action"] for group in view["menu"] for o in group["options"]}
+
+    legacy = await choices()
+    assert {"reload", "assist", "script:script.goodnight", "event"} <= legacy
+    assert legacy.isdisjoint(
+        {
+            "search",
+            "guide",
+            "screensaver",
+            "assist_stop",
+            "play_pause",
+            "camera:camera.door",
+        }
+    )
+    alpha.actions = ["wake", "camera:", "screensaver", "script:", "future"]
+    assert await choices() == {
+        "wake",
+        "script:script.goodnight",
+        "script:script.bedtime",
+    }
+    beta.actions = ["camera:", "screensaver", "reload", "future"]
+    assert await choices() == {"screensaver", "camera:camera.door"}
+    beta.actions = []
+    assert await choices() == set()
+    alpha.stop()
+    beta.stop()
 
 
 async def test_panels_that_differ_are_listed_and_reset(
