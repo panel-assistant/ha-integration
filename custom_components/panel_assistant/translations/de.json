@@ -1315,10 +1315,10 @@
             "title": "Berechtigungen prüfen",
             "description": "Wenn das Dashboard auf {panel} funktioniert, kann das warten, bis du eine Funktion brauchst, für die eine Android-Berechtigung fehlt.\n\n1. Folge auf dem Panel der [Anleitung zu Android-Berechtigungen]({permissions_url}). Erlaube in den Android-App-Einstellungen für Panel Assistant den Kamerazugriff, um das Videobild des Panels zu sehen, und den Mikrofonzugriff, um den Sprachassistenten zu nutzen. Erlaube auch Benachrichtigungen, falls diese Einstellung verfügbar ist, damit Panel Assistant sie anzeigen kann.\n2. Erlaube der App, Systemeinstellungen zu ändern, damit sie die Bildschirmhelligkeit anpassen kann, und Inhalte über anderen Apps einzublenden, damit sie Bedienelemente wie ihre Navigationsleiste anzeigen kann. Aktiviere ihren Bedienungshilfedienst, damit sie in Android zurücknavigieren und Bildschirmgesten ausführen kann.\n3. Kehre hierher zurück und sende dieses Formular zur erneuten Prüfung ab.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: this check only reads what {panel} reports, and this Repair stays listed until the permissions are granted."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. Bei dieser Prüfung werden nur die von {panel} gemeldeten Daten gelesen. Diese Reparatur bleibt in der Liste, bis die Berechtigungen erteilt sind."
             }
           },
           "init": {
@@ -2450,10 +2450,10 @@
             "title": "Updates erlauben",
             "description": "Home Assistant benötigt die Android-Zustimmung, bevor es {panel} aktualisieren kann.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Wähle **OK**, aktiviere dann auf {panel} **Von diesem Computer immer zulassen** und tippe auf **Zulassen**.\n3. Wähle nach der Zustimmung in dieser Reparatur **Erneut versuchen**, um das Update erneut zu versuchen.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. Home Assistant wartet nicht mehr auf {panel}. Diese Reparatur bleibt in der Liste, damit du es erneut versuchen kannst."
             }
           }
         },
@@ -2544,10 +2544,10 @@
             "title": "Updates erlauben",
             "description": "Home Assistant benötigt die Android-Zustimmung, bevor es {panel} aktualisieren kann.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Wähle **OK**, aktiviere dann auf {panel} **Von diesem Computer immer zulassen** und tippe auf **Zulassen**.\n3. Wähle nach der Zustimmung in dieser Reparatur **Erneut versuchen**, um das Update erneut zu versuchen.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. Home Assistant wartet nicht mehr auf {panel}. Diese Reparatur bleibt in der Liste, damit du es erneut versuchen kannst."
             }
           },
           "send_report": {
@@ -2654,10 +2654,10 @@
             "title": "Updates erlauben",
             "description": "Home Assistant benötigt die Android-Zustimmung, bevor es {panel} aktualisieren kann.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Wähle **OK**, aktiviere dann auf {panel} **Von diesem Computer immer zulassen** und tippe auf **Zulassen**.\n3. Wähle nach der Zustimmung in dieser Reparatur **Erneut versuchen**, um das Update erneut zu versuchen.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. Home Assistant wartet nicht mehr auf {panel}. Diese Reparatur bleibt in der Liste, damit du es erneut versuchen kannst."
             }
           }
         },
@@ -2756,10 +2756,10 @@
             "title": "Updates erlauben",
             "description": "Home Assistant benötigt die Android-Zustimmung, bevor es {panel} aktualisieren kann.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Wähle **OK**, aktiviere dann auf {panel} **Von diesem Computer immer zulassen** und tippe auf **Zulassen**.\n3. Wähle nach der Zustimmung in dieser Reparatur **Erneut versuchen**, um das Update erneut zu versuchen.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. Home Assistant wartet nicht mehr auf {panel}. Diese Reparatur bleibt in der Liste, damit du es erneut versuchen kannst."
             }
           }
         },
@@ -3047,10 +3047,10 @@
             "title": "Bestehende Einrichtungen in Home Assistant behalten",
             "description": "Wenn die Dashboards an der Wand noch funktionieren, kannst du sie weiterlaufen lassen, bis du die Bedienelemente der aufgeführten Panels in Home Assistant brauchst.\n\nHome Assistant hat diese Bedienelemente vorübergehend deaktiviert, bis du die Einrichtungen der Panels bestätigst.\n\n1. Prüfe unter [Geräte in Panel Assistant]({integration_url}), ob jeder Name und jede Netzwerkadresse unten zu dem Panel gehören, das du eingerichtet hast.\n2. Sende dieses Formular nur einmal ab und nur, wenn jedes Panel zu seiner bestehenden Einrichtung passt. Home Assistant behält diese Einrichtungen samt Bedienelementen und Sensoren bei.\n\n{panels}\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: nothing has changed on the panels listed above, and this Repair stays listed."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. An den oben aufgeführten Panels hat sich nichts geändert. Diese Reparatur bleibt in der Liste."
             }
           },
           "init": {
@@ -3148,10 +3148,10 @@
             "title": "Updates erlauben",
             "description": "Home Assistant benötigt die Android-Zustimmung, bevor es {panel} aktualisieren kann.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Wähle **OK**, aktiviere dann auf {panel} **Von diesem Computer immer zulassen** und tippe auf **Zulassen**.\n3. Wähle nach der Zustimmung in dieser Reparatur **Erneut versuchen**, um das Update erneut zu versuchen.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. Home Assistant wartet nicht mehr auf {panel}. Diese Reparatur bleibt in der Liste, damit du es erneut versuchen kannst."
             }
           }
         },
@@ -3202,10 +3202,10 @@
             "title": "Updates erlauben",
             "description": "Diese Freigabe ist nur für Updates nötig, die Home Assistant sendet. Du kannst damit warten, bis du {panel} aktualisieren möchtest.\n\n1. Lies die [Anleitung zur ADB-Freigabe]({approval_url}) und sende dann dieses Formular ab, damit das Panel die Freigabeanfrage auf seinem eigenen Bildschirm anzeigt.\n2. Aktiviere auf {panel} das Kontrollkästchen, damit Android sich diesen Computer merkt, und erlaube dann die Verbindung. Android bezeichnet Home Assistant als Computer.\n3. Warte hier, bis die Freigabe abgeschlossen ist. Damit erhält Home Assistant Zugriff über die Android Debug Bridge (ADB). Starte das Update separat, wenn du so weit bist.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. Home Assistant wartet nicht mehr auf {panel}. Diese Reparatur bleibt in der Liste, damit du es erneut versuchen kannst."
             }
           },
           "init": {
@@ -3286,20 +3286,20 @@
             "title": "Home Assistant auf {panel} zulassen",
             "description": "Die Entfernungsanfrage kann warten. Panel Assistant bleibt auf {panel} installiert, während du entscheidest, ob du die Verbindung von Home Assistant erlaubst.\n\n1. Lies die [Schritte zur Wiederherstellung]({recovery_url}) und sende dann dieses Formular ab, damit das Panel die Freigabeanfrage auf seinem eigenen Bildschirm anzeigt.\n2. Aktiviere auf {panel} das Kontrollkästchen, damit Android sich diesen Computer merkt, und erlaube dann die Verbindung. Damit erhält Home Assistant Zugriff über die Android Debug Bridge (ADB).\n3. Warte hier, bis die Freigabe abgeschlossen ist. Anschließend kehrst du zur Frage zurück, ob die App entfernt werden soll.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. Home Assistant wartet nicht mehr auf {panel}. Diese Reparatur bleibt in der Liste, damit du es erneut versuchen kannst."
             }
           },
           "confirm": {
             "title": "Panel Assistant von {panel} entfernen",
             "description": "Die Entfernungsanfrage kann warten. Das Panel bleibt bis zu deiner Bestätigung unverändert.\n\nWenn du Panel Assistant entfernst, gibt die App den Startbildschirm zurück, stellt die von ihr geänderten Hersteller-Apps und Einstellungen wieder her und deinstalliert sich selbst. Ihre Einstellungen auf dem Panel werden gelöscht, ihr Dashboard wird nicht mehr angezeigt und das Panel wird aus Home Assistant gelöscht.\n\n1. Lies, [welche Folgen das Entfernen für dieses Panel haben kann]({risks_url}). Manche Panels verlieren den Zugriff auf die Android-Einstellungen oder die Möglichkeit zum Netzwerk-Debugging. Dadurch lässt sich die App möglicherweise nur neu installieren, wenn du das Panelgehäuse öffnest.\n2. Sende dieses Formular ab, um das Entfernen zu bestätigen.\n\nWenn du die App behalten möchtest, schließe diesen Dialog und brich die Entfernungsanfrage ab.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog neither undoes nor continues the removal on {panel}. This Repair stays listed so you can try again."
+              "after_failure": "Durch Schließen dieses Dialogs wird die Entfernung auf {panel} weder rückgängig gemacht noch fortgesetzt. Diese Reparatur bleibt in der Liste, damit du es erneut versuchen kannst."
             }
           },
           "send_report": {
@@ -3480,20 +3480,20 @@
             "title": "Einrichtung von {panel} abschließen",
             "description": "Damit wird der letzte Schritt der Installation oder Aktualisierung jetzt auf {panel} ausgeführt.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Stelle sicher, dass {panel} eingeschaltet und verbunden ist.\n3. Wähle „OK“, um den Schritt jetzt auszuführen. Wenn auf {panel} eine Anfrage erscheint, erteile Home Assistant die Freigabe direkt am Bildschirm des Panels.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: it does not interrupt {panel}, and this Repair stays listed until setup finishes."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. Der Betrieb von {panel} wird dadurch nicht unterbrochen. Diese Reparatur bleibt in der Liste, bis die Einrichtung abgeschlossen ist."
             }
           },
           "authorize_adb": {
             "title": "Android-Debugging zulassen",
             "description": "Home Assistant benötigt die Freigabe von Android auf {panel}, um die Einrichtung abzuschließen.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Wähle „OK“, um Android auf {panel} zu fragen, ob Home Assistant Debugging verwenden darf.\n\n[Mehr erfahren]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wie möchtest du fortfahren?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Du kannst diesen Dialog bedenkenlos schließen. Home Assistant wartet nicht mehr auf {panel}. Diese Reparatur bleibt in der Liste, damit du es erneut versuchen kannst."
             }
           },
           "send_report": {
@@ -3674,7 +3674,7 @@
           "update_unavailable": "Das WebView-Update steht für {panel} nicht mehr bereit.\n\nSo behebst du das Problem:\n1. Prüfe unter **Einstellungen** > **Updates** das Update für {panel}.\n2. Diese Reparatur erscheint erneut, wenn das Update wieder angeboten wird.\n\n[Mehr erfahren]({learn_more_url})",
           "panel_busy": "Auf {panel} läuft gerade ein anderer Vorgang.\n\nSo behebst du das Problem:\n1. Warte, bis der Vorgang abgeschlossen ist.\n2. Öffne diese Reparatur erneut und wähle **OK**.\n\n[Mehr erfahren]({learn_more_url})",
           "update_failed": "Das Update wurde nicht abgeschlossen.\n\nSo behebst du das Problem:\n1. Öffne die Reparatur zum Update des Panels. Dort steht, was das Update gestoppt hat und was du als Nächstes versuchen kannst.\n\n[Mehr erfahren]({learn_more_url})",
-          "update_not_confirmed": "Der Updatevorgang ist beendet, doch Home Assistant konnte nicht bestätigen, dass die WebView auf {panel} nun die Mindestanforderung erfüllt. Daher erhält das Panel möglicherweise weiterhin das ältere Dashboard.\n\nSo behebst du das Problem:\n1. Wenn unter **Einstellungen** > **Updates** ein Update für {panel} angeboten wird, installiere es.\n2. Andernfalls kann diese Reparatur vorerst verschwinden. Sie erscheint erneut, sobald für {panel} ein Update angeboten wird, mit dem das Panel die Mindestanforderung erfüllt, und keine Reparatur zu einem Update des Panels geöffnet ist.\n\n[Mehr erfahren]({learn_more_url})"
+          "update_not_confirmed": "Der Updatevorgang ist beendet, doch Home Assistant konnte nicht bestätigen, dass die WebView auf {panel} nun die Mindestanforderung erfüllt. Daher erhält das Panel möglicherweise weiterhin das ältere Dashboard.\n\nSo behebst du das Problem:\n1. Wenn unter **Einstellungen** > **Updates** ein Update für {panel} angeboten wird, installiere es.\n2. Andernfalls kann diese Reparatur vorerst verschwinden. Sie kann erneut erscheinen, wenn Home Assistant bestätigt, dass die installierte WebView die Mindestanforderung unterschreitet, für {panel} ein Update bereitsteht, das diese Anforderung erfüllt, und keine andere Reparatur zu einem Update des Panels geöffnet ist.\n\n[Mehr erfahren]({learn_more_url})"
         }
       }
     }
@@ -3806,9 +3806,9 @@
   "selector": {
     "after_failure": {
       "options": {
-        "try_again": "Try again",
-        "send_report": "Send to the developer",
-        "support_report": "Support report"
+        "try_again": "Erneut versuchen",
+        "send_report": "An den Entwickler senden",
+        "support_report": "Supportbericht"
       }
     }
   }

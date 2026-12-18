@@ -1315,10 +1315,10 @@
             "title": "Engedélyek ellenőrzése",
             "description": "Ha a(z) {panel} panel irányítópultja működik, várhatsz, amíg szükséged nem lesz a hiányzó Android-engedélyt igénylő funkcióra.\n\n1. A panelen kövesd az [Android-engedélyek útmutatóját]({permissions_url}). A Panel Assistant alkalmazás Android-beállításaiban engedélyezd a kamerát a panel videójának megtekintéséhez, a mikrofont pedig a hangasszisztens használatához. Ha elérhető az értesítési engedély, add meg, hogy a Panel Assistant megjeleníthesse az értesítéseit.\n2. Engedélyezd a rendszerbeállítások módosítását a fényerő szabályozásához, illetve a megjelenítést más alkalmazások fölött az olyan vezérlők megjelenítéséhez, mint a navigációs sáv. Kapcsold be a kisegítő szolgáltatását, hogy az alkalmazás vissza tudjon lépni az Androidban, és képernyőgesztusokat tudjon végrehajtani.\n3. Térj vissza ide, és küldd el ezt az űrlapot az ismételt ellenőrzéshez.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: this check only reads what {panel} reports, and this Repair stays listed until the permissions are granted."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. Az ellenőrzés csak a(z) {panel} panel által jelentett adatokat olvassa, és ez a javítás az engedélyek megadásáig a listában marad."
             }
           },
           "init": {
@@ -2450,10 +2450,10 @@
             "title": "Frissítések engedélyezése",
             "description": "A Home Assistant csak Android-jóváhagyás után frissítheti a(z) {panel} panelt.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. Válaszd a **Mehet** gombot, majd a(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, és koppints az **Engedélyezés** gombra.\n3. A jóváhagyás után válaszd a **Próbáld újra** lehetőséget ebben a javításban a frissítés újbóli megkísérléséhez.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. A Home Assistant már nem vár a(z) {panel} panelre, és ez a javítás a listában marad, így újra próbálkozhatsz."
             }
           }
         },
@@ -2544,10 +2544,10 @@
             "title": "Frissítések engedélyezése",
             "description": "A Home Assistant csak Android-jóváhagyás után frissítheti a(z) {panel} panelt.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. Válaszd a **Mehet** gombot, majd a(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, és koppints az **Engedélyezés** gombra.\n3. A jóváhagyás után válaszd a **Próbáld újra** lehetőséget ebben a javításban a frissítés újbóli megkísérléséhez.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. A Home Assistant már nem vár a(z) {panel} panelre, és ez a javítás a listában marad, így újra próbálkozhatsz."
             }
           },
           "send_report": {
@@ -2654,10 +2654,10 @@
             "title": "Frissítések engedélyezése",
             "description": "A Home Assistant csak Android-jóváhagyás után frissítheti a(z) {panel} panelt.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. Válaszd a **Mehet** gombot, majd a(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, és koppints az **Engedélyezés** gombra.\n3. A jóváhagyás után válaszd a **Próbáld újra** lehetőséget ebben a javításban a frissítés újbóli megkísérléséhez.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. A Home Assistant már nem vár a(z) {panel} panelre, és ez a javítás a listában marad, így újra próbálkozhatsz."
             }
           }
         },
@@ -2756,10 +2756,10 @@
             "title": "Frissítések engedélyezése",
             "description": "A Home Assistant csak Android-jóváhagyás után frissítheti a(z) {panel} panelt.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. Válaszd a **Mehet** gombot, majd a(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, és koppints az **Engedélyezés** gombra.\n3. A jóváhagyás után válaszd a **Próbáld újra** lehetőséget ebben a javításban a frissítés újbóli megkísérléséhez.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. A Home Assistant már nem vár a(z) {panel} panelre, és ez a javítás a listában marad, így újra próbálkozhatsz."
             }
           }
         },
@@ -3047,10 +3047,10 @@
             "title": "A meglévő konfigurációk megtartása a Home Assistantban",
             "description": "Ha a fali irányítópultok továbbra is működnek, hagyhatod őket futni, amíg nem kell a felsorolt paneleket a Home Assistantból vezérelned.\n\nA Home Assistant szünetelteti ezeket a vezérlőket, amíg meg nem erősíted a panelek konfigurációját.\n\n1. A [Panel Assistant eszközei között]({integration_url}) ellenőrizd, hogy minden alábbi név és hálózati cím ahhoz a panelhez tartozik-e, amelyet beállítottál.\n2. Csak akkor küldd el ezt az űrlapot, ha minden panel megfelel a meglévő konfigurációjának, és akkor is csak egyszer küldd el. A Home Assistant megtartja ezeket a konfigurációkat a vezérlőkkel és az érzékelőkkel együtt.\n\n{panels}\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: nothing has changed on the panels listed above, and this Repair stays listed."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. A fent felsorolt paneleken semmi sem változott, és ez a javítás a listában marad."
             }
           },
           "init": {
@@ -3148,10 +3148,10 @@
             "title": "Frissítések engedélyezése",
             "description": "A Home Assistant csak Android-jóváhagyás után frissítheti a(z) {panel} panelt.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. Válaszd a **Mehet** gombot, majd a(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, és koppints az **Engedélyezés** gombra.\n3. A jóváhagyás után válaszd a **Próbáld újra** lehetőséget ebben a javításban a frissítés újbóli megkísérléséhez.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. A Home Assistant már nem vár a(z) {panel} panelre, és ez a javítás a listában marad, így újra próbálkozhatsz."
             }
           }
         },
@@ -3202,10 +3202,10 @@
             "title": "Frissítések engedélyezése",
             "description": "Ez a jóváhagyás csak a Home Assistant által küldött frissítésekhez szükséges, így várhatsz addig, amíg frissíteni szeretnéd a(z) {panel} panelt.\n\n1. Olvasd el az [ADB-jóváhagyás lépéseit]({approval_url}), majd küldd el ezt az űrlapot, hogy a panel a saját képernyőjén jelenítse meg a jóváhagyási kérést.\n2. A(z) {panel} panelen jelöld be a számítógép megjegyzésére szolgáló jelölőnégyzetet, majd engedélyezd a kapcsolatot. Az Android számítógépnek nevezi a Home Assistantot.\n3. Várd meg itt, amíg a jóváhagyás befejeződik. Ezzel a Home Assistant hozzáférést kap az Android Debug Bridge (ADB) segítségével. A frissítést külön indítsd el, amikor készen állsz.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. A Home Assistant már nem vár a(z) {panel} panelre, és ez a javítás a listában marad, így újra próbálkozhatsz."
             }
           },
           "init": {
@@ -3286,20 +3286,20 @@
             "title": "A Home Assistant engedélyezése ezen a panelen: {panel}",
             "description": "Az eltávolítással várhatsz. A Panel Assistant telepítve marad a(z) {panel} panelen, amíg eldöntöd, jóváhagyod-e a Home Assistant kapcsolatát.\n\n1. Olvasd el a [helyreállítási lépéseket]({recovery_url}), majd küldd el ezt az űrlapot, hogy a panel jóváhagyási kérést jelenítsen meg a saját képernyőjén.\n2. A(z) {panel} panelen jelöld be a számítógép megjegyzésére szolgáló jelölőnégyzetet, és engedélyezd a kapcsolatot. Ez hozzáférést ad a Home Assistantnak az Android Debug Bridge (ADB) segítségével.\n3. Várd meg itt, amíg a jóváhagyás befejeződik. Ezután újra dönthetsz arról, hogy eltávolítod-e a Panel Assistantot.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. A Home Assistant már nem vár a(z) {panel} panelre, és ez a javítás a listában marad, így újra próbálkozhatsz."
             }
           },
           "confirm": {
             "title": "A Panel Assistant eltávolítása erről a panelről: {panel}",
             "description": "Az eltávolítással várhatsz. A panel változatlan marad, amíg meg nem erősíted az eltávolítást.\n\nHa eltávolítod a Panel Assistantot, az alkalmazás visszaadja a kezdőképernyőt, visszaállítja az általa módosított gyártói alkalmazásokat és beállításokat, majd eltávolítja magát. A panelen tárolt beállításai törlődnek, az irányítópultja eltűnik, és a panel törlődik a Home Assistantból.\n\n1. Olvasd el, [hogyan érintheti az eltávolítás ezt a panelt]({risks_url}). Egyes paneleknél elveszhet a hozzáférés az Android beállításaihoz vagy a hálózati hibakereséshez, így lehet, hogy a panel felnyitása nélkül nem tudod újratelepíteni az alkalmazást.\n2. Az eltávolítás megerősítéséhez küldd el ezt az űrlapot.\n\nHa meg szeretnéd tartani az alkalmazást, zárd be ezt az ablakot, és vond vissza az eltávolítási kérést.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog neither undoes nor continues the removal on {panel}. This Repair stays listed so you can try again."
+              "after_failure": "A párbeszédablak bezárása nem vonja vissza az eltávolítást a(z) {panel} panelen, és nem is folytatja azt. Ez a javítás a listában marad, így újra próbálkozhatsz."
             }
           },
           "send_report": {
@@ -3480,20 +3480,20 @@
             "title": "A(z) {panel} panel beállításának befejezése",
             "description": "Ez most futtatja a telepítés vagy frissítés utolsó lépését a(z) {panel} panelen.\n\nA javításhoz:\n1. Olvasd el a [Javítások súgóját]({learn_more_url}).\n2. Győződj meg róla, hogy a(z) {panel} panel be van kapcsolva és csatlakozik.\n3. A lépés indításához válaszd a Mehet gombot. Ha a(z) {panel} panel engedélyt kér, hagyd jóvá a Home Assistant hozzáférését a panel kijelzőjén.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: it does not interrupt {panel}, and this Repair stays listed until setup finishes."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. A bezárás nem zavarja meg a(z) {panel} panel működését, és ez a javítás a beállítás befejezéséig a listában marad."
             }
           },
           "authorize_adb": {
             "title": "Android-hibakeresés engedélyezése",
             "description": "A Home Assistantnak Android-jóváhagyásra van szüksége a(z) {panel} panelen a beállítás befejezéséhez.\n\nA javításhoz:\n1. Olvasd el a [Javítások súgóját]({learn_more_url}).\n2. Válaszd a Mehet gombot, hogy a(z) {panel} panel Android rendszere engedélyt kérjen a Home Assistant hibakeresési hozzáféréséhez.\n\n[További információ]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Következő lépés"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Nyugodtan bezárhatod ezt a párbeszédablakot. A Home Assistant már nem vár a(z) {panel} panelre, és ez a javítás a listában marad, így újra próbálkozhatsz."
             }
           },
           "send_report": {
@@ -3674,7 +3674,7 @@
           "update_unavailable": "A WebView-frissítés már nem érhető el a(z) {panel} panelhez.\n\nA javításhoz:\n1. Ellenőrizd a(z) {panel} panel frissítését a **Beállítások** > **Frissítések** oldalon.\n2. Ha a frissítés újra elérhetővé válik, ez a javítás újra megjelenik.\n\n[További információ]({learn_more_url})",
           "panel_busy": "A(z) {panel} panelen éppen egy másik művelet fut.\n\nA javításhoz:\n1. Várd meg, amíg befejeződik.\n2. Nyisd meg újra ezt a javítást, és válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})",
           "update_failed": "A frissítés nem fejeződött be.\n\nA javításhoz:\n1. Nyisd meg a panel frissítéséhez tartozó javítást. Ott láthatod, mi állította le a frissítést, és mivel próbálkozhatsz ezután.\n\n[További információ]({learn_more_url})",
-          "update_not_confirmed": "A frissítés véget ért, de a Home Assistant nem tudta megerősíteni, hogy a(z) {panel} panel WebView-ja már eléri a szükséges verziót, így a panel továbbra is a régi irányítópultot kaphatja.\n\nA javításhoz:\n1. Ha a **Beállítások** > **Frissítések** oldalon van frissítés a(z) {panel} panelhez, telepítsd.\n2. Egyébként ez a javítás egyelőre bezáródhat. Akkor jelenik meg újra, ha a(z) {panel} panelhez olyan frissítés érhető el, amellyel a WebView eléri a szükséges verziót, és nincs nyitva a panelhez tartozó frissítési javítás.\n\n[További információ]({learn_more_url})"
+          "update_not_confirmed": "A frissítés véget ért, de a Home Assistant nem tudta megerősíteni, hogy a(z) {panel} panel WebView-ja már eléri a szükséges verziót, így a panel továbbra is a régi irányítópultot kaphatja.\n\nA javításhoz:\n1. Ha a **Beállítások** > **Frissítések** oldalon van frissítés a(z) {panel} panelhez, telepítsd.\n2. Egyébként ez a javítás egyelőre bezáródhat. Újra megjelenhet, ha a Home Assistant megerősíti, hogy a telepített WebView verziója a szükséges minimum alatt van, a(z) {panel} panelhez elérhető egy frissítés, amellyel a WebView eléri a szükséges verziót, és nincs nyitva másik frissítési javítás ehhez a panelhez.\n\n[További információ]({learn_more_url})"
         }
       }
     }
@@ -3806,9 +3806,9 @@
   "selector": {
     "after_failure": {
       "options": {
-        "try_again": "Try again",
-        "send_report": "Send to the developer",
-        "support_report": "Support report"
+        "try_again": "Próbáld újra",
+        "send_report": "Küldés a fejlesztőnek",
+        "support_report": "Támogatási jelentés"
       }
     }
   }
