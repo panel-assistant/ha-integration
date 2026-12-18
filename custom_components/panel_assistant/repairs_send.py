@@ -20,7 +20,14 @@ import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+)
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, help_url
 from .support_report import (
@@ -30,6 +37,9 @@ from .support_report import (
 )
 
 SEND_STEPS = ("send_report", "support_report")
+# The choice a form gains once its Submit has failed; the default tries again.
+AFTER_FAILURE = "after_failure"
+TRY_AGAIN = "try_again"
 # Repairs that state a failure but have no action of their own to offer: the
 # owner reads the guidance, and can send or copy a report, or ignore it.
 REPORT_ONLY_ISSUES = frozenset(
@@ -67,6 +77,33 @@ def _replace_in_values(data: Any, value: str) -> Any:
     return data
 
 
+def after_failure_schema() -> vol.Schema:
+    """The choice a form shown again after a failed Submit offers."""
+    return vol.Schema(
+        {
+            vol.Required(AFTER_FAILURE, default=TRY_AGAIN): SelectSelector(
+                SelectSelectorConfig(
+                    options=[TRY_AGAIN, *SEND_STEPS],
+                    translation_key=AFTER_FAILURE,
+                    # A list keeps both report steps in view beside the retry.
+                    mode=SelectSelectorMode.LIST,
+                )
+            )
+        }
+    )
+
+
+async def async_report_choice(
+    flow: RepairsFlow, user_input: dict[str, Any] | None
+) -> RepairsFlowResult | None:
+    """Open the report step chosen on a failed form; None when it tries again."""
+    choice = (user_input or {}).get(AFTER_FAILURE)
+    if choice not in SEND_STEPS:
+        return None
+    step: RepairsFlowResult = await getattr(flow, f"async_step_{choice}")()
+    return step
+
+
 def _sent(hass: HomeAssistant) -> dict[tuple[str, str, str], str]:
     sent: dict[tuple[str, str, str], str] = hass.data.setdefault(_SENT, {})
     return sent
@@ -87,6 +124,28 @@ class RepairReportFlow(RepairsFlow):
     # The report, its Repair's creation and its digest, as confirmed.
     _confirmed: tuple[str, str, str] | None = None
     _sent_reference: str | None = None
+    # Each Submit of this dialog that failed, oldest first, for the report.
+    _failures: list[dict[str, Any]] | None = None
+
+    def failed(
+        self, step_id: str, error: str, details: dict[str, str] | None = None
+    ) -> vol.Schema:
+        """Keep a failed Submit for the report; return its form's choice.
+
+        The same failure again is counted on the one entry, so a Submit that
+        keeps failing reads as one line.
+        """
+        if self._failures is None:
+            self._failures = []
+        now = dt_util.utcnow().isoformat()
+        failure = {"step": step_id, "error": error, "details": dict(details or {})}
+        last = self._failures[-1] if self._failures else None
+        if last is not None and all(last[key] == failure[key] for key in failure):
+            last["count"] += 1
+            last["last"] = now
+        else:
+            self._failures.append({**failure, "count": 1, "first": now, "last": now})
+        return after_failure_schema()
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -144,6 +203,7 @@ class RepairReportFlow(RepairsFlow):
                 "placeholders": dict(issue.translation_placeholders or {}),
             },
             **self.report_details(redact=redact),
+            **({"dialog_failures": self._failures} if self._failures else {}),
         }
 
     def _report_context(self, issue: ir.IssueEntry, *, redact: bool) -> dict[str, Any]:

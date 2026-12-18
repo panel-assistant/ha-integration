@@ -2696,11 +2696,14 @@ async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
     *,
     done: bool = False,
     still_requested: Callable[[], bool] | None = None,
+    failed: Callable[[str, dict[str, str]], vol.Schema] | None = None,
 ) -> ResultT | None:
     """Share the Options/Repairs wait; only the done step may finish it.
 
     Core forwards progress input to the next step. That input must neither
     offer the key again nor select an installer-failure menu action.
+
+    ``failed`` gives the form a Repair shows once the wait has failed.
     """
     error = None
     task = authorization.task
@@ -2736,7 +2739,11 @@ async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
             )
     return flow.async_show_form(
         step_id="authorize_adb",
-        data_schema=vol.Schema({}),
+        data_schema=(
+            failed(error, authorization.placeholders)
+            if error and failed is not None
+            else vol.Schema({})
+        ),
         description_placeholders={
             "panel": panel,
             **INSTALL_RECOVERY_PLACEHOLDERS,

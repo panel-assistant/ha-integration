@@ -1313,7 +1313,13 @@
         "step": {
           "commission_permissions": {
             "title": "檢查權限",
-            "description": "如果 {panel} 上的儀表板仍可使用，可以等到需要受 Android 權限不足影響的功能時再處理。\n\n1. 在面板上按照 [Android 權限指南]({permissions_url})操作。在 Android 的 Panel Assistant 應用程式設定中，允許使用相機、麥克風和通知（如果這些權限有列出）。相機可用來查看面板影像，麥克風用於語音助理，通知權限可讓 Panel Assistant 顯示通知。\n2. 允許應用程式修改系統設定，以便調節螢幕亮度；允許它顯示在其他應用程式上層，以便顯示導覽列等控制項。啟用它的無障礙服務，以便在 Android 中執行返回操作和螢幕手勢。\n3. 返回此處，送出表單以重新檢查。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "如果 {panel} 上的儀表板仍可使用，可以等到需要受 Android 權限不足影響的功能時再處理。\n\n1. 在面板上按照 [Android 權限指南]({permissions_url})操作。在 Android 的 Panel Assistant 應用程式設定中，允許使用相機、麥克風和通知（如果這些權限有列出）。相機可用來查看面板影像，麥克風用於語音助理，通知權限可讓 Panel Assistant 顯示通知。\n2. 允許應用程式修改系統設定，以便調節螢幕亮度；允許它顯示在其他應用程式上層，以便顯示導覽列等控制項。啟用它的無障礙服務，以便在 Android 中執行返回操作和螢幕手勢。\n3. 返回此處，送出表單以重新檢查。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: this check only reads what {panel} reports, and this Repair stays listed until the permissions are granted."
+            }
           },
           "init": {
             "title": "有權限需要處理",
@@ -2442,7 +2448,13 @@
           },
           "authorize_adb": {
             "title": "允許更新",
-            "description": "Home Assistant 必須先取得 Android 的授權，才能更新 {panel}。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 選取**傳送**，再到 {panel} 勾選**一律允許這部電腦**並點選**允許**。\n3. 授權後，在這項修復事項中選取**重試**來重新嘗試更新。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "Home Assistant 必須先取得 Android 的授權，才能更新 {panel}。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 選取**傳送**，再到 {panel} 勾選**一律允許這部電腦**並點選**允許**。\n3. 授權後，在這項修復事項中選取**重試**來重新嘗試更新。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -2530,7 +2542,13 @@
           },
           "authorize_adb": {
             "title": "允許更新",
-            "description": "Home Assistant 必須先取得 Android 的授權，才能更新 {panel}。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 選取**傳送**，再到 {panel} 勾選**一律允許這部電腦**並點選**允許**。\n3. 授權後，在這項修復事項中選取**重試**來重新嘗試更新。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "Home Assistant 必須先取得 Android 的授權，才能更新 {panel}。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 選取**傳送**，再到 {panel} 勾選**一律允許這部電腦**並點選**允許**。\n3. 授權後，在這項修復事項中選取**重試**來重新嘗試更新。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "傳送給開發者",
@@ -2634,7 +2652,13 @@
           },
           "authorize_adb": {
             "title": "允許更新",
-            "description": "Home Assistant 必須先取得 Android 的授權，才能更新 {panel}。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 選取**傳送**，再到 {panel} 勾選**一律允許這部電腦**並點選**允許**。\n3. 授權後，在這項修復事項中選取**重試**來重新嘗試更新。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "Home Assistant 必須先取得 Android 的授權，才能更新 {panel}。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 選取**傳送**，再到 {panel} 勾選**一律允許這部電腦**並點選**允許**。\n3. 授權後，在這項修復事項中選取**重試**來重新嘗試更新。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -2730,7 +2754,13 @@
           },
           "authorize_adb": {
             "title": "允許更新",
-            "description": "Home Assistant 必須先取得 Android 的授權，才能更新 {panel}。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 選取**傳送**，再到 {panel} 勾選**一律允許這部電腦**並點選**允許**。\n3. 授權後，在這項修復事項中選取**重試**來重新嘗試更新。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "Home Assistant 必須先取得 Android 的授權，才能更新 {panel}。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 選取**傳送**，再到 {panel} 勾選**一律允許這部電腦**並點選**允許**。\n3. 授權後，在這項修復事項中選取**重試**來重新嘗試更新。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -3015,7 +3045,13 @@
         "step": {
           "confirm_identity": {
             "title": "保留 Home Assistant 中的現有設定",
-            "description": "如果牆面儀表板仍可使用，可以讓它們繼續運行，等到需要在 Home Assistant 中控制下列面板時再處理。\n\nHome Assistant 暫停了這些控制項，等待你確認面板的設定。\n\n1. 在 [Panel Assistant 裝置頁面]({integration_url})中，檢查下列每個名稱和網路位址是否都屬於你設定過的相應面板。\n2. 僅在每台面板均與現有設定相符時送出此表單，並且只送出一次。Home Assistant 會保留這些設定，包括相應的控制項和感測器。\n\n{panels}\n\n[瞭解詳情]({learn_more_url})"
+            "description": "如果牆面儀表板仍可使用，可以讓它們繼續運行，等到需要在 Home Assistant 中控制下列面板時再處理。\n\nHome Assistant 暫停了這些控制項，等待你確認面板的設定。\n\n1. 在 [Panel Assistant 裝置頁面]({integration_url})中，檢查下列每個名稱和網路位址是否都屬於你設定過的相應面板。\n2. 僅在每台面板均與現有設定相符時送出此表單，並且只送出一次。Home Assistant 會保留這些設定，包括相應的控制項和感測器。\n\n{panels}\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: nothing has changed on the panels listed above, and this Repair stays listed."
+            }
           },
           "init": {
             "title": "確認面板在 Home Assistant 中的設定",
@@ -3110,7 +3146,13 @@
           },
           "authorize_adb": {
             "title": "允許更新",
-            "description": "Home Assistant 必須先取得 Android 的授權，才能更新 {panel}。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 選取**傳送**，再到 {panel} 勾選**一律允許這部電腦**並點選**允許**。\n3. 授權後，在這項修復事項中選取**重試**來重新嘗試更新。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "Home Assistant 必須先取得 Android 的授權，才能更新 {panel}。\n\n修復方式：\n1. 閱讀 [ADB 授權步驟]({approval_url})。\n2. 選取**傳送**，再到 {panel} 勾選**一律允許這部電腦**並點選**允許**。\n3. 授權後，在這項修復事項中選取**重試**來重新嘗試更新。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -3158,7 +3200,13 @@
         "step": {
           "authorize_adb": {
             "title": "允許更新",
-            "description": "只有由 Home Assistant 傳送的更新才需要此授權，可以等到準備更新 {panel} 時再操作。\n\n1. 閱讀 [ADB 授權步驟]({approval_url})，然後送出此表單，請面板在本機螢幕上顯示授權提示。\n2. 在 {panel} 上勾選記住此電腦的核取方塊，然後允許連線。Android 將 Home Assistant 稱為電腦。\n3. 在此等待授權完成。此步驟允許 Home Assistant 透過 Android 偵錯橋接器 (ADB) 存取面板。準備好之後，再單獨啟動更新。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "只有由 Home Assistant 傳送的更新才需要此授權，可以等到準備更新 {panel} 時再操作。\n\n1. 閱讀 [ADB 授權步驟]({approval_url})，然後送出此表單，請面板在本機螢幕上顯示授權提示。\n2. 在 {panel} 上勾選記住此電腦的核取方塊，然後允許連線。Android 將 Home Assistant 稱為電腦。\n3. 在此等待授權完成。此步驟允許 Home Assistant 透過 Android 偵錯橋接器 (ADB) 存取面板。準備好之後，再單獨啟動更新。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "init": {
             "title": "允許更新",
@@ -3236,11 +3284,23 @@
           },
           "authorize_adb": {
             "title": "在 {panel} 上允許 Home Assistant",
-            "description": "移除請求可以稍後處理。在你決定是否核准 Home Assistant 的連線期間，Panel Assistant 會繼續安裝在 {panel} 上。\n\n1. 閱讀[復原步驟]({recovery_url})，然後送出此表單，請面板在本機螢幕上顯示授權提示。\n2. 在 {panel} 上勾選記住此電腦的核取方塊，然後允許連線。這樣 Home Assistant 就能透過 Android 偵錯橋接器 (ADB) 存取面板。\n3. 在此等待授權完成。然後將返回移除確認畫面。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "移除請求可以稍後處理。在你決定是否核准 Home Assistant 的連線期間，Panel Assistant 會繼續安裝在 {panel} 上。\n\n1. 閱讀[復原步驟]({recovery_url})，然後送出此表單，請面板在本機螢幕上顯示授權提示。\n2. 在 {panel} 上勾選記住此電腦的核取方塊，然後允許連線。這樣 Home Assistant 就能透過 Android 偵錯橋接器 (ADB) 存取面板。\n3. 在此等待授權完成。然後將返回移除確認畫面。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "confirm": {
             "title": "從 {panel} 移除 Panel Assistant",
-            "description": "移除請求可以稍後處理。在你確認之前，面板會保持現狀。\n\n移除 Panel Assistant 後，應用程式會交還主畫面、還原它變更過的廠商應用程式和設定，然後解除安裝自身。它在面板上的設定會被刪除，儀表板將不再顯示，面板也會從 Home Assistant 中刪除。\n\n1. 閱讀[移除操作可能對這台面板產生的影響]({risks_url})。部分面板可能無法再開啟 Android 設定或使用網路偵錯，因此可能需要拆開面板才能重新安裝應用程式。\n2. 送出此表單以確認移除。\n\n如果想保留應用程式，請關閉此對話框，然後取消移除請求。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "移除請求可以稍後處理。在你確認之前，面板會保持現狀。\n\n移除 Panel Assistant 後，應用程式會交還主畫面、還原它變更過的廠商應用程式和設定，然後解除安裝自身。它在面板上的設定會被刪除，儀表板將不再顯示，面板也會從 Home Assistant 中刪除。\n\n1. 閱讀[移除操作可能對這台面板產生的影響]({risks_url})。部分面板可能無法再開啟 Android 設定或使用網路偵錯，因此可能需要拆開面板才能重新安裝應用程式。\n2. 送出此表單以確認移除。\n\n如果想保留應用程式，請關閉此對話框，然後取消移除請求。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog neither undoes nor continues the removal on {panel}. This Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "傳送給開發者",
@@ -3418,11 +3478,23 @@
           },
           "confirm_setup": {
             "title": "完成 {panel} 的設定",
-            "description": "這會在 {panel} 上立即執行安裝或更新的最後一步。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 請確認 {panel} 已開機並連線。\n3. 選取「傳送」來立即執行這個步驟。如果 {panel} 顯示提示，請在面板畫面上核准 Home Assistant。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "這會在 {panel} 上立即執行安裝或更新的最後一步。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 請確認 {panel} 已開機並連線。\n3. 選取「傳送」來立即執行這個步驟。如果 {panel} 顯示提示，請在面板畫面上核准 Home Assistant。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: it does not interrupt {panel}, and this Repair stays listed until setup finishes."
+            }
           },
           "authorize_adb": {
             "title": "允許 Android 偵錯",
-            "description": "Home Assistant 必須先在 {panel} 上取得 Android 授權，才能完成設定。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 選取「傳送」，向 {panel} 上的 Android 要求授權，允許 Home Assistant 使用偵錯功能。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "Home Assistant 必須先在 {panel} 上取得 Android 授權，才能完成設定。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 選取「傳送」，向 {panel} 上的 Android 要求授權，允許 Home Assistant 使用偵錯功能。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "傳送給開發者",
@@ -3729,6 +3801,15 @@
     "progress": {
       "authorize_adb": "請查看面板 {panel} 的畫面，勾選**一律允許這部電腦**，再點選**允許**。Android 可能會將 Home Assistant 顯示為一部電腦。\n\n面板一允許，這項作業就會自動繼續。",
       "onboarding": "正在等待面板連線至 Home Assistant。如果面板還未完成設定，請直接在面板螢幕上完成設定，或使用與面板在同一個網路上的裝置開啟[設定頁面]({setup_url})。\n\n面板一連線，設定程序就會自動繼續。"
+    }
+  },
+  "selector": {
+    "after_failure": {
+      "options": {
+        "try_again": "Try again",
+        "send_report": "Send to the developer",
+        "support_report": "Support report"
+      }
     }
   }
 }

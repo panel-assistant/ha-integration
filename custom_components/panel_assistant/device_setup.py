@@ -33,6 +33,7 @@ from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -64,7 +65,7 @@ from .panel_operations import (
 # How long an operation's pass waits for the panel to be ready: the same
 # twelve tries, fifteen seconds apart, that the permission repair after an
 # update allows the panel's ADB to answer again.
-from .repairs_send import SEND_STEPS, RepairReportFlow
+from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
 from .update_panel_install import (
     _PERMISSION_REPAIR_ATTEMPTS as SETUP_ATTEMPTS,
 )
@@ -1623,6 +1624,8 @@ class DeviceSetupFlow(RepairReportFlow):
                     "learn_more_url": _learn_more_url(),
                 },
             )
+        if (chosen := await async_report_choice(self, user_input)) is not None:
+            return chosen
         errors: dict[str, str] = {}
         if user_input is not None:
             coordinator = _coordinator(entry)
@@ -1747,6 +1750,10 @@ class DeviceSetupFlow(RepairReportFlow):
         if request is None or entry is None or entry.domain != DOMAIN:
             self._clear_debugging_request()
             return await self.async_step_confirm_setup()
+        if not done:
+            report = await async_report_choice(self, user_input)
+            if report is not None:
+                return report
 
         def still_requested() -> bool:
             current = _current_entry(
@@ -1789,6 +1796,7 @@ class DeviceSetupFlow(RepairReportFlow):
             self._adb_authorization,
             done=done,
             still_requested=still_requested,
+            failed=partial(self.failed, "authorize_adb"),
         )
         if form is not None:
             return form
@@ -1802,7 +1810,11 @@ class DeviceSetupFlow(RepairReportFlow):
 
         return self.async_show_form(
             step_id="confirm_setup",
-            data_schema=vol.Schema({}),
+            data_schema=(
+                self.failed("confirm_setup", errors["base"])
+                if errors
+                else vol.Schema({})
+            ),
             description_placeholders={
                 "panel": panel_display_name(self.hass, entry),
                 "learn_more_url": _learn_more_url(),

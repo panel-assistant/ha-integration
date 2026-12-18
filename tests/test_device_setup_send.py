@@ -507,3 +507,34 @@ async def test_a_refused_admin_claim_reaches_the_sent_report(
         "device_setup.newest_attempt.admin.dpm_set_active_admin: "
         "exit 255: Error: admin refused by policy"
     ) in body
+
+
+async def test_a_try_that_keeps_failing_can_be_sent_from_its_failed_page(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    unreachable_probe: None,
+) -> None:
+    """The owner whose Submit keeps failing sends the report from that page."""
+    flow = await _failed_repair(hass, panel)
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
+    again = await flow.async_step_confirm_setup({})
+    assert again["errors"] == {"base": "panel_connection_unavailable"}
+    # Submit alone, as Core passes it through the page's form, tries again.
+    assert again["data_schema"]({}) == {"after_failure": "try_again"}
+
+    confirm = await flow.async_step_confirm_setup(
+        again["data_schema"]({"after_failure": "send_report"})
+    )
+
+    assert confirm["step_id"] == "send_report"
+    assert aioclient_mock.mock_calls == []
+    result = await flow.async_step_send_report({})
+    assert result["step_id"] == "report_sent"
+    body = aioclient_mock.mock_calls[0][2].decode("utf-8")
+    assert "dialog_failures[0].step: confirm_setup" in body
+    assert "dialog_failures[0].error: panel_connection_unavailable" in body
+    assert "dialog_failures[0].count: 2" in body
+    # Each failed try is still listed with the reason and route it reached.
+    assert f"events[1].reason: {PROBE_REASON}" in body

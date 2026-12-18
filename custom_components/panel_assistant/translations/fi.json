@@ -1313,7 +1313,13 @@
         "step": {
           "commission_permissions": {
             "title": "Tarkista käyttöoikeudet",
-            "description": "Jos paneelin {panel} kojelauta toimii, tämä voi odottaa, kunnes tarvitset toimintoa, johon puuttuva Android-käyttöoikeus vaikuttaa.\n\n1. Noudata paneelissa [Android-käyttöoikeuksien ohjeita]({permissions_url}). Salli Panel Assistantille Androidin sovellusasetuksissa kameran käyttö, jotta voit katsella paneelin videokuvaa, ja mikrofonin käyttö, jotta voit käyttää puheavustajaa. Salli ilmoitukset, jos asetus on käytettävissä, jotta Panel Assistant voi näyttää ilmoituksia.\n2. Salli sovelluksen muuttaa järjestelmäasetuksia, jotta se voi säätää näytön kirkkautta, ja näkyä muiden sovellusten päällä, jotta se voi näyttää ohjaimia, kuten navigointipalkin. Ota käyttöön sen esteettömyyspalvelu, jotta se voi siirtyä Androidissa takaisin ja tehdä näytöllä eleitä.\n3. Palaa tänne ja lähetä tämä lomake tarkistaaksesi käyttöoikeudet uudelleen.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Jos paneelin {panel} kojelauta toimii, tämä voi odottaa, kunnes tarvitset toimintoa, johon puuttuva Android-käyttöoikeus vaikuttaa.\n\n1. Noudata paneelissa [Android-käyttöoikeuksien ohjeita]({permissions_url}). Salli Panel Assistantille Androidin sovellusasetuksissa kameran käyttö, jotta voit katsella paneelin videokuvaa, ja mikrofonin käyttö, jotta voit käyttää puheavustajaa. Salli ilmoitukset, jos asetus on käytettävissä, jotta Panel Assistant voi näyttää ilmoituksia.\n2. Salli sovelluksen muuttaa järjestelmäasetuksia, jotta se voi säätää näytön kirkkautta, ja näkyä muiden sovellusten päällä, jotta se voi näyttää ohjaimia, kuten navigointipalkin. Ota käyttöön sen esteettömyyspalvelu, jotta se voi siirtyä Androidissa takaisin ja tehdä näytöllä eleitä.\n3. Palaa tänne ja lähetä tämä lomake tarkistaaksesi käyttöoikeudet uudelleen.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: this check only reads what {panel} reports, and this Repair stays listed until the permissions are granted."
+            }
           },
           "init": {
             "title": "Tarkista käyttöoikeudet",
@@ -2442,7 +2448,13 @@
           },
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -2530,7 +2542,13 @@
           },
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Lähetä kehittäjälle",
@@ -2634,7 +2652,13 @@
           },
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -2730,7 +2754,13 @@
           },
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -3015,7 +3045,13 @@
         "step": {
           "confirm_identity": {
             "title": "Säilytä nykyiset määritykset Home Assistantissa",
-            "description": "Jos seinäpaneelien kojelaudat toimivat yhä, voit pitää ne toiminnassa, kunnes tarvitset lueteltujen paneelien ohjaimia Home Assistantissa.\n\nHome Assistant on poistanut ohjaimet tilapäisesti käytöstä ja odottaa, että vahvistat paneelien määritykset.\n\n1. Tarkista [Panel Assistantin laitteista]({integration_url}), että jokainen alla oleva nimi ja verkko-osoite kuuluvat paneelille, jonka olet ottanut käyttöön.\n2. Lähetä tämä lomake vain kerran ja vain, jos jokainen paneeli vastaa nykyistä määritystään. Home Assistant säilyttää määritykset sekä niiden ohjaimet ja anturit.\n\n{panels}\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Jos seinäpaneelien kojelaudat toimivat yhä, voit pitää ne toiminnassa, kunnes tarvitset lueteltujen paneelien ohjaimia Home Assistantissa.\n\nHome Assistant on poistanut ohjaimet tilapäisesti käytöstä ja odottaa, että vahvistat paneelien määritykset.\n\n1. Tarkista [Panel Assistantin laitteista]({integration_url}), että jokainen alla oleva nimi ja verkko-osoite kuuluvat paneelille, jonka olet ottanut käyttöön.\n2. Lähetä tämä lomake vain kerran ja vain, jos jokainen paneeli vastaa nykyistä määritystään. Home Assistant säilyttää määritykset sekä niiden ohjaimet ja anturit.\n\n{panels}\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: nothing has changed on the panels listed above, and this Repair stays listed."
+            }
           },
           "init": {
             "title": "Vahvista paneelien määritykset Home Assistantissa",
@@ -3110,7 +3146,13 @@
           },
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -3158,7 +3200,13 @@
         "step": {
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Vain Home Assistantin lähettämät päivitykset tarvitsevat tämän hyväksynnän. Voit odottaa, kunnes olet valmis päivittämään paneelin {panel}.\n\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}) ja lähetä sitten tämä lomake, jotta paneeli näyttää hyväksymispyynnön omalla näytöllään.\n2. Valitse paneelissa {panel} valintaruutu, jolla tämä tietokone muistetaan, ja salli sitten yhteys. Android kutsuu Home Assistantia tietokoneeksi.\n3. Odota tässä, kunnes hyväksyntä on valmis. Tämä antaa Home Assistantille käyttöoikeuden Android Debug Bridgen (ADB) kautta. Käynnistä päivitys erikseen, kun olet valmis.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Vain Home Assistantin lähettämät päivitykset tarvitsevat tämän hyväksynnän. Voit odottaa, kunnes olet valmis päivittämään paneelin {panel}.\n\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}) ja lähetä sitten tämä lomake, jotta paneeli näyttää hyväksymispyynnön omalla näytöllään.\n2. Valitse paneelissa {panel} valintaruutu, jolla tämä tietokone muistetaan, ja salli sitten yhteys. Android kutsuu Home Assistantia tietokoneeksi.\n3. Odota tässä, kunnes hyväksyntä on valmis. Tämä antaa Home Assistantille käyttöoikeuden Android Debug Bridgen (ADB) kautta. Käynnistä päivitys erikseen, kun olet valmis.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "init": {
             "title": "Salli päivitykset",
@@ -3236,11 +3284,23 @@
           },
           "authorize_adb": {
             "title": "Salli Home Assistant paneelissa {panel}",
-            "description": "Poistopyyntö voi odottaa. Panel Assistant pysyy asennettuna paneelissa {panel}, kun päätät, hyväksytkö Home Assistantin yhteyden.\n\n1. Lue [palautusohjeet]({recovery_url}) ja lähetä sitten tämä lomake, jotta paneeli näyttää hyväksymispyynnön omalla näytöllään.\n2. Valitse paneelissa {panel} valintaruutu, jolla tämä tietokone muistetaan, ja salli sitten yhteys. Tämä antaa Home Assistantille käyttöoikeuden Android Debug Bridgen (ADB) kautta.\n3. Odota tässä, kunnes hyväksyntä on valmis. Palaat sen jälkeen kysymykseen sovelluksen poistamisesta.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Poistopyyntö voi odottaa. Panel Assistant pysyy asennettuna paneelissa {panel}, kun päätät, hyväksytkö Home Assistantin yhteyden.\n\n1. Lue [palautusohjeet]({recovery_url}) ja lähetä sitten tämä lomake, jotta paneeli näyttää hyväksymispyynnön omalla näytöllään.\n2. Valitse paneelissa {panel} valintaruutu, jolla tämä tietokone muistetaan, ja salli sitten yhteys. Tämä antaa Home Assistantille käyttöoikeuden Android Debug Bridgen (ADB) kautta.\n3. Odota tässä, kunnes hyväksyntä on valmis. Palaat sen jälkeen kysymykseen sovelluksen poistamisesta.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "confirm": {
             "title": "Poista Panel Assistant paneelista {panel}",
-            "description": "Poistopyyntö voi odottaa. Paneeli pysyy ennallaan, kunnes vahvistat pyynnön.\n\nJos poistat Panel Assistantin, sovellus palauttaa aloitusnäytön sekä muuttamansa valmistajan sovellukset ja asetukset ja poistaa sitten itsensä. Sovelluksen asetukset poistetaan paneelista, sen kojelauta lakkaa näkymästä ja paneeli poistetaan Home Assistantista.\n\n1. Lue [mitä poistaminen voi aiheuttaa tälle paneelille]({risks_url}). Joissakin paneeleissa ei sen jälkeen enää pääse Android-asetuksiin tai voi käyttää verkkovirheenkorjausta. Sovelluksen asentaminen uudelleen voi silloin edellyttää paneelin kotelon avaamista.\n2. Vahvista poistaminen lähettämällä tämä lomake.\n\nJos haluat pitää sovelluksen, sulje tämä ikkuna ja peruuta poistopyyntö.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Poistopyyntö voi odottaa. Paneeli pysyy ennallaan, kunnes vahvistat pyynnön.\n\nJos poistat Panel Assistantin, sovellus palauttaa aloitusnäytön sekä muuttamansa valmistajan sovellukset ja asetukset ja poistaa sitten itsensä. Sovelluksen asetukset poistetaan paneelista, sen kojelauta lakkaa näkymästä ja paneeli poistetaan Home Assistantista.\n\n1. Lue [mitä poistaminen voi aiheuttaa tälle paneelille]({risks_url}). Joissakin paneeleissa ei sen jälkeen enää pääse Android-asetuksiin tai voi käyttää verkkovirheenkorjausta. Sovelluksen asentaminen uudelleen voi silloin edellyttää paneelin kotelon avaamista.\n2. Vahvista poistaminen lähettämällä tämä lomake.\n\nJos haluat pitää sovelluksen, sulje tämä ikkuna ja peruuta poistopyyntö.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog neither undoes nor continues the removal on {panel}. This Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Lähetä kehittäjälle",
@@ -3418,11 +3478,23 @@
           },
           "confirm_setup": {
             "title": "Viimeistele paneelin {panel} käyttöönotto",
-            "description": "Tämä suorittaa nyt paneelissa {panel} asennuksen tai päivityksen viimeisen vaiheen.\n\nToimi näin:\n1. Lue [Korjausten ohje]({learn_more_url}).\n2. Varmista, että {panel} on päällä ja yhteydessä verkkoon.\n3. Suorita vaihe nyt valitsemalla Lähetä. Jos paneelissa {panel} näkyy kehote, hyväksy Home Assistant paneelin näytöllä.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Tämä suorittaa nyt paneelissa {panel} asennuksen tai päivityksen viimeisen vaiheen.\n\nToimi näin:\n1. Lue [Korjausten ohje]({learn_more_url}).\n2. Varmista, että {panel} on päällä ja yhteydessä verkkoon.\n3. Suorita vaihe nyt valitsemalla Lähetä. Jos paneelissa {panel} näkyy kehote, hyväksy Home Assistant paneelin näytöllä.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: it does not interrupt {panel}, and this Repair stays listed until setup finishes."
+            }
           },
           "authorize_adb": {
             "title": "Salli Androidin virheenkorjaus",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän paneelissa {panel}, ennen kuin se voi viimeistellä käyttöönoton.\n\nToimi näin:\n1. Lue [Korjausten ohje]({learn_more_url}).\n2. Valitse Lähetä, niin paneelin {panel} Android pyytää lupaa Home Assistantin virheenkorjausyhteydelle.\n\n[Lisätietoja]({learn_more_url})"
+            "description": "Home Assistant tarvitsee Androidin hyväksynnän paneelissa {panel}, ennen kuin se voi viimeistellä käyttöönoton.\n\nToimi näin:\n1. Lue [Korjausten ohje]({learn_more_url}).\n2. Valitse Lähetä, niin paneelin {panel} Android pyytää lupaa Home Assistantin virheenkorjausyhteydelle.\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Lähetä kehittäjälle",
@@ -3729,6 +3801,15 @@
     "progress": {
       "authorize_adb": "Katso paneelin {panel} näyttöä. Valitse **Salli aina tältä tietokoneelta (Always allow from this computer)** ja napauta sitten **Salli (Allow)**. Android saattaa käyttää Home Assistantista sanaa tietokone.\n\nToiminto jatkuu automaattisesti, kun paneeli antaa luvan.",
       "onboarding": "Odotetaan, että paneeli muodostaa yhteyden Home Assistantiin. Jos käyttöönotto on kesken, viimeistele se paneelin omalla näytöllä tai avaa [käyttöönottosivu]({setup_url}) tästä laitteella, joka on samassa verkossa paneelin kanssa.\n\nToiminto jatkuu automaattisesti heti, kun paneeli muodostaa yhteyden."
+    }
+  },
+  "selector": {
+    "after_failure": {
+      "options": {
+        "try_again": "Try again",
+        "send_report": "Send to the developer",
+        "support_report": "Support report"
+      }
     }
   }
 }

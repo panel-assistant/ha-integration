@@ -1313,7 +1313,13 @@
         "step": {
           "commission_permissions": {
             "title": "Zkontrolovat oprávnění",
-            "description": "Pokud řídicí panel na zařízení {panel} funguje, můžete počkat, dokud nebudete potřebovat funkci, které chybí oprávnění Androidu.\n\n1. Na panelu postupujte podle [průvodce oprávněními Androidu]({permissions_url}). V nastavení aplikace Panel Assistant v Androidu povolte přístup ke kameře pro zobrazení videa z panelu a přístup k mikrofonu pro používání hlasového asistenta. Pokud je tato možnost k dispozici, povolte také zobrazování oznámení z Panel Assistant.\n2. Umožněte aplikaci měnit nastavení systému, aby mohla upravovat jas obrazovky, a zobrazovat obsah nad ostatními aplikacemi, aby mohla ukazovat například navigační lištu. Povolte její službu přístupnosti, aby v Androidu mohla přecházet zpět a provádět gesta na obrazovce.\n3. Vraťte se sem a odešlete tento formulář, aby kontrola proběhla znovu.\n\n[Další informace]({learn_more_url})"
+            "description": "Pokud řídicí panel na zařízení {panel} funguje, můžete počkat, dokud nebudete potřebovat funkci, které chybí oprávnění Androidu.\n\n1. Na panelu postupujte podle [průvodce oprávněními Androidu]({permissions_url}). V nastavení aplikace Panel Assistant v Androidu povolte přístup ke kameře pro zobrazení videa z panelu a přístup k mikrofonu pro používání hlasového asistenta. Pokud je tato možnost k dispozici, povolte také zobrazování oznámení z Panel Assistant.\n2. Umožněte aplikaci měnit nastavení systému, aby mohla upravovat jas obrazovky, a zobrazovat obsah nad ostatními aplikacemi, aby mohla ukazovat například navigační lištu. Povolte její službu přístupnosti, aby v Androidu mohla přecházet zpět a provádět gesta na obrazovce.\n3. Vraťte se sem a odešlete tento formulář, aby kontrola proběhla znovu.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: this check only reads what {panel} reports, and this Repair stays listed until the permissions are granted."
+            }
           },
           "init": {
             "title": "Oprávnění vyžadují pozornost",
@@ -2442,7 +2448,13 @@
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})"
+            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -2530,7 +2542,13 @@
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})"
+            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Odeslat vývojáři",
@@ -2634,7 +2652,13 @@
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})"
+            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -2730,7 +2754,13 @@
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})"
+            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -3015,7 +3045,13 @@
         "step": {
           "confirm_identity": {
             "title": "Zachovat stávající konfigurace v Home Assistant",
-            "description": "Pokud nástěnné řídicí panely stále fungují, můžete je nechat běžet, dokud nebudete potřebovat ovládat uvedené panely v Home Assistant.\n\nHome Assistant jejich ovládací prvky pozastavil a čeká, až potvrdíte konfiguraci panelů.\n\n1. V [zařízeních Panel Assistant]({integration_url}) zkontrolujte, zda všechny níže uvedené názvy a síťové adresy patří panelům, které jste nastavili.\n2. Formulář odešlete jen jednou a pouze tehdy, pokud každý panel odpovídá své stávající konfiguraci. Home Assistant tyto konfigurace včetně ovládacích prvků a senzorů zachová.\n\n{panels}\n\n[Další informace]({learn_more_url})"
+            "description": "Pokud nástěnné řídicí panely stále fungují, můžete je nechat běžet, dokud nebudete potřebovat ovládat uvedené panely v Home Assistant.\n\nHome Assistant jejich ovládací prvky pozastavil a čeká, až potvrdíte konfiguraci panelů.\n\n1. V [zařízeních Panel Assistant]({integration_url}) zkontrolujte, zda všechny níže uvedené názvy a síťové adresy patří panelům, které jste nastavili.\n2. Formulář odešlete jen jednou a pouze tehdy, pokud každý panel odpovídá své stávající konfiguraci. Home Assistant tyto konfigurace včetně ovládacích prvků a senzorů zachová.\n\n{panels}\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: nothing has changed on the panels listed above, and this Repair stays listed."
+            }
           },
           "init": {
             "title": "Potvrďte konfiguraci panelů v Home Assistant",
@@ -3110,7 +3146,13 @@
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})"
+            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -3158,7 +3200,13 @@
         "step": {
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Toto schválení vyžadují pouze aktualizace odesílané z Home Assistant. Můžete počkat, až budete chtít panel {panel} aktualizovat.\n\n1. Přečtěte si [postup schválení ADB]({approval_url}) a odešlete tento formulář. Panel tak požádáte, aby na své obrazovce zobrazil výzvu ke schválení.\n2. Na panelu {panel} zaškrtněte políčko pro zapamatování tohoto počítače a poté povolte připojení. Android označuje Home Assistant jako počítač.\n3. Zde počkejte na dokončení schválení. Tím povolíte Home Assistant přístup přes Android Debug Bridge (ADB). Aktualizaci spusťte samostatně, až budete připraveni.\n\n[Další informace]({learn_more_url})"
+            "description": "Toto schválení vyžadují pouze aktualizace odesílané z Home Assistant. Můžete počkat, až budete chtít panel {panel} aktualizovat.\n\n1. Přečtěte si [postup schválení ADB]({approval_url}) a odešlete tento formulář. Panel tak požádáte, aby na své obrazovce zobrazil výzvu ke schválení.\n2. Na panelu {panel} zaškrtněte políčko pro zapamatování tohoto počítače a poté povolte připojení. Android označuje Home Assistant jako počítač.\n3. Zde počkejte na dokončení schválení. Tím povolíte Home Assistant přístup přes Android Debug Bridge (ADB). Aktualizaci spusťte samostatně, až budete připraveni.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "init": {
             "title": "Povolit aktualizace",
@@ -3236,11 +3284,23 @@
           },
           "authorize_adb": {
             "title": "Povolit Home Assistant na panelu {panel}",
-            "description": "S odstraněním můžete počkat. Panel Assistant zůstane na panelu {panel} nainstalovaný, zatímco se rozhodujete, zda schválit připojení Home Assistant.\n\n1. Přečtěte si [postup obnovy]({recovery_url}) a odešlete formulář. Panel tak požádáte, aby na své obrazovce zobrazil výzvu ke schválení.\n2. Na panelu {panel} zaškrtněte políčko pro zapamatování tohoto počítače a poté povolte připojení. Tím povolíte Home Assistant přístup přes Android Debug Bridge (ADB).\n3. Zde počkejte na dokončení schválení. Poté se vrátíte k otázce, zda Panel Assistant odstranit.\n\n[Další informace]({learn_more_url})"
+            "description": "S odstraněním můžete počkat. Panel Assistant zůstane na panelu {panel} nainstalovaný, zatímco se rozhodujete, zda schválit připojení Home Assistant.\n\n1. Přečtěte si [postup obnovy]({recovery_url}) a odešlete formulář. Panel tak požádáte, aby na své obrazovce zobrazil výzvu ke schválení.\n2. Na panelu {panel} zaškrtněte políčko pro zapamatování tohoto počítače a poté povolte připojení. Tím povolíte Home Assistant přístup přes Android Debug Bridge (ADB).\n3. Zde počkejte na dokončení schválení. Poté se vrátíte k otázce, zda Panel Assistant odstranit.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "confirm": {
             "title": "Odebrat Panel Assistant z panelu {panel}",
-            "description": "S odstraněním můžete počkat. Dokud ho nepotvrdíte, panel se nezmění.\n\nPři odstranění Panel Assistant předá zpět domovskou obrazovku, obnoví aplikace a nastavení výrobce, které změnil, a odinstaluje se. Jeho nastavení na panelu se vymaže, jeho řídicí panel se přestane zobrazovat a panel bude odstraněn z Home Assistant.\n\n1. Přečtěte si, [jak může odstranění ovlivnit tento panel]({risks_url}). Na některých panelech přestanou být dostupná nastavení Androidu nebo síťové ladění. Pak nemusí být možné aplikaci přeinstalovat bez otevření panelu.\n2. Odešlete tento formulář a potvrďte odstranění.\n\nPokud chcete aplikaci ponechat, zavřete dialog a zrušte požadavek na odstranění.\n\n[Další informace]({learn_more_url})"
+            "description": "S odstraněním můžete počkat. Dokud ho nepotvrdíte, panel se nezmění.\n\nPři odstranění Panel Assistant předá zpět domovskou obrazovku, obnoví aplikace a nastavení výrobce, které změnil, a odinstaluje se. Jeho nastavení na panelu se vymaže, jeho řídicí panel se přestane zobrazovat a panel bude odstraněn z Home Assistant.\n\n1. Přečtěte si, [jak může odstranění ovlivnit tento panel]({risks_url}). Na některých panelech přestanou být dostupná nastavení Androidu nebo síťové ladění. Pak nemusí být možné aplikaci přeinstalovat bez otevření panelu.\n2. Odešlete tento formulář a potvrďte odstranění.\n\nPokud chcete aplikaci ponechat, zavřete dialog a zrušte požadavek na odstranění.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog neither undoes nor continues the removal on {panel}. This Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Odeslat vývojáři",
@@ -3418,11 +3478,23 @@
           },
           "confirm_setup": {
             "title": "Dokončete nastavení panelu {panel}",
-            "description": "Tato akce nyní spustí poslední krok instalace nebo aktualizace na panelu {panel}.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Zkontrolujte, zda je panel {panel} zapnutý a připojený.\n3. Volbou Odeslat spusťte tento krok. Pokud se na panelu {panel} zobrazí výzva, povolte Home Assistant přímo na obrazovce panelu.\n\n[Další informace]({learn_more_url})"
+            "description": "Tato akce nyní spustí poslední krok instalace nebo aktualizace na panelu {panel}.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Zkontrolujte, zda je panel {panel} zapnutý a připojený.\n3. Volbou Odeslat spusťte tento krok. Pokud se na panelu {panel} zobrazí výzva, povolte Home Assistant přímo na obrazovce panelu.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: it does not interrupt {panel}, and this Repair stays listed until setup finishes."
+            }
           },
           "authorize_adb": {
             "title": "Povolit ladění systému Android",
-            "description": "Home Assistant potřebuje povolení od systému Android na panelu {panel}, aby mohl dokončit nastavení.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Volbou Odeslat požádáte Android na panelu {panel}, aby systému Home Assistant povolil ladění.\n\n[Další informace]({learn_more_url})"
+            "description": "Home Assistant potřebuje povolení od systému Android na panelu {panel}, aby mohl dokončit nastavení.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Volbou Odeslat požádáte Android na panelu {panel}, aby systému Home Assistant povolil ladění.\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Odeslat vývojáři",
@@ -3729,6 +3801,15 @@
     "progress": {
       "authorize_adb": "Podívejte se na obrazovku panelu {panel}: zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**. Android může Home Assistant označovat jako počítač.\n\nJakmile to panel povolí, bude se pokračovat samo.",
       "onboarding": "Čeká se na připojení panelu k Home Assistant. Pokud jste nastavení ještě nedokončili, dokončete ho přímo na obrazovce panelu nebo zde otevřete [stránku nastavení]({setup_url}) ze zařízení ve stejné síti jako panel.\n\nProces bude automaticky pokračovat, jakmile se panel připojí."
+    }
+  },
+  "selector": {
+    "after_failure": {
+      "options": {
+        "try_again": "Try again",
+        "send_report": "Send to the developer",
+        "support_report": "Support report"
+      }
     }
   }
 }

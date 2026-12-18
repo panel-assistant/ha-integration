@@ -6,6 +6,7 @@ import asyncio
 import json
 import re
 from dataclasses import asdict
+from functools import partial
 from typing import Any
 from urllib.parse import urlencode
 
@@ -104,6 +105,8 @@ from .repairs_send import (
     SEND_STEPS,
     RepairReportFlow,
     ReportOnlyFlow,
+    after_failure_schema,
+    async_report_choice,
 )
 from .repairs_webview import (
     async_dismiss_webview_transaction,
@@ -262,6 +265,8 @@ class PanelIdentityFlow(RepairReportFlow):
             self._unchanged(values) for values in self._candidates
         ):
             return self.async_abort(reason="identity_changed")
+        if (report := await async_report_choice(self, user_input)) is not None:
+            return report
         errors = {}
         if user_input is not None:
             healths = []
@@ -300,7 +305,11 @@ class PanelIdentityFlow(RepairReportFlow):
                 return self.async_create_entry(data={})
         return self.async_show_form(
             step_id="confirm_identity",
-            data_schema=vol.Schema({}),
+            data_schema=(
+                self.failed("confirm_identity", errors["base"])
+                if errors
+                else vol.Schema({})
+            ),
             errors=errors,
             description_placeholders={"panels": self._panels},
         )
@@ -638,9 +647,17 @@ class InstallerFailureFlow(RepairsFlow):
             # Approval arrived while the menu was open, or the panel went: the
             # menu shows what is left, and clears the Repair of a removed panel.
             return await self.async_step_init()
+        if (report := await async_report_choice(self, user_input)) is not None:
+            return report
         panel = panel_display_name(self.hass, entry)
         form = await async_authorize_adb_form(
-            self, entry, panel, user_input, self._adb_authorization
+            self,
+            entry,
+            panel,
+            user_input,
+            self._adb_authorization,
+            # This Repair's report is the saved failure; the choice alone.
+            failed=lambda _error, _details: after_failure_schema(),
         )
         if form is not None:
             return form
@@ -660,6 +677,7 @@ class InstallerFailureFlow(RepairsFlow):
             None,
             self._adb_authorization,
             done=True,
+            failed=lambda _error, _details: after_failure_schema(),
         )
         if form is not None:
             return form
@@ -1223,6 +1241,8 @@ class PanelPermissionFlow(RepairReportFlow):
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await _async_entry_removed(self)
+        if (report := await async_report_choice(self, user_input)) is not None:
+            return report
         errors = {}
         if user_input is not None:
             coordinator = getattr(
@@ -1262,7 +1282,11 @@ class PanelPermissionFlow(RepairReportFlow):
                 errors["base"] = "permissions_unreadable"
         return self.async_show_form(
             step_id="commission_permissions",
-            data_schema=vol.Schema({}),
+            data_schema=(
+                self.failed("commission_permissions", errors["base"])
+                if errors
+                else vol.Schema({})
+            ),
             description_placeholders={"panel": panel_display_name(self.hass, entry)},
             errors=errors,
         )
@@ -1296,9 +1320,16 @@ class AdbAuthorizationFlow(RepairReportFlow):
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await _async_entry_removed(self)
+        if (report := await async_report_choice(self, user_input)) is not None:
+            return report
         panel = panel_display_name(self.hass, entry)
         form = await async_authorize_adb_form(
-            self, entry, panel, user_input, self._adb_authorization
+            self,
+            entry,
+            panel,
+            user_input,
+            self._adb_authorization,
+            failed=partial(self.failed, "authorize_adb"),
         )
         if form is not None:
             return form
@@ -1318,6 +1349,7 @@ class AdbAuthorizationFlow(RepairReportFlow):
             None,
             self._adb_authorization,
             done=True,
+            failed=partial(self.failed, "authorize_adb"),
         )
         if form is not None:
             return form

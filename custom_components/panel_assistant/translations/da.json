@@ -1313,7 +1313,13 @@
         "step": {
           "commission_permissions": {
             "title": "Kontrollér tilladelser",
-            "description": "Hvis dashboardet på {panel} fungerer, kan dette vente, til du får brug for en funktion, der mangler en Android-tilladelse.\n\n1. Følg [vejledningen til Android-tilladelser]({permissions_url}) på panelet. Giv Panel Assistant adgang til kameraet i Androids appindstillinger, så du kan se video fra panelet, og til mikrofonen, så du kan bruge stemmeassistenten. Tillad også notifikationer, hvis det er muligt, så Panel Assistant kan vise dem.\n2. Tillad, at appen ændrer systemindstillinger, så den kan justere skærmens lysstyrke, og at den vises oven på andre apps, så den kan vise betjeningselementer som navigationslinjen. Aktivér appens tilgængelighedstjeneste, så den kan gå tilbage i Android og udføre bevægelser på skærmen.\n3. Vend tilbage hertil, og indsend formularen for at kontrollere igen.\n\n[Læs mere]({learn_more_url})"
+            "description": "Hvis dashboardet på {panel} fungerer, kan dette vente, til du får brug for en funktion, der mangler en Android-tilladelse.\n\n1. Følg [vejledningen til Android-tilladelser]({permissions_url}) på panelet. Giv Panel Assistant adgang til kameraet i Androids appindstillinger, så du kan se video fra panelet, og til mikrofonen, så du kan bruge stemmeassistenten. Tillad også notifikationer, hvis det er muligt, så Panel Assistant kan vise dem.\n2. Tillad, at appen ændrer systemindstillinger, så den kan justere skærmens lysstyrke, og at den vises oven på andre apps, så den kan vise betjeningselementer som navigationslinjen. Aktivér appens tilgængelighedstjeneste, så den kan gå tilbage i Android og udføre bevægelser på skærmen.\n3. Vend tilbage hertil, og indsend formularen for at kontrollere igen.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: this check only reads what {panel} reports, and this Repair stays listed until the permissions are granted."
+            }
           },
           "init": {
             "title": "Tilladelser kræver opmærksomhed",
@@ -2442,7 +2448,13 @@
           },
           "authorize_adb": {
             "title": "Tillad opdateringer",
-            "description": "Home Assistant kræver godkendelse i Android, før {panel} kan opdateres.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Vælg **Send eller Indsend**. Markér derefter **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n3. Vælg **Prøv igen** fra denne reparation efter godkendelsen for at prøve opdateringen igen.\n\n[Læs mere]({learn_more_url})"
+            "description": "Home Assistant kræver godkendelse i Android, før {panel} kan opdateres.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Vælg **Send eller Indsend**. Markér derefter **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n3. Vælg **Prøv igen** fra denne reparation efter godkendelsen for at prøve opdateringen igen.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -2530,7 +2542,13 @@
           },
           "authorize_adb": {
             "title": "Tillad opdateringer",
-            "description": "Home Assistant kræver godkendelse i Android, før {panel} kan opdateres.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Vælg **Send eller Indsend**. Markér derefter **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n3. Vælg **Prøv igen** fra denne reparation efter godkendelsen for at prøve opdateringen igen.\n\n[Læs mere]({learn_more_url})"
+            "description": "Home Assistant kræver godkendelse i Android, før {panel} kan opdateres.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Vælg **Send eller Indsend**. Markér derefter **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n3. Vælg **Prøv igen** fra denne reparation efter godkendelsen for at prøve opdateringen igen.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Send til udvikleren",
@@ -2634,7 +2652,13 @@
           },
           "authorize_adb": {
             "title": "Tillad opdateringer",
-            "description": "Home Assistant kræver godkendelse i Android, før {panel} kan opdateres.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Vælg **Send eller Indsend**. Markér derefter **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n3. Vælg **Prøv igen** fra denne reparation efter godkendelsen for at prøve opdateringen igen.\n\n[Læs mere]({learn_more_url})"
+            "description": "Home Assistant kræver godkendelse i Android, før {panel} kan opdateres.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Vælg **Send eller Indsend**. Markér derefter **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n3. Vælg **Prøv igen** fra denne reparation efter godkendelsen for at prøve opdateringen igen.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -2730,7 +2754,13 @@
           },
           "authorize_adb": {
             "title": "Tillad opdateringer",
-            "description": "Home Assistant kræver godkendelse i Android, før {panel} kan opdateres.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Vælg **Send eller Indsend**. Markér derefter **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n3. Vælg **Prøv igen** fra denne reparation efter godkendelsen for at prøve opdateringen igen.\n\n[Læs mere]({learn_more_url})"
+            "description": "Home Assistant kræver godkendelse i Android, før {panel} kan opdateres.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Vælg **Send eller Indsend**. Markér derefter **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n3. Vælg **Prøv igen** fra denne reparation efter godkendelsen for at prøve opdateringen igen.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -3015,7 +3045,13 @@
         "step": {
           "confirm_identity": {
             "title": "Behold de eksisterende opsætninger i Home Assistant",
-            "description": "Hvis dashboardene på væggen stadig fungerer, kan du lade dem køre, til du får brug for at betjene de viste paneler i Home Assistant.\n\nHome Assistant har sat betjeningen på pause, mens den venter på, at du bekræfter panelernes opsætninger.\n\n1. Kontrollér under [Panel Assistant-enheder]({integration_url}), at hvert navn og hver netværksadresse nedenfor hører til det panel, du har sat op.\n2. Indsend kun formularen én gang og kun, hvis hvert panel svarer til sin eksisterende opsætning. Home Assistant beholder opsætningerne med deres betjeningselementer og sensorer.\n\n{panels}\n\n[Læs mere]({learn_more_url})"
+            "description": "Hvis dashboardene på væggen stadig fungerer, kan du lade dem køre, til du får brug for at betjene de viste paneler i Home Assistant.\n\nHome Assistant har sat betjeningen på pause, mens den venter på, at du bekræfter panelernes opsætninger.\n\n1. Kontrollér under [Panel Assistant-enheder]({integration_url}), at hvert navn og hver netværksadresse nedenfor hører til det panel, du har sat op.\n2. Indsend kun formularen én gang og kun, hvis hvert panel svarer til sin eksisterende opsætning. Home Assistant beholder opsætningerne med deres betjeningselementer og sensorer.\n\n{panels}\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: nothing has changed on the panels listed above, and this Repair stays listed."
+            }
           },
           "init": {
             "title": "Bekræft panelernes opsætninger i Home Assistant",
@@ -3110,7 +3146,13 @@
           },
           "authorize_adb": {
             "title": "Tillad opdateringer",
-            "description": "Home Assistant kræver godkendelse i Android, før {panel} kan opdateres.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Vælg **Send eller Indsend**. Markér derefter **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n3. Vælg **Prøv igen** fra denne reparation efter godkendelsen for at prøve opdateringen igen.\n\n[Læs mere]({learn_more_url})"
+            "description": "Home Assistant kræver godkendelse i Android, før {panel} kan opdateres.\n\nSådan gør du:\n1. Læs [trinnene til godkendelse af ADB]({approval_url}).\n2. Vælg **Send eller Indsend**. Markér derefter **Always allow from this computer** (Tillad altid fra denne computer) på {panel}, og tryk på **Allow** (Tillad).\n3. Vælg **Prøv igen** fra denne reparation efter godkendelsen for at prøve opdateringen igen.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -3158,7 +3200,13 @@
         "step": {
           "authorize_adb": {
             "title": "Tillad opdateringer",
-            "description": "Det er kun opdateringer fra Home Assistant, der kræver denne godkendelse. Du kan derfor vente, til du er klar til at opdatere {panel}.\n\n1. Læs [trinnene til godkendelse af ADB]({approval_url}), og indsend derefter formularen for at bede panelet vise en godkendelsesanmodning på sin egen skærm.\n2. Markér afkrydsningsfeltet på {panel}, så denne computer huskes, og tillad derefter forbindelsen. Android kalder Home Assistant en computer.\n3. Vent her, til godkendelsen er gennemført. Dette trin giver Home Assistant adgang via Android Debug Bridge (ADB). Start opdateringen separat, når du er klar.\n\n[Læs mere]({learn_more_url})"
+            "description": "Det er kun opdateringer fra Home Assistant, der kræver denne godkendelse. Du kan derfor vente, til du er klar til at opdatere {panel}.\n\n1. Læs [trinnene til godkendelse af ADB]({approval_url}), og indsend derefter formularen for at bede panelet vise en godkendelsesanmodning på sin egen skærm.\n2. Markér afkrydsningsfeltet på {panel}, så denne computer huskes, og tillad derefter forbindelsen. Android kalder Home Assistant en computer.\n3. Vent her, til godkendelsen er gennemført. Dette trin giver Home Assistant adgang via Android Debug Bridge (ADB). Start opdateringen separat, når du er klar.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "init": {
             "title": "Tillad opdateringer",
@@ -3236,11 +3284,23 @@
           },
           "authorize_adb": {
             "title": "Tillad Home Assistant på {panel}",
-            "description": "Anmodningen om fjernelse kan vente. Panel Assistant forbliver installeret på {panel}, mens du beslutter, om du vil godkende Home Assistants forbindelse.\n\n1. Læs [gendannelsestrinnene]({recovery_url}), og indsend derefter formularen for at bede panelet vise en godkendelsesanmodning på sin egen skærm.\n2. Markér afkrydsningsfeltet på {panel}, så denne computer huskes, og tillad derefter forbindelsen. Det giver Home Assistant adgang via Android Debug Bridge (ADB).\n3. Vent her, til godkendelsen er gennemført. Du vender derefter tilbage til spørgsmålet om fjernelse.\n\n[Læs mere]({learn_more_url})"
+            "description": "Anmodningen om fjernelse kan vente. Panel Assistant forbliver installeret på {panel}, mens du beslutter, om du vil godkende Home Assistants forbindelse.\n\n1. Læs [gendannelsestrinnene]({recovery_url}), og indsend derefter formularen for at bede panelet vise en godkendelsesanmodning på sin egen skærm.\n2. Markér afkrydsningsfeltet på {panel}, så denne computer huskes, og tillad derefter forbindelsen. Det giver Home Assistant adgang via Android Debug Bridge (ADB).\n3. Vent her, til godkendelsen er gennemført. Du vender derefter tilbage til spørgsmålet om fjernelse.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "confirm": {
             "title": "Fjern Panel Assistant fra {panel}",
-            "description": "Anmodningen om fjernelse kan vente. Panelet ændres først, når du bekræfter.\n\nHvis du fjerner Panel Assistant, giver appen startskærmen tilbage, gendanner producentens apps og indstillinger, som den ændrede, og afinstallerer sig selv. Appens indstillinger på panelet slettes, dens dashboard vises ikke længere, og panelet slettes fra Home Assistant.\n\n1. Læs, [hvad fjernelse kan betyde for dette panel]({risks_url}). Nogle paneler mister adgangen til Android-indstillinger eller netværksfejlfinding. Det kan betyde, at appen kun kan geninstalleres, hvis du åbner panelets kabinet.\n2. Indsend formularen for at bekræfte fjernelsen.\n\nHvis du vil beholde appen, skal du lukke dialogboksen og annullere anmodningen om fjernelse.\n\n[Læs mere]({learn_more_url})"
+            "description": "Anmodningen om fjernelse kan vente. Panelet ændres først, når du bekræfter.\n\nHvis du fjerner Panel Assistant, giver appen startskærmen tilbage, gendanner producentens apps og indstillinger, som den ændrede, og afinstallerer sig selv. Appens indstillinger på panelet slettes, dens dashboard vises ikke længere, og panelet slettes fra Home Assistant.\n\n1. Læs, [hvad fjernelse kan betyde for dette panel]({risks_url}). Nogle paneler mister adgangen til Android-indstillinger eller netværksfejlfinding. Det kan betyde, at appen kun kan geninstalleres, hvis du åbner panelets kabinet.\n2. Indsend formularen for at bekræfte fjernelsen.\n\nHvis du vil beholde appen, skal du lukke dialogboksen og annullere anmodningen om fjernelse.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog neither undoes nor continues the removal on {panel}. This Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Send til udvikleren",
@@ -3418,11 +3478,23 @@
           },
           "confirm_setup": {
             "title": "Færdiggør opsætningen af {panel}",
-            "description": "Dette kører nu det sidste trin i installationen eller opdateringen på {panel}.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Sørg for, at {panel} er tændt og tilsluttet.\n3. Vælg knappen Send eller Indsend for at køre trinnet nu. Hvis der vises en anmodning på {panel}, skal du godkende Home Assistant på panelets skærm.\n\n[Læs mere]({learn_more_url})"
+            "description": "Dette kører nu det sidste trin i installationen eller opdateringen på {panel}.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Sørg for, at {panel} er tændt og tilsluttet.\n3. Vælg knappen Send eller Indsend for at køre trinnet nu. Hvis der vises en anmodning på {panel}, skal du godkende Home Assistant på panelets skærm.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: it does not interrupt {panel}, and this Repair stays listed until setup finishes."
+            }
           },
           "authorize_adb": {
             "title": "Tillad Android-fejlfinding",
-            "description": "Home Assistant skal have tilladelse fra Android på {panel} for at færdiggøre opsætningen.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Vælg knappen Send eller Indsend for at bede Android på {panel} om at give Home Assistant tilladelse til fejlfinding.\n\n[Læs mere]({learn_more_url})"
+            "description": "Home Assistant skal have tilladelse fra Android på {panel} for at færdiggøre opsætningen.\n\nSådan gør du:\n1. Læs [hjælpen til Reparationer]({learn_more_url}).\n2. Vælg knappen Send eller Indsend for at bede Android på {panel} om at give Home Assistant tilladelse til fejlfinding.\n\n[Læs mere]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Send til udvikleren",
@@ -3729,6 +3801,15 @@
     "progress": {
       "authorize_adb": "Se på skærmen på {panel}. Markér **Always allow from this computer** (Tillad altid fra denne computer), og tryk derefter på **Allow** (Tillad). Android kan omtale Home Assistant som en computer.\n\nForløbet fortsætter af sig selv, når panelet giver tilladelse.",
       "onboarding": "Venter på, at panelet opretter forbindelse til Home Assistant. Fuldfør konfigurationen på panelets egen skærm, hvis den ikke er færdig. Du kan også åbne [konfigurationssiden]({setup_url}) her fra en enhed på samme netværk som panelet.\n\nForløbet fortsætter af sig selv, så snart panelet opretter forbindelse."
+    }
+  },
+  "selector": {
+    "after_failure": {
+      "options": {
+        "try_again": "Try again",
+        "send_report": "Send to the developer",
+        "support_report": "Support report"
+      }
     }
   }
 }

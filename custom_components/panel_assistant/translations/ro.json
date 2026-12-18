@@ -1313,7 +1313,13 @@
         "step": {
           "commission_permissions": {
             "title": "Verifică permisiunile",
-            "description": "Dacă tabloul de bord de pe {panel} funcționează, poți amâna acest pas până când ai nevoie de o funcție care depinde de o permisiune Android lipsă.\n\n1. Pe panou, urmează [ghidul pentru permisiunile Android]({permissions_url}). În setările Android pentru aplicația Panel Assistant, permite accesul la cameră pentru a vedea imaginea video de pe panou, accesul la microfon pentru a folosi asistentul vocal și, unde sunt disponibile, notificările pentru a afișa notificările Panel Assistant.\n2. Permite aplicației să modifice setările sistemului pentru a regla luminozitatea ecranului și să se afișeze peste alte aplicații pentru a arăta comenzi precum bara de navigare. Activează serviciul ei de accesibilitate ca să poată reveni la ecranul anterior în Android și să poată executa gesturi pe ecran.\n3. Revino aici și trimite acest formular pentru a verifica din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Dacă tabloul de bord de pe {panel} funcționează, poți amâna acest pas până când ai nevoie de o funcție care depinde de o permisiune Android lipsă.\n\n1. Pe panou, urmează [ghidul pentru permisiunile Android]({permissions_url}). În setările Android pentru aplicația Panel Assistant, permite accesul la cameră pentru a vedea imaginea video de pe panou, accesul la microfon pentru a folosi asistentul vocal și, unde sunt disponibile, notificările pentru a afișa notificările Panel Assistant.\n2. Permite aplicației să modifice setările sistemului pentru a regla luminozitatea ecranului și să se afișeze peste alte aplicații pentru a arăta comenzi precum bara de navigare. Activează serviciul ei de accesibilitate ca să poată reveni la ecranul anterior în Android și să poată executa gesturi pe ecran.\n3. Revino aici și trimite acest formular pentru a verifica din nou.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: this check only reads what {panel} reports, and this Repair stays listed until the permissions are granted."
+            }
           },
           "init": {
             "title": "Verifică permisiunile",
@@ -2442,7 +2448,13 @@
           },
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -2530,7 +2542,13 @@
           },
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Trimite dezvoltatorului",
@@ -2634,7 +2652,13 @@
           },
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -2730,7 +2754,13 @@
           },
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -3015,7 +3045,13 @@
         "step": {
           "confirm_identity": {
             "title": "Păstrează configurațiile existente în Home Assistant",
-            "description": "Dacă tablourile de bord de pe perete încă funcționează, le poți lăsa pornite până când ai nevoie de comenzile panourilor din listă în Home Assistant.\n\nHome Assistant a suspendat acele comenzi până când confirmi configurațiile panourilor.\n\n1. În [Dispozitive Panel Assistant]({integration_url}), verifică dacă fiecare nume și adresă de rețea de mai jos aparțin panoului pe care l-ai configurat.\n2. Trimite acest formular o singură dată și numai dacă toate panourile corespund configurațiilor existente. Home Assistant va păstra configurațiile, inclusiv comenzile și senzorii.\n\n{panels}\n\n[Află mai multe]({learn_more_url})"
+            "description": "Dacă tablourile de bord de pe perete încă funcționează, le poți lăsa pornite până când ai nevoie de comenzile panourilor din listă în Home Assistant.\n\nHome Assistant a suspendat acele comenzi până când confirmi configurațiile panourilor.\n\n1. În [Dispozitive Panel Assistant]({integration_url}), verifică dacă fiecare nume și adresă de rețea de mai jos aparțin panoului pe care l-ai configurat.\n2. Trimite acest formular o singură dată și numai dacă toate panourile corespund configurațiilor existente. Home Assistant va păstra configurațiile, inclusiv comenzile și senzorii.\n\n{panels}\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: nothing has changed on the panels listed above, and this Repair stays listed."
+            }
           },
           "init": {
             "title": "Confirmă configurațiile panourilor în Home Assistant",
@@ -3110,7 +3146,13 @@
           },
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           }
         },
         "progress": {
@@ -3158,7 +3200,13 @@
         "step": {
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Doar actualizările trimise de Home Assistant au nevoie de această aprobare. Poți aștepta până când vrei să actualizezi {panel}.\n\n1. Citește [pașii pentru aprobarea accesului ADB]({approval_url}), apoi trimite formularul pentru a cere panoului să afișeze o solicitare de aprobare pe ecranul său.\n2. Pe {panel}, bifează căsuța pentru a memora acest computer, apoi permite conexiunea. Android afișează Home Assistant ca pe un computer.\n3. Așteaptă aici până se încheie aprobarea. Acest pas îi acordă Home Assistant acces prin Android Debug Bridge (ADB). Pornește actualizarea separat când ești gata.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Doar actualizările trimise de Home Assistant au nevoie de această aprobare. Poți aștepta până când vrei să actualizezi {panel}.\n\n1. Citește [pașii pentru aprobarea accesului ADB]({approval_url}), apoi trimite formularul pentru a cere panoului să afișeze o solicitare de aprobare pe ecranul său.\n2. Pe {panel}, bifează căsuța pentru a memora acest computer, apoi permite conexiunea. Android afișează Home Assistant ca pe un computer.\n3. Așteaptă aici până se încheie aprobarea. Acest pas îi acordă Home Assistant acces prin Android Debug Bridge (ADB). Pornește actualizarea separat când ești gata.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "init": {
             "title": "Permite actualizările",
@@ -3236,11 +3284,23 @@
           },
           "authorize_adb": {
             "title": "Permite accesul Home Assistant pe {panel}",
-            "description": "Solicitarea de eliminare poate aștepta. Panel Assistant rămâne instalat pe {panel} în timp ce decizi dacă aprobi conexiunea de la Home Assistant.\n\n1. Citește [pașii de recuperare]({recovery_url}), apoi trimite formularul pentru a cere panoului să afișeze o solicitare de aprobare pe ecranul său.\n2. Pe {panel}, bifează căsuța pentru a memora acest computer, apoi permite conexiunea. Astfel, Home Assistant primește acces prin Android Debug Bridge (ADB).\n3. Așteaptă aici până se încheie aprobarea. Vei reveni la întrebarea despre eliminare.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Solicitarea de eliminare poate aștepta. Panel Assistant rămâne instalat pe {panel} în timp ce decizi dacă aprobi conexiunea de la Home Assistant.\n\n1. Citește [pașii de recuperare]({recovery_url}), apoi trimite formularul pentru a cere panoului să afișeze o solicitare de aprobare pe ecranul său.\n2. Pe {panel}, bifează căsuța pentru a memora acest computer, apoi permite conexiunea. Astfel, Home Assistant primește acces prin Android Debug Bridge (ADB).\n3. Așteaptă aici până se încheie aprobarea. Vei reveni la întrebarea despre eliminare.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "confirm": {
             "title": "Dezinstalează Panel Assistant de pe {panel}",
-            "description": "Solicitarea de eliminare poate aștepta. Panoul rămâne așa cum este până când confirmi.\n\nDacă elimini Panel Assistant, aplicația redă controlul asupra ecranului de pornire, restaurează aplicațiile și setările producătorului pe care le-a modificat și se dezinstalează. Setările aplicației de pe panou sunt șterse, tabloul de bord al aplicației nu mai este afișat și panoul este șters din Home Assistant.\n\n1. Citește [ce efecte poate avea eliminarea asupra acestui panou]({risks_url}). La unele panouri se pierde accesul la setările Android sau la depanarea prin rețea. În acest caz, este posibil să nu poți reinstala aplicația fără să deschizi fizic panoul.\n2. Trimite acest formular pentru a confirma eliminarea.\n\nDacă vrei să păstrezi aplicația, închide această fereastră de dialog și anulează solicitarea de eliminare.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Solicitarea de eliminare poate aștepta. Panoul rămâne așa cum este până când confirmi.\n\nDacă elimini Panel Assistant, aplicația redă controlul asupra ecranului de pornire, restaurează aplicațiile și setările producătorului pe care le-a modificat și se dezinstalează. Setările aplicației de pe panou sunt șterse, tabloul de bord al aplicației nu mai este afișat și panoul este șters din Home Assistant.\n\n1. Citește [ce efecte poate avea eliminarea asupra acestui panou]({risks_url}). La unele panouri se pierde accesul la setările Android sau la depanarea prin rețea. În acest caz, este posibil să nu poți reinstala aplicația fără să deschizi fizic panoul.\n2. Trimite acest formular pentru a confirma eliminarea.\n\nDacă vrei să păstrezi aplicația, închide această fereastră de dialog și anulează solicitarea de eliminare.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog neither undoes nor continues the removal on {panel}. This Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Trimite dezvoltatorului",
@@ -3418,11 +3478,23 @@
           },
           "confirm_setup": {
             "title": "Finalizează configurarea panoului {panel}",
-            "description": "Această acțiune rulează acum ultimul pas al instalării sau actualizării pe {panel}.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Asigură-te că {panel} este pornit și conectat.\n3. Alege Trimite pentru a rula pasul acum. Dacă apare o solicitare pe {panel}, aprobă Home Assistant pe ecranul panoului.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Această acțiune rulează acum ultimul pas al instalării sau actualizării pe {panel}.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Asigură-te că {panel} este pornit și conectat.\n3. Alege Trimite pentru a rula pasul acum. Dacă apare o solicitare pe {panel}, aprobă Home Assistant pe ecranul panoului.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: it does not interrupt {panel}, and this Repair stays listed until setup finishes."
+            }
           },
           "authorize_adb": {
             "title": "Permite depanarea Android",
-            "description": "Home Assistant are nevoie de aprobarea Android pe {panel} înainte de a putea finaliza configurarea.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Alege Trimite pentru a cere sistemului Android de pe {panel} să permită Home Assistant să folosească depanarea.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Home Assistant are nevoie de aprobarea Android pe {panel} înainte de a putea finaliza configurarea.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Alege Trimite pentru a cere sistemului Android de pe {panel} să permită Home Assistant să folosească depanarea.\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "after_failure": "What to do now"
+            },
+            "data_description": {
+              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+            }
           },
           "send_report": {
             "title": "Trimite dezvoltatorului",
@@ -3729,6 +3801,15 @@
     "progress": {
       "authorize_adb": "Privește ecranul panoului {panel}. Bifează **Always allow from this computer**, apoi apasă **Allow**. Android poate numi Home Assistant „computer”.\n\nProcesul continuă automat după ce permiți accesul pe panou.",
       "onboarding": "Se așteaptă conectarea panoului la Home Assistant. Dacă nu ai terminat configurarea, continuă pe ecranul panoului sau deschide aici [pagina de configurare]({setup_url}) de pe un dispozitiv din aceeași rețea cu panoul.\n\nProcesul continuă automat imediat ce panoul se conectează."
+    }
+  },
+  "selector": {
+    "after_failure": {
+      "options": {
+        "try_again": "Try again",
+        "send_report": "Send to the developer",
+        "support_report": "Support report"
+      }
     }
   }
 }
