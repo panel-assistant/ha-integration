@@ -3462,7 +3462,7 @@
           "panel_home_pending": "Панель {panel} ще не підтвердила свій головний екран. Якщо Android запропонує вибрати головний екран, виберіть Panel Assistant. Дочекайтеся, поки панель повернеться до головного екрана, а потім знову виберіть «Надіслати», якщо це повідомлення про проблему ще відкрите.",
           "panel_setup_timeout": "Час очікування Home Assistant на завершення дій на панелі {panel} вичерпано. Перевірте, чи на панелі залишилися запити щодо налаштування або надання дозволу, а потім знову виберіть «Надіслати».",
           "panel_setup_failed": "Home Assistant не вдалося завершити налаштування на панелі {panel}. Перевірте, чи є повідомлення на екрані панелі, і виконайте вказівки з довідки розділу «Виправлення проблем», перш ніж повторити спробу.",
-          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
+          "panel_recovery_refused": "Допоміжна програма відновлення на панелі {panel} зупинилася відразу після запуску. Знову виберіть «Надіслати». Якщо програма знову зупиниться, надішліть звіт для підтримки.",
           "cannot_connect": "Не вдалося встановити з'єднання з дійсною кінцевою точкою перевірки працездатності Panel Assistant.",
           "invalid_install_address": "Введіть лише ім’я хоста або IP-адресу панелі.",
           "install_resolution_failed": "Home Assistant не зміг визначити адресу цієї панелі. Перевірте адресу та локальний DNS, а потім спробуйте ще раз.",
@@ -3589,20 +3589,20 @@
       "description": "Можна продовжувати користуватися Panel Assistant на панелі {panel} і видалити застосунки з попередньої конфігурації, коли будете готові.\n\nНа панелі {panel} ще є застосунки з конфігурації до переходу на Panel Assistant: {apps}. Усі їхні функції тепер можна налаштувати в Home Assistant.\n\nЩоб видалити застосунки:\n1. Відкрийте [сторінку «Встановлення»]({panel_install}) цієї панелі і видаліть там кожен із цих застосунків. Панель попросить підтвердити кожне видалення. Panel Assistant залишиться встановленим.\n2. Повідомлення зникне після наступного підключення панелі до Home Assistant.\n\nЩоб залишити застосунки, проігноруйте повідомлення."
     },
     "renderer_below_floor": {
-      "title": "{panel} gets Home Assistant's older dashboard",
+      "title": "{panel} отримує старішу версію панелі керування Home Assistant",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Update {panel}'s WebView",
-            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+            "title": "Оновіть WebView на панелі {panel}",
+            "description": "WebView на панелі {panel} працює на рушії Chromium {engine}. Цей екземпляр Home Assistant надає сучасну панель керування для Chromium {floor} і новіших версій. Тому {panel} отримує старішу версію, яка завантажується повільніше й може не підтримувати деякі користувацькі картки.\n\nДля {panel} доступне оновлення до WebView {candidate}, яке відповідає вимозі щодо мінімальної версії.\n\nЩоб виправити:\n1. Виберіть **Надіслати**, щоб установити оновлення зараз. Якщо новіша версія застосунку панелі теж готова до встановлення, вона також установиться. Це може тривати кілька хвилин. Після завершення панель керування перезапуститься.\n2. Це виправлення зникне, щойно панель повідомить про нову версію WebView.\n\n[Докладніше]({learn_more_url})"
           }
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
-          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
-          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Цю панель більше не налаштовано в Home Assistant.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant](/config/integrations/integration/panel_assistant), якщо хочете додати її знову.\n2. Інакше закрийте це діалогове вікно.\n\n[Докладніше]({learn_more_url})",
+          "update_unavailable": "Оновлення WebView для {panel} більше недоступне.\n\nЩоб виправити:\n1. Перевірте оновлення для {panel} у розділі **Налаштування** > **Оновлення**.\n2. Це виправлення з’явиться знову, якщо оновлення знову стане доступним.\n\n[Докладніше]({learn_more_url})",
+          "panel_busy": "На панелі {panel} виконується інша операція.\n\nЩоб виправити:\n1. Дочекайтеся, поки вона завершиться.\n2. Знову відкрийте це виправлення й виберіть **Надіслати**.\n\n[Докладніше]({learn_more_url})",
+          "update_failed": "Оновлення не завершилося.\n\nЩоб виправити:\n1. Відкрийте виправлення, що стосується оновлення цієї панелі. У ньому вказано, що завадило оновленню та що можна спробувати далі.\n\n[Докладніше]({learn_more_url})",
+          "update_not_confirmed": "Оновлення закінчилося, але Home Assistant не зміг підтвердити, що WebView на панелі {panel} тепер відповідає вимозі щодо мінімальної версії. Тому панель може й далі отримувати старішу версію панелі керування.\n\nЩоб виправити:\n1. Якщо в розділі **Налаштування** > **Оновлення** доступне оновлення для {panel}, установіть його.\n2. Інакше це виправлення може поки що закритися. Воно з’явиться знову, коли для {panel} буде доступне оновлення до потрібної або новішої версії WebView і для цієї панелі не буде відкритого виправлення, пов’язаного з оновленням.\n\n[Докладніше]({learn_more_url})"
         }
       }
     }

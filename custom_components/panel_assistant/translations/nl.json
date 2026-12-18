@@ -3462,7 +3462,7 @@
           "panel_home_pending": "{panel} heeft het startscherm nog niet bevestigd. Als Android je vraagt een startscherm te kiezen, selecteer dan daar Panel Assistant. Wacht tot het paneel terugkeert naar het startscherm en selecteer daarna opnieuw Verzenden als deze reparatie nog openstaat.",
           "panel_setup_timeout": "Home Assistant heeft te lang op de voltooiing door {panel} moeten wachten. Controleer of er op het paneel nog vragen over configuratie of toestemming openstaan. Selecteer daarna opnieuw Verzenden.",
           "panel_setup_failed": "Home Assistant kon de configuratie op {panel} niet afronden. Controleer het scherm van het paneel op meldingen en volg de hulp bij Reparaties voordat je het opnieuw probeert.",
-          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
+          "panel_recovery_refused": "Het hulpprogramma voor herstel op {panel} stopte meteen na het starten. Kies opnieuw ‘Verzenden’ of ‘Verzend’. Als het weer stopt, verstuur dan het ondersteuningsrapport.",
           "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
           "invalid_install_address": "Voer alleen de hostnaam of het IP-adres van het paneel in.",
           "install_resolution_failed": "Home Assistant kon dit paneeladres niet omzetten. Controleer het adres en de lokale DNS en probeer het daarna nog eens.",
@@ -3589,20 +3589,20 @@
       "description": "Je kunt Panel Assistant op {panel} blijven gebruiken en de apps van de vorige configuratie verwijderen wanneer je eraan toe bent.\n\nOp {panel} staan nog apps van de configuratie van vóór Panel Assistant: {apps}. Alles wat de apps deden, kun je nu vanuit Home Assistant instellen.\n\nZo verwijder je ze:\n1. Open het [tabblad Installeren]({panel_install}) op de pagina van het paneel en verwijder daar elke app afzonderlijk. Het paneel vraagt voor elke app om bevestiging. Panel Assistant blijft geïnstalleerd.\n2. Deze reparatie verdwijnt de volgende keer dat het paneel verbinding maakt met Home Assistant.\n\nWil je de apps behouden, negeer deze reparatie dan."
     },
     "renderer_below_floor": {
-      "title": "{panel} gets Home Assistant's older dashboard",
+      "title": "{panel} krijgt het oudere dashboard van Home Assistant",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Update {panel}'s WebView",
-            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+            "title": "WebView op {panel} bijwerken",
+            "description": "WebView op {panel} gebruikt Chromium {engine}. Deze Home Assistant-installatie levert het moderne dashboard aan Chromium {floor} of nieuwer. Daardoor krijgt {panel} de oudere versie, die langzamer laadt en waarop sommige aangepaste kaarten mogelijk niet werken.\n\nVoor {panel} staat een update naar WebView {candidate} klaar die aan de minimale versievereiste voldoet.\n\nOm dit op te lossen:\n1. Kies **Verzenden of Verzend** om de update nu te installeren. Als er ook een nieuwere versie van de paneelapp klaarstaat, wordt die tegelijk geïnstalleerd. Dit kan enkele minuten duren. Na afloop start het dashboard opnieuw.\n2. Deze reparatie verdwijnt zodra het paneel zijn nieuwe WebView-versie meldt.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
-          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
-          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Dit paneel is niet meer ingesteld in Home Assistant.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten](/config/integrations/integration/panel_assistant) als je het opnieuw wilt toevoegen.\n2. Sluit anders dit dialoogvenster.\n\n[Meer informatie]({learn_more_url})",
+          "update_unavailable": "De WebView-update staat niet meer klaar voor {panel}.\n\nOm dit op te lossen:\n1. Controleer de update voor {panel} onder **Instellingen** > **Updates**.\n2. Deze reparatie verschijnt opnieuw als de update weer wordt aangeboden.\n\n[Meer informatie]({learn_more_url})",
+          "panel_busy": "Er is een andere bewerking bezig op {panel}.\n\nOm dit op te lossen:\n1. Wacht tot die klaar is.\n2. Open deze reparatie opnieuw en kies **Verzenden of Verzend**.\n\n[Meer informatie]({learn_more_url})",
+          "update_failed": "De update is niet afgerond.\n\nOm dit op te lossen:\n1. Open de reparatie voor de update van het paneel. Daar staat waardoor de update is gestopt en wat je vervolgens kunt proberen.\n\n[Meer informatie]({learn_more_url})",
+          "update_not_confirmed": "De update is afgelopen, maar Home Assistant kon niet bevestigen dat WebView op {panel} nu aan de minimale versievereiste voldoet. Daardoor krijgt het paneel mogelijk nog steeds het oudere dashboard.\n\nOm dit op te lossen:\n1. Als er onder **Instellingen** > **Updates** een update voor {panel} wordt aangeboden, installeer die dan.\n2. Anders kan deze reparatie voorlopig verdwijnen. Ze verschijnt opnieuw zodra er een update wordt aangeboden waarmee {panel} aan de minimale versievereiste voldoet en er voor het paneel geen reparatie voor een update openstaat.\n\n[Meer informatie]({learn_more_url})"
         }
       }
     }

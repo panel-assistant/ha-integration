@@ -3462,7 +3462,7 @@
           "panel_home_pending": "{panel} har inte bekräftat sin startskärm ännu. Välj Panel Assistant om Android visar en lista över startskärmsappar. Vänta tills panelen återgår till startskärmen och välj sedan Bekräfta igen om lagningen fortfarande är öppen.",
           "panel_setup_timeout": "Home Assistant slutade vänta innan {panel} blev klar. Kontrollera om panelen fortfarande visar någon konfigurations- eller godkännandefråga och välj sedan Bekräfta igen.",
           "panel_setup_failed": "Home Assistant kunde inte slutföra konfigurationen på {panel}. Kontrollera om det finns meddelanden på panelens skärm och följ hjälpen om lagningar innan du försöker igen.",
-          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
+          "panel_recovery_refused": "Återställningsprogrammet på {panel} stoppades direkt efter start. Välj Bekräfta igen. Skicka supportrapporten om programmet stoppas igen.",
           "cannot_connect": "Det gick inte att ansluta till en giltig ändpunkt för statuskontroll av Panel Assistant.",
           "invalid_install_address": "Enter only the panel hostname or IP address.",
           "install_resolution_failed": "Home Assistant kunde inte slå upp panelens adress. Kontrollera adressen och den lokala DNS-tjänsten och försök sedan igen.",
@@ -3589,20 +3589,20 @@
       "description": "Du kan fortsätta använda Panel Assistant på {panel} och ta bort apparna från den tidigare konfigurationen när det passar.\n\n{panel} har fortfarande appar från konfigurationen den använde före Panel Assistant: {apps}. Allt de gjorde kan nu ställas in från Home Assistant.\n\nSå här tar du bort dem:\n1. Öppna fliken [Installera]({panel_install}) på panelen och avinstallera apparna där, en i taget. Panelen ber dig bekräfta för varje app. Panel Assistant förblir installerat.\n2. Lagningen försvinner nästa gång panelen ansluter till Home Assistant.\n\nOm du vill behålla apparna, ignorera lagningen."
     },
     "renderer_below_floor": {
-      "title": "{panel} gets Home Assistant's older dashboard",
+      "title": "{panel} får den äldre versionen av kontrollpanelen i Home Assistant",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Update {panel}'s WebView",
-            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+            "title": "Uppdatera WebView på {panel}",
+            "description": "WebView på {panel} använder Chromium {engine}. Den här Home Assistant-instansen visar den moderna kontrollpanelen för Chromium {floor} eller senare. Därför får {panel} den äldre versionen, som laddas långsammare och där vissa anpassade kort kanske inte fungerar.\n\nEn uppdatering till WebView {candidate} finns tillgänglig för {panel} och uppfyller versionskravet.\n\nSå här gör du\n1. Välj **Bekräfta** för att installera uppdateringen nu. Om en nyare version av panelappen också väntar på att installeras, installeras den samtidigt. Det kan ta några minuter, och kontrollpanelen startas om när installationen är klar.\n2. Den här lagningen försvinner när panelen rapporterar sin nya WebView-version.\n\n[Läs mer]({learn_more_url})"
           }
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
-          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
-          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Panelen är inte längre konfigurerad i Home Assistant.\n\nSå här gör du\n1. [Öppna enheterna för Panel Assistant](/config/integrations/integration/panel_assistant) om du vill lägga till panelen igen.\n2. Stäng annars den här dialogrutan.\n\n[Läs mer]({learn_more_url})",
+          "update_unavailable": "WebView-uppdateringen är inte längre tillgänglig för {panel}.\n\nSå här gör du\n1. Kontrollera uppdateringen för {panel} under **Inställningar** > **Uppdateringar**.\n2. Den här lagningen visas igen om uppdateringen erbjuds på nytt.\n\n[Läs mer]({learn_more_url})",
+          "panel_busy": "En annan åtgärd pågår på {panel}.\n\nSå här gör du\n1. Vänta tills den är klar.\n2. Öppna den här lagningen igen och välj **Bekräfta**.\n\n[Läs mer]({learn_more_url})",
+          "update_failed": "Uppdateringen slutfördes inte.\n\nSå här gör du\n1. Öppna panelens uppdateringslagning. Där står det vad som stoppade uppdateringen och vad du kan prova härnäst.\n\n[Läs mer]({learn_more_url})",
+          "update_not_confirmed": "Uppdateringen avslutades, men Home Assistant kunde inte bekräfta att WebView på {panel} nu uppfyller versionskravet. Panelen kan därför fortfarande få den äldre kontrollpanelen.\n\nSå här gör du\n1. Om en uppdatering för {panel} erbjuds under **Inställningar** > **Uppdateringar**, installera den.\n2. Annars kan den här lagningen stängas tills vidare. Den visas igen när en uppdatering som ger {panel} en WebView-version som uppfyller kravet erbjuds och det inte finns någon öppen uppdateringslagning för panelen.\n\n[Läs mer]({learn_more_url})"
         }
       }
     }

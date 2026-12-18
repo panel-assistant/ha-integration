@@ -3462,7 +3462,7 @@
           "panel_home_pending": "{panel} hat seinen Startbildschirm noch nicht bestätigt. Wenn Android eine Auswahl für den Startbildschirm anzeigt, wähle dort Panel Assistant. Warte, bis das Panel zum Startbildschirm zurückkehrt, und wähle dann erneut „OK“, falls diese Reparatur noch geöffnet ist.",
           "panel_setup_timeout": "Die Wartezeit von Home Assistant ist abgelaufen, bevor {panel} die Einrichtung abschließen konnte. Prüfe am Panel, ob noch Einrichtungs- oder Freigabeanfragen offen sind, und wähle dann erneut „OK“.",
           "panel_setup_failed": "Home Assistant konnte die Einrichtung auf {panel} nicht abschließen. Prüfe, ob auf dem Bildschirm des Panels Meldungen angezeigt werden, und folge der Hilfe zu Reparaturen, bevor du es erneut versuchst.",
-          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
+          "panel_recovery_refused": "Das Hilfsprogramm zur Wiederherstellung auf {panel} stoppte unmittelbar nach dem Start. Wähle erneut „OK“. Falls es erneut stoppt, sende den Supportbericht.",
           "cannot_connect": "Es konnte keine Verbindung zu einem gültigen Funktionsstatus-Endpunkt von Panel Assistant hergestellt werden.",
           "invalid_install_address": "Gib nur den Hostnamen oder die IP-Adresse des Panels ein.",
           "install_resolution_failed": "Home Assistant konnte diese Paneladresse nicht auflösen. Prüfe die Adresse und das lokale DNS und versuche es erneut.",
@@ -3589,20 +3589,20 @@
       "description": "Du kannst Panel Assistant auf {panel} weiterverwenden und die Apps aus der vorherigen Einrichtung entfernen, wann es dir passt.\n\nAuf {panel} sind noch Apps aus der Einrichtung vor Panel Assistant installiert: {apps}. Alle ihre Funktionen lassen sich jetzt über Home Assistant einrichten.\n\nSo entfernst du sie:\n1. Öffne die [Installationsseite]({panel_install}) des Panels und deinstalliere dort jede App einzeln. Das Panel bittet dich bei jeder App um Bestätigung. Panel Assistant bleibt installiert.\n2. Diese Reparatur verschwindet, wenn sich das Panel das nächste Mal mit Home Assistant verbindet.\n\nWenn du die Apps behalten möchtest, ignoriere diese Reparatur."
     },
     "renderer_below_floor": {
-      "title": "{panel} gets Home Assistant's older dashboard",
+      "title": "{panel} erhält das ältere Dashboard von Home Assistant",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Update {panel}'s WebView",
-            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+            "title": "WebView auf {panel} aktualisieren",
+            "description": "Die WebView auf {panel} verwendet Chromium {engine}. Diese Home Assistant-Instanz stellt ihr modernes Dashboard ab Chromium {floor} bereit. Daher erhält {panel} die ältere Version, die langsamer lädt und manche benutzerdefinierten Karten möglicherweise nicht unterstützt.\n\nFür {panel} steht ein Update auf WebView {candidate} bereit, das die Mindestanforderung erfüllt.\n\nSo behebst du das Problem:\n1. Wähle **OK**, um das Update jetzt zu installieren. Wenn auch eine neuere Version der Panel-App bereitsteht, wird sie mitinstalliert. Das kann einige Minuten dauern. Nach Abschluss startet das Dashboard neu.\n2. Diese Reparatur verschwindet, sobald das Panel seine neue WebView-Version meldet.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
-          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
-          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Dieses Panel ist nicht mehr in Home Assistant eingerichtet.\n\nSo behebst du das Problem:\n1. [Öffne die Panel Assistant-Geräte](/config/integrations/integration/panel_assistant), wenn du es erneut hinzufügen möchtest.\n2. Schließe andernfalls diesen Dialog.\n\n[Mehr erfahren]({learn_more_url})",
+          "update_unavailable": "Das WebView-Update steht für {panel} nicht mehr bereit.\n\nSo behebst du das Problem:\n1. Prüfe unter **Einstellungen** > **Updates** das Update für {panel}.\n2. Diese Reparatur erscheint erneut, wenn das Update wieder angeboten wird.\n\n[Mehr erfahren]({learn_more_url})",
+          "panel_busy": "Auf {panel} läuft gerade ein anderer Vorgang.\n\nSo behebst du das Problem:\n1. Warte, bis der Vorgang abgeschlossen ist.\n2. Öffne diese Reparatur erneut und wähle **OK**.\n\n[Mehr erfahren]({learn_more_url})",
+          "update_failed": "Das Update wurde nicht abgeschlossen.\n\nSo behebst du das Problem:\n1. Öffne die Reparatur zum Update des Panels. Dort steht, was das Update gestoppt hat und was du als Nächstes versuchen kannst.\n\n[Mehr erfahren]({learn_more_url})",
+          "update_not_confirmed": "Der Updatevorgang ist beendet, doch Home Assistant konnte nicht bestätigen, dass die WebView auf {panel} nun die Mindestanforderung erfüllt. Daher erhält das Panel möglicherweise weiterhin das ältere Dashboard.\n\nSo behebst du das Problem:\n1. Wenn unter **Einstellungen** > **Updates** ein Update für {panel} angeboten wird, installiere es.\n2. Andernfalls kann diese Reparatur vorerst verschwinden. Sie erscheint erneut, sobald für {panel} ein Update angeboten wird, mit dem das Panel die Mindestanforderung erfüllt, und keine Reparatur zu einem Update des Panels geöffnet ist.\n\n[Mehr erfahren]({learn_more_url})"
         }
       }
     }

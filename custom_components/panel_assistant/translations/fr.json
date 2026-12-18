@@ -3462,7 +3462,7 @@
           "panel_home_pending": "{panel} n’a pas encore confirmé son écran d’accueil. Si Android vous propose de choisir un écran d’accueil, sélectionnez Panel Assistant. Attendez que le panneau revienne à son écran d’accueil, puis sélectionnez de nouveau « Valider » si cette réparation est toujours ouverte.",
           "panel_setup_timeout": "Le délai d’attente de Home Assistant a expiré avant que {panel} ait terminé. Vérifiez s’il reste des demandes de configuration ou d’autorisation sur le panneau, puis sélectionnez de nouveau « Valider ».",
           "panel_setup_failed": "Home Assistant n’a pas pu terminer la configuration sur {panel}. Vérifiez les messages affichés sur l’écran du panneau et suivez les instructions de l’aide sur les réparations avant de réessayer.",
-          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
+          "panel_recovery_refused": "L’utilitaire de récupération de {panel} s’est arrêté dès son démarrage. Sélectionnez de nouveau « Valider ». S’il s’arrête à nouveau, envoyez le rapport d’assistance.",
           "cannot_connect": "Impossible de se connecter à un point de terminaison d'état Panel Assistant valide.",
           "invalid_install_address": "Saisissez uniquement le nom d’hôte ou l’adresse IP du panneau.",
           "install_resolution_failed": "Home Assistant n'a pas pu résoudre l'adresse de ce panneau. Vérifiez l'adresse et le DNS local, puis réessayez.",
@@ -3589,20 +3589,20 @@
       "description": "Vous pouvez continuer à utiliser Panel Assistant sur {panel} et retirer les applications de la configuration précédente lorsque vous êtes prêt.\n\n{panel} contient encore des applications de la configuration utilisée avant Panel Assistant : {apps}. Toutes leurs fonctions peuvent désormais être configurées depuis Home Assistant.\n\nPour les retirer :\n1. Ouvrez la [page Installer]({panel_install}) du panneau et désinstallez-y chaque application. Le panneau demande de confirmer chaque désinstallation. Panel Assistant reste installé.\n2. Cette réparation disparaît la prochaine fois que le panneau se connecte à Home Assistant.\n\nPour conserver les applications, ignorez cette réparation."
     },
     "renderer_below_floor": {
-      "title": "{panel} gets Home Assistant's older dashboard",
+      "title": "{panel} reçoit l’ancienne version du tableau de bord de Home Assistant",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Update {panel}'s WebView",
-            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+            "title": "Mettre à jour WebView sur {panel}",
+            "description": "Le WebView de {panel} utilise Chromium {engine}. Cette instance de Home Assistant fournit le tableau de bord moderne à partir de Chromium {floor}. {panel} reçoit donc l’ancienne version, qui se charge plus lentement et sur laquelle certaines cartes personnalisées peuvent ne pas fonctionner.\n\nLa mise à jour vers WebView {candidate} est prête pour {panel} et lui permet d’atteindre la version minimale requise.\n\nPour corriger le problème\n1. Sélectionnez **Valider** pour installer la mise à jour maintenant. Si une version plus récente de l’application du panneau est également en attente d’installation, elle sera installée en même temps. L’installation peut prendre quelques minutes et le tableau de bord redémarrera une fois qu’elle sera terminée.\n2. Cette réparation disparaîtra dès que le panneau aura signalé sa nouvelle version de WebView.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
-          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
-          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Ce panneau n’est plus configuré dans Home Assistant.\n\nPour corriger le problème :\n1. [Ouvrez les appareils Panel Assistant](/config/integrations/integration/panel_assistant) si vous souhaitez l’ajouter à nouveau.\n2. Sinon, fermez cette boîte de dialogue.\n\n[En savoir plus]({learn_more_url})",
+          "update_unavailable": "La mise à jour de WebView n’est plus prête pour {panel}.\n\nPour corriger le problème\n1. Vérifiez la mise à jour de {panel} dans **Paramètres** > **Mises à jour**.\n2. Cette réparation réapparaîtra si la mise à jour est de nouveau proposée.\n\n[En savoir plus]({learn_more_url})",
+          "panel_busy": "Une autre opération utilise {panel}.\n\nPour corriger le problème\n1. Attendez qu’elle se termine.\n2. Rouvrez cette réparation et sélectionnez **Valider**.\n\n[En savoir plus]({learn_more_url})",
+          "update_failed": "La mise à jour n’a pas abouti.\n\nPour corriger le problème\n1. Ouvrez la réparation de la mise à jour du panneau. Elle indique ce qui a interrompu la mise à jour et ce que vous pouvez essayer ensuite.\n\n[En savoir plus]({learn_more_url})",
+          "update_not_confirmed": "La mise à jour s’est terminée, mais Home Assistant n’a pas pu confirmer que le WebView de {panel} atteint désormais la version minimale requise. Le panneau peut donc encore recevoir l’ancienne version du tableau de bord.\n\nPour corriger le problème\n1. Si une mise à jour est proposée pour {panel} dans **Paramètres** > **Mises à jour**, installez-la.\n2. Sinon, cette réparation peut se fermer pour le moment. Elle réapparaîtra lorsqu’une mise à jour permettant à {panel} d’atteindre la version minimale sera proposée et qu’aucune réparation de mise à jour ne sera ouverte pour ce panneau.\n\n[En savoir plus]({learn_more_url})"
         }
       }
     }

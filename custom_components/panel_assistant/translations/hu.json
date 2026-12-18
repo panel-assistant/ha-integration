@@ -3462,7 +3462,7 @@
           "panel_home_pending": "A(z) {panel} panel még nem erősítette meg a kezdőképernyőjét. Ha az Android a kezdőképernyő kiválasztását kéri, válaszd a Panel Assistantot. Várd meg, amíg a panel visszatér a kezdőképernyőjére, majd ha ez a javítás még nyitva van, válaszd újra a Mehet gombot.",
           "panel_setup_timeout": "Lejárt a Home Assistant várakozási ideje, mielőtt a(z) {panel} panel befejezte volna a műveletet. Nézd meg, maradt-e hátra beállítás vagy jóváhagyás a panelen, majd válaszd újra a Mehet gombot.",
           "panel_setup_failed": "A Home Assistant nem tudta befejezni a(z) {panel} panel beállítását. Újabb próbálkozás előtt nézd meg a panel üzeneteit, és kövesd a Javítások súgóját.",
-          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
+          "panel_recovery_refused": "A(z) {panel} panelen a helyreállítást végző segédprogram az indítás után azonnal leállt. Válaszd újra a Mehet gombot. Ha a segédprogram ismét leáll, küldd el a támogatási jelentést.",
           "cannot_connect": "Nem sikerült érvényes Panel Assistant-állapotvégponthoz csatlakozni.",
           "invalid_install_address": "Enter only the panel hostname or IP address.",
           "install_resolution_failed": "A Home Assistant nem tudta feloldani a panel címét. Ellenőrizd a címet és a helyi DNS-t, majd próbálkozz újra.",
@@ -3589,20 +3589,20 @@
       "description": "Tovább használhatod a Panel Assistantot a(z) {panel} panelen. A korábbi beállításhoz tartozó alkalmazásokat akkor távolítsd el, amikor készen állsz rá.\n\nA(z) {panel} panelen még megtalálhatók a Panel Assistant előtti beállításhoz tartozó alkalmazások: {apps}. Minden funkciójuk beállítható a Home Assistantból.\n\nAz eltávolításhoz:\n1. Nyisd meg a panel [Telepítés oldalát]({panel_install}), és távolítsd el ott az alkalmazásokat egyenként. A panel minden eltávolításhoz megerősítést kér. A Panel Assistant telepítve marad.\n2. A javítás eltűnik, amikor a panel legközelebb csatlakozik a Home Assistanthoz.\n\nHa meg szeretnéd tartani az alkalmazásokat, hagyd figyelmen kívül ezt a javítást."
     },
     "renderer_below_floor": {
-      "title": "{panel} gets Home Assistant's older dashboard",
+      "title": "A(z) {panel} panel a Home Assistant régebbi irányítópultját kapja",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Update {panel}'s WebView",
-            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+            "title": "A(z) {panel} panel WebView-jának frissítése",
+            "description": "A(z) {panel} panel WebView-ja a Chromium {engine} verziót használja. Ez a Home Assistant a Chromium {floor} vagy újabb verziójához adja a modern irányítópultot, így a(z) {panel} panel a régi változatot kapja. Ez lassabban tölt be, és előfordulhat, hogy egyes egyéni kártyák nem működnek rajta.\n\nA(z) {panel} panelhez elérhető a WebView {candidate} frissítés, amellyel a WebView eléri a szükséges verziót.\n\nA javításhoz:\n1. A frissítés azonnali telepítéséhez válaszd a **Mehet** gombot. Ha a panelalkalmazásnak is van újabb, telepítésre váró verziója, az is települ. Ez néhány percig tarthat, és a végén a irányítópult újraindul.\n2. Ez a javítás eltűnik, amint a panel jelenti az új WebView-verzióját.\n\n[További információ]({learn_more_url})"
           }
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
-          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
-          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Ez a panel már nincs beállítva a Home Assistant rendszerben.\n\nA javításhoz:\n1. [Nyisd meg a Panel Assistant eszközeit](/config/integrations/integration/panel_assistant), ha újra hozzá szeretnéd adni.\n2. Egyébként zárd be ezt a párbeszédablakot.\n\n[További információ]({learn_more_url})",
+          "update_unavailable": "A WebView-frissítés már nem érhető el a(z) {panel} panelhez.\n\nA javításhoz:\n1. Ellenőrizd a(z) {panel} panel frissítését a **Beállítások** > **Frissítések** oldalon.\n2. Ha a frissítés újra elérhetővé válik, ez a javítás újra megjelenik.\n\n[További információ]({learn_more_url})",
+          "panel_busy": "A(z) {panel} panelen éppen egy másik művelet fut.\n\nA javításhoz:\n1. Várd meg, amíg befejeződik.\n2. Nyisd meg újra ezt a javítást, és válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})",
+          "update_failed": "A frissítés nem fejeződött be.\n\nA javításhoz:\n1. Nyisd meg a panel frissítéséhez tartozó javítást. Ott láthatod, mi állította le a frissítést, és mivel próbálkozhatsz ezután.\n\n[További információ]({learn_more_url})",
+          "update_not_confirmed": "A frissítés véget ért, de a Home Assistant nem tudta megerősíteni, hogy a(z) {panel} panel WebView-ja már eléri a szükséges verziót, így a panel továbbra is a régi irányítópultot kaphatja.\n\nA javításhoz:\n1. Ha a **Beállítások** > **Frissítések** oldalon van frissítés a(z) {panel} panelhez, telepítsd.\n2. Egyébként ez a javítás egyelőre bezáródhat. Akkor jelenik meg újra, ha a(z) {panel} panelhez olyan frissítés érhető el, amellyel a WebView eléri a szükséges verziót, és nincs nyitva a panelhez tartozó frissítési javítás.\n\n[További információ]({learn_more_url})"
         }
       }
     }

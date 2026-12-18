@@ -3462,7 +3462,7 @@
           "panel_home_pending": "{panel} 尚未確認使用哪個主畫面。如果 Android 顯示主畫面選擇器，請選取 Panel Assistant。等面板回到主畫面後，如果這項修復事項仍未關閉，再次選取「傳送」。",
           "panel_setup_timeout": "Home Assistant 等待 {panel} 完成作業時已逾時。請查看面板是否還有設定或授權提示，再次選取「傳送」。",
           "panel_setup_failed": "Home Assistant 無法完成 {panel} 的設定。請查看面板畫面上的訊息，依照修復說明操作後再試一次。",
-          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
+          "panel_recovery_refused": "{panel} 上的復原輔助程式一啟動就停止了。請再次選取「傳送」。如果程式再次停止，請傳送支援報告。",
           "cannot_connect": "無法連線到有效的 Panel Assistant 運作狀態端點。",
           "invalid_install_address": "Enter only the panel hostname or IP address.",
           "install_resolution_failed": "Home Assistant 無法解析這個面板位址。請檢查位址和區域網路的 DNS，再試一次。",
@@ -3589,20 +3589,20 @@
       "description": "你可以繼續在 {panel} 上使用 Panel Assistant，等準備好後再移除上一套設定留下的應用。\n\n{panel} 上仍保留著改用 Panel Assistant 前使用的應用程式：{apps}。這些應用程式提供的功能現在都可以在 Home Assistant 中設定。\n\n移除方式：\n1. 開啟面板的[安裝頁面]({panel_install})，在該頁面逐一解除安裝這些應用程式。面板會要求你確認每次解除安裝。Panel Assistant 會保留在面板上。\n2. 面板下次連線到 Home Assistant 時，這項修復事項會自動消失。\n\n如果想保留這些應用程式，請忽略這項修復事項。"
     },
     "renderer_below_floor": {
-      "title": "{panel} gets Home Assistant's older dashboard",
+      "title": "{panel} 會收到 Home Assistant 的舊版儀表板",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Update {panel}'s WebView",
-            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+            "title": "更新 {panel} 上的 WebView",
+            "description": "{panel} 上的 WebView 使用 Chromium {engine}。這個 Home Assistant 執行個體只會向 Chromium {floor} 或更新版本提供新版儀表板，因此 {panel} 會收到舊版。舊版載入較慢，部分自訂卡片可能無法使用。\n\n已有適用於 {panel} 的 WebView {candidate} 更新可供安裝。安裝後便能符合最低版本要求。\n\n修復方式：\n1. 選取**傳送**，立即安裝更新。如果面板應用程式也有較新的版本等待安裝，系統會一併安裝。這可能需要幾分鐘，完成後儀表板會重新啟動。\n2. 面板回報新的 WebView 版本後，這項修復事項就會消失。\n\n[瞭解詳情]({learn_more_url})"
           }
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
-          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
-          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "這台面板已不在 Home Assistant 的設定中。\n\n修復方式：\n1. 若要重新新增這台面板，請[開啟 Panel Assistant 裝置](/config/integrations/integration/panel_assistant)。\n2. 否則，請關閉這個對話方塊。\n\n[瞭解詳情]({learn_more_url})",
+          "update_unavailable": "{panel} 的 WebView 更新已不再提供。\n\n修復方式：\n1. 在**設定** > **更新**中查看 {panel} 的更新。\n2. 如果再次提供該更新，這項修復事項就會重新出現。\n\n[瞭解詳情]({learn_more_url})",
+          "panel_busy": "另一項作業正在使用 {panel}。\n\n修復方式：\n1. 等待這項作業完成。\n2. 重新開啟這項修復事項，然後選取**傳送**。\n\n[瞭解詳情]({learn_more_url})",
+          "update_failed": "更新未完成。\n\n修復方式：\n1. 開啟這台面板的更新修復事項，查看更新中斷的原因以及接下來可以嘗試的做法。\n\n[瞭解詳情]({learn_more_url})",
+          "update_not_confirmed": "更新已結束，但 Home Assistant 無法確認 {panel} 上的 WebView 已符合最低版本要求，因此面板可能仍會收到舊版儀表板。\n\n修復方式：\n1. 如果**設定** > **更新**中有適用於 {panel} 的更新，請安裝。\n2. 否則，這項修復事項可能會暫時關閉。當系統為 {panel} 提供可讓 WebView 符合最低版本要求的更新，而且這台面板沒有尚未關閉的更新修復事項時，這項修復事項會重新出現。\n\n[瞭解詳情]({learn_more_url})"
         }
       }
     }

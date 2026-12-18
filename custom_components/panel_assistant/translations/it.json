@@ -3462,7 +3462,7 @@
           "panel_home_pending": "{panel} non ha ancora confermato la sua schermata iniziale. Se Android ti chiede di scegliere una schermata iniziale, seleziona Panel Assistant. Attendi che il pannello torni alla schermata iniziale, poi seleziona di nuovo «Invia» se questa riparazione è ancora aperta.",
           "panel_setup_timeout": "Il tempo di attesa di Home Assistant è scaduto prima che {panel} terminasse. Controlla se restano richieste di configurazione o autorizzazione sul pannello, poi seleziona di nuovo «Invia».",
           "panel_setup_failed": "Home Assistant non ha potuto completare la configurazione su {panel}. Controlla se ci sono messaggi sullo schermo del pannello e segui la guida alle riparazioni prima di riprovare.",
-          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
+          "panel_recovery_refused": "Lo strumento di ripristino su {panel} si è arrestato appena avviato. Seleziona di nuovo «Invia». Se si arresta ancora, invia il rapporto di assistenza.",
           "cannot_connect": "Impossibile connettersi a un endpoint valido sullo stato di funzionamento di Panel Assistant.",
           "invalid_install_address": "Inserisci solo il nome host o l’indirizzo IP del pannello.",
           "install_resolution_failed": "Home Assistant non è riuscito a risolvere l'indirizzo di questo pannello. Controlla l'indirizzo e il DNS locale, quindi riprova.",
@@ -3589,20 +3589,20 @@
       "description": "Puoi continuare a usare Panel Assistant su {panel} e rimuovere le app della configurazione precedente quando vuoi.\n\nSu {panel} sono ancora presenti app della configurazione usata prima di Panel Assistant: {apps}. Ora puoi configurare da Home Assistant tutte le funzioni che offrivano.\n\nPer rimuoverle:\n1. Apri la [pagina di installazione]({panel_install}) del pannello e disinstalla ogni app da lì. Il pannello chiede conferma per ciascuna app. Panel Assistant resta installato.\n2. Questa riparazione scompare la prossima volta che il pannello si connette a Home Assistant.\n\nPer mantenere le app, ignora questa riparazione."
     },
     "renderer_below_floor": {
-      "title": "{panel} gets Home Assistant's older dashboard",
+      "title": "{panel} riceve la versione precedente della plancia di Home Assistant",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Update {panel}'s WebView",
-            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+            "title": "Aggiorna WebView su {panel}",
+            "description": "Il WebView di {panel} usa Chromium {engine}. Questa istanza di Home Assistant offre la plancia moderna a partire da Chromium {floor}. {panel} riceve quindi la versione precedente, che si carica più lentamente e potrebbe non supportare alcune schede personalizzate.\n\nL’aggiornamento a WebView {candidate} è pronto per {panel} e gli permette di raggiungere la versione minima richiesta.\n\nPer risolvere\n1. Seleziona **Invia** per installare subito l’aggiornamento. Se è in attesa anche una versione più recente dell’app del pannello, verrà installata insieme all’aggiornamento. L’installazione può richiedere alcuni minuti. Al termine, la plancia si riavvierà.\n2. Questa riparazione scomparirà quando il pannello comunicherà la nuova versione di WebView.\n\n[Scopri di più]({learn_more_url})"
           }
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
-          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
-          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Questo pannello non è più configurato in Home Assistant.\n\nPer risolvere:\n1. [Apri i dispositivi di Panel Assistant](/config/integrations/integration/panel_assistant) se vuoi aggiungerlo di nuovo.\n2. Altrimenti, chiudi questa finestra.\n\n[Scopri di più]({learn_more_url})",
+          "update_unavailable": "L’aggiornamento di WebView non è più pronto per {panel}.\n\nPer risolvere\n1. Controlla l’aggiornamento di {panel} in **Impostazioni** > **Aggiornamenti**.\n2. Questa riparazione ricomparirà se l’aggiornamento verrà proposto di nuovo.\n\n[Scopri di più]({learn_more_url})",
+          "panel_busy": "Un’altra operazione sta usando {panel}.\n\nPer risolvere\n1. Attendi che termini.\n2. Riapri questa riparazione e seleziona **Invia**.\n\n[Scopri di più]({learn_more_url})",
+          "update_failed": "L’aggiornamento non è stato completato.\n\nPer risolvere\n1. Apri la riparazione dell’aggiornamento del pannello. Indica che cosa ha interrotto l’aggiornamento e che cosa puoi provare a fare.\n\n[Scopri di più]({learn_more_url})",
+          "update_not_confirmed": "L’aggiornamento è terminato, ma Home Assistant non ha potuto confermare che il WebView di {panel} abbia raggiunto la versione minima richiesta. Il pannello potrebbe quindi ricevere ancora la versione precedente della plancia.\n\nPer risolvere\n1. Se in **Impostazioni** > **Aggiornamenti** è disponibile un aggiornamento per {panel}, installalo.\n2. Altrimenti, questa riparazione potrebbe chiudersi per il momento. Ricomparirà quando verrà proposto un aggiornamento che consenta a {panel} di raggiungere la versione minima e non ci saranno riparazioni di aggiornamento aperte per quel pannello.\n\n[Scopri di più]({learn_more_url})"
         }
       }
     }

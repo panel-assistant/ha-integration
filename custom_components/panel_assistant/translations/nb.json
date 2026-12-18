@@ -3462,7 +3462,7 @@
           "panel_home_pending": "{panel} har ikke bekreftet startskjermen ennå. Hvis Android ber deg velge startskjerm, velger du Panel Assistant. Vent til panelet går tilbake til startskjermen, og velg «Send inn» på nytt hvis denne reparasjonen fortsatt er åpen.",
           "panel_setup_timeout": "Ventetiden gikk ut før Home Assistant fikk bekreftet at {panel} var ferdig. Sjekk om det gjenstår oppsett eller godkjenning på panelet, og velg «Send inn» på nytt.",
           "panel_setup_failed": "Home Assistant kunne ikke fullføre oppsettet på {panel}. Sjekk om panelet viser meldinger, og følg reparasjonsveiledningen før du prøver på nytt.",
-          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
+          "panel_recovery_refused": "Hjelpeprogrammet for gjenoppretting på {panel} stoppet med én gang det startet. Velg «Send inn» på nytt. Hvis det stopper igjen, sender du støtterapporten.",
           "cannot_connect": "Kunne ikke koble til et gyldig endepunkt for helsestatus i Panel Assistant.",
           "invalid_install_address": "Enter only the panel hostname or IP address.",
           "install_resolution_failed": "Home Assistant kunne ikke slå opp denne paneladressen. Sjekk adressen og lokal DNS, og prøv på nytt.",
@@ -3589,20 +3589,20 @@
       "description": "Du kan fortsette å bruke Panel Assistant på {panel} og fjerne appene fra det forrige oppsettet når det passer.\n\n{panel} har fremdeles apper fra oppsettet det brukte før Panel Assistant: {apps}. Alt disse appene gjorde, kan nå settes opp fra Home Assistant.\n\nSlik fjerner du dem:\n1. Åpne fanen [Installer]({panel_install}) på panelet og avinstaller hver app der. Panelet ber deg bekrefte for hver app. Panel Assistant forblir installert.\n2. Denne reparasjonen forsvinner neste gang panelet kobler til Home Assistant.\n\nHvis du vil beholde appene, ignorerer du reparasjonen."
     },
     "renderer_below_floor": {
-      "title": "{panel} gets Home Assistant's older dashboard",
+      "title": "{panel} får den eldre versjonen av Home Assistant-dashbordet",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Update {panel}'s WebView",
-            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+            "title": "Oppdater WebView på {panel}",
+            "description": "WebView på {panel} bruker Chromium {engine}. Denne Home Assistant-instansen viser det moderne dashbordet i Chromium {floor} eller nyere. Derfor får {panel} den eldre versjonen, som lastes inn saktere og kanskje ikke støtter enkelte egendefinerte kort.\n\nEn oppdatering til WebView {candidate} er klar for {panel} og oppfyller versjonskravet.\n\nSlik går du videre:\n1. Velg **Send inn** for å installere oppdateringen nå. Hvis en nyere versjon av panelappen også er klar, blir den installert samtidig. Dette kan ta noen minutter, og dashbordet starter på nytt når installasjonen er ferdig.\n2. Denne reparasjonen forsvinner når panelet melder fra om sin nye WebView-versjon.\n\n[Les mer]({learn_more_url})"
           }
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
-          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
-          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Dette panelet er ikke lenger konfigurert i Home Assistant.\n\nSlik går du videre:\n1. [Åpne Panel Assistant-enheter](/config/integrations/integration/panel_assistant) hvis du vil legge det til på nytt.\n2. Ellers kan du lukke dialogen.\n\n[Les mer]({learn_more_url})",
+          "update_unavailable": "WebView-oppdateringen er ikke lenger klar for {panel}.\n\nSlik går du videre:\n1. Se etter oppdateringen for {panel} under **Innstillinger** > **Oppdateringer**.\n2. Denne reparasjonen vises på nytt hvis oppdateringen tilbys igjen.\n\n[Les mer]({learn_more_url})",
+          "panel_busy": "En annen operasjon pågår på {panel}.\n\nSlik går du videre:\n1. Vent til operasjonen er ferdig.\n2. Åpne denne reparasjonen på nytt og velg **Send inn**.\n\n[Les mer]({learn_more_url})",
+          "update_failed": "Oppdateringen ble ikke fullført.\n\nSlik går du videre:\n1. Åpne reparasjonen for panelets oppdatering. Der står det hva som stoppet oppdateringen, og hva du kan prøve videre.\n\n[Les mer]({learn_more_url})",
+          "update_not_confirmed": "Oppdateringen er avsluttet, men Home Assistant kunne ikke bekrefte at WebView på {panel} nå oppfyller versjonskravet. Panelet kan derfor fortsatt få den eldre versjonen av dashbordet.\n\nSlik går du videre:\n1. Hvis en oppdatering for {panel} tilbys under **Innstillinger** > **Oppdateringer**, installer den.\n2. Ellers kan denne reparasjonen forsvinne inntil videre. Den vises igjen når det tilbys en oppdatering som gjør at {panel} oppfyller versjonskravet, og ingen reparasjon for en oppdatering på panelet er åpen.\n\n[Les mer]({learn_more_url})"
         }
       }
     }

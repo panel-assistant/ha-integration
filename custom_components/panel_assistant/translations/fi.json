@@ -3462,7 +3462,7 @@
           "panel_home_pending": "{panel} ei ole vielä vahvistanut aloitusnäyttöään. Jos Android pyytää valitsemaan aloitusnäytön, valitse Panel Assistant. Odota, että paneeli palaa aloitusnäyttöönsä, ja valitse Lähetä uudelleen, jos tämä korjaus on yhä auki.",
           "panel_setup_timeout": "Home Assistant ei ehtinyt saada vahvistusta paneelin {panel} vaiheen päättymisestä. Tarkista, odottaako paneelissa vielä käyttöönotto- tai hyväksyntäkehotteita, ja valitse sitten Lähetä uudelleen.",
           "panel_setup_failed": "Home Assistant ei voinut viimeistellä paneelin {panel} käyttöönottoa. Tarkista paneelin näytössä näkyvät viestit ja noudata Korjausten ohjetta ennen uutta yritystä.",
-          "panel_recovery_refused": "The recovery helper on {panel} stopped as soon as it started. Select Submit again; if it stops again, send the support report.",
+          "panel_recovery_refused": "Paneelin {panel} palautusapuohjelma pysähtyi heti käynnistyttyään. Valitse uudelleen Lähetä. Jos ohjelma pysähtyy taas, lähetä tukiraportti.",
           "cannot_connect": "Kelvolliseen Panel Assistantin toimintakuntorajapintaan ei voitu muodostaa yhteyttä.",
           "invalid_install_address": "Enter only the panel hostname or IP address.",
           "install_resolution_failed": "Home Assistant ei pystynyt selvittämään paneelin osoitetta. Tarkista osoite ja paikallinen DNS ja yritä uudelleen.",
@@ -3589,20 +3589,20 @@
       "description": "Voit jatkaa Panel Assistantin käyttöä paneelissa {panel} ja poistaa aiemman kokoonpanon sovellukset, kun olet valmis.\n\nPaneelissa {panel} on yhä sovelluksia, joita käytettiin ennen Panel Assistantia: {apps}. Niiden kaikki toiminnot voi nyt ottaa käyttöön Home Assistantista.\n\nPoista sovellukset näin:\n1. Avaa paneelin [Asenna-välilehti]({panel_install}) ja poista sovellukset sieltä yksi kerrallaan. Paneeli pyytää vahvistamaan jokaisen poiston. Panel Assistant pysyy asennettuna.\n2. Korjaus poistuu, kun paneeli yhdistää seuraavan kerran Home Assistantiin.\n\nJos haluat pitää sovellukset, ohita tämä korjaus."
     },
     "renderer_below_floor": {
-      "title": "{panel} gets Home Assistant's older dashboard",
+      "title": "{panel} saa vanhemman Home Assistant -kojelautaversion",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Update {panel}'s WebView",
-            "description": "{panel}'s WebView is Chromium {engine}. This Home Assistant gives its modern dashboard to Chromium {floor} or newer, so {panel} gets the legacy build, which loads more slowly and may not run some custom cards.\n\nAn update to WebView {candidate} is ready for {panel} and lifts it above that floor.\n\nTo fix:\n1. Select **Submit** to install the update now. If a newer panel app is also waiting, it installs too. This can take a few minutes, and the dashboard restarts when it finishes.\n2. This Repair goes away once the panel reports its new WebView.\n\n[Learn more]({learn_more_url})"
+            "title": "Päivitä paneelin {panel} WebView",
+            "description": "Paneelin {panel} WebView käyttää Chromiumin versiota {engine}. Tämä Home Assistant tarjoaa uuden kojelautaversion Chromiumin versiosta {floor} alkaen. Siksi paneeli {panel} saa vanhemman version, joka latautuu hitaammin ja jossa jotkin mukautetut kortit eivät välttämättä toimi.\n\nPaneelille {panel} on valmiina päivitys WebView-versioon {candidate}, joka täyttää vähimmäisvaatimuksen.\n\nToimi näin:\n1. Asenna päivitys nyt valitsemalla **Lähetä**. Jos myös paneelisovelluksen päivitys uudempaan versioon on valmis asennettavaksi, sekin asennetaan. Tämä voi kestää muutaman minuutin, ja kojelauta käynnistyy uudelleen asennuksen päätyttyä.\n2. Tämä korjaus poistuu, kun paneeli ilmoittaa uuden WebView-versionsa.\n\n[Lisätietoja]({learn_more_url})"
           }
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "The WebView update is no longer ready for {panel}.\n\nTo fix:\n1. Check {panel}'s update in **Settings** > **Updates**.\n2. This Repair comes back if the update is offered again.\n\n[Learn more]({learn_more_url})",
-          "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
-          "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "The update ended, but Home Assistant could not confirm that {panel} now has a WebView above the floor, so it may still get the legacy dashboard.\n\nTo fix:\n1. If **Settings** > **Updates** offers an update for {panel}, install it.\n2. Otherwise, this Repair may close for now. It comes back when an update that brings {panel} above the floor is offered and no update Repair is open for it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Tätä paneelia ei ole enää määritetty Home Assistant -järjestelmässä.\n\nToimi näin:\n1. [Avaa Panel Assistant -integraation laitteet](/config/integrations/integration/panel_assistant), jos haluat lisätä paneelin uudelleen.\n2. Muussa tapauksessa sulje tämä valintaikkuna.\n\n[Lisätietoja]({learn_more_url})",
+          "update_unavailable": "WebView-päivitys ei ole enää valmis asennettavaksi paneelille {panel}.\n\nToimi näin:\n1. Tarkista paneelin {panel} päivitys kohdasta **Asetukset** > **Päivitykset**.\n2. Tämä korjaus tulee takaisin näkyviin, jos päivitystä tarjotaan uudelleen.\n\n[Lisätietoja]({learn_more_url})",
+          "panel_busy": "Paneelissa {panel} on meneillään toinen toiminto.\n\nToimi näin:\n1. Odota, että toiminto päättyy.\n2. Avaa tämä korjaus uudelleen ja valitse **Lähetä**.\n\n[Lisätietoja]({learn_more_url})",
+          "update_failed": "Päivitys jäi kesken.\n\nToimi näin:\n1. Avaa paneelin päivitystä koskeva korjaus. Siinä kerrotaan, mikä pysäytti päivityksen ja mitä voit kokeilla seuraavaksi.\n\n[Lisätietoja]({learn_more_url})",
+          "update_not_confirmed": "Päivitystoiminto päättyi, mutta Home Assistant ei voinut vahvistaa, että paneelin {panel} WebView nyt täyttää vähimmäisvaatimuksen. Paneeli saattaa edelleen saada vanhemman kojelautaversion.\n\nToimi näin:\n1. Jos kohdassa **Asetukset** > **Päivitykset** tarjotaan päivitystä paneelille {panel}, asenna se.\n2. Muussa tapauksessa tämä korjaus saattaa poistua toistaiseksi näkyvistä. Se palaa näkyviin, kun paneelille {panel} tarjotaan päivitystä, joka täyttää vähimmäisvaatimuksen, eikä paneelin päivitystä koskevaa korjausta ole auki.\n\n[Lisätietoja]({learn_more_url})"
         }
       }
     }
