@@ -287,6 +287,56 @@ async def test_only_current_connection_can_report_logs(
     assert response["error"]["code"] == "session_unknown"
 
 
+async def test_pending_delivery_does_not_hold_startup_wait(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """Bootstrap's wait for pending work must not wait on a slow log destination."""
+    from custom_components.panel_assistant.panel_logs import async_get_log_router
+
+    entered, release = asyncio.Event(), asyncio.Event()
+
+    async def receive(request: web.Request) -> web.Response:
+        entered.set()
+        await release.wait()
+        return web.Response()
+
+    app = web.Application()
+    app.router.add_post("/", receive)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    try:
+        router = async_get_log_router(hass)
+        await router.async_configure(
+            {
+                "destination": {
+                    "protocol": "http",
+                    "host": "127.0.0.1",
+                    "port": runner.addresses[0][1],
+                },
+                "sources": {"app": 5},
+            }
+        )
+        client = await hass_ws_client(hass, hass_read_only_access_token)
+        grant = await _logs(client)
+        await client.send_json_auto_id(_batch(grant["result"]["session"], RECORD))
+        async with asyncio.timeout(5):
+            await entered.wait()
+        # Well inside the delivery's own 10 s limit: only a tracked task waits here.
+        async with asyncio.timeout(2):
+            await hass.async_block_till_done()
+        release.set()
+        accepted = await _receive(client)
+        assert accepted["result"]["accepted"] == 1
+    finally:
+        release.set()
+        await runner.cleanup()
+
+
 async def test_one_outstanding_batch_and_receiver_failure_do_not_queue(
     hass: HomeAssistant,
     entry: MockConfigEntry,
@@ -340,7 +390,7 @@ async def test_one_outstanding_batch_and_receiver_failure_do_not_queue(
         await client.send_json({**batch, "id": 4})
         again = await _receive(client)
         assert again["error"]["code"] == "log_delivery_failed"
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         assert len(deliveries) == 2  # No queued or retried duplicate.
         lines = [json.loads(line) for line in deliveries[0].splitlines()]
         assert len(lines) == 2
