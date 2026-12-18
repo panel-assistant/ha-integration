@@ -274,7 +274,7 @@ async def test_two_panels_deliver_concurrently_and_both_receipts_reload(
         release.set()
         accepted = await _receive(clients[1])
         assert accepted["result"]["accepted"] == 1
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         reloaded = PanelLogRouter(hass)
         await reloaded.async_load()
         hass.data[DOMAIN]["panel_logs"] = reloaded
@@ -292,6 +292,59 @@ async def test_two_panels_deliver_concurrently_and_both_receipts_reload(
                 await _receive(old_client)
             replay = await _send(client, _report(granted["result"]["session"]))
             assert replay["result"]["duplicate"], replay
+    finally:
+        release.set()
+        await runner.cleanup()
+
+
+async def test_pending_delivery_does_not_hold_startup_wait(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """Bootstrap's wait for pending work must not wait on a slow log destination."""
+    import asyncio
+
+    from custom_components.panel_assistant.panel_logs import async_get_log_router
+
+    entered, release = asyncio.Event(), asyncio.Event()
+
+    async def receive(request: web.Request) -> web.Response:
+        entered.set()
+        await release.wait()
+        return web.Response()
+
+    app = web.Application()
+    app.router.add_post("/", receive)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    try:
+        router = async_get_log_router(hass)
+        await router.async_configure(
+            {
+                "destination": {
+                    "protocol": "http",
+                    "host": "127.0.0.1",
+                    "port": runner.addresses[0][1],
+                },
+                "sources": {"app": 5},
+            }
+        )
+        client = await hass_ws_client(hass, hass_read_only_access_token)
+        grant = await _reliable(client)
+        await client.send_json_auto_id(_report(grant["session"]))
+        async with asyncio.timeout(5):
+            await entered.wait()
+        # Well inside the delivery's own 10 s limit: only a tracked task waits here.
+        async with asyncio.timeout(2):
+            await hass.async_block_till_done()
+        release.set()
+        accepted = await _receive(client)
+        assert accepted["result"]["accepted"] == 1
+        assert router.receipts[DID] == {"stream": STREAM, "sequence": 1}
     finally:
         release.set()
         await runner.cleanup()
@@ -348,7 +401,7 @@ async def test_session_lost_during_tcp_connect_does_not_claim_delivery(
             await entered.wait()
         await client.close()
         release.set()
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         monkeypatch.setattr(asyncio, "open_connection", real_connect)
         assert received == []
         assert router.backlog() == []
@@ -356,7 +409,7 @@ async def test_session_lost_during_tcp_connect_does_not_claim_delivery(
         grant = await _reliable(client)
         accepted = await _send(client, _report(grant["session"]))
         assert accepted["result"]["accepted"] == 1
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         assert len(received) == 2
     finally:
         release.set()
@@ -556,7 +609,7 @@ async def test_shutdown_during_delivery_waits_for_actual_receipt_write(
                 if phase == "write":
                     accepted = await _receive(client)
                     assert accepted["result"]["accepted"] == 1
-                await hass.async_block_till_done()
+                await hass.async_block_till_done(wait_background_tasks=True)
             hass.set_state(CoreState.running)
             renewed = PanelLogRouter(hass)
             await renewed.async_load()

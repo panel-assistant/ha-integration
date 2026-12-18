@@ -336,7 +336,7 @@ async def test_one_outstanding_batch_and_receiver_failure_do_not_queue(
         await client.send_json({**batch, "id": 4})
         again = await _receive(client)
         assert again["error"]["code"] == "log_delivery_failed"
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         assert len(deliveries) == 2  # No queued or retried duplicate.
         lines = [json.loads(line) for line in deliveries[0].splitlines()]
         assert len(lines) == 2

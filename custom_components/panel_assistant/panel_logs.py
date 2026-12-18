@@ -609,7 +609,8 @@ class PanelLogRouter:
             connection.send_error(msg["id"], "log_busy", "A log batch is outstanding.")
             return
         self.busy.add(session.did)
-        self.hass.async_create_task(
+        # Panels send batches continuously; a tracked task would hold startup's wait.
+        self.hass.async_create_background_task(
             self._deliver(session, msg, deepcopy(self.policy)),
             f"{DOMAIN} panel logs",
             eager_start=False,
