@@ -34,7 +34,9 @@ from .const import DOMAIN
 from .device import panel_display_name
 from .gestures import (
     DEFAULTS,
+    IGNORE,
     MENU,
+    NONE,
     TARGETS,
     TRIGGERS,
     action,
@@ -97,10 +99,21 @@ _LEGACY_ACTIONS: Final = frozenset(
 )
 
 
+def _predates_gestures(hass: HomeAssistant, entry_id: str) -> bool:
+    """Even before action reports, gesture builds advertised the event channel."""
+    session = async_get_sessions(hass).latest(entry_id)
+    return (
+        session is not None
+        and session.descriptors.get("gesture", {}).get("platform") != "event"
+    )
+
+
 async def _async_panel_gestures(
     hass: HomeAssistant, entry_id: str
 ) -> tuple[dict[str, str] | None, frozenset[str]]:
     """Read overrides and performed actions together in one management request."""
+    if _predates_gestures(hass, entry_id):
+        return None, frozenset()
     session = async_get_sessions(hass).get(entry_id)
     if not session_manages(session):
         return None, _LEGACY_ACTIONS
@@ -252,6 +265,16 @@ async def ws_gestures_set(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Bind one trigger for every panel; panels take it in their sessions."""
+    # A panel may have joined while the card was open. Keep removal and
+    # ignoring a touch separate from assigning an executable action.
+    if msg["action"] not in (NONE, IGNORE) and any(
+        _predates_gestures(hass, entry.entry_id)
+        for entry in hass.config_entries.async_entries(DOMAIN)
+    ):
+        connection.send_error(
+            msg["id"], "gesture_unavailable", "A panel does not support gestures."
+        )
+        return
     shared = async_get_shared_settings(hass)
     if await shared.async_set_gesture(msg["trigger"], msg["action"]):
         async_sidebar_changed(hass, TOPIC)

@@ -217,6 +217,7 @@ async def _connect(
     token: str,
     *,
     did: str = DID,
+    gesture_channel: bool = True,
     overrides: dict[str, str] | None = None,
     offer: dict[str, Any] | None = None,
     capabilities: tuple[str, ...] = ("state", "events", "management"),
@@ -225,7 +226,9 @@ async def _connect(
     changes: dict[str, Any] = {
         "did": did,
         "capabilities": list(capabilities),
-        "channels": [BUTTON_EVENT, GESTURE_EVENT],
+        "channels": [BUTTON_EVENT, GESTURE_EVENT]
+        if gesture_channel
+        else [BUTTON_EVENT],
     }
     if offer is not None:
         changes["shared_settings"] = offer
@@ -716,6 +719,61 @@ async def test_area_lights_act_on_the_panels_own_area(
         assert made == {"turn_off": [{"area_id": area_id}], "turn_on": []}
         assert [call.context.user_id for call in calls[service]] == [user_id]
     panel.stop()
+
+
+@pytest.mark.parametrize("management", [True, False])
+async def test_card_with_a_pre_gesture_panel(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    management: bool,
+) -> None:
+    await _scripts(hass)
+    stable = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        gesture_channel=False,
+        capabilities=("state", "events", "management")
+        if management
+        else ("state", "events"),
+    )
+
+    async def check_card() -> None:
+        view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+        assert not any(group["options"] for group in view["menu"])
+        # A card opened before this panel connected can still submit a choice.
+        reply = await _admin(
+            hass,
+            hass_ws_client,
+            {"type": SET, "trigger": "two_up", "action": "script:script.goodnight"},
+        )
+        assert not reply["success"] and reply["error"]["code"] == "gesture_unavailable"
+        assert async_get_shared_settings(hass).gestures["bindings"] == view["bindings"]
+
+    try:
+        await check_card()
+        await _second_entry(hass, hass_read_only_user.id)
+        recent = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID
+        )
+        try:
+            recent.actions = ["reload", "script:"]
+            await check_card()
+            ignored = await _bind(hass, hass_ws_client, "edge_top", "ignore")
+            assert ignored["bindings"]["edge_top"] == "ignore"
+            cleared = await _bind(hass, hass_ws_client, "edge_top", "none")
+            assert cleared["bindings"]["edge_top"] == "none"
+            stable.stop()
+            await stable.ws.close()
+            await _settle(hass)
+            await check_card()
+        finally:
+            recent.stop()
+    finally:
+        stable.stop()
 
 
 async def test_card_offers_only_actions_shared_by_the_fleet(
