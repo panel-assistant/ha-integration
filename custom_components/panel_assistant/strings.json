@@ -3500,7 +3500,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. [Open the panel’s setup page]({panel_page}) in your browser and sign in with the Home Assistant account you want the panel to use.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. Sign the panel in with the Home Assistant account you want it to use: follow the steps on the panel’s own screen, or [open the panel’s setup page]({panel_page}) in your browser.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Send to the developer",
               "support_report": "Support report",

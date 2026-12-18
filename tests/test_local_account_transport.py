@@ -686,7 +686,13 @@ async def test_setup_sign_in_again_retires_pending_offer(
 @pytest.mark.usefixtures("forced_socket_cleanup")
 @pytest.mark.parametrize("panel_online", [True, False])
 @pytest.mark.parametrize(
-    "cause", ["user_deleted", "user_deactivated", "token_revoked_or_expired"]
+    "cause",
+    [
+        "user_deleted",
+        "user_deactivated",
+        "token_revoked_or_expired",
+        "older_backup_restored",
+    ],
 )
 async def test_panel_whose_managed_sign_in_is_gone_comes_back_by_signing_in_again(
     hass,
@@ -699,8 +705,8 @@ async def test_panel_whose_managed_sign_in_is_gone_comes_back_by_signing_in_agai
 ):
     """Home Assistant no longer holds the panel's grant: a new sign-in is the way back.
 
-    A store restored from an older backup is the same state seen from here:
-    the entry names a grant Home Assistant does not hold.
+    After an older backup is restored, the entry names a grant Home Assistant
+    still holds while the panel presents a newer one it has never seen.
     """
     assert await async_setup_component(hass, "auth", {})
     http = await hass_client_no_auth()
@@ -716,8 +722,10 @@ async def test_panel_whose_managed_sign_in_is_gone_comes_back_by_signing_in_agai
         await hass.auth.async_remove_user(grant.user)
     elif cause == "user_deactivated":
         await hass.auth.async_deactivate_user(grant.user)
-    else:
+    elif cause == "token_revoked_or_expired":
         hass.auth.async_remove_refresh_token(grant)
+    else:
+        managed = "f" * 128
     await hass.async_block_till_done()
 
     # The panel stays bound, and its token is refused as one Home Assistant
@@ -748,4 +756,5 @@ async def test_panel_whose_managed_sign_in_is_gone_comes_back_by_signing_in_agai
     assert (await _hello_as(panel, DID, management=False))["success"]
     assert entry.data[CONF_TRANSPORT_USER_ID] == hass_owner_user.id
     assert CONF_LOCAL_ACCOUNT_REFRESH_ID not in entry.data
+    assert hass.auth.async_get_refresh_token(grant.id) is None
     assert _issue(hass, entry.entry_id) is None
