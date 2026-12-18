@@ -30,6 +30,7 @@ from custom_components.panel_assistant.shared_settings import (
     seed_voice,
 )
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
+from tests.test_gestures import GESTURE_EVENT
 from tests.test_shared_settings import APPLY, StandIn, _settle
 from tests.test_transport import (
     DID,
@@ -172,6 +173,7 @@ async def _panel(
     *,
     did: str = DID,
     capabilities: tuple[str, ...] = FOLLOWS,
+    gestures: bool = False,
     stop_word: bool | None = False,
     central: Any = 1,
     offer: dict[str, Any] | None = None,
@@ -180,6 +182,9 @@ async def _panel(
     hello = _hello(
         did=did, capabilities=list(capabilities), shared_settings=offer or {}
     )
+    if gestures:
+        hello["channels"].append(GESTURE_EVENT)
+        hello["capabilities"].append("events")
     if central is not None:
         # The hello field of an app that follows the central voice settings.
         hello["voice_central"] = central
@@ -474,7 +479,9 @@ async def test_seeded_settings_reach_the_first_panel_after_a_restart_unchanged(
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    alpha = await _panel(hass, hass_ws_client, hass_read_only_access_token)
+    alpha = await _panel(
+        hass, hass_ws_client, hass_read_only_access_token, gestures=True
+    )
     shared = async_get_shared_settings(hass)
     assert alpha.voices == [seeded_store]
     await alpha.report(["okay_nabu"])
