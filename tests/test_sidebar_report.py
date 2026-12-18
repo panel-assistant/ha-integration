@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant import config_entries
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
@@ -366,6 +366,9 @@ async def test_report_excludes_late_warnings_from_the_retired_installation(
         }
     )
 
+    # On the event loop: a plain function runs in the executor, and setting an
+    # asyncio.Event from a worker thread never wakes a test already waiting on it.
+    @callback
     def session_changed(entry_id: str | None, _topic: str) -> None:
         if entry_id == entry.entry_id and sessions.get(entry_id) is None:
             old_disconnected.set()
