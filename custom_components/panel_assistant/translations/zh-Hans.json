@@ -1315,10 +1315,10 @@
             "title": "检查权限",
             "description": "如果 {panel} 上的仪表盘仍可使用，可以等到需要受 Android 权限缺失影响的功能时再处理。\n\n1. 在面板上按照 [Android 权限指南]({permissions_url})操作。在 Android 的 Panel Assistant 应用设置中，允许使用相机以查看面板视频，允许使用麦克风以使用语音助手，并在相关权限可用时允许应用显示 Panel Assistant 通知。\n2. 允许应用修改系统设置，以便调节屏幕亮度；允许它显示在其他应用上层，以便显示导航栏等控件。启用它的无障碍服务，以便在 Android 中执行返回操作和屏幕手势。\n3. 返回此处，提交表单以重新检查。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: this check only reads what {panel} reports, and this Repair stays listed until the permissions are granted."
+              "after_failure": "可以放心关闭此对话框。此检查只读取 {panel} 报告的信息。在授予权限之前，此修复项会保留在列表中。"
             }
           },
           "init": {
@@ -2450,10 +2450,10 @@
             "title": "允许更新",
             "description": "Home Assistant 需要获得 Android 批准，才能更新 {panel}。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 选择“**提交**”，然后在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”并点按“**允许**”。\n3. 获得批准后，在此修复提示中选择“**重试**”，再次尝试更新。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "可以放心关闭此对话框。Home Assistant 已停止等待 {panel}，此修复项会保留在列表中，以便你重试。"
             }
           }
         },
@@ -2544,10 +2544,10 @@
             "title": "允许更新",
             "description": "Home Assistant 需要获得 Android 批准，才能更新 {panel}。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 选择“**提交**”，然后在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”并点按“**允许**”。\n3. 获得批准后，在此修复提示中选择“**重试**”，再次尝试更新。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "可以放心关闭此对话框。Home Assistant 已停止等待 {panel}，此修复项会保留在列表中，以便你重试。"
             }
           },
           "send_report": {
@@ -2654,10 +2654,10 @@
             "title": "允许更新",
             "description": "Home Assistant 需要获得 Android 批准，才能更新 {panel}。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 选择“**提交**”，然后在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”并点按“**允许**”。\n3. 获得批准后，在此修复提示中选择“**重试**”，再次尝试更新。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "可以放心关闭此对话框。Home Assistant 已停止等待 {panel}，此修复项会保留在列表中，以便你重试。"
             }
           }
         },
@@ -2756,10 +2756,10 @@
             "title": "允许更新",
             "description": "Home Assistant 需要获得 Android 批准，才能更新 {panel}。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 选择“**提交**”，然后在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”并点按“**允许**”。\n3. 获得批准后，在此修复提示中选择“**重试**”，再次尝试更新。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "可以放心关闭此对话框。Home Assistant 已停止等待 {panel}，此修复项会保留在列表中，以便你重试。"
             }
           }
         },
@@ -3047,10 +3047,10 @@
             "title": "保留 Home Assistant 中的现有配置",
             "description": "如果墙面仪表盘仍可使用，可以让它们继续运行，等到需要在 Home Assistant 中控制下列面板时再处理。\n\nHome Assistant 暂停了这些控件，等待你确认面板的配置。\n\n1. 在 [Panel Assistant 设备页面]({integration_url})中，检查下列每个名称和网络地址是否都属于你设置过的相应面板。\n2. 仅在每台面板均与现有配置相符时提交此表单，并且只提交一次。Home Assistant 会保留这些配置，包括相应的控件和传感器。\n\n{panels}\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: nothing has changed on the panels listed above, and this Repair stays listed."
+              "after_failure": "可以放心关闭此对话框。上方列出的面板未发生任何变化，此修复项会保留在列表中。"
             }
           },
           "init": {
@@ -3148,10 +3148,10 @@
             "title": "允许更新",
             "description": "Home Assistant 需要获得 Android 批准，才能更新 {panel}。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 选择“**提交**”，然后在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”并点按“**允许**”。\n3. 获得批准后，在此修复提示中选择“**重试**”，再次尝试更新。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "可以放心关闭此对话框。Home Assistant 已停止等待 {panel}，此修复项会保留在列表中，以便你重试。"
             }
           }
         },
@@ -3202,10 +3202,10 @@
             "title": "允许更新",
             "description": "只有由 Home Assistant 发送的更新才需要此授权，可以等到准备更新 {panel} 时再操作。\n\n1. 阅读 [ADB 授权步骤]({approval_url})，然后提交此表单，请面板在自己的屏幕上显示授权提示。\n2. 在 {panel} 上勾选记住此计算机的复选框，然后允许连接。Android 将 Home Assistant 称为计算机。\n3. 在此等待授权完成。此步骤允许 Home Assistant 通过 Android 调试桥 (ADB) 访问面板。准备好之后，再单独启动更新。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "可以放心关闭此对话框。Home Assistant 已停止等待 {panel}，此修复项会保留在列表中，以便你重试。"
             }
           },
           "init": {
@@ -3286,20 +3286,20 @@
             "title": "在 {panel} 上允许 Home Assistant",
             "description": "移除请求可以稍后处理。在你决定是否批准 Home Assistant 的连接期间，Panel Assistant 会继续安装在 {panel} 上。\n\n1. 阅读[恢复步骤]({recovery_url})，然后提交此表单，请面板在自己的屏幕上显示授权提示。\n2. 在 {panel} 上勾选记住此计算机的复选框，然后允许连接。这样 Home Assistant 就能通过 Android 调试桥 (ADB) 访问面板。\n3. 在此等待授权完成。然后将返回移除确认界面。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "可以放心关闭此对话框。Home Assistant 已停止等待 {panel}，此修复项会保留在列表中，以便你重试。"
             }
           },
           "confirm": {
             "title": "从 {panel} 移除 Panel Assistant",
             "description": "移除请求可以稍后处理。在你确认之前，面板会保持现状。\n\n移除 Panel Assistant 后，应用会交还主屏幕、恢复它修改过的厂商应用和设置，然后卸载自身。它在面板上的设置会被删除，仪表盘将不再显示，面板也会从 Home Assistant 中删除。\n\n1. 阅读[移除操作可能对这台面板产生的影响]({risks_url})。部分面板可能无法再打开 Android 设置或使用网络调试，因此可能需要拆开面板才能重新安装应用。\n2. 提交此表单以确认移除。\n\n如果想保留应用，请关闭此对话框，然后取消移除请求。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog neither undoes nor continues the removal on {panel}. This Repair stays listed so you can try again."
+              "after_failure": "关闭此对话框既不会撤销 {panel} 上的移除操作，也不会让该操作继续进行。此修复项会保留在列表中，以便你重试。"
             }
           },
           "send_report": {
@@ -3480,20 +3480,20 @@
             "title": "完成 {panel} 的设置",
             "description": "此操作会立即在 {panel} 上执行安装或更新的最后一步。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 确保 {panel} 已开机并保持连接。\n3. 选择“提交”立即执行此步骤。如果 {panel} 上出现提示，请在面板屏幕上授权 Home Assistant。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: it does not interrupt {panel}, and this Repair stays listed until setup finishes."
+              "after_failure": "可以放心关闭此对话框。关闭不会中断 {panel} 的运行，此修复项会保留在列表中，直到设置完成。"
             }
           },
           "authorize_adb": {
             "title": "允许 Android 调试",
             "description": "Home Assistant 需要获得 {panel} 上 Android 的授权，才能完成设置。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 选择“提交”，让 {panel} 上的 Android 询问是否允许 Home Assistant 使用调试功能。\n\n[了解更多]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "下一步"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "可以放心关闭此对话框。Home Assistant 已停止等待 {panel}，此修复项会保留在列表中，以便你重试。"
             }
           },
           "send_report": {
@@ -3674,7 +3674,7 @@
           "update_unavailable": "{panel} 的 WebView 更新已不再可用。\n\n解决方法：\n1. 在 **设置** > **更新** 中查看 {panel} 的更新。\n2. 如果该更新再次可用，此修复项会重新出现。\n\n[了解更多]({learn_more_url})",
           "panel_busy": "另一项操作正在使用 {panel}。\n\n解决方法：\n1. 等待该操作完成。\n2. 重新打开此修复项，然后选择 **提交**。\n\n[了解更多]({learn_more_url})",
           "update_failed": "更新未完成。\n\n解决方法：\n1. 打开此面板的更新修复项，查看更新中断的原因及后续操作。\n\n[了解更多]({learn_more_url})",
-          "update_not_confirmed": "更新已结束，但 Home Assistant 未能确认 {panel} 上的 WebView 已达到最低版本要求，因此面板可能仍会收到旧版仪表盘。\n\n解决方法：\n1. 如果 **设置** > **更新** 中有适用于 {panel} 的更新，请安装。\n2. 否则，此修复项可能会暂时关闭。当系统为 {panel} 提供能让 WebView 达到最低版本要求的更新，且该面板没有尚未关闭的更新修复项时，此修复项会重新出现。\n\n[了解更多]({learn_more_url})"
+          "update_not_confirmed": "更新已结束，但 Home Assistant 未能确认 {panel} 上的 WebView 已达到最低版本要求，因此面板可能仍会收到旧版仪表盘。\n\n解决方法：\n1. 如果 **设置** > **更新** 中有适用于 {panel} 的更新，请安装。\n2. 否则，此修复项可能会暂时关闭。如果 Home Assistant 确认已安装的 WebView 低于最低版本要求，且 {panel} 有符合最低版本要求的更新，同时该面板没有其他尚未关闭的更新修复项，此修复项就可能重新出现。\n\n[了解更多]({learn_more_url})"
         }
       }
     }
@@ -3806,9 +3806,9 @@
   "selector": {
     "after_failure": {
       "options": {
-        "try_again": "Try again",
-        "send_report": "Send to the developer",
-        "support_report": "Support report"
+        "try_again": "重试",
+        "send_report": "发送给开发者",
+        "support_report": "支持报告"
       }
     }
   }

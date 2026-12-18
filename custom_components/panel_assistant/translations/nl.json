@@ -1315,10 +1315,10 @@
             "title": "Machtigingen controleren",
             "description": "Als het dashboard op {panel} werkt, kan dit wachten tot je een functie nodig hebt waarvoor een Android-machtiging ontbreekt.\n\n1. Volg op het paneel de [handleiding voor Android-machtigingen]({permissions_url}). Geef Panel Assistant in de app-instellingen van Android toegang tot de camera om videobeelden van het paneel te bekijken en tot de microfoon om de spraakassistent te gebruiken. Sta ook meldingen toe, als deze machtiging beschikbaar is, zodat Panel Assistant meldingen kan tonen.\n2. Sta de app toe systeeminstellingen te wijzigen om de helderheid van het scherm aan te passen en over andere apps heen weer te geven om bediening zoals de navigatiebalk te tonen. Schakel de toegankelijkheidsservice van de app in zodat die in Android terug kan gaan en schermgebaren kan uitvoeren.\n3. Ga hierheen terug en verstuur dit formulier om opnieuw te controleren.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: this check only reads what {panel} reports, and this Repair stays listed until the permissions are granted."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. De controle leest alleen wat {panel} meldt. Deze reparatie blijft in de lijst staan totdat de machtigingen zijn verleend."
             }
           },
           "init": {
@@ -2450,10 +2450,10 @@
             "title": "Updates toestaan",
             "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. Home Assistant wacht niet meer op {panel}. Deze reparatie blijft in de lijst staan, zodat je het opnieuw kunt proberen."
             }
           }
         },
@@ -2544,10 +2544,10 @@
             "title": "Updates toestaan",
             "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Bevestig dit formulier, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. Home Assistant wacht niet meer op {panel}. Deze reparatie blijft in de lijst staan, zodat je het opnieuw kunt proberen."
             }
           },
           "send_report": {
@@ -2654,10 +2654,10 @@
             "title": "Updates toestaan",
             "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. Home Assistant wacht niet meer op {panel}. Deze reparatie blijft in de lijst staan, zodat je het opnieuw kunt proberen."
             }
           }
         },
@@ -2756,10 +2756,10 @@
             "title": "Updates toestaan",
             "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. Home Assistant wacht niet meer op {panel}. Deze reparatie blijft in de lijst staan, zodat je het opnieuw kunt proberen."
             }
           }
         },
@@ -3047,10 +3047,10 @@
             "title": "Bestaande configuraties in Home Assistant behouden",
             "description": "Als de dashboards aan de muur nog werken, kun je ze laten draaien tot je de bediening van de genoemde panelen in Home Assistant nodig hebt.\n\nHome Assistant heeft die bediening gepauzeerd terwijl het op bevestiging van de paneelconfiguraties wacht.\n\n1. Controleer bij [Panel Assistant-apparaten]({integration_url}) of elke naam en elk netwerkadres hieronder bij het paneel hoort dat je hebt geconfigureerd.\n2. Verstuur dit formulier één keer en alleen als elk paneel met zijn bestaande configuratie overeenkomt. Home Assistant behoudt die configuraties, inclusief de bediening en sensoren.\n\n{panels}\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: nothing has changed on the panels listed above, and this Repair stays listed."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. Op de hierboven vermelde panelen is niets gewijzigd en deze reparatie blijft in de lijst staan."
             }
           },
           "init": {
@@ -3148,10 +3148,10 @@
             "title": "Updates toestaan",
             "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Gebruik de **verzendknop**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. Home Assistant wacht niet meer op {panel}. Deze reparatie blijft in de lijst staan, zodat je het opnieuw kunt proberen."
             }
           }
         },
@@ -3202,10 +3202,10 @@
             "title": "Updates toestaan",
             "description": "Deze goedkeuring is alleen nodig voor updates die Home Assistant verstuurt. Je kunt dus wachten tot je {panel} wilt updaten.\n\n1. Lees de [stappen voor ADB-goedkeuring]({approval_url}) en verstuur dit formulier om het paneel te vragen het verzoek op zijn eigen scherm te tonen.\n2. Vink op {panel} het vakje aan om deze computer te onthouden en sta de verbinding toe. Android noemt Home Assistant een computer.\n3. Wacht hier tot de goedkeuring is afgerond. Hiermee geef je Home Assistant toegang via de Android Debug Bridge (ADB). Start de update afzonderlijk wanneer je eraan toe bent.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. Home Assistant wacht niet meer op {panel}. Deze reparatie blijft in de lijst staan, zodat je het opnieuw kunt proberen."
             }
           },
           "init": {
@@ -3286,20 +3286,20 @@
             "title": "Home Assistant toestaan op {panel}",
             "description": "Het verwijderingsverzoek kan wachten. Panel Assistant blijft op {panel} geïnstalleerd terwijl je beslist of je de verbinding van Home Assistant goedkeurt.\n\n1. Lees de [herstelstappen]({recovery_url}) en verstuur dit formulier om het paneel te vragen het goedkeuringsverzoek op zijn eigen scherm te tonen.\n2. Vink op {panel} het vakje aan om deze computer te onthouden en sta de verbinding toe. Hiermee geef je Home Assistant toegang via de Android Debug Bridge (ADB).\n3. Wacht hier tot de goedkeuring is afgerond. Je keert daarna terug naar de vraag over het verwijderen.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. Home Assistant wacht niet meer op {panel}. Deze reparatie blijft in de lijst staan, zodat je het opnieuw kunt proberen."
             }
           },
           "confirm": {
             "title": "Panel Assistant van {panel} halen",
             "description": "Het verwijderingsverzoek kan wachten. Het paneel blijft zoals het is tot je het verzoek bevestigt.\n\nAls je Panel Assistant verwijdert, geeft de app het startscherm terug, herstelt hij de apps en instellingen van de fabrikant die hij heeft gewijzigd en verwijdert hij zichzelf. Zijn instellingen op het paneel worden gewist, zijn dashboard verdwijnt en het paneel wordt uit Home Assistant verwijderd.\n\n1. Lees [welke gevolgen verwijderen voor dit paneel kan hebben]({risks_url}). Sommige panelen verliezen de toegang tot de Android-instellingen of tot foutopsporing via het netwerk. Daardoor kun je de app mogelijk alleen opnieuw installeren door het paneel open te maken.\n2. Verstuur dit formulier om het verwijderen te bevestigen.\n\nAls je de app wilt behouden, sluit dit venster dan en annuleer het verwijderingsverzoek.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog neither undoes nor continues the removal on {panel}. This Repair stays listed so you can try again."
+              "after_failure": "Als je dit dialoogvenster sluit, wordt de verwijdering op {panel} niet ongedaan gemaakt en ook niet voortgezet. Deze reparatie blijft in de lijst staan, zodat je het opnieuw kunt proberen."
             }
           },
           "send_report": {
@@ -3480,20 +3480,20 @@
             "title": "Rond de configuratie van {panel} af",
             "description": "Hiermee wordt de laatste stap van de installatie of update nu uitgevoerd op {panel}.\n\nOm dit op te lossen:\n1. Lees [de hulp bij Reparaties]({learn_more_url}).\n2. Zorg dat {panel} aanstaat en verbonden is.\n3. Selecteer Verzenden om de stap nu uit te voeren. Als er op {panel} een toestemmingsvraag verschijnt, geef Home Assistant dan toestemming op het scherm van het paneel.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: it does not interrupt {panel}, and this Repair stays listed until setup finishes."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. De werking van {panel} wordt daardoor niet onderbroken. Deze reparatie blijft in de lijst staan totdat de configuratie is afgerond."
             }
           },
           "authorize_adb": {
             "title": "Android-foutopsporing toestaan",
             "description": "Home Assistant heeft toestemming van Android op {panel} nodig om de configuratie af te ronden.\n\nOm dit op te lossen:\n1. Lees [de hulp bij Reparaties]({learn_more_url}).\n2. Selecteer Verzenden om Android op {panel} te vragen of Home Assistant foutopsporing mag gebruiken.\n\n[Meer informatie]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "Wat wil je nu doen?"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Je kunt dit dialoogvenster veilig sluiten. Home Assistant wacht niet meer op {panel}. Deze reparatie blijft in de lijst staan, zodat je het opnieuw kunt proberen."
             }
           },
           "send_report": {
@@ -3674,7 +3674,7 @@
           "update_unavailable": "De WebView-update staat niet meer klaar voor {panel}.\n\nOm dit op te lossen:\n1. Controleer de update voor {panel} onder **Instellingen** > **Updates**.\n2. Deze reparatie verschijnt opnieuw als de update weer wordt aangeboden.\n\n[Meer informatie]({learn_more_url})",
           "panel_busy": "Er is een andere bewerking bezig op {panel}.\n\nOm dit op te lossen:\n1. Wacht tot die klaar is.\n2. Open deze reparatie opnieuw en kies **Verzenden of Verzend**.\n\n[Meer informatie]({learn_more_url})",
           "update_failed": "De update is niet afgerond.\n\nOm dit op te lossen:\n1. Open de reparatie voor de update van het paneel. Daar staat waardoor de update is gestopt en wat je vervolgens kunt proberen.\n\n[Meer informatie]({learn_more_url})",
-          "update_not_confirmed": "De update is afgelopen, maar Home Assistant kon niet bevestigen dat WebView op {panel} nu aan de minimale versievereiste voldoet. Daardoor krijgt het paneel mogelijk nog steeds het oudere dashboard.\n\nOm dit op te lossen:\n1. Als er onder **Instellingen** > **Updates** een update voor {panel} wordt aangeboden, installeer die dan.\n2. Anders kan deze reparatie voorlopig verdwijnen. Ze verschijnt opnieuw zodra er een update wordt aangeboden waarmee {panel} aan de minimale versievereiste voldoet en er voor het paneel geen reparatie voor een update openstaat.\n\n[Meer informatie]({learn_more_url})"
+          "update_not_confirmed": "De update is afgelopen, maar Home Assistant kon niet bevestigen dat WebView op {panel} nu aan de minimale versievereiste voldoet. Daardoor krijgt het paneel mogelijk nog steeds het oudere dashboard.\n\nOm dit op te lossen:\n1. Als er onder **Instellingen** > **Updates** een update voor {panel} wordt aangeboden, installeer die dan.\n2. Anders kan deze reparatie voorlopig verdwijnen. Deze kan opnieuw verschijnen als Home Assistant bevestigt dat de geïnstalleerde versie van WebView onder de minimumversie ligt, voor {panel} een update beschikbaar is die aan de minimale versievereiste voldoet en er voor het paneel geen andere reparatie voor een update openstaat.\n\n[Meer informatie]({learn_more_url})"
         }
       }
     }
@@ -3806,9 +3806,9 @@
   "selector": {
     "after_failure": {
       "options": {
-        "try_again": "Try again",
-        "send_report": "Send to the developer",
-        "support_report": "Support report"
+        "try_again": "Opnieuw proberen",
+        "send_report": "Naar de ontwikkelaar sturen",
+        "support_report": "Ondersteuningsrapport"
       }
     }
   }

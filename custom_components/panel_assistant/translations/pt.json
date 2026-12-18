@@ -1315,10 +1315,10 @@
             "title": "Verificar permissões",
             "description": "Se o painel de controlo de {panel} está a funcionar, pode esperar até precisar de uma função afetada pela falta de uma permissão do Android.\n\n1. No painel, siga o [guia de permissões do Android]({permissions_url}). Nas definições do Android para a aplicação Panel Assistant, permita o acesso à câmara para ver vídeo do painel, o acesso ao microfone para usar o assistente de voz e, quando disponíveis, as notificações para mostrar as do Panel Assistant.\n2. Permita que a aplicação altere as definições do sistema para ajustar o brilho do ecrã e que apareça por cima de outras aplicações para mostrar controlos como a barra de navegação. Ative o serviço de acessibilidade da aplicação para que possa voltar atrás no Android e fazer gestos no ecrã.\n3. Volte aqui e submeta este formulário para verificar novamente.\n\n[Saiba mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: this check only reads what {panel} reports, and this Repair stays listed until the permissions are granted."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. A verificação limita-se a ler os dados comunicados por {panel} e a reparação mantém-se na lista até as permissões serem concedidas."
             }
           },
           "init": {
@@ -2450,10 +2450,10 @@
             "title": "Permitir atualizações",
             "description": "O Home Assistant precisa de autorização do Android para atualizar {panel}.\n\nPara resolver:\n1. Leia os [passos para autorizar o ADB]({approval_url}).\n2. Selecione **Enviar**. Depois, em {panel}, assinale **Permitir sempre a partir deste computador** (Always allow from this computer) e toque em **Permitir** (Allow).\n3. Depois de autorizar, selecione **Tentar novamente** nesta Reparação para repetir a atualização.\n\n[Saber mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. O Home Assistant já deixou de aguardar por {panel} e a reparação mantém-se na lista para que possa tentar novamente."
             }
           }
         },
@@ -2544,10 +2544,10 @@
             "title": "Permitir atualizações",
             "description": "O Home Assistant precisa de autorização do Android para atualizar {panel}.\n\nPara resolver:\n1. Leia os [passos para autorizar o ADB]({approval_url}).\n2. Selecione **Enviar**. Depois, em {panel}, assinale **Permitir sempre a partir deste computador** (Always allow from this computer) e toque em **Permitir** (Allow).\n3. Depois de autorizar, selecione **Tentar novamente** nesta Reparação para repetir a atualização.\n\n[Saber mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. O Home Assistant já deixou de aguardar por {panel} e a reparação mantém-se na lista para que possa tentar novamente."
             }
           },
           "send_report": {
@@ -2654,10 +2654,10 @@
             "title": "Permitir atualizações",
             "description": "O Home Assistant precisa de autorização do Android para atualizar {panel}.\n\nPara resolver:\n1. Leia os [passos para autorizar o ADB]({approval_url}).\n2. Selecione **Enviar**. Depois, em {panel}, assinale **Permitir sempre a partir deste computador** (Always allow from this computer) e toque em **Permitir** (Allow).\n3. Depois de autorizar, selecione **Tentar novamente** nesta Reparação para repetir a atualização.\n\n[Saber mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. O Home Assistant já deixou de aguardar por {panel} e a reparação mantém-se na lista para que possa tentar novamente."
             }
           }
         },
@@ -2756,10 +2756,10 @@
             "title": "Permitir atualizações",
             "description": "O Home Assistant precisa de autorização do Android para atualizar {panel}.\n\nPara resolver:\n1. Leia os [passos para autorizar o ADB]({approval_url}).\n2. Selecione **Enviar**. Depois, em {panel}, assinale **Permitir sempre a partir deste computador** (Always allow from this computer) e toque em **Permitir** (Allow).\n3. Depois de autorizar, selecione **Tentar novamente** nesta Reparação para repetir a atualização.\n\n[Saber mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. O Home Assistant já deixou de aguardar por {panel} e a reparação mantém-se na lista para que possa tentar novamente."
             }
           }
         },
@@ -3047,10 +3047,10 @@
             "title": "Manter as configurações existentes no Home Assistant",
             "description": "Se os painéis de controlo de parede ainda funcionam, pode deixá-los a funcionar até precisar dos controlos dos painéis indicados no Home Assistant.\n\nO Home Assistant suspendeu esses controlos até que confirme as configurações dos painéis.\n\n1. Em [Dispositivos do Panel Assistant]({integration_url}), confirme que cada nome e endereço de rede abaixo correspondem ao painel que configurou.\n2. Submeta o formulário uma única vez e apenas se todos os painéis corresponderem às configurações existentes. O Home Assistant mantém essas configurações, incluindo os controlos e sensores.\n\n{panels}\n\n[Saiba mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: nothing has changed on the panels listed above, and this Repair stays listed."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. Nada mudou nos painéis indicados acima e a reparação mantém-se na lista."
             }
           },
           "init": {
@@ -3148,10 +3148,10 @@
             "title": "Permitir atualizações",
             "description": "O Home Assistant precisa de autorização do Android para atualizar {panel}.\n\nPara resolver:\n1. Leia os [passos para autorizar o ADB]({approval_url}).\n2. Selecione **Enviar**. Depois, em {panel}, assinale **Permitir sempre a partir deste computador** (Always allow from this computer) e toque em **Permitir** (Allow).\n3. Depois de autorizar, selecione **Tentar novamente** nesta Reparação para repetir a atualização.\n\n[Saber mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. O Home Assistant já deixou de aguardar por {panel} e a reparação mantém-se na lista para que possa tentar novamente."
             }
           }
         },
@@ -3202,10 +3202,10 @@
             "title": "Permitir atualizações",
             "description": "Apenas as atualizações enviadas pelo Home Assistant precisam desta autorização. Pode esperar até querer atualizar {panel}.\n\n1. Leia os [passos de autorização do ADB]({approval_url}) e submeta este formulário para pedir ao painel que mostre um pedido de autorização no seu ecrã.\n2. Em {panel}, selecione a caixa para memorizar este computador e permita a ligação. O Android refere-se ao Home Assistant como um computador.\n3. Aguarde aqui até a autorização estar concluída. Este passo concede ao Home Assistant acesso através do Android Debug Bridge (ADB). Inicie a atualização separadamente quando quiser.\n\n[Saiba mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. O Home Assistant já deixou de aguardar por {panel} e a reparação mantém-se na lista para que possa tentar novamente."
             }
           },
           "init": {
@@ -3286,20 +3286,20 @@
             "title": "Permitir o Home Assistant em {panel}",
             "description": "O pedido de remoção pode esperar. O Panel Assistant fica instalado em {panel} enquanto decide se autoriza a ligação do Home Assistant.\n\n1. Leia os [passos de recuperação]({recovery_url}) e submeta este formulário para pedir ao painel que mostre um pedido de autorização no seu ecrã.\n2. Em {panel}, selecione a caixa para memorizar este computador e permita a ligação. Isto concede ao Home Assistant acesso através do Android Debug Bridge (ADB).\n3. Aguarde aqui até a autorização estar concluída. Voltará à pergunta sobre a remoção.\n\n[Saiba mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. O Home Assistant já deixou de aguardar por {panel} e a reparação mantém-se na lista para que possa tentar novamente."
             }
           },
           "confirm": {
             "title": "Remover o Panel Assistant de {panel}",
             "description": "O pedido de remoção pode esperar e deixa o painel como está até que confirme.\n\nSe remover o Panel Assistant, a aplicação devolve o controlo do ecrã inicial, restaura as aplicações e definições do fabricante que alterou e desinstala-se. As definições da aplicação no painel são apagadas, o painel de controlo deixa de aparecer e o painel é eliminado do Home Assistant.\n\n1. Leia [os possíveis efeitos da remoção neste painel]({risks_url}). Alguns painéis perdem o acesso às definições do Android ou à depuração por rede, o que pode impedir a reinstalação da aplicação sem abrir fisicamente o painel.\n2. Submeta este formulário para confirmar a remoção.\n\nSe quiser manter a aplicação, feche esta janela e cancele o pedido de remoção.\n\n[Saiba mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog neither undoes nor continues the removal on {panel}. This Repair stays listed so you can try again."
+              "after_failure": "Fechar esta caixa de diálogo não reverte nem faz avançar a remoção em {panel}. A reparação mantém-se na lista para que possa tentar novamente."
             }
           },
           "send_report": {
@@ -3480,20 +3480,20 @@
             "title": "Concluir a configuração de {panel}",
             "description": "Isto executa agora o último passo da instalação ou atualização em {panel}.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Confirme que {panel} está ligado e tem ligação à rede.\n3. Selecione Enviar para executar o passo agora. Se aparecer um pedido em {panel}, autorize o Home Assistant no ecrã do painel.\n\n[Saber mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: it does not interrupt {panel}, and this Repair stays listed until setup finishes."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. O fecho não interrompe o funcionamento de {panel} e a reparação mantém-se na lista até a configuração terminar."
             }
           },
           "authorize_adb": {
             "title": "Permitir a depuração do Android",
             "description": "O Home Assistant precisa de uma autorização do Android em {panel} para concluir a configuração.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Enviar para pedir ao Android em {panel} que permita ao Home Assistant usar a depuração.\n\n[Saber mais]({learn_more_url})",
             "data": {
-              "after_failure": "What to do now"
+              "after_failure": "O que fazer agora"
             },
             "data_description": {
-              "after_failure": "Closing this dialog is safe: Home Assistant has stopped waiting for {panel}, and this Repair stays listed so you can try again."
+              "after_failure": "Pode fechar esta caixa de diálogo em segurança. O Home Assistant já deixou de aguardar por {panel} e a reparação mantém-se na lista para que possa tentar novamente."
             }
           },
           "send_report": {
@@ -3674,7 +3674,7 @@
           "update_unavailable": "A atualização do WebView já não está pronta para {panel}.\n\nPara resolver\n1. Verifique a atualização de {panel} em **Configuração** > **Atualizações**.\n2. Esta reparação volta a aparecer se a atualização for novamente disponibilizada.\n\n[Saber mais]({learn_more_url})",
           "panel_busy": "Outra operação está a usar {panel}.\n\nPara resolver\n1. Aguarde que termine.\n2. Volte a abrir esta reparação e selecione **Enviar**.\n\n[Saber mais]({learn_more_url})",
           "update_failed": "A atualização não foi concluída.\n\nPara resolver\n1. Abra a reparação da atualização do painel. Lá encontrará o motivo da interrupção e os passos que pode tentar a seguir.\n\n[Saber mais]({learn_more_url})",
-          "update_not_confirmed": "A atualização terminou, mas o Home Assistant não conseguiu confirmar que o WebView de {panel} já atingiu a versão mínima exigida. Assim, o painel poderá continuar a receber a versão anterior do painel de controlo.\n\nPara resolver\n1. Se houver uma atualização para {panel} em **Configuração** > **Atualizações**, instale-a.\n2. Caso contrário, esta reparação poderá fechar por agora. Voltará a aparecer quando for disponibilizada uma atualização que permita a {panel} atingir a versão mínima e não estiver aberta nenhuma reparação de atualização para esse painel.\n\n[Saber mais]({learn_more_url})"
+          "update_not_confirmed": "A atualização terminou, mas o Home Assistant não conseguiu confirmar que o WebView de {panel} já atingiu a versão mínima exigida. Assim, o painel poderá continuar a receber a versão anterior do painel de controlo.\n\nPara resolver\n1. Se houver uma atualização para {panel} em **Configuração** > **Atualizações**, instale-a.\n2. Caso contrário, esta reparação poderá fechar por agora. Poderá voltar a aparecer quando o Home Assistant confirmar que a versão do WebView instalada é inferior à mínima exigida, houver uma atualização para {panel} que cumpra esse requisito e não estiver aberta nenhuma outra reparação de atualização para esse painel.\n\n[Saber mais]({learn_more_url})"
         }
       }
     }
@@ -3806,9 +3806,9 @@
   "selector": {
     "after_failure": {
       "options": {
-        "try_again": "Try again",
-        "send_report": "Send to the developer",
-        "support_report": "Support report"
+        "try_again": "Tentar novamente",
+        "send_report": "Enviar ao programador",
+        "support_report": "Relatório de suporte"
       }
     }
   }
