@@ -453,6 +453,7 @@
     "systemLanguageDesc": "Мова екранів самого Panel Assistant на всіх панелях.",
     "systemUpdates": "Автоматично оновлювати панелі",
     "systemUpdatesDesc": "Після оновлення Panel Assistant установлює новішу програму на кожну панель, по одній за раз. Вимкнена панель установлює її, коли знову стає доступною.",
+    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
     "systemLanguageNote": "У режимі «Автоматично» кожна панель використовує мову користувача, під обліковим записом якого вона входить у Home Assistant.",
     "systemLanguageAuto": "Автоматично",
     "systemNotifications": "Сповіщення на панелі",

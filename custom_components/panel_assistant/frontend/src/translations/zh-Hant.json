@@ -390,6 +390,7 @@
     "systemLanguageDesc": "此語言適用於所有面板上 Panel Assistant 本身的畫面。",
     "systemUpdates": "自動更新面板",
     "systemUpdatesDesc": "Panel Assistant 更新後，會在所有面板上逐台安裝較新的應用程式。已關閉的面板會在恢復可用時安裝。",
+    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
     "systemLanguageNote": "選擇「自動」時，各面板會跟隨登入 Home Assistant 所用帳號的語言。",
     "systemLanguageAuto": "自動",
     "systemNotifications": "面板通知",

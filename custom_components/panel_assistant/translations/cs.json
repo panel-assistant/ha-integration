@@ -22,7 +22,8 @@
     "panel_install_recovery_pm_failed": "Android nedokázal aktualizaci nainstalovat. Zkontrolujte vnitřní úložiště panelu a postupujte podle průvodce obnovením. Poté zvolte „Zkusit znovu“. Pokud se problém opakuje, uložte zprávu pro podporu.",
     "panel_install_recovery_unknown_reply": "Instalační program panelu neupřesnil výsledek instalace. Než zvolíte „Zkusit znovu“, zkontrolujte nainstalovanou verzi a volné místo ve vnitřním úložišti panelu. Pokud se problém opakuje, uložte zprávu pro podporu.",
     "panel_install_recovery_helper_failure": "Instalační program panelu oznámil neúspěch, ale neuvedl důvod. Zkontrolujte, kolik místa zbývá ve vnitřním úložišti panelu, a zvolte „Zkusit znovu“. Pokud se problém opakuje, uložte zprávu pro podporu.",
-    "install_portal_verifier": "Na zařízení Meta Portal vypne Panel Assistant ověřování balíčků v Androidu, aby se jeho aplikace mohla sama aktualizovat. Portal pak před instalací nových aplikací přestane kontrolovat, zda je podepsala společnost Meta. Ověřování znovu zapnete volbou „Odebrat z tohoto panelu“ v možnostech Panel Assistant pro daný panel."
+    "install_portal_verifier": "Na zařízení Meta Portal vypne Panel Assistant ověřování balíčků v Androidu, aby se jeho aplikace mohla sama aktualizovat. Portal pak před instalací nových aplikací přestane kontrolovat, zda je podepsala společnost Meta. Ověřování znovu zapnete volbou „Odebrat z tohoto panelu“ v možnostech Panel Assistant pro daný panel.",
+    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
   },
   "config": {
     "flow_title": "{name}",
@@ -2400,7 +2401,7 @@
         "step": {
           "init": {
             "title": "Zkontrolujte instalaci na panelu",
-            "description": "Pokud panel stále zobrazuje váš řídicí panel, můžete ho dál používat a nedokončenou aktualizaci řešit později.\n\nHome Assistant nedokázal ověřit, že se aktualizace Panel Assistant dokončila.\n\n1. Ověřte, že je panel zapnutý a připojený ke své obvyklé síti Wi-Fi nebo kabelové síti a otevřete na něm Panel Assistant.\n2. Otevřete zde zprávu pro podporu a přečtěte si zaznamenanou chybu. Po kontrole chyby pokus opakujte.\n\n[Postup obnovy]({repair_url}) · [Další informace]({learn_more_url})",
+            "description": "Pokud panel stále zobrazuje váš řídicí panel, můžete ho dál používat a nedokončenou aktualizaci řešit později.\n\nHome Assistant nedokázal ověřit, že se aktualizace Panel Assistant dokončila.\n\n1. Ověřte, že je panel zapnutý a připojený ke své obvyklé síti Wi-Fi nebo kabelové síti a otevřete na něm Panel Assistant.\n2. Otevřete zde zprávu pro podporu a přečtěte si zaznamenanou chybu. Po kontrole chyby pokus opakujte.\n\n[Postup obnovy]({repair_url}) · [Další informace]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2502,7 +2503,7 @@
         "step": {
           "init": {
             "title": "Zkontrolujte instalaci na panelu",
-            "description": "Pokud panel stále zobrazuje váš řídicí panel, můžete ho dál používat a nedokončenou aktualizaci řešit později.\n\nHome Assistant nedokázal ověřit, že se aktualizace Panel Assistant dokončila.\n\n1. Ověřte, že je panel zapnutý a připojený ke své obvyklé síti Wi-Fi nebo kabelové síti a otevřete na něm Panel Assistant.\n2. {panel_install_guidance}\n\n[Postup obnovy]({repair_url}) · [Další informace]({learn_more_url})",
+            "description": "Pokud panel stále zobrazuje váš řídicí panel, můžete ho dál používat a nedokončenou aktualizaci řešit později.\n\nHome Assistant nedokázal ověřit, že se aktualizace Panel Assistant dokončila.\n\n1. Ověřte, že je panel zapnutý a připojený ke své obvyklé síti Wi-Fi nebo kabelové síti a otevřete na něm Panel Assistant.\n2. {panel_install_guidance}\n\n[Postup obnovy]({repair_url}) · [Další informace]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2604,7 +2605,7 @@
         "step": {
           "init": {
             "title": "Zkontrolujte instalaci na panelu",
-            "description": "Pokud panel stále zobrazuje váš řídicí panel, můžete ho dál používat a nedokončenou aktualizaci řešit později.\n\nPřed selháním probíhal přenos aktualizace rychlostí přibližně {transfer_rate} KB/s.\n\n1. Zkontrolujte připojení panelu k síti Wi-Fi nebo ke kabelové síti. Restartujte panel a poté zvolte možnost zkusit aktualizaci znovu. Viz [postup obnovy]({repair_url}).\n2. Pokud se to opět nepodaří, zkontrolujte zprávu pro podporu a řiďte se [postupem obnovy]({repair_url}).\n\n[Další informace]({learn_more_url})",
+            "description": "Pokud panel stále zobrazuje váš řídicí panel, můžete ho dál používat a nedokončenou aktualizaci řešit později.\n\nPřed selháním probíhal přenos aktualizace rychlostí přibližně {transfer_rate} KB/s.\n\n1. Zkontrolujte připojení panelu k síti Wi-Fi nebo ke kabelové síti. Restartujte panel a poté zvolte možnost zkusit aktualizaci znovu. Viz [postup obnovy]({repair_url}).\n2. Pokud se to opět nepodaří, zkontrolujte zprávu pro podporu a řiďte se [postupem obnovy]({repair_url}).\n\n[Další informace]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2706,7 +2707,7 @@
         "step": {
           "init": {
             "title": "Zkontrolujte instalaci na panelu",
-            "description": "Panel Assistant je nainstalovaný. Jestliže se řídicí panel stále načítá a funguje, může aktualizace jádra prohlížeče počkat.\n\nAktualizace komponenty WebView (jádra prohlížeče) se nedokončila.\n\n{webview_guidance}\n\n1. Otevřete na panelu Panel Assistant a zkontrolujte, zda se jeho řídicí panel načte.\n2. Před dalším pokusem postupujte podle [návodu k aktualizaci WebView pro váš model]({webview_guide_url}) a ve zprávě pro podporu si přečtěte zaznamenanou příčinu.\n\n[Další informace]({learn_more_url})",
+            "description": "Panel Assistant je nainstalovaný. Jestliže se řídicí panel stále načítá a funguje, může aktualizace jádra prohlížeče počkat.\n\nAktualizace komponenty WebView (jádra prohlížeče) se nedokončila.\n\n{webview_guidance}\n\n1. Otevřete na panelu Panel Assistant a zkontrolujte, zda se jeho řídicí panel načte.\n2. Před dalším pokusem postupujte podle [návodu k aktualizaci WebView pro váš model]({webview_guide_url}) a ve zprávě pro podporu si přečtěte zaznamenanou příčinu.\n\n[Další informace]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -2807,7 +2808,7 @@
         "step": {
           "init": {
             "title": "Zkontrolujte instalaci na panelu",
-            "description": "Pokud panel stále zobrazuje váš řídicí panel, můžete ho dál používat a neúspěšný pokus řešit později.\n\nOpakovaný pokus se nedokončil. Chyba i zpráva jsou stále k dispozici.\n\n1. Ověřte, že je panel zapnutý a připojený ke své obvyklé síti Wi-Fi nebo kabelové síti a otevřete na něm Panel Assistant.\n2. Před dalším pokusem otevřete zdejší zprávu pro podporu a přečtěte si zaznamenanou chybu. Vymazáním chyby instalaci nepovolíte.\n\n[Postup obnovy]({repair_url}) · [Další informace]({learn_more_url})",
+            "description": "Pokud panel stále zobrazuje váš řídicí panel, můžete ho dál používat a neúspěšný pokus řešit později.\n\nOpakovaný pokus se nedokončil. Chyba i zpráva jsou stále k dispozici.\n\n1. Ověřte, že je panel zapnutý a připojený ke své obvyklé síti Wi-Fi nebo kabelové síti a otevřete na něm Panel Assistant.\n2. Před dalším pokusem otevřete zdejší zprávu pro podporu a přečtěte si zaznamenanou chybu. Vymazáním chyby instalaci nepovolíte.\n\n[Postup obnovy]({repair_url}) · [Další informace]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",
@@ -3098,7 +3099,7 @@
         "step": {
           "init": {
             "title": "Zkontrolujte instalaci na panelu",
-            "description": "Pokud panel {panel} funguje podle očekávání, můžete ho dál používat a aktualizace povolit, až je budete potřebovat.\n\nHome Assistant zatím nemá oprávnění panel aktualizovat.\n\n1. Zvolte možnost povolit aktualizace, odešlete formulář ke schválení a potvrďte výzvu na panelu {panel}.\n2. Vraťte se k této opravě a zvolte možnost aktualizaci zkusit znovu.\n\n[Postup obnovy]({repair_url}) · [Další informace]({learn_more_url})",
+            "description": "Pokud panel {panel} funguje podle očekávání, můžete ho dál používat a aktualizace povolit, až je budete potřebovat.\n\nHome Assistant zatím nemá oprávnění panel aktualizovat.\n\n1. Zvolte možnost povolit aktualizace, odešlete formulář ke schválení a potvrďte výzvu na panelu {panel}.\n2. Vraťte se k této opravě a zvolte možnost aktualizaci zkusit znovu.\n\n[Postup obnovy]({repair_url}) · [Další informace]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",

@@ -22,7 +22,8 @@
     "panel_install_recovery_pm_failed": "Android kon de update niet installeren. Controleer de interne opslag van het paneel en volg de herstelhandleiding voordat je Opnieuw proberen selecteert. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
     "panel_install_recovery_unknown_reply": "Het installatieprogramma van het paneel heeft de uitkomst niet toegelicht. Controleer de geïnstalleerde versie en hoeveel interne opslagruimte er op het paneel vrij is voordat je Opnieuw proberen selecteert. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
     "panel_install_recovery_helper_failure": "Het installatieprogramma van het paneel heeft een fout gemeld zonder opgaaf van reden. Controleer hoeveel interne opslagruimte er op het paneel vrij is en selecteer daarna Opnieuw proberen. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
-    "install_portal_verifier": "Op een Meta Portal schakelt Panel Assistant de pakketverificatie van Android uit, zodat de app zichzelf kan bijwerken. De Portal controleert dan vóór de installatie van nieuwe apps niet meer of die door Meta zijn ondertekend. Kies in de opties van Panel Assistant voor het paneel ‘Van dit paneel verwijderen’ om de pakketverificatie weer in te schakelen."
+    "install_portal_verifier": "Op een Meta Portal schakelt Panel Assistant de pakketverificatie van Android uit, zodat de app zichzelf kan bijwerken. De Portal controleert dan vóór de installatie van nieuwe apps niet meer of die door Meta zijn ondertekend. Kies in de opties van Panel Assistant voor het paneel ‘Van dit paneel verwijderen’ om de pakketverificatie weer in te schakelen.",
+    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
   },
   "config": {
     "flow_title": "{name}",
@@ -2400,7 +2401,7 @@
         "step": {
           "init": {
             "title": "Controleer de installatie op het paneel",
-            "description": "Als het paneel je dashboard nog toont, kun je het blijven gebruiken en de onvoltooide update afhandelen wanneer het uitkomt.\n\nHome Assistant kon niet bevestigen dat de update van Panel Assistant is voltooid.\n\n1. Controleer of het paneel aanstaat en is verbonden met het gebruikelijke wifi- of bekabelde netwerk. Open er daarna Panel Assistant.\n2. Open hier het ondersteuningsrapport en controleer de vastgelegde fout voordat je het opnieuw probeert.\n\n[Herstelstappen]({repair_url}) · [Meer informatie]({learn_more_url})",
+            "description": "Als het paneel je dashboard nog toont, kun je het blijven gebruiken en de onvoltooide update afhandelen wanneer het uitkomt.\n\nHome Assistant kon niet bevestigen dat de update van Panel Assistant is voltooid.\n\n1. Controleer of het paneel aanstaat en is verbonden met het gebruikelijke wifi- of bekabelde netwerk. Open er daarna Panel Assistant.\n2. Open hier het ondersteuningsrapport en controleer de vastgelegde fout voordat je het opnieuw probeert.\n\n[Herstelstappen]({repair_url}) · [Meer informatie]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2502,7 +2503,7 @@
         "step": {
           "init": {
             "title": "Controleer de installatie op het paneel",
-            "description": "Als het paneel je dashboard nog toont, kun je het blijven gebruiken en de onvoltooide update afhandelen wanneer het uitkomt.\n\nHome Assistant kon niet bevestigen dat de update van Panel Assistant is voltooid.\n\n1. Controleer of het paneel aanstaat en is verbonden met het gebruikelijke wifi- of bekabelde netwerk. Open er daarna Panel Assistant.\n2. {panel_install_guidance}\n\n[Herstelstappen]({repair_url}) · [Meer informatie]({learn_more_url})",
+            "description": "Als het paneel je dashboard nog toont, kun je het blijven gebruiken en de onvoltooide update afhandelen wanneer het uitkomt.\n\nHome Assistant kon niet bevestigen dat de update van Panel Assistant is voltooid.\n\n1. Controleer of het paneel aanstaat en is verbonden met het gebruikelijke wifi- of bekabelde netwerk. Open er daarna Panel Assistant.\n2. {panel_install_guidance}\n\n[Herstelstappen]({repair_url}) · [Meer informatie]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2604,7 +2605,7 @@
         "step": {
           "init": {
             "title": "Controleer de installatie op het paneel",
-            "description": "Als het paneel je dashboard nog toont, kun je het blijven gebruiken en de onvoltooide update afhandelen wanneer het uitkomt.\n\nDe update werd met ongeveer {transfer_rate} KB/s overgedragen voordat de overdracht mislukte.\n\n1. Controleer de wifi- of bekabelde netwerkverbinding van het paneel. Start het paneel opnieuw op en kies daarna de optie om het opnieuw te proberen. Zie de [herstelstappen]({repair_url}).\n2. Mislukt het weer, bekijk dan het ondersteuningsrapport en volg de [herstelstappen]({repair_url}).\n\n[Meer informatie]({learn_more_url})",
+            "description": "Als het paneel je dashboard nog toont, kun je het blijven gebruiken en de onvoltooide update afhandelen wanneer het uitkomt.\n\nDe update werd met ongeveer {transfer_rate} KB/s overgedragen voordat de overdracht mislukte.\n\n1. Controleer de wifi- of bekabelde netwerkverbinding van het paneel. Start het paneel opnieuw op en kies daarna de optie om het opnieuw te proberen. Zie de [herstelstappen]({repair_url}).\n2. Mislukt het weer, bekijk dan het ondersteuningsrapport en volg de [herstelstappen]({repair_url}).\n\n[Meer informatie]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2706,7 +2707,7 @@
         "step": {
           "init": {
             "title": "Controleer de installatie op het paneel",
-            "description": "Panel Assistant is geïnstalleerd. De update van de browserengine kan wachten als je dashboard nog laadt en werkt.\n\nDe update van WebView (de browserengine) is niet voltooid.\n\n{webview_guidance}\n\n1. Open Panel Assistant op het paneel en controleer of het dashboard laadt.\n2. Volg de [WebView-updatehandleiding voor dit model]({webview_guide_url}) en bekijk in het ondersteuningsrapport welke oorzaak is vastgelegd voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
+            "description": "Panel Assistant is geïnstalleerd. De update van de browserengine kan wachten als je dashboard nog laadt en werkt.\n\nDe update van WebView (de browserengine) is niet voltooid.\n\n{webview_guidance}\n\n1. Open Panel Assistant op het paneel en controleer of het dashboard laadt.\n2. Volg de [WebView-updatehandleiding voor dit model]({webview_guide_url}) en bekijk in het ondersteuningsrapport welke oorzaak is vastgelegd voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -2807,7 +2808,7 @@
         "step": {
           "init": {
             "title": "Controleer de installatie op het paneel",
-            "description": "Als het paneel je dashboard nog toont, kun je het blijven gebruiken en deze mislukte poging afhandelen wanneer het uitkomt.\n\nDe nieuwe poging is niet voltooid. De fout en het rapport blijven daarom beschikbaar.\n\n1. Controleer of het paneel aanstaat en is verbonden met het gebruikelijke wifi- of bekabelde netwerk. Open er daarna Panel Assistant.\n2. Open hier het ondersteuningsrapport en lees de vastgelegde fout voordat je het opnieuw probeert. Door deze fout te wissen geef je geen toestemming voor een installatie.\n\n[Herstelstappen]({repair_url}) · [Meer informatie]({learn_more_url})",
+            "description": "Als het paneel je dashboard nog toont, kun je het blijven gebruiken en deze mislukte poging afhandelen wanneer het uitkomt.\n\nDe nieuwe poging is niet voltooid. De fout en het rapport blijven daarom beschikbaar.\n\n1. Controleer of het paneel aanstaat en is verbonden met het gebruikelijke wifi- of bekabelde netwerk. Open er daarna Panel Assistant.\n2. Open hier het ondersteuningsrapport en lees de vastgelegde fout voordat je het opnieuw probeert. Door deze fout te wissen geef je geen toestemming voor een installatie.\n\n[Herstelstappen]({repair_url}) · [Meer informatie]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",
@@ -3098,7 +3099,7 @@
         "step": {
           "init": {
             "title": "Controleer de installatie op het paneel",
-            "description": "Als {panel} naar verwachting werkt, kun je het blijven gebruiken en updates toestaan als je de volgende update nodig hebt.\n\nHome Assistant heeft nog geen toestemming om het paneel bij te werken.\n\n1. Kies de optie om updates toe te staan, verstuur het goedkeuringsformulier en keur het verzoek op {panel} goed.\n2. Ga terug naar deze reparatie en kies de optie om de update opnieuw te proberen.\n\n[Herstelstappen]({repair_url}) · [Meer informatie]({learn_more_url})",
+            "description": "Als {panel} naar verwachting werkt, kun je het blijven gebruiken en updates toestaan als je de volgende update nodig hebt.\n\nHome Assistant heeft nog geen toestemming om het paneel bij te werken.\n\n1. Kies de optie om updates toe te staan, verstuur het goedkeuringsformulier en keur het verzoek op {panel} goed.\n2. Ga terug naar deze reparatie en kies de optie om de update opnieuw te proberen.\n\n[Herstelstappen]({repair_url}) · [Meer informatie]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",

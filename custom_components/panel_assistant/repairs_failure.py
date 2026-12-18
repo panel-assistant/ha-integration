@@ -1446,7 +1446,7 @@ def _saved_app_build(target: str, artifact: object) -> UnprovenAppBuild:
 
 
 async def async_unproven_app_builds(
-    hass: HomeAssistant, entry_ids: Iterable[str]
+    hass: HomeAssistant, entry_ids: Iterable[str], *, settled_only: bool = False
 ) -> dict[str, set[UnprovenAppBuild]]:
     """Take one snapshot of unanswered app builds across the requested panels.
 
@@ -1455,21 +1455,28 @@ async def async_unproven_app_builds(
     install failed, or the owner clears the update's Repair. A panel that
     answered is still running its app; one that was offline, or failed
     before anything was sent, was never asked.
+
+    ``settled_only`` leaves out the receipt of a delivery that is still in
+    flight: it holds the others like any other, but nobody has to act on it.
     """
     store = _failure_store(hass)
     found: dict[str, set[UnprovenAppBuild]] = {}
     async with store.lock:
         records = await store.load()
         for entry_id in entry_ids:
-            record = records.get(panel_failure_issue_id(f"update:{entry_id}"), {})
+            issue_id = panel_failure_issue_id(f"update:{entry_id}")
+            record = records.get(issue_id, {})
             if record.get("owner_cleared") is True:
                 # What is still awaited is the owner's now.
                 continue
+            pending = store.submissions.get(issue_id) if settled_only else None
+            live = pending[0] if pending and not pending[1].done() else None
             # Typed retry results settle their own submission via its callback,
             # never an older outstanding submission with the same label.
             if builds := {
                 _saved_app_build(sent["target_version"], sent.get("artifact"))
                 for sent in _unresolved_apk_updates(record.get("events"))
+                if sent is not live
             }:
                 found[entry_id] = builds
     return found
