@@ -1472,10 +1472,13 @@ async def async_unproven_app_builds(
             pending = store.submissions.get(issue_id) if settled_only else None
             live = pending[0] if pending and not pending[1].done() else None
             # Typed retry results settle their own submission via its callback,
-            # never an older outstanding submission with the same label.
+            # never an older outstanding submission with the same label. A live
+            # retry of the same APK leaves that older settled receipt reported.
             if builds := {
                 _saved_app_build(sent["target_version"], sent.get("artifact"))
-                for sent in _unresolved_apk_updates(record.get("events"))
+                for sent in _unresolved_apk_updates(
+                    record.get("events"), retractable=live
+                )
                 if sent is not live
             }:
                 found[entry_id] = builds
