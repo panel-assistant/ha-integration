@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tick, mount as mountSidebar } from './fixtures/sidebar-harness.mjs';
 import { DOCUMENT, PROOF, entity, document, server } from './fixtures/entity-filter-document.mjs';
+import { FRONTEND_TRANSLATIONS } from '../src/translations/index.mjs';
 import { frontendMessages, formatFrontendMessage } from '../src/frontend-localization.mjs';
 
 // Several entities change in one stored edit, and each row shows the recorder's traffic for its entity.
@@ -210,4 +211,28 @@ test('a ticked entity takes the review token of the page as last read, not the o
   click($('#ef-bulk-excluded')); await settle();
   assert.deepEqual(sent(hass, 'set_modes')[0].exclusion_confirmations, { 'light.kitchen': 'd'.repeat(64) });
   assert.equal(get('lovelace').entities.find(item => item.entity_id === 'light.kitchen').excluded, true);
+});
+
+test('a stored bulk result uses the new language and its actual skipped count when redrawn', async t => {
+  const catalogue = FRONTEND_TRANSLATIONS.uk.entityFilter;
+  const key = 'bulkSavedSkipped.one';
+  const original = catalogue[key];
+  catalogue[key] = '{changed}/{requested} saved; {skipped} skipped.';
+  t.after(() => {
+    if (original === undefined) delete catalogue[key];
+    else catalogue[key] = original;
+  });
+  const entities = [entity('light.kitchen'), ...Array.from({ length: 21 }, (_, i) => entity(`sensor.absent_${i}`))];
+  const { hass } = server({ documents: [document({ entities })], present: ['light.kitchen'] });
+  const { $, panel } = await mount(hass);
+  const all = $('#ef-select-page');
+  all.checked = true;
+  all.fire('change', { target: all });
+  click($('#ef-bulk-pinned')); await settle();
+  const values = { changed: 1, requested: 22, skipped: 21 };
+  assert.equal($('#ef-status').textContent, formatFrontendMessage(M.bulkSavedSkippedOther, values));
+  panel.hass = { ...hass, language: 'uk-UA' };
+  await settle();
+  assert.equal($('#ef-status').textContent, '1/22 saved; 21 skipped.');
+  assert.equal(sent(hass, 'set_modes').length, 1);
 });

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, pushed, tick, row, fakeHass, mount, timeouts } from './fixtures/sidebar-harness.mjs';
+import { FRONTEND_TRANSLATIONS } from '../src/translations/index.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 import { duration, reading } from '../src/overview.mjs';
 
@@ -386,4 +387,31 @@ test('with an update due, the app line opens Home Assistant\'s update dialog ins
   app.fire('click', { button: 0, preventDefault() {} });
   assert.equal(pushed.length, before + 1);
   assert.equal(app.getAttribute('title'), null);
+});
+
+test('the mounted Overview selects optional Polish panel count forms and falls back to the generic message', async t => {
+  const catalogue = FRONTEND_TRANSLATIONS.pl.overview;
+  const originals = { ...catalogue };
+  t.after(() => {
+    for (const key of ['summaryPanels.few', 'summaryPanels.many']) {
+      if (Object.hasOwn(originals, key)) catalogue[key] = originals[key];
+      else delete catalogue[key];
+    }
+  });
+  catalogue['summaryPanels.few'] = 'Few: {count}';
+  catalogue['summaryPanels.many'] = 'Many: {count}';
+  const { $, sub, panel, hass } = await open(fakeHass({ language: 'pl-PL' }));
+  t.after(() => panel.disconnectedCallback());
+  const show = count => {
+    sub.callback({ panels: Array.from({ length: count }, (_, i) => card(`panel-${i}`)) });
+    return $('#ov-summary').children[0].textContent;
+  };
+  assert.equal(show(3), 'Few: 3');
+  assert.equal(show(5), 'Many: 5');
+  assert.equal(show(22), 'Few: 22');
+  delete catalogue['summaryPanels.few'];
+  assert.equal(show(22), originals.summaryPanels.replace('{count}', '22'));
+  panel.hass = { ...hass, language: 'en' };
+  await tick();
+  assert.equal(show(22), '22 panels');
 });

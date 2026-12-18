@@ -1,5 +1,5 @@
 import { ProfilesLibrary, PROFILES_MARKUP } from './profiles-library.mjs';
-import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
+import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
 import { PanelBackups, BACKUPS_MARKUP } from './panel-backups.mjs';
 import { PanelOverview, OVERVIEW_CSS, OVERVIEW_MARKUP } from './overview.mjs';
@@ -867,7 +867,7 @@ export class AllPanels {
     const lines = [];
     if (!view.seeded) lines.push(['', messages.voiceUnseeded]);
     else if (Array.isArray(status.following) && status.following.length) {
-      lines.push(['ok', status.following.length === 1 ? messages.voiceFollowingOne : formatFrontendMessage(messages.voiceFollowing, { count: status.following.length })]);
+      lines.push(['ok', formatFrontendPlural(messages, 'voiceFollowing', 'voiceFollowing', status.following.length, { count: status.following.length })]);
     }
     for (const row of Array.isArray(status.installing) ? status.installing : []) {
       if (typeof row?.panel === 'string' && Array.isArray(row.words)) lines.push(['warn', formatFrontendMessage(messages.voiceInstalling, { words: row.words.join(', '), panel: row.panel })]);

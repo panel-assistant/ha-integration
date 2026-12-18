@@ -1,4 +1,4 @@
-import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
+import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 import { setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { BRAND_ICON } from './wizard-look.mjs';
 // All panels' Overview tab: one card per panel with its main facts, a few controls and its live readings.
@@ -332,7 +332,7 @@ export class PanelOverview {
     const kinds = cards.map(card => statusOf(card)[1]);
     const count = key => kinds.filter(kind => kind === key).length;
     const online = count('statusOnline') + count('statusConnected');
-    const counted = (key, n) => formatFrontendMessage(messages[n === 1 ? `${key}One` : key], { count: n });
+    const counted = (key, count) => formatFrontendPlural(messages, key, key, count, { count });
     const parts = [[null, counted('summaryPanels', cards.length)], ['ok', formatFrontendMessage(messages.summaryOnline, { count: online })]];
     if (count('statusAttention')) parts.push(['wait dot', counted('summaryAttention', count('statusAttention'))]);
     if (count('statusRestarting')) parts.push(['run', formatFrontendMessage(messages.summaryRestarting, { count: count('statusRestarting') })]);
