@@ -56,6 +56,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
     async_restore_update_failure,
     async_support_report,
+    async_unproven_app_versions,
     panel_failure_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
@@ -1172,6 +1173,8 @@ async def test_staged_ambiguity_survives_health_loss(
         await install()
         assert entity.installed_version == "0.9.7-rc4 build 772"
         assert issues.async_get_issue(DOMAIN, issue_id) is None
+        # A build the panel proved stops no other panel's automatic update.
+        assert await async_unproven_app_versions(hass, "entry-id") == set()
     else:
         with pytest.raises(HomeAssistantError, match=message_after_relaunch) as error:
             await install()
@@ -1196,6 +1199,8 @@ async def test_staged_ambiguity_survives_health_loss(
             await install()
         assert error.value.translation_key == "update_not_complete"
         assert client.async_commit_apk.await_count == 2
+        # Sent and never proven: what stops the other panels' automatic update.
+        assert await async_unproven_app_versions(hass, "entry-id") == {"0.9.7-rc4"}
 
 
 @pytest.mark.usefixtures("delivery", "repairs_ready")

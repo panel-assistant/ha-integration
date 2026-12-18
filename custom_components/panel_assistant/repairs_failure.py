@@ -1364,6 +1364,30 @@ async def async_setup_update_pending(
     )
 
 
+async def async_unproven_app_versions(hass: HomeAssistant, entry_id: str) -> set[str]:
+    """The app versions sent to this panel that it has not shown it runs.
+
+    A build is on this list from the moment its install request leaves Home
+    Assistant until the panel reports that build, refuses it, or the owner
+    clears the update's Repair. A panel that was offline, or refused the
+    update before anything was sent, is never on it.
+    """
+    store = _failure_store(hass)
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    async with store.lock:
+        record = (await store.load()).get(issue_id, {})
+        unresolved = _unresolved_apk_updates(record.get("events"))
+    if record.get("owner_cleared") is True:
+        # The owner cleared the Repair: what is still awaited is theirs now.
+        return set()
+    return {app_version(event["target_version"]) for event in unresolved}
+
+
+def app_version(label: str) -> str:
+    """The app version a target label names, without its build number."""
+    return label.partition(" build ")[0].removeprefix("v")
+
+
 async def async_awaited_replacement_pending(hass: HomeAssistant, entry_id: str) -> bool:
     """Whether an APK sent after Clear error still owes the proof that ends the wait."""
     entry = hass.config_entries.async_get_entry(entry_id)

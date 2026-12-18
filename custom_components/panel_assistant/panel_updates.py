@@ -26,6 +26,13 @@ Update all also calls:
   Assistant does not try that panel again while it stands; its Try again is
   the retry. A target that failed without a Repair is tried again after
   ``RETRY_AFTER``, after the panel reconnects, or when the offer changes.
+- a panel that was sent a build and has not shown it runs it stops the pass
+  for that build on every panel: one that leaves the app unable to start is
+  not installed on the rest. The saved update report is what says so, so it
+  holds across a restart or a reload; the panel reporting the build, a retry
+  that succeeds, the owner clearing the Repair or removing the panel, or a
+  different declared build ends it. A panel that was offline, or refused
+  before anything was sent, stops nobody.
 
 While the setting is on the update entities report ``auto_update``. Home
 Assistant uses it only to refuse Skip; it still lists a pending update, so the
@@ -110,6 +117,9 @@ class PanelUpdates:
         # The state listener on the panels' update entities, while it is on.
         self._unlisten: Callable[[], None] | None = None
         self._stopping = False
+        # App versions some panel was sent and has not shown it runs, as the
+        # running pass last read them.
+        self._unproven: dict[str, str] = {}
 
     @property
     def enabled(self) -> bool:
@@ -233,7 +243,8 @@ class PanelUpdates:
         if self._running:
             self._again = True
             return
-        if self._next() is None:
+        # Whether a build is unproven is read by the pass itself, from disk.
+        if self._next(held=False) is None:
             return
         self._running = True
         self._task = self._hass.async_create_background_task(
@@ -251,10 +262,34 @@ class PanelUpdates:
             is not None
         )
 
+    async def _async_read_unproven(self) -> None:
+        """Read which builds a panel was sent and has not shown it runs."""
+        from .repairs_failure import async_unproven_app_versions
+
+        found: dict[str, str] = {}
+        for entry_id, entity in list(self._entities.items()):
+            for version in await async_unproven_app_versions(self._hass, entry_id):
+                found.setdefault(version, entity.panel_name())
+        for version, panel in found.items():
+            if version not in self._unproven:
+                _LOGGER.warning(
+                    "Automatic panel updates to %s are stopped: %s was sent it "
+                    "and has not come back on it. Use that panel's Repair to "
+                    "try again or clear it",
+                    version,
+                    panel,
+                )
+        self._unproven = found
+
     def _next(
-        self,
+        self, *, held: bool = True
     ) -> tuple[str, HaPaneldUpdateEntity, str, ReleaseArtifact] | None:
-        """The first panel, by name, with a newer app release to install now."""
+        """The first panel, by name, with a newer app release to install now.
+
+        With ``held``, a build some panel has not shown it runs is no one's.
+        """
+        from .repairs_failure import app_version
+
         now = time.monotonic()
         due: list[tuple[str, str, HaPaneldUpdateEntity, str, ReleaseArtifact]] = []
         for entry_id, entity in self._entities.items():
@@ -262,6 +297,8 @@ class PanelUpdates:
             if offer is None:
                 continue
             target, artifact = offer
+            if held and app_version(target) in self._unproven:
+                continue
             if self._repair_open(entry_id):
                 continue
             tried = self._attempted.get(entry_id)
@@ -282,6 +319,7 @@ class PanelUpdates:
     async def _run(self) -> None:
         while self._enabled and not self._stopping:
             self._again = False
+            await self._async_read_unproven()
             picked = self._next()
             if picked is None:
                 break
