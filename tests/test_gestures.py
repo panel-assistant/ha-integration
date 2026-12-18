@@ -86,6 +86,7 @@ class Panel:
     """
 
     def __init__(self, ws: Any, token: str, overrides: dict[str, str] | None) -> None:
+        self.actions: list[str] | None = None
         self.values_outcome = "applied"
         self.apply_outcome = "applied"
         # Gestures sent straight after the next apply's answer, unawaited.
@@ -145,6 +146,8 @@ class Panel:
                 if self.overrides is not None:
                     settings["gesture_overrides"] = json.dumps(self.overrides)
                 result = {"settings": settings}
+                if self.actions is not None:
+                    result["gesture_actions"] = self.actions
             elif op == "settings" and self.overrides is not None:
                 written = event["settings"]
                 if "gesture_override_clear" in written:
@@ -713,6 +716,51 @@ async def test_area_lights_act_on_the_panels_own_area(
         assert made == {"turn_off": [{"area_id": area_id}], "turn_on": []}
         assert [call.context.user_id for call in calls[service]] == [user_id]
     panel.stop()
+
+
+async def test_card_offers_only_actions_shared_by_the_fleet(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+) -> None:
+    await _second_entry(hass, hass_read_only_user.id)
+    hass.states.async_set("camera.door", "idle")
+    await _scripts(hass)
+    alpha = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    beta = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID
+    )
+
+    async def choices() -> set[str]:
+        view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+        return {o["action"] for group in view["menu"] for o in group["options"]}
+
+    legacy = await choices()
+    assert {"reload", "assist", "script:script.goodnight", "event"} <= legacy
+    assert legacy.isdisjoint(
+        {
+            "search",
+            "guide",
+            "screensaver",
+            "assist_stop",
+            "play_pause",
+            "camera:camera.door",
+        }
+    )
+    alpha.actions = ["wake", "camera:", "screensaver", "script:", "future"]
+    assert await choices() == {
+        "wake",
+        "script:script.goodnight",
+        "script:script.bedtime",
+    }
+    beta.actions = ["camera:", "screensaver", "reload", "future"]
+    assert await choices() == {"screensaver", "camera:camera.door"}
+    beta.actions = []
+    assert await choices() == set()
+    alpha.stop()
+    beta.stop()
 
 
 async def test_panels_that_differ_are_listed_and_reset(

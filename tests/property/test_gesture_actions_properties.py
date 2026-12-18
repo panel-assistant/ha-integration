@@ -75,13 +75,13 @@ def perform(chosen, trigger, granted, override, area_id="area1", user="u1"):
     shared = SimpleNamespace(granted=lambda *a: granted)
 
     async def overrides(_hass, _entry_id):
-        return {trigger: override} if override is not None else {}
+        return ({trigger: override} if override is not None else {}), frozenset()
 
     with ExitStack() as stack:
         stack.enter_context(
             patch.object(ga, "async_get_shared_settings", lambda h: shared)
         )
-        stack.enter_context(patch.object(ga, "async_panel_overrides", overrides))
+        stack.enter_context(patch.object(ga, "_async_panel_gestures", overrides))
         stack.enter_context(patch.object(ga.dr, "async_get", lambda h: registry))
         stack.enter_context(patch.object(ga, "panel_display_name", lambda h, e: "Name"))
         asyncio.run(ga._async_perform(hass, entry, trigger, chosen, user))
@@ -239,7 +239,9 @@ def test_menu_shape(scripts, autos, cameras, dashboards, reuse, bound):
         return [{"dashboard": d, "title": d.upper()} for d in dashboards]
 
     with patch.object(ga, "async_list_dashboards", lists):
-        menu = asyncio.run(ga._async_menu(hass, bound))
+        menu = asyncio.run(
+            ga._async_menu(hass, bound, FIXED | {f"{prefix}:" for prefix in TARGETS})
+        )
     assert [g["group"] for g in menu] == [g for g, _ in MENU]
     for entry, (group, fixed) in zip(menu, MENU, strict=True):
         acts = [o["action"] for o in entry["options"]]

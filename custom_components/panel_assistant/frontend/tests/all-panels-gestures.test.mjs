@@ -305,3 +305,18 @@ test('an older Panel Assistant without a gesture map keeps the card hidden', asy
   assert.equal($('#gesture-card').hidden, true);
   assert.equal($('#log-card').hidden, false);
 });
+
+test('a saved action outside the panel menu stays readable but cannot be picked', async () => {
+  const view = gestures({ edge_top: 'play_pause', two_up: 'camera:camera.door' });
+  view.menu = [{ group: 'screen', options: [{ action: 'wake' }] }];
+  const hass = settingsHass(view);
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  for (const [trigger, title] of [['edge_top', M.gestureActionPlayPause], ['two_up', 'camera.door']]) {
+    const menu = control(rowOf($, trigger));
+    const options = menu.children.flatMap(node => node.tagName === 'optgroup' ? node.children : [node]);
+    assert.equal(options.find(item => item.value === menu.value)?.textContent, title);
+    assert.deepEqual(options.filter(item => !item.disabled).map(item => item.value), ['ignore', 'wake']);
+  }
+  assert.equal(sent(hass, 'panel_assistant/gestures/set').length, 0);
+});
