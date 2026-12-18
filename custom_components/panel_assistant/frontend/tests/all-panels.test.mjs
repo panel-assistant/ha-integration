@@ -423,25 +423,6 @@ test('the System card turns automatic panel updates on and off', async () => {
   assert.equal($('#system-updates-result').textContent, M.errorFailed);
 });
 
-test('the System card names the panel whose unanswered update stops the others', async () => {
-  markup.length = 0;
-  const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', 'Office')] }));
-  let view = { enabled: true, stopped_by: ['Attic', 'Porch'] };
-  hass.handlers['panel_assistant/panel_updates'] = () => view;
-  hass.handlers['panel_assistant/panel_updates/set'] = message => (view = { enabled: message.enabled, stopped_by: [] });
-  const { $ } = await mount(hass, false, '/all/settings');
-  await tick(); await tick();
-  assert.equal($('#system-updates-result').hidden, false);
-  assert.equal($('#system-updates-result').textContent, M.systemUpdatesStopped.replace('{panel}', 'Attic, Porch'));
-  assert.match($('#system-updates-result').textContent, /^Stopped by Attic, Porch: /);
-
-  // Turned off, nothing is stopped: there is nothing to say.
-  commit($('#system-updates'), false);
-  await tick(); await tick();
-  assert.equal($('#system-updates-result').hidden, true);
-  assert.equal($('#system-updates-result').textContent, '');
-});
-
 test('the automatic updates row stays hidden when Panel Assistant has no such setting', async () => {
   const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', 'Office')] }));
   const { $ } = await mount(hass, false, '/all/settings');

@@ -22,8 +22,7 @@
     "panel_install_recovery_pm_failed": "Android nie mógł zainstalować aktualizacji. Sprawdź pamięć wewnętrzną panelu i postępuj zgodnie z instrukcją odzyskiwania, zanim wybierzesz „Spróbuj ponownie”. Jeśli próby nadal będą się nie udawać, zapisz raport za pomocą opcji „Raport dla wsparcia”.",
     "panel_install_recovery_unknown_reply": "Instalator panelu nie wyjaśnił wyniku. Sprawdź zainstalowaną wersję i ilość wolnego miejsca w pamięci wewnętrznej panelu, zanim wybierzesz „Spróbuj ponownie”. Jeśli próby nadal będą się nie udawać, zapisz raport za pomocą opcji „Raport dla wsparcia”.",
     "panel_install_recovery_helper_failure": "Instalator panelu zgłosił niepowodzenie bez podania przyczyny. Sprawdź, ile wolnego miejsca jest w pamięci wewnętrznej panelu, a następnie wybierz „Spróbuj ponownie”. Jeśli próby nadal będą się nie udawać, zapisz raport za pomocą opcji „Raport dla wsparcia”.",
-    "install_portal_verifier": "Na urządzeniu Meta Portal Panel Assistant wyłącza weryfikację pakietów w Androidzie, aby jego aplikacja mogła aktualizować się samodzielnie. Portal przestaje wtedy sprawdzać przed instalacją nowych aplikacji, czy zostały podpisane przez Meta. Aby ponownie włączyć weryfikację, wybierz „Usuń z tego panelu” w opcjach Panel Assistant dla tego panelu.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "install_portal_verifier": "Na urządzeniu Meta Portal Panel Assistant wyłącza weryfikację pakietów w Androidzie, aby jego aplikacja mogła aktualizować się samodzielnie. Portal przestaje wtedy sprawdzać przed instalacją nowych aplikacji, czy zostały podpisane przez Meta. Aby ponownie włączyć weryfikację, wybierz „Usuń z tego panelu” w opcjach Panel Assistant dla tego panelu."
   },
   "config": {
     "flow_title": "{name}",
@@ -2401,7 +2400,7 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "Jeśli panel nadal wyświetla Twój pulpit, możesz z niego korzystać i zająć się niedokończoną aktualizacją w dogodnym momencie.\n\nHome Assistant nie mógł potwierdzić zakończenia aktualizacji Panel Assistant.\n\n1. Sprawdź, czy panel jest włączony i połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową, a następnie otwórz na nim Panel Assistant.\n2. Otwórz tutaj raport dla wsparcia, aby sprawdzić zapisany błąd. Po sprawdzeniu błędu spróbuj ponownie.\n\n[Kroki przywracania]({repair_url}) · [Dowiedz się więcej]({learn_more_url}){stopped_guidance}",
+            "description": "Jeśli panel nadal wyświetla Twój pulpit, możesz z niego korzystać i zająć się niedokończoną aktualizacją w dogodnym momencie.\n\nHome Assistant nie mógł potwierdzić zakończenia aktualizacji Panel Assistant.\n\n1. Sprawdź, czy panel jest włączony i połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową, a następnie otwórz na nim Panel Assistant.\n2. Otwórz tutaj raport dla wsparcia, aby sprawdzić zapisany błąd. Po sprawdzeniu błędu spróbuj ponownie.\n\n[Kroki przywracania]({repair_url}) · [Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
@@ -2503,7 +2502,7 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "Jeśli panel nadal wyświetla Twój pulpit, możesz z niego korzystać i zająć się niedokończoną aktualizacją w dogodnym momencie.\n\nHome Assistant nie mógł potwierdzić zakończenia aktualizacji Panel Assistant.\n\n1. Sprawdź, czy panel jest włączony i połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową, a następnie otwórz na nim Panel Assistant.\n2. {panel_install_guidance}\n\n[Kroki przywracania]({repair_url}) · [Dowiedz się więcej]({learn_more_url}){stopped_guidance}",
+            "description": "Jeśli panel nadal wyświetla Twój pulpit, możesz z niego korzystać i zająć się niedokończoną aktualizacją w dogodnym momencie.\n\nHome Assistant nie mógł potwierdzić zakończenia aktualizacji Panel Assistant.\n\n1. Sprawdź, czy panel jest włączony i połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową, a następnie otwórz na nim Panel Assistant.\n2. {panel_install_guidance}\n\n[Kroki przywracania]({repair_url}) · [Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
@@ -2605,7 +2604,7 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "Jeśli panel nadal wyświetla Twój pulpit, możesz z niego korzystać i zająć się niedokończoną aktualizacją w dogodnym momencie.\n\nZanim przesyłanie aktualizacji się nie powiodło, jego prędkość wynosiła około {transfer_rate} KB/s.\n\n1. Sprawdź połączenie panelu z siecią Wi-Fi lub siecią przewodową. Uruchom panel ponownie, a następnie wybierz opcję ponowienia próby. Zobacz [kroki przywracania]({repair_url}).\n2. Jeśli próba znów się nie powiedzie, sprawdź raport dla wsparcia i wykonaj [kroki przywracania]({repair_url}).\n\n[Dowiedz się więcej]({learn_more_url}){stopped_guidance}",
+            "description": "Jeśli panel nadal wyświetla Twój pulpit, możesz z niego korzystać i zająć się niedokończoną aktualizacją w dogodnym momencie.\n\nZanim przesyłanie aktualizacji się nie powiodło, jego prędkość wynosiła około {transfer_rate} KB/s.\n\n1. Sprawdź połączenie panelu z siecią Wi-Fi lub siecią przewodową. Uruchom panel ponownie, a następnie wybierz opcję ponowienia próby. Zobacz [kroki przywracania]({repair_url}).\n2. Jeśli próba znów się nie powiedzie, sprawdź raport dla wsparcia i wykonaj [kroki przywracania]({repair_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
@@ -2707,7 +2706,7 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "Panel Assistant jest zainstalowany. Jeśli pulpit nadal się wczytuje i działa, aktualizacja silnika przeglądarki może poczekać.\n\nAktualizacja WebView (silnika przeglądarki) nie dobiegła końca.\n\n{webview_guidance}\n\n1. Otwórz Panel Assistant na panelu i sprawdź, czy pulpit się wczytuje.\n2. Przed kolejną próbą postępuj zgodnie z [instrukcją aktualizacji WebView dla Twojego modelu]({webview_guide_url}) i sprawdź zapisaną przyczynę w raporcie dla wsparcia.\n\n[Dowiedz się więcej]({learn_more_url}){stopped_guidance}",
+            "description": "Panel Assistant jest zainstalowany. Jeśli pulpit nadal się wczytuje i działa, aktualizacja silnika przeglądarki może poczekać.\n\nAktualizacja WebView (silnika przeglądarki) nie dobiegła końca.\n\n{webview_guidance}\n\n1. Otwórz Panel Assistant na panelu i sprawdź, czy pulpit się wczytuje.\n2. Przed kolejną próbą postępuj zgodnie z [instrukcją aktualizacji WebView dla Twojego modelu]({webview_guide_url}) i sprawdź zapisaną przyczynę w raporcie dla wsparcia.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
@@ -2808,7 +2807,7 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "Jeśli panel nadal wyświetla Twój pulpit, możesz z niego korzystać i zająć się tą nieudaną próbą w dogodnym momencie.\n\nPonowna próba nie dobiegła końca, więc błąd i raport są nadal dostępne.\n\n1. Sprawdź, czy panel jest włączony i połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową, a następnie otwórz na nim Panel Assistant.\n2. Zanim spróbujesz ponownie, otwórz tutaj raport dla wsparcia i przeczytaj zapisany błąd. Usunięcie błędu nie oznacza zezwolenia na instalację.\n\n[Kroki przywracania]({repair_url}) · [Dowiedz się więcej]({learn_more_url}){stopped_guidance}",
+            "description": "Jeśli panel nadal wyświetla Twój pulpit, możesz z niego korzystać i zająć się tą nieudaną próbą w dogodnym momencie.\n\nPonowna próba nie dobiegła końca, więc błąd i raport są nadal dostępne.\n\n1. Sprawdź, czy panel jest włączony i połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową, a następnie otwórz na nim Panel Assistant.\n2. Zanim spróbujesz ponownie, otwórz tutaj raport dla wsparcia i przeczytaj zapisany błąd. Usunięcie błędu nie oznacza zezwolenia na instalację.\n\n[Kroki przywracania]({repair_url}) · [Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "send_report": "Wyślij do dewelopera",
@@ -3099,7 +3098,7 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "Jeśli panel {panel} działa tak, jak oczekujesz, możesz z niego korzystać i zezwolić na aktualizacje, gdy następna będzie potrzebna.\n\nHome Assistant nie ma jeszcze zezwolenia na aktualizowanie panelu.\n\n1. Wybierz opcję zezwolenia na aktualizacje, prześlij formularz autoryzacji i zaakceptuj monit na panelu {panel}.\n2. Wróć do tego zgłoszenia w Problemach i wybierz opcję ponowienia aktualizacji.\n\n[Kroki przywracania]({repair_url}) · [Dowiedz się więcej]({learn_more_url}){stopped_guidance}",
+            "description": "Jeśli panel {panel} działa tak, jak oczekujesz, możesz z niego korzystać i zezwolić na aktualizacje, gdy następna będzie potrzebna.\n\nHome Assistant nie ma jeszcze zezwolenia na aktualizowanie panelu.\n\n1. Wybierz opcję zezwolenia na aktualizacje, prześlij formularz autoryzacji i zaakceptuj monit na panelu {panel}.\n2. Wróć do tego zgłoszenia w Problemach i wybierz opcję ponowienia aktualizacji.\n\n[Kroki przywracania]({repair_url}) · [Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",

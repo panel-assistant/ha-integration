@@ -22,8 +22,7 @@
     "panel_install_recovery_pm_failed": "Android kunde inte installera uppdateringen. Kontrollera panelens interna lagringsutrymme och följ återställningsguiden innan du väljer Försök igen. Spara en supportrapport om problemet kvarstår.",
     "panel_install_recovery_unknown_reply": "Panelens installationsprogram förklarade inte resultatet. Kontrollera vilken version som är installerad och hur mycket internt lagringsutrymme som är ledigt på panelen innan du väljer Försök igen. Spara en supportrapport om problemet kvarstår.",
     "panel_install_recovery_helper_failure": "Panelens installationsprogram rapporterade ett fel utan att ange orsaken. Kontrollera hur mycket internt lagringsutrymme som är ledigt på panelen och välj sedan Försök igen. Spara en supportrapport om problemet kvarstår.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on."
   },
   "config": {
     "flow_title": "{name}",
@@ -2401,7 +2400,7 @@
         "step": {
           "init": {
             "title": "Kontrollera installationen på panelen",
-            "description": "Om panelen fortfarande visar din kontrollpanel kan du fortsätta använda den och vänta med den oavslutade uppdateringen tills det passar.\n\nHome Assistant kunde inte bekräfta att uppdateringen av Panel Assistant slutfördes.\n\n1. Kontrollera att panelen är påslagen och ansluten till sitt vanliga wifi eller trådbundna nätverk. Öppna sedan Panel Assistant på panelen.\n2. Öppna supportrapporten här och kontrollera det registrerade felet innan du försöker igen.\n\n[Steg för återställning]({repair_url}) · [Läs mer]({learn_more_url}){stopped_guidance}",
+            "description": "Om panelen fortfarande visar din kontrollpanel kan du fortsätta använda den och vänta med den oavslutade uppdateringen tills det passar.\n\nHome Assistant kunde inte bekräfta att uppdateringen av Panel Assistant slutfördes.\n\n1. Kontrollera att panelen är påslagen och ansluten till sitt vanliga wifi eller trådbundna nätverk. Öppna sedan Panel Assistant på panelen.\n2. Öppna supportrapporten här och kontrollera det registrerade felet innan du försöker igen.\n\n[Steg för återställning]({repair_url}) · [Läs mer]({learn_more_url})",
             "menu_options": {
               "retry": "Försök igen",
               "authorize_adb": "Tillåt uppdateringar",
@@ -2503,7 +2502,7 @@
         "step": {
           "init": {
             "title": "Kontrollera installationen på panelen",
-            "description": "Om panelen fortfarande visar din kontrollpanel kan du fortsätta använda den och vänta med den oavslutade uppdateringen tills det passar.\n\nHome Assistant kunde inte bekräfta att uppdateringen av Panel Assistant slutfördes.\n\n1. Kontrollera att panelen är påslagen och ansluten till sitt vanliga wifi eller trådbundna nätverk. Öppna sedan Panel Assistant på panelen.\n2. {panel_install_guidance}\n\n[Steg för återställning]({repair_url}) · [Läs mer]({learn_more_url}){stopped_guidance}",
+            "description": "Om panelen fortfarande visar din kontrollpanel kan du fortsätta använda den och vänta med den oavslutade uppdateringen tills det passar.\n\nHome Assistant kunde inte bekräfta att uppdateringen av Panel Assistant slutfördes.\n\n1. Kontrollera att panelen är påslagen och ansluten till sitt vanliga wifi eller trådbundna nätverk. Öppna sedan Panel Assistant på panelen.\n2. {panel_install_guidance}\n\n[Steg för återställning]({repair_url}) · [Läs mer]({learn_more_url})",
             "menu_options": {
               "retry": "Försök igen",
               "authorize_adb": "Tillåt uppdateringar",
@@ -2605,7 +2604,7 @@
         "step": {
           "init": {
             "title": "Kontrollera installationen på panelen",
-            "description": "Om panelen fortfarande visar din kontrollpanel kan du fortsätta använda den och vänta med den oavslutade uppdateringen tills det passar.\n\nUppdateringen överfördes med ungefär {transfer_rate} KB/s innan överföringen misslyckades.\n\n1. Kontrollera panelens wifianslutning eller trådbundna nätverksanslutning. Starta om panelen och välj sedan alternativet för att försöka igen. Se [stegen för återställning]({repair_url}).\n2. Om det misslyckas igen, kontrollera supportrapporten och följ [stegen för återställning]({repair_url}).\n\n[Läs mer]({learn_more_url}){stopped_guidance}",
+            "description": "Om panelen fortfarande visar din kontrollpanel kan du fortsätta använda den och vänta med den oavslutade uppdateringen tills det passar.\n\nUppdateringen överfördes med ungefär {transfer_rate} KB/s innan överföringen misslyckades.\n\n1. Kontrollera panelens wifianslutning eller trådbundna nätverksanslutning. Starta om panelen och välj sedan alternativet för att försöka igen. Se [stegen för återställning]({repair_url}).\n2. Om det misslyckas igen, kontrollera supportrapporten och följ [stegen för återställning]({repair_url}).\n\n[Läs mer]({learn_more_url})",
             "menu_options": {
               "retry": "Försök igen",
               "authorize_adb": "Tillåt uppdateringar",
@@ -2707,7 +2706,7 @@
         "step": {
           "init": {
             "title": "Kontrollera installationen på panelen",
-            "description": "Panel Assistant är installerat. Uppdateringen av webbläsarmotorn kan vänta om din kontrollpanel fortfarande läses in och fungerar.\n\nUppdateringen av WebView (webbläsarmotorn) slutfördes inte.\n\n{webview_guidance}\n\n1. Öppna Panel Assistant på panelen och kontrollera om kontrollpanelen läses in.\n2. Följ [guiden för att uppdatera WebView för den här modellen]({webview_guide_url}) och öppna supportrapporten för att se den registrerade orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url}){stopped_guidance}",
+            "description": "Panel Assistant är installerat. Uppdateringen av webbläsarmotorn kan vänta om din kontrollpanel fortfarande läses in och fungerar.\n\nUppdateringen av WebView (webbläsarmotorn) slutfördes inte.\n\n{webview_guidance}\n\n1. Öppna Panel Assistant på panelen och kontrollera om kontrollpanelen läses in.\n2. Följ [guiden för att uppdatera WebView för den här modellen]({webview_guide_url}) och öppna supportrapporten för att se den registrerade orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})",
             "menu_options": {
               "retry": "Försök igen",
               "authorize_adb": "Tillåt uppdateringar",
@@ -2808,7 +2807,7 @@
         "step": {
           "init": {
             "title": "Kontrollera installationen på panelen",
-            "description": "Om panelen fortfarande visar din kontrollpanel kan du fortsätta använda den och ta hand om det misslyckade försöket när det passar.\n\nDet nya försöket slutfördes inte. Felet och rapporten finns därför kvar.\n\n1. Kontrollera att panelen är påslagen och ansluten till sitt vanliga wifi eller trådbundna nätverk. Öppna sedan Panel Assistant på panelen.\n2. Öppna supportrapporten här och läs om det registrerade felet innan du försöker igen. Du ger inte tillstånd till en installation genom att rensa felet.\n\n[Steg för återställning]({repair_url}) · [Läs mer]({learn_more_url}){stopped_guidance}",
+            "description": "Om panelen fortfarande visar din kontrollpanel kan du fortsätta använda den och ta hand om det misslyckade försöket när det passar.\n\nDet nya försöket slutfördes inte. Felet och rapporten finns därför kvar.\n\n1. Kontrollera att panelen är påslagen och ansluten till sitt vanliga wifi eller trådbundna nätverk. Öppna sedan Panel Assistant på panelen.\n2. Öppna supportrapporten här och läs om det registrerade felet innan du försöker igen. Du ger inte tillstånd till en installation genom att rensa felet.\n\n[Steg för återställning]({repair_url}) · [Läs mer]({learn_more_url})",
             "menu_options": {
               "retry": "Försök igen",
               "send_report": "Skicka till utvecklaren",
@@ -3099,7 +3098,7 @@
         "step": {
           "init": {
             "title": "Kontrollera installationen på panelen",
-            "description": "Om {panel} fungerar som väntat kan du fortsätta använda den och tillåta uppdateringar nästa gång du behöver en.\n\nHome Assistant har ännu inte behörighet att uppdatera panelen.\n\n1. Välj alternativet för att tillåta uppdateringar, skicka in formuläret för godkännande och godkänn begäran på {panel}.\n2. Gå tillbaka till den här lagningen och välj alternativet för att försöka uppdatera igen.\n\n[Steg för återställning]({repair_url}) · [Läs mer]({learn_more_url}){stopped_guidance}",
+            "description": "Om {panel} fungerar som väntat kan du fortsätta använda den och tillåta uppdateringar nästa gång du behöver en.\n\nHome Assistant har ännu inte behörighet att uppdatera panelen.\n\n1. Välj alternativet för att tillåta uppdateringar, skicka in formuläret för godkännande och godkänn begäran på {panel}.\n2. Gå tillbaka till den här lagningen och välj alternativet för att försöka uppdatera igen.\n\n[Steg för återställning]({repair_url}) · [Läs mer]({learn_more_url})",
             "menu_options": {
               "retry": "Försök igen",
               "authorize_adb": "Tillåt uppdateringar",

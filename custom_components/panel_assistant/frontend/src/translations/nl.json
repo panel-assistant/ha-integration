@@ -453,7 +453,6 @@
     "systemLanguageDesc": "Taal van de eigen schermen van Panel Assistant op alle panelen.",
     "systemUpdates": "Panelen automatisch bijwerken",
     "systemUpdatesDesc": "Wanneer Panel Assistant wordt bijgewerkt, installeert het de nieuwere app op alle panelen, één voor één. Een uitgeschakeld paneel installeert deze zodra het weer beschikbaar is.",
-    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
     "systemLanguageNote": "Met ‘Automatisch’ volgt elk paneel de taal van de gebruiker waarmee het zich aanmeldt bij Home Assistant.",
     "systemLanguageAuto": "Automatisch",
     "systemNotifications": "Paneelmeldingen",

@@ -111,10 +111,8 @@ async def test_transfer_failure_survives_restart_and_opens_repair_with_safe_retr
     ]
     translations = await async_get_translations(hass, "en", "issues", {DOMAIN})
     prefix = f"component.{DOMAIN}.issues.{issue.translation_key}"
-    # The Repair flow adds this itself; it is empty unless this panel holds
-    # other panels' automatic update back.
     description = translations[f"{prefix}.fix_flow.step.init.description"].format(
-        **issue.translation_placeholders, stopped_guidance=""
+        **issue.translation_placeholders
     )
     assert "panel-secret.local" not in description
     if slow:
@@ -196,10 +194,7 @@ async def test_slow_transfer_repair_loads_rate_and_recovery_copy_in_every_locale
     prefix = f"component.{DOMAIN}.issues.installer_failure_update_slow_transfer"
     assert "{panel}" in translations[f"{prefix}.title"]
     description = translations[f"{prefix}.fix_flow.step.init.description"].format(
-        transfer_rate="35",
-        repair_url="/recovery",
-        learn_more_url="/more",
-        stopped_guidance="",
+        transfer_rate="35", repair_url="/recovery", learn_more_url="/more"
     )
     assert "35 KB/s" in description
     assert "](/recovery)" in description

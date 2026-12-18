@@ -22,8 +22,7 @@
     "panel_install_recovery_pm_failed": "Az Android nem tudta telepíteni a frissítést. Ellenőrizd a panel belső tárhelyét, és kövesd a helyreállítási útmutatót, mielőtt a Próbáld újra lehetőséget választod. Ha továbbra sem sikerül, ments egy támogatási jelentést.",
     "panel_install_recovery_unknown_reply": "A panel telepítője nem indokolta meg az eredményt. A Próbáld újra kiválasztása előtt ellenőrizd a panelen telepített verziót és a szabad belső tárhelyet. Ha továbbra sem sikerül, ments egy támogatási jelentést.",
     "panel_install_recovery_helper_failure": "A panel telepítője hibát jelentett, de az okot nem adta meg. Ellenőrizd, mennyi szabad hely van a panel belső tárhelyén, majd válaszd a Próbáld újra lehetőséget. Ha továbbra sem sikerül, ments egy támogatási jelentést.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on."
   },
   "config": {
     "flow_title": "{name}",
@@ -2401,7 +2400,7 @@
         "step": {
           "init": {
             "title": "Ellenőrizd a telepítést a panelen",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen frissítéssel.\n\nA Home Assistant nem tudta ellenőrizni, hogy a Panel Assistant frissítése befejeződött-e.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. A hiba ellenőrzése után próbáld újra.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url}){stopped_guidance}",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen frissítéssel.\n\nA Home Assistant nem tudta ellenőrizni, hogy a Panel Assistant frissítése befejeződött-e.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. A hiba ellenőrzése után próbáld újra.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2503,7 +2502,7 @@
         "step": {
           "init": {
             "title": "Ellenőrizd a telepítést a panelen",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen frissítéssel.\n\nA Home Assistant nem tudta ellenőrizni, hogy a Panel Assistant frissítése befejeződött-e.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. {panel_install_guidance}\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url}){stopped_guidance}",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen frissítéssel.\n\nA Home Assistant nem tudta ellenőrizni, hogy a Panel Assistant frissítése befejeződött-e.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. {panel_install_guidance}\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2605,7 +2604,7 @@
         "step": {
           "init": {
             "title": "Ellenőrizd a telepítést a panelen",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen frissítéssel.\n\nA frissítés átvitele körülbelül {transfer_rate} KB/s sebességgel zajlott, mielőtt meghiúsult.\n\n1. Ellenőrizd a panel Wi-Fi- vagy vezetékes hálózati kapcsolatát. Indítsd újra a panelt, majd válaszd az újrapróbálkozást. Lásd a [helyreállítási lépéseket]({repair_url}).\n2. Ha ismét sikertelen, nézd meg a támogatási jelentést, és kövesd a [helyreállítási lépéseket]({repair_url}).\n\n[További információ]({learn_more_url}){stopped_guidance}",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a befejezetlen frissítéssel.\n\nA frissítés átvitele körülbelül {transfer_rate} KB/s sebességgel zajlott, mielőtt meghiúsult.\n\n1. Ellenőrizd a panel Wi-Fi- vagy vezetékes hálózati kapcsolatát. Indítsd újra a panelt, majd válaszd az újrapróbálkozást. Lásd a [helyreállítási lépéseket]({repair_url}).\n2. Ha ismét sikertelen, nézd meg a támogatási jelentést, és kövesd a [helyreállítási lépéseket]({repair_url}).\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2707,7 +2706,7 @@
         "step": {
           "init": {
             "title": "Ellenőrizd a telepítést a panelen",
-            "description": "A Panel Assistant telepítve van. Ha az irányítópultod továbbra is betölt és működik, a böngészőmotor frissítése várhat.\n\nA WebView (böngészőmotor) frissítése nem fejeződött be.\n\n{webview_guidance}\n\n1. Nyisd meg a Panel Assistantot a panelen, és nézd meg, betölt-e az irányítópult.\n2. Újrapróbálkozás előtt kövesd a [panel modelljéhez tartozó WebView-frissítési útmutatót]({webview_guide_url}), és nézd meg a rögzített okot a támogatási jelentésben.\n\n[További információ]({learn_more_url}){stopped_guidance}",
+            "description": "A Panel Assistant telepítve van. Ha az irányítópultod továbbra is betölt és működik, a böngészőmotor frissítése várhat.\n\nA WebView (böngészőmotor) frissítése nem fejeződött be.\n\n{webview_guidance}\n\n1. Nyisd meg a Panel Assistantot a panelen, és nézd meg, betölt-e az irányítópult.\n2. Újrapróbálkozás előtt kövesd a [panel modelljéhez tartozó WebView-frissítési útmutatót]({webview_guide_url}), és nézd meg a rögzített okot a támogatási jelentésben.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",
@@ -2808,7 +2807,7 @@
         "step": {
           "init": {
             "title": "Ellenőrizd a telepítést a panelen",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a sikertelen újrapróbálkozással.\n\nAz újrapróbálkozás nem fejeződött be, így a hiba és a jelentés továbbra is elérhető.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Újrapróbálkozás előtt nyisd meg itt a támogatási jelentést, és olvasd el a rögzített hibát. A hiba törlése nem engedélyezi a telepítést.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url}){stopped_guidance}",
+            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz a sikertelen újrapróbálkozással.\n\nAz újrapróbálkozás nem fejeződött be, így a hiba és a jelentés továbbra is elérhető.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Újrapróbálkozás előtt nyisd meg itt a támogatási jelentést, és olvasd el a rögzített hibát. A hiba törlése nem engedélyezi a telepítést.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",
@@ -3099,7 +3098,7 @@
         "step": {
           "init": {
             "title": "Ellenőrizd a telepítést a panelen",
-            "description": "Ha a(z) {panel} panel a várt módon működik, tovább használhatod, és ráérsz engedélyezni a frissítéseket, amikor legközelebb szükséged lesz rájuk.\n\nA Home Assistant egyelőre nem jogosult frissíteni a panelt.\n\n1. Válaszd a frissítések engedélyezését, küldd el a jóváhagyási űrlapot, és hagyd jóvá a kérést a(z) {panel} panelen.\n2. Térj vissza ehhez a javításhoz, és válaszd a frissítés újrapróbálását.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url}){stopped_guidance}",
+            "description": "Ha a(z) {panel} panel a várt módon működik, tovább használhatod, és ráérsz engedélyezni a frissítéseket, amikor legközelebb szükséged lesz rájuk.\n\nA Home Assistant egyelőre nem jogosult frissíteni a panelt.\n\n1. Válaszd a frissítések engedélyezését, küldd el a jóváhagyási űrlapot, és hagyd jóvá a kérést a(z) {panel} panelen.\n2. Térj vissza ehhez a javításhoz, és válaszd a frissítés újrapróbálását.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "authorize_adb": "Frissítések engedélyezése",

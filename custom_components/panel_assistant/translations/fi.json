@@ -22,8 +22,7 @@
     "panel_install_recovery_pm_failed": "Android ei pystynyt asentamaan päivitystä. Tarkista paneelin sisäinen tallennustila ja noudata palautusohjetta ennen kuin valitset Yritä uudelleen. Tallenna tukiraportti, jos yritykset epäonnistuvat edelleen.",
     "panel_install_recovery_unknown_reply": "Paneelin asennusohjelma ei selittänyt tulosta. Tarkista paneeliin asennettu versio ja vapaa sisäinen tallennustila ennen kuin valitset Yritä uudelleen. Tallenna tukiraportti, jos yritykset epäonnistuvat edelleen.",
     "panel_install_recovery_helper_failure": "Paneelin asennusohjelma ilmoitti virheestä kertomatta sen syytä. Tarkista vapaan sisäisen tallennustilan määrä paneelissa ja valitse sitten Yritä uudelleen. Tallenna tukiraportti, jos yritykset epäonnistuvat edelleen.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on."
   },
   "config": {
     "flow_title": "{name}",
@@ -2401,7 +2400,7 @@
         "step": {
           "init": {
             "title": "Tarkista asennus paneelissa",
-            "description": "Jos paneeli näyttää yhä kojelautasi, voit jatkaa sen käyttöä ja palata keskeneräiseen päivitykseen, kun se sopii sinulle.\n\nHome Assistant ei voinut varmistaa, että Panel Assistantin päivitys valmistui.\n\n1. Tarkista, että paneeli on päällä ja yhdistetty tavalliseen Wi-Fi-verkkoonsa tai kiinteään verkkoonsa. Avaa sitten Panel Assistant paneelissa.\n2. Avaa tukiraportti tässä ja tarkista kirjattu virhe ennen uutta yritystä.\n\n[Palautusohjeet]({repair_url}) · [Lisätietoja]({learn_more_url}){stopped_guidance}",
+            "description": "Jos paneeli näyttää yhä kojelautasi, voit jatkaa sen käyttöä ja palata keskeneräiseen päivitykseen, kun se sopii sinulle.\n\nHome Assistant ei voinut varmistaa, että Panel Assistantin päivitys valmistui.\n\n1. Tarkista, että paneeli on päällä ja yhdistetty tavalliseen Wi-Fi-verkkoonsa tai kiinteään verkkoonsa. Avaa sitten Panel Assistant paneelissa.\n2. Avaa tukiraportti tässä ja tarkista kirjattu virhe ennen uutta yritystä.\n\n[Palautusohjeet]({repair_url}) · [Lisätietoja]({learn_more_url})",
             "menu_options": {
               "retry": "Yritä uudelleen",
               "authorize_adb": "Salli päivitykset",
@@ -2503,7 +2502,7 @@
         "step": {
           "init": {
             "title": "Tarkista asennus paneelissa",
-            "description": "Jos paneeli näyttää yhä kojelautasi, voit jatkaa sen käyttöä ja palata keskeneräiseen päivitykseen, kun se sopii sinulle.\n\nHome Assistant ei voinut varmistaa, että Panel Assistantin päivitys valmistui.\n\n1. Tarkista, että paneeli on päällä ja yhdistetty tavalliseen Wi-Fi-verkkoonsa tai kiinteään verkkoonsa. Avaa sitten Panel Assistant paneelissa.\n2. {panel_install_guidance}\n\n[Palautusohjeet]({repair_url}) · [Lisätietoja]({learn_more_url}){stopped_guidance}",
+            "description": "Jos paneeli näyttää yhä kojelautasi, voit jatkaa sen käyttöä ja palata keskeneräiseen päivitykseen, kun se sopii sinulle.\n\nHome Assistant ei voinut varmistaa, että Panel Assistantin päivitys valmistui.\n\n1. Tarkista, että paneeli on päällä ja yhdistetty tavalliseen Wi-Fi-verkkoonsa tai kiinteään verkkoonsa. Avaa sitten Panel Assistant paneelissa.\n2. {panel_install_guidance}\n\n[Palautusohjeet]({repair_url}) · [Lisätietoja]({learn_more_url})",
             "menu_options": {
               "retry": "Yritä uudelleen",
               "authorize_adb": "Salli päivitykset",
@@ -2605,7 +2604,7 @@
         "step": {
           "init": {
             "title": "Tarkista asennus paneelissa",
-            "description": "Jos paneeli näyttää yhä kojelautasi, voit jatkaa sen käyttöä ja palata keskeneräiseen päivitykseen, kun se sopii sinulle.\n\nPäivityksen siirtonopeus oli noin {transfer_rate} KB/s ennen siirron epäonnistumista.\n\n1. Tarkista paneelin Wi-Fi-yhteys tai kiinteä verkkoyhteys. Käynnistä paneeli uudelleen ja valitse sitten yrittäminen uudelleen. Katso [palautusohjeet]({repair_url}).\n2. Jos yritys epäonnistuu uudelleen, tarkista tukiraportti ja noudata [palautusohjeita]({repair_url}).\n\n[Lisätietoja]({learn_more_url}){stopped_guidance}",
+            "description": "Jos paneeli näyttää yhä kojelautasi, voit jatkaa sen käyttöä ja palata keskeneräiseen päivitykseen, kun se sopii sinulle.\n\nPäivityksen siirtonopeus oli noin {transfer_rate} KB/s ennen siirron epäonnistumista.\n\n1. Tarkista paneelin Wi-Fi-yhteys tai kiinteä verkkoyhteys. Käynnistä paneeli uudelleen ja valitse sitten yrittäminen uudelleen. Katso [palautusohjeet]({repair_url}).\n2. Jos yritys epäonnistuu uudelleen, tarkista tukiraportti ja noudata [palautusohjeita]({repair_url}).\n\n[Lisätietoja]({learn_more_url})",
             "menu_options": {
               "retry": "Yritä uudelleen",
               "authorize_adb": "Salli päivitykset",
@@ -2707,7 +2706,7 @@
         "step": {
           "init": {
             "title": "Tarkista asennus paneelissa",
-            "description": "Panel Assistant on asennettu. Selainmoottorin päivitys voi odottaa, jos kojelautasi latautuu yhä ja toimii.\n\nWebView-selainmoottorin päivitys jäi kesken.\n\n{webview_guidance}\n\n1. Avaa Panel Assistant paneelissa ja tarkista, latautuuko kojelauta.\n2. Noudata [paneelimallin WebView-päivitysohjetta]({webview_guide_url}) ja avaa tukiraportti nähdäksesi kirjatun syyn ennen uutta yritystä.\n\n[Lisätietoja]({learn_more_url}){stopped_guidance}",
+            "description": "Panel Assistant on asennettu. Selainmoottorin päivitys voi odottaa, jos kojelautasi latautuu yhä ja toimii.\n\nWebView-selainmoottorin päivitys jäi kesken.\n\n{webview_guidance}\n\n1. Avaa Panel Assistant paneelissa ja tarkista, latautuuko kojelauta.\n2. Noudata [paneelimallin WebView-päivitysohjetta]({webview_guide_url}) ja avaa tukiraportti nähdäksesi kirjatun syyn ennen uutta yritystä.\n\n[Lisätietoja]({learn_more_url})",
             "menu_options": {
               "retry": "Yritä uudelleen",
               "authorize_adb": "Salli päivitykset",
@@ -2808,7 +2807,7 @@
         "step": {
           "init": {
             "title": "Tarkista asennus paneelissa",
-            "description": "Jos paneeli näyttää yhä kojelautasi, voit jatkaa sen käyttöä ja palata tähän epäonnistuneeseen yritykseen, kun se sopii sinulle.\n\nUusi yritys ei valmistunut, joten virhe ja raportti ovat yhä saatavilla.\n\n1. Tarkista, että paneeli on päällä ja yhdistetty tavalliseen Wi-Fi-verkkoonsa tai kiinteään verkkoonsa. Avaa sitten Panel Assistant paneelissa.\n2. Avaa tukiraportti tässä ja lue kirjattu virhe ennen uutta yritystä. Tämän virheen poistaminen ei anna lupaa asennukseen.\n\n[Palautusohjeet]({repair_url}) · [Lisätietoja]({learn_more_url}){stopped_guidance}",
+            "description": "Jos paneeli näyttää yhä kojelautasi, voit jatkaa sen käyttöä ja palata tähän epäonnistuneeseen yritykseen, kun se sopii sinulle.\n\nUusi yritys ei valmistunut, joten virhe ja raportti ovat yhä saatavilla.\n\n1. Tarkista, että paneeli on päällä ja yhdistetty tavalliseen Wi-Fi-verkkoonsa tai kiinteään verkkoonsa. Avaa sitten Panel Assistant paneelissa.\n2. Avaa tukiraportti tässä ja lue kirjattu virhe ennen uutta yritystä. Tämän virheen poistaminen ei anna lupaa asennukseen.\n\n[Palautusohjeet]({repair_url}) · [Lisätietoja]({learn_more_url})",
             "menu_options": {
               "retry": "Yritä uudelleen",
               "send_report": "Lähetä kehittäjälle",
@@ -3099,7 +3098,7 @@
         "step": {
           "init": {
             "title": "Tarkista asennus paneelissa",
-            "description": "Jos paneeli {panel} toimii odotetusti, voit jatkaa sen käyttöä ja sallia päivitykset seuraavan kerran, kun tarvitset päivityksen.\n\nHome Assistantilla ei vielä ole lupaa päivittää paneelia.\n\n1. Valitse päivitysten salliminen, lähetä hyväksyntälomake ja hyväksy pyyntö paneelissa {panel}.\n2. Palaa tähän korjaukseen ja valitse päivityksen yrittäminen uudelleen.\n\n[Palautusohjeet]({repair_url}) · [Lisätietoja]({learn_more_url}){stopped_guidance}",
+            "description": "Jos paneeli {panel} toimii odotetusti, voit jatkaa sen käyttöä ja sallia päivitykset seuraavan kerran, kun tarvitset päivityksen.\n\nHome Assistantilla ei vielä ole lupaa päivittää paneelia.\n\n1. Valitse päivitysten salliminen, lähetä hyväksyntälomake ja hyväksy pyyntö paneelissa {panel}.\n2. Palaa tähän korjaukseen ja valitse päivityksen yrittäminen uudelleen.\n\n[Palautusohjeet]({repair_url}) · [Lisätietoja]({learn_more_url})",
             "menu_options": {
               "retry": "Yritä uudelleen",
               "authorize_adb": "Salli päivitykset",

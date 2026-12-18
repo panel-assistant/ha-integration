@@ -453,7 +453,6 @@
     "systemLanguageDesc": "Idioma de las pantallas propias de Panel Assistant en todos los paneles.",
     "systemUpdates": "Actualizar los paneles automáticamente",
     "systemUpdatesDesc": "Cuando se actualiza Panel Assistant, instala una versión más nueva de la aplicación en todos los paneles, uno a uno. Un panel apagado la instala cuando vuelve a estar disponible.",
-    "systemUpdatesStopped": "Stopped by {panel}: the new app was sent and has not come back. Open the update Repair for it to try again or clear it; the other panels then continue.",
     "systemLanguageNote": "Con «Automático», cada panel usa el idioma del usuario con el que inicia sesión en Home Assistant.",
     "systemLanguageAuto": "Automático",
     "systemNotifications": "Notificaciones del panel",

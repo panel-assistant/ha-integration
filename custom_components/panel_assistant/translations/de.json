@@ -22,8 +22,7 @@
     "panel_install_recovery_pm_failed": "Android konnte das Update nicht installieren. Prüfe den internen Speicher des Panels und folge der Wiederherstellungsanleitung, bevor du „Erneut versuchen“ wählst. Wenn der Fehler weiterhin auftritt, speichere einen Supportbericht.",
     "panel_install_recovery_unknown_reply": "Das Installationsprogramm des Panels hat keine Angaben zum Ergebnis gemacht. Prüfe die installierte Version und den freien internen Speicherplatz auf dem Panel, bevor du „Erneut versuchen“ wählst. Wenn der Fehler weiterhin auftritt, speichere einen Supportbericht.",
     "panel_install_recovery_helper_failure": "Das Installationsprogramm des Panels hat einen Fehler gemeldet, aber keinen Grund genannt. Prüfe den freien internen Speicherplatz auf dem Panel und wähle dann „Erneut versuchen“. Wenn der Fehler weiterhin auftritt, speichere einen Supportbericht.",
-    "install_portal_verifier": "Auf einem Meta Portal schaltet Panel Assistant die Paketprüfung von Android aus, damit sich seine App selbst aktualisieren kann. Das Portal prüft dann vor der Installation neuer Apps nicht mehr, ob sie von Meta signiert wurden. Wähle in den Panel-Assistant-Optionen für das Panel „Von diesem Panel entfernen“, um die Prüfung wieder einzuschalten.",
-    "panel_updates_held": "Automatic updates to this build are paused on other panels. Choose Try again to verify this panel, or Clear error to release this hold."
+    "install_portal_verifier": "Auf einem Meta Portal schaltet Panel Assistant die Paketprüfung von Android aus, damit sich seine App selbst aktualisieren kann. Das Portal prüft dann vor der Installation neuer Apps nicht mehr, ob sie von Meta signiert wurden. Wähle in den Panel-Assistant-Optionen für das Panel „Von diesem Panel entfernen“, um die Prüfung wieder einzuschalten."
   },
   "config": {
     "flow_title": "{name}",
@@ -2401,7 +2400,7 @@
         "step": {
           "init": {
             "title": "Installation auf dem Panel prüfen",
-            "description": "Wenn das Panel weiterhin dein Dashboard zeigt, kannst du es weiterverwenden und dich um das nicht abgeschlossene Update kümmern, wenn es dir passt.\n\nHome Assistant konnte nicht bestätigen, dass Panel Assistant vollständig aktualisiert wurde.\n\n1. Prüfe, ob das Panel eingeschaltet und mit seinem üblichen WLAN oder kabelgebundenen Netzwerk verbunden ist. Öffne dann Panel Assistant darauf.\n2. Öffne hier den Supportbericht und prüfe den protokollierten Fehler, bevor du es erneut versuchst.\n\n[Schritte zur Wiederherstellung]({repair_url}) · [Mehr erfahren]({learn_more_url}){stopped_guidance}",
+            "description": "Wenn das Panel weiterhin dein Dashboard zeigt, kannst du es weiterverwenden und dich um das nicht abgeschlossene Update kümmern, wenn es dir passt.\n\nHome Assistant konnte nicht bestätigen, dass Panel Assistant vollständig aktualisiert wurde.\n\n1. Prüfe, ob das Panel eingeschaltet und mit seinem üblichen WLAN oder kabelgebundenen Netzwerk verbunden ist. Öffne dann Panel Assistant darauf.\n2. Öffne hier den Supportbericht und prüfe den protokollierten Fehler, bevor du es erneut versuchst.\n\n[Schritte zur Wiederherstellung]({repair_url}) · [Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -2503,7 +2502,7 @@
         "step": {
           "init": {
             "title": "Installation auf dem Panel prüfen",
-            "description": "Wenn das Panel weiterhin dein Dashboard zeigt, kannst du es weiterverwenden und dich um das nicht abgeschlossene Update kümmern, wenn es dir passt.\n\nHome Assistant konnte nicht bestätigen, dass Panel Assistant vollständig aktualisiert wurde.\n\n1. Prüfe, ob das Panel eingeschaltet und mit seinem üblichen WLAN oder kabelgebundenen Netzwerk verbunden ist. Öffne dann Panel Assistant darauf.\n2. {panel_install_guidance}\n\n[Schritte zur Wiederherstellung]({repair_url}) · [Mehr erfahren]({learn_more_url}){stopped_guidance}",
+            "description": "Wenn das Panel weiterhin dein Dashboard zeigt, kannst du es weiterverwenden und dich um das nicht abgeschlossene Update kümmern, wenn es dir passt.\n\nHome Assistant konnte nicht bestätigen, dass Panel Assistant vollständig aktualisiert wurde.\n\n1. Prüfe, ob das Panel eingeschaltet und mit seinem üblichen WLAN oder kabelgebundenen Netzwerk verbunden ist. Öffne dann Panel Assistant darauf.\n2. {panel_install_guidance}\n\n[Schritte zur Wiederherstellung]({repair_url}) · [Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -2605,7 +2604,7 @@
         "step": {
           "init": {
             "title": "Installation auf dem Panel prüfen",
-            "description": "Wenn das Panel weiterhin dein Dashboard zeigt, kannst du es weiterverwenden und dich um das nicht abgeschlossene Update kümmern, wenn es dir passt.\n\nVor dem Abbruch lief die Übertragung des Updates mit etwa {transfer_rate} KB/s.\n\n1. Prüfe die WLAN- oder Kabelverbindung des Panels. Starte das Panel neu und wähle dann die Option für einen erneuten Versuch. Siehe die [Schritte zur Wiederherstellung]({repair_url}).\n2. Wenn der Versuch erneut fehlschlägt, prüfe den Supportbericht und folge den [Schritten zur Wiederherstellung]({repair_url}).\n\n[Mehr erfahren]({learn_more_url}){stopped_guidance}",
+            "description": "Wenn das Panel weiterhin dein Dashboard zeigt, kannst du es weiterverwenden und dich um das nicht abgeschlossene Update kümmern, wenn es dir passt.\n\nVor dem Abbruch lief die Übertragung des Updates mit etwa {transfer_rate} KB/s.\n\n1. Prüfe die WLAN- oder Kabelverbindung des Panels. Starte das Panel neu und wähle dann die Option für einen erneuten Versuch. Siehe die [Schritte zur Wiederherstellung]({repair_url}).\n2. Wenn der Versuch erneut fehlschlägt, prüfe den Supportbericht und folge den [Schritten zur Wiederherstellung]({repair_url}).\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -2707,7 +2706,7 @@
         "step": {
           "init": {
             "title": "Installation auf dem Panel prüfen",
-            "description": "Panel Assistant ist installiert. Das Update der Browser-Engine kann warten, wenn dein Dashboard weiterhin lädt und funktioniert.\n\nDas Update von WebView (Browser-Engine) wurde nicht abgeschlossen.\n\n{webview_guidance}\n\n1. Öffne Panel Assistant auf dem Panel und prüfe, ob das Dashboard lädt.\n2. Folge der [Anleitung zum WebView-Update für dein Modell]({webview_guide_url}) und lies vor einem erneuten Versuch die protokollierte Ursache im Supportbericht.\n\n[Mehr erfahren]({learn_more_url}){stopped_guidance}",
+            "description": "Panel Assistant ist installiert. Das Update der Browser-Engine kann warten, wenn dein Dashboard weiterhin lädt und funktioniert.\n\nDas Update von WebView (Browser-Engine) wurde nicht abgeschlossen.\n\n{webview_guidance}\n\n1. Öffne Panel Assistant auf dem Panel und prüfe, ob das Dashboard lädt.\n2. Folge der [Anleitung zum WebView-Update für dein Modell]({webview_guide_url}) und lies vor einem erneuten Versuch die protokollierte Ursache im Supportbericht.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -2808,7 +2807,7 @@
         "step": {
           "init": {
             "title": "Installation auf dem Panel prüfen",
-            "description": "Wenn das Panel weiterhin dein Dashboard zeigt, kannst du es weiterverwenden und dich um den fehlgeschlagenen Versuch kümmern, wenn es dir passt.\n\nDer erneute Versuch wurde nicht abgeschlossen. Der Fehler und der Bericht bleiben deshalb verfügbar.\n\n1. Prüfe, ob das Panel eingeschaltet und mit seinem üblichen WLAN oder kabelgebundenen Netzwerk verbunden ist. Öffne dann Panel Assistant darauf.\n2. Öffne hier den Supportbericht und lies den protokollierten Fehler, bevor du es erneut versuchst. Durch das Löschen dieses Fehlers wird keine Installation freigegeben.\n\n[Schritte zur Wiederherstellung]({repair_url}) · [Mehr erfahren]({learn_more_url}){stopped_guidance}",
+            "description": "Wenn das Panel weiterhin dein Dashboard zeigt, kannst du es weiterverwenden und dich um den fehlgeschlagenen Versuch kümmern, wenn es dir passt.\n\nDer erneute Versuch wurde nicht abgeschlossen. Der Fehler und der Bericht bleiben deshalb verfügbar.\n\n1. Prüfe, ob das Panel eingeschaltet und mit seinem üblichen WLAN oder kabelgebundenen Netzwerk verbunden ist. Öffne dann Panel Assistant darauf.\n2. Öffne hier den Supportbericht und lies den protokollierten Fehler, bevor du es erneut versuchst. Durch das Löschen dieses Fehlers wird keine Installation freigegeben.\n\n[Schritte zur Wiederherstellung]({repair_url}) · [Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
@@ -3099,7 +3098,7 @@
         "step": {
           "init": {
             "title": "Installation auf dem Panel prüfen",
-            "description": "Wenn {panel} wie erwartet funktioniert, kannst du es weiterverwenden und Updates erlauben, sobald du das nächste benötigst.\n\nHome Assistant hat noch keine Freigabe, um das Panel zu aktualisieren.\n\n1. Wähle die Option zum Erlauben von Updates, sende das Freigabeformular ab und bestätige die Anfrage auf {panel}.\n2. Kehre zu dieser Reparatur zurück und wähle die Option zum erneuten Updateversuch.\n\n[Schritte zur Wiederherstellung]({repair_url}) · [Mehr erfahren]({learn_more_url}){stopped_guidance}",
+            "description": "Wenn {panel} wie erwartet funktioniert, kannst du es weiterverwenden und Updates erlauben, sobald du das nächste benötigst.\n\nHome Assistant hat noch keine Freigabe, um das Panel zu aktualisieren.\n\n1. Wähle die Option zum Erlauben von Updates, sende das Freigabeformular ab und bestätige die Anfrage auf {panel}.\n2. Kehre zu dieser Reparatur zurück und wähle die Option zum erneuten Updateversuch.\n\n[Schritte zur Wiederherstellung]({repair_url}) · [Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
