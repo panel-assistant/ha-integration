@@ -1034,6 +1034,7 @@
     "rebootNow": "Starta om nu",
     "cancel": "Avbryt",
     "failed": "Couldn't reach {panel}. Nothing was changed.",
+    "screenDimOnly": "{panel} can only dim its screen. It cannot switch it off.",
     "whyOffline": "Reglagen blir tillgängliga när panelen återansluter.",
     "whyRestarting": "Reglagen blir tillgängliga när panelen är tillbaka.",
     "whyNoSession": "Reglagen blir tillgängliga när panelen ansluter till Panel Assistant.",

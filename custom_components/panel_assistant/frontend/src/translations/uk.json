@@ -1034,6 +1034,7 @@
     "rebootNow": "Перезавантажити зараз",
     "cancel": "Скасувати",
     "failed": "Не вдалося зв’язатися з панеллю {panel}. Нічого не змінилося.",
+    "screenDimOnly": "{panel} can only dim its screen. It cannot switch it off.",
     "whyOffline": "Керування стане доступним, коли панель знову підключиться.",
     "whyRestarting": "Керування стане доступним, коли панель знову запрацює.",
     "whyNoSession": "Керування стане доступним, коли панель підключиться до Panel Assistant.",

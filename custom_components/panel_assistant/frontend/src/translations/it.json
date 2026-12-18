@@ -1034,6 +1034,7 @@
     "rebootNow": "Riavvia ora",
     "cancel": "Annulla",
     "failed": "Impossibile raggiungere {panel}. Non è stato modificato nulla.",
+    "screenDimOnly": "{panel} can only dim its screen. It cannot switch it off.",
     "whyOffline": "I comandi saranno di nuovo disponibili quando il pannello si riconnetterà.",
     "whyRestarting": "I comandi saranno di nuovo disponibili quando il pannello tornerà operativo.",
     "whyNoSession": "I comandi saranno di nuovo disponibili quando il pannello si connetterà a Panel Assistant.",

@@ -369,7 +369,7 @@ var n = Object.freeze({
 			brightness: "Brightness",
 			off: "off",
 			dashboard: "Dashboard",
-			dashboardTitle: "Shows the dashboard, or reloads it when it is already showing",
+			dashboardTitle: "Shows the dashboard, or returns it to its home page when it is already showing",
 			identify: "Identify",
 			identifying: "Identifying…",
 			view: "View and control",
@@ -378,6 +378,7 @@ var n = Object.freeze({
 			rebootNow: "Reboot now",
 			cancel: "Cancel",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Controls return when the panel reconnects.",
 			whyRestarting: "Controls return when the panel is back.",
 			whyNoSession: "Controls return when the panel connects to Panel Assistant.",
@@ -761,6 +762,7 @@ var n = Object.freeze({
 			rebootNow: "Restartovat nyní",
 			cancel: "Zrušit",
 			failed: "Spojení s panelem {panel} se nezdařilo. Nic se nezměnilo.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Ovládací prvky budou dostupné, až se panel znovu připojí.",
 			whyRestarting: "Ovládací prvky budou dostupné, až panel znovu naběhne.",
 			whyNoSession: "Ovládací prvky budou dostupné, až se panel připojí k Panel Assistant.",
@@ -1144,6 +1146,7 @@ var n = Object.freeze({
 			rebootNow: "Genstart nu",
 			cancel: "Annuller",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Betjeningen bliver tilgængelig, når panelet opretter forbindelse igen.",
 			whyRestarting: "Betjeningen bliver tilgængelig, når panelet er tilbage.",
 			whyNoSession: "Betjeningen bliver tilgængelig, når panelet opretter forbindelse til Panel Assistant.",
@@ -1527,6 +1530,7 @@ var n = Object.freeze({
 			rebootNow: "Jetzt neu starten",
 			cancel: "Abbrechen",
 			failed: "{panel} war nicht erreichbar. Es wurde nichts geändert.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Die Bedienelemente sind wieder verfügbar, sobald sich das Panel erneut verbindet.",
 			whyRestarting: "Die Bedienelemente sind wieder verfügbar, sobald das Panel zurück ist.",
 			whyNoSession: "Die Bedienelemente sind wieder verfügbar, sobald sich das Panel mit Panel Assistant verbindet.",
@@ -1910,6 +1914,7 @@ var n = Object.freeze({
 			rebootNow: "Reiniciar ahora",
 			cancel: "Cancelar",
 			failed: "No se pudo contactar con {panel}. No se cambió nada.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Los controles volverán a estar disponibles cuando el panel se vuelva a conectar.",
 			whyRestarting: "Los controles volverán a estar disponibles cuando el panel vuelva a estar operativo.",
 			whyNoSession: "Los controles volverán a estar disponibles cuando el panel se conecte a Panel Assistant.",
@@ -2293,6 +2298,7 @@ var n = Object.freeze({
 			rebootNow: "Käynnistä uudelleen nyt",
 			cancel: "Peruuta",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Ohjaimet palaavat, kun paneeli muodostaa yhteyden uudelleen.",
 			whyRestarting: "Ohjaimet palaavat, kun paneeli on taas käytettävissä.",
 			whyNoSession: "Ohjaimet palaavat, kun paneeli muodostaa yhteyden Panel Assistantiin.",
@@ -2676,6 +2682,7 @@ var n = Object.freeze({
 			rebootNow: "Redémarrer maintenant",
 			cancel: "Annuler",
 			failed: "Impossible de joindre {panel}. Rien n’a été modifié.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Les commandes seront à nouveau disponibles lorsque le panneau se reconnectera.",
 			whyRestarting: "Les commandes seront à nouveau disponibles lorsque le panneau sera de nouveau opérationnel.",
 			whyNoSession: "Les commandes seront à nouveau disponibles lorsque le panneau se connectera à Panel Assistant.",
@@ -3059,6 +3066,7 @@ var n = Object.freeze({
 			rebootNow: "Újraindítás most",
 			cancel: "Mégse",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "A vezérlők akkor jelennek meg újra, amikor a panel újracsatlakozik.",
 			whyRestarting: "A vezérlők akkor jelennek meg újra, amikor a panel ismét elérhető.",
 			whyNoSession: "A vezérlők akkor jelennek meg újra, amikor a panel csatlakozik a Panel Assistant rendszerhez.",
@@ -3442,6 +3450,7 @@ var n = Object.freeze({
 			rebootNow: "Riavvia ora",
 			cancel: "Annulla",
 			failed: "Impossibile raggiungere {panel}. Non è stato modificato nulla.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "I comandi saranno di nuovo disponibili quando il pannello si riconnetterà.",
 			whyRestarting: "I comandi saranno di nuovo disponibili quando il pannello tornerà operativo.",
 			whyNoSession: "I comandi saranno di nuovo disponibili quando il pannello si connetterà a Panel Assistant.",
@@ -3825,6 +3834,7 @@ var n = Object.freeze({
 			rebootNow: "Start på nytt nå",
 			cancel: "Avbryt",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Kontrollene blir tilgjengelige når panelet kobler seg til igjen.",
 			whyRestarting: "Kontrollene blir tilgjengelige når panelet er tilbake.",
 			whyNoSession: "Kontrollene blir tilgjengelige når panelet kobler seg til Panel Assistant.",
@@ -4208,6 +4218,7 @@ var n = Object.freeze({
 			rebootNow: "Nu herstarten",
 			cancel: "Annuleren",
 			failed: "Kan {panel} niet bereiken. Er is niets gewijzigd.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "De bediening is weer beschikbaar zodra het paneel opnieuw verbinding maakt.",
 			whyRestarting: "De bediening is weer beschikbaar zodra het paneel weer beschikbaar is.",
 			whyNoSession: "De bediening is weer beschikbaar zodra het paneel verbinding maakt met Panel Assistant.",
@@ -4591,6 +4602,7 @@ var n = Object.freeze({
 			rebootNow: "Uruchom ponownie teraz",
 			cancel: "Anuluj",
 			failed: "Nie udało się połączyć z panelem {panel}. Nic się nie zmieniło.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Sterowanie będzie dostępne, gdy panel połączy się ponownie.",
 			whyRestarting: "Sterowanie będzie dostępne, gdy panel znów zacznie działać.",
 			whyNoSession: "Sterowanie będzie dostępne, gdy panel połączy się z Panel Assistant.",
@@ -4974,6 +4986,7 @@ var n = Object.freeze({
 			rebootNow: "Reiniciar agora",
 			cancel: "Cancelar",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Os controlos voltam a estar disponíveis quando o painel voltar a ligar-se.",
 			whyRestarting: "Os controlos voltam a estar disponíveis quando o painel voltar.",
 			whyNoSession: "Os controlos voltam a estar disponíveis quando o painel se ligar ao Panel Assistant.",
@@ -5357,6 +5370,7 @@ var n = Object.freeze({
 			rebootNow: "Reiniciar agora",
 			cancel: "Cancelar",
 			failed: "Não foi possível acessar {panel}. Nada foi alterado.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Os controles voltam quando o painel se reconectar.",
 			whyRestarting: "Os controles voltam quando o painel estiver disponível novamente.",
 			whyNoSession: "Os controles voltam quando o painel se conectar ao Panel Assistant.",
@@ -5740,6 +5754,7 @@ var n = Object.freeze({
 			rebootNow: "Repornește acum",
 			cancel: "Anulează",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Comenzile redevin disponibile când panoul se reconectează.",
 			whyRestarting: "Comenzile redevin disponibile când panoul revine.",
 			whyNoSession: "Comenzile redevin disponibile când panoul se conectează la Panel Assistant.",
@@ -6123,6 +6138,7 @@ var n = Object.freeze({
 			rebootNow: "Starta om nu",
 			cancel: "Avbryt",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Reglagen blir tillgängliga när panelen återansluter.",
 			whyRestarting: "Reglagen blir tillgängliga när panelen är tillbaka.",
 			whyNoSession: "Reglagen blir tillgängliga när panelen ansluter till Panel Assistant.",
@@ -6506,6 +6522,7 @@ var n = Object.freeze({
 			rebootNow: "Перезавантажити зараз",
 			cancel: "Скасувати",
 			failed: "Не вдалося зв’язатися з панеллю {panel}. Нічого не змінилося.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "Керування стане доступним, коли панель знову підключиться.",
 			whyRestarting: "Керування стане доступним, коли панель знову запрацює.",
 			whyNoSession: "Керування стане доступним, коли панель підключиться до Panel Assistant.",
@@ -6889,6 +6906,7 @@ var n = Object.freeze({
 			rebootNow: "立即重启",
 			cancel: "取消",
 			failed: "无法连接 {panel}。未进行任何更改。",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "面板重新连接后即可恢复控制。",
 			whyRestarting: "面板恢复运行后即可恢复控制。",
 			whyNoSession: "面板连接到 Panel Assistant 后即可恢复控制。",
@@ -7272,6 +7290,7 @@ var n = Object.freeze({
 			rebootNow: "立即重新啟動",
 			cancel: "取消",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
+			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
 			whyOffline: "面板重新連線後即可控制。",
 			whyRestarting: "面板恢復後即可控制。",
 			whyNoSession: "面板連線到 Panel Assistant 後即可控制。",
@@ -10415,7 +10434,7 @@ var _t = "panel_assistant/entity_filter/document/", vt = 100, yt = 50, bt = 50, 
 	"cannot_reach_home_assistant",
 	"certificate_untrusted",
 	"not_signed_in"
-]), gn = (e) => `/panel-assistant/${e}`, _n = "\n  .all .ov-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 16px;font-size:.88rem;color:var(--text-soft)}\n  .all .ov-summary b{color:var(--text)}\n  /* Not a .cards wall: cards keep the panels' order across rows, so nothing jumps when one changes. */\n  /* --ov-min is the widest button row in the current language, measured, so a card's row never wraps. */\n  .all .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(282px,var(--ov-min,282px))),1fr));gap:18px;align-items:start}\n  .all .ov-card{margin:0;padding:0 16px 14px;display:flex;flex-direction:column;min-width:0}\n  .all .ov-card h2{display:flex;align-items:center;gap:8px;margin-bottom:0}\n  .all .ov-card h2 a{color:inherit;text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-card h2 a:hover{text-decoration:underline}\n  .all .ov-card h2 .pr-chip{text-transform:none;letter-spacing:0;font-weight:600}\n  .all .ov-where{font-size:.82rem;color:var(--dim);margin:0 0 4px;overflow-wrap:anywhere}\n  /* The product picture beside the four lines under the title: one fixed square on every card, so cards\n     line up; the picture keeps its own shape inside it on a transparent background. */\n  .all .ov-card{container-type:inline-size}\n  .all .ov-top{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:14px;align-items:center;margin-top:10px}\n  .all .ov-hero{width:112px;height:112px;display:flex;align-items:center;justify-content:center}\n  .all .ov-hero img{display:block;max-width:100%;max-height:100%;object-fit:contain}\n  .all .ov-hero.icon img{width:52%;height:52%;opacity:.85}\n  @container (max-width:419px){.all .ov-top{grid-template-columns:minmax(0,1fr)}.all .ov-hero{display:none}}\n  .all .ov-band{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin:8px -16px 2px;padding:8px 16px;background:var(--setup-bg);color:var(--setup-fg);font-size:.82rem;line-height:1.35}\n  .all .ov-band a{color:var(--setup-link);font-weight:600;white-space:nowrap}\n  .all .ov-info{display:flex;flex-direction:column;margin:4px 0 0}\n  .all .ov-info a{display:grid;grid-template-columns:76px minmax(0,1fr) 12px;gap:8px;align-items:baseline;padding:5px 6px;margin:0 -6px;border-radius:6px;color:var(--text);text-decoration:none;font-size:.85rem}\n  .all .ov-info a:hover,.all .ov-diag a:hover{background:var(--hover)}\n  .all .ov-k{color:var(--dim);font-size:.78rem}\n  .all .ov-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-info .ov-v{white-space:normal}\n  .all .ov-info .ov-v>span{white-space:nowrap}\n  .all .ov-info .ov-v small{color:var(--fg-warn);font-weight:600;font-size:.72rem;margin-left:6px;white-space:nowrap}\n  .all .ov-go{color:var(--dim);font-size:.75rem;opacity:.6}\n  .all .ov-diag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding:8px 0 0;border-top:1px solid var(--config-divider)}\n  .all .ov-diag a{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:6px;text-decoration:none;color:var(--text);min-width:0}\n  .all .ov-diag .ov-k{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}\n  .all .ov-diag .ov-v{font-size:.94rem;font-weight:600;font-variant-numeric:tabular-nums}\n  .all .ov-diag .ov-v.none{color:var(--dim);font-weight:400}\n  .all .ov-diag .ov-v small{font-size:.68rem;font-weight:400;color:var(--text-soft);margin-left:2px}\n  .all .ov-ctl{margin-top:10px;padding-top:10px;border-top:1px solid var(--config-divider);display:flex;flex-direction:column;gap:10px}\n  .all .ov-screen{display:flex;align-items:center;gap:10px;font-size:.85rem}\n  .all .ov-screen>span:first-child{color:var(--text-soft);min-width:48px}\n  .all .ov-switch{position:relative;display:inline-flex}\n  .all .ov-screen input[type=range]{flex:1;min-width:0;accent-color:var(--primary)}\n  .all .ov-pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-soft)}\n  .all .ov-btns{display:flex;flex-wrap:wrap;gap:6px}\n  .all .ov-btns .pbtn{white-space:nowrap}\n  .all .ov-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;flex-wrap:nowrap;width:max-content}\n  /* A button keeps its word and its width while it works, so a press never moves the card. */\n  .all .ov-btns .pbtn{position:relative}\n  .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}\n  .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}\n  .all .ov-btns .pbtn.done::after{content:\"✓\";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:#fff;font-size:11px;line-height:16px;text-align:center}\n  .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}\n  @keyframes ov-pulse{from{opacity:1}to{opacity:.55}}\n  @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}\n  .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}\n  .all .ov-btns .ov-reboot{margin-left:auto}\n  .all .pbtn.danger.confirm{background:var(--crit-bg)}\n  .all .ov-why,.all .ov-error{font-size:.78rem;color:var(--dim);margin:0}\n  .all .ov-error{color:var(--fg-bad)}\n  .all .ov-dialog{box-sizing:border-box;width:min(600px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--card-border);border-radius:12px;padding:14px 16px 16px;background:var(--card);color:var(--text)}\n  .all .ov-dialog::backdrop{background:rgba(0,0,0,.6)}\n  .all .ov-dialog-head,.all .ov-dialog-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n  .all .ov-dialog-head b{font-size:1rem}\n  .all .ov-dialog-head .ov-grow,.all .ov-dialog-foot .ov-grow{flex:1}\n  /* The picture's own box is the drawn screenshot (no letterbox), so a click maps straight to a panel pixel. */\n  .all .ov-shot{display:flex;justify-content:center;align-items:center;width:100%;margin:10px 0 6px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#000;min-height:120px}\n  .all .ov-shot img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;cursor:crosshair}\n  .all .ov-shot.view-only img{cursor:default}\n  .all .ov-shot[aria-busy=true]{opacity:.7}\n  .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}\n  @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}\n", vn = "<div id=\"all-overview\" hidden>\n    <div id=\"ov-summary\" class=\"ov-summary\" role=\"status\"></div>\n    <div id=\"ov-grid\" class=\"ov-grid\"></div>\n    <div id=\"ov-measure\" class=\"ov-btns ov-measure\" aria-hidden=\"true\"></div>\n    <p id=\"ov-empty\" class=\"muted\" hidden></p>\n    <dialog id=\"ov-dialog\" class=\"ov-dialog\" aria-labelledby=\"ov-dialog-title\">\n      <div class=\"ov-dialog-head\"><b id=\"ov-dialog-title\"></b><span id=\"ov-dialog-where\" class=\"muted\"></span><span class=\"ov-grow\"></span><button id=\"ov-refresh\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-close\" class=\"pbtn\" type=\"button\"></button></div>\n      <button id=\"ov-shot\" class=\"ov-shot\" type=\"button\"><img id=\"ov-shot-img\" alt=\"\"></button>\n      <p id=\"ov-shot-status\" class=\"ov-shot-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div class=\"ov-dialog-foot\"><button id=\"ov-back\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-home\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-launcher\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-settings\" class=\"pbtn\" type=\"button\"></button><span class=\"ov-grow\"></span><span id=\"ov-screen-label\" class=\"muted\"></span><label class=\"ov-switch\"><input id=\"ov-screen\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n    </dialog>\n  </div>";
+]), gn = (e) => `/panel-assistant/${e}`, _n = "\n  .all .ov-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 16px;font-size:.88rem;color:var(--text-soft)}\n  .all .ov-summary b{color:var(--text)}\n  /* Not a .cards wall: cards keep the panels' order across rows, so nothing jumps when one changes. */\n  /* --ov-min is the widest button row in the current language, measured, so a card's row never wraps. */\n  .all .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(282px,var(--ov-min,282px))),1fr));gap:18px;align-items:start}\n  .all .ov-card{margin:0;padding:0 16px 14px;display:flex;flex-direction:column;min-width:0}\n  .all .ov-card h2{display:flex;align-items:center;gap:8px;margin-bottom:0}\n  .all .ov-card h2 a{color:inherit;text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-card h2 a:hover{text-decoration:underline}\n  .all .ov-card h2 .pr-chip{text-transform:none;letter-spacing:0;font-weight:600}\n  .all .ov-where{font-size:.82rem;color:var(--dim);margin:0 0 4px;overflow-wrap:anywhere}\n  /* The product picture beside the four lines under the title: one fixed square on every card, so cards\n     line up; the picture keeps its own shape inside it on a transparent background. */\n  .all .ov-card{container-type:inline-size}\n  .all .ov-top{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:14px;align-items:center;margin-top:10px}\n  .all .ov-hero{width:112px;height:112px;display:flex;align-items:center;justify-content:center}\n  .all .ov-hero img{display:block;max-width:100%;max-height:100%;object-fit:contain}\n  .all .ov-hero.icon img{width:52%;height:52%;opacity:.85}\n  @container (max-width:419px){.all .ov-top{grid-template-columns:minmax(0,1fr)}.all .ov-hero{display:none}}\n  .all .ov-band{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin:8px -16px 2px;padding:8px 16px;background:var(--setup-bg);color:var(--setup-fg);font-size:.82rem;line-height:1.35}\n  .all .ov-band a{color:var(--setup-link);font-weight:600;white-space:nowrap}\n  .all .ov-info{display:flex;flex-direction:column;margin:4px 0 0}\n  .all .ov-info a{display:grid;grid-template-columns:76px minmax(0,1fr) 12px;gap:8px;align-items:baseline;padding:5px 6px;margin:0 -6px;border-radius:6px;color:var(--text);text-decoration:none;font-size:.85rem}\n  .all .ov-info a:hover,.all .ov-diag a:hover{background:var(--hover)}\n  .all .ov-k{color:var(--dim);font-size:.78rem}\n  .all .ov-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-info .ov-v{white-space:normal}\n  .all .ov-info .ov-v>span{white-space:nowrap}\n  .all .ov-info .ov-v small{color:var(--fg-warn);font-weight:600;font-size:.72rem;margin-left:6px;white-space:nowrap}\n  .all .ov-go{color:var(--dim);font-size:.75rem;opacity:.6}\n  .all .ov-diag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding:8px 0 0;border-top:1px solid var(--config-divider)}\n  .all .ov-diag a{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:6px;text-decoration:none;color:var(--text);min-width:0}\n  .all .ov-diag .ov-k{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}\n  .all .ov-diag .ov-v{font-size:.94rem;font-weight:600;font-variant-numeric:tabular-nums}\n  .all .ov-diag .ov-v.none{color:var(--dim);font-weight:400}\n  .all .ov-diag .ov-v small{font-size:.68rem;font-weight:400;color:var(--text-soft);margin-left:2px}\n  .all .ov-ctl{margin-top:10px;padding-top:10px;border-top:1px solid var(--config-divider);display:flex;flex-direction:column;gap:10px}\n  .all .ov-screen{display:flex;align-items:center;gap:10px;font-size:.85rem}\n  .all .ov-screen>span:first-child{color:var(--text-soft);min-width:48px}\n  .all .ov-switch{position:relative;display:inline-flex}\n  .all .ov-screen input[type=range]{flex:1;min-width:0;accent-color:var(--primary)}\n  .all .ov-pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-soft)}\n  .all .ov-btns{display:flex;flex-wrap:wrap;gap:6px}\n  .all .ov-btns .pbtn{white-space:nowrap}\n  .all .ov-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;flex-wrap:nowrap;width:max-content}\n  /* A button keeps its word and its width while it works, so a press never moves the card. */\n  .all .ov-btns .pbtn{position:relative}\n  .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}\n  .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}\n  .all .ov-btns .pbtn.done::after{content:\"✓\";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:#fff;font-size:11px;line-height:16px;text-align:center}\n  .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}\n  @keyframes ov-pulse{from{opacity:1}to{opacity:.55}}\n  @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}\n  .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}\n  .all .ov-btns .ov-reboot{margin-left:auto}\n  .all .pbtn.danger.confirm{background:var(--crit-bg)}\n  .all .ov-why,.all .ov-error{font-size:.78rem;color:var(--dim);margin:0}\n  .all .ov-error{color:var(--fg-bad)}\n  .all .ov-dialog{box-sizing:border-box;width:fit-content;min-width:min(360px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--card-border);border-radius:12px;padding:14px 16px 16px;background:var(--card);color:var(--text)}\n  .all .ov-dialog::backdrop{background:rgba(0,0,0,.6)}\n  .all .ov-dialog-head,.all .ov-dialog-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n  .all .ov-dialog-head b{font-size:1rem}\n  .all .ov-dialog-head .ov-grow,.all .ov-dialog-foot .ov-grow{flex:1}\n  /* The picture's own box is the drawn screenshot (no letterbox), so a click maps straight to a panel pixel. */\n  .all .ov-shot{display:flex;justify-content:center;align-items:center;width:100%;margin:10px 0 6px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#000;min-height:120px}\n  /* The screenshot grows to the window's room in both directions, keeping the panel's shape: a large panel is\n     no longer squeezed into a small fixed dialog. --ar is the screenshot's width over its height. */\n  .all .ov-shot img{display:block;width:min(calc(100vw - 60px),calc((100vh - 200px) * var(--ar,1.6)));width:min(calc(100vw - 60px),calc((100dvh - 200px) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);height:auto;cursor:crosshair}\n  .all .ov-shot.view-only img{cursor:default}\n  .all .ov-shot[aria-busy=true]{opacity:.7}\n  .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}\n  @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}\n", vn = "<div id=\"all-overview\" hidden>\n    <div id=\"ov-summary\" class=\"ov-summary\" role=\"status\"></div>\n    <div id=\"ov-grid\" class=\"ov-grid\"></div>\n    <div id=\"ov-measure\" class=\"ov-btns ov-measure\" aria-hidden=\"true\"></div>\n    <p id=\"ov-empty\" class=\"muted\" hidden></p>\n    <dialog id=\"ov-dialog\" class=\"ov-dialog\" aria-labelledby=\"ov-dialog-title\">\n      <div class=\"ov-dialog-head\"><b id=\"ov-dialog-title\"></b><span id=\"ov-dialog-where\" class=\"muted\"></span><span class=\"ov-grow\"></span><button id=\"ov-refresh\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-close\" class=\"pbtn\" type=\"button\"></button></div>\n      <button id=\"ov-shot\" class=\"ov-shot\" type=\"button\"><img id=\"ov-shot-img\" alt=\"\"></button>\n      <p id=\"ov-shot-status\" class=\"ov-shot-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div class=\"ov-dialog-foot\"><button id=\"ov-back\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-home\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-launcher\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-settings\" class=\"pbtn\" type=\"button\"></button><span class=\"ov-grow\"></span><span id=\"ov-screen-label\" class=\"muted\"></span><label class=\"ov-switch\"><input id=\"ov-screen\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n    </dialog>\n  </div>";
 function W(e, t, n) {
 	let r = document.createElement(e);
 	return t && r.setAttribute("class", t), n !== void 0 && (r.textContent = n), r;
@@ -10460,6 +10479,10 @@ var wn = class {
 		}), n.addEventListener("cancel", () => {
 			this.#o = null, this.#b(!1);
 		}), this.#u("ov-refresh").addEventListener("click", () => this.#S()), this.#u("ov-shot").addEventListener("click", (e) => this.#C(e));
+		let r = this.#u("ov-shot-img");
+		r.addEventListener("load", () => {
+			r.naturalWidth && r.naturalHeight && r.style?.setProperty?.("--ar", String(r.naturalWidth / r.naturalHeight));
+		});
 		for (let [e, , t] of sn) this.#u(e).addEventListener("click", () => this.#w(t));
 		this.#u("ov-screen").addEventListener("change", (e) => {
 			let t = this.#o?.entryId;
@@ -10853,8 +10876,10 @@ var wn = class {
 		this.#u = "", this.#a.set(e, "busy"), this.#_();
 		try {
 			await this.#e.command(this.#t, t, n), this.#a.set(e, "done");
-		} catch {
-			this.#a.set(e, "fail"), this.#u = f(this.#d.failed, { panel: this.#n?.title ?? "" });
+		} catch (r) {
+			this.#a.set(e, "fail");
+			let i = t === "screen" && n?.on === !1 && r?.code === "hardware_unavailable";
+			this.#u = f(i ? this.#d.screenDimOnly : this.#d.failed, { panel: this.#n?.title ?? "" });
 		}
 		this.#_();
 		let r = e === "identify" && this.#a.get(e) === "done" ? pn : dn;

@@ -186,6 +186,20 @@ test('the screen switch and slider send the screen light\'s value and hold it un
   assert.deepEqual(hass.commands.at(-1).value, { on: false });
 });
 
+test('a screen that can only dim says so when it refuses to switch off, and other failures stay generic', async () => {
+  const { $, sub, hass } = await open();
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 128 } })] });
+  const toggle = () => cardFor($, 'one').children.at(-1).children[0].children[1].children[0];
+  hass.handlers['panel_assistant/overview/command'] = () => { throw Object.assign(Error('no'), { code: 'hardware_unavailable' }); };
+  toggle().fire('change', { target: { checked: false } });
+  await tick();
+  assert.ok(text(cardFor($, 'one')).includes('one can only dim its screen. It cannot switch it off.'));
+  hass.handlers['panel_assistant/overview/command'] = () => { throw Object.assign(Error('no'), { code: 'panel_unavailable' }); };
+  toggle().fire('change', { target: { checked: false } });
+  await tick();
+  assert.ok(text(cardFor($, 'one')).includes("Couldn't reach one. Nothing was changed."));
+});
+
 test('an open Repair reads as attention with its own title and a link to Repairs', async () => {
   const hass = fakeHass({ panels: [row('one')] });
   hass.localize = () => '';

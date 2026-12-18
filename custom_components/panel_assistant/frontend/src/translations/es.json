@@ -1034,6 +1034,7 @@
     "rebootNow": "Reiniciar ahora",
     "cancel": "Cancelar",
     "failed": "No se pudo contactar con {panel}. No se cambió nada.",
+    "screenDimOnly": "{panel} can only dim its screen. It cannot switch it off.",
     "whyOffline": "Los controles volverán a estar disponibles cuando el panel se vuelva a conectar.",
     "whyRestarting": "Los controles volverán a estar disponibles cuando el panel vuelva a estar operativo.",
     "whyNoSession": "Los controles volverán a estar disponibles cuando el panel se conecte a Panel Assistant.",

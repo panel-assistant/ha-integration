@@ -1034,6 +1034,7 @@
     "rebootNow": "Jetzt neu starten",
     "cancel": "Abbrechen",
     "failed": "{panel} war nicht erreichbar. Es wurde nichts geändert.",
+    "screenDimOnly": "{panel} can only dim its screen. It cannot switch it off.",
     "whyOffline": "Die Bedienelemente sind wieder verfügbar, sobald sich das Panel erneut verbindet.",
     "whyRestarting": "Die Bedienelemente sind wieder verfügbar, sobald das Panel zurück ist.",
     "whyNoSession": "Die Bedienelemente sind wieder verfügbar, sobald sich das Panel mit Panel Assistant verbindet.",

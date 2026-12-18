@@ -1034,6 +1034,7 @@
     "rebootNow": "Restartovat nyní",
     "cancel": "Zrušit",
     "failed": "Spojení s panelem {panel} se nezdařilo. Nic se nezměnilo.",
+    "screenDimOnly": "{panel} can only dim its screen. It cannot switch it off.",
     "whyOffline": "Ovládací prvky budou dostupné, až se panel znovu připojí.",
     "whyRestarting": "Ovládací prvky budou dostupné, až panel znovu naběhne.",
     "whyNoSession": "Ovládací prvky budou dostupné, až se panel připojí k Panel Assistant.",

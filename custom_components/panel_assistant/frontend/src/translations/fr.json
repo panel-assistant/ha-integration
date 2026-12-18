@@ -1034,6 +1034,7 @@
     "rebootNow": "Redémarrer maintenant",
     "cancel": "Annuler",
     "failed": "Impossible de joindre {panel}. Rien n’a été modifié.",
+    "screenDimOnly": "{panel} can only dim its screen. It cannot switch it off.",
     "whyOffline": "Les commandes seront à nouveau disponibles lorsque le panneau se reconnectera.",
     "whyRestarting": "Les commandes seront à nouveau disponibles lorsque le panneau sera de nouveau opérationnel.",
     "whyNoSession": "Les commandes seront à nouveau disponibles lorsque le panneau se connectera à Panel Assistant.",
