@@ -721,6 +721,50 @@ async def test_area_lights_act_on_the_panels_own_area(
     panel.stop()
 
 
+@pytest.mark.parametrize(
+    ("software", "offered"),
+    [
+        ("1.0.10 (3196)", False),
+        ("0.9.8-rc1", False),
+        ("1.1.0-rc1 (3000)", True),
+        ("development", True),
+        (None, True),
+    ],
+)
+async def test_before_the_first_hello_after_restart(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    software: str | None,
+    offered: bool,
+) -> None:
+    await _scripts(hass)
+    devices = dr.async_get(hass)
+    device = devices.async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
+    assert device is not None
+    devices.async_update_device(device.id, sw_version=software)
+    chosen = "script:script.goodnight"
+    view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+    choices = {o["action"] for group in view["menu"] for o in group["options"]}
+    assert (chosen in choices) is offered
+    reply = await _admin(
+        hass, hass_ws_client, {"type": SET, "trigger": "two_up", "action": chosen}
+    )
+    assert reply["success"] is offered
+    if not offered:
+        assert async_get_shared_settings(hass).gestures["bindings"] == view["bindings"]
+        # The hello's gesture channel supersedes the old registry version.
+        panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+        try:
+            saved = await _bind(hass, hass_ws_client, "two_up", chosen)
+            assert saved["bindings"]["two_up"] == chosen
+        finally:
+            panel.stop()
+
+
 @pytest.mark.parametrize("management", [True, False])
 async def test_card_with_a_pre_gesture_panel(
     hass: HomeAssistant,

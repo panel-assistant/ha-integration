@@ -30,6 +30,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from .client import is_version_at_least
 from .const import DOMAIN
 from .device import panel_display_name
 from .gestures import (
@@ -102,10 +103,20 @@ _LEGACY_ACTIONS: Final = frozenset(
 def _predates_gestures(hass: HomeAssistant, entry_id: str) -> bool:
     """Even before action reports, gesture builds advertised the event channel."""
     session = async_get_sessions(hass).latest(entry_id)
-    return (
-        session is not None
-        and session.descriptors.get("gesture", {}).get("platform") != "event"
+    if session is not None:
+        return session.descriptors.get("gesture", {}).get("platform") != "event"
+
+    # Before the first hello after a restart, the registry retains the app
+    # version, optionally followed by " (build)". Stable and development
+    # builds overlap in number. Exclude only releases before the 1.1 series,
+    # including its prereleases in the eligible series.
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry_id), entry_id
     )
+    if device is None or not device.sw_version:
+        return False
+    version = device.sw_version.partition(" (")[0]
+    return is_version_at_least(version, "1.1.0-0") is False
 
 
 async def _async_panel_gestures(
