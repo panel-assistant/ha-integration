@@ -369,7 +369,7 @@ var n = Object.freeze({
 			brightness: "Brightness",
 			off: "off",
 			dashboard: "Dashboard",
-			dashboardTitle: "Shows the dashboard, or returns it to its home page when it is already showing",
+			dashboardTitle: "Shows the dashboard, or refreshes it when it is already showing",
 			identify: "Identify",
 			identifying: "Identifying…",
 			view: "View and control",
@@ -378,7 +378,7 @@ var n = Object.freeze({
 			rebootNow: "Reboot now",
 			cancel: "Cancel",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Controls return when the panel reconnects.",
 			whyRestarting: "Controls return when the panel is back.",
 			whyNoSession: "Controls return when the panel connects to Panel Assistant.",
@@ -762,7 +762,7 @@ var n = Object.freeze({
 			rebootNow: "Restartovat nyní",
 			cancel: "Zrušit",
 			failed: "Spojení s panelem {panel} se nezdařilo. Nic se nezměnilo.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Ovládací prvky budou dostupné, až se panel znovu připojí.",
 			whyRestarting: "Ovládací prvky budou dostupné, až panel znovu naběhne.",
 			whyNoSession: "Ovládací prvky budou dostupné, až se panel připojí k Panel Assistant.",
@@ -1146,7 +1146,7 @@ var n = Object.freeze({
 			rebootNow: "Genstart nu",
 			cancel: "Annuller",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Betjeningen bliver tilgængelig, når panelet opretter forbindelse igen.",
 			whyRestarting: "Betjeningen bliver tilgængelig, når panelet er tilbage.",
 			whyNoSession: "Betjeningen bliver tilgængelig, når panelet opretter forbindelse til Panel Assistant.",
@@ -1530,7 +1530,7 @@ var n = Object.freeze({
 			rebootNow: "Jetzt neu starten",
 			cancel: "Abbrechen",
 			failed: "{panel} war nicht erreichbar. Es wurde nichts geändert.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Die Bedienelemente sind wieder verfügbar, sobald sich das Panel erneut verbindet.",
 			whyRestarting: "Die Bedienelemente sind wieder verfügbar, sobald das Panel zurück ist.",
 			whyNoSession: "Die Bedienelemente sind wieder verfügbar, sobald sich das Panel mit Panel Assistant verbindet.",
@@ -1914,7 +1914,7 @@ var n = Object.freeze({
 			rebootNow: "Reiniciar ahora",
 			cancel: "Cancelar",
 			failed: "No se pudo contactar con {panel}. No se cambió nada.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Los controles volverán a estar disponibles cuando el panel se vuelva a conectar.",
 			whyRestarting: "Los controles volverán a estar disponibles cuando el panel vuelva a estar operativo.",
 			whyNoSession: "Los controles volverán a estar disponibles cuando el panel se conecte a Panel Assistant.",
@@ -2298,7 +2298,7 @@ var n = Object.freeze({
 			rebootNow: "Käynnistä uudelleen nyt",
 			cancel: "Peruuta",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Ohjaimet palaavat, kun paneeli muodostaa yhteyden uudelleen.",
 			whyRestarting: "Ohjaimet palaavat, kun paneeli on taas käytettävissä.",
 			whyNoSession: "Ohjaimet palaavat, kun paneeli muodostaa yhteyden Panel Assistantiin.",
@@ -2682,7 +2682,7 @@ var n = Object.freeze({
 			rebootNow: "Redémarrer maintenant",
 			cancel: "Annuler",
 			failed: "Impossible de joindre {panel}. Rien n’a été modifié.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Les commandes seront à nouveau disponibles lorsque le panneau se reconnectera.",
 			whyRestarting: "Les commandes seront à nouveau disponibles lorsque le panneau sera de nouveau opérationnel.",
 			whyNoSession: "Les commandes seront à nouveau disponibles lorsque le panneau se connectera à Panel Assistant.",
@@ -3066,7 +3066,7 @@ var n = Object.freeze({
 			rebootNow: "Újraindítás most",
 			cancel: "Mégse",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "A vezérlők akkor jelennek meg újra, amikor a panel újracsatlakozik.",
 			whyRestarting: "A vezérlők akkor jelennek meg újra, amikor a panel ismét elérhető.",
 			whyNoSession: "A vezérlők akkor jelennek meg újra, amikor a panel csatlakozik a Panel Assistant rendszerhez.",
@@ -3450,7 +3450,7 @@ var n = Object.freeze({
 			rebootNow: "Riavvia ora",
 			cancel: "Annulla",
 			failed: "Impossibile raggiungere {panel}. Non è stato modificato nulla.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "I comandi saranno di nuovo disponibili quando il pannello si riconnetterà.",
 			whyRestarting: "I comandi saranno di nuovo disponibili quando il pannello tornerà operativo.",
 			whyNoSession: "I comandi saranno di nuovo disponibili quando il pannello si connetterà a Panel Assistant.",
@@ -3834,7 +3834,7 @@ var n = Object.freeze({
 			rebootNow: "Start på nytt nå",
 			cancel: "Avbryt",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Kontrollene blir tilgjengelige når panelet kobler seg til igjen.",
 			whyRestarting: "Kontrollene blir tilgjengelige når panelet er tilbake.",
 			whyNoSession: "Kontrollene blir tilgjengelige når panelet kobler seg til Panel Assistant.",
@@ -4218,7 +4218,7 @@ var n = Object.freeze({
 			rebootNow: "Nu herstarten",
 			cancel: "Annuleren",
 			failed: "Kan {panel} niet bereiken. Er is niets gewijzigd.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "De bediening is weer beschikbaar zodra het paneel opnieuw verbinding maakt.",
 			whyRestarting: "De bediening is weer beschikbaar zodra het paneel weer beschikbaar is.",
 			whyNoSession: "De bediening is weer beschikbaar zodra het paneel verbinding maakt met Panel Assistant.",
@@ -4602,7 +4602,7 @@ var n = Object.freeze({
 			rebootNow: "Uruchom ponownie teraz",
 			cancel: "Anuluj",
 			failed: "Nie udało się połączyć z panelem {panel}. Nic się nie zmieniło.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Sterowanie będzie dostępne, gdy panel połączy się ponownie.",
 			whyRestarting: "Sterowanie będzie dostępne, gdy panel znów zacznie działać.",
 			whyNoSession: "Sterowanie będzie dostępne, gdy panel połączy się z Panel Assistant.",
@@ -4986,7 +4986,7 @@ var n = Object.freeze({
 			rebootNow: "Reiniciar agora",
 			cancel: "Cancelar",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Os controlos voltam a estar disponíveis quando o painel voltar a ligar-se.",
 			whyRestarting: "Os controlos voltam a estar disponíveis quando o painel voltar.",
 			whyNoSession: "Os controlos voltam a estar disponíveis quando o painel se ligar ao Panel Assistant.",
@@ -5370,7 +5370,7 @@ var n = Object.freeze({
 			rebootNow: "Reiniciar agora",
 			cancel: "Cancelar",
 			failed: "Não foi possível acessar {panel}. Nada foi alterado.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Os controles voltam quando o painel se reconectar.",
 			whyRestarting: "Os controles voltam quando o painel estiver disponível novamente.",
 			whyNoSession: "Os controles voltam quando o painel se conectar ao Panel Assistant.",
@@ -5754,7 +5754,7 @@ var n = Object.freeze({
 			rebootNow: "Repornește acum",
 			cancel: "Anulează",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Comenzile redevin disponibile când panoul se reconectează.",
 			whyRestarting: "Comenzile redevin disponibile când panoul revine.",
 			whyNoSession: "Comenzile redevin disponibile când panoul se conectează la Panel Assistant.",
@@ -6138,7 +6138,7 @@ var n = Object.freeze({
 			rebootNow: "Starta om nu",
 			cancel: "Avbryt",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Reglagen blir tillgängliga när panelen återansluter.",
 			whyRestarting: "Reglagen blir tillgängliga när panelen är tillbaka.",
 			whyNoSession: "Reglagen blir tillgängliga när panelen ansluter till Panel Assistant.",
@@ -6522,7 +6522,7 @@ var n = Object.freeze({
 			rebootNow: "Перезавантажити зараз",
 			cancel: "Скасувати",
 			failed: "Не вдалося зв’язатися з панеллю {panel}. Нічого не змінилося.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "Керування стане доступним, коли панель знову підключиться.",
 			whyRestarting: "Керування стане доступним, коли панель знову запрацює.",
 			whyNoSession: "Керування стане доступним, коли панель підключиться до Panel Assistant.",
@@ -6906,7 +6906,7 @@ var n = Object.freeze({
 			rebootNow: "立即重启",
 			cancel: "取消",
 			failed: "无法连接 {panel}。未进行任何更改。",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "面板重新连接后即可恢复控制。",
 			whyRestarting: "面板恢复运行后即可恢复控制。",
 			whyNoSession: "面板连接到 Panel Assistant 后即可恢复控制。",
@@ -7290,7 +7290,7 @@ var n = Object.freeze({
 			rebootNow: "立即重新啟動",
 			cancel: "取消",
 			failed: "Couldn't reach {panel}. Nothing was changed.",
-			screenDimOnly: "{panel} can only dim its screen. It cannot switch it off.",
+			screenDimOnly: "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
 			whyOffline: "面板重新連線後即可控制。",
 			whyRestarting: "面板恢復後即可控制。",
 			whyNoSession: "面板連線到 Panel Assistant 後即可控制。",
@@ -10625,6 +10625,12 @@ var wn = class {
 		let e = this.#u("ov-dialog");
 		this.#o = null, this.#b(!1), e.open && typeof e.close == "function" && e.close();
 	}
+	failed(e, t) {
+		if (this.#o?.entryId !== e) return;
+		A(this.#u("ov-shot-status"), t);
+		let n = this.#i?.find((t) => t.entry_id === e)?.screen?.on;
+		typeof n == "boolean" && (this.#u("ov-screen").checked = n);
+	}
 	#y(e, t = {}) {
 		A(this.#u("ov-shot-status"), f(this.#d[e], t));
 	}
@@ -10879,7 +10885,7 @@ var wn = class {
 		} catch (r) {
 			this.#a.set(e, "fail");
 			let i = t === "screen" && n?.on === !1 && r?.code === "hardware_unavailable";
-			this.#u = f(i ? this.#d.screenDimOnly : this.#d.failed, { panel: this.#n?.title ?? "" });
+			this.#u = f(i ? this.#d.screenDimOnly : this.#d.failed, { panel: this.#n?.title ?? "" }), e === "screen" && (this.#c = null), this.#e.failed(this.#t, this.#u);
 		}
 		this.#_();
 		let r = e === "identify" && this.#a.get(e) === "done" ? pn : dn;

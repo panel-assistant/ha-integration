@@ -1034,7 +1034,7 @@
     "rebootNow": "Genstart nu",
     "cancel": "Annuller",
     "failed": "Couldn't reach {panel}. Nothing was changed.",
-    "screenDimOnly": "{panel} can only dim its screen. It cannot switch it off.",
+    "screenDimOnly": "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
     "whyOffline": "Betjeningen bliver tilgængelig, når panelet opretter forbindelse igen.",
     "whyRestarting": "Betjeningen bliver tilgængelig, når panelet er tilbage.",
     "whyNoSession": "Betjeningen bliver tilgængelig, når panelet opretter forbindelse til Panel Assistant.",

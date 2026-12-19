@@ -1034,7 +1034,7 @@
     "rebootNow": "Start på nytt nå",
     "cancel": "Avbryt",
     "failed": "Couldn't reach {panel}. Nothing was changed.",
-    "screenDimOnly": "{panel} can only dim its screen. It cannot switch it off.",
+    "screenDimOnly": "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
     "whyOffline": "Kontrollene blir tilgjengelige når panelet kobler seg til igjen.",
     "whyRestarting": "Kontrollene blir tilgjengelige når panelet er tilbake.",
     "whyNoSession": "Kontrollene blir tilgjengelige når panelet kobler seg til Panel Assistant.",

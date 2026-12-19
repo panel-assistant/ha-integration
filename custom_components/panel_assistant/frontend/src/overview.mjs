@@ -372,6 +372,15 @@ export class PanelOverview {
     if (dialog.open && typeof dialog.close === 'function') dialog.close();
   }
 
+  // A card's control failed: when its panel is open in View and control, say so there and show the panel's own
+  // screen state, since the card's message is behind the dialog.
+  failed(entryId, text) {
+    if (this.#dialog?.entryId !== entryId) return;
+    setText(this.#$('ov-shot-status'), text);
+    const on = this.#cards?.find(item => item.entry_id === entryId)?.screen?.on;
+    if (typeof on === 'boolean') this.#$('ov-screen').checked = on;
+  }
+
   #status(key, values = {}) { setText(this.#$('ov-shot-status'), formatFrontendMessage(this.#messages[key], values)); }
 
   #busy(busy) {
@@ -686,10 +695,14 @@ class CardView {
       this.#state.set(kind, 'done');
     } catch (err) {
       this.#state.set(kind, 'fail');
-      // A panel whose screen can only dim (a Meta Portal without the grant its screen-off route needs) refuses
-      // an off as hardware_unavailable: say so rather than that the panel could not be reached.
+      // The panel refused an off as hardware_unavailable: its screen may only dim (a Meta Portal without the grant
+      // its screen-off route needs) or something on the panel holds it on for now (Identify). Say that, not that
+      // the panel could not be reached.
       const dimOnly = channel === 'screen' && value?.on === false && err?.code === 'hardware_unavailable';
       this.#error = formatFrontendMessage(dimOnly ? this.#messages.screenDimOnly : this.#messages.failed, { panel: this.#card?.title ?? '' });
+      // A refused screen change shows the panel's own state again, and View and control says why when it is open.
+      if (kind === 'screen') this.#held = null;
+      this.#owner.failed(this.#entryId, this.#error);
     }
     this.#rerender();
     const hold = kind === 'identify' && this.#state.get(kind) === 'done' ? IDENTIFY_MS : SETTLE_MS;
