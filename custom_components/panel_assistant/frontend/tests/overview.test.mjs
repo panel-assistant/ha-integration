@@ -186,6 +186,36 @@ test('the screen switch and slider send the screen light\'s value and hold it un
   assert.deepEqual(hass.commands.at(-1).value, { on: false });
 });
 
+test('a screen that can only dim says so when it refuses to switch off, and other failures stay generic', async () => {
+  const { $, sub, hass } = await open();
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 128 } })] });
+  const toggle = () => cardFor($, 'one').children.at(-1).children[0].children[1].children[0];
+  hass.handlers['panel_assistant/overview/command'] = () => { throw Object.assign(Error('no'), { code: 'hardware_unavailable' }); };
+  toggle().checked = false;
+  toggle().fire('change', { target: { checked: false } });
+  await tick();
+  assert.ok(text(cardFor($, 'one')).includes('one kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.'));
+  assert.equal(toggle().checked, true, 'the card shows the panel still on');
+  hass.handlers['panel_assistant/overview/command'] = () => { throw Object.assign(Error('no'), { code: 'panel_unavailable' }); };
+  toggle().fire('change', { target: { checked: false } });
+  await tick();
+  assert.ok(text(cardFor($, 'one')).includes("Couldn't reach one. Nothing was changed."));
+});
+
+test('a screen change refused while View and control is open says why in the dialog and shows the panel still on', async () => {
+  const { $, sub, hass } = await open();
+  hass.handlers['panel_assistant/overview/screen'] = () => ({ type: 'image/png', data: 'PNG' });
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 128 } })] });
+  byControl(cardFor($, 'one'), 'view').fire('click');
+  await tick(); await tick();
+  hass.handlers['panel_assistant/overview/command'] = () => { throw Object.assign(Error('no'), { code: 'hardware_unavailable' }); };
+  $('#ov-screen').checked = false;
+  $('#ov-screen').fire('change', { target: { checked: false } });
+  await tick();
+  assert.equal($('#ov-shot-status').textContent, 'one kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.');
+  assert.equal($('#ov-screen').checked, true);
+});
+
 test('an open Repair reads as attention with its own title and a link to Repairs', async () => {
   const hass = fakeHass({ panels: [row('one')] });
   hass.localize = () => '';

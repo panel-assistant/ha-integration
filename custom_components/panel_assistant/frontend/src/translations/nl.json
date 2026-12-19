@@ -1034,6 +1034,7 @@
     "rebootNow": "Nu herstarten",
     "cancel": "Annuleren",
     "failed": "Kan {panel} niet bereiken. Er is niets gewijzigd.",
+    "screenDimOnly": "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
     "whyOffline": "De bediening is weer beschikbaar zodra het paneel opnieuw verbinding maakt.",
     "whyRestarting": "De bediening is weer beschikbaar zodra het paneel weer beschikbaar is.",
     "whyNoSession": "De bediening is weer beschikbaar zodra het paneel verbinding maakt met Panel Assistant.",

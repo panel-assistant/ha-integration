@@ -1034,6 +1034,7 @@
     "rebootNow": "立即重新啟動",
     "cancel": "取消",
     "failed": "Couldn't reach {panel}. Nothing was changed.",
+    "screenDimOnly": "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
     "whyOffline": "面板重新連線後即可控制。",
     "whyRestarting": "面板恢復後即可控制。",
     "whyNoSession": "面板連線到 Panel Assistant 後即可控制。",

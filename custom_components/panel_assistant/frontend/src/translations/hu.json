@@ -1034,6 +1034,7 @@
     "rebootNow": "Újraindítás most",
     "cancel": "Mégse",
     "failed": "Couldn't reach {panel}. Nothing was changed.",
+    "screenDimOnly": "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
     "whyOffline": "A vezérlők akkor jelennek meg újra, amikor a panel újracsatlakozik.",
     "whyRestarting": "A vezérlők akkor jelennek meg újra, amikor a panel ismét elérhető.",
     "whyNoSession": "A vezérlők akkor jelennek meg újra, amikor a panel csatlakozik a Panel Assistant rendszerhez.",
