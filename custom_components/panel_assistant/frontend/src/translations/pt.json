@@ -1034,6 +1034,7 @@
     "rebootNow": "Reiniciar agora",
     "cancel": "Cancelar",
     "failed": "Couldn't reach {panel}. Nothing was changed.",
+    "screenDimOnly": "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
     "whyOffline": "Os controlos voltam a estar disponíveis quando o painel voltar a ligar-se.",
     "whyRestarting": "Os controlos voltam a estar disponíveis quando o painel voltar.",
     "whyNoSession": "Os controlos voltam a estar disponíveis quando o painel se ligar ao Panel Assistant.",

@@ -21,12 +21,30 @@ _REAL_FILE_STORE_IO = getattr(storage, "_FileStoreIO", None)
 
 
 def _real_store_io(patch: pytest.MonkeyPatch, store: Store[Any]) -> None:
-    """Undo the version-specific HA storage fixture only for this caller trial."""
-    patch.setattr(Store, "_async_write_data", _REAL_STORE_WRITE_DATA)
-    patch.setattr(Store, "_async_load", _REAL_STORE_LOAD)
+    """Keep unrelated stores and their fresh readers on the same HA fixture."""
     if _REAL_FILE_STORE_IO is not None:
-        patch.setattr(storage, "_FileStoreIO", _REAL_FILE_STORE_IO)
-        store._io = _REAL_FILE_STORE_IO(store.hass, store.key, store.path, True, True)
+        patch.setattr(
+            store,
+            "_io",
+            _REAL_FILE_STORE_IO(store.hass, store.key, store.path, True, True),
+        )
+        return
+
+    # Older Core fixtures replace Store methods. Receipt writes call super(),
+    # so route only this key to disk and leave background refreshes in memory.
+    fixture_write = Store._async_write_data
+    fixture_load = Store._async_load
+
+    async def write(target: Store[Any], data: dict[str, Any]) -> None:
+        writer = _REAL_STORE_WRITE_DATA if target.key == store.key else fixture_write
+        await writer(target, data)
+
+    async def load(target: Store[Any]) -> Any:
+        reader = _REAL_STORE_LOAD if target.key == store.key else fixture_load
+        return await reader(target)
+
+    patch.setattr(Store, "_async_write_data", write)
+    patch.setattr(Store, "_async_load", load)
 
 
 STREAM = "a" * 32
@@ -505,6 +523,8 @@ async def test_real_store_failed_write_preserves_previous_receipt(
             disk_patch.setattr(storage, "write_utf8_file_atomic", original_write)
             # Only atomic writes may be used after enabling reliable receipts.
         renewed = PanelLogRouter(hass)
+        if _REAL_FILE_STORE_IO is not None:
+            _real_store_io(disk_patch, renewed.receipt_store)
         await renewed.async_load()
         hass.data["panel_assistant"]["panel_logs"] = renewed
         accepted = await _send(client, _report(grant["session"], sequence=2))
@@ -612,6 +632,8 @@ async def test_shutdown_during_delivery_waits_for_actual_receipt_write(
                 await hass.async_block_till_done(wait_background_tasks=True)
             hass.set_state(CoreState.running)
             renewed = PanelLogRouter(hass)
+            if _REAL_FILE_STORE_IO is not None:
+                _real_store_io(disk_patch, renewed.receipt_store)
             await renewed.async_load()
             hass.data["panel_assistant"]["panel_logs"] = renewed
             replay = await _send(client, _report(grant["session"]))
@@ -632,3 +654,59 @@ async def test_shutdown_during_delivery_waits_for_actual_receipt_write(
         writer_release.set()
         hass.set_state(CoreState.running)
         await runner.cleanup()
+
+
+@pytest.mark.parametrize("blocked", ["lock", "write"])
+async def test_stalled_receipt_answers_once_and_keeps_custody(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    blocked: str,
+) -> None:
+    """A reply must not depend on an earlier panel's write or our own."""
+    import asyncio
+    import logging
+
+    from custom_components.panel_assistant.panel_logs import (
+        PanelLogRouter,
+        async_get_log_router,
+    )
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    grant = await _reliable(client)
+    batch = _report(grant["session"])
+    router = async_get_log_router(hass)
+    release = asyncio.Event()
+    write = router.receipt_store._async_write_data
+
+    async def stalled(data: dict[str, Any]) -> None:
+        await release.wait()
+        await write(data)
+
+    if blocked == "lock":
+        await router._receipt_lock.acquire()
+    else:
+        monkeypatch.setattr(router.receipt_store, "_async_write_data", stalled)
+    caplog.set_level(logging.DEBUG, logger=PanelLogRouter.__module__)
+    try:
+        # Leave room for all ten seconds of collector delivery in a 15 s session.
+        refused = await _send(client, batch, receive_timeout=4.5)
+        assert refused["error"]["code"] == "log_delivery_failed"
+        busy = await _send(client, batch)
+        assert busy["error"]["code"] == "log_busy"
+    finally:
+        release.set()
+        if blocked == "lock":
+            router._receipt_lock.release()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    # A stray late ACK would be consumed instead of the duplicate response.
+    replay = await _send(client, batch)
+    assert replay["result"]["duplicate"]
+    assert any(
+        record.levelno == logging.DEBUG and "receipt save" in record.message.lower()
+        for record in caplog.records
+    ) == (blocked == "write")

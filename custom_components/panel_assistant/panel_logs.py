@@ -679,6 +679,19 @@ class PanelLogRouter:
                     ),
                 },
             ]
+        reply_timer = None
+        failed = False
+
+        def fail() -> None:
+            nonlocal failed
+            if not failed and self._current(session):
+                failed = True
+                session.connection.send_error(
+                    msg["id"],
+                    "log_delivery_failed",
+                    "Log delivery could not be confirmed.",
+                )
+
         try:
             if not reliable and self._current(session):
                 self.remember(session.entry_id, session.did, delivery_records)
@@ -699,6 +712,10 @@ class PanelLogRouter:
             if reliable:
                 # Destination submission cannot be atomic with this Store. Persist
                 # before ACK even when delivery completed after the socket closed.
+                # After up to 10 s of delivery, reserve 2 s of the panel's 15 s
+                # wait for transport. Bound the reply, not the atomic write:
+                # keep the panel busy until it is safe to check for duplicates.
+                reply_timer = self.hass.loop.call_later(3, fail)
                 async with self._receipt_lock:
                     receipts = {
                         **self.receipts,
@@ -707,13 +724,17 @@ class PanelLogRouter:
                             "sequence": msg["sequence"],
                         },
                     }
+                    started = self.hass.loop.time()
                     try:
                         await self.receipt_store.async_save(receipts)
                     finally:
                         if self.receipt_store.confirmed is receipts:
                             self.receipts = receipts
+                        elapsed = self.hass.loop.time() - started
+                        if elapsed >= 3:
+                            _LOGGER.debug("Panel log receipt save took %.2f s", elapsed)
                 self.remember(session.entry_id, session.did, delivery_records)
-            if self._current(session):
+            if not failed and self._current(session):
                 result: dict[str, Any] = {
                     "accepted": len(records),
                     "dropped": msg["dropped"],
@@ -723,13 +744,10 @@ class PanelLogRouter:
                 session.connection.send_result(msg["id"], result)
         except Exception:
             # The target may include credentials; never log its URL or exception.
-            if self._current(session):
-                session.connection.send_error(
-                    msg["id"],
-                    "log_delivery_failed",
-                    "The log destination did not accept this batch.",
-                )
+            fail()
         finally:
+            if reply_timer is not None:
+                reply_timer.cancel()
             self.busy.discard(session.did)
 
     def _write_ha(self, session: PanelSession, records: list[dict[str, Any]]) -> None:

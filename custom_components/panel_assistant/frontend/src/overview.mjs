@@ -93,14 +93,16 @@ export const OVERVIEW_CSS = `
   .all .pbtn.danger.confirm{background:var(--crit-bg)}
   .all .ov-why,.all .ov-error{font-size:.78rem;color:var(--dim);margin:0}
   .all .ov-error{color:var(--fg-bad)}
-  .all .ov-dialog{box-sizing:border-box;width:min(600px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--card-border);border-radius:12px;padding:14px 16px 16px;background:var(--card);color:var(--text)}
+  .all .ov-dialog{box-sizing:border-box;width:fit-content;min-width:min(360px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--card-border);border-radius:12px;padding:14px 16px 16px;background:var(--card);color:var(--text)}
   .all .ov-dialog::backdrop{background:rgba(0,0,0,.6)}
   .all .ov-dialog-head,.all .ov-dialog-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
   .all .ov-dialog-head b{font-size:1rem}
   .all .ov-dialog-head .ov-grow,.all .ov-dialog-foot .ov-grow{flex:1}
   /* The picture's own box is the drawn screenshot (no letterbox), so a click maps straight to a panel pixel. */
   .all .ov-shot{display:flex;justify-content:center;align-items:center;width:100%;margin:10px 0 6px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#000;min-height:120px}
-  .all .ov-shot img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;cursor:crosshair}
+  /* The screenshot grows to the window's room in both directions, keeping the panel's shape: a large panel is
+     no longer squeezed into a small fixed dialog. --ar is the screenshot's width over its height. */
+  .all .ov-shot img{display:block;width:min(calc(100vw - 60px),calc((100vh - 200px) * var(--ar,1.6)));width:min(calc(100vw - 60px),calc((100dvh - 200px) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);height:auto;cursor:crosshair}
   .all .ov-shot.view-only img{cursor:default}
   .all .ov-shot[aria-busy=true]{opacity:.7}
   .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}
@@ -178,6 +180,8 @@ export class PanelOverview {
     dialog.addEventListener('cancel', () => { this.#dialog = null; this.#busy(false); });
     this.#$('ov-refresh').addEventListener('click', () => this.#shot());
     this.#$('ov-shot').addEventListener('click', event => this.#tap(event));
+    const shot = this.#$('ov-shot-img');
+    shot.addEventListener('load', () => { if (shot.naturalWidth && shot.naturalHeight) shot.style?.setProperty?.('--ar', String(shot.naturalWidth / shot.naturalHeight)); });
     for (const [id, , sends] of DIALOG_BUTTONS) this.#$(id).addEventListener('click', () => this.#dialogCommand(sends));
     this.#$('ov-screen').addEventListener('change', event => {
       const entry = this.#dialog?.entryId;
@@ -366,6 +370,15 @@ export class PanelOverview {
     this.#dialog = null;
     this.#busy(false);
     if (dialog.open && typeof dialog.close === 'function') dialog.close();
+  }
+
+  // A card's control failed: when its panel is open in View and control, say so there and show the panel's own
+  // screen state, since the card's message is behind the dialog.
+  failed(entryId, text) {
+    if (this.#dialog?.entryId !== entryId) return;
+    setText(this.#$('ov-shot-status'), text);
+    const on = this.#cards?.find(item => item.entry_id === entryId)?.screen?.on;
+    if (typeof on === 'boolean') this.#$('ov-screen').checked = on;
   }
 
   #status(key, values = {}) { setText(this.#$('ov-shot-status'), formatFrontendMessage(this.#messages[key], values)); }
@@ -680,9 +693,16 @@ class CardView {
     try {
       await this.#owner.command(this.#entryId, channel, value);
       this.#state.set(kind, 'done');
-    } catch {
+    } catch (err) {
       this.#state.set(kind, 'fail');
-      this.#error = formatFrontendMessage(this.#messages.failed, { panel: this.#card?.title ?? '' });
+      // The panel refused an off as hardware_unavailable: its screen may only dim (a Meta Portal without the grant
+      // its screen-off route needs) or something on the panel holds it on for now (Identify). Say that, not that
+      // the panel could not be reached.
+      const dimOnly = channel === 'screen' && value?.on === false && err?.code === 'hardware_unavailable';
+      this.#error = formatFrontendMessage(dimOnly ? this.#messages.screenDimOnly : this.#messages.failed, { panel: this.#card?.title ?? '' });
+      // A refused screen change shows the panel's own state again, and View and control says why when it is open.
+      if (kind === 'screen') this.#held = null;
+      this.#owner.failed(this.#entryId, this.#error);
     }
     this.#rerender();
     const hold = kind === 'identify' && this.#state.get(kind) === 'done' ? IDENTIFY_MS : SETTLE_MS;

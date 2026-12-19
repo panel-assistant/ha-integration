@@ -1034,6 +1034,7 @@
     "rebootNow": "Uruchom ponownie teraz",
     "cancel": "Anuluj",
     "failed": "Nie udało się połączyć z panelem {panel}. Nic się nie zmieniło.",
+    "screenDimOnly": "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
     "whyOffline": "Sterowanie będzie dostępne, gdy panel połączy się ponownie.",
     "whyRestarting": "Sterowanie będzie dostępne, gdy panel znów zacznie działać.",
     "whyNoSession": "Sterowanie będzie dostępne, gdy panel połączy się z Panel Assistant.",

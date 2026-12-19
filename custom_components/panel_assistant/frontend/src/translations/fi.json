@@ -1034,6 +1034,7 @@
     "rebootNow": "Käynnistä uudelleen nyt",
     "cancel": "Peruuta",
     "failed": "Couldn't reach {panel}. Nothing was changed.",
+    "screenDimOnly": "{panel} kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.",
     "whyOffline": "Ohjaimet palaavat, kun paneeli muodostaa yhteyden uudelleen.",
     "whyRestarting": "Ohjaimet palaavat, kun paneeli on taas käytettävissä.",
     "whyNoSession": "Ohjaimet palaavat, kun paneeli muodostaa yhteyden Panel Assistantiin.",
