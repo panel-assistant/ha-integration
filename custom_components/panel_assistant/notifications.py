@@ -492,9 +492,15 @@ class PanelNotificationService(BaseNotificationService):
                 command_id=command_id,
                 deadline_ms=remaining_ms,
             )
-        except Exception:  # A presentation failure cannot undo native queue acceptance.
+        except (
+            Exception
+        ) as err:  # A presentation failure cannot undo native queue acceptance.
             _LOGGER.debug("Panel notification delivery failed", exc_info=True)
-            self._not_shown(entry_id, "delivery to the panel failed")
+            if getattr(err, "no_answer", False):
+                # Sent, but no answer came: the panel may still have shown it.
+                self._unconfirmed(entry_id)
+            else:
+                self._not_shown(entry_id, "delivery to the panel failed")
             return
         if result.outcome != OUTCOME_APPLIED:
             reason = _REFUSALS.get(result.code or "")
@@ -503,14 +509,22 @@ class PanelNotificationService(BaseNotificationService):
                 reason or f"the panel answered {result.outcome} ({result.code})",
             )
 
-    def _not_shown(self, entry_id: str, reason: str) -> None:
-        # The record stays in Home Assistant's list; the log says why no card
-        # appeared, without the notification's text.
+    def _panel(self, entry_id: str) -> str:
         entry = self.hass.config_entries.async_get_entry(entry_id)
+        return entry.title if entry is not None else entry_id
+
+    def _not_shown(self, entry_id: str, reason: str) -> None:
+        # The log says why no card appeared, without the notification's text.
         _LOGGER.warning(
-            "Notification for %s is in the Notifications list but not on the panel: %s",
-            entry.title if entry is not None else entry_id,
+            "Notification for %s was not shown on the panel: %s",
+            self._panel(entry_id),
             reason,
+        )
+
+    def _unconfirmed(self, entry_id: str) -> None:
+        _LOGGER.warning(
+            "Notification for %s was sent, but the panel did not confirm it was shown",
+            self._panel(entry_id),
         )
 
     def _target(self, targets: Any) -> str:

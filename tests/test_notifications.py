@@ -448,7 +448,11 @@ async def test_arrival_failure_does_not_turn_queue_acceptance_into_retry_error(
     records = (await _send(viewer, {"type": "persistent_notification/get"}))["result"]
     assert len(records) == 1
     assert records[0]["message"] == "Still pending"
-    assert "in the Notifications list but not on the panel" in caplog.text
+    if failure == "timeout":
+        assert "the panel did not confirm it was shown" in caplog.text
+        assert "not shown" not in caplog.text
+    else:
+        assert "was not shown on the panel" in caplog.text
 
 
 async def test_target_cannot_be_redirected_by_callers_target_field(
