@@ -193,7 +193,7 @@ class NativeCamera(NativeEntity, Camera):
                 recovered(), "Wait for panel camera video"
             )
             return
-        if issue is not None:
+        if issue is not None and issue.active:
             return
         panel = panel_display_name(self.hass, self._entry)
         _LOGGER.warning(

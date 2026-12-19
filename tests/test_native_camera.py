@@ -419,6 +419,42 @@ async def test_camera_stream_failure_names_the_port(
     )
 
 
+async def test_camera_failure_after_registry_reload_warns_once(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A restored inactive Repair must not suppress the next outage."""
+    from homeassistant.helpers import issue_registry as ir
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    camera, token = await _camera(hass, native, client)
+    await _on(hass, client, token, True)
+    stream = await camera.async_create_stream()
+    registry = ir.async_get(hass)
+    issue_id = f"camera_stream_{native.entry_id}"
+    stream._async_update_state(False)
+    # Simulate an unclean shutdown without the camera's normal unload cleanup.
+    await registry._store.async_save(registry._data_to_save())
+    await registry.async_load()
+    restored = registry.async_get_issue(DOMAIN, issue_id)
+    caplog.clear()
+    for _ in range(2):
+        stream._async_update_state(True)
+        stream._async_update_state(False)
+    current = registry.async_get_issue(DOMAIN, issue_id)
+    warnings = [
+        record
+        for record in caplog.records
+        if record.name == "custom_components.panel_assistant.camera"
+        and record.levelno == logging.WARNING
+        and "TCP 8554" in record.getMessage()
+    ]
+    assert (restored.active, current.active, len(warnings)) == (False, True, 1)
+
+
 async def test_camera_recovery_follows_recording_after_viewer_leaves(
     hass: HomeAssistant,
     native: MockConfigEntry,
