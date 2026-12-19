@@ -34,6 +34,7 @@ from .panel_storage import (
     async_get_panel_storage,
     storage_timestamp,
 )
+from .renderer_order import choose_renderer, resolve_renderers
 
 
 async def async_setup_entry(
@@ -104,9 +105,9 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
         return self.coordinator.available or self.coordinator.restart_notice is not None
 
     @property
-    def extra_state_attributes(self) -> dict[str, str | bool | int | None]:
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return the cached health diagnostics and both halves of availability."""
-        availability: dict[str, str | bool | int | None] = {
+        availability: dict[str, Any] = {
             "reachable": self.coordinator.reachable,
             "connected": self.coordinator.connected,
         }
@@ -125,6 +126,16 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
             webview.dashboard_engine if webview is not None else ("chromium", None)
         )
         floor = modern_floor(self.coordinator.hass)
+        choice = (
+            choose_renderer(
+                resolve_renderers(
+                    self.coordinator.hass, self._entry_id, webview.profile_id
+                ),
+                webview,
+            )
+            if webview is not None
+            else None
+        )
         return {
             **availability,
             "build": health.build,
@@ -139,6 +150,13 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
             "renderer_floor": floor.state(engine, name)
             if floor is not None
             else "unknown",
+            # The profile's renderers in order of preference, the one Panel
+            # Assistant comes to on this panel, and why any before it were passed.
+            "renderer_order": list(choice.order) if choice is not None else None,
+            "renderer_choice": choice.chosen if choice is not None else None,
+            "renderer_passed_over": dict(choice.passed_over)
+            if choice is not None
+            else None,
         }
 
 

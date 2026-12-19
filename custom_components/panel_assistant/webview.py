@@ -128,16 +128,40 @@ def parse_profile_webview_policy(document: str) -> WebViewPolicy:
 
 
 @functools.lru_cache(maxsize=64)
-def supplied_webview_policy(profile_id: str | None) -> WebViewPolicy:
-    """Read WebView constraints from Panel Assistant's supplied device profile."""
+def supplied_profile_yaml(profile_id: str | None) -> str | None:
+    """Read Panel Assistant's supplied device profile with this id, if it has one."""
     if not profile_id or _PROFILE_ID.fullmatch(profile_id) is None:
-        return EMPTY_WEBVIEW_POLICY
+        return None
     path = Path(__file__).with_name("device_profiles") / f"{profile_id}.yaml"
     try:
-        document = path.read_bytes().decode("utf-8")
+        return path.read_bytes().decode("utf-8")
     except OSError, UnicodeDecodeError:
+        return None
+
+
+@functools.lru_cache(maxsize=64)
+def supplied_webview_policy(profile_id: str | None) -> WebViewPolicy:
+    """Read WebView constraints from Panel Assistant's supplied device profile."""
+    document = supplied_profile_yaml(profile_id)
+    if document is None:
         return EMPTY_WEBVIEW_POLICY
     return parse_profile_webview_policy(document)
+
+
+def stored_profile_yaml(
+    hass: HomeAssistant | None,
+    entry_id: str | None,
+    profile_id: str | None,
+) -> str | None:
+    """Return the panel's active profile revision from the library, if stored."""
+    if hass is None:
+        return None
+    from .profile_library import DATA_PROFILES, ProfileLibrary
+
+    library = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
+    if isinstance(library, ProfileLibrary):
+        return library.yaml_for_entry(entry_id, profile_id)
+    return None
 
 
 def resolve_webview_policy(
@@ -146,14 +170,9 @@ def resolve_webview_policy(
     profile_id: str | None,
 ) -> WebViewPolicy:
     """Resolve a panel's WebView policy from the profile library or stock YAML."""
-    if hass is not None:
-        from .profile_library import DATA_PROFILES, ProfileLibrary
-
-        library = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
-        if isinstance(library, ProfileLibrary):
-            document = library.yaml_for_entry(entry_id, profile_id)
-            if document is not None:
-                return parse_profile_webview_policy(document)
+    document = stored_profile_yaml(hass, entry_id, profile_id)
+    if document is not None:
+        return parse_profile_webview_policy(document)
     return supplied_webview_policy(profile_id)
 
 
