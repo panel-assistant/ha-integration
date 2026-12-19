@@ -59,6 +59,7 @@ from .const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_OWED,
     DEFAULT_SCAN_INTERVAL,
+    DEVICE_SETUP_ADOPT,
     DOMAIN,
     HEALTH_PATH,
     MAX_STATUS_RESPONSE_BYTES,
@@ -971,7 +972,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             if withheld and entry is not None and probe_current():
                 self._report(entry, *withheld[-1])
             self._vendor_recovery.observe(snapshot)
-            await self._async_keep_recovery(snapshot.health)
+            await self._async_keep_recovery(snapshot)
             return snapshot
         if (
             session is not None
@@ -995,10 +996,10 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 self.client, entry.title, snapshot.status
             )
         self._vendor_recovery.observe(snapshot)
-        await self._async_keep_recovery(snapshot.health)
+        await self._async_keep_recovery(snapshot)
         return snapshot
 
-    async def _async_keep_recovery(self, health: PanelHealth) -> None:
+    async def _async_keep_recovery(self, snapshot: PanelSnapshot) -> None:
         """Start a rooted panel's missing helper, at most twice per panel boot.
 
         Normally this reads ``adb.ready`` over the session once per session and
@@ -1022,22 +1023,28 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         from .panel_operations import claim_panel_operation, release_panel_operation
         from .vendor_recovery import async_session_observation
 
+        health = snapshot.health
         entry = self._entry()
         recorded = None if entry is None else entry.data.get(CONF_DEVICE_SETUP)
         if (
             entry is None
-            or not isinstance(recorded, dict)
-            or recorded.get("root") is not True
             or not health.setup_complete
             or not health.discovery_id
             or health.discovery_id != entry.unique_id
-            or recorded.get("did") != health.discovery_id
             or not self.available
             or self.identity_mismatch
             or self.hass.is_stopping
             # The start pins the panel by its last accepted read: none yet.
             or self.data is None
         ):
+            return
+        known_root = (
+            isinstance(recorded, dict)
+            and recorded.get("root") is True
+            and recorded.get("did") == health.discovery_id
+        )
+        adopted = recorded == DEVICE_SETUP_ADOPT
+        if not known_root and not adopted:
             return
         session = local_adb.session_for(self.hass, entry)
         if (
@@ -1052,11 +1059,22 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             return
         try:
             self._recovery_retry_at = monotonic() + 300
-            ready, legacy = await local_adb.async_recovery_state(
-                self.hass, entry, session
+            state = await local_adb.async_recovery_state(self.hass, entry, session)
+            status = (
+                snapshot.status
+                if snapshot.status is not None
+                else (None if self.data is None else self.data.status)
             )
-            if ready:
-                self._recovery_session = session
+            adb_protected = state.managed or (
+                status is not None and status.network_adb_managed is True
+            )
+            needs_upgrade = state.helper_needs_upgrade and not adb_protected
+            missing_owner = (
+                known_root and not state.ready and not state.helper_needs_upgrade
+            )
+            if not needs_upgrade and not missing_owner:
+                if state.ready and not state.helper_needs_upgrade:
+                    self._recovery_session = session
                 return
             observed = await async_session_observation(self.hass, session)
             boot = None if observed is None else observed.boot
@@ -1066,7 +1084,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 return
             self._recovery_starts[boot] = starts + 1
             if await local_adb.async_start_recovery(
-                self.hass, entry, session, self.client.address, legacy
+                self.hass, entry, session, self.client.address, state.legacy
             ):
                 self._recovery_session = session
         except (

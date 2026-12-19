@@ -403,12 +403,18 @@ def commands_for(
     return LocalAdbCommands(hass, entry, session, approval, before_write)
 
 
-def _ready(result: dict[str, Any]) -> bool:
+def _ready(result: dict[str, Any], *, include_bundled: bool = False) -> bool:
     required = {"ready", "managed", "recovery_hold"}
     optional = {"security_unverified", "build_id"}
+    if include_bundled:
+        optional = optional | {"bundled_build_id", "helper_needs_upgrade"}
     if not required <= result.keys() or result.keys() - required - optional:
         raise _failure("adb.ready", "malformed answer")
-    if any(type(result[key]) is not bool for key in result if key != "build_id"):
+    if any(
+        type(result[key]) is not bool
+        for key in result
+        if key not in ("build_id", "bundled_build_id")
+    ):
         raise _failure("adb.ready", "malformed answer")
     if "build_id" in result:
         build = result["build_id"]
@@ -416,6 +422,10 @@ def _ready(result: dict[str, Any]) -> bool:
             (isinstance(build, str) and re.fullmatch(r"[0-9a-f]{64}", build))
             or (build is None and result["ready"] is False)
         ):
+            raise _failure("adb.ready", "malformed answer")
+    if "bundled_build_id" in result:
+        bundled = result["bundled_build_id"]
+        if not (isinstance(bundled, str) and re.fullmatch(r"[0-9a-f]{64}", bundled)):
             raise _failure("adb.ready", "malformed answer")
     return result["ready"] is True
 
@@ -637,18 +647,52 @@ async def _async_start_recovery(
         raise
 
 
+@dataclass(frozen=True, slots=True)
+class RecoveryState:
+    """Observed recovery-owner and helper-convergence state from ``adb.ready``."""
+
+    ready: bool
+    legacy: bool
+    managed: bool
+    helper_needs_upgrade: bool
+
+
 async def async_recovery_state(
     hass: HomeAssistant, entry: ConfigEntry, session: PanelSession
-) -> tuple[bool, bool]:
-    """Whether the panel's recovery owner answers, and whether the app is legacy.
+) -> RecoveryState:
+    """Observe the panel's recovery owner and whether its helper is outdated.
 
     Only ``adb.ready`` over the session: no ADB connection and no on-panel
-    approval. Legacy apps report no build id.
+    approval. Older apps that refuse ``include_bundled_build_id`` fall back to
+    the original ``include_build_id`` probe, and legacy apps report no build id.
     """
-    ready = await _request(
-        hass, entry, session, "adb.ready", {"include_build_id": True}, 10
+    outcome = await _request_outcome(
+        hass,
+        entry,
+        session,
+        "adb.ready",
+        {"include_build_id": True, "include_bundled_build_id": True},
+        10,
     )
-    return _ready(ready), "build_id" not in ready
+    bundled_requested = not _shape_refused(outcome)
+    if bundled_requested:
+        result = _applied_result(outcome, "adb.ready")
+    else:
+        result = await _request(
+            hass, entry, session, "adb.ready", {"include_build_id": True}, 10
+        )
+    is_ready = _ready(result, include_bundled=bundled_requested)
+    build_id = result.get("build_id")
+    bundled_build_id = result.get("bundled_build_id")
+    needs_upgrade = result.get("helper_needs_upgrade") is True or (
+        is_ready and isinstance(bundled_build_id, str) and build_id != bundled_build_id
+    )
+    return RecoveryState(
+        ready=is_ready,
+        legacy="build_id" not in result,
+        managed=result["managed"] is True,
+        helper_needs_upgrade=needs_upgrade,
+    )
 
 
 async def async_start_recovery(

@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import ipaddress
+import json
 import re
 from collections.abc import AsyncIterator
 from dataclasses import replace
@@ -34,6 +35,7 @@ from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
     CONF_INSTALL_APPS_PENDING,
+    DEVICE_SETUP_ADOPT,
 )
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
@@ -515,6 +517,397 @@ async def test_pass_finished_on_a_rootless_route_never_restarts_recovery(
         # No route here can start a daemon: nothing is staged or connected.
         assert panel.network_hosts == []
         assert [op for op in panel.requests if op.startswith("adb.")] == []
+    finally:
+        for task in tasks:
+            task.cancel()
+
+
+OLD_BUILD = "c" * 64
+
+
+class _OutdatedHelperPanel(_Panel):
+    """A helper-only panel whose running helper lags the app's bundled build."""
+
+    def __init__(
+        self,
+        *,
+        daemon_running: bool,
+        managed: bool = False,
+        route: str = "su",
+        reject_bundled_arg: bool = False,
+        helper_needs_upgrade: bool = True,
+        status_network_adb_managed: bool | None = None,
+        transient_negative_probes: int = 0,
+    ) -> None:
+        super().__init__(daemon_running=daemon_running, route=route)
+        self.managed = managed
+        self.reject_bundled_arg = reject_bundled_arg
+        self.helper_needs_upgrade = helper_needs_upgrade
+        self.status_network_adb_managed = status_network_adb_managed
+        self.transient_negative_probes = transient_negative_probes
+        self.current_build: str | None = (
+            OLD_BUILD
+            if (daemon_running and helper_needs_upgrade)
+            else BUILD
+            if daemon_running
+            else None
+        )
+        self.ready_args: list[dict[str, Any]] = []
+
+    def _status_body(self) -> str:
+        if self.status_network_adb_managed is None:
+            return STATUS_BODY
+        body = json.loads(STATUS_BODY)
+        body["network_adb"] = {
+            "managed": self.status_network_adb_managed,
+            "owner_switch_wait_s": 0 if self.status_network_adb_managed else None,
+        }
+        return json.dumps(body)
+
+    async def serve(self, panel: Any) -> None:
+        while True:
+            message = await _receive(panel.client)
+            if message.get("type") != "event":
+                continue
+            event = message["event"]
+            if event.get("kind") != "manage":
+                continue
+            op = event["op"]
+            self.requests.append(op)
+            if op == "snapshot":
+                result: dict[str, Any] = {
+                    "health": HEALTH_LINE,
+                    "status": self._status_body(),
+                }
+            elif op == "adb.ready":
+                args = event.get("args") or {}
+                self.ready_args.append(dict(args))
+                if self.reject_bundled_arg and "include_bundled_build_id" in args:
+                    await panel.reply(event, "refused", code="invalid_value")
+                    continue
+                transient = self.transient_negative_probes > 0
+                if transient:
+                    self.transient_negative_probes -= 1
+                result = {
+                    "ready": self.daemon_running,
+                    "managed": self.managed,
+                    "recovery_hold": False,
+                    "build_id": self.current_build if self.daemon_running else None,
+                }
+                if args.get("include_bundled_build_id") is True:
+                    result["bundled_build_id"] = BUILD
+                    result["helper_needs_upgrade"] = (
+                        False if transient else self.helper_needs_upgrade
+                    )
+            elif op == "adb.prepare":
+                assert event["args"] == {"leased": True}
+                lease = f"{len(self.leases) + 1:032x}"
+                self.leases.append(lease)
+                result = {**PREPARED, "lease": lease}
+            elif op == "adb.release":
+                assert self.daemon_running and self.current_build == BUILD
+                lease = event["args"]["lease"]
+                assert event["args"] == {"sha256": SHA, "lease": lease}
+                self.released.append(lease)
+                result = {"released": True}
+            else:
+                await panel.reply(event, "refused", code="unknown_command")
+                continue
+            await panel.reply(event, "applied", result=result)
+
+    def network_device(self, host: str) -> Any:
+        state = self
+
+        class _ServingAdb:
+            async def streaming_shell(
+                self, command: str, **_kwargs: Any
+            ) -> AsyncIterator[bytes]:
+                body = _answer_shell(command, state.route)
+                if b"BOOTSTRAP_BEGIN" in body:
+                    assert PREPARED["path"] in command and SHA in command
+                    assert command.startswith("su 0 ") is (state.route == "su")
+                    state.bootstraps.append(host)
+                    state.daemon_running = True
+                    state.current_build = BUILD
+                    state.helper_needs_upgrade = False
+                    body = body.replace(b"\nlaunched\n", b"\nserving\n")
+                yield body
+
+            async def close(self) -> None:
+                return None
+
+        self.network_hosts.append(host)
+        return _ServingAdb()
+
+
+async def _connected_entry(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    user: Any,
+    token: str,
+    network_adb: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    panel: _OutdatedHelperPanel,
+    *,
+    device_setup_value: Any,
+) -> tuple[Any, list[float], list[asyncio.Task[None]]]:
+    now = [1000.0]
+    monkeypatch.setattr(coordinator_module, "monotonic", lambda: now[0])
+    health = replace(
+        HEALTH,
+        discovery_id=DID,
+        package=PACKAGE,
+        setup_complete=True,
+        home_pending_known=True,
+    )
+    with patch.multiple(
+        HaPaneldClient,
+        async_get_health=AsyncMock(return_value=health),
+        async_get_status=AsyncMock(return_value=None),
+    ):
+        entry = await _load(hass, user.id, unique_id=DID)
+    if device_setup_value is not None:
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_DEVICE_SETUP: device_setup_value}
+        )
+    network_adb["panel"] = panel
+    conn = await _connect(hass, hass_ws_client, token, [*MANAGED, "local_adb"])
+    tasks = [asyncio.create_task(panel.serve(conn))]
+    await asyncio.wait_for(entry.runtime_data.coordinator.async_refresh(), 5)
+    return entry, now, tasks
+
+
+@pytest.mark.parametrize(
+    "setup_record",
+    [
+        {"did": DID, "root": True},
+        DEVICE_SETUP_ADOPT,
+    ],
+)
+async def test_helper_only_panel_with_old_helper_converges_without_owner_action(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    network_adb: dict[str, Any],
+    setup_record: Any,
+) -> None:
+    """A pre-1.0 helper-only panel (even adopted) converges via su 0 bootstrap."""
+    panel = _OutdatedHelperPanel(daemon_running=False, managed=False, route="su")
+    entry, now, tasks = await _connected_entry(
+        hass,
+        hass_ws_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        network_adb,
+        monkeypatch,
+        panel,
+        device_setup_value=setup_record,
+    )
+    try:
+        await _polls(entry.runtime_data.coordinator, now, 3)
+        assert panel.bootstraps == [PINNED]
+        assert panel.current_build == BUILD
+        assert not panel.helper_needs_upgrade
+        assert panel.released == panel.leases
+        assert [op for op in panel.requests if op.startswith("adb.")] == [
+            "adb.ready",
+            "adb.prepare",
+            "adb.ready",
+            "adb.release",
+        ]
+    finally:
+        for task in tasks:
+            task.cancel()
+
+
+async def test_helper_only_panel_with_older_11_helper_upgrades_when_adb_is_unmanaged(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    network_adb: dict[str, Any],
+) -> None:
+    """A helper-only panel already on 1.1+ converges to a newer bundled helper build."""
+    panel = _OutdatedHelperPanel(daemon_running=True, managed=False, route="su")
+    entry, now, tasks = await _connected_entry(
+        hass,
+        hass_ws_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        network_adb,
+        monkeypatch,
+        panel,
+        device_setup_value={"did": DID, "root": True},
+    )
+    try:
+        await _polls(entry.runtime_data.coordinator, now, 3)
+        assert panel.bootstraps == [PINNED]
+        assert panel.current_build == BUILD
+        assert not panel.helper_needs_upgrade
+        assert panel.released == panel.leases
+    finally:
+        for task in tasks:
+            task.cancel()
+
+
+@pytest.mark.parametrize(
+    ("daemon_running", "managed", "status_managed", "setup_record"),
+    [
+        # Real HelperClient mismatch: ready=False, app reports Keep ADB off via managed.
+        (False, True, None, {"did": DID, "root": True}),
+        (False, True, None, DEVICE_SETUP_ADOPT),
+        # App protection reported in status snapshot while adb.ready has ready=False.
+        (False, False, True, {"did": DID, "root": True}),
+        (False, False, True, DEVICE_SETUP_ADOPT),
+        # Readable old helper with managed=True.
+        (True, True, None, {"did": DID, "root": True}),
+    ],
+)
+async def test_managed_keep_adb_off_panel_is_not_disturbed_by_background_helper_upgrade(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    network_adb: dict[str, Any],
+    daemon_running: bool,
+    managed: bool,
+    status_managed: bool | None,
+    setup_record: Any,
+) -> None:
+    """When app protection holds network ADB closed, background polls never dial ADB."""
+    panel = _OutdatedHelperPanel(
+        daemon_running=daemon_running,
+        managed=managed,
+        route="su",
+        status_network_adb_managed=status_managed,
+    )
+    entry, now, tasks = await _connected_entry(
+        hass,
+        hass_ws_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        network_adb,
+        monkeypatch,
+        panel,
+        device_setup_value=setup_record,
+    )
+    try:
+        await _polls(entry.runtime_data.coordinator, now, 3)
+        assert panel.bootstraps == []
+        assert panel.network_hosts == []
+        assert entry.runtime_data.coordinator._recovery_starts == {}
+    finally:
+        for task in tasks:
+            task.cancel()
+
+
+async def test_adopted_panel_retries_after_transient_negative_probe(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    network_adb: dict[str, Any],
+) -> None:
+    """A transient negative adopted probe does not cache the session as settled."""
+    panel = _OutdatedHelperPanel(
+        daemon_running=False,
+        managed=False,
+        route="su",
+        helper_needs_upgrade=True,
+        transient_negative_probes=1,
+    )
+    entry, now, tasks = await _connected_entry(
+        hass,
+        hass_ws_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        network_adb,
+        monkeypatch,
+        panel,
+        device_setup_value=DEVICE_SETUP_ADOPT,
+    )
+    try:
+        # The initial refresh in _connected_entry observed ready=False,
+        # helper_needs_upgrade=False: no ADB dial, and the session is not cached.
+        assert len(panel.ready_args) == 1
+        assert panel.bootstraps == []
+        assert panel.network_hosts == []
+        # After cooldown, the helper answers helper_needs_upgrade=True and converges.
+        await _polls(entry.runtime_data.coordinator, now, 2)
+        assert panel.bootstraps == [PINNED]
+        assert panel.current_build == BUILD
+        assert not panel.helper_needs_upgrade
+        assert panel.released == panel.leases
+    finally:
+        for task in tasks:
+            task.cancel()
+
+
+async def test_adopted_panel_without_outdated_helper_never_dials_adb(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    network_adb: dict[str, Any],
+) -> None:
+    """An adopted entry whose app reports helper_needs_upgrade=False touches no ADB."""
+    panel = _OutdatedHelperPanel(
+        daemon_running=False, managed=False, route="su", helper_needs_upgrade=False
+    )
+    entry, now, tasks = await _connected_entry(
+        hass,
+        hass_ws_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        network_adb,
+        monkeypatch,
+        panel,
+        device_setup_value=DEVICE_SETUP_ADOPT,
+    )
+    try:
+        await _polls(entry.runtime_data.coordinator, now, 3)
+        assert panel.bootstraps == []
+        assert panel.network_hosts == []
+    finally:
+        for task in tasks:
+            task.cancel()
+
+
+async def test_recovery_state_falls_back_when_older_app_refuses_bundled_build_arg(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    network_adb: dict[str, Any],
+) -> None:
+    """An older app refusing include_bundled_build_id still gets include_build_id."""
+    panel = _OutdatedHelperPanel(
+        daemon_running=False, managed=False, route="su", reject_bundled_arg=True
+    )
+    entry, now, tasks = await _connected_entry(
+        hass,
+        hass_ws_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        network_adb,
+        monkeypatch,
+        panel,
+        device_setup_value={"did": DID, "root": True},
+    )
+    try:
+        await _polls(entry.runtime_data.coordinator, now, 2)
+        assert panel.bootstraps == [PINNED]
+        assert panel.ready_args[:2] == [
+            {"include_build_id": True, "include_bundled_build_id": True},
+            {"include_build_id": True},
+        ]
     finally:
         for task in tasks:
             task.cancel()
