@@ -14,7 +14,7 @@ from homeassistant.components.media_player import (
     MediaPlayerState,
 )
 from homeassistant.config_entries import ConfigEntry, ConfigFlow
-from homeassistant.const import EntityCategory
+from homeassistant.const import EVENT_CALL_SERVICE, EntityCategory
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     MockModule,
+    async_capture_events,
     async_fire_time_changed,
     mock_config_flow,
     mock_integration,
@@ -33,7 +34,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.panel_assistant import voice_stream as voice_stream_module
 from custom_components.panel_assistant.voice_stream import async_get_voice_stream
 
-from .test_native import panel_patches
+from .test_native import DESCRIPTORS, _report, panel_patches
 from .test_transport import OTHER_DID, WsClientFactory, _receive
 from .test_voice import (  # noqa: F401  (fixtures)
     FakePipeline,
@@ -865,13 +866,31 @@ async def test_two_panels_in_one_room_give_the_player_back_after_both(
     )
     other = await _second_entry(hass, hass_read_only_user.id)
     client = await hass_ws_client(hass, hass_read_only_access_token)
+    channels = [d for d in DESCRIPTORS if d["channel"] in ("volume", "media")]
     await client.send_json_auto_id(
-        _hello(["state", "events", "voice"]) | {"did": OTHER_DID}
+        _hello(["state", "events", "voice", "commands"])
+        | {"did": OTHER_DID, "channels": channels}
     )
     hello = await _receive(client)
     assert hello["success"], hello
     second = Panel(client, hello)
     assert (await second.configure())["success"]
+    assert (await second.send(_report(second.token, "full_begin", [])))["success"]
+    report = await second.send(
+        _report(
+            second.token,
+            "full_end",
+            [
+                {"channel": "volume", "state": "known", "value": 33},
+                {
+                    "channel": "media",
+                    "state": "known",
+                    "value": {"state": "playing", "muted": False},
+                },
+            ],
+        )
+    )
+    assert report["success"] and not report["result"]["rejected"], report
     await hass.async_block_till_done()
     speaker = Player("speaker")
     await _room(hass, satellite, speaker)
@@ -887,8 +906,22 @@ async def test_two_panels_in_one_room_give_the_player_back_after_both(
     )
     _reply(pipeline, follow_up=False)
 
+    player = er.async_get(hass).async_get_entity_id(
+        "media_player", "panel_assistant", f"{OTHER_DID}_media"
+    )
+    assert player and hass.states.get(player).state == "playing"
+    calls = async_capture_events(hass, EVENT_CALL_SERVICE)
     await _turn(panel)
+    assert speaker.level < LEVEL
+    assert all(
+        player not in call.data["service_data"].get("entity_id", [])
+        for call in calls
+        if call.data["domain"] == "media_player"
+    )
+    # The second satellite wins the next wake before the first finishes speaking.
     await _turn(second)
+    assert hass.states.get(other_satellite).state == "responding"
+    assert hass.states.get(player).attributes["volume_level"] == 0.33
     await _played(hass, panel)
     assert speaker.level < LEVEL
 

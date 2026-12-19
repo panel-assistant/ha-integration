@@ -1,12 +1,13 @@
 """Turn down the other players in a panel's area while it holds a voice turn.
 
 The area is the one Core gives the satellite (its entity's area, else its
-device's). Every media player there that is making sound, other than the
-panel's own, is lowered when the satellite starts listening and set back when
-the conversation ends. Hidden players count too: a room often holds a speaker
+device's). Sounding players there are lowered when the satellite
+starts listening and set back when the conversation ends, except for panels
+with Assist. Hidden players count too: a room often holds a speaker
 and a copy of it from another integration (a Music Assistant player), either
-of which may be the one hidden, so both go down. The panel pauses its own
-player for a turn itself.
+of which may be the one hidden, so both go down. Each panel pauses its own
+music for a turn. Lowering another satellite's player would also quiet its
+reply if it wins the next wake before the restore lands.
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util.hass_dict import HassKey
 
 from .const import CONF_DUCK_PLAYERS, DOMAIN
+from .voice import satellites
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -167,12 +169,14 @@ class RoomDuck:
                 for entry in er.async_entries_for_device(entities, device.id)
                 if entry.area_id is None
             )
+        speaking_panels = satellites(self._hass)
         players = []
         for entry in sorted(in_area, key=lambda entry: entry.entity_id):
             if (
                 entry.domain != Platform.MEDIA_PLAYER
                 or entry.entity_category is not None
                 or entry.config_entry_id == self._entry_id
+                or entry.config_entry_id in speaking_panels
             ):
                 continue
             state = self._hass.states.get(entry.entity_id)
