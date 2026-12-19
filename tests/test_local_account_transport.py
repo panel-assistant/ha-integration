@@ -697,8 +697,11 @@ def _deleted_issue(hass, entry):
 
 
 @pytest.mark.parametrize("before_start", [True, False])
-async def test_managed_user_deleted_without_journal(hass, before_start):
+async def test_managed_user_deleted_without_journal(
+    hass, hass_owner_user, before_start
+):
     user = await hass.auth.async_create_user("Panel Assistant", local_only=True)
+    assert user.id != hass_owner_user.id and not user.is_owner
     if before_start:
         await hass.auth.async_remove_user(user)
         await hass.async_block_till_done()
