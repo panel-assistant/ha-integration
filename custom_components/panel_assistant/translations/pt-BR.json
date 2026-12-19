@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver erro do painel",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Enviar ao desenvolvedor",
+              "support_report": "Relatório de suporte",
+              "ignore": "Ignorar"
+            }
+          },
+          "send_report": {
+            "title": "Enviar ao desenvolvedor",
+            "description": "O relatório que será enviado ao desenvolvedor do Panel Assistant inclui este reparo, o nome, o endereço, o modelo e os identificadores do painel, seu último estado conhecido, as versões do Panel Assistant e do Home Assistant e os detalhes deste problema. Somente o desenvolvedor do Panel Assistant pode ler o relatório.\n\nPara corrigir:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Selecione **Enviar** para enviar o relatório. Se preferir copiá-lo por conta própria, a opção **Relatório de suporte** continua disponível.\n\n[Saiba mais]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Relatório enviado",
+            "description": "O relatório foi enviado. Seu código de referência é **{reference}**.\n\nPara corrigir:\n1. [Abra uma issue no GitHub com o código de referência já preenchido]({issue_url}) e descreva o que você estava fazendo. Somente o desenvolvedor pode ler o relatório. Por isso, inclua {reference} também em qualquer discussão no GitHub ou mensagem no Discord sobre esse problema.\n2. Selecione **Enviar** para voltar ao menu.\n\n[Saiba mais]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Relatório de suporte",
+            "description": "Este relatório descreve este reparo e as informações mais recentes que o Home Assistant tinha sobre o painel. Ele não inclui números de série, endereços de rede do hardware nem identificadores do painel.\n\nPara corrigir:\n1. Leia [como usar este relatório de suporte]({guide_url}).\n2. Verifique se o relatório contém informações privadas e depois copie-o para uma [nova issue da integração Panel Assistant]({issue_url}).\n\n[Saiba mais]({learn_more_url})",
+            "data": {
+              "report": "Relatório"
+            },
+            "data_description": {
+              "report": "Clique dentro do campo do relatório, use “Selecionar tudo” e depois “Copiar”. A opção “Enviar ao desenvolvedor” envia todos os detalhes."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "O problema já foi resolvido e não há mais nada para enviar.\n\nPara corrigir:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Abra Reparos novamente se o problema voltar.\n\n[Saiba mais]({learn_more_url})",
+          "ignored": "Este reparo foi ocultado. Ele fica na lista de reparos ignorados e volta a aparecer se o problema ocorrer novamente.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Selecione “Mostrar reparos ignorados” para vê-lo novamente.\n\n[Saiba mais]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "Não é possível acessar {panel} em {address}",
       "fix_flow": {

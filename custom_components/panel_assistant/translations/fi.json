@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Ratkaise paneelin ongelma",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Lähetä kehittäjälle",
+              "support_report": "Tukiraportti",
+              "ignore": "Ohita"
+            }
+          },
+          "send_report": {
+            "title": "Lähetä kehittäjälle",
+            "description": "Tämä toiminto lähettää Panel Assistantin kehittäjälle raportin, joka sisältää tämän korjauksen, paneelin nimen, osoitteen, mallin ja tunnisteet, viimeisimmän tunnetun tilan, Panel Assistantin ja Home Assistantin versiot sekä ongelman tiedot. Vain Panel Assistantin kehittäjä voi lukea raportin.\n\nToimi näin:\n1. Lue [miten tukiraportteja käytetään]({guide_url}).\n2. Lähetä raportti valitsemalla **Lähetä**. Jos haluat mieluummin kopioida raportin itse, **Tukiraportti** on edelleen käytettävissä.\n\n[Lisätietoja]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Raportti lähetetty",
+            "description": "Raportti on lähetetty. Viitetunnuksesi on **{reference}**.\n\nToimi näin:\n1. [Avaa GitHub-ongelmailmoitus, johon viitetunnus on täytetty valmiiksi]({issue_url}), ja kerro, mitä olit tekemässä. Vain kehittäjä voi lukea raportin, joten mainitse {reference} myös kaikissa tätä ongelmaa koskevissa GitHub-keskusteluissa tai Discord-viesteissä.\n2. Palaa valikkoon valitsemalla **Lähetä**.\n\n[Lisätietoja]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Tukiraportti",
+            "description": "Tämä raportti kuvaa tätä korjausta ja paneelin viimeisintä Home Assistantin tiedossa olevaa tilaa. Raportissa ei ole laitteiston sarjanumeroita tai verkko-osoitteita eikä paneelin tunnisteita.\n\nToimi näin:\n1. Lue [miten tätä tukiraporttia käytetään]({guide_url}).\n2. Tarkista, ettei raportissa ole yksityisiä tietoja. Kopioi se sitten [Panel Assistant -integraation uuteen ongelmailmoitukseen]({issue_url}).\n\n[Lisätietoja]({learn_more_url})",
+            "data": {
+              "report": "Raportti"
+            },
+            "data_description": {
+              "report": "Napsauta raportin sisällä ja käytä toimintoja Valitse kaikki ja Kopioi. Lähetä kehittäjälle lähettää kaikki tiedot."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "Ongelma on poistunut, joten lähetettävää ei enää ole.\n\nToimi näin:\n1. Lue [miten tukiraportteja käytetään]({guide_url}).\n2. Avaa Korjaukset uudelleen, jos ongelma palaa.\n\n[Lisätietoja]({learn_more_url})",
+          "ignored": "Tämä korjaus on piilotettu. Se pysyy sivutettujen korjausten luettelossa ja palaa näkyviin, jos ongelma ilmenee uudelleen.\n\nToimi näin:\n1. Lue [Korjausten ohje]({learn_more_url}).\n2. Valitse Näytä sivutetut korjaukset, niin näet tämän korjauksen uudelleen.\n\n[Lisätietoja]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "Paneelia {panel} ei tavoiteta osoitteesta {address}",
       "fix_flow": {

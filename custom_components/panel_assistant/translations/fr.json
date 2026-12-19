@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Résoudre l'erreur du panneau",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Envoyer au développeur",
+              "support_report": "Rapport d'assistance",
+              "ignore": "Ignorer"
+            }
+          },
+          "send_report": {
+            "title": "Envoyer au développeur",
+            "description": "Cette option envoie un rapport au développeur de Panel Assistant. Il contient cette correction, le nom, l’adresse, le modèle et les identifiants du panneau, son dernier état connu, les versions de Panel Assistant et de Home Assistant, ainsi que les détails du problème. Seul le développeur de Panel Assistant peut le lire.\n\nPour corriger le problème :\n1. Lisez [comment les rapports d’assistance sont utilisés]({guide_url}).\n2. Sélectionnez **Valider** pour envoyer le rapport. L’option **Rapport d'assistance** reste disponible si vous préférez le copier vous-même.\n\n[En savoir plus]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Rapport envoyé",
+            "description": "Le rapport a été envoyé. Votre référence est **{reference}**.\n\nPour corriger le problème :\n1. [Ouvrez un ticket GitHub avec cette référence déjà renseignée]({issue_url}) et décrivez ce que vous étiez en train de faire. Seul le développeur peut lire le rapport. Indiquez donc aussi {reference} dans toute discussion GitHub ou tout message Discord à propos de ce problème.\n2. Sélectionnez **Valider** pour revenir au menu.\n\n[En savoir plus]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Rapport d'assistance",
+            "description": "Ce rapport décrit cette correction et les dernières informations dont Home Assistant disposait sur le panneau. Les numéros de série, les adresses réseau du matériel et les identifiants du panneau sont exclus.\n\nPour corriger le problème :\n1. Lisez [comment utiliser ce rapport d’assistance]({guide_url}).\n2. Vérifiez si le rapport contient des informations privées, puis copiez-le dans un [nouveau ticket pour l’intégration Panel Assistant]({issue_url}).\n\n[En savoir plus]({learn_more_url})",
+            "data": {
+              "report": "Rapport"
+            },
+            "data_description": {
+              "report": "Cliquez dans le rapport, choisissez « Tout sélectionner », puis « Copier ». L’option « Envoyer au développeur » transmet tous les détails."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Le rapport n'a pas pu être envoyé. Sélectionnez « Rapport d'assistance » pour le copier, puis collez-le dans un nouveau ticket à l'adresse {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "Le problème a disparu. Il n’y a donc plus rien à envoyer.\n\nPour corriger le problème :\n1. Lisez [comment les rapports d’assistance sont utilisés]({guide_url}).\n2. Ouvrez à nouveau la page Corrections si le problème réapparaît.\n\n[En savoir plus]({learn_more_url})",
+          "ignored": "Cette correction est masquée. Elle reste dans la liste des corrections ignorées et réapparaît si le problème se reproduit.\n\nPour corriger le problème :\n1. Consultez [l’aide sur les corrections]({learn_more_url}).\n2. Choisissez « Afficher les corrections ignorées » pour la retrouver.\n\n[En savoir plus]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "Impossible de joindre {panel} à l’adresse {address}",
       "fix_flow": {

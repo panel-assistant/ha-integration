@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Rozwiąż błąd panelu",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Wyślij do dewelopera",
+              "support_report": "Raport dla wsparcia",
+              "ignore": "Ignoruj"
+            }
+          },
+          "send_report": {
+            "title": "Wyślij do dewelopera",
+            "description": "Po zatwierdzeniu raport trafi do dewelopera Panel Assistant. Zawiera to zgłoszenie z sekcji Problemy, nazwę, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko deweloper Panel Assistant może przeczytać ten raport.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak wykorzystywane są raporty dla pomocy technicznej]({guide_url}).\n2. Wybierz **Zatwierdź**, aby wysłać raport. Opcja **Raport dla wsparcia** pozostaje dostępna, jeśli wolisz samodzielnie skopiować raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Raport wysłany",
+            "description": "Raport został wysłany. Identyfikator Twojego raportu to **{reference}**.\n\nAby rozwiązać problem:\n1. [Otwórz zgłoszenie na GitHubie z uzupełnionym identyfikatorem]({issue_url}) i dodaj opis swoich działań. Raport może przeczytać tylko deweloper, więc podaj też {reference} w każdej dyskusji na GitHubie lub wiadomości na Discordzie dotyczącej tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu.\n\n[Dowiedz się więcej]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Raport dla wsparcia",
+            "description": "Ten raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu, jakimi dysponował Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu oraz identyfikatory panelu.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak korzystać z tego raportu dla pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia dotyczącego integracji Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "data": {
+              "report": "Raport"
+            },
+            "data_description": {
+              "report": "Kliknij w polu raportu, wybierz „Zaznacz wszystko”, a następnie „Kopiuj”. Opcja „Wyślij do dewelopera” wysyła wszystkie szczegóły."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Nie udało się wysłać raportu. Wybierz „Raport dla wsparcia”, aby go skopiować, a następnie wklej go do nowego zgłoszenia na stronie {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "Ten problem ustąpił, więc nie ma już czego wysłać.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak wykorzystywane są raporty dla pomocy technicznej]({guide_url}).\n2. Jeśli problem powróci, otwórz ponownie sekcję Problemy.\n\n[Dowiedz się więcej]({learn_more_url})",
+          "ignored": "To zgłoszenie jest ukryte. Pozostaje na liście ignorowanych problemów i pojawi się ponownie, jeśli problem wystąpi jeszcze raz.\n\nAby rozwiązać problem:\n1. Zapoznaj się z [pomocą dotyczącą sekcji Problemy]({learn_more_url}).\n2. Aby znów je zobaczyć, wybierz „Pokaż ignorowane problemy”.\n\n[Dowiedz się więcej]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "Nie można połączyć się z panelem {panel} pod adresem {address}",
       "fix_flow": {

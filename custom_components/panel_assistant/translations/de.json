@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Panel-Fehler beheben",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "An den Entwickler senden",
+              "support_report": "Supportbericht",
+              "ignore": "Ignorieren"
+            }
+          },
+          "send_report": {
+            "title": "An den Entwickler senden",
+            "description": "Damit sendest du einen Bericht an den Entwickler von Panel Assistant. Er enthält diese Reparatur, den Namen, die Adresse, das Modell und die Kennungen des Panels, seinen zuletzt bekannten Status, die Versionen von Panel Assistant und Home Assistant sowie die Details dieses Problems. Nur der Entwickler von Panel Assistant kann den Bericht lesen.\n\nSo behebst du das Problem:\n1. Lies, [wie Supportberichte verwendet werden]({guide_url}).\n2. Wähle **OK**, um den Bericht zu senden. Wenn du ihn lieber selbst kopieren möchtest, steht **Supportbericht** weiterhin zur Verfügung.\n\n[Mehr erfahren]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Bericht gesendet",
+            "description": "Der Bericht wurde gesendet. Deine Referenz lautet **{reference}**.\n\nSo behebst du das Problem:\n1. [Öffne ein GitHub-Issue, in dem diese Referenz bereits eingetragen ist]({issue_url}), und beschreibe, was du gerade gemacht hast. Nur der Entwickler kann den Bericht lesen. Gib deshalb {reference} auch in jeder GitHub-Diskussion oder Discord-Nachricht zu diesem Problem an.\n2. Wähle **OK**, um zum Menü zurückzukehren.\n\n[Mehr erfahren]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Supportbericht",
+            "description": "Dieser Bericht beschreibt diese Reparatur und hält fest, was Home Assistant zuletzt über das Panel wusste. Seriennummern, Netzwerkadressen der Hardware und Kennungen des Panels sind nicht enthalten.\n\nSo behebst du das Problem:\n1. Lies, [wie du diesen Supportbericht verwendest]({guide_url}).\n2. Prüfe den Bericht auf private Informationen und kopiere ihn dann in ein [neues Issue zur Panel Assistant-Integration]({issue_url}).\n\n[Mehr erfahren]({learn_more_url})",
+            "data": {
+              "report": "Bericht"
+            },
+            "data_description": {
+              "report": "Klicke in den Bericht und wähle zuerst „Alles auswählen“ und dann „Kopieren“. Mit „An den Entwickler senden“ übermittelst du alle Details."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Der Bericht konnte nicht gesendet werden. Wähle „Supportbericht“, um ihn zu kopieren, und füge ihn dann unter {issue_url} in ein neues Issue ein."
+        },
+        "abort": {
+          "report_cleared": "Das Problem besteht nicht mehr. Es gibt daher nichts mehr zu senden.\n\nSo behebst du das Problem:\n1. Lies, [wie Supportberichte verwendet werden]({guide_url}).\n2. Öffne die Reparaturen erneut, falls das Problem wieder auftritt.\n\n[Mehr erfahren]({learn_more_url})",
+          "ignored": "Diese Reparatur ist ausgeblendet. Sie bleibt unter den ignorierten Reparaturen und erscheint wieder, wenn das Problem erneut auftritt.\n\nSo behebst du das Problem:\n1. Lies die [Hilfe zu Reparaturen]({learn_more_url}).\n2. Wähle „Ignorierte Reparaturen einblenden“, um sie wieder zu sehen.\n\n[Mehr erfahren]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "{panel} ist unter {address} nicht erreichbar",
       "fix_flow": {

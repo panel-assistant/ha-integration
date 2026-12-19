@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "解決面板錯誤",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "傳送給開發者",
+              "support_report": "支援報告",
+              "ignore": "忽略"
+            }
+          },
+          "send_report": {
+            "title": "傳送給開發者",
+            "description": "這會向 Panel Assistant 開發者傳送報告，內容包括這項修復事項、面板的名稱、位址、型號和識別資訊、面板最近一次已知的狀態、Panel Assistant 與 Home Assistant 的版本，以及問題的詳細資料。只有 Panel Assistant 開發者可以閱讀這份報告。\n\n修復方式：\n1. 閱讀[支援報告的用途]({guide_url})。\n2. 選取**傳送**來傳送報告。如果你想自行複製，仍可選取**支援報告**。\n\n[瞭解詳情]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "已傳送報告",
+            "description": "報告已傳送。你的參考編號是 **{reference}**。\n\n修復方式：\n1. [開啟已填入這個參考編號的 GitHub 問題回報]({issue_url})，並說明你當時正在進行的操作。只有開發者能閱讀這份報告，在 GitHub 討論或 Discord 訊息中提到這個問題時，也請附上 {reference}。\n2. 選取**傳送**返回選單。\n\n[瞭解詳情]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "支援報告",
+            "description": "這份報告說明這項修復事項，以及 Home Assistant 最近一次掌握的面板狀態。報告省略了序號、硬體的網路位址和面板識別資訊。\n\n修復方式：\n1. 閱讀[如何使用這份支援報告]({guide_url})。\n2. 先檢查報告是否含有私人資訊，然後複製報告並貼到 [Panel Assistant 整合的新問題回報]({issue_url})中。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "report": "報告"
+            },
+            "data_description": {
+              "report": "按一下報告內容，使用「全選」，再使用「複製」。「傳送給開發者」會傳送所有詳細資料。"
+            }
+          }
+        },
+        "error": {
+          "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
+        },
+        "abort": {
+          "report_cleared": "這個問題已解除，目前沒有需要傳送的內容。\n\n修復方式：\n1. 閱讀[支援報告的用途]({guide_url})。\n2. 如果問題再次發生，請重新開啟「修復」。\n\n[瞭解詳情]({learn_more_url})",
+          "ignored": "這項修復事項已隱藏。它會保留在已忽略的修復事項中，問題再次發生時會重新出現。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 選取「顯示已忽略修復」即可再次查看。\n\n[瞭解詳情]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "無法透過 {address} 連到 {panel}",
       "fix_flow": {

@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "解决面板错误",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "发送给开发者",
+              "support_report": "支持报告",
+              "ignore": "忽略"
+            }
+          },
+          "send_report": {
+            "title": "发送给开发者",
+            "description": "报告将发送给 Panel Assistant 的开发者。报告包含此修复项、面板的名称、地址、型号和标识符、面板最近一次已知的状态、Panel Assistant 和 Home Assistant 的版本，以及此问题的详细信息。只有 Panel Assistant 的开发者可以查看这份报告。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 选择“**提交**”以发送报告。如需自行复制报告，仍可选择“**支持报告**”。\n\n[了解更多]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "报告已发送",
+            "description": "报告已发送。参考编号为 **{reference}**。\n\n解决方法：\n1. [在 GitHub 上打开已预填参考编号的问题表单]({issue_url})，并补充说明当时正在进行的操作。只有开发者可以查看这份报告，因此也请在所有与此问题相关的 GitHub 讨论或 Discord 消息中注明 {reference}。\n2. 选择“**提交**”返回菜单。\n\n[了解更多]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "支持报告",
+            "description": "此报告说明了此修复项，并列出 Home Assistant 最近一次掌握的面板信息。报告不包含序列号、硬件的网络地址或面板标识符。\n\n解决方法：\n1. 阅读[如何使用此支持报告]({guide_url})。\n2. 检查报告中是否包含隐私信息，然后将其复制到[新的 Panel Assistant 集成问题]({issue_url})中。\n\n[了解更多]({learn_more_url})",
+            "data": {
+              "report": "报告"
+            },
+            "data_description": {
+              "report": "点击报告框，先选择“全选”，再选择“复制”。通过“发送给开发者”发送的报告包含所有详细信息。"
+            }
+          }
+        },
+        "error": {
+          "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
+        },
+        "abort": {
+          "report_cleared": "此问题已消失，现在没有内容需要发送。\n\n解决方法：\n1. 了解[支持报告的使用方式]({guide_url})。\n2. 如果问题再次出现，请重新打开“修复”。\n\n[了解更多]({learn_more_url})",
+          "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "无法通过 {address} 连接到 {panel}",
       "fix_flow": {

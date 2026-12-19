@@ -152,6 +152,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "installer_failure_health_unreachable",
         "panel_root_lost",
         # Uses the generic /go/repair destination until its page is added.
+        "camera_stream",
         "not_signed_in",
         "cannot_reach_home_assistant",
         "permissions_turned_off",

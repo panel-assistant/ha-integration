@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolver el error del panel",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Enviar al desarrollador",
+              "support_report": "Informe de soporte",
+              "ignore": "Ignorar"
+            }
+          },
+          "send_report": {
+            "title": "Enviar al desarrollador",
+            "description": "El informe que se enviará al desarrollador de Panel Assistant incluye esta reparación, el nombre, la dirección, el modelo y los identificadores del panel, su último estado conocido, las versiones de Panel Assistant y Home Assistant y los detalles de este problema. Solo el desarrollador de Panel Assistant puede leerlo.\n\nPara solucionarlo:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Selecciona **Enviar** para enviar el informe. La opción **Informe de soporte** sigue disponible si prefieres copiarlo por tu cuenta.\n\n[Más información]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Informe enviado",
+            "description": "Se ha enviado el informe. Tu referencia es **{reference}**.\n\nPara solucionarlo:\n1. [Abre una incidencia en GitHub con esta referencia ya incluida]({issue_url}) y describe qué estabas haciendo. Solo el desarrollador puede leer el informe, así que indica también {reference} en cualquier discusión de GitHub o mensaje de Discord sobre este problema.\n2. Selecciona **Enviar** para volver al menú.\n\n[Más información]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Informe de soporte",
+            "description": "Este informe describe esta reparación y la última información que Home Assistant tenía sobre el panel. Se omiten los números de serie, las direcciones de red del hardware y los identificadores del panel.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n[Más información]({learn_more_url})",
+            "data": {
+              "report": "Informe"
+            },
+            "data_description": {
+              "report": "Haz clic dentro del informe, elige «Seleccionar todo» y después «Copiar». Con «Enviar al desarrollador» se envían todos los detalles."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "No se pudo enviar el informe. Selecciona «Informe de soporte» para copiarlo y pégalo en una nueva incidencia en {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "El problema se ha resuelto y ya no queda nada que enviar.\n\nPara solucionarlo:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Vuelve a abrir Reparaciones si el problema reaparece.\n\n[Más información]({learn_more_url})",
+          "ignored": "Esta reparación se ha ocultado. Queda en la lista de reparaciones ignoradas y volverá a aparecer si se repite el problema.\n\nPara solucionarlo:\n1. Lee la [ayuda sobre Reparaciones]({learn_more_url}).\n2. Selecciona «Mostrar reparaciones ignoradas» para volver a verla.\n\n[Más información]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "No se puede acceder a {panel} en {address}",
       "fix_flow": {
