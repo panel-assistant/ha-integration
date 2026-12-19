@@ -54,6 +54,24 @@ class ModernFloor:
     test: re.Pattern[str]
     chromium: int
 
+    def minimum(self, engine: str = "chromium") -> int | None:
+        """The first major version of ``engine`` that gets the modern build."""
+        if engine == "chromium":
+            return self.chromium
+        user_agent = _USER_AGENTS.get(engine)
+        if user_agent is None:
+            return None
+        first = next(
+            (
+                major
+                for major in range(1, 1000)
+                if self.test.search(user_agent.format(version=f"{major}.0"))
+            ),
+            None,
+        )
+        # A test that admits every version of it names no floor for that engine.
+        return None if first == 1 else first
+
     def state(self, engine_version: str | None, engine: str = "chromium") -> FloorState:
         """Whether ``engine`` at ``engine_version`` gets the modern build.
 

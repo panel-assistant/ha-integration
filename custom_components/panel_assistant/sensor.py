@@ -135,7 +135,7 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
             "renderer_engine": engine
             if name == "chromium" or engine is None
             else f"{name} {engine}",
-            "modern_floor": floor.chromium if floor is not None else None,
+            "modern_floor": floor.minimum(name) if floor is not None else None,
             "renderer_floor": floor.state(engine, name)
             if floor is not None
             else "unknown",

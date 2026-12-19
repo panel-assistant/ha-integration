@@ -52,6 +52,8 @@ def test_a_bundled_geckoview_is_judged_as_firefox_by_the_same_test(
 ) -> None:
     floor = parse_modern_floor(_fixture(frontend))
     assert floor is not None
+    assert floor.minimum("gecko") == firefox
+    assert floor.minimum("servo") is None
     assert floor.state(f"{firefox}.0", "gecko") == "above"
     assert floor.state(f"{firefox - 1}.0", "gecko") == "below"
     # An engine with no known user agent is never guessed at.
@@ -194,6 +196,9 @@ async def test_the_status_sensor_judges_a_bundled_engine_not_the_old_webview(
         hass, "83.0.4103.106", {"engine": "gecko", "version": "162.0"}
     )
     assert attributes["renderer_engine"] == "gecko 162.0"
+    served = _read_served_floor()
+    assert served is not None
+    assert attributes["modern_floor"] == served.minimum("gecko") != served.chromium
     assert attributes["renderer_floor"] == "above"
 
 
