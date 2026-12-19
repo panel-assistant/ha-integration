@@ -203,6 +203,20 @@ class WebViewStatus:
     candidate_max_sdk: int | None = None
     # The Chromium version the provider's own user agent reports.
     provider_engine_version: str | None = None
+    # The engine the panel app bundles to draw the dashboard, when it has one.
+    renderer_engine: str | None = None
+    renderer_version: str | None = None
+
+    @property
+    def dashboard_engine(self) -> tuple[str, str | None]:
+        """The engine that draws the dashboard, and its version.
+
+        A bundled engine draws it when the panel reports one; otherwise the
+        system WebView (Chromium) does.
+        """
+        if self.renderer_engine is not None:
+            return self.renderer_engine, self.renderer_version
+        return "chromium", self.provider_engine_version
 
     @property
     def refused(self) -> bool:
@@ -501,6 +515,18 @@ def parse_webview(value: object) -> WebViewStatus:
         if isinstance(engine, str) and re.fullmatch(r"\d+(?:\.\d+){1,3}", engine)
         else None
     )
+    renderer = value.get("renderer")
+    renderer_engine = (
+        _text(renderer.get("engine")) if isinstance(renderer, dict) else None
+    )
+    version = renderer.get("version") if isinstance(renderer, dict) else None
+    renderer_version = (
+        version
+        if renderer_engine is not None
+        and isinstance(version, str)
+        and re.fullmatch(r"\d+(?:\.\d+){1,3}", version)
+        else None
+    )
     candidate = value.get("candidate")
     digest = size = candidate_package = candidate_version = None
     candidate_abis: tuple[str, ...] = ()
@@ -558,6 +584,8 @@ def parse_webview(value: object) -> WebViewStatus:
         candidate_min_sdk,
         candidate_max_sdk,
         provider_engine_version,
+        renderer_engine,
+        renderer_version,
     )
 
 

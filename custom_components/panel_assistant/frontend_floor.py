@@ -38,6 +38,11 @@ _WEBVIEW_UA = (
     "Mozilla/5.0 (Linux; Android 10; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Version/4.0 Chrome/{version} Mobile Safari/537.36"
 )
+# The user agent of the GeckoView engine a panel app can bundle.
+_GECKO_UA = (
+    "Mozilla/5.0 (Android 10; Mobile; rv:{version}) Gecko/{version} Firefox/{version}"
+)
+_USER_AGENTS = {"chromium": _WEBVIEW_UA, "gecko": _GECKO_UA}
 
 FloorState = Literal["above", "below", "unknown"]
 
@@ -49,12 +54,24 @@ class ModernFloor:
     test: re.Pattern[str]
     chromium: int
 
-    def state(self, engine_version: str | None) -> FloorState:
-        """Whether a WebView reporting ``engine_version`` gets the modern build."""
-        if not engine_version or _CHROMIUM_VERSION.fullmatch(engine_version) is None:
+    def state(self, engine_version: str | None, engine: str = "chromium") -> FloorState:
+        """Whether ``engine`` at ``engine_version`` gets the modern build.
+
+        ``engine`` is ``chromium`` for the system WebView or ``gecko`` for a
+        bundled GeckoView; an engine this cannot name a user agent for is
+        ``unknown``.
+        """
+        user_agent = _USER_AGENTS.get(engine)
+        if (
+            user_agent is None
+            or not engine_version
+            or _CHROMIUM_VERSION.fullmatch(engine_version) is None
+        ):
             return "unknown"
-        version = ".".join([*engine_version.split("."), "0", "0", "0"][:4])
-        if self.test.search(_WEBVIEW_UA.format(version=version)):
+        version = engine_version
+        if engine == "chromium":
+            version = ".".join([*engine_version.split("."), "0", "0", "0"][:4])
+        if self.test.search(user_agent.format(version=version)):
             return "above"
         return "below"
 

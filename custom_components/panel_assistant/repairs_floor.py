@@ -44,11 +44,15 @@ def _decide(
     observation = status.webview if status is not None else None
     if floor is None or observation is None:
         return "leave"
-    state = floor.state(observation.provider_engine_version)
+    name, version = observation.dashboard_engine
+    state = floor.state(version, name)
     if state == "unknown":
         return "leave"
     if state == "above":
         return "above"
+    if observation.renderer_engine is not None:
+        # A WebView update cannot lift a bundled engine: nothing to offer.
+        return "clear"
     if (
         webview_offer_ready(hass, entry, observation)
         and floor.state(observation.candidate_version) == "above"

@@ -44,6 +44,36 @@ def test_the_floor_is_the_first_chromium_major_the_real_test_admits(
     assert floor.state(f"{chromium - 1}.0.6778.200") == "below"
 
 
+@pytest.mark.parametrize(
+    ("frontend", "firefox"), [("20260826.7", 131), ("20261125.5", 134)]
+)
+def test_a_bundled_geckoview_is_judged_as_firefox_by_the_same_test(
+    frontend: str, firefox: int
+) -> None:
+    floor = parse_modern_floor(_fixture(frontend))
+    assert floor is not None
+    assert floor.state(f"{firefox}.0", "gecko") == "above"
+    assert floor.state(f"{firefox - 1}.0", "gecko") == "below"
+    # An engine with no known user agent is never guessed at.
+    assert floor.state(f"{firefox}.0", "servo") == "unknown"
+
+
+def test_a_bundled_engine_draws_the_dashboard_in_place_of_the_webview() -> None:
+    old_webview = "83.0.4103.106"
+    assert _webview(old_webview).dashboard_engine == ("chromium", old_webview)
+    bundled = _webview(old_webview, {"engine": "gecko", "version": "162.0"})
+    assert bundled.dashboard_engine == ("gecko", "162.0")
+    assert bundled.provider_engine_version == old_webview
+    # An unreadable version leaves the bundled engine unjudged; the WebView
+    # is never judged in its place.
+    assert _webview(
+        old_webview, {"engine": "gecko", "version": 162}
+    ).dashboard_engine == (
+        "gecko",
+        None,
+    )
+
+
 def test_an_unreadable_test_or_engine_is_unknown_never_below() -> None:
     assert parse_modern_floor("<script>window.latestJS=!0</script>") is None
     # A test that admits every engine is not read as a floor of 1.
@@ -94,12 +124,13 @@ def test_a_missing_frontend_package_is_unknown() -> None:
         assert _read_served_floor() is None
 
 
-def _webview(engine_version: str | None) -> Any:
+def _webview(engine_version: str | None, renderer: dict[str, Any] | None = None) -> Any:
     provider: dict[str, Any] = {"package": "com.android.webview"}
     if engine_version is not None:
         provider["engine_version"] = engine_version
     return parse_webview(
         {
+            "renderer": renderer,
             "schema": 1,
             "supported": True,
             "eligible": False,
@@ -111,9 +142,11 @@ def _webview(engine_version: str | None) -> Any:
     )
 
 
-async def _status_attributes(hass: HomeAssistant, engine: str | None) -> Any:
+async def _status_attributes(
+    hass: HomeAssistant, engine: str | None, renderer: dict[str, Any] | None = None
+) -> Any:
     entry = _entry(hass)
-    status = replace(STATUS, webview=_webview(engine))
+    status = replace(STATUS, webview=_webview(engine, renderer))
     with (
         patch(f"{CLIENT}.async_get_health", AsyncMock(return_value=HEALTH)),
         patch(f"{CLIENT}.async_get_status", AsyncMock(return_value=status)),
@@ -152,6 +185,16 @@ async def test_the_status_sensor_reports_the_panel_engine_against_the_served_flo
     assert attributes["renderer_engine"] == engine
     assert attributes["modern_floor"] == served.chromium
     assert attributes["renderer_floor"] == expected
+
+
+async def test_the_status_sensor_judges_a_bundled_engine_not_the_old_webview(
+    hass: HomeAssistant,
+) -> None:
+    attributes = await _status_attributes(
+        hass, "83.0.4103.106", {"engine": "gecko", "version": "162.0"}
+    )
+    assert attributes["renderer_engine"] == "gecko 162.0"
+    assert attributes["renderer_floor"] == "above"
 
 
 async def test_an_engine_the_panel_does_not_report_is_unknown(

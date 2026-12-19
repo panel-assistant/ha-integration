@@ -121,7 +121,9 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
             return availability
         health = snapshot.health
         webview = snapshot.status.webview if snapshot.status is not None else None
-        engine = webview.provider_engine_version if webview is not None else None
+        name, engine = (
+            webview.dashboard_engine if webview is not None else ("chromium", None)
+        )
         floor = modern_floor(self.coordinator.hass)
         return {
             **availability,
@@ -129,9 +131,14 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
             "config_hash": health.config_hash,
             "home_assistant_state": health.ha_state,
             # Whether this panel's WebView gets Home Assistant's modern dashboard build.
-            "renderer_engine": engine,
+            # A bundled engine is named; the system WebView stays a bare version.
+            "renderer_engine": engine
+            if name == "chromium" or engine is None
+            else f"{name} {engine}",
             "modern_floor": floor.chromium if floor is not None else None,
-            "renderer_floor": floor.state(engine) if floor is not None else "unknown",
+            "renderer_floor": floor.state(engine, name)
+            if floor is not None
+            else "unknown",
         }
 
 

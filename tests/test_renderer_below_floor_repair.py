@@ -164,6 +164,18 @@ async def test_a_reaching_update_raises_one_fixable_repair(hass: HomeAssistant) 
         # WebView work running or left unfinished.
         (_webview(transaction="downloading"), FLOOR, "cleared"),
         (_webview(transaction="deferred"), FLOOR, "cleared"),
+        # The app now draws the dashboard with its bundled engine, so a WebView
+        # update is no remedy.
+        (
+            {**_webview(), "renderer": {"engine": "gecko", "version": "162.0"}},
+            FLOOR,
+            "cleared",
+        ),
+        (
+            {**_webview(), "renderer": {"engine": "gecko", "version": "120.0"}},
+            FLOOR,
+            "cleared",
+        ),
         # Nothing the floor can judge.
         (_webview(engine=None), FLOOR, "kept"),
         (None, FLOOR, "kept"),
@@ -181,6 +193,17 @@ async def test_each_observation_raises_clears_or_keeps_the_repair(
     _set_floor(hass, floor)
     await _observe(coordinator, webview)
     assert (_issue(hass, entry) is not None) is (outcome != "cleared")
+
+
+async def test_a_panel_drawing_with_a_bundled_engine_gets_no_webview_repair(
+    hass: HomeAssistant,
+) -> None:
+    _set_floor(hass)
+    entry, coordinator = _panel(hass)
+    await _observe(
+        coordinator, {**_webview(), "renderer": {"engine": "gecko", "version": "162.0"}}
+    )
+    assert _issue(hass, entry) is None
 
 
 async def test_a_session_snapshot_also_raises_the_repair(
