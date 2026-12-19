@@ -3608,6 +3608,10 @@
       "title": "{panel} mantém a própria tela inicial.",
       "description": "No painel {panel}, o Android não permite usar outro aplicativo como tela inicial. Por isso, o aplicativo do painel não será usado como tela inicial nesse dispositivo. A configuração foi concluída e o aplicativo do painel continua funcionando.\n\nPara corrigir:\n1. Não é preciso fazer nada no painel. [Leia por quê]({help_url}) e selecione «Ignorar»."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} não se conectou ao Home Assistant",
       "fix_flow": {

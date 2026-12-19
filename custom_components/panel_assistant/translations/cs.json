@@ -3608,6 +3608,10 @@
       "title": "Panel {panel} si ponechává vlastní domovskou obrazovku.",
       "description": "Android na panelu {panel} neumožňuje použít jinou aplikaci jako domovskou obrazovku. Aplikace panelu proto nebude sloužit jako domovská obrazovka. Nastavení je dokončeno a aplikace panelu dál běží.\n\nPostup opravy:\n1. Na panelu není třeba nic dělat. [Přečtěte si proč]({help_url}) a poté zvolte „Ignorovat“."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} se nepřipojil k Home Assistant",
       "fix_flow": {

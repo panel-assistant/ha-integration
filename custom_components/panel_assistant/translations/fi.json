@@ -3608,6 +3608,10 @@
       "title": "{panel} säilyttää oman aloitusnäyttönsä.",
       "description": "Android ei salli toisen sovelluksen käyttöä aloitusnäyttönä laitteessa {panel}, joten paneelisovellus ei toimi sen aloitusnäyttönä. Käyttöönotto on valmis, ja paneelisovellus on yhä käynnissä.\n\nToimi näin:\n1. Paneelilla ei tarvitse tehdä mitään. [Lue, miksi]({help_url}) ja valitse sitten ”Sivuta”."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} ei ole muodostanut yhteyttä Home Assistantiin",
       "fix_flow": {

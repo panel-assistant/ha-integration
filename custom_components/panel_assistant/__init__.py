@@ -92,6 +92,7 @@ from .repairs_not_signed_in import (
     async_delete_not_signed_in_issue,
     async_evaluate_not_signed_in,
 )
+from .repairs_offline import async_clear_offline
 from .repairs_previous_apps import async_follow_previous_apps
 from .repairs_removal import async_dismiss_removal_notification
 from .repairs_restart import async_setup_restart_check
@@ -443,6 +444,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # on the first answer from either side. Setup waits a bounded time for
     # the poll's answer; a later one is handled where it lands, and a session
     # the panel opens meanwhile makes it available at once.
+    entry.async_on_unload(lambda: async_clear_offline(hass, entry))
     first_read = entry.async_create_background_task(
         hass,
         _async_first_read(coordinator, update_coordinator),
@@ -690,6 +692,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # Before any await, so a failing step cannot leave the setup Repair's
     # in-memory tries behind.
     async_forget_device_setup(entry.entry_id)
+    async_clear_offline(hass, entry)
     from .entity_filter_documents import DATA_DOCUMENTS
     from .entity_filter_runtime import async_get_filter_runtime
     from .local_account import async_local_accounts

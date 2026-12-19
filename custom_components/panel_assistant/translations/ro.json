@@ -3608,6 +3608,10 @@
       "title": "{panel} își păstrează propriul ecran de pornire.",
       "description": "Pe {panel}, Android nu permite folosirea altei aplicații ca ecran de pornire. Prin urmare, aplicația panoului nu va fi folosită ca ecran de pornire pe acest dispozitiv. Configurarea s-a încheiat, iar aplicația panoului funcționează în continuare.\n\nPași de remediere\n1. Nu trebuie să faci nimic pe panou. [Citește de ce]({help_url}), apoi alege „Ignoră”."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} nu s-a conectat încă la Home Assistant",
       "fix_flow": {

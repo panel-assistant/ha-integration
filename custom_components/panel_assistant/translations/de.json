@@ -3608,6 +3608,10 @@
       "title": "{panel} behält seinen eigenen Startbildschirm.",
       "description": "Android auf {panel} lässt keine andere App als Startbildschirm zu. Die Panel-App wird dort deshalb nicht als Startbildschirm verwendet. Die Einrichtung ist abgeschlossen und die Panel-App läuft weiter.\n\nSo behebst du das Problem:\n1. Am Panel musst du nichts tun. [Lies, warum]({help_url}), und wähle dann „Ignorieren“."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} hat sich nicht mit Home Assistant verbunden",
       "fix_flow": {

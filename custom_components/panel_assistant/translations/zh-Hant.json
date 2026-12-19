@@ -3608,6 +3608,10 @@
       "title": "{panel} 保留原有的主畫面。",
       "description": "{panel} 上的 Android 不允許使用其他應用程式作為主畫面，因此面板應用程式不會成為此裝置的主畫面。設定已完成，面板應用程式仍在執行。\n\n修復方式：\n1. 無須在面板上進行任何操作。[瞭解原因]({help_url})，然後選取「忽略」。"
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} 尚未連線到 Home Assistant",
       "fix_flow": {

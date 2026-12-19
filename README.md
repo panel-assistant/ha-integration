@@ -46,6 +46,7 @@ Our [buyer's guide](https://panel-assistant.io/install/find-a-good-panel/) helps
 ## Everything happens in Home Assistant
 
 - **Install, update and repair from Home Assistant.** Add a panel from **Settings**, update it from its update entity, and put problems right from Repairs that name the panel and say what to do.
+- **Offline panels.** If a previously connected panel stops answering, Panel Assistant warns you in **Settings → System → Repairs** on the first failed check at least 24 hours after the first missed response. This allows for overnight shutdowns. The clock survives Home Assistant restarts. Reconnecting, disabling or removing the panel clears the warning.
 - **Nothing to install on your computer.** No Android developer tools and no command line: install over WiFi or USB direct from Home Assistant in your browser.
 - **Safe to install.** You are right to be cautious about sideloading an app onto a panel. The installer is thoroughly tested never to brick a panel, even if it is interrupted, and every update starts with a restore point.
 

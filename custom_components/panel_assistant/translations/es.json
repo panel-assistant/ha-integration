@@ -3608,6 +3608,10 @@
       "title": "{panel} conserva su propia pantalla de inicio.",
       "description": "Android en {panel} no permite usar otra aplicación como pantalla de inicio. Por eso, la aplicación del panel no será la pantalla de inicio en ese dispositivo. La configuración ha terminado y la aplicación del panel sigue funcionando.\n\nPara solucionarlo:\n1. No tienes que hacer nada en el panel. [Lee por qué]({help_url}) y, a continuación, selecciona «Ignorar»."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} no se ha conectado a Home Assistant",
       "fix_flow": {

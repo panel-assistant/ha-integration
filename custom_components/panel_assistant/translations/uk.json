@@ -3608,6 +3608,10 @@
       "title": "Панель {panel} зберігає власний головний екран.",
       "description": "Android на панелі {panel} не дозволяє використовувати інший застосунок як головний екран. Тому застосунок панелі не буде головним екраном на цьому пристрої. Налаштування завершено, і застосунок панелі продовжує працювати.\n\nЩоб виправити:\n1. На панелі нічого робити не потрібно. [Дізнайтеся чому]({help_url}), а потім виберіть «Ігнорувати»."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} не підключилася до Home Assistant",
       "fix_flow": {
