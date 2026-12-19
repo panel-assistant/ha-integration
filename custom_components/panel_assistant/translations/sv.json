@@ -3567,6 +3567,10 @@
       "title": "{panel} behåller sin egen startskärm.",
       "description": "Android på {panel} tillåter inte att en annan app används som startskärm. Panelappen kommer därför inte att användas som startskärm på den här enheten. Konfigurationen är klar och panelappen körs fortfarande.\n\nSå här gör du\n1. Du behöver inte göra något på panelen. [Läs varför]({help_url}) och välj sedan ”Ignorera”."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} har inte anslutit till Home Assistant",
       "fix_flow": {

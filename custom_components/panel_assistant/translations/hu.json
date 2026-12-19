@@ -3567,6 +3567,10 @@
       "title": "A(z) {panel} panel megtartja a saját kezdőképernyőjét.",
       "description": "A(z) {panel} panelen az Android nem engedi, hogy másik alkalmazás szolgáljon kezdőképernyőként. Ezért a panelalkalmazás ezen az eszközön nem lesz kezdőképernyő. A beállítás befejeződött, és a panelalkalmazás továbbra is fut.\n\nA javításhoz:\n1. A panelen nincs teendőd. [Olvasd el, miért]({help_url}), majd válaszd a „Mellőzés” lehetőséget."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "A(z) {panel} panel nem csatlakozott a Home Assistanthoz",
       "fix_flow": {

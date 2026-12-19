@@ -3567,6 +3567,10 @@
       "title": "{panel} mantém o seu próprio ecrã inicial.",
       "description": "No painel {panel}, o Android não permite utilizar outra aplicação como ecrã inicial. Por isso, a aplicação do painel não será utilizada como ecrã inicial nesse dispositivo. A configuração está concluída e a aplicação do painel continua a funcionar.\n\nPara resolver:\n1. Não é necessário fazer nada no painel. [Leia porquê]({help_url}) e selecione «Ignorar»."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} ainda não se ligou ao Home Assistant",
       "fix_flow": {

@@ -3567,6 +3567,10 @@
       "title": "{panel} conserve son propre écran d’accueil.",
       "description": "Sur {panel}, Android ne permet pas d’utiliser une autre application comme écran d’accueil. L’application du panneau ne servira donc pas d’écran d’accueil sur cet appareil. La configuration est terminée et l’application du panneau continue de fonctionner.\n\nPour corriger le problème :\n1. Vous n’avez rien à faire sur le panneau. [Découvrez pourquoi]({help_url}), puis sélectionnez « Ignorer »."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} ne s’est pas connecté à Home Assistant",
       "fix_flow": {

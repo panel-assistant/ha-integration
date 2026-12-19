@@ -80,6 +80,7 @@ from .panel_operations import idle_panel_operation_revision
 from .panel_storage import StorageUsage, async_get_panel_storage
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
 from .repairs_floor import async_reconcile_floor_issue
+from .repairs_offline import async_clear_offline, async_record_contact
 from .repairs_permission import (
     async_reconcile_permission_issue,
     async_record_permission_reading,
@@ -318,6 +319,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     def async_installation_changed(self) -> None:
         """Retire reports as soon as the entry accepts another installation."""
         self._http_status_generation += 1
+        if (entry := self._entry()) is not None:
+            async_clear_offline(self.hass, entry)
         self.async_update_listeners()
 
     @callback
@@ -453,6 +456,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         self._health_recovery = None
         if outcome == "answered":
             self._last_health_poll = did, dt_util.utcnow()
+            if entry is not None:
+                async_record_contact(self.hass, entry, answered=True)
 
     @property
     def reported_storage_usage(self) -> StorageUsage | None:
@@ -635,6 +640,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     self._no_session_since = dt_util.utcnow()
                 return
             self._no_session_since = None
+            if (entry := self._entry()) is not None:
+                async_record_contact(self.hass, entry, answered=True)
             self._last_hello = (
                 session.remote,
                 session.addresses,
@@ -1308,6 +1315,14 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             if recovered is None:
                 # An HTTP status or a dropped reply means something answered.
                 unreachable = isinstance(err, NoAnswerError)
+                if (
+                    unreachable
+                    and not self._refresh_answered
+                    and not retired()
+                    and entry is not None
+                    and not self.connected
+                ):
+                    async_record_contact(self.hass, entry, answered=False)
                 raise (_UNREACHABLE if unreachable else UpdateFailed)(
                     translation_domain=DOMAIN,
                     translation_key="health_update_failed",

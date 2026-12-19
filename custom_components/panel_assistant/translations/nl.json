@@ -3567,6 +3567,10 @@
       "title": "{panel} behoudt zijn eigen startscherm.",
       "description": "Op {panel} staat Android niet toe dat een andere app als startscherm wordt gebruikt. De paneel-app wordt daarom op dit apparaat niet als startscherm ingesteld. De configuratie is voltooid en de paneel-app blijft werken.\n\nOm dit op te lossen:\n1. Je hoeft niets te doen op het paneel. [Lees waarom]({help_url}) en selecteer daarna ‘Negeer’."
     },
+    "panel_offline": {
+      "title": "{panel} has been offline for at least 24 hours",
+      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+    },
     "not_signed_in": {
       "title": "{panel} heeft geen verbinding gemaakt met Home Assistant",
       "fix_flow": {
