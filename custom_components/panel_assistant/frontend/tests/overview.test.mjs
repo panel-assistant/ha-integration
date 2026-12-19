@@ -107,6 +107,7 @@ test('a button sends its command, says it ran, and says plainly when it failed',
   assert.equal(reload.getAttribute('class'), 'pbtn busy');
   assert.equal(said(), M.sending);
   assert.equal(reload.disabled, true);
+  assert.equal(reload.getAttribute('aria-busy'), 'true');
   await tick();
   // The panel decides: it brings its dashboard forward, or reloads it when it is already in front.
   assert.deepEqual(hass.commands.at(-1), { type: 'panel_assistant/overview/command', entry_id: 'one', channel: 'dashboard_or_reload' });
@@ -214,6 +215,53 @@ test('a screen change refused while View and control is open says why in the dia
   await tick();
   assert.equal($('#ov-shot-status').textContent, 'one kept its screen on. It may only be able to dim it, or something on the panel is keeping it on for now.');
   assert.equal($('#ov-screen').checked, true);
+  hass.handlers['panel_assistant/overview/command'] = () => null;
+  const toggle = cardFor($, 'one').children.at(-1).children[0].children[1].children[0];
+  toggle.fire('change', { target: { checked: false } });
+  await tick();
+  assert.equal($('#ov-shot-status').textContent, '');
+  assert.equal($('#ov-screen').disabled, true);
+  sub.callback({ panels: [card('one')] });
+  assert.equal(toggle.disabled, true);
+  assert.equal(toggle.getAttribute('aria-busy'), 'true');
+  assert.equal(toggle.checked, false);
+  sub.callback({ panels: [card('one', { screen: { on: false } })] });
+  await tick();
+  assert.equal(toggle.disabled, false);
+  assert.equal($('#ov-screen').disabled, false);
+  assert.equal(toggle.checked, false);
+});
+
+test('returning from Settings reconciles a screen change that timed out while hidden', async () => {
+  const { $, subs, sub } = await open();
+  sub.callback({ panels: [card('one')] });
+  const toggle = cardFor($, 'one').children.at(-1).children[0].children[1].children[0];
+  toggle.fire('change', { target: { checked: false } });
+  $('#tab-settings').fire('click', { button: 0, preventDefault() {} });
+  await tick();
+  timeouts.filter(handle => !handle.cleared).forEach(handle => { handle.cleared = true; handle.fn(); });
+  await tick();
+  $('#tab-overview').fire('click', { button: 0, preventDefault() {} });
+  await tick();
+  overviewSubs(subs).at(-1).callback({ panels: [card('one', { screen: { on: false } })] });
+  assert.equal(toggle.checked, false);
+  assert.equal(toggle.disabled, false);
+  assert.ok(!text(cardFor($, 'one')).includes("Couldn't reach one."));
+});
+
+test('a missing screen report releases the switch and restores the last reported state', async () => {
+  const { $, sub, hass } = await open();
+  sub.callback({ panels: [card('one')] });
+  const toggle = cardFor($, 'one').children.at(-1).children[0].children[1].children[0];
+  toggle.fire('change', { target: { checked: false } });
+  toggle.fire('change', { target: { checked: true } });
+  await tick();
+  assert.equal(hass.commands.length, 1);
+  timeouts.filter(handle => !handle.cleared).forEach(handle => { handle.cleared = true; handle.fn(); });
+  await tick();
+  assert.equal(toggle.checked, true);
+  assert.equal(toggle.disabled, false);
+  assert.ok(text(cardFor($, 'one')).includes("Couldn't reach one."));
 });
 
 test('an open Repair reads as attention with its own title and a link to Repairs', async () => {
@@ -300,6 +348,18 @@ test('the screen view is offered only where the panel can show its screen, and a
   assert.equal(byControl(cardFor($, 'one'), 'view').textContent, M.view);
   assert.equal(byControl(cardFor($, 'two'), 'view').textContent, M.viewOnly);
   assert.ok(!cardFor($, 'three').children.at(-1).children[1].children.some(button => button.getAttribute('data-control') === 'view'), 'no screen mirroring, no button');
+});
+
+test('a successful screen command keeps the view-only hint', async () => {
+  const { $, sub, hass } = await open();
+  hass.handlers['panel_assistant/overview/screen'] = () => ({ type: 'image/png', data: 'AA==' });
+  sub.callback({ panels: [card('one', { preview_control: false })] });
+  byControl(cardFor($, 'one'), 'view').fire('click');
+  await tick();
+  $('#ov-screen').fire('change', { target: { checked: false } });
+  sub.callback({ panels: [card('one', { preview_control: false, screen: { on: false } })] });
+  await tick();
+  assert.equal($('#ov-shot-status').textContent, M.viewOnlyHint);
 });
 
 test('the dialog of a view-only panel never sends a tap, and offers the panel commands it describes', async () => {

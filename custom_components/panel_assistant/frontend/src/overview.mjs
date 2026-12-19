@@ -24,12 +24,19 @@ const BUTTON_GAP = 6, CARD_EDGE = 34;
 const READINGS = [['diag_cpu', 'cpu'], ['diag_memory', 'memory'], ['diag_soc_temp', 'soc'], ['diag_wifi_rssi', 'wifi']];
 // How long a done or failed button keeps its word before it reads as a button again.
 const SETTLE_MS = 2200;
+// Allow the transport's 30 s command deadline to deliver its own error first.
+const COMMAND_MS = 31000;
 // The Reboot confirmation reverts by itself after this long.
 const CONFIRM_MS = 6000;
 // The Identify overlay runs this long on the panel (the app's own duration).
 const IDENTIFY_MS = 10000;
 // A slider position the panel has not reported yet is kept on screen this long.
 const HOLD_MS = 4000;
+function pending(control, busy) {
+  setDisabled(control, busy);
+  setAttr(control, 'aria-busy', busy ? 'true' : null);
+}
+
 const ATTENTION = new Set(['another_home_assistant', 'cannot_reach_home_assistant', 'certificate_untrusted', 'not_signed_in']);
 
 export const panelPath = entryId => `/panel-assistant/${entryId}`;
@@ -81,7 +88,14 @@ export const OVERVIEW_CSS = `
   .all .ov-btns .pbtn{white-space:nowrap}
   .all .ov-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;flex-wrap:nowrap;width:max-content}
   /* A button keeps its word and its width while it works, so a press never moves the card. */
-  .all .ov-btns .pbtn{position:relative}
+  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true],.all .ov-btns .pbtn{position:relative}
+  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{
+    content:"";position:absolute;box-sizing:border-box;width:18px;height:18px;border-radius:50%;
+    border:3px solid var(--accent);border-top-color:transparent;background:var(--knob);animation:ov-spin .8s linear infinite}
+  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before{top:-6px;right:-5px}
+  .all .ov-switch input[aria-busy=true]+.toggle{opacity:1}
+  @keyframes ov-spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{animation:none}}
   .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}
   .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}
   .all .ov-btns .pbtn.done::after{content:"✓";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:#fff;font-size:11px;line-height:16px;text-align:center}
@@ -182,7 +196,7 @@ export class PanelOverview {
     this.#$('ov-shot').addEventListener('click', event => this.#tap(event));
     const shot = this.#$('ov-shot-img');
     shot.addEventListener('load', () => { if (shot.naturalWidth && shot.naturalHeight) shot.style?.setProperty?.('--ar', String(shot.naturalWidth / shot.naturalHeight)); });
-    for (const [id, , sends] of DIALOG_BUTTONS) this.#$(id).addEventListener('click', () => this.#dialogCommand(sends));
+    for (const [id, kind, channel] of DIALOG_BUTTONS) this.#$(id).addEventListener('click', () => this.#dialogCommand(kind, channel));
     this.#$('ov-screen').addEventListener('change', event => {
       const entry = this.#dialog?.entryId;
       if (entry) this.#views.get(entry)?.screen(Boolean(event?.target?.checked ?? this.#$('ov-screen').checked));
@@ -305,7 +319,7 @@ export class PanelOverview {
         setText(this.#$('ov-dialog-title'), card.title);
         setText(this.#$('ov-dialog-where'), [card.area, card.model].filter(Boolean).join(' · '));
         const screen = this.#$('ov-screen');
-        if (card.screen && screen.checked !== card.screen.on) screen.checked = card.screen.on;
+        this.syncControls(card.entry_id);
         setHidden(screen.parentElement ?? screen, !card.controls?.includes('screen'));
         for (const [id, control] of DIALOG_BUTTONS) setHidden(this.#$(id), !card.controls?.includes(control));
         this.#dialog.control = card.preview_control !== false;
@@ -374,16 +388,29 @@ export class PanelOverview {
 
   // A card's control failed: when its panel is open in View and control, say so there and show the panel's own
   // screen state, since the card's message is behind the dialog.
-  failed(entryId, text) {
+  failed(entryId, text, kind) {
     if (this.#dialog?.entryId !== entryId) return;
+    this.#dialog.screenFailure = kind === 'screen';
     setText(this.#$('ov-shot-status'), text);
     const on = this.#cards?.find(item => item.entry_id === entryId)?.screen?.on;
     if (typeof on === 'boolean') this.#$('ov-screen').checked = on;
   }
 
-  #status(key, values = {}) { setText(this.#$('ov-shot-status'), formatFrontendMessage(this.#messages[key], values)); }
+  #status(key, values = {}) {
+    this.#dialog.screenFailure = false;
+    setText(this.#$('ov-shot-status'), key ? formatFrontendMessage(this.#messages[key], values) : '');
+  }
+
+  syncControls(entryId, retry = false) {
+    if (this.#dialog?.entryId !== entryId) return;
+    const view = this.#views.get(entryId);
+    view.paintSwitch(this.#$('ov-screen'));
+    for (const [id, kind] of DIALOG_BUTTONS) pending(this.#$(id), view.busy(kind));
+    if (retry && this.#dialog.screenFailure) this.#status();
+  }
 
   #busy(busy) {
+    pending(this.#$('ov-refresh'), busy);
     this.#shotBusy = busy;
     setAttr(this.#$('ov-shot'), 'aria-busy', busy ? 'true' : null);
   }
@@ -437,16 +464,13 @@ export class PanelOverview {
     if (unknown && this.#dialog === dialog) this.#shot('tapUnknown');
   }
 
-  async #dialogCommand(channel) {
+  async #dialogCommand(kind, channel) {
     const dialog = this.#dialog;
     if (!dialog || this.#shotBusy) return;
+    const view = this.#views.get(dialog.entryId);
+    if (view.busy(kind)) return;
     this.#status('sending');
-    try {
-      await this.command(dialog.entryId, channel);
-    } catch {
-      if (this.#dialog === dialog) this.#status('commandFailed');
-      return;
-    }
+    if (!await view.send(kind, channel)) return;
     // The page changes on the panel a moment after the command is applied.
     setTimeout(() => { if (this.#dialog === dialog) this.#shot('sent'); }, 700);
   }
@@ -456,7 +480,8 @@ export class PanelOverview {
 // open confirmation or a button's feedback.
 class CardView {
   #owner; #entryId; #card = null; #parts = {}; #buttons = new Map(); #state = new Map(); #timers = new Map();
-  #dragging = false; #held = null; #confirming = false; #error = ''; #messages = {}; #heroFailed = new Set();
+  #report = null;
+  #dragging = false; #held = null; #confirming = false; #error = null; #messages = {}; #heroFailed = new Set();
 
   constructor(owner, entryId) {
     this.#owner = owner;
@@ -633,14 +658,20 @@ class CardView {
     setAttr(p.range, 'aria-label', messages.brightness);
     if (hasScreen) {
       const on = Boolean(card.screen?.on);
-      if (p.toggle.checked !== on && !this.#held) p.toggle.checked = on;
+      if (this.#report && card.screen?.on === this.#report.on) this.#report.resolve();
+      // A fresh subscription can confirm a change after the command timed out on another tab.
+      if (typeof card.screen?.on === 'boolean' && this.#error?.on === on) {
+        this.#error = null;
+        this.#owner.syncControls(this.#entryId, true);
+      }
+      this.paintSwitch(p.toggle);
       const reported = card.screen?.brightness;
       const percent = Number.isInteger(reported) ? Math.max(1, Math.round(reported * 100 / 255)) : null;
       if (this.#held && (percent === this.#held.percent || Date.now() > this.#held.until)) this.#held = null;
       const shown = this.#held?.percent ?? percent;
       if (!this.#dragging && shown !== null && String(p.range.value) !== String(shown)) p.range.value = String(shown);
       const isOn = this.#held?.on ?? on;
-      setDisabled(p.range, !isOn || shown === null);
+      setDisabled(p.range, this.#state.get('screen') === 'busy' || !isOn || shown === null);
       if (!this.#dragging) setText(p.pct, isOn ? (shown === null ? '' : `${shown}%`) : messages.off);
     }
     const shown = [];
@@ -664,11 +695,10 @@ class CardView {
         setText(button, messages[idle]);
         if (kind === 'dashboard') setAttr(button, 'title', messages.dashboardTitle);
         setAttr(button, 'class', look ? `pbtn ${look}` : 'pbtn');
-        setAttr(button, 'aria-busy', look === 'busy' ? 'true' : null);
         if (state === 'busy') said = messages[busy];
         else if (state === 'done') said = messages[done];
       }
-      setDisabled(button, state === 'busy');
+      pending(button, state === 'busy');
       shown.push(button);
     }
     setText(p.live, said);
@@ -680,18 +710,35 @@ class CardView {
       : card.state === 'online' ? messages.whyNoSession : messages.whyOffline;
     setText(p.why, why);
     setHidden(p.why, !why);
-    setText(p.error, this.#error);
+    setText(p.error, this.#error?.text ?? '');
     setHidden(p.error, !this.#error);
   }
 
   #rerender() { if (this.#card) this.update(this.#card, this.#messages, this.#parts.bandText.textContent); }
 
-  async #send(kind, channel, value) {
-    this.#error = '';
+  busy(kind) { return this.#state.get(kind) === 'busy'; }
+
+  paintSwitch(toggle) {
+    pending(toggle, this.#state.get('screen') === 'busy');
+    toggle.checked = this.#report?.on ?? Boolean(this.#card.screen?.on);
+  }
+
+  async send(kind, channel, value) {
+    if (this.busy(kind)) return false;
+    clearTimeout(this.#timers.get(kind));
+    this.#error = null;
     this.#state.set(kind, 'busy');
-    this.#rerender();
+    const change = kind === 'screen' && value.brightness === undefined;
+    let timeout;
     try {
-      await this.#owner.command(this.#entryId, channel, value);
+      // A command acknowledgement alone cannot tell us whether the display changed.
+      await new Promise((resolve, reject) => {
+        if (change) this.#report = { on: value.on, resolve };
+        this.#rerender();
+        this.#owner.syncControls(this.#entryId, kind === 'screen');
+        timeout = setTimeout(reject, COMMAND_MS);
+        this.#owner.command(this.#entryId, channel, value).then(change ? undefined : resolve, reject);
+      });
       this.#state.set(kind, 'done');
     } catch (err) {
       this.#state.set(kind, 'fail');
@@ -699,14 +746,20 @@ class CardView {
       // its screen-off route needs) or something on the panel holds it on for now (Identify). Say that, not that
       // the panel could not be reached.
       const dimOnly = channel === 'screen' && value?.on === false && err?.code === 'hardware_unavailable';
-      this.#error = formatFrontendMessage(dimOnly ? this.#messages.screenDimOnly : this.#messages.failed, { panel: this.#card?.title ?? '' });
+      const text = formatFrontendMessage(dimOnly ? this.#messages.screenDimOnly : this.#messages.failed, { panel: this.#card?.title ?? '' });
       // A refused screen change shows the panel's own state again, and View and control says why when it is open.
       if (kind === 'screen') this.#held = null;
-      this.#owner.failed(this.#entryId, this.#error);
+      this.#error = { text, on: change ? value.on : undefined };
+      this.#owner.failed(this.#entryId, text, kind);
+    } finally {
+      clearTimeout(timeout);
+      if (kind === 'screen') this.#report = null;
+      this.#owner.syncControls(this.#entryId);
     }
     this.#rerender();
     const hold = kind === 'identify' && this.#state.get(kind) === 'done' ? IDENTIFY_MS : SETTLE_MS;
-    this.#later(kind, () => { this.#state.delete(kind); if (kind !== 'screen') this.#error = ''; this.#rerender(); }, hold);
+    this.#later(kind, () => { this.#state.delete(kind); if (kind !== 'screen') this.#error = null; this.#rerender(); }, hold);
+    return this.#state.get(kind) === 'done';
   }
 
   #press(kind) {
@@ -719,11 +772,10 @@ class CardView {
         return;
       }
       this.#unconfirm();
-      this.#send('reboot', 'reboot');
+      this.send('reboot', 'reboot');
       return;
     }
-    if (this.#state.get(kind) === 'busy') return;
-    this.#send(kind, SENDS[kind] ?? kind);
+    this.send(kind, SENDS[kind] ?? kind);
   }
 
   #unconfirm() {
@@ -733,13 +785,14 @@ class CardView {
   }
 
   screen(on) {
-    this.#held = { on, percent: this.#held?.percent ?? null, until: Date.now() + HOLD_MS };
-    this.#send('screen', 'screen', { on });
+    if (this.#state.get('screen') === 'busy') return;
+    this.#held = null;
+    this.send('screen', 'screen', { on });
   }
 
   #brightness(percent) {
     const value = Math.max(1, Math.min(100, Math.round(percent)));
     this.#held = { on: true, percent: value, until: Date.now() + HOLD_MS };
-    this.#send('screen', 'screen', { on: true, brightness: Math.max(1, Math.round(value * 255 / 100)) });
+    this.send('screen', 'screen', { on: true, brightness: Math.max(1, Math.round(value * 255 / 100)) });
   }
 }
