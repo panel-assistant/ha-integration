@@ -821,7 +821,6 @@ async def async_manage(
     but applied raises its translated error.
     """
     timeout = COMMAND_TIMEOUT
-    on_outcome = None
     if op == MANAGE_SNAPSHOT:
         # Allow jitter up to twice the normal wait. Silence restores the
         # normal budget. A late reply can teach timing, never supply data.
@@ -833,10 +832,10 @@ async def async_manage(
             if reply.outcome == OUTCOME_APPLIED:
                 session.snapshot_rtt = hass.loop.time() - started
 
-        on_outcome = remember_rtt
+        fields.setdefault("on_outcome", remember_rtt)
 
     outcome = await async_manage_outcome(
-        hass, session, op, timeout, on_reply=on_reply, on_outcome=on_outcome, **fields
+        hass, session, op, timeout, on_reply=on_reply, **fields
     )
     if outcome.outcome in OUTCOMES_WITH_CODE:
         raise _command_error(outcome.code)
