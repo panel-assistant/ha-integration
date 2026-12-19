@@ -987,7 +987,7 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
             hass_read_only_access_token,
             {
                 **HELLO,
-                "app": {**HELLO["app"], "version": "1.1.0-rc1", "version_code": 3090},
+                "app": {**HELLO["app"], "version": "1.1.0-rc1", "version_code": 93280},
                 "managed_profiles": {"version": 1},
             },
         )

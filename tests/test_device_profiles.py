@@ -1280,7 +1280,7 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     )
     managed_hello = {
         **HELLO,
-        "app": {"version": "1.1.0", "version_code": 3141},
+        "app": {"version": "1.1.0", "version_code": 93280},
         "managed_profiles": {"version": 1},
     }
     swapping = target == "session-replacement"
@@ -1293,7 +1293,7 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     )
     current = {
         "ref": supplied_ref,
-        "content_version": "1.0.1",
+        "content_version": "1.0.4",
         "origin": "bundled",
         "compatible": True,
         "matches_this_device": True,
@@ -1302,12 +1302,12 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     older_revision = "b844441c8420647cae370b1e107c721eb1e99ca6dfc27ee0faa026775d44bd6b"
     old = {
         **current,
-        "content_version": "1.0.0",
+        "content_version": "1.0.3",
         "ref": {**supplied_ref, "revision": older_revision},
     }
     newer = {
         **current,
-        "content_version": "1.0.2",
+        "content_version": "1.0.5",
         "ref": {**supplied_ref, "revision": "4" * 64},
     }
     bundled = [current]

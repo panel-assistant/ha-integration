@@ -229,7 +229,7 @@ async def live(
         hass_read_only_access_token,
         {
             **HELLO,
-            "app": {**HELLO["app"], "version": "1.1.0-rc1"},
+            "app": {**HELLO["app"], "version": "1.1.0-rc1", "version_code": 93280},
             "managed_profiles": {"version": 1},
         },
     )
@@ -429,7 +429,7 @@ async def test_offline_latest_edit_resumes_at_next_authenticated_hello(
         hass_read_only_access_token,
         {
             **HELLO,
-            "app": {**HELLO["app"], "version": "1.1.0-rc1"},
+            "app": {**HELLO["app"], "version": "1.1.0-rc1", "version_code": 93280},
             "managed_profiles": {"version": 1},
         },
     )
@@ -467,7 +467,7 @@ async def test_lost_apply_reply_is_observed_after_reconnect_without_duplicate(
         hass_read_only_access_token,
         {
             **HELLO,
-            "app": {**HELLO["app"], "version": "1.1.0-rc1"},
+            "app": {**HELLO["app"], "version": "1.1.0-rc1", "version_code": 93280},
             "managed_profiles": {"version": 1},
         },
     )
