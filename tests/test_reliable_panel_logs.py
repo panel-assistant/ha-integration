@@ -21,12 +21,30 @@ _REAL_FILE_STORE_IO = getattr(storage, "_FileStoreIO", None)
 
 
 def _real_store_io(patch: pytest.MonkeyPatch, store: Store[Any]) -> None:
-    """Undo the version-specific HA storage fixture only for this caller trial."""
-    patch.setattr(Store, "_async_write_data", _REAL_STORE_WRITE_DATA)
-    patch.setattr(Store, "_async_load", _REAL_STORE_LOAD)
+    """Keep unrelated stores and their fresh readers on the same HA fixture."""
     if _REAL_FILE_STORE_IO is not None:
-        patch.setattr(storage, "_FileStoreIO", _REAL_FILE_STORE_IO)
-        store._io = _REAL_FILE_STORE_IO(store.hass, store.key, store.path, True, True)
+        patch.setattr(
+            store,
+            "_io",
+            _REAL_FILE_STORE_IO(store.hass, store.key, store.path, True, True),
+        )
+        return
+
+    # Older Core fixtures replace Store methods. Receipt writes call super(),
+    # so route only this key to disk and leave background refreshes in memory.
+    fixture_write = Store._async_write_data
+    fixture_load = Store._async_load
+
+    async def write(target: Store[Any], data: dict[str, Any]) -> None:
+        writer = _REAL_STORE_WRITE_DATA if target.key == store.key else fixture_write
+        await writer(target, data)
+
+    async def load(target: Store[Any]) -> Any:
+        reader = _REAL_STORE_LOAD if target.key == store.key else fixture_load
+        return await reader(target)
+
+    patch.setattr(Store, "_async_write_data", write)
+    patch.setattr(Store, "_async_load", load)
 
 
 STREAM = "a" * 32
@@ -505,6 +523,8 @@ async def test_real_store_failed_write_preserves_previous_receipt(
             disk_patch.setattr(storage, "write_utf8_file_atomic", original_write)
             # Only atomic writes may be used after enabling reliable receipts.
         renewed = PanelLogRouter(hass)
+        if _REAL_FILE_STORE_IO is not None:
+            _real_store_io(disk_patch, renewed.receipt_store)
         await renewed.async_load()
         hass.data["panel_assistant"]["panel_logs"] = renewed
         accepted = await _send(client, _report(grant["session"], sequence=2))
@@ -612,6 +632,8 @@ async def test_shutdown_during_delivery_waits_for_actual_receipt_write(
                 await hass.async_block_till_done(wait_background_tasks=True)
             hass.set_state(CoreState.running)
             renewed = PanelLogRouter(hass)
+            if _REAL_FILE_STORE_IO is not None:
+                _real_store_io(disk_patch, renewed.receipt_store)
             await renewed.async_load()
             hass.data["panel_assistant"]["panel_logs"] = renewed
             replay = await _send(client, _report(grant["session"]))
