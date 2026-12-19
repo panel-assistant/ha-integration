@@ -44,6 +44,7 @@ TRY_AGAIN = "try_again"
 # owner reads the guidance, and can send or copy a report, or ignore it.
 REPORT_ONLY_ISSUES = frozenset(
     {
+        "camera_stream",
         "cannot_reach_home_assistant",
         "dashboard_unfiltered",
         "merged_panel_identity",

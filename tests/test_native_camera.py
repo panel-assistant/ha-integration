@@ -342,6 +342,83 @@ async def test_camera_follows_a_managing_panel_to_its_new_address(
     assert status.attributes["reachable"] is (True if expected == original else None)
 
 
+@pytest.mark.parametrize("silent", [False, True], ids=["refused", "silent"])
+async def test_camera_stream_failure_names_the_port(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    socket_enabled: None,
+    silent: bool,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Open the camera through Core against a closed or unresponsive RTSP port."""
+    import os
+    import socket
+
+    from homeassistant.core import callback
+    from homeassistant.helpers import issue_registry as ir
+    from homeassistant.helpers.event import async_track_state_report_event
+    from homeassistant.helpers.translation import async_get_translations
+
+    from custom_components.panel_assistant.client import normalize_address
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    camera, token = await _camera(hass, native, client)
+    await _on(hass, client, token, True)
+    # Separate loopback addresses for concurrent workers on the fixed RTSP port.
+    pid = os.getpid()
+    host = f"127.{pid >> 16}.{(pid >> 8) & 255}.{pid & 255}"
+    native.runtime_data.client.address = normalize_address(host)
+    stream = await camera.async_create_stream()
+    stream.add_provider("hls")
+    failed = asyncio.Event()
+
+    @callback
+    def reported(event: Any) -> None:
+        if not stream.available:
+            failed.set()
+
+    unsubscribe = async_track_state_report_event(hass, camera.entity_id, reported)
+    try:
+        with socket.socket() as listener:
+            # A bound port refuses connections until listen(). With listen(),
+            # the kernel completes the handshake but no RTSP response follows.
+            listener.bind((host, 8554))
+            if silent:
+                listener.listen()
+            await stream.start()
+            async with asyncio.timeout(15):
+                await failed.wait()
+    finally:
+        unsubscribe()
+        await stream.stop()
+
+    issues = ir.async_get(hass)
+    issue_id = f"camera_stream_{native.entry_id}"
+    issue = issues.async_get_issue(DOMAIN, issue_id)
+    strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    title = (
+        ""
+        if issue is None
+        else strings[f"component.{DOMAIN}.issues.{issue.translation_key}.title"].format(
+            **issue.translation_placeholders
+        )
+    )
+    warnings = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == "custom_components.panel_assistant.camera"
+        and record.levelno == logging.WARNING
+    ]
+    await _on(hass, client, token, False)
+    assert (title, warnings, issues.async_get_issue(DOMAIN, issue_id)) == (
+        "Can't open alpha's camera stream on TCP 8554",
+        ["Home Assistant could not open the camera stream to alpha on TCP 8554"],
+        None,
+    )
+
+
 async def test_camera_off_is_available_and_refuses_media_then_fetches_fresh_stills(
     hass: HomeAssistant,
     native: MockConfigEntry,
