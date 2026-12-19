@@ -450,6 +450,19 @@ class _FailureStore:
                         )
                     ),
                 }
+                # Clear error still waits for every named build, even when
+                # there are more goals than diagnostic slots. Keep the newest
+                # evidence for each target or pre-restart observation.
+                builds = {
+                    repr(
+                        (saved.get("target_version"), saved.get("observed_before"))
+                    ): id(saved)
+                    for saved in recent
+                    if isinstance(saved, dict)
+                    and saved.get("kind") == "update"
+                    and names_app_build(saved)
+                }
+                pinned.update(builds.values())
                 excess = len(recent) - _MAX_EVENTS
                 kept = []
                 for saved in recent:

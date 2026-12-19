@@ -710,3 +710,40 @@ async def test_a_reload_keeps_the_owed_pass_and_its_answer(
         f"Error: {_UNKNOWN}" in body
     )
     await hass.config_entries.async_unload(entry_id)
+
+
+@pytest.mark.parametrize("reowe", [False, True], ids=["ended", "owed_again"])
+async def test_an_open_send_confirmation_never_uploads_an_ended_pass_answer(
+    hass: HomeAssistant,
+    aioclient_mock: Any,
+    panel: Any,  # noqa: F811
+    reowe: bool,
+) -> None:
+    """Withdrawn while the Send confirmation is open: it is built again."""
+    from custom_components.panel_assistant.support_report import (
+        SUPPORT_REPORT_SEND_URL,
+    )
+
+    flow = await _owing_setup_repair(hass, panel)
+    panel.state.refused = True
+    panel.state.dpm_out, panel.state.dpm_status = _REFUSALS["refusing_android8"]
+    await flow.async_step_confirm_setup({})
+    attempt = device_setup.attempt_details(hass, panel.entry.entry_id)
+    assert attempt and attempt["admin"]
+    aioclient_mock.post(
+        SUPPORT_REPORT_SEND_URL, status=201, json={"id": "PA-482913", "received": "x"}
+    )
+    await flow.async_step_send_report()
+    device_setup.async_withdraw_owed(
+        hass, panel.entry, panel.entry.data[CONF_DEVICE_SETUP_OWED]
+    )
+    if reowe:
+        device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    shown = await flow.async_step_send_report({})
+    # Nothing was sent: the owner sees the confirmation built for now.
+    assert shown["step_id"] == "send_report"
+    assert aioclient_mock.call_count == 0
+    result = await flow.async_step_send_report({})
+    assert result["step_id"] == "report_sent"
+    body = aioclient_mock.mock_calls[0][2].decode("utf-8")
+    assert "dpm_set_active_admin" not in body
