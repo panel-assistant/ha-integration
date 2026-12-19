@@ -44,7 +44,7 @@ jobs:
         run: .github/scripts/already_passed.sh
 
   tests:
-    name: Home Assistant ${{ matrix.home-assistant }} · ${{ matrix.shard }}/6
+    name: Home Assistant ${{ matrix.home-assistant }} · ${{ matrix.shard }}/12
     needs: gate
     if: needs.gate.outputs.run == 'true'
     # Pushes and manual runs made by a person use Blacksmith while the Actions variable CI_RUNNER is
@@ -53,12 +53,14 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      # Run the twelve shards in two waves when capacity permits.
+      # Six jobs at a time, as before: more shards shorten each job without
+      # adding concurrent test environments or their memory.
       max-parallel: 6
       matrix:
-        # Six disjoint round-robin shards keep every test while shortening each
-        # job. Bound concurrent environments so splitting does not add contention.
-        shard: [1, 2, 3, 4, 5, 6]
+        # Twelve disjoint round-robin shards keep every test once. A shard of
+        # six took 5.5 minutes of pytest on two CPUs and up to 9 when the runner
+        # was busy, too close to the ten-minute job limit.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
         # The oldest supported release and the newest. From 2026.11 Home Assistant
         # publishes its own test package; the custom-component one stops at 2026.10.
         home-assistant: ["2026.8.3", "2026.12.2"]
@@ -132,7 +134,7 @@ jobs:
         if: matrix.types && matrix.shard == 1
         run: mypy custom_components/panel_assistant
       - name: Run tests
-        run: python -m pytest -n auto --timeout=300 --shard ${{ matrix.shard }}/6
+        run: python -m pytest -n auto --timeout=300 --shard ${{ matrix.shard }}/12
 
   # Two real Core startups exercise process restart independently of the pytest
   # shards; keep that proof outside their ten-minute budget.

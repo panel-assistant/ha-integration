@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import socket
 import ssl
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -38,6 +39,31 @@ _READ_SETUP = HaPaneldClient.async_get_setup_state
 @pytest.fixture(autouse=True)
 def disable_http_server(socket_enabled: None) -> None:
     """Allow Core's real listener on a test port."""
+
+
+@pytest.fixture
+def reserved_tcp_port_factory(socket_enabled: None) -> Iterator[Callable[[], int]]:
+    """Return loopback ports that stay reserved until the test ends.
+
+    pytest-asyncio's unused_tcp_port_factory closes its socket before Core or
+    Panel Assistant binds the port, and another xdist worker's connection could
+    take it in between. A bound, non-listening socket with SO_REUSEADDR keeps
+    the kernel from handing the port to anyone else, while the listeners, which
+    also set SO_REUSEADDR, can still bind and listen on it.
+    """
+    held: list[socket.socket] = []
+
+    def reserve() -> int:
+        sock = socket.socket()
+        held.append(sock)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", 0))
+        port: int = sock.getsockname()[1]
+        return port
+
+    yield reserve
+    for sock in held:
+        sock.close()
 
 
 @pytest.fixture
@@ -184,12 +210,12 @@ async def _leaf(port: int, trust: ssl.SSLContext) -> bytes:
 async def test_opt_in_serves_core_tls_and_hands_over_only_the_public_authority(
     hass: HomeAssistant,
     hass_access_token: str,
-    unused_tcp_port_factory: Callable[[], int],
+    reserved_tcp_port_factory: Callable[[], int],
     monkeypatch: pytest.MonkeyPatch,
     bind_host: str,
     detected: str,
 ) -> None:
-    primary, secondary = unused_tcp_port_factory(), unused_tcp_port_factory()
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
     await _start(
         hass, primary, secondary, monkeypatch, bind_host=bind_host, detected=detected
     )
@@ -244,10 +270,10 @@ async def test_opt_in_serves_core_tls_and_hands_over_only_the_public_authority(
 
 async def test_leaf_renewal_keeps_the_port_and_original_trust(
     hass: HomeAssistant,
-    unused_tcp_port_factory: Callable[[], int],
+    reserved_tcp_port_factory: Callable[[], int],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    primary, secondary = unused_tcp_port_factory(), unused_tcp_port_factory()
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
     await _start(hass, primary, secondary, monkeypatch)
     handover = await _handover(hass)
     pem = handover[SETTING_HA_TRUSTED_CERTIFICATES]
@@ -268,12 +294,12 @@ async def test_leaf_renewal_keeps_the_port_and_original_trust(
 )
 async def test_the_handover_keeps_the_original_url_without_a_listening_site(
     hass: HomeAssistant,
-    unused_tcp_port_factory: Callable[[], int],
+    reserved_tcp_port_factory: Callable[[], int],
     monkeypatch: pytest.MonkeyPatch,
     opt_in: bool,
     allow_loopback: bool,
 ) -> None:
-    primary, secondary = unused_tcp_port_factory(), unused_tcp_port_factory()
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
     await _start(
         hass,
         primary,
@@ -293,7 +319,7 @@ async def test_the_handover_keeps_the_original_url_without_a_listening_site(
 async def test_a_busy_tls_port_does_not_change_core_or_the_handover(
     hass: HomeAssistant,
     hass_access_token: str,
-    unused_tcp_port_factory: Callable[[], int],
+    reserved_tcp_port_factory: Callable[[], int],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def close_connection(
@@ -303,7 +329,7 @@ async def test_a_busy_tls_port_does_not_change_core_or_the_handover(
 
     async with await asyncio.start_server(close_connection, "127.0.0.1", 0) as occupied:
         primary, secondary = (
-            unused_tcp_port_factory(),
+            reserved_tcp_port_factory(),
             occupied.sockets[0].getsockname()[1],
         )
         await _start(hass, primary, secondary, monkeypatch)
@@ -327,7 +353,7 @@ async def test_a_busy_tls_port_does_not_change_core_or_the_handover(
 )
 async def test_a_raised_authority_write_is_judged_by_what_the_disk_holds(
     hass: HomeAssistant,
-    unused_tcp_port_factory: Callable[[], int],
+    reserved_tcp_port_factory: Callable[[], int],
     monkeypatch: pytest.MonkeyPatch,
     landed: bool,
 ) -> None:
@@ -344,7 +370,7 @@ async def test_a_raised_authority_write_is_judged_by_what_the_disk_holds(
 
     monkeypatch.setattr(Store, "async_save", raising)
     await _start(
-        hass, unused_tcp_port_factory(), unused_tcp_port_factory(), monkeypatch
+        hass, reserved_tcp_port_factory(), reserved_tcp_port_factory(), monkeypatch
     )
 
     assert (local_https.async_local_https(hass) is not None) is landed
