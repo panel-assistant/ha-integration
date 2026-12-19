@@ -58,8 +58,10 @@ def async_record_contact(
         if since is not None:
             if now - since < _OFFLINE_AFTER.total_seconds():
                 return
+            from .const import help_url
             from .device import panel_display_name
 
+            url = help_url("repair", issue="panel_offline")
             ir.async_create_issue(
                 hass,
                 DOMAIN,
@@ -68,7 +70,11 @@ def async_record_contact(
                 is_persistent=False,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key="panel_offline",
-                translation_placeholders={"panel": panel_display_name(hass, entry)},
+                translation_placeholders={
+                    "panel": panel_display_name(hass, entry),
+                    "learn_more_url": url,
+                },
+                learn_more_url=url,
             )
             return
         contact["since"] = now
