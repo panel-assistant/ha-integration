@@ -248,6 +248,8 @@ class PanelSession:
     # This session has reported the fingerprint introduced with approval-free backup.
     backup_approval_free: bool = False
     app_package: str = PACKAGE_ID
+    # Only the next snapshot on this connection may use a slower reply.
+    snapshot_rtt: float = 0.0
     # Commands sent and still waited for, by command ID.
     pending: dict[str, PendingCommand] = field(default_factory=dict)
     # Commands whose wait ended without a final outcome, oldest first.
@@ -818,9 +820,23 @@ async def async_manage(
     management is not entity state, so no full sync is required. Any outcome
     but applied raises its translated error.
     """
-    timeout = MANAGE_TIMEOUT if op == MANAGE_SNAPSHOT else COMMAND_TIMEOUT
+    timeout = COMMAND_TIMEOUT
+    on_outcome = None
+    if op == MANAGE_SNAPSHOT:
+        # Allow jitter up to twice the normal wait. Silence restores the
+        # normal budget. A late reply can teach timing, never supply data.
+        timeout = max(MANAGE_TIMEOUT, min(2 * session.snapshot_rtt, 2 * MANAGE_TIMEOUT))
+        session.snapshot_rtt = 0.0
+        started = hass.loop.time()
+
+        def remember_rtt(reply: CommandOutcome) -> None:
+            if reply.outcome == OUTCOME_APPLIED:
+                session.snapshot_rtt = hass.loop.time() - started
+
+        on_outcome = remember_rtt
+
     outcome = await async_manage_outcome(
-        hass, session, op, timeout, on_reply=on_reply, **fields
+        hass, session, op, timeout, on_reply=on_reply, on_outcome=on_outcome, **fields
     )
     if outcome.outcome in OUTCOMES_WITH_CODE:
         raise _command_error(outcome.code)
