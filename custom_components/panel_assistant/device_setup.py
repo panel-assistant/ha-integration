@@ -1545,6 +1545,18 @@ class DeviceSetupFlow(RepairReportFlow):
         self._entry_id = entry_id
         self._debugging_request: _DebuggingRequest | None = None
         self._adb_authorization = AdbAuthorization()
+        self._confirmed_pass: object | None = None
+
+    async def async_step_send_report(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Refresh an open confirmation when its setup pass has ended."""
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        owed = _debt(entry) if entry is not None else None
+        if owed is not self._confirmed_pass:
+            user_input = None
+        self._confirmed_pass = owed
+        return await super().async_step_send_report(user_input)
 
     def report_entry_id(self) -> str | None:
         return self._entry_id
