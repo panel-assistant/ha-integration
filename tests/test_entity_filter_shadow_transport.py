@@ -13,6 +13,10 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant import entity_filter_shadow as shadow
+from custom_components.panel_assistant.entity_filter_runtime import (
+    async_get_filter_runtime,
+    async_setup_filter_runtime,
+)
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests.test_entity_filter_documents import _config, _save, _settle
 from tests.test_management import HEALTH_LINE, MANAGED, STATUS_BODY, Panel
@@ -107,6 +111,14 @@ class ShadowPeer:
         assert answer["success"], answer
 
 
+async def inert_filter_runtime(hass: HomeAssistant) -> None:
+    """Replace the default runtime, which serves every panel, with one serving none."""
+    owner = async_get_filter_runtime(hass)
+    if owner is not None and owner._enrolled is None:
+        await owner.async_stop()
+        async_setup_filter_runtime(hass)
+
+
 @pytest.fixture
 async def peer(
     hass: HomeAssistant,
@@ -117,6 +129,8 @@ async def peer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncGenerator[ShadowPeer]:
     assert await async_setup_component(hass, "lovelace", {})
+    # These callers drive collection, handover and delivery by hand.
+    await inert_filter_runtime(hass)
     monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 0.01)
     hass_read_only_user.groups = [
         Group(

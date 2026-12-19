@@ -33,7 +33,7 @@ from tests.test_entity_filter_handover_delivery import _quiet
 from tests.test_entity_filter_publication import PublicationClock
 from tests.test_entity_filter_reconciliation import _BASELINE
 from tests.test_entity_filter_shadow_transport import peer as peer
-from tests.test_management import HEALTH_LINE, MANAGED, STATUS_BODY, _connect
+from tests.test_management import MANAGED, _connect
 from tests.test_transport import WsClientFactory
 from tests.test_transport import forced_socket_cleanup as forced_socket_cleanup
 
@@ -157,35 +157,6 @@ async def _replacement(
     session.capabilities |= {"entity_filter"}  # Fixture-only dormant grant.
     peer.panel = panel
     return panel
-
-
-@pytest.mark.parametrize("runtime_owner", [False], indirect=True)
-async def test_default_setup_stays_inert_for_reports_and_confirmed_writes(
-    handover_peer: HandoverPeer, runtime_owner: Any
-) -> None:
-    peer = handover_peer
-    _, clock = runtime_owner
-    owner = async_get_filter_runtime(peer.hass)
-    assert owner is not None
-    await _report(peer)
-    await _edit(peer, "light.first", "pinned")
-    await peer.hass.async_block_till_done()
-    document = await peer.service.async_get_document("lovelace")
-    assert document["seeded"] == []
-    assert clock.pending == []
-    await peer.panel.client.send_json_auto_id({"type": "ping"})
-    async with asyncio.timeout(5):
-        while True:
-            message = await peer.panel.client.receive_json()
-            if message["type"] == "pong":
-                break
-            event = message["event"]
-            assert event["op"] == "snapshot", event
-            await peer.panel.reply(
-                event,
-                "applied",
-                result={"health": HEALTH_LINE, "status": STATUS_BODY},
-            )
 
 
 async def test_entry_setup_seeds_confirmed_store_before_first_apply(

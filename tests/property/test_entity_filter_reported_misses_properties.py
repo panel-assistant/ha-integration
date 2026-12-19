@@ -38,6 +38,8 @@ class _Documents:
                 "identity": IDENTITY,
                 "effective": list(effective),
                 "exclusions": list(exclusions),
+                # Held ids come from static or pins here, never another seed.
+                "observed": {},
             }
         }
         self.invalid: set[str] = set()

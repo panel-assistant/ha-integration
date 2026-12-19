@@ -164,8 +164,10 @@ async def test_replaced_native_token_never_becomes_browser(
     assert response["success"] and response["result"]["audit_eligible"] is False
 
 
-async def test_browser_context_remains_unregistered_in_production(
+async def test_production_admits_an_admin_browser_context_without_audit(
     core: Core, entry: Any
 ) -> None:
+    """Default enrolment registers the shared context; a browser cannot audit."""
     response = await _send(core.admin, _browser_context())
-    assert not response["success"] and response["error"]["code"] == "unknown_command"
+    assert response["success"], response
+    assert response["result"]["audit_eligible"] is False

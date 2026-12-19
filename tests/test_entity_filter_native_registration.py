@@ -27,6 +27,7 @@ from tests.test_entity_filter_observations import (
 )
 from tests.test_entity_filter_observations import core as core
 from tests.test_entity_filter_observations import hass_storage as hass_storage
+from tests.test_entity_filter_shadow_transport import inert_filter_runtime
 from tests.test_entity_filter_transport import _context, _report, _send
 from tests.test_transport import DID, HELLO, _hello
 from tests.test_transport import entry as entry
@@ -54,27 +55,16 @@ _NATIVE_OFFER = [
 ]
 
 
+@pytest.fixture(autouse=True)
+async def _explicit_selection_only(core: Core, entry: Any) -> None:
+    """These callers select panels explicitly, apart from the default enrolment."""
+    await inert_filter_runtime(core.hass)
+
+
 async def _hello_result(client: Any, capabilities: list[str] = _OFFER) -> Any:
     response = await _send(client, _hello(capabilities=capabilities))
     assert response["success"], response
     return response["result"]
-
-
-async def test_default_setup_leaves_native_commands_and_grant_disabled(
-    core: Core, entry: Any, hass_read_only_access_token: str
-) -> None:
-    async_setup_native_filter_transport(core.hass)
-    client = await core.clients(core.hass, hass_read_only_access_token)
-    result = await _hello_result(client)
-    assert "management" in result["capabilities"]
-    assert "entity_filter" not in result["capabilities"]
-    for message in (
-        _context(result["session"]),
-        _report(result["session"]),
-        {"type": "panel_assistant/browser_filter_report"},
-    ):
-        response = await _send(client, message)
-        assert response["error"]["code"] == "unknown_command"
 
 
 async def test_selected_hello_admits_source_bound_raw_native_evidence(

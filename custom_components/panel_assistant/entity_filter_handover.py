@@ -952,10 +952,9 @@ async def _prepare(
 
         runtime = async_get_filter_runtime(hass)
         enrolled = runtime is not None and runtime.enrollment_configured(entry_id)
-        # New dependencies can currently qualify only on an unfiltered panel, so
-        # a panel that adds entities at render time keeps its own analyzer.
-        # Enrolled panels are handed over anyway: their owner chose the central
-        # filter alone, accepting that render-time additions are not yet served.
+        # Every panel entry is enrolled once setup has run, so this guard holds
+        # only without a runtime. An enrolled panel's render-time additions reach
+        # it as reported misses (entity_filter_delivery_plan._panel_members).
         if not enrolled and policy is not None and policy[1]:
             raise _Unavailable("runtime_discovery_required")
     # Compare the complete native receipts above. Only the session user's

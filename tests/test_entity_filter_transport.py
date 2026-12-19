@@ -26,7 +26,7 @@ from custom_components.panel_assistant.transport_sessions import async_get_sessi
 from tests.test_entity_filter_observations import Core, _binding, _wait_saved
 from tests.test_entity_filter_observations import core as core
 from tests.test_entity_filter_observations import hass_storage as hass_storage
-from tests.test_transport import _open
+from tests.test_transport import HELLO, _open
 from tests.test_transport import entry as entry
 
 REPORT = "panel_assistant/filter_report"
@@ -140,19 +140,25 @@ def _context(token: str, **changes: Any) -> dict[str, Any]:
     }
 
 
-async def test_production_setup_registers_neither_handler_nor_capability(
+async def test_production_setup_grants_the_filter_only_where_it_is_offered(
     core: Core,
     entry: Any,
     hass_read_only_access_token: str,
 ) -> None:
     client = await core.clients(core.hass, hass_read_only_access_token)
-    token = await _open(client)
+    token = await _open(client, capabilities=[*HELLO["capabilities"], "management"])
     session = async_get_sessions(core.hass).get(entry.entry_id)
     assert "entity_filter" not in session.capabilities
-    for message in (_report(token), _context(token)):
-        response = await _send(client, message)
-        assert not response["success"]
-        assert response["error"]["code"] == "unknown_command"
+    response = await _send(client, _report(token))
+    assert response["success"] and response["result"]["accepted"] == 0
+    client = await core.clients(core.hass, hass_read_only_access_token)
+    token = await _open(
+        client, capabilities=[*HELLO["capabilities"], "management", "entity_filter"]
+    )
+    session = async_get_sessions(core.hass).get(entry.entry_id)
+    assert "entity_filter" in session.capabilities
+    response = await _send(client, _report(token))
+    assert response["success"], response
 
 
 @pytest.mark.parametrize(

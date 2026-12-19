@@ -17,7 +17,7 @@ from tests.test_entity_filter_transport import _applied, _report, _send
 from tests.test_transport import entry as entry
 
 
-@pytest.mark.parametrize("end", ["disconnect", "replace", "revoke"])
+@pytest.mark.parametrize("end", ["disconnect", "replace"])
 async def test_admin_diagnostics_show_only_current_accepted_filter_status(
     core: Core, entry: Any, hass_client: Any, hass_read_only_access_token: str, end: str
 ) -> None:
@@ -49,9 +49,7 @@ async def test_admin_diagnostics_show_only_current_accepted_filter_status(
     if end == "disconnect":
         await panel.close()
         await hass.async_block_till_done()
-    elif end == "replace":
+    else:
         replacement = await core.clients(hass, hass_read_only_access_token)
         assert (await _hello_result(replacement))["session"] != token
-    else:
-        async_setup_native_filter_transport(hass)
     assert "filter_status" not in await transport()

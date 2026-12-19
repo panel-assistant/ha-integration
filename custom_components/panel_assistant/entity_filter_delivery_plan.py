@@ -75,11 +75,12 @@ def _panel_members(
             selected.update(consumed)
         else:
             # Other panels can seed their old IDs into the same observed map.
-            # Only a qualified runtime observation carries the unfiltered mark.
+            # Only a qualified runtime observation carries the unfiltered mark,
+            # or the reported mark of a filtered panel's admitted miss.
             selected.update(
                 entity_id
                 for entity_id, row in document["observed"].items()
-                if row.get("unfiltered") is True
+                if row.get("unfiltered") is True or row.get("reported") is True
             )
     selected.difference_update(_ids(document["exclusions"]))
     return tuple(sorted(selected))

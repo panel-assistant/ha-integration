@@ -1,4 +1,4 @@
-"""Durable central-filter entry selection through Core setup and authenticated hello."""
+"""Every panel entry is selected for the central filter through Core setup and hello."""
 
 from dataclasses import replace
 from typing import Any
@@ -80,14 +80,14 @@ async def _hello_from(
     return client, response["result"]
 
 
-async def test_yaml_enrolls_two_live_publishers_and_preserves_peer_across_entry_reload(
+async def test_every_panel_is_selected_and_a_reload_preserves_its_peers(
     hass: HomeAssistant,
     fleet: dict[str, MockConfigEntry],
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     forced_socket_cleanup: None,
 ) -> None:
-    """Selecting one exact panel never displaces the other, even during reload."""
+    """Legacy YAML naming two panels selects all three; reloading one keeps the rest."""
     kitchen, hall, office = (fleet[name] for name in ("kitchen", "hall", "office"))
     other = MockConfigEntry(domain="other_integration", data={})
     other.add_to_hass(hass)
@@ -118,9 +118,8 @@ async def test_yaml_enrolls_two_live_publishers_and_preserves_peer_across_entry_
                 hass, hass_ws_client, hass_read_only_access_token, location
             )
             sockets.append(socket)
-            selected = entry is not office
-            assert ("entity_filter" in reply["capabilities"]) is selected
-            assert owner.consumption_selected(entry.entry_id) is selected
+            assert "entity_filter" in reply["capabilities"]
+            assert owner.consumption_selected(entry.entry_id)
         for unused in (other.entry_id, absent):
             assert not native_filter_transport_selected(hass, unused)
             assert not owner.consumption_selected(unused)
@@ -128,7 +127,7 @@ async def test_yaml_enrolls_two_live_publishers_and_preserves_peer_across_entry_
         old_hall = sessions.get(hall.entry_id)
         old_office = sessions.get(office.entry_id)
         assert old_hall is not None and "entity_filter" in old_hall.capabilities
-        assert old_office is not None and "entity_filter" not in old_office.capabilities
+        assert old_office is not None and "entity_filter" in old_office.capabilities
 
         assert await hass.config_entries.async_unload(kitchen.entry_id)
         assert not owner.consumption_selected(kitchen.entry_id)
@@ -154,7 +153,7 @@ async def test_yaml_enrolls_two_live_publishers_and_preserves_peer_across_entry_
 
 
 @pytest.mark.parametrize("options", [{}, {"entity_filter_entries": []}])
-async def test_absent_and_empty_yaml_default_leave_native_grant_and_publisher_off(
+async def test_absent_and_empty_yaml_grant_the_filter_and_select_the_panel(
     hass: HomeAssistant,
     fleet: dict[str, MockConfigEntry],
     options: dict[str, Any],
@@ -169,13 +168,13 @@ async def test_absent_and_empty_yaml_default_leave_native_grant_and_publisher_of
         hass, hass_ws_client, hass_read_only_access_token, "kitchen"
     )
     try:
-        assert "entity_filter" not in reply["capabilities"]
-        assert not owner.consumption_selected(fleet["kitchen"].entry_id)
+        assert "entity_filter" in reply["capabilities"]
+        assert owner.consumption_selected(fleet["kitchen"].entry_id)
     finally:
         await socket.close()
 
 
-async def test_enrolled_entry_requests_native_handover_inventory(
+async def test_a_panel_without_yaml_requests_native_handover_inventory(
     hass: HomeAssistant,
     fleet: dict[str, MockConfigEntry],
     hass_read_only_user: Any,
@@ -187,9 +186,7 @@ async def test_enrolled_entry_requests_native_handover_inventory(
     assert await async_setup_component(hass, "lovelace", {})
     hass.states.async_set("light.marker", "on")
     await _save(hass, _config("light.marker"))
-    assert await async_setup_component(
-        hass, DOMAIN, {DOMAIN: {"entity_filter_entries": [kitchen.entry_id]}}
-    )
+    assert await async_setup_component(hass, DOMAIN, {})
     await hass.async_block_till_done()
     documents = hass.data[DOMAIN][DATA_DOCUMENTS]
     await documents.async_set_panel_scope(

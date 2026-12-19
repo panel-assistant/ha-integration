@@ -114,7 +114,17 @@ async def async_add_reported_misses(
         # panel asks for it, and is neither recorded nor counted as added.
         held = set(document["effective"]) | set(document["exclusions"])
         additions = tuple(i for i in wanted if i not in held)
-        if not additions:
+        # Another panel's seed can hold the id unmarked, and only a marked row
+        # reaches a handed-over panel that takes runtime additions. Mark it too.
+        unmarked = tuple(
+            i
+            for i in wanted
+            if i in document["observed"]
+            and i not in document["exclusions"]
+            and not document["observed"][i].get("unfiltered")
+            and not document["observed"][i].get("reported")
+        )
+        if not additions and not unmarked:
             return 0
         if len(additions) > MAX_REPORTED_ADDITIONS:
             _LOGGER.warning(
@@ -125,10 +135,13 @@ async def async_add_reported_misses(
                 MAX_REPORTED_ADDITIONS,
             )
             return 0
+        marked = additions + unmarked
         if not await documents.async_confirm_consumption(
-            dashboard, additions, admission.recheck(additions), reason="panel_report"
+            dashboard, marked, admission.recheck(marked), reason="panel_report"
         ):
             return 0
+    if not additions:
+        return 0
     _LOGGER.info(
         "Entity filter: added %d entities a panel needed on dashboard %s: %s",
         len(additions),
