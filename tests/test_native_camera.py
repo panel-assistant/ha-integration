@@ -419,6 +419,44 @@ async def test_camera_stream_failure_names_the_port(
     )
 
 
+async def test_camera_recovery_follows_recording_after_viewer_leaves(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """Losing the HLS viewer during retry must not hide a recording's recovery."""
+    from homeassistant.components.stream.core import Segment
+    from homeassistant.helpers import issue_registry as ir
+    from homeassistant.util import dt as dt_util
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    camera, token = await _camera(hass, native, client)
+    await _on(hass, client, token, True)
+    stream = await camera.async_create_stream()
+    viewer = stream.add_provider("hls")
+    recorder = stream.add_provider("recorder")
+    issues = ir.async_get(hass)
+    issue_id = f"camera_stream_{native.entry_id}"
+    try:
+        # Drive Core's worker notifications without starting a network worker.
+        stream._async_update_state(False)
+        stream._async_update_state(True)
+        await hass.async_block_till_done()
+        await stream.remove_provider(viewer)
+        await hass.async_block_till_done()
+        waiting = issues.async_get_issue(DOMAIN, issue_id) is not None
+        stream.add_provider("hls")
+        Segment(1, b"", 1, dt_util.utcnow(), stream.outputs().values())
+        async with asyncio.timeout(5):
+            await recorder.recv()
+        await hass.async_block_till_done()
+        assert (waiting, issues.async_get_issue(DOMAIN, issue_id)) == (True, None)
+    finally:
+        for output in stream.outputs().values():
+            await stream.remove_provider(output)
+
+
 async def test_camera_off_is_available_and_refuses_media_then_fetches_fresh_stills(
     hass: HomeAssistant,
     native: MockConfigEntry,

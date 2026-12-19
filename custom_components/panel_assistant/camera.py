@@ -171,17 +171,23 @@ class NativeCamera(NativeEntity, Camera):
             # Core also reports available on retry and stop. Wait for new video.
             if issue is None or not (outputs := stream.outputs()):
                 return
-            output = next(iter(outputs.values()))
-            previous = output.last_segment
+            previous = {output: output.last_segment for output in outputs.values()}
 
             async def recovered() -> None:
-                if (
-                    await output.recv()
-                    and output.last_segment is not previous
-                    and stream is self.stream
-                    and identity == self._media_identity()
-                ):
-                    ir.async_delete_issue(self.hass, DOMAIN, self._stream_issue)
+                # Removing a viewer wakes recv() even if recording continues.
+                # Recheck all live outputs before waiting on a surviving one.
+                while stream is self.stream and identity == self._media_identity():
+                    current = stream.outputs()
+                    if not current:
+                        return
+                    if any(
+                        output.last_segment is not None
+                        and output.last_segment is not previous.get(output)
+                        for output in current.values()
+                    ):
+                        ir.async_delete_issue(self.hass, DOMAIN, self._stream_issue)
+                        return
+                    await next(iter(current.values())).recv()
 
             self._recovery = self.hass.async_create_background_task(
                 recovered(), "Wait for panel camera video"
