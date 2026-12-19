@@ -255,10 +255,22 @@ async def test_offline_old_client_and_refused_arrival_keep_native_messages(
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     entry = await _setup(hass, hass_read_only_user.id)
     service = _service(entry)
+
+    def said(reason: str) -> bool:
+        # Every send that shows no card says why, at a level the default log keeps.
+        return any(
+            r.levelname == "WARNING"
+            and entry.title in r.getMessage()
+            and reason in r.getMessage()
+            for r in caplog.records
+        )
+
     await _call(hass, "notify", service, {"message": "Offline"})
+    assert said("the panel is not connected")
     old = await _connect(
         hass,
         hass_ws_client,
@@ -268,6 +280,7 @@ async def test_offline_old_client_and_refused_arrival_keep_native_messages(
     assert "notifications_v1" not in old.result["capabilities"]
     await _call(hass, "notify", service, {"message": "Old app"})
     await old.nothing_sent()
+    assert said("the panel app cannot show notifications")
     panel = await _connect(
         hass,
         hass_ws_client,
@@ -278,6 +291,12 @@ async def test_offline_old_client_and_refused_arrival_keep_native_messages(
     event = (await _receive(panel.client))["event"]
     await panel.answer(event["command_id"], "refused", code="hardware_unavailable")
     await call
+    assert said("Panel notifications is off on the panel")
+    assert not any(
+        "No mounted HA dashboard" in r.getMessage()
+        for r in caplog.records
+        if r.name.startswith("custom_components.panel_assistant")
+    ), "our log never carries the text"
     viewer = await hass_ws_client(hass)
     records = (await _send(viewer, {"type": "persistent_notification/get"}))["result"]
     assert {item["message"] for item in records} == {
@@ -401,6 +420,7 @@ async def test_arrival_failure_does_not_turn_queue_acceptance_into_retry_error(
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
     failure: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     entry = await _setup(hass, hass_read_only_user.id)
     panel = await _connect(
@@ -428,6 +448,11 @@ async def test_arrival_failure_does_not_turn_queue_acceptance_into_retry_error(
     records = (await _send(viewer, {"type": "persistent_notification/get"}))["result"]
     assert len(records) == 1
     assert records[0]["message"] == "Still pending"
+    if failure == "timeout":
+        assert "the panel did not confirm it was shown" in caplog.text
+        assert "not shown" not in caplog.text
+    else:
+        assert "was not shown on the panel" in caplog.text
 
 
 async def test_target_cannot_be_redirected_by_callers_target_field(

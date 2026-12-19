@@ -65,6 +65,13 @@ MAX_TAPS: Final = 16
 EVENT_NOTIFICATION_ACTION: Final = "mobile_app_notification_action"
 EVENT_NOTIFICATION_CLEARED: Final = "mobile_app_notification_cleared"
 _LOGGER = logging.getLogger(__name__)
+# Panel refusal codes, in the words of the warning that reports them.
+_REFUSALS = {
+    "hardware_unavailable": (
+        "Panel notifications is off on the panel, or its dashboard is not showing"
+    ),
+    "expired": "the panel could not show it in time",
+}
 
 
 def _error(key: str, **placeholders: str) -> HomeAssistantError:
@@ -406,15 +413,19 @@ class PanelNotificationService(BaseNotificationService):
                     self.tags.popitem(last=False)
         session = async_get_sessions(self.hass).get(entry_id)
         if session is None or not session.full_sync_complete:
+            self._not_shown(entry_id, "the panel is not connected")
             return
         if CAPABILITY_NOTIFICATIONS not in session.capabilities:
+            self._not_shown(entry_id, "the panel app cannot show notifications")
             return
         speech_path = None
         if request.speech is not None:
             if not session.notification_audio:
+                self._not_shown(entry_id, "the panel cannot play speech")
                 return
             speech_path = _speech_path(self.hass, session, request.speech)
             if speech_path is None:
+                self._not_shown(entry_id, "no text-to-speech engine could prepare it")
                 return
         # Core prepares the stream synchronously. The first yield is in
         # async_deliver, after the event is already on this session's socket.
@@ -427,6 +438,7 @@ class PanelNotificationService(BaseNotificationService):
             )
         )
         if remaining_ms <= 0:
+            self._not_shown(entry_id, "its ttl ran out before delivery")
             return
         if CAPABILITY_NOTIFICATION_RICH not in session.capabilities:
             # An older panel refuses unknown fields; it still presents the text.
@@ -480,11 +492,40 @@ class PanelNotificationService(BaseNotificationService):
                 command_id=command_id,
                 deadline_ms=remaining_ms,
             )
-        except Exception:  # A presentation failure cannot undo native queue acceptance.
-            _LOGGER.debug("Panel notification arrival unavailable")
+        except (
+            Exception
+        ) as err:  # A presentation failure cannot undo native queue acceptance.
+            _LOGGER.debug("Panel notification delivery failed", exc_info=True)
+            if getattr(err, "no_answer", False):
+                # Sent, but no answer came: the panel may still have shown it.
+                self._unconfirmed(entry_id)
+            else:
+                self._not_shown(entry_id, "delivery to the panel failed")
             return
         if result.outcome != OUTCOME_APPLIED:
-            _LOGGER.debug("Panel notification arrival not admitted")
+            reason = _REFUSALS.get(result.code or "")
+            self._not_shown(
+                entry_id,
+                reason or f"the panel answered {result.outcome} ({result.code})",
+            )
+
+    def _panel(self, entry_id: str) -> str:
+        entry = self.hass.config_entries.async_get_entry(entry_id)
+        return entry.title if entry is not None else entry_id
+
+    def _not_shown(self, entry_id: str, reason: str) -> None:
+        # The log says why no card appeared, without the notification's text.
+        _LOGGER.warning(
+            "Notification for %s was not shown on the panel: %s",
+            self._panel(entry_id),
+            reason,
+        )
+
+    def _unconfirmed(self, entry_id: str) -> None:
+        _LOGGER.warning(
+            "Notification for %s was sent, but the panel did not confirm it was shown",
+            self._panel(entry_id),
+        )
 
     def _target(self, targets: Any) -> str:
         if not isinstance(targets, list) or len(targets) != 1:
