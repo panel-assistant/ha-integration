@@ -83,6 +83,14 @@ OUTCOME_FAILED: Final = "failed"
 SLICE_MS: Final = 100
 # At most this much audio is queued ahead of the clock; players hold the rest.
 MAX_AHEAD_US: Final = 2_000_000
+# A reply plays from its first audio while Home Assistant is still speaking it.
+# Its first audio is scheduled this far ahead, not at Sendspin's usual 0.25 s:
+# a producer that falls behind the timeline moves it forward, and the panel
+# fills the gap with silence. On 2026-12-18 a reply needed 0.45 s (the 0.25 s
+# lead plus 0.2 s it fell behind in its first 0.3 s; panel log "Lost sync"
+# 164 ms, then 35 ms). This allows about twice that, so a reply starts about
+# 0.75 s later than its first audio could.
+REPLY_START_LEAD_US: Final = 1_000_000
 # Home Assistant starts every entity of one service call together, so the calls
 # of one announcement arrive within a few ms of the first. The clip is fetched
 # and decoded while the window is open.
@@ -988,7 +996,11 @@ class VoiceStream:
             offset = 0
             async for part in _async_slices(pcm, step):
                 push.prepare_audio(part, fmt)
-                at = await push.commit_audio()
+                at = await push.commit_audio(
+                    play_start_us=push.now_us() + REPLY_START_LEAD_US
+                    if offset == 0 and isinstance(pcm, _ReplyAudio)
+                    else None
+                )
                 if offset >= next_progress_offset:
                     for cid, member in stream.members.items():
                         socket = member.socket
