@@ -2157,6 +2157,34 @@ async def async_report_snapshot(hass: HomeAssistant, issue_id: str) -> ReportSna
     )
 
 
+async def async_record_consent_failure(
+    hass: HomeAssistant, issue_id: str, event: dict[str, Any], error: str
+) -> None:
+    """Annotate the same failure the owner tried to resolve, if still current."""
+    store = _failure_store(hass)
+    async with store.lock:
+        records = await store.load()
+        record = records.get(issue_id, {})
+        events = record.get("events")
+        if (
+            not events
+            or events[-1] is not event
+            or record.get("owner_cleared")
+            or record.get("report_hidden")
+        ):
+            return
+        # Retry and pending APK submissions depend on the original event identity.
+        event["authorize_adb"] = {
+            "error": error,
+            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+        try:
+            await store.store.async_save(records)
+        except UpdateReportStorageError:
+            # The owner can still send this report in the current runtime.
+            _LOGGER.warning("Could not save the failed debugging consent")
+
+
 async def async_record_sent_report(
     hass: HomeAssistant,
     issue_id: str,

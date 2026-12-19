@@ -316,14 +316,15 @@ async def test_a_different_failure_is_kept_as_its_own_line(
     assert "dialog_failures[1].error: removal_app_unreachable" in body
 
 
+@pytest.mark.parametrize("new_failure", [False, True])
 async def test_the_failed_update_repairs_consent_page_offers_its_report_steps(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
     repairs_ready: None,
     hass_client: Any,
-    failing_panel: None,
+    new_failure: bool,
 ) -> None:
-    """Its report is the saved failure, sent by that Repair's own steps."""
+    """A failed wait belongs only to the update the owner was trying to fix."""
     client = await hass_client()
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
     entry = _entry(hass)
@@ -333,9 +334,22 @@ async def test_the_failed_update_repairs_consent_page_offers_its_report_steps(
     async_request_adb_authorization(hass, entry.entry_id)
     issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
 
-    failed = await _fail(
-        hass, client, issue_id, "authorize_adb", "adb_still_unauthorized"
-    )
+    async def wait(*args: Any, **kwargs: Any) -> str:
+        if new_failure:
+            await async_record_update_failure(
+                hass,
+                entry.entry_id,
+                entry.title,
+                "1.0.1",
+                RuntimeError("later failure"),
+            )
+            async_request_adb_authorization(hass, entry.entry_id)
+        return "adb_still_unauthorized"
+
+    with patch(ADB_WAIT, wait):
+        failed = await _fail(
+            hass, client, issue_id, "authorize_adb", "adb_still_unauthorized"
+        )
     assert _offered(failed) == CHOICES
     confirm = await _step(
         hass, client, failed["flow_id"], {"after_failure": "send_report"}
@@ -345,6 +359,13 @@ async def test_the_failed_update_repairs_consent_page_offers_its_report_steps(
     sent = await _step(hass, client, failed["flow_id"], {})
     assert sent["step_id"] == "report_sent"
     assert sent["description_placeholders"]["reference"] == REFERENCE
+    body = aioclient_mock.mock_calls[0][2].decode("utf-8")
+    assert "download failed" in body
+    if new_failure:
+        assert "later failure" in body
+        assert "adb_still_unauthorized" not in body
+    else:
+        assert "authorize_adb.error: adb_still_unauthorized" in body
 
 
 def test_every_failed_page_names_its_choice_and_what_closing_does() -> None:

@@ -71,6 +71,7 @@ from .repairs_failure import (
     async_compact_support_report,
     async_delete_issue_and_report,
     async_failure_events,
+    async_record_consent_failure,
     async_record_retry_hold,
     async_record_sent_report,
     async_record_webview_completion,
@@ -466,6 +467,7 @@ class InstallerFailureFlow(RepairsFlow):
         self._retry_judged: list[Any] = []
         self._initial_issue_key: str | None = None
         self._adb_authorization = AdbAuthorization()
+        self._consent_event: dict[str, Any] | None = None
         self._sent_reference: str | None = None
         # The report, and the Repair generation, the open Send confirmation describes.
         self._confirmed_digest: str | None = None
@@ -665,6 +667,9 @@ class InstallerFailureFlow(RepairsFlow):
             return await self.async_step_init()
         if (report := await async_report_choice(self, user_input)) is not None:
             return report
+        if user_input is not None and self._adb_authorization.task is None:
+            events = await async_failure_events(self.hass, self.issue_id)
+            self._consent_event = events[-1] if events else None
         panel = panel_display_name(self.hass, entry)
         form = await async_authorize_adb_form(
             self,
@@ -672,8 +677,6 @@ class InstallerFailureFlow(RepairsFlow):
             panel,
             user_input,
             self._adb_authorization,
-            # This Repair's report is the saved failure; the choice alone.
-            failed=lambda _error, _details: after_failure_schema(),
         )
         if form is not None:
             return form
@@ -695,6 +698,11 @@ class InstallerFailureFlow(RepairsFlow):
             done=True,
             failed=lambda _error, _details: after_failure_schema(),
         )
+        event, self._consent_event = self._consent_event, None
+        if event is not None and form is not None and (errors := form.get("errors")):
+            await async_record_consent_failure(
+                self.hass, self.issue_id, event, errors["base"]
+            )
         if form is not None:
             return form
         return await self.async_step_init()
