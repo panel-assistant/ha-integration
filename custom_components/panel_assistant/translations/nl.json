@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Paneelfout oplossen",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Naar de ontwikkelaar sturen",
+              "support_report": "Ondersteuningsrapport",
+              "ignore": "Negeer"
+            }
+          },
+          "send_report": {
+            "title": "Naar de ontwikkelaar sturen",
+            "description": "Hiermee stuur je een rapport naar de ontwikkelaar van Panel Assistant. Het bevat deze reparatie, de naam, het adres, het model en de identificatiegegevens van het paneel, de laatst bekende status, de versies van Panel Assistant en Home Assistant en de details van dit probleem. Alleen de ontwikkelaar van Panel Assistant kan het rapport lezen.\n\nOm dit op te lossen:\n1. Lees [hoe ondersteuningsrapporten worden gebruikt]({guide_url}).\n2. Kies **Verzenden** om het rapport te versturen. Wil je het liever zelf kopiëren, dan blijft **Ondersteuningsrapport** beschikbaar.\n\n[Meer informatie]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Rapport verzonden",
+            "description": "Het rapport is verzonden. Je referentiecode is **{reference}**.\n\nOm dit op te lossen:\n1. [Open een GitHub-melding waarin deze referentiecode al is ingevuld]({issue_url}) en beschrijf wat je aan het doen was. Alleen de ontwikkelaar kan het rapport lezen. Vermeld daarom {reference} ook als je dit probleem op GitHub bespreekt of er op Discord over schrijft.\n2. Kies **Verzenden** om terug te gaan naar het menu.\n\n[Meer informatie]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Ondersteuningsrapport",
+            "description": "Dit rapport beschrijft deze reparatie en bevat de informatie die Home Assistant het laatst over het paneel had. Serienummers, netwerkadressen van de hardware en identificatiegegevens van het paneel zijn weggelaten.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Rapport"
+            },
+            "data_description": {
+              "report": "Klik in het rapport, kies ‘Alles selecteren’ en vervolgens ‘Kopiëren’. Met ‘Naar de ontwikkelaar sturen’ verstuur je alle details."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "Het probleem is verdwenen, dus er is niets meer om te versturen.\n\nOm dit op te lossen:\n1. Lees [hoe ondersteuningsrapporten worden gebruikt]({guide_url}).\n2. Open Reparaties opnieuw als het probleem terugkomt.\n\n[Meer informatie]({learn_more_url})",
+          "ignored": "Deze reparatie is verborgen. Ze blijft bij de genegeerde reparaties staan en verschijnt opnieuw als het probleem terugkomt.\n\nOm dit op te lossen:\n1. Lees de [hulp bij Reparaties]({learn_more_url}).\n2. Kies ‘Toon genegeerde reparaties’ om ze terug te zien.\n\n[Meer informatie]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "{panel} is niet bereikbaar op {address}",
       "fix_flow": {

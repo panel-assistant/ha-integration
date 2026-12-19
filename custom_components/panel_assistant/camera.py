@@ -223,10 +223,11 @@ class NativeCamera(NativeEntity, Camera):
 
     @callback
     def _detach_stream(self) -> Stream | None:
-        self._cancel_recovery()
-        ir.async_delete_issue(self.hass, DOMAIN, self._stream_issue)
         self._media_generation += 1
-        stream, self.stream = self.stream, None
+        if (stream := self.stream) is not None:
+            self._cancel_recovery()
+            ir.async_delete_issue(self.hass, DOMAIN, self._stream_issue)
+            self.stream = None
         return stream
 
     @callback

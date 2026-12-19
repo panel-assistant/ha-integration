@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Løs panelproblemet",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send til utvikleren",
+              "support_report": "Støtterapport",
+              "ignore": "Ignorer"
+            }
+          },
+          "send_report": {
+            "title": "Send til utvikleren",
+            "description": "Dette sender en rapport til utvikleren av Panel Assistant. Den inneholder denne reparasjonen, panelets navn, adresse, modell og identifikatorer, sist kjente status, versjonene av Panel Assistant og Home Assistant og detaljene om dette problemet. Bare utvikleren av Panel Assistant kan lese rapporten.\n\nSlik går du videre:\n1. Les [hvordan støtterapporter brukes]({guide_url}).\n2. Velg **Send inn** for å sende rapporten. **Støtterapport** er fortsatt tilgjengelig hvis du heller vil kopiere rapporten selv.\n\n[Les mer]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Rapport sendt",
+            "description": "Rapporten er sendt. Referansen din er **{reference}**.\n\nSlik går du videre:\n1. [Åpne en GitHub-sak der referansen er fylt inn]({issue_url}), og beskriv hva du holdt på med. Bare utvikleren kan lese rapporten. Oppgi derfor {reference} også i eventuelle GitHub-diskusjoner eller Discord-meldinger om dette problemet.\n2. Velg **Send inn** for å gå tilbake til menyen.\n\n[Les mer]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Støtterapport",
+            "description": "Denne rapporten beskriver denne reparasjonen og hva Home Assistant sist visste om panelet. Serienumre, maskinvarens nettverksadresser og panelidentifikatorer er utelatt.\n\nSlik går du videre:\n1. Les [hvordan du bruker denne støtterapporten]({guide_url}).\n2. Se gjennom rapporten for å sjekke om den inneholder privat informasjon, og kopier den deretter inn i en [ny sak for Panel Assistant-integrasjonen]({issue_url}).\n\n[Les mer]({learn_more_url})",
+            "data": {
+              "report": "Rapport"
+            },
+            "data_description": {
+              "report": "Klikk i rapporten, velg «Merk alt» og deretter «Kopier». «Send til utvikleren» sender alle detaljene."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Kunne ikke sende rapporten. Velg «Støtterapport» for å kopiere den, og lim den inn i en ny sak på {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "Problemet er borte. Det er ikke lenger noe å sende.\n\nSlik går du videre:\n1. Les [hvordan støtterapporter brukes]({guide_url}).\n2. Åpne Reparasjoner på nytt hvis problemet kommer tilbake.\n\n[Les mer]({learn_more_url})",
+          "ignored": "Denne reparasjonen er skjult. Den ligger fortsatt under ignorerte reparasjoner og vises på nytt hvis problemet oppstår igjen.\n\nSlik går du videre:\n1. Les [hjelpen for reparasjoner]({learn_more_url}).\n2. Vis ignorerte reparasjoner for å se den igjen.\n\n[Les mer]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "Får ikke kontakt med {panel} på {address}",
       "fix_flow": {

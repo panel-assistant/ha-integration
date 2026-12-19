@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Åtgärda panelfel",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Skicka till utvecklaren",
+              "support_report": "Supportrapport",
+              "ignore": "Ignorera"
+            }
+          },
+          "send_report": {
+            "title": "Skicka till utvecklaren",
+            "description": "Det här skickar en rapport till utvecklaren av Panel Assistant. Rapporten innehåller den här lagningen, panelens namn, adress, modell och identifierare, dess senast kända status, versionerna av Panel Assistant och Home Assistant och uppgifterna om problemet. Bara utvecklaren av Panel Assistant kan läsa den.\n\nSå här gör du\n1. Läs [hur supportrapporter används]({guide_url}).\n2. Välj **Bekräfta** för att skicka rapporten. **Supportrapport** finns kvar om du hellre vill kopiera den själv.\n\n[Läs mer]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Rapporten har skickats",
+            "description": "Rapporten har skickats. Din referens är **{reference}**.\n\nSå här gör du\n1. [Öppna ett GitHub-ärende med referensen ifylld]({issue_url}) och beskriv vad du gjorde. Bara utvecklaren kan läsa rapporten. Ange därför {reference} även om du diskuterar problemet på GitHub eller skriver om det på Discord.\n2. Välj **Bekräfta** för att återgå till menyn.\n\n[Läs mer]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Supportrapport",
+            "description": "Den här rapporten beskriver lagningen och det senaste som Home Assistant visste om panelen. Serienummer, maskinvarans nätverksadresser och panelens identifierare ingår inte.\n\nSå här gör du\n1. Läs [hur du använder supportrapporten]({guide_url}).\n2. Gå igenom rapporten och kontrollera om den innehåller privata uppgifter. Kopiera sedan rapporten till ett [nytt ärende för integreringen Panel Assistant]({issue_url}).\n\n[Läs mer]({learn_more_url})",
+            "data": {
+              "report": "Rapport"
+            },
+            "data_description": {
+              "report": "Klicka i rapporten, välj Markera allt och sedan Kopiera. Skicka till utvecklaren skickar alla uppgifter."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "Problemet är löst och det finns inget kvar att skicka.\n\nSå här gör du\n1. Läs [hur supportrapporter används]({guide_url}).\n2. Öppna Lagningar igen om problemet återkommer.\n\n[Läs mer]({learn_more_url})",
+          "ignored": "Den här lagningen är dold. Den finns kvar under ignorerade lagningar och visas igen om problemet återkommer.\n\nSå här gör du\n1. Läs [hjälpen om lagningar]({learn_more_url}).\n2. Visa ignorerade lagningar för att se den igen.\n\n[Läs mer]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "Det går inte att nå {panel} på {address}",
       "fix_flow": {

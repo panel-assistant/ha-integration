@@ -2876,6 +2876,47 @@
         }
       }
     },
+    "camera_stream": {
+      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Panelhiba elhárítása",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Küldés a fejlesztőnek",
+              "support_report": "Támogatási jelentés",
+              "ignore": "Figyelmen kívül hagyás"
+            }
+          },
+          "send_report": {
+            "title": "Küldés a fejlesztőnek",
+            "description": "Ezzel jelentést küldesz a Panel Assistant fejlesztőjének. A jelentés tartalmazza ezt a javítást, a panel nevét, címét, modelljét és azonosítóit, az utolsó ismert állapotát, a Panel Assistant és a Home Assistant verzióját, valamint a probléma részleteit. Csak a Panel Assistant fejlesztője olvashatja.\n\nA javításhoz:\n1. Olvasd el, [hogyan használjuk a támogatási jelentéseket]({guide_url}).\n2. A jelentés elküldéséhez válaszd a **Mehet** gombot. Ha magad szeretnéd másolni, a **Támogatási jelentés** továbbra is elérhető.\n\n[További információ]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Jelentés elküldve",
+            "description": "A jelentés elküldve. A hivatkozási azonosítód: **{reference}**.\n\nA javításhoz:\n1. [Nyiss GitHub-hibajegyet az előre kitöltött azonosítóval]({issue_url}), és írd le, mit csináltál. A jelentést csak a fejlesztő olvashatja, ezért a(z) {reference} azonosítót is add meg, ha erről a problémáról a GitHubon vagy Discordon írsz.\n2. A menübe való visszatéréshez válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Támogatási jelentés",
+            "description": "Ez a jelentés a javítást és a panelről a Home Assistant által ismert legfrissebb információkat írja le. A sorozatszámok, a hardver hálózati címei és a panel azonosítói kimaradnak.\n\nA javításhoz:\n1. Olvasd el, [hogyan használd ezt a támogatási jelentést]({guide_url}).\n2. Ellenőrizd, tartalmaz-e bizalmas adatokat, majd másold be egy [új hibajegybe a Panel Assistant integrációhoz]({issue_url}).\n\n[További információ]({learn_more_url})",
+            "data": {
+              "report": "Jelentés"
+            },
+            "data_description": {
+              "report": "Kattints a jelentésbe, válaszd az Összes kijelölése, majd a Másolás parancsot. A Küldés a fejlesztőnek lehetőség minden részletet elküld."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "A probléma megszűnt, ezért nincs mit elküldeni.\n\nA javításhoz:\n1. Olvasd el, [hogyan használjuk a támogatási jelentéseket]({guide_url}).\n2. Ha a probléma újra jelentkezik, nyisd meg ismét a Javítások oldalt.\n\n[További információ]({learn_more_url})",
+          "ignored": "Ez a javítás el van rejtve. A mellőzött javítások között marad, és újra megjelenik, ha a probléma megismétlődik.\n\nA javításhoz:\n1. Olvasd el a [Javítások súgóját]({learn_more_url}).\n2. A javítás újbóli megtekintéséhez válaszd a „Mellőzött javítások megjelenítése” lehetőséget.\n\n[További információ]({learn_more_url})"
+        }
+      }
+    },
     "panel_address_unreachable": {
       "title": "A(z) {panel} panel nem érhető el ezen a címen: {address}",
       "fix_flow": {
