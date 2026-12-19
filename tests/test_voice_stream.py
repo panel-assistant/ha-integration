@@ -10,6 +10,7 @@ would hear.
 import asyncio
 import base64
 import gc
+import itertools
 import math
 from array import array
 from collections.abc import AsyncIterator, Callable, Iterator
@@ -1671,6 +1672,50 @@ async def test_a_reply_starts_while_the_agent_is_still_speaking(
 
 
 @LINGERING
+async def test_a_reply_whose_speech_lags_at_first_plays_without_a_gap(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Speech arriving late just after the first audio leaves no silent hole."""
+    monkeypatch.setitem(CLIPS, "lagging", _clip(1.5))
+    sliced = voice_stream_module._async_slices
+
+    async def lagging(pcm: Any, step: int) -> Any:
+        first = True
+        async for part in sliced(pcm, step):
+            yield part
+            if first:
+                first = False
+                # Longer than Sendspin's own 0.25 s lead, as on 2026-12-18.
+                await asyncio.sleep(0.6)
+
+    monkeypatch.setattr(voice_stream_module, "_async_slices", lagging)
+    pipeline.events = _streaming_run(f"{base}/test_voice_stream/lagging", tts_end=False)
+    panel, wire, speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    await _turn_events(panel, run_id)
+    await speaker.ended(1)
+    await _until(lambda: bool(wire.ends))
+    assert wire.ends[0]["outcome"] == "played"
+    chunks = speaker.streams[0].chunks
+    gaps = [
+        later[0] - (ts + size * 1_000_000 // speaker.bytes_per_second)
+        for (ts, size, _), later in itertools.pairwise(chunks)
+    ]
+    assert max(gaps) < 1_000, gaps
+
+
+@LINGERING
 async def test_a_follow_up_decided_after_the_reply_started_reaches_its_end(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -1838,11 +1883,11 @@ async def test_native_announcement_waits_for_the_exact_speaker_ready_receipt(
         prepared.append(pcm)
         prepare_audio(push, pcm, fmt)
 
-    async def hold_first_commit(push: PushStream) -> int:
+    async def hold_first_commit(push: PushStream, **timing: Any) -> int:
         if not first_commit.is_set():
             first_commit.set()
             await release_commit.wait()
-        return await commit_audio(push)
+        return await commit_audio(push, **timing)
 
     monkeypatch.setattr(SendspinGroup, "start_stream", record_start)
     monkeypatch.setattr(PushStream, "prepare_audio", record_pcm)
