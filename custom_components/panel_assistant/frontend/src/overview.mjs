@@ -726,10 +726,10 @@ class CardView {
   async send(kind, channel, value) {
     if (this.busy(kind)) return false;
     clearTimeout(this.#timers.get(kind));
-    this.#error = null;
+    if (this.#error?.kind === kind) this.#error = null;
     this.#state.set(kind, 'busy');
     const change = kind === 'screen' && value.brightness === undefined;
-    let timeout;
+    let timeout, failure;
     try {
       // A command acknowledgement alone cannot tell us whether the display changed.
       await new Promise((resolve, reject) => {
@@ -749,7 +749,8 @@ class CardView {
       const text = formatFrontendMessage(dimOnly ? this.#messages.screenDimOnly : this.#messages.failed, { panel: this.#card?.title ?? '' });
       // A refused screen change shows the panel's own state again, and View and control says why when it is open.
       if (kind === 'screen') this.#held = null;
-      this.#error = { text, on: change ? value.on : undefined };
+      failure = { kind, text, on: change ? value.on : undefined };
+      this.#error = failure;
       this.#owner.failed(this.#entryId, text, kind);
     } finally {
       clearTimeout(timeout);
@@ -758,7 +759,11 @@ class CardView {
     }
     this.#rerender();
     const hold = kind === 'identify' && this.#state.get(kind) === 'done' ? IDENTIFY_MS : SETTLE_MS;
-    this.#later(kind, () => { this.#state.delete(kind); if (kind !== 'screen') this.#error = null; this.#rerender(); }, hold);
+    this.#later(kind, () => {
+      this.#state.delete(kind);
+      if (kind !== 'screen' && this.#error === failure) this.#error = null;
+      this.#rerender();
+    }, hold);
     return this.#state.get(kind) === 'done';
   }
 

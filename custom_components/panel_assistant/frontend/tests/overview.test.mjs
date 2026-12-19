@@ -249,6 +249,34 @@ test('returning from Settings reconciles a screen change that timed out while hi
   assert.ok(!text(cardFor($, 'one')).includes("Couldn't reach one."));
 });
 
+test('Dashboard settling cannot erase a newer Screen failure before its late report', async () => {
+  const { $, sub, hass } = await open();
+  hass.handlers['panel_assistant/overview/screen'] = () => ({ type: 'image/png', data: 'AA==' });
+  sub.callback({ panels: [card('one')] });
+  byControl(cardFor($, 'one'), 'view').fire('click');
+  await tick();
+  const start = timeouts.length;
+  const fireTimer = async ms => {
+    const timer = timeouts.slice(start).find(item => item.ms === ms && !item.cleared);
+    timer.cleared = true;
+    timer.fn();
+    await tick();
+  };
+  $('#ov-screen').fire('change', { target: { checked: false } });
+  $('#ov-home').fire('click');
+  await tick();
+  await fireTimer(700); // Dashboard refresh
+  await fireTimer(31000); // Screen report deadline
+  const failure = $('#ov-shot-status').textContent;
+  assert.ok(failure.includes("Couldn't reach one."));
+  await fireTimer(2200); // Dashboard settles
+  assert.ok(text(cardFor($, 'one')).includes(failure));
+  sub.callback({ panels: [card('one', { screen: { on: false } })] });
+  assert.equal($('#ov-screen').checked, false);
+  assert.equal($('#ov-shot-status').textContent, '');
+  assert.ok(!text(cardFor($, 'one')).includes(failure));
+});
+
 test('a missing screen report releases the switch and restores the last reported state', async () => {
   const { $, sub, hass } = await open();
   sub.callback({ panels: [card('one')] });

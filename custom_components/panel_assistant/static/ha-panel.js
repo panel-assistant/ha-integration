@@ -10891,8 +10891,8 @@ var En = class {
 	}
 	async send(e, t, n) {
 		if (this.busy(e)) return !1;
-		clearTimeout(this.#o.get(e)), this.#d = null, this.#a.set(e, "busy");
-		let r = e === "screen" && n.brightness === void 0, i;
+		clearTimeout(this.#o.get(e)), this.#d?.kind === e && (this.#d = null), this.#a.set(e, "busy");
+		let r = e === "screen" && n.brightness === void 0, i, a;
 		try {
 			await new Promise((a, o) => {
 				r && (this.#s = {
@@ -10902,19 +10902,20 @@ var En = class {
 			}), this.#a.set(e, "done");
 		} catch (i) {
 			this.#a.set(e, "fail");
-			let a = f(t === "screen" && n?.on === !1 && i?.code === "hardware_unavailable" ? this.#f.screenDimOnly : this.#f.failed, { panel: this.#n?.title ?? "" });
-			e === "screen" && (this.#l = null), this.#d = {
-				text: a,
+			let o = f(t === "screen" && n?.on === !1 && i?.code === "hardware_unavailable" ? this.#f.screenDimOnly : this.#f.failed, { panel: this.#n?.title ?? "" });
+			e === "screen" && (this.#l = null), a = {
+				kind: e,
+				text: o,
 				on: r ? n.on : void 0
-			}, this.#e.failed(this.#t, a, e);
+			}, this.#d = a, this.#e.failed(this.#t, o, e);
 		} finally {
 			clearTimeout(i), e === "screen" && (this.#s = null), this.#e.syncControls(this.#t);
 		}
 		this.#v();
-		let a = e === "identify" && this.#a.get(e) === "done" ? mn : dn;
+		let o = e === "identify" && this.#a.get(e) === "done" ? mn : dn;
 		return this.#g(e, () => {
-			this.#a.delete(e), e !== "screen" && (this.#d = null), this.#v();
-		}, a), this.#a.get(e) === "done";
+			this.#a.delete(e), e !== "screen" && this.#d === a && (this.#d = null), this.#v();
+		}, o), this.#a.get(e) === "done";
 	}
 	#y(e) {
 		if (e === "view") this.#e.openDialog(this.#t);
