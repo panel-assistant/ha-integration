@@ -6,6 +6,9 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant
 
+from custom_components.panel_assistant.profile_convergence import (
+    follow_target_supported,
+)
 from custom_components.panel_assistant.renderer_order import (
     DEFAULT_ORDER,
     NO_BUILD,
@@ -174,3 +177,38 @@ async def test_the_status_sensor_reads_the_order_from_the_panel_profile(
         "webview": "signer_mismatch",
         "gecko": "no_build",
     }
+
+
+@pytest.mark.parametrize(
+    ("code", "bundled", "listed", "supported"),
+    [
+        (93280, False, True, True),
+        (93279, False, True, False),
+        (None, False, True, False),
+        # The panel's own build already ships this exact revision.
+        (93279, True, True, True),
+        # A profile without a list goes to any build, as before.
+        (93279, False, False, True),
+    ],
+)
+def test_a_profile_with_a_list_goes_only_to_a_build_that_reads_it(
+    code: int | None, bundled: bool, listed: bool, supported: bool
+) -> None:
+    ref = {"id": "tpa10", "revision": "a" * 64}
+    catalog = {
+        "profiles": [{"ref": ref, "origin": "bundled", "compatible": True}]
+        if bundled
+        else []
+    }
+    document = (PROFILES / ("tpa10.yaml" if listed else "generic.yaml")).read_text()
+    assert (
+        follow_target_supported(
+            catalog,
+            ref,
+            "supplied",
+            intent_yaml=document,
+            app_version="1.1.0-rc1",
+            app_version_code=code,
+        )
+        is supported
+    )

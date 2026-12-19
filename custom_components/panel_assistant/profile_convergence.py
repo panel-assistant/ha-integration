@@ -21,6 +21,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .client import is_version_at_least
 from .const import DOMAIN
+from .renderer_order import DEFAULT_ORDER, parse_profile_renderers
 from .transport_protocol import MANAGED_PROFILES_VERSION, OUTCOME_APPLIED
 from .transport_sessions import (
     PanelSession,
@@ -179,6 +180,15 @@ def follow_target_supported(
             or is_version_at_least(app_version, "1.1.0-rc2") is not True
             or (app_version_code is not None and app_version_code < 3179)
         )
+    ):
+        return False
+    # The app's profile schema is closed, and it reads `renderers` from build
+    # 93280. Every development build is named 1.1.0-rc1, so the name cannot gate it.
+    if (
+        intent_yaml
+        and parse_profile_renderers(intent_yaml) != DEFAULT_ORDER
+        and not has_bundled_ref
+        and (app_version_code is None or app_version_code < 93280)
     ):
         return False
     min_core = _profile_min_core_version(intent_yaml)
