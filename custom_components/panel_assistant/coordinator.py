@@ -456,8 +456,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         self._health_recovery = None
         if outcome == "answered":
             self._last_health_poll = did, dt_util.utcnow()
-            if entry is not None:
-                async_record_contact(self.hass, entry, answered=True)
 
     @property
     def reported_storage_usage(self) -> StorageUsage | None:

@@ -1,5 +1,6 @@
 """Long absences are measured across polls and Core restarts."""
 
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
@@ -17,7 +18,7 @@ from custom_components.panel_assistant.const import DOMAIN
 
 from .test_availability import STORED, _connect, _load, _poll
 from .test_local_account_owner_recovery import _reopen_core
-from .test_transport import DID, HEALTH, STATUS, WsClientFactory
+from .test_transport import DID, HEALTH, OTHER_DID, STATUS, WsClientFactory
 
 
 @pytest.fixture
@@ -155,3 +156,31 @@ async def test_existing_installation_starts_clock_on_upgrade(
         ):
             await entry.runtime_data.coordinator.async_refresh()
             assert warnings(hass)
+
+
+async def test_update_health_ends_silence(hass: HomeAssistant, hass_admin_user) -> None:
+    """A verified update poll restarts the clock and clears an active Repair."""
+    entry = await _load(hass, hass_admin_user.id)
+    updates = entry.runtime_data.update_coordinator
+    offline = {STORED: NoAnswerError()}
+    now = dt_util.utcnow()
+    with (
+        patch.object(dt_util, "utcnow", side_effect=lambda: now),
+        patch.object(HaPaneldClient, "async_get_health", return_value=HEALTH) as health,
+    ):
+        await _poll(hass, entry, offline)
+        now += timedelta(hours=23, minutes=59)
+        await updates.async_refresh()
+        assert updates.restore_snapshot is not None
+        now += timedelta(minutes=1)
+        await _poll(hass, entry, offline)
+        assert not warnings(hass)
+        now += timedelta(days=1)
+        await _poll(hass, entry, offline)
+        assert warnings(hass)
+        health.return_value = replace(HEALTH, discovery_id=OTHER_DID)
+        await updates.async_refresh()
+        assert warnings(hass)
+        health.return_value = HEALTH
+        await updates.async_refresh()
+        assert not warnings(hass)

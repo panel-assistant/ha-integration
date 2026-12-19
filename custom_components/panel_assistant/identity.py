@@ -448,6 +448,17 @@ def _withdraw_authority(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 @callback
 def accept_health(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) -> bool:
+    """Count accepted health from either coordinator or address recovery."""
+    if not _admit_health(hass, entry, health):
+        return False
+    from .repairs_offline import async_record_contact
+
+    # A transition can replace entry.data. Callers capture ownership afterwards.
+    async_record_contact(hass, entry, answered=True)
+    return True
+
+
+def _admit_health(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) -> bool:
     """Reject a different panel before status or session state can change."""
     did = health.discovery_id
     if entry.unique_id is None:
