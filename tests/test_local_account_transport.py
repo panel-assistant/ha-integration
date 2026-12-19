@@ -696,14 +696,19 @@ def _deleted_issue(hass, entry):
     )
 
 
-async def test_startup_reports_managed_user_deleted_while_offline(hass):
+@pytest.mark.parametrize("before_start", [True, False])
+async def test_managed_user_deleted_without_journal(hass, before_start):
+    user = await hass.auth.async_create_user("Panel Assistant", local_only=True)
+    if before_start:
+        await hass.auth.async_remove_user(user)
+        await hass.async_block_till_done()
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Hall",
         unique_id=DID,
         data={
             CONF_ADDRESS: STORED,
-            CONF_TRANSPORT_USER_ID: "deleted",
+            CONF_TRANSPORT_USER_ID: user.id,
             CONF_LOCAL_ACCOUNT_REFRESH_ID: "revoked",
         },
     )
@@ -711,9 +716,13 @@ async def test_startup_reports_managed_user_deleted_while_offline(hass):
     with panel_patches():
         assert await async_setup_component(hass, DOMAIN, {})
         await hass.async_block_till_done()
+    if not before_start:
+        assert _deleted_issue(hass, entry) is None
+        await hass.auth.async_remove_user(user)
+        await hass.async_block_till_done()
     issue = _deleted_issue(hass, entry)
     assert issue is not None and issue.translation_key == "managed_user_deleted"
-    assert entry.data[CONF_TRANSPORT_USER_ID] == "deleted"
+    assert entry.data[CONF_TRANSPORT_USER_ID] == user.id
 
 
 @pytest.mark.usefixtures("forced_socket_cleanup")

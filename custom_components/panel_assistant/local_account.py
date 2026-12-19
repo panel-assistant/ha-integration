@@ -584,8 +584,6 @@ class LocalAccounts:
                 )
             ):
                 return None
-            if row is None and len(self._bindings) >= _MAX_BINDINGS:
-                return None
             if (client_id := await self._durable_setup_client(old_refresh)) is None:
                 return None
             if row is not None and (
@@ -608,6 +606,9 @@ class LocalAccounts:
                 return None
 
             if row is None:
+                # A replacement account starts with an empty enrollment journal.
+                if len(self._bindings) >= _MAX_BINDINGS:
+                    return None
                 row = _Enrollment(
                     old_user_id,
                     old_refresh.id,

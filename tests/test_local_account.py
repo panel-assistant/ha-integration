@@ -398,6 +398,7 @@ async def test_detached_entry_revokes_only_its_managed_grant_on_reload(
 
 async def test_deleted_user_does_not_block_a_fresh_panel_after_reload(
     hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
     setup = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
@@ -408,6 +409,7 @@ async def test_deleted_user_does_not_block_a_fresh_panel_after_reload(
     assert await accounts.async_activate(entry.entry_id, first.id)
     await hass.auth.async_remove_user(first.user)
 
+    monkeypatch.setattr(local_account, "_MAX_BINDINGS", 1)
     # Activation was journaled just before the entry write was interrupted.
     await accounts.async_reconcile_deleted_user()
     assert entry.data[CONF_TRANSPORT_USER_ID] == first.user.id

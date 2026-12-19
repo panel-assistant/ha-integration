@@ -1275,6 +1275,8 @@ def async_setup_transport(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_report_event)
     websocket_api.async_register_command(hass, ws_command_result)
 
+    from .repairs_not_signed_in import async_check_managed_users
+
     @callback
     def _user_removed(event: Event[Any]) -> None:
         # Revoke the user's sessions and withdraw its requests to bind. Clear
@@ -1283,12 +1285,8 @@ def async_setup_transport(hass: HomeAssistant) -> None:
         if not isinstance(user_id, str):
             return
         async_get_sessions(hass).close_user(user_id, REASON_USER_REMOVED)
-        from .local_account import get_local_accounts
-        from .repairs_not_signed_in import async_check_managed_users
-
-        accounts = get_local_accounts(hass)
-        if accounts is not None and accounts.manages_user(user_id):
-            hass.async_create_task(async_check_managed_users(hass))
+        # The config entry can outlive the enrollment journal.
+        hass.async_create_task(async_check_managed_users(hass))
         for entry in hass.config_entries.async_entries(DOMAIN):
             async_delete_binding_issue(hass, entry.entry_id, user_id)
             if entry.data.get(
