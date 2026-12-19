@@ -22,6 +22,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -287,19 +288,25 @@ async def test_fresh_panels_switch_independently_and_revoke_only_managed_grants(
     assert await hass.auth.async_get_user(managed.id) is managed
 
 
-async def _managed_panel(hass, hass_ws_client, http, owner):
+async def _managed_panel(hass, hass_ws_client, http, owner, did=DID):
     setup = await hass.auth.async_create_refresh_token(owner, _CLIENT_ID)
-    entry = await _setup(hass, setup, DID, address=STORED, legacy_did="c" * 64)
+    entry = await _setup(
+        hass,
+        setup,
+        did,
+        address=STORED if did == DID else None,
+        legacy_did="c" * 64 if did == DID else None,
+    )
     setup_access = await _exchange(http, setup.token)
     assert setup_access is not None
     old_socket = await hass_ws_client(hass, setup_access)
-    offer, _ = await _offered(old_socket, setup, DID)
+    offer, _ = await _offered(old_socket, setup, did)
     managed = _open(offer, setup.token)["refresh_token"]
     await old_socket.close()
     managed_access = await _exchange(http, managed)
     assert managed_access is not None
     socket = await hass_ws_client(hass, managed_access)
-    assert (await _hello_as(socket, DID, management=False))["success"]
+    assert (await _hello_as(socket, did, management=False))["success"]
     await hass.async_block_till_done()
     return entry, setup, managed, socket
 
@@ -683,6 +690,58 @@ async def test_setup_sign_in_again_retires_pending_offer(
     assert _issue(hass, entry.entry_id) is None
 
 
+def _deleted_issue(hass, entry):
+    return ir.async_get(hass).async_get_issue(
+        DOMAIN, f"managed_user_deleted_{entry.entry_id}"
+    )
+
+
+async def test_startup_reports_managed_user_deleted_while_offline(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Hall",
+        unique_id=DID,
+        data={
+            CONF_ADDRESS: STORED,
+            CONF_TRANSPORT_USER_ID: "deleted",
+            CONF_LOCAL_ACCOUNT_REFRESH_ID: "revoked",
+        },
+    )
+    entry.add_to_hass(hass)
+    with panel_patches():
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done()
+    issue = _deleted_issue(hass, entry)
+    assert issue is not None and issue.translation_key == "managed_user_deleted"
+    assert entry.data[CONF_TRANSPORT_USER_ID] == "deleted"
+
+
+@pytest.mark.usefixtures("forced_socket_cleanup")
+async def test_new_install_after_shared_user_deleted(
+    hass, hass_ws_client, hass_client_no_auth, hass_owner_user
+):
+    assert await async_setup_component(hass, "auth", {})
+    http = await hass_client_no_auth()
+    args = hass, hass_ws_client, http, hass_owner_user
+    first, _, _, _ = await _managed_panel(*args)
+    second, _, _, _ = await _managed_panel(*args, OTHER_DID)
+    old = await hass.auth.async_get_user(first.data[CONF_TRANSPORT_USER_ID])
+    assert old is not None and second.data[CONF_TRANSPORT_USER_ID] == old.id
+    await hass.auth.async_remove_user(old)
+    await hass.async_block_till_done()
+    assert all(u.name != "Panel Assistant" for u in await hass.auth.async_get_users())
+
+    fresh, _, _, _ = await _managed_panel(*args, "f" * 64)
+    assert fresh.data[CONF_TRANSPORT_USER_ID] != old.id
+    assert _deleted_issue(hass, fresh) is None
+    for entry in (first, second):
+        assert entry.data[CONF_TRANSPORT_USER_ID] == old.id
+        assert _deleted_issue(hass, entry) is not None
+    await hass.config_entries.async_remove(first.entry_id)
+    assert _deleted_issue(hass, first) is None
+    assert _deleted_issue(hass, second) is not None
+
+
 @pytest.mark.usefixtures("forced_socket_cleanup")
 @pytest.mark.parametrize("panel_online", [True, False])
 @pytest.mark.parametrize(
@@ -728,6 +787,13 @@ async def test_panel_whose_managed_sign_in_is_gone_comes_back_by_signing_in_agai
         managed = "f" * 128
     await hass.async_block_till_done()
 
+    deletion = _deleted_issue(hass, entry)
+    if cause == "user_deleted":
+        assert deletion is not None
+        assert deletion.translation_placeholders["panel"] == "alpha"
+    else:
+        assert deletion is None
+
     # The panel stays bound, and its token is refused as one Home Assistant
     # does not hold (`_exchange` checks the 400 `invalid_grant` answer).
     custody = dict(entry.data)
@@ -755,6 +821,7 @@ async def test_panel_whose_managed_sign_in_is_gone_comes_back_by_signing_in_agai
 
     assert (await _hello_as(panel, DID, management=False))["success"]
     assert entry.data[CONF_TRANSPORT_USER_ID] == hass_owner_user.id
+    assert _deleted_issue(hass, entry) is None
     assert CONF_LOCAL_ACCOUNT_REFRESH_ID not in entry.data
     assert hass.auth.async_get_refresh_token(grant.id) is None
     assert _issue(hass, entry.entry_id) is None

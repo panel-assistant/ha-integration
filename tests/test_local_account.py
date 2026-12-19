@@ -14,7 +14,12 @@ from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import local_account
-from custom_components.panel_assistant.const import CONF_LOCAL_ACCOUNT_SETUP_DID, DOMAIN
+from custom_components.panel_assistant.const import (
+    CONF_LOCAL_ACCOUNT_REFRESH_ID,
+    CONF_LOCAL_ACCOUNT_SETUP_DID,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+)
 from custom_components.panel_assistant.local_account import (
     LocalAccounts,
     async_local_accounts,
@@ -389,3 +394,32 @@ async def test_detached_entry_revokes_only_its_managed_grant_on_reload(
     assert reloaded.binding(entry.entry_id) is None
     assert hass.auth.async_get_refresh_token(candidate.id) is None
     assert hass.auth.async_get_refresh_token(bootstrap.id) is bootstrap
+
+
+async def test_deleted_user_does_not_block_a_fresh_panel_after_reload(
+    hass: HomeAssistant,
+) -> None:
+    owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
+    setup = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+    entry = _fresh_entry(hass)
+    accounts = await async_local_accounts(hass)
+    first = await accounts.async_prepare(entry.entry_id, setup)
+    assert first is not None
+    assert await accounts.async_activate(entry.entry_id, first.id)
+    await hass.auth.async_remove_user(first.user)
+
+    # Activation was journaled just before the entry write was interrupted.
+    await accounts.async_reconcile_deleted_user()
+    assert entry.data[CONF_TRANSPORT_USER_ID] == first.user.id
+    assert entry.data[CONF_LOCAL_ACCOUNT_REFRESH_ID] == first.id
+    assert CONF_LOCAL_ACCOUNT_SETUP_DID not in entry.data
+
+    fresh = _fresh_entry(hass)
+    reloaded = LocalAccounts(hass)
+    await reloaded.async_load()
+    replacement = await reloaded.async_prepare(fresh.entry_id, setup)
+    assert replacement is not None and replacement.user.id != first.user.id
+    assert await reloaded.async_activate(fresh.entry_id, replacement.id)
+    assert await reloaded.async_discard(entry.entry_id)
+    assert hass.auth.async_get_refresh_token(replacement.id) is replacement
+    assert hass.auth.async_get_refresh_token(setup.id) is setup
