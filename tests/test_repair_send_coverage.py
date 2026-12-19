@@ -51,6 +51,8 @@ INFORMATIONAL = {
     "home_screen_kept",
     "old_app_needs_090",
     "panel_app_too_old",
+    # Clears by itself when the panel answers; there is nothing to report.
+    "panel_offline",
     "panel_proximity_setup",
     "permissions_turned_off",
     "remove_previous_apps",
