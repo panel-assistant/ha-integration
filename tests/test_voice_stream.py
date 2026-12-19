@@ -26,6 +26,7 @@ import pytest
 from aiohttp import WSMessage, WSMsgType, web
 from aiosendspin.client import SendspinClient
 from aiosendspin.client.connection import SendspinConnection as ClientConnection
+from aiosendspin.clock import ManualClock
 from aiosendspin.models.core import DeviceInfo
 from aiosendspin.models.player import ClientHelloPlayerSupport, SupportedAudioFormat
 from aiosendspin.models.types import AudioCodec, Roles
@@ -2048,19 +2049,26 @@ async def test_a_newer_media_announcement_ends_the_older_stream_first(
     )
     voice_stream = async_get_voice_stream(hass)
     assert voice_stream is not None
-    player = voice_stream.server.get_client(speaker.client_id)
-    assert player is not None
-    draining = asyncio.Event()
-    wait_drained = player.wait_role_drained
-
-    async def hold_first_drain(role: str) -> None:
-        if not draining.is_set():
-            draining.set()
-            await asyncio.Future()
-        await wait_drained(role)
-
+    # Sendspin drops late chunks. Keep worker stalls off the playback clock
+    # while the real player and drain events determine when to interrupt.
+    server = voice_stream.server
+    monkeypatch.setattr(server, "_clock", ManualClock(server.clock.now_us()))
+    replace_now = asyncio.Event()
     if at_drain:
+        player = server.get_client(speaker.client_id)
+        assert player is not None
+        wait_drained = player.wait_role_drained
+
+        async def hold_first_drain(role: str) -> None:
+            if not replace_now.is_set():
+                replace_now.set()
+                await asyncio.Future()
+            await wait_drained(role)
+
         monkeypatch.setattr(player, "wait_role_drained", hold_first_drain)
+    else:
+        assert speaker.client is not None
+        speaker.client.add_audio_chunk_listener(lambda *_: replace_now.set())
 
     async def announce(name: str) -> dict[str, Any]:
         call = _play_native_announcement(hass, base, name)
@@ -2071,10 +2079,8 @@ async def test_a_newer_media_announcement_ends_the_older_stream_first(
 
     clip = "speech" if at_drain else "long"
     first = await announce(clip)
-    await _until(lambda: bool(speaker.streams and speaker.streams[0].chunks))
-    if at_drain:
-        async with asyncio.timeout(5):
-            await draining.wait()
+    async with asyncio.timeout(5):
+        await replace_now.wait()
     assert first == {
         "action": "play",
         "url": f"{base}/test_voice_stream/{clip}",
