@@ -16,6 +16,7 @@ import uuid
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import asdict, dataclass
 from datetime import timedelta
+from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
 
@@ -192,6 +193,13 @@ class _UnconfirmedWrite:
     snapshot: dict[str, Any]
     owner: EntityFilterDocuments | None
     rollback_required: bool = False
+
+
+def _missing_document(path: Path) -> bool:
+    return not any(
+        item == path or item.name.startswith(f"{path.name}.corrupt.")
+        for item in path.parent.iterdir()
+    )
 
 
 class _ManualStore(Store[dict[str, Any]]):
@@ -598,6 +606,7 @@ class EntityFilterDocuments:
         self.retired: list[dict[str, Any]] = []
         self.unavailable: dict[str, str] = {}
         self.invalid: set[str] = set()
+        self._awaiting_reanalysis: set[str] = set()
         self.index = _ManualStore(hass, 1, INDEX_KEY, atomic_writes=True)
         self._indexed: set[str] = set()
         self.lock = hass.data.setdefault(DOMAIN, {}).setdefault(
@@ -731,6 +740,8 @@ class EntityFilterDocuments:
                 # static set came from one analysis. Keep them as last-good
                 # until the normal owner refresh analyzes the source again.
                 if document.get("source_binding") is not None:
+                    if document["analysis_available"]:
+                        self._awaiting_reanalysis.add(key)
                     document["analysis_available"] = False
                 if "manual_conflict" in document:
                     self.unavailable[key] = "manual_conflict"
@@ -784,14 +795,20 @@ class EntityFilterDocuments:
         ):
             self.unavailable["index"] = "invalid_document"
             return False
+        self.index.confirmed = copy.deepcopy(data)
         self.panels, self.browsers, self.retired = panels, browsers, retired
         self._indexed = set(data["dashboards"])
         for key in data["dashboards"]:
             if not isinstance(key, str):
                 continue
-            value = await Store[dict[str, Any]](
-                self.hass, 1, storage_key(key)
-            ).async_load()
+            store = Store[dict[str, Any]](self.hass, 1, storage_key(key))
+            value = await store.async_load()
+            # Removal can precede the index commit. Core can also return None
+            # after quarantining malformed JSON, which must stay unavailable.
+            if value is None and await self.hass.async_add_executor_job(
+                _missing_document, Path(store.path)
+            ):
+                continue
             if not _valid(value, key):
                 self.invalid.add(key)
                 self.unavailable[key] = "invalid_document"
@@ -1112,7 +1129,15 @@ class EntityFilterDocuments:
         self._indexed.discard(key)
         self._retired_contexts.discard(key)
 
-    async def _save_index(self, *, retired: list[dict[str, Any]] | None = None) -> None:
+    async def _checkpoint_running(self, _now: Any) -> None:
+        async with self.lock:
+            if not self._stopped and self.panels:
+                self._update_running()
+                await self._save_index(checkpoint=True)
+
+    async def _save_index(
+        self, *, retired: list[dict[str, Any]] | None = None, checkpoint: bool = False
+    ) -> None:
         if "index" in self.unavailable:
             return
         for key in self.documents.keys() - self._indexed:
@@ -1125,6 +1150,24 @@ class EntityFilterDocuments:
             "browsers": copy.deepcopy(self.browsers),
             "retired": copy.deepcopy(self.retired if retired is None else retired),
         }
+
+        def contents(index: dict[str, Any]) -> dict[str, Any]:
+            # Only elapsed session time can wait for the periodic checkpoint.
+            if checkpoint:
+                return index
+            panels = {
+                key: panel | {"running_seconds": 0}
+                for key, panel in index.get("panels", {}).items()
+            }
+            return index | {"panels": panels}
+
+        previous = self.index.confirmed
+        if (
+            previous is not None
+            and self._indexed == set(data["dashboards"])
+            and contents(previous) == contents(data)
+        ):
+            return
         try:
             await self.index.async_save(data)
         finally:
@@ -3212,6 +3255,12 @@ class EntityFilterDocuments:
         self.scopes.pop(panel_id, None)
         self._running_ticks.pop(panel_id, None)
         self.schedule("panel_removed")
+        async with self.lock:
+            if not self._stopped:
+                try:
+                    await self._save_index()
+                except OSError:
+                    _LOGGER.exception("Could not save removed panel's filter scope")
 
     def _update_running(self) -> None:
         # Age navigated scope only while an authenticated panel session is
@@ -3990,7 +4039,6 @@ class EntityFilterDocuments:
                             structural=structural,
                             state_selectors=result.state_selectors,
                             analysis_available=True,
-                            analyzed_at=now.isoformat(),
                         )
                         analyzed_manual = {
                             "fence": manual_captures[key],
@@ -4047,14 +4095,17 @@ class EntityFilterDocuments:
                         doc["source_binding"]["revision"],
                     )
                     publications[key] = self._published_basis(doc, published_context)
-                if doc == self.documents.get(key) and key not in self._raw_dirty:
+                previous = self.documents.get(key)
+                if previous and key in self._awaiting_reanalysis:
+                    previous = previous | {"analysis_available": True}
+                if doc != previous or key in self._raw_dirty:
+                    # The live config_reads clock tracks unchanged checks.
                     if analyzed_manual is not None:
-                        self._manual_static_fences[key] = analyzed_manual
-                    self._consume_renames(rename_scope, captured_renames)
-                    continue
-                await _ManualStore(
-                    self.hass, 1, storage_key(key), atomic_writes=True
-                ).async_save(doc)
+                        doc["analyzed_at"] = now.isoformat()
+                    await _ManualStore(
+                        self.hass, 1, storage_key(key), atomic_writes=True
+                    ).async_save(doc)
+                self._awaiting_reanalysis.discard(key)
                 self.documents[key] = doc
                 if analyzed_manual is not None:
                     self._manual_static_fences[key] = analyzed_manual
@@ -4330,6 +4381,11 @@ class EntityFilterDocuments:
                 self.schedule("resources")
 
             self._unsub.append(resources.async_add_listener(resources_changed))
+        self._unsub.append(
+            async_track_time_interval(
+                self.hass, self._checkpoint_running, timedelta(minutes=15)
+            )
+        )
         self._unsub.append(
             async_track_time_interval(
                 self.hass, self.async_reread_yaml, timedelta(hours=1)

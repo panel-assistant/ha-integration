@@ -124,6 +124,11 @@ async def test_a_panel_without_internet_installs_the_file_home_assistant_downloa
         ("panel", 404),
     ]
     assert reads[1][2] == PAYLOAD
+    assert await hass.async_add_executor_job(
+        _listing, hass.config.path(".cache", DOMAIN, "webview")
+    ) == [f"{SHA}.apk"]
+    apk = hass.config.path(".cache", DOMAIN, "webview", f"{SHA}.apk")
+    assert (await hass.async_add_executor_job(os.stat, apk)).st_mode & 0o777 == 0o600
     assert aioclient_mock.call_count == 1
     assert ir.async_get(hass).async_get_issue(DOMAIN, panel.issue_id) is None
 

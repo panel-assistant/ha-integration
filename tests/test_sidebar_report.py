@@ -38,7 +38,7 @@ from .config_flow_helpers import _zeroconf_info
 from .test_availability import STORED, _health_by_host, _load, _poll
 from .test_discovery_identity import _NEW, _REINSTALLED, _original
 from .test_panel_logs import log_policy as log_policy
-from .test_reliable_panel_logs import STREAM, _reliable, _report
+from .test_reliable_panel_logs import _reliable, _report
 from .test_transport import (
     DID,
     HEALTH,
@@ -340,18 +340,22 @@ async def test_report_excludes_late_warnings_from_the_retired_installation(
     entry = await _original(hass, hass_read_only_user.id)
     sessions = async_get_sessions(hass)
     router = async_get_log_router(hass)
-    save_started = asyncio.Event()
-    finish_save = asyncio.Event()
+    delivery_started = asyncio.Event()
+    finish_delivery = asyncio.Event()
     old_disconnected = asyncio.Event()
-    original_save = router.receipt_store.async_save
+    await router.async_configure(
+        {
+            "destination": {"protocol": "tcp", "host": "collector", "port": 514},
+            "sources": {"app": 5},
+        }
+    )
 
-    async def hold_receipt(receipts: dict[str, Any]) -> None:
-        if not save_started.is_set():
-            save_started.set()
-            await finish_save.wait()
-        await original_save(receipts)
+    async def hold_delivery(*args: Any) -> bool:
+        delivery_started.set()
+        await finish_delivery.wait()
+        return True
 
-    monkeypatch.setattr(router.receipt_store, "async_save", hold_receipt)
+    monkeypatch.setattr(router, "_forward", hold_delivery)
     old_panel = await hass_ws_client(hass, hass_read_only_access_token)
     old_grant = await _reliable(old_panel)
     await old_panel.send_json(
@@ -375,7 +379,7 @@ async def test_report_excludes_late_warnings_from_the_retired_installation(
 
     unsubscribe = async_dispatcher_connect(hass, SIGNAL_SIDEBAR, session_changed)
     try:
-        await asyncio.wait_for(save_started.wait(), 5)
+        await asyncio.wait_for(delivery_started.wait(), 5)
         await old_panel.close()
         await asyncio.wait_for(old_disconnected.wait(), 5)
         with (
@@ -396,9 +400,9 @@ async def test_report_excludes_late_warnings_from_the_retired_installation(
             assert adoption["type"] is FlowResultType.ABORT
             assert adoption["reason"] == "already_configured"
             assert entry.unique_id == OTHER_DID
-            finish_save.set()
-            await hass.async_block_till_done()
-            assert router.receipts[DID] == {"stream": STREAM, "sequence": 1}
+            finish_delivery.set()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert DID not in router.receipts
 
             new_panel = await hass_ws_client(hass, hass_read_only_access_token)
             current_stream = "b" * 32
@@ -439,5 +443,5 @@ async def test_report_excludes_late_warnings_from_the_retired_installation(
         assert b"retired warning" not in body
     finally:
         unsubscribe()
-        finish_save.set()
+        finish_delivery.set()
         await hass.async_block_till_done()

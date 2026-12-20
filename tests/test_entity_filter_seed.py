@@ -473,6 +473,7 @@ async def test_final_authorization_rechecks_actual_custody_before_any_seed_publi
             "lovelace", peer.entry.entry_id, inventory, **args
         )
     )
+    removal = None
     successor = None
     try:
         async with asyncio.timeout(5):
@@ -505,7 +506,12 @@ async def test_final_authorization_rechecks_actual_custody_before_any_seed_publi
         elif change == "membership_added":
             await peer.service.async_set_panel_scope("new-peer", "lovelace", None)
         elif change == "missing_peer_removed":
-            await peer.service.async_remove_panel("unavailable-peer")
+            # Removal revokes membership immediately, then serializes its
+            # index write behind the seed transaction held by this test.
+            removal = asyncio.create_task(
+                peer.service.async_remove_panel("unavailable-peer"), eager_start=True
+            )
+            assert "unavailable-peer" not in peer.service.panels
         expected = await peer.service.async_get_document("lovelace")
         release.set()
         with pytest.raises(documents.ManualEditError):
@@ -518,6 +524,8 @@ async def test_final_authorization_rechecks_actual_custody_before_any_seed_publi
         if not call.done():
             call.cancel()
         await asyncio.gather(call, return_exceptions=True)
+        if removal is not None:
+            await asyncio.wait_for(removal, 5)
         if successor is not None:
             await successor.close()
 

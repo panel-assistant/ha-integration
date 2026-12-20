@@ -123,6 +123,16 @@ async def test_source_change_during_owner_await_cannot_bless_old_analysis(
     monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
     before = await _capture(service)
     assert before is not None
+    # Exercise actual confirmation boundaries with changed Store payloads.
+    if boundary == "document":
+        await (
+            hass.data[LOVELACE_DATA]
+            .dashboards[None]
+            .async_save({**_config("light.first"), "title": "New title"})
+        )
+        await hass.async_block_till_done()
+    elif boundary == "index":
+        await service.async_report_browser("lovelace")
     entered, release = asyncio.Event(), asyncio.Event()
     held = False
 

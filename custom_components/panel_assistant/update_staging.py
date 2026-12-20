@@ -56,6 +56,7 @@ from .install_adb import (
     async_preflight_install,
     async_update_installed_apk,
 )
+from .install_artifacts import check_artifact_directory
 from .panel_backup import async_store_panel_backup
 from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
 from .repairs_failure import ApkSubmission, async_record_apk_submission
@@ -107,9 +108,13 @@ class _BackupTargetChangedError(HomeAssistantError):
         )
 
 
-def _write_update_apk(apk: bytes) -> Path:
+def _write_update_apk(apk: bytes, directory: str) -> Path:
     """Write the verified APK to a new private temporary file; return its path."""
-    descriptor, name = mkstemp(prefix="panel-assistant-update-", suffix=".apk")
+    check_artifact_directory(directory)
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    descriptor, name = mkstemp(
+        dir=directory, prefix="panel-assistant-update-", suffix=".apk"
+    )
     path = Path(name)
     try:
         with os.fdopen(descriptor, "wb") as file:
@@ -140,7 +145,9 @@ async def _async_update_apk_file(
     cancelled while it is being written still has it removed when the write
     ends, and the removal itself cannot be cancelled once it is submitted.
     """
-    created = hass.async_add_executor_job(_write_update_apk, apk)
+    created = hass.async_add_executor_job(
+        _write_update_apk, apk, hass.config.path(".cache", DOMAIN, "updates")
+    )
     try:
         path = await asyncio.shield(created)
     except asyncio.CancelledError:

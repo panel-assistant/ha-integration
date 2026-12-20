@@ -760,7 +760,11 @@ class ProfileLibrary:
         effective = deepcopy(self._effective if effective is None else effective)
         intents = deepcopy(self._intents if intents is None else intents)
         catalogs = deepcopy(self._catalogs if catalogs is None else catalogs)
-        deferred_clears = deepcopy(self._deferred_clears)
+        deferred_clears = {
+            entry: proof
+            for entry, proof in self._deferred_clears.items()
+            if entry in catalogs
+        }
         # Keep one durable high-water mark even after all assignments/intents
         # disappear. Native sequences are monotonic per panel and allow gaps.
         sequence = max(
@@ -919,6 +923,17 @@ class ProfileLibrary:
                     supplied_pin_ref=deepcopy(desired["supplied_pin_ref"]),
                     supplied_pin_generation=_activation_generation(catalog),
                 )
+        # A fresh read can resolve a follower even with identical panel bytes.
+        # Compare after resolution, including any newly retained supplied YAML.
+        if (
+            resolve_entry is not None
+            and not self._catalog_observations_dirty
+            and catalogs == self._catalogs
+            and intents == self._intents
+            and retained == self._retained
+            and deferred_clears == self._deferred_clears
+        ):
+            return
         self._validate_state(custom, retained, recovery, assignments, migrations)
         self._validate_managed(
             heads,
@@ -2370,6 +2385,52 @@ class ProfileLibrary:
                     session, read_preparation, complete_revision=revision
                 )
             return live
+
+    async def async_remove_panel(self, entry: ConfigEntry) -> None:
+        """Discard the inventory and receipt, preserving snapshot dependencies."""
+        from .transport import _panel_did
+
+        async with self._lock:
+            entry_id = entry.entry_id
+            if self._load_error or (
+                entry_id not in self._catalogs and entry_id not in self._migrations
+            ):
+                return
+            catalogs = self._catalogs.copy()
+            migrations = self._migrations.copy()
+            catalog = catalogs.pop(entry_id, {})
+            migration = migrations.pop(entry_id, {})
+            observations = self._catalog_observations.copy()
+            backups = async_get_panel_backups(self.hass)
+            if backups is not None and backups.snapshots(entry_id):
+                # Older libraries have no separate observation. Carry only
+                # exact revision references until the last snapshot expires.
+                keys = _custom_ref_keys(migration, self._deferred_clears.get(entry_id))
+                if entry_id not in observations:
+                    keys.update(_custom_ref_keys(catalog))
+                keys.update(migration.get("keys", ()))
+                if keys:
+                    observation = observations.get(
+                        entry_id, {"did": _panel_did(entry) or "", "revision": 0}
+                    )
+                    observations[entry_id] = {
+                        **observation,
+                        "keys": {
+                            **dict.fromkeys(keys & {p["key"] for p in self._custom}),
+                            **observation.get("keys", {}),
+                        },
+                    }
+            else:
+                observations.pop(entry_id, None)
+            await self._commit(
+                self._custom,
+                self._retained,
+                self._recovery,
+                self._assignments,
+                migrations,
+                catalogs=catalogs,
+                catalog_observations=observations,
+            )
 
     async def async_follow_intent(
         self, entry_id: str, catalog: dict[str, Any] | None

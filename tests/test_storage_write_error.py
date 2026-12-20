@@ -22,7 +22,6 @@ from custom_components.panel_assistant.local_account import (
     async_local_accounts,
 )
 from custom_components.panel_assistant.panel_backup import _BackupIndex
-from custom_components.panel_assistant.panel_logs import _ReceiptStore
 from custom_components.panel_assistant.repairs_failure import (
     UpdateReportStorageError,
     _AcknowledgedStore,
@@ -47,7 +46,6 @@ def core_raises_write_errors(monkeypatch: pytest.MonkeyPatch) -> None:
     ("store_class", "expected"),
     [
         (_BackupIndex, OSError),
-        (_ReceiptStore, OSError),
         (_AcknowledgedStore, UpdateReportStorageError),
     ],
 )

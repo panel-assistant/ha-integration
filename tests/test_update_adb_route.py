@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import tempfile
 import threading
 from dataclasses import replace
 from io import BytesIO
@@ -1422,7 +1421,9 @@ async def test_busy_backup_retains_target_until_adb_filesync(
 
 
 def _update_files(directory: Path) -> list[Path]:
-    return list(directory.glob("panel-assistant-update-*"))
+    return list(
+        directory.glob(".cache/panel_assistant/updates/panel-assistant-update-*")
+    )
 
 
 async def _no_update_file_left(hass: HomeAssistant, directory: Path) -> list[Path]:
@@ -1440,16 +1441,14 @@ async def test_an_update_cancelled_while_its_apk_is_written_leaves_no_file(
     route: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
     hass: HomeAssistant,
-    tmp_path: Path,
 ) -> None:
     """The file belongs to the update from the moment the executor creates it."""
-    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     written = threading.Event()
     release = threading.Event()
     write = update_staging._write_update_apk
 
-    def slow_write(apk: bytes) -> Path:
-        path = write(apk)
+    def slow_write(apk: bytes, directory: str) -> Path:
+        path = write(apk, directory)
         written.set()
         release.wait(10)
         return path
@@ -1458,22 +1457,23 @@ async def test_an_update_cancelled_while_its_apk_is_written_leaves_no_file(
     install = hass.async_create_task(route.entity.async_install(None, False))
     assert await hass.async_add_executor_job(written.wait, 10)
 
+    active = await hass.async_add_executor_job(
+        _update_files, Path(hass.config.config_dir)
+    )
     install.cancel()
     with pytest.raises(asyncio.CancelledError):
         await install
     release.set()
 
-    assert await _no_update_file_left(hass, tmp_path) == []
+    assert len(active) == 1
+    assert await _no_update_file_left(hass, Path(hass.config.config_dir)) == []
     route.adb_install.assert_not_awaited()
 
 
 async def test_an_update_cancelled_during_install_removes_its_apk_file(
     route: SimpleNamespace,
-    monkeypatch: pytest.MonkeyPatch,
     hass: HomeAssistant,
-    tmp_path: Path,
 ) -> None:
-    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     started = asyncio.Event()
 
     async def hang(*_args: Any, **_kwargs: Any) -> InstallOutcome:
@@ -1485,13 +1485,16 @@ async def test_an_update_cancelled_during_install_removes_its_apk_file(
     install = hass.async_create_task(route.entity.async_install(None, False))
     async with asyncio.timeout(10):
         await started.wait()
-    assert await hass.async_add_executor_job(_update_files, tmp_path)
 
+    active = await hass.async_add_executor_job(
+        _update_files, Path(hass.config.config_dir)
+    )
     install.cancel()
     with pytest.raises(asyncio.CancelledError):
         await install
 
-    assert await _no_update_file_left(hass, tmp_path) == []
+    assert len(active) == 1
+    assert await _no_update_file_left(hass, Path(hass.config.config_dir)) == []
 
 
 async def test_post_install_launch_refusal_does_not_report_success(

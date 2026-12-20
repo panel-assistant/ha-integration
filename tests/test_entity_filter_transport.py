@@ -351,8 +351,7 @@ async def test_status_only_report_is_latest_volatile_and_cleared_on_replacement(
         assert native.session.filter_status == latest
         response = await _send(native.client, _context(native.token, dashboard=path))
         assert not response["success"] and response["error"]["code"] == "not_found"
-    # An explicit analysis may advance its diagnostic timestamp independently
-    # of status ingestion. Force that distinction even with Core's frozen clock.
+    # Even a later unchanged reanalysis must leave the stored snapshot intact.
     after_reports = documents.dt_util.utcnow() + timedelta(seconds=1)
     monkeypatch.setattr(documents.dt_util, "utcnow", lambda: after_reports)
     await native.core.service.async_refresh()
@@ -363,13 +362,7 @@ async def test_status_only_report_is_latest_volatile_and_cleared_on_replacement(
             assert current is None
             continue
         assert current is not None
-        assert current["analyzed_at"] != original["analyzed_at"]
-        # Reload invalidates analysis authority; persisted evidence is stable
-        # except for the explicitly refreshed analysis timestamp.
-        original = {
-            key: value for key, value in original.items() if key != "analyzed_at"
-        }
-        current.pop("analyzed_at")
+        # Reload invalidates analysis authority only.
         assert current == {**original, "analysis_available": False}
     replacement = await native.core.clients(
         native.core.hass, hass_read_only_access_token

@@ -20,7 +20,6 @@ import logging
 import os
 import shutil
 import struct
-import tempfile
 import zipfile
 from collections.abc import AsyncIterator, Callable, Collection
 from dataclasses import dataclass, field
@@ -34,6 +33,7 @@ from homeassistant.helpers.event import async_call_later
 
 from .blob import async_get_blobs
 from .const import DOMAIN
+from .install_artifacts import check_artifact_directory
 from .webview import (
     EMPTY_WEBVIEW_POLICY,
     WEBVIEW_HOST,
@@ -53,7 +53,6 @@ _FREE_MARGIN_BYTES: Final = 256 * 1024 * 1024
 _KEEP_SECONDS: Final = 3600.0
 _DOWNLOAD_SECONDS: Final = 1800.0
 _CHUNK_BYTES: Final = 1024 * 1024
-_DIRECTORY: Final = "panel_assistant_webview"
 
 
 def webview_url(sha256: str) -> str:
@@ -84,7 +83,6 @@ class WebViewSupply:
     files: dict[str, _File] = field(default_factory=dict)
     # One per file: fetching it and removing an expired copy never overlap.
     locks: dict[str, asyncio.Lock] = field(default_factory=dict)
-    swept: bool = False
 
     @contextlib.asynccontextmanager
     async def async_lease(self, sha256: str, size: int) -> AsyncIterator[str]:
@@ -134,14 +132,8 @@ class WebViewSupply:
             os.remove(self._path(sha256))
 
     def _prepare(self) -> None:
-        """Make the private directory and clear a previous run's files."""
+        check_artifact_directory(self.directory)
         os.makedirs(self.directory, mode=0o700, exist_ok=True)
-        if not self.swept:
-            self.swept = True
-            for name in os.listdir(self.directory):
-                if name.removesuffix(".part").removesuffix(".apk") not in self.files:
-                    with contextlib.suppress(OSError):
-                        os.remove(os.path.join(self.directory, name))
 
     def _has_room(self, size: int) -> bool:
         return shutil.disk_usage(self.directory).free >= size + _FREE_MARGIN_BYTES
@@ -235,7 +227,7 @@ class _Writer:
         self._file: Any = None
 
     def open(self) -> None:
-        descriptor = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        descriptor = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         self._file = os.fdopen(descriptor, "wb")
 
     def write(self, data: bytes) -> None:
@@ -259,17 +251,8 @@ async def async_get_webview_supply(hass: HomeAssistant) -> WebViewSupply:
     data = hass.data.setdefault(DOMAIN, {})
     supply: WebViewSupply | None = data.get(DATA_SUPPLY)
     if supply is None:
-        # Outside the configuration directory, so a backup taken while a
-        # panel updates never carries a 262 MB WebView. One directory per
-        # configuration, so a restart finds and clears its own leftovers.
-        # The first gettempdir() in a process writes a probe file into each
-        # candidate directory, so it runs in the executor.
-        root = await hass.async_add_executor_job(tempfile.gettempdir)
-        config = hashlib.sha256(hass.config.config_dir.encode()).hexdigest()[:16]
-        # A caller that resolved it meanwhile has made the one supply.
-        supply = data.setdefault(
-            DATA_SUPPLY,
-            WebViewSupply(hass, os.path.join(root, f"{_DIRECTORY}-{config}")),
+        supply = data[DATA_SUPPLY] = WebViewSupply(
+            hass, hass.config.path(".cache", DOMAIN, "webview")
         )
     return supply
 

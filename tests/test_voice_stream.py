@@ -636,6 +636,25 @@ def _heard_in_order(wire: Wire, speaker: Speaker, index: int, stream_id: str) ->
 # The hello grant.
 
 
+async def test_new_voice_client_replaces_only_its_panels_previous_key(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    hass_storage: dict[str, Any],
+) -> None:
+    """A replaced player leaves one reusable grant per panel."""
+    voice = async_get_voice_stream(hass)
+    assert voice is not None
+    other, old, current = (Speaker().client_id for _ in range(3))
+    other_grant = voice.grant(other, "another-entry")
+    voice.grant(old, entry.entry_id)
+    grant = voice.grant(current, entry.entry_id)
+    await flush_store(voice._pairing._ha_store)
+    records = hass_storage[STORAGE_KEY]["data"]["records"]
+    assert set(records) == {other, current}
+    assert records[other]["psk"] == other_grant["psk"]
+    assert records[current]["psk"] == grant["psk"]
+
+
 async def test_hello_grants_the_session_stream_and_hands_the_same_key_every_time(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

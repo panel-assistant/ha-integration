@@ -493,6 +493,10 @@ async def test_historical_fixture_preserves_an_inflight_refresh(
     core: Core, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Installing historical data must finish an old owner's confirmed write."""
+    # Change the source so the old owner has a real write to confirm.
+    monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
+    await _save(core.hass, _config("light.static", "light.new"))
+    await core.hass.async_block_till_done()
     entered, release = asyncio.Event(), asyncio.Event()
     original_load, original_save = Store.async_load, Store.async_save
     original_drain = core.hass.async_block_till_done

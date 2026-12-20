@@ -409,6 +409,9 @@ class _PairingStore(InMemoryServerPairingStore):
     @callback
     def provision(self, client_id: str, owner: str) -> bytes:
         """Return the panel's long-term key, minting it only the first time."""
+        # A fresh hello identifies the current player even for a restored
+        # store containing several old identities for the same entry.
+        self.revoke(owner, keep=client_id)
         record = self._records.get(client_id)
         if record is None or record.owner != owner:
             psk = generate_psk()
@@ -424,9 +427,11 @@ class _PairingStore(InMemoryServerPairingStore):
         return record.psk
 
     @callback
-    def revoke(self, owner: str) -> list[str]:
-        """Forget every record an entry owned; return their client ids."""
-        gone = [cid for cid, r in self._records.items() if r.owner == owner]
+    def revoke(self, owner: str, *, keep: str | None = None) -> list[str]:
+        """Forget superseded players, or all players on entry removal."""
+        gone = [
+            cid for cid, r in self._records.items() if r.owner == owner and cid != keep
+        ]
         for cid in gone:
             del self._records[cid]
         if gone:

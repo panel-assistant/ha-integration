@@ -836,3 +836,93 @@ async def test_device_made_a_child_of_an_area_device_renews_the_audit(
     await _settle(hass)
     await service.async_refresh()
     assert await _audit_generation(hass) == before + 1
+
+
+@pytest.fixture
+def filter_writes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Count completed Core file writes, including byte-identical rewrites."""
+    from homeassistant.helpers import storage
+
+    writes: list[str] = []
+
+    def counted(operation: Callable[..., Any]) -> Callable[..., None]:
+        def write(filename: Any, *args: Any, **kwargs: Any) -> None:
+            operation(filename, *args, **kwargs)
+            if (key := Path(filename).name).startswith("panel_assistant.entity_filter"):
+                writes.append(key)
+
+        return write
+
+    for name in ("write_utf8_file", "write_utf8_file_atomic"):
+        monkeypatch.setattr(storage, name, counted(getattr(storage, name)))
+    return writes
+
+
+async def test_unchanged_filter_writes(
+    hass: HomeAssistant, service: Any, filter_writes: list[str]
+) -> None:
+    service.async_stop()
+    hass.data[DOMAIN].pop(documents.DATA_DOCUMENTS)
+    restarted = await documents.async_setup_filter_documents(hass)
+    await restarted.async_refresh()
+    assert (await restarted.async_get_document("lovelace"))["analysis_available"]
+    await restarted.async_refresh()
+    assert filter_writes == []
+    await _save(hass, _config("light.second"))
+    await _wait_static(hass, restarted, "lovelace", ["light.second"])
+    assert filter_writes == [documents.storage_key("lovelace")]
+
+
+async def test_running_filter_writes(
+    hass: HomeAssistant,
+    service: Any,
+    filter_writes: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.panel_assistant import transport_sessions
+
+    sessions = {"test-panel": SimpleNamespace(token="connected")}
+    monkeypatch.setattr(transport_sessions, "async_get_sessions", lambda _: sessions)
+    for _ in range(3):
+        await service.async_refresh(reason="scope")
+    assert filter_writes == []
+    async_fire_time_changed(hass, documents.dt_util.utcnow() + timedelta(minutes=16))
+    await hass.async_block_till_done()
+    assert filter_writes == [documents.INDEX_KEY]
+    index = await Store[dict[str, Any]](hass, 1, documents.INDEX_KEY).async_load()
+    assert index and index["panels"]["test-panel"]["running_seconds"] > 0
+
+
+async def test_missing_filter_recovered(
+    hass: HomeAssistant, service: Any, filter_writes: list[str]
+) -> None:
+    service.async_stop()
+    hass.data[DOMAIN].pop(documents.DATA_DOCUMENTS)
+    key = documents.storage_key("lovelace")
+    store = Store[dict[str, Any]](hass, 1, key)
+    await store.async_remove()
+    restarted = await documents.async_setup_filter_documents(hass)
+    await restarted.async_refresh()
+    restored = await store.async_load()
+    assert restored and restored["static"] == ["light.first"]
+    assert "lovelace" not in restarted.diagnostics()["unavailable"]
+    assert filter_writes == [key]
+
+
+async def test_filter_removal_durable(
+    hass: HomeAssistant, service: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
+    await service.async_report_dashboard("test-panel", "lovelace")
+    await service.async_refresh()
+    store = Store[dict[str, Any]](hass, 1, documents.INDEX_KEY)
+    before = await store.async_load()
+    assert before and "lovelace" in before["panels"]["test-panel"]["reported"]
+    await service.async_remove_panel("test-panel")
+    after = await store.async_load()
+    assert after and "test-panel" not in after["panels"]
