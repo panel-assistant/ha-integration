@@ -1,3 +1,4 @@
+import { rendererPanel } from './shell-session.mjs';
 import { verifyApkBundle } from './apk-verifier.mjs';
 import { displaySizing } from './display-provisioning.mjs';
 import { MAX_FEED_BYTES, MAX_TAG_LENGTH, isBuildTag, isGithubTag } from './release-identity.mjs';
@@ -68,6 +69,13 @@ export function receiveReleaseHandoff({ windowObject = window,
   async function receive(event) {
     if (stopped || event.source !== source || event.origin !== options.origin ||
         event.data?.nonce !== options.nonce) return;
+    if (pending?.choosing) {
+      if (event.data?.type !== 'ha-paneld/usb-renderer-result' || event.data.requestId !== pending.requestId) return;
+      clearTimeout(timer);
+      pending.resolve(event.data.variant);
+      pending = undefined;
+      return;
+    }
     if (event.data?.type === 'ha-paneld/usb-admission-result') {
       if (!pending || event.data.requestId !== pending.requestId) return;
       const current = pending;
@@ -92,6 +100,29 @@ export function receiveReleaseHandoff({ windowObject = window,
         return release;
       };
       const release = await verify();
+      const chooseRenderer = async (adb, target, identity) => {
+        if (source.closed || pending || stopped) fail();
+        const panel = await rendererPanel(adb, target, identity);
+        const requestId = newNonce(windowObject.crypto);
+        const variant = await new Promise((resolve, reject) => {
+          pending = { requestId, resolve, reject, choosing: true };
+          timer = setTimeout(() => {
+            pending = undefined;
+            reject(new Error('handoff_invalid'));
+          }, timeoutMs);
+          source.postMessage({ type: 'ha-paneld/usb-renderer', nonce: options.nonce,
+            requestId, panel }, options.origin);
+        });
+        if (variant === null) return release;
+        if (!exactKeys(variant, ['rendererManifest', 'rendererSignature', 'rendererAbi', 'apk']) ||
+            variant.rendererAbi !== target.primaryAbi) fail();
+        const { apk, ...companion } = variant;
+        selected.bundle = { ...selected.bundle, ...companion };
+        selected.apk = apk;
+        const verified = await verify();
+        if (verified.descriptor.minSdk > target.androidSdk) fail();
+        return verified;
+      };
       const authenticate = async () => {
         const verified = await verify();
         if (source.closed || pending) fail();
@@ -118,7 +149,7 @@ export function receiveReleaseHandoff({ windowObject = window,
       if (stopped) return;
       clearTimeout(timer);
       reply('ha-paneld/usb-verified');
-      resolveCompletion(Object.freeze({ release, authenticate }));
+      resolveCompletion(Object.freeze({ release, authenticate, chooseRenderer }));
     } catch {
       if (stopped) return;
       stopped = true;

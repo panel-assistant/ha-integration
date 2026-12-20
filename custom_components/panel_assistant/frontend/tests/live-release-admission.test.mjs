@@ -7,7 +7,7 @@ import { githubApkName } from '../src/release-identity.mjs';
 import { RESIDUE_PROBES } from '../src/preflight.mjs';
 import { startReleaseHandoff } from '../src/ha-release-handoff.mjs';
 
-import { apkOf, buildTag, bundle, document, release } from './signed-feed.mjs';
+import { apkOf, buildTag, bundle, document, release, serialise, sign, sha256 } from './signed-feed.mjs';
 
 const TAG = buildTag(772);
 const { feed, feedSignature: signature } = await bundle(await document());
@@ -217,11 +217,74 @@ for (const [tag, rcTag] of [['v0.9.8', 'v0.9.8'], ['v0.9.8-rc2', null]]) {
     const initial = { id: 'a'.repeat(32), tag, checksum: btoa(String.fromCharCode(...checksum)),
       checksum_signature: await sign(checksum), descriptor: btoa(String.fromCharCode(...bytes)),
       descriptor_signature: await sign(bytes), apk_size: apk.size, apk_sha256: build.apkSha256 };
-    const f = await session({ rcTag, initial, verificationKey: pair.publicKey, admission: () => json(initial) });
+    const payload = apkOf(43);
+    const variant = await variantResponse(payload, doc => {
+      doc.channel = 'release';
+      doc.builds[0].versionName = tag.slice(1);
+      for (const asset of doc.builds[0].variants) asset.apkPath = `ha-paneld-${tag}-${asset.abi}.gecko.bin`;
+    }, initial, pair.privateKey);
+    const responses = [json(initial), json(variant), new Response(payload), json(variant)];
+    const f = await session({ rcTag, initial, verificationKey: pair.publicKey, admission: () => responses.shift() });
     try {
       assert.equal(f.release.descriptor.releaseTag, tag);
       await f.authenticate();
       assert.equal(f.calls.at(-1)[1].body, rcTag === null ? '{}' : JSON.stringify({ release_candidate: tag }));
+      const chosen = await f.chooseRenderer(adb, panel);
+      assert.equal(chosen.descriptor.apkName, `ha-paneld-${tag}-arm64-v8a.gecko.bin`);
+      assert.equal((await f.authenticate()).descriptor.apkSha256, variant.apk_sha256);
     } finally { f.close(); }
   });
 }
+
+const panel = { model: 'KFTRWI', primaryAbi: 'arm64-v8a', androidSdk: 30 };
+const adb = { async createSocket() {
+  return { readable: new Response('trona\nFilesystem 1K-blocks Used Available Use% Mounted on\n/data 700000 100000 600000 14% /data\n').body,
+    async close() {} };
+} };
+async function variantResponse(payload, mutate = () => {}, initial = metadata(), signingKey = release.privateKey) {
+  const variants = await Promise.all(build.supportedAbis.map(async (abi, i) => {
+    const apkSha256 = await sha256(i ? apkOf(2) : payload);
+    return { renderer: 'gecko', abi, apkPath: `apks/${apkSha256}.apk`, apkSha256,
+      apkSize: payload.length, signerCertificateSha256: build.signerCertificateSha256,
+      minSdk: 26, protocolMin: 1, protocolMax: 2 };
+  }));
+  const { packageId, versionCode, versionName, commit } = build;
+  const doc = { schema: 'panel-assistant-renderers-v1', channel: 'maintainer',
+    builds: [{ defaultSha256: build.apkSha256, packageId, versionCode, versionName, commit, variants }] };
+  mutate(doc);
+  const raw = serialise(doc);
+  return { ...initial, renderer_manifest: btoa(String.fromCharCode(...raw)),
+    renderer_signature: btoa(String.fromCharCode(...await sign(raw, signingKey))),
+    renderer_abi: panel.primaryAbi, default_sha256: build.apkSha256,
+    apk_size: payload.length, apk_sha256: variants[0].apkSha256 };
+}
+test('USB preview selects the signed matching ABI and every admission retains that panel and digest', async () => {
+  const payload = new Uint8Array(64 * 1024 * 1024 + 1);
+  const variant = await variantResponse(payload);
+  const responses = [json(variant), new Response(payload), json(variant), json(metadata())];
+  const f = await session({ admission: () => responses.shift() });
+  try {
+    const selected = await f.chooseRenderer(adb, panel);
+    assert.equal(selected.descriptor.renderer, 'gecko');
+    assert.deepEqual(selected.descriptor.supportedAbis, [panel.primaryAbi]);
+    assert.equal((await f.authenticate()).descriptor.apkSha256, variant.apk_sha256);
+    assert.deepEqual(JSON.parse(f.calls[2][1].body), { panel: { model: panel.model, device: 'trona',
+      abis: [panel.primaryAbi], sdk: 30, available_bytes: 600000 * 1024,
+      discovery_id: null, legacy_discovery_id: null } });
+    assert.equal(f.calls[2][1].body, f.calls[4][1].body);
+    await assert.rejects(f.authenticate(), /handoff_invalid/);
+  } finally { f.close(); }
+});
+for (const [name, mutate] of [
+  ['wrong channel', doc => { doc.channel = 'beta'; }],
+  ['wrong revision', doc => { doc.builds[0].commit = 'a'.repeat(40); }],
+  ['wrong default', doc => { doc.builds[0].defaultSha256 = 'a'.repeat(64); }],
+  ['duplicate ABI', doc => { doc.builds[0].variants[1].abi = panel.primaryAbi; }],
+  ['oversized', doc => { doc.builds[0].variants[0].apkSize = 256 * 1024 * 1024 + 1; }],
+]) test(`USB refuses even a signed renderer manifest with ${name}`, async () => {
+  const payload = apkOf(43);
+  const responses = [json(await variantResponse(payload, mutate)), new Response(payload)];
+  const f = await session({ admission: () => responses.shift() });
+  try { await assert.rejects(f.chooseRenderer(adb, panel), /authenticated/); }
+  finally { f.close(); }
+});

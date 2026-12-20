@@ -1,6 +1,6 @@
 import { inspectCleanTarget } from './clean-inspection.mjs';
 import { buildPosture, parsePosture } from './posture.mjs';
-import { readShell } from './shell-session.mjs';
+import { readShell, rendererPanel } from './shell-session.mjs';
 import { buildPathState, parsePathState, buildStagedObservation, parseStagedObservation,
   buildStagedPreparation, parseStagedPreparation } from './staging-contract.mjs';
 import { uploadApk } from './usb-upload.mjs';
@@ -168,6 +168,13 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       if (parsePathState(await readShell(adb, buildPathState(n, receipt.id)), n)) fail('staging_path_exists');
       binding(receipt, release);
       await admission(receipt, release);
+      if (release.descriptor.renderer === 'gecko') {
+        const panel = await rendererPanel(adb, receipt.target);
+        if (panel.available_bytes === null || panel.available_bytes < 2 * release.descriptor.apkSize) {
+          fail('insufficient_storage');
+        }
+        binding(receipt, release);
+      }
       await uploadApk(adb, receipt.id, release, { ensureCurrent: guard, quarantine: stop,
         onProgress: onUploadProgress });
       uploadedJob = receipt.id;

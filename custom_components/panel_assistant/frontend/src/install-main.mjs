@@ -2,6 +2,7 @@ import { Adb, AdbDaemonTransport } from '@yume-chan/adb';
 import AdbWebCredentialStore from '@yume-chan/adb-credential-web';
 import { AdbDaemonWebUsbDevice, AdbDaemonWebUsbDeviceManager } from '@yume-chan/adb-daemon-webusb';
 import { boundedUsb } from './usb-bounds.mjs';
+import { readUsbPanelIdentity } from './usb-health.mjs';
 import { inspectSessionTarget } from './session-target.mjs';
 import { openJobStore } from './job-store.mjs';
 import { createUsbTransactionPorts } from './usb-transaction-ports.mjs';
@@ -54,7 +55,7 @@ const manager = window.isSecureContext && navigator.usb
   ? new AdbDaemonWebUsbDeviceManager(boundedUsb(navigator.usb)) : undefined;
 const supported = Boolean(manager && navigator.locks && globalThis.indexedDB);
 let release, raw, adb, sessionAdb, store, controller, transactionPorts;
-let handoff, handoffSettings, incomingAuthenticate, panelAssistantKey;
+let handoff, handoffSettings, incomingAuthenticate, panelAssistantKey, chooseRenderer;
 let anotherHomeAssistant = false;
 let busy = false, quarantined = false, handoffFailed = false;
 let receipt = null;
@@ -247,6 +248,15 @@ connect.addEventListener('click', async () => {
       const target = await inspectSessionTarget(sessionAdb, release.descriptor, raw, ensureCurrent);
       ensureCurrent();
       support('panel', target);
+      if (chooseRenderer) {
+        clearTimeout(deadline);
+        const identity = await readUsbPanelIdentity(sessionAdb, { ensureCurrent, quarantine }).catch(() => null);
+        ensureCurrent();
+        release = await chooseRenderer(sessionAdb, target, identity);
+        ensureCurrent();
+        support('release', release.descriptor);
+        deadline = setTimeout(() => quarantine('connectionTimeout', 'installer'), 45000);
+      }
       const ports = createUsbTransactionPorts({
         adb: sessionAdb, usbDevice: raw, ensureCurrent,
         authenticate: async () => {
@@ -338,18 +348,20 @@ async function installAll() {
   ensureCurrent();
   support('permissions', installed.permissions);
 
-  progress('stepWebView', 95);
-  const webView = await provisionUsbWebView(sessionAdb, `pa-usb-${installed.receipt.id}`,
-    {
-      ensureCurrent,
-      quarantine,
-      port: transactionPorts.appPort(),
-      admit: (observation, identity) => requestWebViewAdmission({
-        options: handoffSettings, observation, identity,
-      }),
-    });
-  support('webview', webView);
-  progress(webViewOutcomeKey(webView), 97);
+  if (release.descriptor.renderer !== 'gecko') {
+    progress('stepWebView', 95);
+    const webView = await provisionUsbWebView(sessionAdb, `pa-usb-${installed.receipt.id}`,
+      {
+        ensureCurrent,
+        quarantine,
+        port: transactionPorts.appPort(),
+        admit: (observation, identity) => requestWebViewAdmission({
+          options: handoffSettings, observation, identity,
+        }),
+      });
+    support('webview', webView);
+    progress(webViewOutcomeKey(webView), 97);
+  }
 
   progress('stepOpening', 100);
   const url = await readSetupUrl(sessionAdb, newNonce, transactionPorts.appPort());
@@ -440,9 +452,10 @@ if (!supported) {
     busy = true;
     const slow = setTimeout(() => { message('preparing-text', 'preparingSlow'); }, 15000);
     handoff = receiveReleaseHandoff({ options });
-    void handoff.completion.then(({ release: verified, authenticate }) => {
+    void handoff.completion.then(({ release: verified, authenticate, chooseRenderer: choose }) => {
       if (quarantined) return;
       incomingAuthenticate = authenticate;
+      chooseRenderer = choose;
       panelAssistantKey = requestPanelAssistantKey({ options });
       releaseReady(verified);
     }, () => {

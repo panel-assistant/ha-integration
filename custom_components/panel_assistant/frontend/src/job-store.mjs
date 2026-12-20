@@ -58,7 +58,7 @@ function artifactSnapshot(artifact, target) {
     const text = JSON.stringify(Object.fromEntries(Object.keys(artifact).sort()
       .map(key => [key, artifact[key]]))) + '\n';
     const descriptor = parseUnauthenticatedDescriptor(encoder.encode(text), {
-      tag: artifact.releaseTag, apkSha256: artifact.apkSha256,
+      tag: artifact.releaseTag, apkSha256: artifact.apkSha256, allowRenderer: true,
     });
     if (descriptor.minSdk > target.androidSdk ||
         !descriptor.supportedAbis.includes(target.primaryAbi)) fail();

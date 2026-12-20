@@ -1,6 +1,6 @@
 import { displaySizing } from './display-provisioning.mjs';
 import { frontendLocale } from './frontend-localization.mjs';
-import { MAX_FEED_BYTES, MAX_TAG_LENGTH, isBuildTag, isGithubTag } from './release-identity.mjs';
+import { MAX_RENDERER_BYTES, MAX_GECKO_APK, isRendererAbi, MAX_FEED_BYTES, MAX_TAG_LENGTH, isBuildTag, isGithubTag } from './release-identity.mjs';
 import { exactKeys, fullMatch, newNonce } from './shared.mjs';
 
 const API = '/api/panel_assistant/usb/release';
@@ -91,7 +91,7 @@ export function startReleaseHandoff(hass, installerUrl, {
   let acceptedReady = false;
   let sent = false;
   let delivered;
-  let deliveredSha256;
+  let deliveredSha256, defaultDigest;
   let sweep;
   let serveTimer;
   let handingOver = false;
@@ -154,13 +154,72 @@ export function startReleaseHandoff(hass, installerUrl, {
       const apk = await readBoundedResponse(apkResponse, MAX_APK, controller.signal, metadata.apk_size);
       requireValid(!finished && !child.closed, 'window_closed');
       sent = true;
-      deliveredSha256 = metadata.apk_sha256;
+      defaultDigest = deliveredSha256 = metadata.apk_sha256;
       delivered = { type: 'ha-paneld/usb-bundle', nonce, bundle, apk };
       child.postMessage(delivered, targetOrigin);
       state('verifying');
     } catch (error) {
       finish(error instanceof HandoffError ? error.code : 'delivery_failed');
     }
+  }
+  // The device is unknown when the installer first opens. Once USB identifies
+  // it, keep the original signed default and transfer only a selected variant.
+  let selectedPanel;
+  let selectedSize;
+  let choosing = false;
+  async function choose(data) {
+    if (!finished || choosing || !delivered || child.closed ||
+        !exactKeys(data, ['type', 'nonce', 'requestId', 'panel']) ||
+        !fullMatch(/[0-9a-f]{32}/, data.requestId) ||
+        !exactKeys(data.panel, ['model', 'device', 'abis', 'sdk', 'available_bytes', 'discovery_id', 'legacy_discovery_id'])) return;
+    choosing = true;
+    selectedPanel = undefined;
+    const reply = { type: 'ha-paneld/usb-renderer-result', nonce, requestId: data.requestId };
+    try {
+      const signal = AbortSignal.timeout(timeoutMs);
+      const metadata = await currentMetadata(data.panel, signal);
+      const variant = Object.hasOwn(metadata, 'renderer_manifest');
+      requireValid((variant ? metadata.default_sha256 : metadata.apk_sha256) === defaultDigest);
+      if (variant) {
+        requireValid(isRendererAbi(metadata.renderer_abi) && metadata.renderer_abi === data.panel.abis[0] &&
+          fullMatch(/[0-9a-f]{64}/, metadata.apk_sha256) && Number.isSafeInteger(metadata.apk_size) &&
+          metadata.apk_size > 0 && metadata.apk_size <= MAX_GECKO_APK);
+        const rendererManifest = decode(metadata.renderer_manifest, MAX_RENDERER_BYTES);
+        const rendererSignature = decode(metadata.renderer_signature, 256, true);
+        const response = await hass.fetchWithAuth(`${API}/${metadata.id}/apk`, {
+          method: 'GET', redirect: 'error', signal,
+        });
+        const apk = await readBoundedResponse(response, MAX_GECKO_APK, signal, metadata.apk_size);
+        reply.variant = { rendererManifest, rendererSignature, rendererAbi: metadata.renderer_abi, apk };
+      } else {
+        requireValid(metadata.apk_size === delivered.apk.size);
+        reply.variant = null;
+      }
+      selectedPanel = data.panel;
+      selectedSize = metadata.apk_size;
+      deliveredSha256 = metadata.apk_sha256;
+    } catch { reply.variant = false; }
+    finally { choosing = false; }
+    if (delivered && !child.closed) child.postMessage(reply, targetOrigin);
+  }
+  async function currentMetadata(panel, signal) {
+    const response = await hass.fetchWithAuth(API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...(rcTag === null ? {} : { release_candidate: rcTag }), panel }),
+      redirect: 'error', signal,
+    });
+    requireValid(response.headers.get('content-type')?.split(';')[0].trim() === 'application/json');
+    const feed = isBuildTag(delivered.bundle.tag);
+    const maximum = feed ? MAX_FEED_METADATA : MAX_METADATA;
+    const bytes = await readBoundedResponse(response,
+      panel ? maximum + Math.ceil(MAX_RENDERER_BYTES / 3) * 4 : maximum, signal);
+    const metadata = JSON.parse(await bytes.text());
+    const fields = feed ? FEED_FIELDS : FIELDS;
+    const variant = panel && Object.hasOwn(metadata, 'renderer_manifest');
+    requireValid(exactKeys(metadata, variant
+      ? [...fields, 'renderer_manifest', 'renderer_signature', 'renderer_abi', 'default_sha256'] : fields) &&
+      fullMatch(/[0-9a-f]{32}/, metadata.id) && metadata.tag === delivered.bundle.tag);
+    return metadata;
   }
   // Historical signed bytes cannot prove that PA still admits this artifact.
   // Keep the original selection: a default RC must not become explicit consent.
@@ -172,17 +231,10 @@ export function startReleaseHandoff(hass, installerUrl, {
     try {
       requireValid(data.tag === delivered.bundle.tag && data.apkSha256 === deliveredSha256);
       const signal = AbortSignal.timeout(Math.min(timeoutMs, 10000));
-      const response = await hass.fetchWithAuth(API, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(rcTag === null ? {} : { release_candidate: rcTag }),
-        redirect: 'error', signal,
-      });
-      requireValid(response.headers.get('content-type')?.split(';')[0].trim() === 'application/json');
-      const metadata = JSON.parse(await (await readBoundedResponse(response,
-        isBuildTag(data.tag) ? MAX_FEED_METADATA : MAX_METADATA, signal)).text());
-      requireValid(exactKeys(metadata, isBuildTag(data.tag) ? FEED_FIELDS : FIELDS) &&
-        fullMatch(/[0-9a-f]{32}/, metadata.id) && metadata.tag === data.tag &&
-        metadata.apk_sha256 === data.apkSha256 && metadata.apk_size === delivered.apk.size);
+      const metadata = await currentMetadata(selectedPanel, signal);
+      requireValid(!choosing && metadata.apk_sha256 === data.apkSha256 &&
+        metadata.apk_size === (selectedSize ?? delivered.apk.size) &&
+        (metadata.default_sha256 ?? metadata.apk_sha256) === defaultDigest);
       admitted = true;
     } catch { /* Offline PA or changed admission closes the mutation path. */ }
     if (!delivered || child.closed) return;
@@ -289,6 +341,10 @@ export function startReleaseHandoff(hass, installerUrl, {
     }
     if (event.data?.type === 'ha-paneld/usb-webview-admit' && event.data.nonce === nonce) {
       void admitWebView(event.data);
+      return;
+    }
+    if (event.data?.type === 'ha-paneld/usb-renderer' && event.data.nonce === nonce) {
+      void choose(event.data);
       return;
     }
     if (event.data?.type === 'ha-paneld/usb-admission' && event.data.nonce === nonce) {

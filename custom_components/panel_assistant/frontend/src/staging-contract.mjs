@@ -1,3 +1,4 @@
+import { MAX_GECKO_APK, apkLimit } from './release-identity.mjs';
 import { decodeLines } from './shell-session.mjs';
 export class StagingError extends Error {
   constructor(code) { super(code); this.code = code; }
@@ -62,7 +63,7 @@ export function parseStagedFile(body, nonce, jobId) {
   // Exactly a regular 0644 file, not a symlink, special file or extra mode bits.
   const hashLine = /^([0-9a-f]{64})[ \t]+([^ \t]+)$/.exec(output[8]);
   const size = Number(output[5].trim());
-  if (Number.parseInt(output[2], 16) !== 0x81a4 || size > 67108864 ||
+  if (Number.parseInt(output[2], 16) !== 0x81a4 || size > MAX_GECKO_APK ||
       !hashLine || hashLine[2] !== path) {
     fail('staged_artifact_mismatch');
   }
@@ -76,7 +77,7 @@ export function parseStagedPreparation(body, nonce) {
   return true;
 }
 export function parseStagedObservation(body, nonce, jobId, descriptor) {
-  if (!Number.isSafeInteger(descriptor?.apkSize) || descriptor.apkSize < 1 || descriptor.apkSize > 67108864 ||
+  if (!Number.isSafeInteger(descriptor?.apkSize) || descriptor.apkSize < 1 || descriptor.apkSize > apkLimit(descriptor) ||
       !exact(/^[0-9a-f]{64}$/, descriptor.apkSha256)) fail('invalid_request');
   const file = parseStagedFile(body, nonce, jobId);
   if (file.size !== descriptor.apkSize || file.sha256 !== descriptor.apkSha256) fail('staged_artifact_mismatch');
