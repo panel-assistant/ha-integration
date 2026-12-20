@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.serialization import load_der_public_key
+from homeassistant.auth.auth_store import AuthStore
 from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.auth.models import RefreshToken, User
 from homeassistant.config_entries import ConfigEntryState
@@ -58,7 +59,15 @@ _CLIENT_ID = "http://panel.local:8888/"
 
 
 @pytest.fixture
-def hass_storage() -> dict[str, Any]:
+def hass_storage(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    # Keep Core's real on-disk auth writes, but skip the debounce so a busy
+    # executor has the full durability window before the offer is abandoned.
+    schedule = AuthStore._async_schedule_save
+
+    def save(store: AuthStore, delay: float = 0) -> None:
+        schedule(store, delay)
+
+    monkeypatch.setattr(AuthStore, "_async_schedule_save", save)
     return {}
 
 
