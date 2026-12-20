@@ -3609,8 +3609,8 @@
       "description": "Android en {panel} no permite usar otra aplicación como pantalla de inicio. Por eso, la aplicación del panel no será la pantalla de inicio en ese dispositivo. La configuración ha terminado y la aplicación del panel sigue funcionando.\n\nPara solucionarlo:\n1. No tienes que hacer nada en el panel. [Lee por qué]({help_url}) y, a continuación, selecciona «Ignorar»."
     },
     "panel_offline": {
-      "title": "{panel} has been offline for at least 24 hours",
-      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. Wait for the panel to answer again. This warning then clears by itself.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} lleva al menos 24 horas sin conexión",
+      "description": "Panel Assistant lleva al menos 24 horas sin recibir respuesta de {panel}.\n\n1. Comprueba que el panel tiene alimentación eléctrica y está conectado a la red.\n2. Espera a que el panel vuelva a responder. El aviso desaparecerá automáticamente.\n\n[Más información]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} no se ha conectado a Home Assistant",

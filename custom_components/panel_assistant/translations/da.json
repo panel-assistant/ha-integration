@@ -3609,8 +3609,8 @@
       "description": "Android på {panel} tillader ikke, at en anden app bruges som startskærm. Panelappen bliver derfor ikke startskærm på panelet. Opsætningen er færdig, og panelappen kører stadig.\n\nSådan gør du:\n1. Du behøver ikke at gøre noget på panelet. [Læs hvorfor]({help_url}), og vælg derefter »Ignorér«."
     },
     "panel_offline": {
-      "title": "{panel} has been offline for at least 24 hours",
-      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. Wait for the panel to answer again. This warning then clears by itself.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} har været offline i mindst 24 timer",
+      "description": "Panel Assistant har ikke hørt fra {panel} i mindst 24 timer.\n\n1. Kontrollér, at panelet har strøm og forbindelse til netværket.\n2. Vent, til panelet svarer igen. Så forsvinder denne advarsel af sig selv.\n\n[Læs mere]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} har ikke oprettet forbindelse til Home Assistant",

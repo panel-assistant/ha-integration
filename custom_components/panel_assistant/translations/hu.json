@@ -3609,8 +3609,8 @@
       "description": "A(z) {panel} panelen az Android nem engedi, hogy másik alkalmazás szolgáljon kezdőképernyőként. Ezért a panelalkalmazás ezen az eszközön nem lesz kezdőképernyő. A beállítás befejeződött, és a panelalkalmazás továbbra is fut.\n\nA javításhoz:\n1. A panelen nincs teendőd. [Olvasd el, miért]({help_url}), majd válaszd a „Mellőzés” lehetőséget."
     },
     "panel_offline": {
-      "title": "{panel} has been offline for at least 24 hours",
-      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. Wait for the panel to answer again. This warning then clears by itself.\n\n[Learn more]({learn_more_url})"
+      "title": "A(z) {panel} panel legalább 24 órája offline állapotban van",
+      "description": "A Panel Assistant legalább 24 órája nem kapott választ a(z) {panel} paneltől.\n\n1. Ellenőrizd, hogy a panel kap-e áramot, és csatlakozik-e a hálózathoz.\n2. Várd meg, amíg a panel újra válaszol. A figyelmeztetés ekkor magától eltűnik.\n\n[További információ]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "A(z) {panel} panel nem csatlakozott a Home Assistanthoz",

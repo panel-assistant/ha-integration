@@ -3609,8 +3609,8 @@
       "description": "Op {panel} staat Android niet toe dat een andere app als startscherm wordt gebruikt. De paneel-app wordt daarom op dit apparaat niet als startscherm ingesteld. De configuratie is voltooid en de paneel-app blijft werken.\n\nOm dit op te lossen:\n1. Je hoeft niets te doen op het paneel. [Lees waarom]({help_url}) en selecteer daarna ‘Negeer’."
     },
     "panel_offline": {
-      "title": "{panel} has been offline for at least 24 hours",
-      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. Wait for the panel to answer again. This warning then clears by itself.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} is al minstens 24 uur offline",
+      "description": "Panel Assistant heeft al minstens 24 uur geen reactie van {panel} ontvangen.\n\n1. Controleer of het paneel stroom krijgt en met het netwerk is verbonden.\n2. Wacht tot het paneel weer reageert. Deze waarschuwing verdwijnt dan vanzelf.\n\n[Meer informatie]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} heeft geen verbinding gemaakt met Home Assistant",

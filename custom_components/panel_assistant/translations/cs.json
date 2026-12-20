@@ -3609,8 +3609,8 @@
       "description": "Android na panelu {panel} neumožňuje použít jinou aplikaci jako domovskou obrazovku. Aplikace panelu proto nebude sloužit jako domovská obrazovka. Nastavení je dokončeno a aplikace panelu dál běží.\n\nPostup opravy:\n1. Na panelu není třeba nic dělat. [Přečtěte si proč]({help_url}) a poté zvolte „Ignorovat“."
     },
     "panel_offline": {
-      "title": "{panel} has been offline for at least 24 hours",
-      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. Wait for the panel to answer again. This warning then clears by itself.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} je offline už nejméně 24 hodin",
+      "description": "Panel Assistant už nejméně 24 hodin nedostal odpověď od panelu {panel}.\n\n1. Zkontrolujte, zda je panel připojen k napájení a k síti.\n2. Počkejte, až panel znovu odpoví. Toto upozornění pak samo zmizí.\n\n[Další informace]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} se nepřipojil k Home Assistant",

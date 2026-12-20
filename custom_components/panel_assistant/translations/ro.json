@@ -3609,8 +3609,8 @@
       "description": "Pe {panel}, Android nu permite folosirea altei aplicații ca ecran de pornire. Prin urmare, aplicația panoului nu va fi folosită ca ecran de pornire pe acest dispozitiv. Configurarea s-a încheiat, iar aplicația panoului funcționează în continuare.\n\nPași de remediere\n1. Nu trebuie să faci nimic pe panou. [Citește de ce]({help_url}), apoi alege „Ignoră”."
     },
     "panel_offline": {
-      "title": "{panel} has been offline for at least 24 hours",
-      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. Wait for the panel to answer again. This warning then clears by itself.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} este offline de cel puțin 24 de ore",
+      "description": "Panel Assistant nu a primit niciun răspuns de la {panel} de cel puțin 24 de ore.\n\n1. Verifică dacă panoul este alimentat cu energie electrică și conectat la rețea.\n2. Așteaptă ca panoul să răspundă din nou. Avertismentul va dispărea automat.\n\n[Află mai multe]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} nu s-a conectat încă la Home Assistant",

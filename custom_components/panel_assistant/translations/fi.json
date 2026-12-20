@@ -3609,8 +3609,8 @@
       "description": "Android ei salli toisen sovelluksen käyttöä aloitusnäyttönä laitteessa {panel}, joten paneelisovellus ei toimi sen aloitusnäyttönä. Käyttöönotto on valmis, ja paneelisovellus on yhä käynnissä.\n\nToimi näin:\n1. Paneelilla ei tarvitse tehdä mitään. [Lue, miksi]({help_url}) ja valitse sitten ”Sivuta”."
     },
     "panel_offline": {
-      "title": "{panel} has been offline for at least 24 hours",
-      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. Wait for the panel to answer again. This warning then clears by itself.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} on ollut offline-tilassa vähintään 24 tuntia",
+      "description": "Panel Assistant ei ole saanut vastausta paneelilta {panel} vähintään 24 tuntiin.\n\n1. Tarkista, että paneeli saa virtaa ja on yhteydessä verkkoon.\n2. Odota, että paneeli vastaa taas. Varoitus poistuu silloin itsestään.\n\n[Lisätietoja]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} ei ole muodostanut yhteyttä Home Assistantiin",

@@ -3609,8 +3609,8 @@
       "description": "{panel} 上的 Android 不允许使用其他应用作为主屏幕，因此面板应用不会成为该设备的主屏幕。设置已完成，面板应用仍在运行。\n\n解决方法：\n1. 无需在面板上执行任何操作。[了解原因]({help_url})，然后选择“忽略”。"
     },
     "panel_offline": {
-      "title": "{panel} has been offline for at least 24 hours",
-      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. Wait for the panel to answer again. This warning then clears by itself.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} 已离线至少 24 小时",
+      "description": "Panel Assistant 已有至少 24 小时未收到 {panel} 的响应。\n\n1. 检查面板是否已接通电源并连接到网络。\n2. 等待面板再次响应。届时此警告会自动消失。\n\n[了解更多]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} 尚未连接到 Home Assistant",

@@ -3609,8 +3609,8 @@
       "description": "Android на панелі {panel} не дозволяє використовувати інший застосунок як головний екран. Тому застосунок панелі не буде головним екраном на цьому пристрої. Налаштування завершено, і застосунок панелі продовжує працювати.\n\nЩоб виправити:\n1. На панелі нічого робити не потрібно. [Дізнайтеся чому]({help_url}), а потім виберіть «Ігнорувати»."
     },
     "panel_offline": {
-      "title": "{panel} has been offline for at least 24 hours",
-      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. Wait for the panel to answer again. This warning then clears by itself.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} не в мережі щонайменше 24 години",
+      "description": "Panel Assistant не отримує відповіді від панелі {panel} щонайменше 24 години.\n\n1. Перевірте, чи підключено панель до живлення та мережі.\n2. Зачекайте, доки панель знову відповість. Тоді це попередження зникне автоматично.\n\n[Докладніше]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} не підключилася до Home Assistant",
