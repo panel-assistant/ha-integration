@@ -97,7 +97,7 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
 
     def verified_apk(self, build: FeedBuild) -> bytes | None:
         """Keep the verified offer's bytes available for its install attempt."""
-        if self.data is not None and build in self.data.builds:
+        if self.data is not None and self.data.contains(build):
             apk = self._verified_apks.get(build.apk_sha256)
             if apk is not None and len(apk) == build.apk_size:
                 return apk
@@ -105,7 +105,7 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
 
     async def async_verify_build(self, build: FeedBuild) -> bytes | None:
         """Verify a selected authenticated candidate before offering its APK."""
-        if self.data is None or build not in self.data.builds:
+        if self.data is None or not self.data.contains(build):
             return None
         apk = self.verified_apk(build)
         if apk is not None:
@@ -123,7 +123,7 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
                 build.package_id,
             )
             return None
-        if self.data is None or build not in self.data.builds:
+        if self.data is None or not self.data.contains(build):
             return None
         self._verified_apks[build.apk_sha256] = apk
         return apk
@@ -131,12 +131,14 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
     async def _async_update_data(self) -> BuildFeed:
         try:
             session = async_get_clientsession(self.hass)
-            feed = await async_fetch_build_feed(session, self.feed_url)
+            feed = await async_fetch_build_feed(session, self.feed_url, renderers=True)
         except BuildFeedTooLargeError as err:
             raise UpdateFailed(str(err)) from err
         except BuildFeedError as err:
             raise UpdateFailed("The build feed could not be authenticated") from err
-        current_hashes = {build.apk_sha256 for build in feed.builds}
+        current_hashes = {
+            b.apk_sha256 for build in feed.builds for b in (build, *build.variants)
+        }
         cached = {
             sha256: apk
             for sha256, apk in self._verified_apks.items()
