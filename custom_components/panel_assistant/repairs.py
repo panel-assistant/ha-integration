@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-from dataclasses import asdict
 from functools import partial
 from typing import Any
 from urllib.parse import urlencode
@@ -57,7 +56,12 @@ from .install_executor import async_get_install_executor
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
 from .panel_operations import claim_panel_operation, release_panel_operation
-from .release import ReleaseArtifact, ReleaseResolutionError, is_feed_build_tag
+from .release import (
+    ReleaseArtifact,
+    ReleaseResolutionError,
+    artifact_record,
+    is_feed_build_tag,
+)
 from .release_catalog import async_resolve_install_choice
 from .repairs_failure import (
     ISSUE_ADB_AUTHORIZATION,
@@ -1090,7 +1094,17 @@ class InstallerFailureFlow(RepairsFlow):
                     current = await async_resolve_install_choice(self.hass, tag)
                 except ReleaseResolutionError as err:
                     raise RetrySafetyHold("retry_release_changed") from err
-                if json.dumps(asdict(current), sort_keys=True) != json.dumps(
+                # Retry only the approved digest, even if the release now
+                # advertises additional renderer builds.
+                current = next(
+                    (
+                        candidate
+                        for candidate in current.variants
+                        if candidate.sha256 == saved_artifact.get("sha256")
+                    ),
+                    current,
+                )
+                if json.dumps(artifact_record(current), sort_keys=True) != json.dumps(
                     saved_artifact, sort_keys=True
                 ):
                     raise RetrySafetyHold("retry_release_changed")

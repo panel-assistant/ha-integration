@@ -206,7 +206,7 @@ test('USB WebView provisioning fails closed without admission and refuses candid
   const handoff = startReleaseHandoff(hass, 'https://installer.example/', { windowObject: haWindow });
   const nonce = new URLSearchParams(opened.hash.slice(1)).get('nonce');
   const tick = () => new Promise(resolve => setImmediate(resolve));
-  openerProxy.postMessage({ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1 });
+  openerProxy.postMessage({ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1, rendererAdmit: 1 });
   await tick(); await tick();
   openerProxy.postMessage({ type: 'ha-paneld/usb-verified', nonce });
   await handoff.completion;
@@ -279,7 +279,7 @@ test('missing-version fallback route blocks legacy 1.0.9 popup before handoff an
   assert.deepEqual(popupMessages, []);
   assert.equal(legacyStates.at(-1), 'unavailable');
 
-  // 2) Real gate-capable popup (receiveReleaseHandoff) announces webviewAdmit: 1 on
+  // 2) Real gate-capable popup (receiveReleaseHandoff) announces webviewAdmit: 1, rendererAdmit: 1 on
   // the fallback root, passes the ready gate, and delivers the bundle to the popup.
   const responses = [jsonResp(metadata), new Response('apk')];
   const capableHandoff = startReleaseHandoff(
@@ -290,7 +290,7 @@ test('missing-version fallback route blocks legacy 1.0.9 popup before handoff an
   capableHandoff.completion.catch(() => {});
   const popupWindow = {
     isSecureContext: true, crypto: webcrypto, opener: openerProxy,
-    location: { hash: openedUrl.hash },
+    location: { hash: openedUrl.hash, search: openedUrl.search },
     addEventListener: (_, fn) => popupListeners.add(fn),
     removeEventListener: (_, fn) => popupListeners.delete(fn),
   };

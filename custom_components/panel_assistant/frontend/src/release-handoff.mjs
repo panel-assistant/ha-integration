@@ -50,6 +50,8 @@ export function receiveReleaseHandoff({ windowObject = window,
   verificationKey = undefined } = {}) {
   if (!options || !windowObject.opener || !windowObject.isSecureContext ||
       !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000) fail();
+  // An older opener has only the default APK and rejects unknown ready fields.
+  const rendererAware = new URLSearchParams(windowObject.location.search).get('renderer') === '1';
   const source = windowObject.opener;
   let stopped = false, received = false, timer, rejectCompletion, pending;
   const cleanup = () => { clearTimeout(timer); windowObject.removeEventListener('message', receive); };
@@ -149,7 +151,7 @@ export function receiveReleaseHandoff({ windowObject = window,
       if (stopped) return;
       clearTimeout(timer);
       reply('ha-paneld/usb-verified');
-      resolveCompletion(Object.freeze({ release, authenticate, chooseRenderer }));
+      resolveCompletion(Object.freeze({ release, authenticate, ...(rendererAware ? { chooseRenderer } : {}) }));
     } catch {
       if (stopped) return;
       stopped = true;
@@ -163,7 +165,8 @@ export function receiveReleaseHandoff({ windowObject = window,
   // Announce WebView policy admission capability so Home Assistant never hands
   // a bundle to an older installer copy that bypasses profile WebView caps.
   try {
-    source.postMessage({ type: 'ha-paneld/usb-ready', nonce: options.nonce, webviewAdmit: 1 }, options.origin);
+    source.postMessage({ type: 'ha-paneld/usb-ready', nonce: options.nonce, webviewAdmit: 1,
+      ...(rendererAware ? { rendererAdmit: 1 } : {}) }, options.origin);
   } catch { cancel(); }
   return Object.freeze({ completion, cancel });
 }

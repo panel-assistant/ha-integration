@@ -21,10 +21,10 @@ const metadata = () => ({ id: 'a'.repeat(32), tag: TAG, feed: btoa(String.fromCh
 const json = value => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-async function session({ rcTag = null, admission = () => json(metadata()), initial = metadata(),
+async function session({ choose = true, rcTag = null, admission = () => json(metadata()), initial = metadata(),
   selectedApk = apk, verificationKey = key } = {}) {
   const haListeners = new Set(), usbListeners = new Set(), calls = [], requests = [], replies = [];
-  let hash;
+  let hash, search;
   const child = { closed: false, postMessage(data, origin) {
     replies.push(data);
     for (const listener of usbListeners) void listener({ source: opener, origin: 'https://ha.example', data });
@@ -37,18 +37,20 @@ async function session({ rcTag = null, admission = () => json(metadata()), initi
     calls.push([url, init]);
     if (calls.length === 1) return json(initial);
     if (calls.length === 2) return new Response(selectedApk);
+    if (choose && calls.length === 3) return json(initial);
     return admission();
   } }, 'https://installer.example/', { rcTag, windowObject: {
     crypto, location: { origin: 'https://ha.example' },
     addEventListener: (_, fn) => haListeners.add(fn), removeEventListener: (_, fn) => haListeners.delete(fn),
-    open: url => { hash = new URL(url).hash; return child; },
+    open: url => { ({ hash, search } = new URL(url)); return child; },
   } });
-  const windowObject = { crypto, opener, isSecureContext: true, location: { hash },
+  const windowObject = { crypto, opener, isSecureContext: true, location: { hash, search },
     addEventListener: (_, fn) => usbListeners.add(fn), removeEventListener: (_, fn) => usbListeners.delete(fn) };
   const receiver = receiveReleaseHandoff({ windowObject, verificationKey, timeoutMs: 1000 });
   let accepted;
   try {
     [accepted] = await Promise.all([receiver.completion, sender.completion]);
+    if (choose) await accepted.chooseRenderer(adb, panel);
   } catch (error) {
     receiver.cancel();
     sender.cancel();
@@ -63,8 +65,8 @@ test('PA default feed admission preserves the original default and binds exact b
   try {
     assert.equal(f.release.descriptor.releaseTag, TAG);
     await f.authenticate(); await f.authenticate();
-    assert.equal(f.calls.length, 4);
-    assert.ok(f.calls.filter(([, init]) => init.method === 'POST').every(([, init]) => init.body === '{}'));
+    assert.equal(f.calls.length, 5);
+    assert.ok(f.calls.slice(2).every(([, init]) => !JSON.parse(init.body).release_candidate));
     const requests = f.requests.filter(message => message.type === 'ha-paneld/usb-admission');
     assert.equal(requests.length, 2);
     assert.notEqual(requests[0].requestId, requests[1].requestId);
@@ -78,7 +80,7 @@ test('an explicit feed choice remains explicit on fresh live PA admission', asyn
   const f = await session({ rcTag: TAG });
   try {
     await f.authenticate();
-    assert.equal(f.calls.at(-1)[1].body, `{"release_candidate":"${TAG}"}`);
+    assert.equal(JSON.parse(f.calls.at(-1)[1].body).release_candidate, TAG);
   } finally { f.close(); }
 });
 
@@ -191,7 +193,7 @@ for (const phase of ['staging', 'installing']) for (const changedArtifact of [fa
     await assert.rejects(ports[phase === 'staging' ? 'stage' : 'install'](receipt, authenticated),
       changedArtifact ? /artifact_changed/ : /handoff_invalid/);
     assert.ok(!commands.some(command => command === 'sync:' || command.includes('HAPANELD_INSTALL_BEGIN:')));
-    assert.equal(f.calls.length, 4, 'fresh PA admission occurred after the final panel read');
+    assert.equal(f.calls.length, 5, 'fresh PA admission occurred after the final panel read');
   } finally { f.close(); }
 });
 
@@ -223,13 +225,13 @@ for (const [tag, rcTag] of [['v0.9.8', 'v0.9.8'], ['v0.9.8-rc2', null]]) {
       doc.builds[0].versionName = tag.slice(1);
       for (const asset of doc.builds[0].variants) asset.apkPath = `ha-paneld-${tag}-${asset.abi}.gecko.bin`;
     }, initial, pair.privateKey);
-    const responses = [json(initial), json(variant), new Response(payload), json(variant)];
-    const f = await session({ rcTag, initial, verificationKey: pair.publicKey, admission: () => responses.shift() });
+    const responses = [json(variant), new Response(payload), json(variant)];
+    const f = await session({ choose: false, rcTag, initial, verificationKey: pair.publicKey, admission: () => responses.shift() });
     try {
       assert.equal(f.release.descriptor.releaseTag, tag);
-      await f.authenticate();
-      assert.equal(f.calls.at(-1)[1].body, rcTag === null ? '{}' : JSON.stringify({ release_candidate: tag }));
+      await assert.rejects(f.authenticate(), /handoff_invalid/);
       const chosen = await f.chooseRenderer(adb, panel);
+      assert.equal(JSON.parse(f.calls[2][1].body).release_candidate ?? null, rcTag);
       assert.equal(chosen.descriptor.apkName, `ha-paneld-${tag}-arm64-v8a.gecko.bin`);
       assert.equal((await f.authenticate()).descriptor.apkSha256, variant.apk_sha256);
     } finally { f.close(); }
@@ -262,7 +264,7 @@ test('USB preview selects the signed matching ABI and every admission retains th
   const payload = new Uint8Array(64 * 1024 * 1024 + 1);
   const variant = await variantResponse(payload);
   const responses = [json(variant), new Response(payload), json(variant), json(metadata())];
-  const f = await session({ admission: () => responses.shift() });
+  const f = await session({ choose: false, admission: () => responses.shift() });
   try {
     const selected = await f.chooseRenderer(adb, panel);
     assert.equal(selected.descriptor.renderer, 'gecko');
@@ -284,7 +286,7 @@ for (const [name, mutate] of [
 ]) test(`USB refuses even a signed renderer manifest with ${name}`, async () => {
   const payload = apkOf(43);
   const responses = [json(await variantResponse(payload, mutate)), new Response(payload)];
-  const f = await session({ admission: () => responses.shift() });
+  const f = await session({ choose: false, admission: () => responses.shift() });
   try { await assert.rejects(f.chooseRenderer(adb, panel), /authenticated/); }
   finally { f.close(); }
 });

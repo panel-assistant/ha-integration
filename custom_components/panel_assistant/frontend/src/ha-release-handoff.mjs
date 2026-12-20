@@ -229,7 +229,7 @@ export function startReleaseHandoff(hass, installerUrl, {
         !fullMatch(/[0-9a-f]{32}/, data.requestId)) return;
     let admitted = false;
     try {
-      requireValid(data.tag === delivered.bundle.tag && data.apkSha256 === deliveredSha256);
+      requireValid(selectedPanel && !choosing && data.tag === delivered.bundle.tag && data.apkSha256 === deliveredSha256);
       const signal = AbortSignal.timeout(Math.min(timeoutMs, 10000));
       const metadata = await currentMetadata(selectedPanel, signal);
       requireValid(!choosing && metadata.apk_sha256 === data.apkSha256 &&
@@ -356,12 +356,17 @@ export function startReleaseHandoff(hass, installerUrl, {
       return;
     }
     if (event.data?.type === 'ha-paneld/usb-ready' && event.data.nonce === nonce) {
-      if (exactKeys(event.data, ['type', 'nonce', 'webviewAdmit']) && event.data.webviewAdmit === 1) {
+      if (exactKeys(event.data, ['type', 'nonce', 'webviewAdmit', 'rendererAdmit']) &&
+          event.data.webviewAdmit === 1 && event.data.rendererAdmit === 1) {
         if (!acceptedReady && !finished) { acceptedReady = true; void deliver(); }
         // The same window reloaded: hand it the same verified bytes again.
-        else if (delivered && !child.closed) child.postMessage(delivered, targetOrigin);
-      } else if (exactKeys(event.data, ['type', 'nonce']) && !finished) {
-        // An older installer copy without WebView policy admission must never receive a bundle.
+        else if (delivered && !child.closed) {
+          selectedPanel = undefined;
+          child.postMessage(delivered, targetOrigin);
+        }
+      } else if (!finished && (exactKeys(event.data, ['type', 'nonce']) ||
+          exactKeys(event.data, ['type', 'nonce', 'webviewAdmit']))) {
+        // An older installer copy without both policy checks must never receive a bundle.
         finish('unavailable');
       }
       return;
@@ -379,6 +384,7 @@ export function startReleaseHandoff(hass, installerUrl, {
     requireValid(!url.username && !url.password && !url.hash &&
       (url.protocol === 'https:' || (url.protocol === 'http:' &&
         ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))), 'invalid_destination');
+    url.searchParams.set('renderer', '1');
     url.searchParams.set('lang', frontendLocale(language));
     targetOrigin = url.origin;
     nonce = newNonce(windowObject.crypto);

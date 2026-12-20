@@ -542,8 +542,8 @@ async def async_download_build(
         )
     except ReleaseResolutionError as err:
         raise BuildDownloadError from err
-    # The fetch already refused anything longer than the signed size, and a
-    # shorter body cannot carry the signed hash.
+    if len(body) != maximum_bytes:
+        raise BuildFeedError
     # Hashed in the executor: a whole APK would hold the event loop.
     digest = await hass.async_add_executor_job(_sha256_hex, body)
     if digest != artifact.sha256:

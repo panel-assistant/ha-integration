@@ -254,6 +254,7 @@ test('the installer window accepts a build tag and exactly the feed bundle shape
   };
   const accepted = await deliver({ bundle: signed, apk: new Blob([apkOf(772)]) });
   const { release: verified } = await accepted.handoff.completion;
+  assert.equal((await accepted.handoff.completion).chooseRenderer, undefined, "legacy opener stays default-only");
   assert.equal(verified.kind, 'authenticated-apk-bytes');
   assert.equal(verified.descriptor.releaseTag, buildTag(772));
   assert.deepEqual(accepted.replies, ['ha-paneld/usb-ready', 'ha-paneld/usb-verified']);
