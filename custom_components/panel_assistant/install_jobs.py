@@ -72,7 +72,7 @@ from .install_receipt import (
     install_plan_sha256,
 )
 from .release import (
-    _MAX_APK_BYTES,
+    _MAX_RENDERER_APK_BYTES,
     _SHA256_PATTERN,
     unique_json_object,
 )
@@ -1202,7 +1202,7 @@ class InstallJobManager:
             parsed_actual = (
                 None
                 if actual_apk_bytes is None
-                else _integer(actual_apk_bytes, 1, _MAX_APK_BYTES)
+                else _integer(actual_apk_bytes, 1, _MAX_RENDERER_APK_BYTES)
             )
             parsed_health = (
                 None if health_checked_at is None else _timestamp(health_checked_at)

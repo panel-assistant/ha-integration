@@ -120,7 +120,9 @@ from .home_chooser import HOME_QUERY as _HOME_QUERY
 from .install_network import is_allowed_install_address
 from .previous_home import transfer_previous_home
 from .release import (
-    _MAX_APK_BYTES,
+    _MAX_RENDERER_APK_BYTES as _MAX_APK_BYTES,
+)
+from .release import (
     _SHA256_PATTERN,
     InstallDescriptor,
     install_descriptor_valid,

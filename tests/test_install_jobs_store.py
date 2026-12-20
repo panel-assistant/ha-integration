@@ -945,3 +945,31 @@ def test_durable_job_reader_rejects_symlink_and_excessive_file(
     store_path.chmod(0o600)
     with pytest.raises(InstallJobStoreError):
         _REAL_DURABLE_JOBS_READER(str(store_path))
+
+
+@pytest.mark.parametrize("abi", ["arm64-v8a", "armeabi-v7a"])
+async def test_restart_retains_single_abi_gecko_install(
+    hass: HomeAssistant, abi: str
+) -> None:
+    """The selected APK identity survives a restart before execution."""
+    from custom_components.panel_assistant.app_identity import (
+        LAUNCH_COMPONENTS,
+        PACKAGE_ID,
+    )
+
+    selected = replace(
+        durable_receipt().artifact,
+        package_id=PACKAGE_ID,
+        launch_component=next(iter(LAUNCH_COMPONENTS[PACKAGE_ID])),
+        apk_name=f"ha-paneld-v0.1.0-{abi}.gecko.bin",
+        supported_abis=(abi,),
+        apk_size=220 * 1024 * 1024,
+    )
+    receipt, _ = await create(
+        InstallJobManager(hass, now=Clock()),
+        install_target=replace(target(), primary_abi=abi),
+        install_artifact=selected,
+    )
+    resumed = await InstallJobManager(hass, now=Clock()).async_get(receipt.job_id)
+    assert resumed == receipt
+    assert resumed.artifact == selected
