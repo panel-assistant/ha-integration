@@ -180,7 +180,7 @@
     "installErrorBusy": "The panel is busy with another install. Wait a minute, then try again.",
     "installErrorStorage": "This browser couldn’t save its progress. Allow this site to store data, then try again.",
     "installErrorTarget": "A different panel was connected. Plug in the same panel and try again.",
-    "installErrorRootAmbiguous": "The installer couldn’t tell whether ADB runs with root access on this panel, so it stopped without changing anything.",
+    "installErrorRootAmbiguous": "The installer couldn't verify root access over USB, so it stopped.",
     "installErrorArtifact": "The app download couldn’t be checked. Go back to Home Assistant and start again.",
     "installErrorNotClean": "This panel already has the app. Update it from Home Assistant instead.",
     "installErrorIncompatible": "This panel can’t run this version of the app.",

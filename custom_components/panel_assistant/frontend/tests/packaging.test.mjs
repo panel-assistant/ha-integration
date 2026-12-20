@@ -73,8 +73,7 @@ test('progress only ever moves forward and never names an internal phase', () =>
 // Source-text reason: the shipped HTML defines the installer's initial action and
 // disclosure controls before its script loads; this checks that static contract.
 test('nothing the person reads mentions internals, JSON or terminal vocabulary', () => {
-  const { installErrorRootAmbiguous, ...errors } = ENGLISH_MESSAGES.errors;
-  const shown = [installErrorRootAmbiguous.replace('ADB', ''), ...Object.values(errors), ...Object.values(ENGLISH_MESSAGES.installer),
+  const shown = [...Object.values(ENGLISH_MESSAGES.errors), ...Object.values(ENGLISH_MESSAGES.installer),
     ...Object.values(ENGLISH_MESSAGES.haInstall)].join('\n');
   for (const word of ['JSON', 'receipt', 'descriptor', 'sha256', 'SHA-256', 'phase', 'adb', 'ADB',
     'shell', 'reconcile', 'quarantine', 'MQTT', 'signature', 'checksum']) {
@@ -95,7 +94,7 @@ test('the page offers one primary action per step and no consent checkboxes', ()
 
 test('uncertain ADB root access is distinct from connecting a different panel', () => {
   assert.equal(ENGLISH_MESSAGES.errors[errorView('root_state_ambiguous')],
-    'The installer couldn’t tell whether ADB runs with root access on this panel, so it stopped without changing anything.');
+    "The installer couldn't verify root access over USB, so it stopped.");
   assert.equal(ENGLISH_MESSAGES.errors[errorView('target_changed')],
     'A different panel was connected. Plug in the same panel and try again.');
 });
