@@ -764,8 +764,14 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         if not self._has_install_route():
             return None
         artifact = self._offer.host_release()
+        # The dialog task does not inherit a catch-up install's release pin.
+        attempt = self._progress.attempt
+        if attempt and artifact and self._offer.label(artifact) != attempt.latest:
+            artifact = self._offer.paired_release()
+            if artifact and self._offer.label(artifact) != attempt.latest:
+                artifact = None
         if artifact is None:
-            return None
+            return self.release_summary
         snapshot: PanelSnapshot | None = self.coordinator.data
         notes = await async_app_release_notes(
             self.hass,
