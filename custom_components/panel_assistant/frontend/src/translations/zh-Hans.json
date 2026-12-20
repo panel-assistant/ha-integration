@@ -180,6 +180,7 @@
     "installErrorBusy": "面板正在进行另一项安装。请等待一分钟后重试。",
     "installErrorStorage": "此浏览器无法保存进度。请允许此网站存储数据，然后重试。",
     "installErrorTarget": "连接了另一个面板。请连接原来的面板后重试。",
+    "installErrorRootAmbiguous": "安装程序无法通过 USB 验证 root 权限，因此已停止运行。",
     "installErrorArtifact": "无法校验下载的应用。请返回 Home Assistant 重新开始。",
     "installErrorNotClean": "此面板上已有该应用。请通过 Home Assistant 更新。",
     "installErrorIncompatible": "此面板无法运行此版本的应用。",

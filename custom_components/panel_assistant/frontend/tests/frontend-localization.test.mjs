@@ -9,10 +9,7 @@ test('every admitted frontend catalogue preserves English coverage and placehold
   const count = (text, literal) => text.split(literal).length - 1;
   for (const [language, catalogue] of Object.entries(FRONTEND_TRANSLATIONS)) {
     for (const [group, english] of Object.entries(ENGLISH_MESSAGES)) {
-      // Only this new message may use English until translations arrive.
-      const expected = group === 'errors'
-        ? { installErrorRootAmbiguous: english.installErrorRootAmbiguous, ...catalogue[group] }
-        : catalogue[group];
+      const expected = catalogue[group];
       const requiredKeys = keys => keys.filter(key => !key.includes('.')).sort();
       assert.deepEqual(requiredKeys(Object.keys(expected)), requiredKeys(Object.keys(english)), `${language}.${group}`);
       assert.deepEqual(frontendMessages(group, language), expected, `${language}.${group} must not silently fall back`);

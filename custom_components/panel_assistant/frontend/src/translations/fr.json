@@ -180,6 +180,7 @@
     "installErrorBusy": "Le panneau est occupé par une autre installation. Attendez une minute, puis réessayez.",
     "installErrorStorage": "Ce navigateur n’a pas pu enregistrer sa progression. Autorisez ce site à stocker des données, puis réessayez.",
     "installErrorTarget": "Un autre panneau a été connecté. Branchez le même panneau et réessayez.",
+    "installErrorRootAmbiguous": "Le programme d’installation n’a pas pu vérifier l’accès root via USB et s’est donc arrêté.",
     "installErrorArtifact": "Le téléchargement de l’application n’a pas pu être vérifié. Retournez dans Home Assistant et recommencez.",
     "installErrorNotClean": "L’application est déjà sur ce panneau. Mettez-la plutôt à jour depuis Home Assistant.",
     "installErrorIncompatible": "Ce panneau ne peut pas exécuter cette version de l’application.",

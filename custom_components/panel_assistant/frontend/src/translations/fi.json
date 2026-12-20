@@ -180,6 +180,7 @@
     "installErrorBusy": "The panel is busy with another install. Wait a minute, then try again.",
     "installErrorStorage": "This browser couldn’t save its progress. Allow this site to store data, then try again.",
     "installErrorTarget": "A different panel was connected. Plug in the same panel and try again.",
+    "installErrorRootAmbiguous": "Asennusohjelma ei pystynyt varmistamaan pääkäyttäjän oikeuksia USB-yhteyden kautta, joten se pysähtyi.",
     "installErrorArtifact": "The app download couldn’t be checked. Go back to Home Assistant and start again.",
     "installErrorNotClean": "This panel already has the app. Update it from Home Assistant instead.",
     "installErrorIncompatible": "Tässä paneelissa ei voi käyttää tätä sovellusversiota.",

@@ -180,6 +180,7 @@
     "installErrorBusy": "Het paneel is bezig met een andere installatie. Wacht een minuut en probeer het opnieuw.",
     "installErrorStorage": "Deze browser kon de voortgang niet opslaan. Sta toe dat deze site gegevens opslaat en probeer het opnieuw.",
     "installErrorTarget": "Er is een ander paneel aangesloten. Sluit hetzelfde paneel aan en probeer het opnieuw.",
+    "installErrorRootAmbiguous": "Het installatieprogramma kon de roottoegang via USB niet verifiëren en is daarom gestopt.",
     "installErrorArtifact": "De app-download kon niet worden gecontroleerd. Ga terug naar Home Assistant en begin opnieuw.",
     "installErrorNotClean": "De app staat al op dit paneel. Werk de app in plaats daarvan bij vanuit Home Assistant.",
     "installErrorIncompatible": "Dit paneel kan deze versie van de app niet uitvoeren.",
