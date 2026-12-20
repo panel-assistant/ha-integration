@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readBounded } from '../src/bounded-stream.mjs';
-import { installProgress } from '../src/install-view.mjs';
+import { errorView, installProgress } from '../src/install-view.mjs';
 import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
 import { WIZARD_CSS, BRAND_HTML } from '../src/wizard-look.mjs';
 
@@ -90,4 +90,11 @@ test('the page offers one primary action per step and no consent checkboxes', ()
   for (const step of html.match(/<section id="step-[^"]+"[^]*?<\/section>/g)) {
     assert.ok((step.match(/class="[^"]*\bwiz-primary\b/g) ?? []).length <= 1, 'a step never offers two primary actions');
   }
+});
+
+test('uncertain ADB root access is distinct from connecting a different panel', () => {
+  assert.equal(ENGLISH_MESSAGES.errors[errorView('root_state_ambiguous')],
+    "The installer couldn't verify root access over USB, so it stopped.");
+  assert.equal(ENGLISH_MESSAGES.errors[errorView('target_changed')],
+    'A different panel was connected. Plug in the same panel and try again.');
 });

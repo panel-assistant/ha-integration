@@ -37,7 +37,7 @@ const ERRORS = Object.freeze({
   job_unavailable: 'installErrorStorage',
   transaction_missing: 'installErrorStorage',
   target_changed: 'installErrorTarget',
-  root_state_ambiguous: 'installErrorTarget',
+  root_state_ambiguous: 'installErrorRootAmbiguous',
   artifact_changed: 'installErrorArtifact',
   installed_artifact_mismatch: 'installErrorArtifact',
   target_not_clean: 'installErrorNotClean',
