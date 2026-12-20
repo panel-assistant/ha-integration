@@ -1,4 +1,4 @@
-"""A pending Gecko APK needs proof of the running engine at its exact build."""
+"""A pending APK needs proof of the running engine at its exact build."""
 
 from dataclasses import replace
 from unittest.mock import AsyncMock
@@ -25,13 +25,22 @@ from .test_renderer_order import _webview
 
 @pytest.mark.parametrize("submitted", [True, False])
 @pytest.mark.parametrize(
-    ("code", "engine", "pending"),
-    [(772, "webview", True), (772, "gecko", False), (773, "webview", False)],
+    ("target", "code", "engine", "pending"),
+    [
+        ("gecko", 772, "webview", True),
+        ("gecko", 772, "gecko", False),
+        ("gecko", 773, "webview", False),
+        ("webview", 772, "gecko", True),
+        ("webview", 772, "webview", False),
+        ("webview", 773, "gecko", False),
+    ],
 )
-async def test_pending_gecko_repair_after_reinstall(
-    hass, submitted, code, engine, pending
+async def test_pending_renderer_repair_after_reinstall(
+    hass, submitted, target, code, engine, pending
 ):
-    gecko = replace(_build(772), renderer="gecko", abi="arm64-v8a", apk_sha256="d" * 64)
+    build = _build(772)
+    if target == "gecko":
+        build = replace(build, renderer="gecko", abi="arm64-v8a", apk_sha256="d" * 64)
     entity, client = _entity(hass, feed=_feed_data(code))
     entry = hass.config_entries.async_get_entry("entry-id")
     hass.config_entries.async_update_entry(entry, data={CONF_ADDRESS: "panel.local"})
@@ -47,15 +56,20 @@ async def test_pending_gecko_repair_after_reinstall(
         webview=replace(_webview(), renderer_engine=engine),
     )
     issue = panel_failure_issue_id("update:entry-id")
-    artifact = feed_release_artifact(gecko)
+    artifact = feed_release_artifact(build)
     if submitted:
-        await async_record_apk_submission(hass, "entry-id", gecko.label, artifact)
+        await async_record_apk_submission(hass, "entry-id", build.label, artifact)
     await async_record_update_failure(
         hass,
         "entry-id",
         "Test panel",
-        gecko.label,
-        RuntimeError("timed out waiting for restart"),
+        build.label,
+        RuntimeError(
+            "restart timed out"
+            if submitted
+            else "transfer interrupted before submission"
+        ),
+        apk_attempt_scoped=True,
         artifact=artifact_record(artifact),
     )
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue) is not None

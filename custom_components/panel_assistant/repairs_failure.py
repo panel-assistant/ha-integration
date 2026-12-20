@@ -1165,7 +1165,7 @@ def requires_app_completion_proof(
             event.get("apk_submission") is True
             or _verified_app_bundle(event)
             or saved_panel_install_reason(event) is not None
-            or _saved_target_renderer(event.get("artifact")) == "gecko"
+            or _saved_target_renderer(event.get("artifact")) is not None
         )
     )
 
@@ -1192,10 +1192,11 @@ def _saved_target_code(target: str, artifact: object) -> int | None:
     return parse_build_request(target)
 
 
-def _saved_target_renderer(artifact: object) -> str:
+def _saved_target_renderer(artifact: object) -> str | None:
+    """A staging failure can name either APK before a submission is saved."""
     descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
     abis = descriptor.get("supported_abis") if isinstance(descriptor, dict) else None
-    return renderer_for_abis(abis) if isinstance(abis, (list, tuple)) else "webview"
+    return renderer_for_abis(abis) if isinstance(abis, (list, tuple)) and abis else None
 
 
 def _saved_target_package(artifact: object) -> str:
@@ -1632,9 +1633,10 @@ async def async_clear_update_failure_if_installed(
                 return
             # Same-code APKs share a version but can run different engines.
             # A verified successor may legitimately switch engines.
-            if running_renderer(status) != _saved_target_renderer(
-                previous.get("artifact")
-            ) and matches(previous, record, successor=False):
+            expected = _saved_target_renderer(previous.get("artifact")) or "webview"
+            if running_renderer(status) != expected and matches(
+                previous, record, successor=False
+            ):
                 return
             proved_record = record
 
