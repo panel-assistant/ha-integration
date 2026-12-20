@@ -35,7 +35,12 @@ from .session_carrier import UpdateCarrier
 from .status import PanelStatus, home_ui_allows
 from .transport_sessions import async_get_sessions
 from .update_coordinator import PanelUpdateCoordinator
-from .update_errors import UPDATE_LOGGER, _update_error, refusal_error
+from .update_errors import (
+    UPDATE_LOGGER,
+    PanelInstallFailureError,
+    _update_error,
+    refusal_error,
+)
 
 _ANDROID_DOWNLOAD_MAX_SECONDS = 10 * 60
 _ANDROID_CONFIRMATION_MAX_SECONDS = 5 * 60
@@ -274,6 +279,8 @@ class UpdateProgress:
             return
         entry = hass.config_entries.async_get_entry(self._entry_id)
         panel = panel_display_name(hass, entry) if entry is not None else "This panel"
+        if operation.message.startswith("install failed"):
+            raise PanelInstallFailureError(panel, operation)
         # Raise the translated action error directly. A cancellation is not a
         # version-order refusal and must never trigger the staged ADB crossover.
         raise refusal_error(panel, UpdateRejectedError(operation.message))
@@ -479,15 +486,17 @@ class UpdateProgress:
                         if code is not None:
                             return code, (health.version, health.build)
                         return None
-            # The session carries no install status yet, so a refusal after
-            # the commit there shows only when this wait ends.
-            if watch_refusal and not session:
+            if watch_refusal:
                 try:
-                    install = await coordinator.client.async_get_panel_install_status()
+                    install = await panel.async_get_panel_install_status()
                 except HaPaneldError:
                     install = None
                 # A started install resets the message, so a refusal is final.
-                if install is not None and install.message.startswith("refused ("):
+                if (
+                    not session
+                    and install is not None
+                    and install.message.startswith("refused (")
+                ):
                     raise UpdateRejectedError(install.message)
                 self._raise_finished_failure(hass, install, "APK")
                 if confirmation_deadline is None:

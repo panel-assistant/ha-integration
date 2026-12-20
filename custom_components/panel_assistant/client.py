@@ -315,6 +315,7 @@ class PanelInstallStatus:
     # An unreadable restore journal confirms neither interruption nor recovery.
     restore_interrupted: bool = False
     restore_recovered: bool = False
+    install_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -598,7 +599,25 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
         else {}
     )
     interrupted = custody is True or legacy_result.get("interrupted") is True
+    install_reason = None
+    if (
+        not running
+        and component == "APK"
+        and isinstance(presentation, dict)
+        and isinstance(params := presentation.get("params"), dict)
+        and "install_reason" in params
+    ):
+        reason = params["install_reason"]
+        # An unknown rejection must not be mistaken for a legacy (untyped) one.
+        install_reason = (
+            reason
+            if presentation.get("code")
+            in ("install-retryable-failure", "install-durable-rejection")
+            and reason in ("staging_failed", "helper_failure")
+            else "other"
+        )
     return PanelInstallStatus(
+        install_reason=install_reason,
         running=running,
         component=component,
         awaiting_confirmation=awaiting,

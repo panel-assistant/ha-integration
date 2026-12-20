@@ -57,6 +57,7 @@ from .repairs_update_route import async_confirm_update_route
 from .session_carrier import SessionCarrier, UpdateCarrier
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
+    PanelInstallFailureError,
     _KeyedUpdateRefusalError,
     _update_error,
     _UpdateRefusalError,
@@ -75,6 +76,8 @@ from .update_route import (
 
 # A panel's refusal of a build its own order ranks lower (panelUpdateRefusal).
 _DOWNGRADE_REFUSAL = "panel-app downgrades are not permitted"
+LEGACY_HELPER_FAILURE = "install failed: daemon install failed"
+_VERIFIER_UNAVAILABLE = "install failed: the root helper could not run APK verification"
 
 
 def _write_update_apk(apk: bytes) -> Path:
@@ -164,15 +167,20 @@ class BuildDelivery:
         apk: bytes | None = None,
     ) -> None:
         """Back up, verify, upload and commit one signed build, then prove it."""
-        if self._coordinator.identity_mismatch:
+        coordinator = self._coordinator
+        if coordinator.identity_mismatch:
             raise _update_error("update_unavailable", "The panel identity has changed")
         if not self._offer.allowed(artifact):
             raise _update_error(
                 "update_unavailable", "The requested update is unavailable"
             )
+        session = coordinator._session()
+        entry = hass.config_entries.async_get_entry(self._entry_id)
+        address = entry.data.get(CONF_ADDRESS) if entry else None
+        identity = entry.unique_id if entry else None
         carrier = self._carrier(hass)
         route = ROUTE_SESSION if self.session else ROUTE_STAGED
-        snapshot: PanelSnapshot | None = self._coordinator.data
+        snapshot: PanelSnapshot | None = coordinator.data
         descriptor = artifact.descriptor
         if snapshot is None or descriptor is None:
             # Nothing has been read from the panel, so there is no build to
@@ -256,27 +264,71 @@ class BuildDelivery:
         self._progress.enter("installing")
         try:
             await self.async_wait_for_build(hass, artifact, before, watch_refusal=True)
-        except UpdateRejectedError as refusal:
-            # A panel whose own rule refuses a higher build (its version-name
-            # order predates build-number order) can only be crossed by
-            # Android's installer, which orders by build number alone.
-            adb = (
-                await async_adb_route(
-                    hass,
-                    self._entry_id,
-                    self._coordinator,
-                    self._offer,
-                    self._panel_name,
+        except (UpdateRejectedError, PanelInstallFailureError) as refusal:
+            helper = isinstance(refusal, PanelInstallFailureError)
+            installed = snapshot.health.version_code
+            if installed is None and not helper:
+                installed = self._installed_code()
+            if installed is None or not 0 < installed < descriptor.version_code:
+                raise
+            if isinstance(refusal, PanelInstallFailureError):
+                # Remove once the old helpers that cannot run the verifier
+                # on Android 10+ are no longer in use.
+                result = refusal.operation
+                if not (
+                    (
+                        result.install_reason == "staging_failed"
+                        and result.message == _VERIFIER_UNAVAILABLE
+                    )
+                    or (
+                        result.install_reason in (None, "helper_failure")
+                        and result.message == LEGACY_HELPER_FAILURE
+                        and snapshot.health.version in ("1.0.10", "1.0.11")
+                    )
+                ):
+                    raise
+            elif _DOWNGRADE_REFUSAL not in str(refusal):
+                # Older panels sometimes order higher builds as downgrades.
+                raise
+
+            def retry_guard() -> bool:
+                # The refresh in the wait proves the stored address against
+                # the session. ADB admission then pins that address to this app.
+                current = coordinator.data
+                if current is None or any(
+                    state.status and state.status.network_adb_managed
+                    for state in (snapshot, current)
+                ):
+                    return False
+                return (
+                    coordinator.reachable
+                    and coordinator.last_update_success
+                    and not coordinator.identity_mismatch
+                    and coordinator._session() is session
+                    and hass.config_entries.async_get_entry(self._entry_id) is entry
+                    and (
+                        entry is None
+                        or (
+                            entry.unique_id == identity
+                            and entry.data.get(CONF_ADDRESS) == address
+                        )
+                    )
+                    and current.health.discovery_id == snapshot.health.discovery_id
+                    and current.health.panel_id == snapshot.health.panel_id
+                    and current.health.package == snapshot.health.package
+                    and current.health.build == snapshot.health.build
+                    and current.health.version == snapshot.health.version
+                    and current.health.version_code == snapshot.health.version_code
                 )
-                if _DOWNGRADE_REFUSAL in str(refusal)
-                and descriptor is not None
-                and (
-                    installed := snapshot.health.version_code or self._installed_code()
-                )
-                and descriptor.version_code > installed
-                else None
+
+            if helper and not retry_guard():
+                raise
+            adb = await async_adb_route(
+                hass, self._entry_id, coordinator, self._offer, self._panel_name
             )
-            if adb is None:
+            if adb is None or (
+                helper and (adb[0].android_sdk < 29 or not retry_guard())
+            ):
                 raise
             _LOGGER.info(
                 "%s refused %s (%s); installing it over ADB",
@@ -284,7 +336,13 @@ class BuildDelivery:
                 artifact.tag,
                 refusal,
             )
-            await self.async_deliver_adb(hass, artifact, *adb, apk=apk)
+            await self.async_deliver_adb(
+                hass,
+                artifact,
+                *adb,
+                apk=apk,
+                verified_backup_guard=retry_guard if helper else None,
+            )
 
     async def _async_backup_panel(self, hass: HomeAssistant) -> None:
         """Keep the existing verified backup gate for both install routes."""
@@ -320,6 +378,7 @@ class BuildDelivery:
         credential: AdbCredential,
         *,
         apk: bytes | None = None,
+        verified_backup_guard: Callable[[], bool] | None = None,
     ) -> None:
         """Send one signed replacement through the already-authorized ADB peer."""
         descriptor = artifact.descriptor
@@ -339,7 +398,8 @@ class BuildDelivery:
             )
         before = (snapshot.health.build, snapshot.health.package)
         entry = hass.config_entries.async_get_entry(self._entry_id)
-        await self._async_backup_panel(hass)
+        if verified_backup_guard is None:
+            await self._async_backup_panel(hass)
         if apk is None:
             try:
                 apk = await async_download_build(
@@ -360,6 +420,7 @@ class BuildDelivery:
         fresh_target, fresh_credential = fresh if fresh else (None, None)
         if (
             not self._offer.allowed(artifact)
+            or (verified_backup_guard is not None and not verified_backup_guard())
             or fresh_target != target
             or fresh_credential is None
             or fresh_credential.generation_id != credential.generation_id
@@ -368,6 +429,15 @@ class BuildDelivery:
                 "update_unavailable",
                 "The requested Panel Assistant update is unavailable",
             )
+
+        async def before_install() -> None:
+            await self._offer.async_admit(artifact)
+            if verified_backup_guard is not None and not verified_backup_guard():
+                raise _update_error(
+                    "panel_changed_during_update",
+                    "The panel changed while preparing the update",
+                )
+
         try:
             async with _async_update_apk_file(hass, apk) as apk_path:
                 outcome = await async_update_installed_apk(
@@ -375,7 +445,7 @@ class BuildDelivery:
                     credential.signer,
                     descriptor,
                     apk_path,
-                    before_install=lambda: self._offer.async_admit(artifact),
+                    before_install=before_install,
                 )
         except InstallAdbError as err:
             raise _update_error(

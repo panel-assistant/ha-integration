@@ -517,6 +517,60 @@ async def test_a_reachable_managed_panel_still_updates_over_http(
     assert entity.extra_state_attributes == {"update_route": "staged_by_home_assistant"}
 
 
+@pytest.mark.parametrize("same_panel", [True, False])
+async def test_session_verifier_retry_needs_the_stored_address_to_answer_as_this_panel(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch, same_panel: bool
+) -> None:
+    from custom_components.panel_assistant import update_route
+    from custom_components.panel_assistant.adb_protocol import InstallOutcome
+
+    from .test_feed_update import _authorized_adb
+
+    entity, panel = offline
+    client = entity.coordinator.client
+    install = _authorized_adb(entity, MagicMock(), monkeypatch)
+
+    async def commit(_args: Any) -> list[Answer]:
+        # The stored address answers again only after the session carried the APK.
+        health = _health(*OLD)
+        if not same_panel:
+            health = health.replace(DID, "e" * 64)
+        client.async_get_health.side_effect = None
+        client.async_get_health.return_value = parse_health_response(health)
+        return [("applied", None, {"status": "started"})]
+
+    result = {
+        "running": False,
+        "component": "APK",
+        "message": "install failed: the root helper could not run APK verification",
+        "presentation": {
+            "code": "install-retryable-failure",
+            "params": {"install_reason": "staging_failed"},
+        },
+    }
+    panel.answers["install.apk.commit"] = commit
+    panel.answers["install.status"] = AsyncMock(
+        return_value=[("applied", None, result)]
+    )
+
+    async def replace_app(*_args: Any, before_install: Any) -> InstallOutcome:
+        await before_install()
+        panel.build = NEW
+        return InstallOutcome.INSTALLED
+
+    install.side_effect = replace_app
+    if same_panel:
+        await _install(entity)
+        install.assert_awaited_once()
+        assert entity.installed_version == VERSION
+    else:
+        assert (await _refused(entity)).translation_key == "update_refused_by_panel"
+        update_route.async_probe_install_target.assert_not_awaited()
+        install.assert_not_awaited()
+    assert panel.ops.count("backup") == 1
+    assert panel.ops.count("install.status") == 1
+
+
 # --- refusals and errors ----------------------------------------------------------
 
 

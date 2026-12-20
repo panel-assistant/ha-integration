@@ -12,7 +12,7 @@ from aiohttp.web import HTTPBadRequest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from .client import UpdateRejectedError
+from .client import PanelInstallStatus, UpdateRejectedError
 from .const import DOMAIN
 from .release import ReleaseArtifact, is_feed_build_tag
 from .repairs_failure import async_request_adb_authorization
@@ -43,6 +43,14 @@ class _UpdateRefusalError(ServiceValidationError, HTTPBadRequest):
         self.translation_domain = DOMAIN
         self.translation_key = key
         self.translation_placeholders = placeholders
+
+
+class PanelInstallFailureError(_UpdateRefusalError):
+    """Keep the terminal APK result alongside its translated refusal."""
+
+    def __init__(self, panel: str, operation: PanelInstallStatus) -> None:
+        super().__init__(panel, operation.message)
+        self.operation = operation
 
 
 def refusal_error(panel: str, refusal: UpdateRejectedError) -> _UpdateRefusalError:
