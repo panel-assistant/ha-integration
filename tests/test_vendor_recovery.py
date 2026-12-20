@@ -978,6 +978,7 @@ def _issue(hass: HomeAssistant, panel: Any) -> ir.IssueEntry | None:
 @pytest.fixture
 async def update(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
     """Fast bounds, a refresh counter, and an update that starts at the stop."""
+    confirm_seconds = vendor_recovery._CONFIRM_SECONDS
     # Absent names are tolerated so that a missing watch fails on behaviour.
     for name, value in {
         "_UPDATE_POLL_SECONDS": 0.01,
@@ -996,7 +997,7 @@ async def update(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
 
     monkeypatch.setattr(panel.coordinator, "async_request_refresh", refresh)
     panel.state.update_prop = "1"
-    yield SimpleNamespace(refreshes=refreshes)
+    yield SimpleNamespace(refreshes=refreshes, confirm_seconds=confirm_seconds)
     # Retire the background watch before the panel fixture's teardown.
     watch = panel.coordinator._vendor_recovery._update_task
     panel.stop()
@@ -1611,6 +1612,9 @@ async def test_success_is_claimed_only_when_the_same_script_leaves_its_wait(
 ) -> None:
     _stuck_after(monkeypatch, 0)
     state = panel.state
+    # Two consecutive samples must fit in the confirmation window. Keep the
+    # production budget here because the simulated panel runs real shell commands.
+    monkeypatch.setattr(vendor_recovery, "_CONFIRM_SECONDS", update.confirm_seconds)
     state.resend_outcome = outcome
     state.vendor_log = [VERIFY_LOG]
     state.phases = [ODM_STALL]
