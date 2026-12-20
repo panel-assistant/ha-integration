@@ -322,6 +322,9 @@
       "reload": {
         "name": "重新載入儀表板"
       },
+      "restart_app": {
+        "name": "重新啟動儀表板應用程式"
+      },
       "android_settings": {
         "name": "Android 設定"
       },

@@ -322,6 +322,9 @@
       "reload": {
         "name": "Recarregar o painel de controlo"
       },
+      "restart_app": {
+        "name": "Reiniciar a aplicação do painel"
+      },
       "android_settings": {
         "name": "Definições do Android"
       },

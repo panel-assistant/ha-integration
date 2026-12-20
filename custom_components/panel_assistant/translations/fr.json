@@ -924,6 +924,9 @@
       "reload": {
         "name": "Recharger le tableau de bord"
       },
+      "restart_app": {
+        "name": "Redémarrer l’application du tableau de bord"
+      },
       "android_settings": {
         "name": "Paramètres Android"
       },

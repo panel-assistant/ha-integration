@@ -20,6 +20,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
@@ -53,7 +54,11 @@ from .feed_coordinator import (
     async_get_stable_release_coordinator,
 )
 from .native import NativeEntity, async_setup_native_platform
-from .panel_operations import claim_panel_operation, release_panel_operation
+from .panel_operations import (
+    claim_panel_operation,
+    release_panel_operation,
+    signal_panel_operation,
+)
 from .release import ReleaseArtifact, artifact_record, is_feed_build_tag
 from .release_summaries import async_release_notes as async_app_release_notes
 from .release_summaries import discussion_link
@@ -675,6 +680,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             if asyncio.current_task() is self._observer_task:
                 self._observer_task = None
             self.async_write_ha_state()
+            async_dispatcher_send(self.hass, signal_panel_operation(self._entry_id))
 
     def _observer_finished(self, task: asyncio.Task[None]) -> None:
         """Release the latch only when its observer exits or is cancelled."""

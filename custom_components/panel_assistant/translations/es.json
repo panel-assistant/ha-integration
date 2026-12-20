@@ -924,6 +924,9 @@
       "reload": {
         "name": "Recargar panel de control"
       },
+      "restart_app": {
+        "name": "Reiniciar la aplicación del panel"
+      },
       "android_settings": {
         "name": "Ajustes de Android"
       },

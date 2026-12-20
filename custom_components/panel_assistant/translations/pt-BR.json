@@ -322,6 +322,9 @@
       "reload": {
         "name": "Recarregar dashboard"
       },
+      "restart_app": {
+        "name": "Reiniciar o aplicativo do painel"
+      },
       "android_settings": {
         "name": "Configurações do Android"
       },

@@ -322,6 +322,9 @@
       "reload": {
         "name": "Reîncarcă tabloul de bord"
       },
+      "restart_app": {
+        "name": "Repornește aplicația tabloului de bord"
+      },
       "android_settings": {
         "name": "Setări Android"
       },

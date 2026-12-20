@@ -322,6 +322,9 @@
       "reload": {
         "name": "Reload dashboard"
       },
+      "restart_app": {
+        "name": "Restart dashboard app"
+      },
       "android_settings": {
         "name": "Android settings"
       },

@@ -924,6 +924,9 @@
       "reload": {
         "name": "Dashboard neu laden"
       },
+      "restart_app": {
+        "name": "Dashboard-App neu starten"
+      },
       "android_settings": {
         "name": "Android-Einstellungen"
       },

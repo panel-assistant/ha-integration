@@ -924,6 +924,9 @@
       "reload": {
         "name": "重新加载仪表盘"
       },
+      "restart_app": {
+        "name": "重启仪表盘应用"
+      },
       "android_settings": {
         "name": "Android 设置"
       },

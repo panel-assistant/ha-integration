@@ -919,6 +919,9 @@
       "reload": {
         "name": "Odśwież pulpit"
       },
+      "restart_app": {
+        "name": "Uruchom ponownie aplikację pulpitu"
+      },
       "android_settings": {
         "name": "Ustawienia systemu Android"
       },

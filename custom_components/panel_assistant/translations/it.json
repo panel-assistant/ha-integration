@@ -924,6 +924,9 @@
       "reload": {
         "name": "Ricarica la plancia"
       },
+      "restart_app": {
+        "name": "Riavvia l’app della plancia"
+      },
       "android_settings": {
         "name": "Impostazioni Android"
       },

@@ -322,6 +322,9 @@
       "reload": {
         "name": "Ladda om kontrollpanelen"
       },
+      "restart_app": {
+        "name": "Starta om kontrollpanelsappen"
+      },
       "android_settings": {
         "name": "Android-inställningar"
       },

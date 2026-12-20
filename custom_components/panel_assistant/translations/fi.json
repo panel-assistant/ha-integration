@@ -322,6 +322,9 @@
       "reload": {
         "name": "Lataa kojelauta uudelleen"
       },
+      "restart_app": {
+        "name": "Käynnistä hallintapaneelisovellus uudelleen"
+      },
       "android_settings": {
         "name": "Android-asetukset"
       },

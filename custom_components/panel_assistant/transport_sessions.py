@@ -28,6 +28,7 @@ from homeassistant.util import dt as dt_util
 
 from .app_identity import PACKAGE_ID
 from .const import DOMAIN
+from .panel_operations import restart_app_blocked
 from .transport_protocol import (
     CAPABILITY_COMMANDS,
     CAPABILITY_MANAGEMENT,
@@ -780,6 +781,10 @@ async def async_send_command(
     if CAPABILITY_COMMANDS not in session.capabilities:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key=ERR_NOT_COMMANDABLE
+        )
+    if channel == "restart_app" and restart_app_blocked(hass, session.entry_id):
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="update_busy"
         )
     try:
         result = await async_deliver(
