@@ -5,6 +5,7 @@ Core resolves the dashboard and registry and publishes the first filter itself.
 """
 
 import asyncio
+import weakref
 from collections.abc import AsyncGenerator, Callable
 from copy import deepcopy
 from dataclasses import dataclass
@@ -175,7 +176,11 @@ async def mixed_load(
         await panel.panel.client.close()
 
 
-_STARTED: dict[int, list[asyncio.Task[Any]]] = {}
+# Keyed by the owner itself, not id(): a later test's owner can reuse a
+# collected owner's id and would inherit its tasks from a closed event loop.
+_STARTED: weakref.WeakKeyDictionary[Any, list[asyncio.Task[Any]]] = (
+    weakref.WeakKeyDictionary()
+)
 
 
 def _track_owner(service: Any) -> None:
@@ -184,7 +189,7 @@ def _track_owner(service: Any) -> None:
     A debounce that fires on its own finishes and discards its task before the
     test looks, so its failure would be an unretrieved task exception.
     """
-    started = _STARTED.setdefault(id(service), [])
+    started = _STARTED.setdefault(service, [])
     if "_start" in vars(service):
         return
     start = service._start
@@ -213,8 +218,8 @@ async def _settle_owner(hass: Any, service: Any) -> list[BaseException]:
             service._start()
         # Hold the owned tasks before yielding: a finished task discards itself
         # from the set and its exception would never be retrieved.
-        tasks = (*service._tasks, *_STARTED.get(id(service), ()))
-        _STARTED.get(id(service), []).clear()
+        tasks = (*service._tasks, *_STARTED.get(service, ()))
+        _STARTED.get(service, []).clear()
         if not tasks and service._timer is None:
             await hass.async_block_till_done()
             if not service._tasks and service._timer is None:
