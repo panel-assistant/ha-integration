@@ -42,6 +42,7 @@ from .discovery import has_verified_discovery_address
 from .display_provisioning import async_read_recommended_sizing
 from .ha_url import async_offer_ha_url
 from .install_network import is_allowed_install_address
+from .install_renderer import InstallPanel, browser_panel
 from .release import is_feed_build_tag, is_install_release_tag, unique_json_object
 from .release_catalog import async_list_install_choices
 from .webview import candidate_refusal_for_identities, parse_webview
@@ -102,17 +103,20 @@ async def _json_object(
     return value
 
 
-async def _selection(request: web.Request) -> str | None:
+async def _selection(
+    request: web.Request, hass: HomeAssistant
+) -> tuple[str | None, InstallPanel | None]:
     value = await _json_object(request)
+    panel = browser_panel(hass, value.pop("panel")) if "panel" in value else None
     if set(value) - {"release_candidate"}:
         raise ValueError
     if not value:
-        return None
+        return None, panel
     tag = value["release_candidate"]
     if not (is_install_release_tag(tag) or is_feed_build_tag(tag)):
         raise ValueError
     assert isinstance(tag, str)
-    return tag
+    return tag, panel
 
 
 class BrowserDelivery:
@@ -190,13 +194,29 @@ class BrowserReleaseView(HomeAssistantView):
         try:
             async with self.service.async_admit():
                 try:
-                    tag = await _selection(request)
+                    tag, panel = await _selection(request, self.service.hass)
                 except ValueError, TimeoutError, ConnectionError:
                     return _error("browser_release_invalid_request", 400)
-                record = await self.service.cache.async_prepare(user.id, rc_tag=tag)
+                record = await self.service.cache.async_prepare(
+                    user.id, rc_tag=tag, **({"panel": panel} if panel else {})
+                )
+                selected = record.bundle.artifact
+                renderer = {}
+                if selected.renderer_manifest and record.default_release:
+                    renderer = {
+                        "renderer_manifest": base64.b64encode(
+                            selected.renderer_manifest
+                        ).decode("ascii"),
+                        "renderer_signature": base64.b64encode(
+                            selected.renderer_signature
+                        ).decode("ascii"),
+                        "default_sha256": record.default_release.sha256,
+                        "renderer_abi": selected.abi,
+                    }
                 if isinstance(record.bundle, FeedInstallBundle):
                     return web.json_response(
                         {
+                            **renderer,
                             "id": record.id,
                             "tag": record.bundle.artifact.tag,
                             "feed": base64.b64encode(record.bundle.feed).decode(
@@ -213,6 +233,7 @@ class BrowserReleaseView(HomeAssistantView):
                 metadata = record.bundle.metadata
                 return web.json_response(
                     {
+                        **renderer,
                         "id": record.id,
                         "tag": record.bundle.artifact.tag,
                         "checksum": base64.b64encode(metadata.checksum).decode("ascii"),

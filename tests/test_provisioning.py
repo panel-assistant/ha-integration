@@ -235,7 +235,9 @@ async def test_install_candidate_requires_two_complete_package_manager_proofs(
         [
             _presence_output(target_status=1),
             _retained_output(),
-            _target_facts_output(),
+            _target_facts_output()
+            + f"HAPANELD_STORAGE:{_THIRD_NONCE}\nwf1589t\n".encode()
+            + b"/dev/block/dm-1 2000000 123456 1500000 8% /data\n",
         ]
     )
     _install_fake(monkeypatch, fake)
@@ -247,6 +249,8 @@ async def test_install_candidate_requires_two_complete_package_manager_proofs(
     assert probe.serial == "WF1589T-0123"
     assert probe.primary_abi == "arm64-v8a"
     assert probe.android_sdk == 30
+    assert probe.device_name == "wf1589t"
+    assert probe.available_bytes == 1500000 * 1024
     assert fake.constructor is not None
     constructor_args, constructor_kwargs = fake.constructor
     assert len(constructor_args) == 1

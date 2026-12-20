@@ -77,6 +77,8 @@ class InstallTargetProbe:
     serial: str | None = None
     primary_abi: str | None = None
     android_sdk: int | None = None
+    device_name: str = ""
+    available_bytes: int | None = None
 
     def adb_target(self, address: PanelAddress) -> AdbInstallTarget | None:
         """The ADB target at ``address`` this probe identified, or None."""
@@ -315,13 +317,36 @@ def _retained_package_data_command(nonce: str) -> str:
     )
 
 
-async def _async_target_facts(device: AdbDeviceAsync) -> _ObservedTarget:
+def _available_bytes(lines: list[str]) -> int | None:
+    """Read the Available KiB column from Android df -k /data."""
+    if not lines:
+        return None
+    fields = lines[-1].split()
+    if (
+        len(fields) != 6
+        or fields[-1] != "/data"
+        or not fullmatch(r"[0-9]{1,15}", fields[3])
+    ):
+        return None
+    return int(fields[3]) * 1024
+
+
+async def _async_target_facts(
+    device: AdbDeviceAsync,
+) -> tuple[_ObservedTarget, str, int | None]:
     """Read the panel's model, serial, ABI and SDK as the installer frames them."""
     nonce = token_hex(16)
-    output = await _async_bounded_shell(
-        device, "; ".join(_framed_value_commands("ID", nonce))
+    marker = f"HAPANELD_STORAGE:{nonce}"
+    commands = _framed_value_commands("ID", nonce)
+    commands.extend((f"echo {marker}", "getprop ro.product.device", "df -k /data"))
+    output = await _async_bounded_shell(device, "; ".join(commands))
+    identity, _, extra = output.replace("\r\n", "\n").partition(marker + "\n")
+    name, _, storage = extra.partition("\n")
+    return (
+        _parse_identity(identity.encode(), nonce, "ID"),
+        name.strip(),
+        _available_bytes(storage.splitlines()),
     )
-    return _parse_identity(output.encode(), nonce, "ID")
 
 
 async def _async_bounded_shell(device: AdbDeviceAsync, command: str) -> str:
@@ -415,11 +440,11 @@ async def async_probe_install_target(
             state = InstallTargetState.RETAINED_OR_AMBIGUOUS
         elif presence[PACKAGE_ID] is _PackagePresence.PRESENT:
             state = InstallTargetState.INSTALLED
-            facts = await _async_target_facts(device)
+            facts, device_name, available_bytes = await _async_target_facts(device)
         elif presence[LEGACY_PACKAGE_ID] is _PackagePresence.PRESENT:
             # Only the old app: never a clean target, and its data is its own,
             # so no residue probe is needed to refuse it.
-            facts = await _async_target_facts(device)
+            facts, device_name, available_bytes = await _async_target_facts(device)
             if (
                 facts.android_sdk < _MIN_ANDROID_SDK
                 or facts.primary_abi not in _SUPPORTED_PRIMARY_ABIS
@@ -438,7 +463,7 @@ async def async_probe_install_target(
             if retained_data is not None and all(
                 value is _RetainedPackageData.ABSENT for value in retained_data.values()
             ):
-                facts = await _async_target_facts(device)
+                facts, device_name, available_bytes = await _async_target_facts(device)
                 if (
                     facts.android_sdk < _MIN_ANDROID_SDK
                     or facts.primary_abi not in _SUPPORTED_PRIMARY_ABIS
@@ -485,5 +510,7 @@ async def async_probe_install_target(
             serial=facts.serial,
             primary_abi=facts.primary_abi,
             android_sdk=facts.android_sdk,
+            device_name=device_name,
+            available_bytes=available_bytes,
         )
     return InstallTargetProbe(state=state)
