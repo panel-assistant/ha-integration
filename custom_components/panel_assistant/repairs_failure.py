@@ -1553,6 +1553,28 @@ async def async_clear_update_failure_if_installed(
     proved_record: dict[str, Any] | None = None
     store = _failure_store(hass)
 
+    # Recovery and provider-only operations report a label, not a delivered
+    # APK. Only a matching panel snapshot can supply their missing identity.
+    if (
+        observed_renderer is UNDEFINED
+        and installed_artifact is None
+        and (verified_success or webview_completed)
+    ):
+        observed_renderer = None
+        entry = hass.config_entries.async_get_entry(entry_id)
+        coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+        snapshot = getattr(coordinator, "data", None)
+        if snapshot is not None:
+            health = snapshot.health
+            if health.version == installed_version and installed_code in (
+                None,
+                health.version_code,
+            ):
+                installed_package = health.package
+                installed_code = health.version_code
+                if snapshot.status is not None:
+                    observed_renderer = running_renderer(snapshot.status)
+
     def matches(
         event: dict[str, Any], record: dict[str, Any], *, successor: bool
     ) -> bool:
@@ -1633,13 +1655,7 @@ async def async_clear_update_failure_if_installed(
                 return
             if not home_ui_allows(status):
                 return
-            # Same-code APKs share a version but can run different engines.
-            # A verified successor may legitimately switch engines.
-            expected = saved_target_renderer(previous.get("artifact")) or "webview"
-            if running_renderer(status) != expected and matches(
-                previous, record, successor=False
-            ):
-                return
+            observed_renderer = running_renderer(status)
             proved_record = record
 
     caller = asyncio.current_task()
@@ -1667,6 +1683,27 @@ async def async_clear_update_failure_if_installed(
             for event in events
             if isinstance(event, dict) and event.get("kind") == "update"
         ]
+        # Decide which receipts need engine proof by version and code alone.
+        # A different package or digest cannot turn an exact build into a successor.
+        engine = (
+            installed_artifact.renderer if installed_artifact else observed_renderer
+        )
+        if engine is not UNDEFINED:
+            for event in updates:
+                artifact = event.get("artifact")
+                expected = saved_target_renderer(artifact)
+                target = event.get("target_version")
+                if not expected or not isinstance(target, str):
+                    continue
+                saved = _saved_app_build(target, artifact)
+                if saved.version != installed_version:
+                    continue
+                if installed_code is not None and saved.code != installed_code:
+                    continue
+                if engine != expected or not reports_package(
+                    installed_package, saved.package
+                ):
+                    return False
         if requires_app_completion_proof(hass, issue_id, previous):
             if not app_completed:
                 proved = record is proved_record and not panel_operation_active(
@@ -1684,16 +1721,6 @@ async def async_clear_update_failure_if_installed(
             updates = updates[:at] + [
                 event for event in updates[at + 1 :] if "artifact" not in event
             ]
-        elif observed_renderer is not UNDEFINED:
-            # A failed transfer has no submission to prove. During refresh,
-            # health alone cannot distinguish the two APKs at this build.
-            expected = saved_target_renderer(previous.get("artifact"))
-            if (
-                expected
-                and observed_renderer != expected
-                and matches(previous, record, successor=False)
-            ):
-                return False
         # Every build the report's updates named, not the newest alone.
         return updates_reached(
             updates,
