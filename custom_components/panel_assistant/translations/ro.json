@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Nu se poate deschide fluxul video de la camera panoului {panel} pe portul TCP 8554",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "Panoul {panel} este conectat la Home Assistant, dar fluxul video de la cameră nu a putut fi deschis.\n\n1. Verifică dacă este activată camera pe panou.\n2. Dacă există un firewall între Home Assistant și panou, permite traficul RTSP de la Home Assistant către panou pe portul TCP 8554.\n3. Deschide din nou camera. Această reparație dispare când încep să sosească imaginile.\n\n[Află mai multe]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant nu a primit niciun răspuns de la {panel} de cel puțin 24 de ore.\n\n1. Verifică dacă panoul este alimentat cu energie electrică și conectat la rețea.\n2. Așteaptă ca panoul să răspundă din nou. Avertismentul va dispărea automat.\n\n[Află mai multe]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "Este necesară o nouă autentificare pe {panel}",
+      "description": "Utilizatorul comun Panel Assistant a fost șters din Home Assistant. Acest panou își păstrează setările.\n\n1. Pe panou, deschide „Configurare” și autentifică-te cu acel cont Home Assistant pe care vrei să-l folosească panoul.\n2. Roagă un administrator Home Assistant să verifice schimbarea contului în „Remedieri” și să o aprobe dacă atât panoul, cât și contul sunt cele așteptate.\n\n[Află mai multe]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} nu s-a conectat încă la Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "Comenzile și pagina din bara laterală pentru {panel} nu sunt disponibile în Home Assistant. Autentifică-te înainte să ai nevoie de ele.\n\nPanoul răspunde în rețea și așteaptă să se conecteze la această instanță Home Assistant.\n\n1. [Deschide pagina de configurare a panoului]({panel_page}) în browser și autentifică-te cu acel cont Home Assistant pe care vrei să-l folosească panoul.\n2. Așteaptă să se conecteze panoul. Această remediere va dispărea atunci.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Comenzile și pagina din bara laterală pentru {panel} nu sunt disponibile în Home Assistant. Autentifică-te înainte să ai nevoie de ele.\n\nPanoul răspunde în rețea și așteaptă să se conecteze la această instanță Home Assistant.\n\n1. Autentifică panoul cu acel cont Home Assistant pe care vrei să-l folosească. Urmează pașii de pe ecranul panoului sau [deschide pagina de configurare a panoului]({panel_page}) în browser.\n2. Așteaptă să se conecteze panoul. Această remediere va dispărea atunci.\n\n[Află mai multe]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",

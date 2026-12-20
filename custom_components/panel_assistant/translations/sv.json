@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Det går inte att öppna kameraströmmen från {panel} på TCP-port 8554",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Åtgärda panelfel",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} är ansluten till Home Assistant, men det gick inte att öppna kameraströmmen.\n\n1. Kontrollera att kameran är aktiverad på panelen.\n2. Om det finns en brandvägg mellan Home Assistant och panelen, tillåt RTSP från Home Assistant till panelen på TCP-port 8554.\n3. Öppna kameran igen. Den här reparationen försvinner när videon tas emot.\n\n[Läs mer]({learn_more_url})",
             "menu_options": {
               "send_report": "Skicka till utvecklaren",
               "support_report": "Supportrapport",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant har inte fått svar från {panel} på minst 24 timmar.\n\n1. Kontrollera att panelen har ström och är ansluten till nätverket.\n2. Vänta tills panelen svarar igen. Då försvinner varningen av sig själv.\n\n[Läs mer]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} behöver loggas in igen",
+      "description": "Den gemensamma Panel Assistant-användaren har tagits bort från Home Assistant. Panelen behåller sina inställningar.\n\n1. Öppna ”Konfigurera” på panelen och logga in med det Home Assistant-konto som panelen ska använda.\n2. Be en Home Assistant-administratör att granska kontobytet under ”Lagningar” och godkänna det om både panelen och kontot stämmer.\n\n[Läs mer]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} har inte anslutit till Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Åtgärda panelfel",
-            "description": "Reglagen och sidan i sidofältet för {panel} är inte tillgängliga i Home Assistant. Logga in innan du behöver funktionerna.\n\nPanelen svarar på nätverket och väntar på att ansluta till den här Home Assistant-instansen.\n\n1. [Öppna panelens konfigurationssida]({panel_page}) i webbläsaren och logga in med Home Assistant-kontot som panelen ska använda.\n2. Vänta tills panelen ansluter. Då försvinner lagningen.\n\n[Läs mer]({learn_more_url})",
+            "description": "Reglagen och sidan i sidofältet för {panel} är inte tillgängliga i Home Assistant. Logga in innan du behöver funktionerna.\n\nPanelen svarar på nätverket och väntar på att ansluta till den här Home Assistant-instansen.\n\n1. Logga in panelen med det Home Assistant-konto som den ska använda. Följ stegen på panelens egen skärm eller [öppna panelens konfigurationssida]({panel_page}) i webbläsaren.\n2. Vänta tills panelen ansluter. Då försvinner lagningen.\n\n[Läs mer]({learn_more_url})",
             "menu_options": {
               "send_report": "Skicka till utvecklaren",
               "support_report": "Supportrapport",

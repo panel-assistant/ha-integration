@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "No se puede abrir la transmisión de la cámara de {panel} por el puerto TCP 8554",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} está conectado a Home Assistant, pero no se pudo abrir la transmisión de la cámara.\n\n1. Comprueba que la cámara esté activada en el panel.\n2. Si hay un cortafuegos entre Home Assistant y el panel, permite el tráfico RTSP desde Home Assistant hacia el panel por el puerto TCP 8554.\n3. Vuelve a abrir la cámara. Esta reparación desaparecerá cuando se reciba el vídeo.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant lleva al menos 24 horas sin recibir respuesta de {panel}.\n\n1. Comprueba que el panel tiene alimentación eléctrica y está conectado a la red.\n2. Espera a que el panel vuelva a responder. El aviso desaparecerá automáticamente.\n\n[Más información]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "Es necesario volver a iniciar sesión en {panel}",
+      "description": "Se ha eliminado de Home Assistant el usuario compartido de Panel Assistant. Este panel conserva su configuración.\n\n1. En el panel, abre «Configurar» e inicia sesión con la cuenta de Home Assistant que quieras usar en el panel.\n2. Pide a un administrador de Home Assistant que revise el cambio de cuenta en «Reparaciones» y lo apruebe si tanto el panel como la cuenta son los correctos.\n\n[Más información]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} no se ha conectado a Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "Los controles y la página de {panel} en la barra lateral no están disponibles en Home Assistant. Inicia sesión antes de necesitar estas funciones.\n\nEl panel responde en la red y está esperando para conectarse a este Home Assistant.\n\n1. [Abre la página de configuración del panel]({panel_page}) en el navegador e inicia sesión con la cuenta de Home Assistant que quieras usar en el panel.\n2. Espera a que el panel se conecte. La reparación desaparecerá en ese momento.\n\n[Más información]({learn_more_url})",
+            "description": "Los controles y la página de {panel} en la barra lateral no están disponibles en Home Assistant. Inicia sesión antes de necesitar estas funciones.\n\nEl panel responde en la red y está esperando para conectarse a este Home Assistant.\n\n1. Inicia sesión en el panel con la cuenta de Home Assistant que quieras usar en él. Sigue los pasos que aparecen en la propia pantalla del panel o [abre la página de configuración del panel]({panel_page}) en el navegador.\n2. Espera a que el panel se conecte. La reparación desaparecerá en ese momento.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",

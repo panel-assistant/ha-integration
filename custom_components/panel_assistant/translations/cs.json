@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Nelze otevřít stream z kamery panelu {panel} na portu TCP 8554",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "Panel {panel} je připojen k Home Assistant, ale stream z kamery se nepodařilo otevřít.\n\n1. Zkontrolujte, zda je na panelu zapnutá kamera.\n2. Pokud Home Assistant a panel odděluje firewall, povolte provoz RTSP z Home Assistant do panelu na portu TCP 8554.\n3. Znovu otevřete kameru. Jakmile začne přicházet video, tato oprava zmizí.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant už nejméně 24 hodin nedostal odpověď od panelu {panel}.\n\n1. Zkontrolujte, zda je panel připojen k napájení a k síti.\n2. Počkejte, až panel znovu odpoví. Toto upozornění pak samo zmizí.\n\n[Další informace]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "Panel {panel} vyžaduje nové přihlášení",
+      "description": "Sdílený uživatel Panel Assistant byl z Home Assistant odstraněn. Nastavení tohoto panelu zůstane zachováno.\n\n1. Na panelu otevřete „Konfigurovat“ a přihlaste se účtem Home Assistant, který má panel používat.\n2. Požádejte správce Home Assistant, aby v části „Opravy“ zkontroloval změnu účtu a schválil ji, pokud panel i účet souhlasí.\n\n[Další informace]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} se nepřipojil k Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Ovládací prvky panelu {panel} ani jeho stránka v postranním panelu nejsou v Home Assistant dostupné. Přihlaste se, než tyto funkce budete potřebovat.\n\nPanel odpovídá v síti a čeká na připojení k této instanci Home Assistant.\n\n1. V prohlížeči [otevřete stránku nastavení panelu]({panel_page}) a přihlaste se účtem Home Assistant, který má panel používat.\n2. Počkejte, až se panel připojí. Tato oprava pak zmizí.\n\n[Další informace]({learn_more_url})",
+            "description": "Ovládací prvky panelu {panel} ani jeho stránka v postranním panelu nejsou v Home Assistant dostupné. Přihlaste se, než tyto funkce budete potřebovat.\n\nPanel odpovídá v síti a čeká na připojení k této instanci Home Assistant.\n\n1. Přihlaste panel k účtu Home Assistant, který má používat. Postupujte podle pokynů na obrazovce panelu nebo v prohlížeči [otevřete stránku nastavení panelu]({panel_page}).\n2. Počkejte, až se panel připojí. Tato oprava pak zmizí.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
