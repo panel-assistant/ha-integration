@@ -410,6 +410,12 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             data={**entry.data, CONF_DEVICE_SETUP: DEVICE_SETUP_ADOPT},
             minor_version=3,
         )
+    if entry.version == 1 and entry.minor_version < 4:
+        # RC installs and explicit choices wrote the same flag. Only the
+        # running Panel Assistant release determines the update channel now.
+        options = dict(entry.options)
+        options.pop("prerelease_panel_builds", None)
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=4)
     return True
 
 

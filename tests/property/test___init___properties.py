@@ -81,7 +81,7 @@ def test_old_entries_lose_authority_and_channels_but_keep_the_rest(
         options[CONF_AUTHORITY] = "mqtt"
     entry, result, _ = _migrate(1, minor, data, options)
     assert result is True
-    assert entry.minor_version == 3
+    assert entry.minor_version == 4
     assert CONF_AUTHORITY not in entry.options
     assert "supported_channels" not in entry.data
     assert entry.options == {k: v for k, v in options.items() if k != CONF_AUTHORITY}
@@ -90,20 +90,20 @@ def test_old_entries_lose_authority_and_channels_but_keep_the_rest(
 
 
 @given(
-    minor=st.integers(min_value=0, max_value=3),
+    minor=st.integers(min_value=0, max_value=4),
     data=st.dictionaries(_KEYS, _VALUES, max_size=5),
     options=st.dictionaries(_KEYS, _VALUES, max_size=5),
 )
 def test_migration_is_idempotent_and_current_entries_are_untouched(
     minor, data, options
 ):
-    """A second migration changes nothing, and minor 3 entries are not rewritten.
+    """A second migration changes nothing, and minor 4 entries are not rewritten.
 
     Promised by the minor version steps in ``async_migrate_entry``.
     """
     entry, _, _ = _migrate(1, minor, data, options)
     snapshot = (entry.minor_version, dict(entry.data), dict(entry.options))
-    again, result, calls = _migrate(1, 3, entry.data, entry.options)
+    again, result, calls = _migrate(1, entry.minor_version, entry.data, entry.options)
     assert result is True
     assert calls == 0
     assert (again.minor_version, again.data, again.options) == snapshot
