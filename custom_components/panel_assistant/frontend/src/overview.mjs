@@ -610,6 +610,7 @@ class CardView {
 
   async #saveRenderer(value) {
     if (this.busy('renderer')) return;
+    clearTimeout(this.#timers.get('renderer'));
     this.#state.set('renderer', 'busy');
     setDisabled(this.#parts.menu, true);
     try {
@@ -618,6 +619,10 @@ class CardView {
       this.#state.delete('renderer');
     } catch {
       this.#state.set('renderer', 'fail');
+      this.#later('renderer', () => {
+        this.#state.delete('renderer');
+        this.#rerender();
+      }, SETTLE_MS);
     }
     this.#rerender();
   }

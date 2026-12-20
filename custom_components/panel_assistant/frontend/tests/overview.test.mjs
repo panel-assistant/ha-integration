@@ -559,9 +559,48 @@ test('a renderer pin stays visible when blocked and Automatic clears it on this 
   assert.deepEqual(saved, ['gecko', 'automatic'].map(value => ({
     type: 'panel_assistant/overview/command', entry_id: 'one', channel: 'renderer', value,
   })));
-  hass.handlers['panel_assistant/overview/command'] = () => { throw new Error('profile changed'); };
-  menu.value = 'gecko';
-  menu.fire('change');
-  await tick();
-  assert.equal(menu.value, 'automatic');
 });
+
+for (const retry of [false, true]) {
+  test(retry ? 'an earlier renderer error cannot unlock a pending retry'
+    : 'a renderer error gives way to refreshed guidance without another save', async () => {
+    const { $, hass, sub } = await open();
+    const renderer = { preference: 'automatic', order: ['webview', 'gecko'], chosen: 'webview' };
+    sub.callback({ panels: [card('one', { renderer })] });
+    const panel = cardFor($, 'one');
+    const menu = all(panel).find(item => item.tagName === 'select');
+    const start = timeouts.length;
+    let saves = 0;
+    let finish;
+    hass.handlers['panel_assistant/overview/command'] = () => {
+      if (++saves === 1) throw new Error('profile changed');
+      return new Promise(resolve => { finish = resolve; });
+    };
+    menu.value = 'gecko';
+    menu.fire('change');
+    await tick();
+    assert.equal(menu.value, 'automatic');
+    assert.ok(text(panel).includes(M.commandFailed));
+    if (retry) {
+      menu.value = 'webview';
+      menu.fire('change');
+      await tick();
+    }
+    sub.callback({ panels: [card('one', { renderer: { ...renderer, preference: 'gecko', blocked: 'insufficient_storage' } })] });
+    for (const timer of timeouts.slice(start).filter(item => !item.cleared)) {
+      timer.cleared = true;
+      timer.fn();
+    }
+    if (retry) {
+      assert.equal(menu.disabled, true);
+      assert.equal(menu.value, 'webview');
+      finish({ ...renderer, preference: 'webview' });
+      await tick();
+      assert.equal(menu.disabled, false);
+    } else {
+      assert.ok(text(panel).includes(M.rendererSpace));
+      assert.ok(text(panel).includes(M.geckoNotifications));
+      assert.equal(saves, 1);
+    }
+  });
+}
