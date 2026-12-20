@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 Each section is what Home Assistant shows in its update dialog: a short, friendly summary, a few highlights and a link to the full notes on [panel-assistant.io](https://panel-assistant.io/go/release-notes). The full notes, including every pre-release, are kept on the website. From 1.0.0 onward; earlier sections are the full notes as they were released.
 
+## 1.0.12 - 2026-12-20
+
+Panel Assistant 1.0.12 offers panels only stable app releases unless Panel Assistant itself is a pre-release. It works with the 1.0.11 Android app.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.12)
+
 ## 1.0.11 - 2026-12-20
 
 Panel Assistant 1.0.11 lets Home Assistant finish starting while panels are sending logs, and its installer messages are clearer when it can’t confirm root access. It includes the 1.0.11 Android app, with fixes for Shelly screen brightness, the dashboard lock and relays on the ZX-SMT156, and update prompts left on screen on panels without root.
