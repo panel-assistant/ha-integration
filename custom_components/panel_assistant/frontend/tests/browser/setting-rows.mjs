@@ -177,17 +177,19 @@ try {
           if (!voice.addInside) failures.push(`${cell}: the Add a wake word menu overflows the card`);
         }
         for (const split of result.splits) failures.push(`${cell}: ${split.key}: ${split.text}`);
-        // Negative control on the gestures and renderer cards at laptop width, where both fit on one line (on a phone they need
-        // the full row): an assigned row and the Add row, stacked, must each fail.
-        if (tab === 'settings' && !query && view === 'laptop') for (const id of ['gesture-edge_top', 'gesture-add', 'renderer-row-dashboard_theme', 'renderer-row-dashboard_fullscreen', 'voice-stop-row', 'system-row-ui_language', 'system-row-adb_keep_off']) {
-          const stacked = await page.evaluate(([rowId, check]) => {
-            const row = document.querySelector('panel-assistant-sidebar').shadowRoot.getElementById(rowId);
-            row.style.flexDirection = 'column';
-            const found = (0, eval)(`(${check})`)().splits.some(split => split.key.startsWith(`#${rowId}`));
-            row.style.removeProperty('flex-direction');
-            return found;
-          }, [id, unnecessarySplits.toString()]);
-          if (!stacked) failures.push(`${cell}: stacking #${id} was not reported as an unnecessary split`);
+        // Only after checking the real layout, give the negative controls a full column.
+        // At 1280 px a card may be too narrow for a label and a menu at its natural width.
+        if (tab === 'settings' && !query && view === 'laptop') {
+          const ids = ['gesture-edge_top', 'gesture-add', 'renderer-row-dashboard_theme', 'renderer-row-dashboard_fullscreen', 'voice-stop-row', 'system-row-ui_language', 'system-row-adb_keep_off'];
+          await page.evaluate(rowIds => {
+            const root = document.querySelector('panel-assistant-sidebar').shadowRoot;
+            root.getElementById('all-settings-cards').style.columnCount = '1';
+            for (const id of rowIds) root.getElementById(id).style.flexDirection = 'column';
+          }, ids);
+          const stacked = await page.evaluate(unnecessarySplits);
+          for (const id of ids) {
+            if (!stacked.splits.some(split => split.key === `#${id}`)) failures.push(`${cell}: stacking #${id} was not reported as an unnecessary split`);
+          }
         }
         assert.deepEqual(errors, [], cell);
         cells++; rows += result.rows; await page.close();
@@ -196,5 +198,5 @@ try {
   }
 } finally { server.close(); }
 for (const failure of failures) console.log(`FAIL ${failure}`);
-assert.equal(failures.length, 0, `${failures.length} unnecessary splits in ${cells} cells`);
+assert.equal(failures.length, 0, `${failures.length} layout check failures in ${cells} cells`);
 console.log(`${cells} cells, ${rows} setting rows: no unnecessary split on any All panels tab, phone with normal and enlarged text and laptop, Chromium and WebKit`);
