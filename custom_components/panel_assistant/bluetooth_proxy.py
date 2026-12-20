@@ -149,6 +149,10 @@ class BluetoothProxies:
         # Sources registered for an entry in this run, kept across unload so
         # a later removal finds them even when the entry is no longer loaded.
         self._sources: dict[str, set[str]] = {}
+        # Bluetooth config entries whose removal was already scheduled. Core
+        # removes a source's entry in a task; a second removal queued before
+        # the first finishes fails with UnknownEntry once the entry is gone.
+        self._removing: set[str] = set()
         self._lock = asyncio.Lock()
 
     def claimant(self, entry_id: str, source: str) -> str | None:
@@ -253,7 +257,6 @@ class BluetoothProxies:
         sources = self._sources.pop(entry_id, set())
         if "bluetooth" not in self._hass.config.components:
             return
-        from homeassistant.components.bluetooth import async_remove_scanner
         from homeassistant.components.bluetooth.const import (
             CONF_SOURCE_CONFIG_ENTRY_ID,
         )
@@ -265,7 +268,20 @@ class BluetoothProxies:
                 sources.add(bluetooth_entry.data[CONF_SOURCE])
         for source in sources:
             if source_owner(self._hass, entry_id, source) is None:
-                async_remove_scanner(self._hass, source)
+                self._remove_scanner(source)
+
+    def _remove_scanner(self, source: str) -> None:
+        """Remove the source's history and Bluetooth entry, at most once."""
+        from homeassistant.components.bluetooth import async_remove_scanner
+
+        entry = self._hass.config_entries.async_entry_for_domain_unique_id(
+            "bluetooth", source
+        )
+        if entry is not None:
+            if entry.entry_id in self._removing:
+                return
+            self._removing.add(entry.entry_id)
+        async_remove_scanner(self._hass, source)
 
     def _stop(self, entry_id: str, *, remove: bool) -> None:
         if (proxy := self._proxies.get(entry_id)) is None:
@@ -290,9 +306,7 @@ class BluetoothProxies:
             return
         proxy.unregister()
         if remove:
-            from homeassistant.components.bluetooth import async_remove_scanner
-
-            async_remove_scanner(self._hass, proxy.source)
+            self._remove_scanner(proxy.source)
 
 
 @callback
