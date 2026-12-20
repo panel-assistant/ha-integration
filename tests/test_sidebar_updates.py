@@ -96,6 +96,8 @@ def _only_panels(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return panels
 
 
+# Noon in Core's test time zone keeps the idle hour clear of the 04:00 backup sweep.
+@pytest.mark.freeze_time("2026-01-15 20:00:00", real_asyncio=True)
 async def test_first_event_is_the_whole_list_and_an_idle_hour_sends_nothing(
     hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
 ) -> None:
@@ -607,6 +609,7 @@ async def _assign_stock(
     assert (await other.receive_json())["success"]
 
 
+@pytest.mark.freeze_time("2026-01-15 20:00:00", real_asyncio=True)
 async def test_an_assigned_panel_left_waiting_sends_nothing_for_an_hour(
     hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
 ) -> None:
