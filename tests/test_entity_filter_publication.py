@@ -48,7 +48,9 @@ class PublicationClock:
 
     def __init__(self, loop: Any) -> None:
         self.real_call_later = loop.call_later
-        self.now = loop.time()
+        # Start on a whole second so crossing a power of two cannot round
+        # an exact deadline down to a fraction short of its interval.
+        self.now = float(int(loop.time()))
         self.timers: list[PublicationTimer] = []
 
     def time(self) -> float:
