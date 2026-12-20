@@ -1,7 +1,7 @@
-// Synced by sync-tokens.mjs from panel-assistant/android at 07fd9238c167e4e8cb3a6bab6348d3b286344c18: app/src/main/assets/gesture-animation.js sha256 f95f920759314a3511e4abb63a9fdac6b49c2252352b99daec1b6363fa071074; do not edit.
+// Synced by sync-widgets.mjs from panel-assistant/android at 8fb4a2d4a560471913588698142c5fe13db8a978. Do not edit.
 // How each configurable gesture is done, as a short looping drawing of a panel: one definition keyed by
 // trigger id, shared by this app's Configure page and Panel Assistant's All panels Gestures card (Panel
-// Assistant's frontend copies this file byte for byte with sync-tokens.mjs). The motion is the gx-* rules in
+// Assistant's frontend copies this file byte for byte with sync-widgets.mjs). The motion is the gx-* rules in
 // info.css's shared component region; under prefers-reduced-motion the drawing stands still, its trail and
 // arrow still showing the way. Classic script: it declares one global and touches nothing else.
 var PaneldGestureAnimation = (function () {

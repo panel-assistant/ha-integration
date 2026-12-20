@@ -950,7 +950,7 @@ export class AllPanels {
     if (trigger !== null) {
       setText(this.#$('gesture-help-title'), messages[gestureKey('Trigger', trigger)] ?? trigger);
       setText(this.#$('gesture-help-text'), messages[gestureKey('Desc', trigger)] ?? '');
-      // How the gesture is done, drawn by the app's own gesture-animation.js (synced by sync-tokens.mjs).
+      // How the gesture is done, drawn by the app's own gesture-animation.js (synced by sync-widgets.mjs).
       const drawing = PaneldGestureAnimation.svg(document, trigger, messages[gestureKey('Trigger', trigger)] ?? trigger);
       this.#$('gesture-help-drawing').replaceChildren(...(drawing ? [drawing] : []));
     }

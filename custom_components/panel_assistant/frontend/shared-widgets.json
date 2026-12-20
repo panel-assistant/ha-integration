@@ -1,0 +1,14 @@
+{
+  "commit": "8fb4a2d4a560471913588698142c5fe13db8a978",
+  "sha256": {
+    "src/card-column-alignment.mjs": "cfe8fa69c061675d8121c5af2dd9807309dcd4191cd5bfdb34e9e25c26a2a45a",
+    "src/card-size-memory.mjs": "8571dd06a921c1a09d772ebac5a93ee42c2ca31590c0ad170525578cfbd6a3ce",
+    "src/gesture-animation.mjs": "174ebe443ce1791e5a37d58dd231793461c34570231b3370d3f1ca392ef46c22",
+    "../static/pickles.svg": "0ea9aec79092d104dee06f66f2896a5607b673cfe26d4fcbcead0adf7c9b0591",
+    "../static/profile-editor/codemirror.js": "5c75fc7f29dfbae1b32eb591a42ab54142ef556d871cb61850a21ea926ede0d1",
+    "../static/profile-editor/LICENSE.txt": "b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11",
+    "../static/profile-editor/NOTICE.txt": "559e60b90c7099d9804b5c159825bf65c35db114391bb5d73fe2b0733e91918b",
+    "pickles/upstream.json": "47ef624bda7f60840626e6136e0a24d4186809d9c0ed11cad2630d74a29103ff",
+    "src/profile-editor-source.mjs": "b6fb53b8d93a3804c15b70a96c3f2e43220124a2cc3961cf25747e475d21ec03"
+  }
+}

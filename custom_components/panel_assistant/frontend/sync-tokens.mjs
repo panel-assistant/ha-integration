@@ -6,8 +6,7 @@
 // tools/tokens/tokens.css, and this copies that file byte for byte. The shared components are the
 // rules app/src/main/assets/info.css keeps between `component:begin` and `component:end`, copied in
 // order; the brand mark and name are the app's copies of the website brand set; the setting-row layout
-// assertion goes to tests/browser for the browser layout test; the gesture drawings (gesture-animation.js,
-// whose motion is one of the component regions) become src/gesture-animation.mjs. tests/tokens.test.mjs
+// assertion goes to tests/browser for the browser layout test. tests/tokens.test.mjs
 // fails when a copy no longer matches the hash recorded here, so a hand edit cannot pass as a sync.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -43,11 +42,4 @@ const assertionPath = 'tools/test/language-layout/unnecessary-splits.mjs';
 const assertion = show(assertionPath);
 writeFileSync(new URL('./tests/browser/unnecessary-splits.mjs', import.meta.url),
   `// Synced by sync-tokens.mjs from ${source.repository} at ${commit}: ${assertionPath} sha256 ${sha256(assertion)}; do not edit.\n${assertion}`);
-// The gesture drawings: the app's classic script, unedited, with one export after it. Its first line names the
-// source and hash; tests/tokens.test.mjs checks the rest.
-const drawingsPath = 'app/src/main/assets/gesture-animation.js';
-const drawings = show(drawingsPath);
-writeFileSync(new URL('./src/gesture-animation.mjs', import.meta.url),
-  `// Synced by sync-tokens.mjs from ${source.repository} at ${commit}: ${drawingsPath} sha256 ${sha256(drawings)}; do not edit.\n`
-  + `${drawings}export default PaneldGestureAnimation;\n`);
-console.log(`tokens: synced ${Object.keys(copies).join(', ')}, the split assertion and the gesture drawings at ${commit} (${regions.length} component regions)`);
+console.log(`tokens: synced ${Object.keys(copies).join(', ')} and the split assertion at ${commit} (${regions.length} component regions)`);
