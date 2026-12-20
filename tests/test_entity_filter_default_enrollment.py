@@ -40,6 +40,7 @@ from tests.test_entity_filter_handover import (
     _unicode_config,
 )
 from tests.test_entity_filter_handover_delivery import _quiet
+from tests.test_entity_filter_publication import PublicationClock
 from tests.test_entity_filter_reconciliation import _BASELINE
 from tests.test_entity_filter_runtime import _edit, _prepare_first
 from tests.test_entity_filter_runtime import (
@@ -189,11 +190,21 @@ async def _settled(peer: HandoverPeer) -> None:
 
 
 async def _drive(
-    *peers: AutoPeer, expect_offer: AutoPeer | None = None
+    *peers: AutoPeer,
+    expect_offer: AutoPeer | None = None,
+    clock: PublicationClock | None = None,
 ) -> dict[int, list[dict[str, Any]]]:
     """Serve until Core is idle and any expected offer has arrived."""
     offers: dict[int, list[dict[str, Any]]] = {id(peer): [] for peer in peers}
-    settling = asyncio.create_task(peers[0].hass.async_block_till_done())
+
+    async def settle() -> None:
+        await peers[0].hass.async_block_till_done()
+        if clock is not None:
+            # Keep the same receive pending across the publication delay.
+            clock.advance(20)
+            await peers[0].hass.async_block_till_done()
+
+    settling = asyncio.create_task(settle())
 
     async def serve(peer: AutoPeer) -> None:
         while True:
@@ -358,9 +369,7 @@ async def test_a_reported_miss_reaches_a_panel_handed_over_with_runtime_addition
     await peer.report_applied(hash=filter_hash(needed), count=len(needed))
     # Excluding it afterwards takes it out of the served set again.
     await _edit(peer, "light.needed", "excluded")
-    offers = (await _drive(peer))[id(peer)]
-    clock.advance(20)
-    offers += (await _drive(peer, expect_offer=None if offers else peer))[id(peer)]
+    offers = (await _drive(peer, expect_offer=peer, clock=clock))[id(peer)]
     assert [offer["entity_ids"] for offer in offers] == [list(_BASELINE)]
 
 
