@@ -13617,7 +13617,7 @@ var zr = class extends HTMLElement {
       /* The alert dot is Home Assistant's own menu-button dot. */
       #dot{pointer-events:none;position:absolute;top:9px;inset-inline-end:7px;width:12px;height:12px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}
       label{display:flex;align-items:center;gap:8px;flex:0 0 auto;max-width:100%;min-width:0}
-      select{flex:1 1 auto;width:auto;min-width:0;max-width:100%;text-overflow:ellipsis;padding:0 8px;color:#212121;background:#fff;border:1px solid rgba(0,0,0,.15)}
+      select{flex:1 1 auto;width:auto;min-width:0;max-width:100%;text-overflow:ellipsis;padding:0 8px;color-scheme:light;color:#212121;background:#fff;border:1px solid rgba(0,0,0,.15)}
       #spacer{flex:1 1 auto}
       header a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;color:inherit;text-decoration:none}
       header a svg{width:20px;height:20px;fill:currentColor}
