@@ -60,10 +60,10 @@ const server = http.createServer(async (req, res) => {
     if (req.url === '/ha-panel.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); res.end(await readFile(bundle)); }
     else if (embedded && embedded[2] in docs.pages) {
       res.writeHead(200, { ...docs.headers, 'Content-Type': 'text/html' });
-      res.end(docs.pages[embedded[2]].replaceAll(PLACEHOLDER, `/api/panel_assistant/embed/${embedded[1]}`));
+      res.end(docs.pages[embedded[2]].replaceAll(PLACEHOLDER, `/api/panel_assistant/embed/${encodeURIComponent(embedded[1])}`));
     } else if (req.url.startsWith('/api/') || req.url.includes('codemirror')) { res.writeHead(404); res.end(); }
     else { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(host); }
-  } catch (error) { res.writeHead(500); res.end(String(error)); }
+  } catch (error) { console.error(error); res.writeHead(500); res.end(); }
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;

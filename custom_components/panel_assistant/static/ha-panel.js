@@ -7387,7 +7387,7 @@ function b(e, t = "en") {
 		build: r
 	});
 }
-var x = `<div class="wiz-brand"><img class="logo" src="${y}" alt=""><span class="brand">${g.replace(/<!--[^]*?-->\s*/g, "").trim().replace("<svg ", "<svg class=\"brand-name\" role=\"img\" aria-label=\"Panel Assistant\" ")}<small class="brand-version" id="brand-version"></small></span></div>`, S = Object.freeze(Object.values(u("journey", "en")));
+var x = `<div class="wiz-brand"><img class="logo" src="${y}" alt=""><span class="brand">${g.trim().replace("<svg ", "<svg class=\"brand-name\" role=\"img\" aria-label=\"Panel Assistant\" ")}<small class="brand-version" id="brand-version"></small></span></div>`, S = Object.freeze(Object.values(u("journey", "en")));
 function C(e) {
 	return S.map((t, n) => n < e ? `<li class="done">${t}</li>` : n === e ? `<li class="current" aria-current="step">${t}</li>` : `<li>${t}</li>`).join("");
 }

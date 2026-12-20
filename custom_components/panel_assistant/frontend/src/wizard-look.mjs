@@ -18,7 +18,7 @@ export function versionText(config, language = 'en') {
 
 // The app's header lock-up (PageShell.kt brandLockup): the mark, the name drawn inline so it takes
 // the text colour, and the version caption beneath, filled in as text by the caller.
-const NAME = NAME_SVG.replace(/<!--[^]*?-->\s*/g, '').trim()
+const NAME = NAME_SVG.trim()
   .replace('<svg ', '<svg class="brand-name" role="img" aria-label="Panel Assistant" ');
 export const BRAND_HTML = `<div class="wiz-brand"><img class="logo" src="${BRAND_ICON}" alt="">`
   + `<span class="brand">${NAME}<small class="brand-version" id="brand-version"></small></span></div>`;
