@@ -683,6 +683,9 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
   // assigned from SIDEBAR_MESSAGES at construction.
   const bare = new PanelAssistantSidebar();
   const header = bare.shadowRoot.querySelectorAll('[data-message]');
+  for (const id of ['setup-title', 'setup-share', 'setup-report', 'setup-dismiss']) {
+    seen(bare.shadowRoot.querySelector('#' + id).textContent);
+  }
   for (const key of ['title', 'choosePanel', 'addPanel', 'loadingHint', 'pillOpening']) {
     const element = header.find(e => e.dataset.message === key);
     assert.ok(element, `no data-message element for "${key}"`);

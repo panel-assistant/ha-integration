@@ -1,5 +1,9 @@
 {
   "sidebar": {
+    "setupQuestion": "How did setup go?",
+    "setupShare": "Share your setup",
+    "setupReport": "Something went wrong",
+    "setupDismiss": "Dismiss",
     "reportOpen": "Enviar ao programador",
     "reportDisclosure": "Ao enviar o relatório, partilha os dados do painel e quaisquer avisos recentes disponíveis com o programador, através de um serviço de suporte privado.",
     "reportPreview": "Pré-visualização do relatório",
