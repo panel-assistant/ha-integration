@@ -601,6 +601,29 @@ async def test_two_panels_never_share_a_source(
     assert not _registered(hass, SOURCE)
 
 
+async def test_a_removal_still_pending_is_not_scheduled_again(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """Switch-off then panel removal, before Core removes the adapter entry."""
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "bluetooth", {})
+    adapter_entry = MockConfigEntry(
+        domain="bluetooth",
+        unique_id=SOURCE,
+        data={"source": SOURCE, "source_config_entry_id": entry.entry_id},
+    )
+    adapter_entry.add_to_hass(hass)
+    proxies = async_get_bluetooth_proxies(hass)
+
+    # Holding the lock keeps Core's first removal waiting, as a slow unload does.
+    async with adapter_entry.setup_lock:
+        proxies.remove(entry.entry_id)
+        proxies.remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.config_entries.async_get_entry(adapter_entry.entry_id) is None
+
+
 async def _journey(
     hass: HomeAssistant,
     entry: MockConfigEntry,
