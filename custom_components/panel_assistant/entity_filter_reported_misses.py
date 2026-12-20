@@ -114,15 +114,22 @@ async def async_add_reported_misses(
         # panel asks for it, and is neither recorded nor counted as added.
         held = set(document["effective"]) | set(document["exclusions"])
         additions = tuple(i for i in wanted if i not in held)
-        # Another panel's seed can hold the id unmarked, and only a marked row
-        # reaches a handed-over panel that takes runtime additions. Mark it too.
+        # Another panel's seed can hold the id unmarked, or static analysis alone
+        # can hold it effective with no observed row; only a marked row reaches a
+        # handed-over panel that takes runtime additions and not static ones.
+        observed = document["observed"]
         unmarked = tuple(
             i
             for i in wanted
-            if i in document["observed"]
-            and i not in document["exclusions"]
-            and not document["observed"][i].get("unfiltered")
-            and not document["observed"][i].get("reported")
+            if i not in document["exclusions"]
+            and (
+                (i not in observed and i in document["effective"])
+                or (
+                    i in observed
+                    and not observed[i].get("unfiltered")
+                    and not observed[i].get("reported")
+                )
+            )
         )
         if not additions and not unmarked:
             return 0

@@ -157,3 +157,25 @@ async def test_an_id_also_read_present_is_not_a_miss(native: Native) -> None:
     after = await _document(native)
     assert after["effective"] == before["effective"]
     assert after["revision"] == before["revision"]
+
+
+async def test_a_static_only_miss_reaches_a_panel_without_static_additions(
+    native: Native,
+) -> None:
+    """A card's entity found only by static analysis is already effective, but a
+    panel that takes runtime additions and not static ones never gets it until
+    its miss marks the row as reported."""
+    runtime_only = {"auto_static": False, "auto_runtime": True}
+    before = await _document(native)
+    assert "light.static" in before["static"] and "light.static" in before["effective"]
+    assert "light.static" not in before["observed"]
+    assert "light.static" not in planner._panel_members(
+        before, runtime_only, first=False, consumed=()
+    )
+    await _report_missing(native, ["light.static"])
+    after = await _document(native)
+    assert after["observed"]["light.static"]["reported"] is True
+    assert after["effective"] == before["effective"]
+    assert "light.static" in planner._panel_members(
+        after, runtime_only, first=False, consumed=()
+    )
