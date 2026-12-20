@@ -471,6 +471,38 @@
       }
     },
     "sensor": {
+      "diag_app_exit": {
+        "name": "Orsak till att appen avslutades senast",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Orsak",
+            "state": {
+              "waiting": "Väntar på det första mätvärdet",
+              "not_shared": "Delas inte av panelen",
+              "not_readable": "Kan inte läsas av panelen",
+              "not_on_wifi": "Inte ansluten via Wi-Fi",
+              "turned_off": "Avstängd",
+              "not_ready": "Inte redo"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "Appens starttid",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Orsak",
+            "state": {
+              "waiting": "Väntar på det första mätvärdet",
+              "not_shared": "Delas inte av panelen",
+              "not_readable": "Kan inte läsas av panelen",
+              "not_on_wifi": "Inte ansluten via Wi-Fi",
+              "turned_off": "Avstängd",
+              "not_ready": "Inte redo"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Tidpunkt för senaste start",
         "state_attributes": {

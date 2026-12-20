@@ -279,6 +279,22 @@
       ]
     },
     {
+      "channel": "diag_app_exit",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "diag_app_exit",
+      "unique_suffix": "diag_app_exit",
+      "attributes": []
+    },
+    {
+      "channel": "diag_app_start",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "diag_app_start",
+      "unique_suffix": "diag_app_start",
+      "attributes": []
+    },
+    {
       "channel": "diag_boot",
       "family": null,
       "platform": "sensor",

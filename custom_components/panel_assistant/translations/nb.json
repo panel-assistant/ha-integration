@@ -471,6 +471,38 @@
       }
     },
     "sensor": {
+      "diag_app_exit": {
+        "name": "Årsak til siste avslutning av appen",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Årsak",
+            "state": {
+              "waiting": "Venter på første måling",
+              "not_shared": "Deles ikke av panelet",
+              "not_readable": "Panelet kan ikke lese verdien",
+              "not_on_wifi": "Ikke tilkoblet via Wi-Fi",
+              "turned_off": "Slått av",
+              "not_ready": "Ikke klar"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "Appens starttidspunkt",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Årsak",
+            "state": {
+              "waiting": "Venter på første måling",
+              "not_shared": "Deles ikke av panelet",
+              "not_readable": "Panelet kan ikke lese verdien",
+              "not_on_wifi": "Ikke tilkoblet via Wi-Fi",
+              "turned_off": "Slått av",
+              "not_ready": "Ikke klar"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Tidspunkt for siste oppstart",
         "state_attributes": {

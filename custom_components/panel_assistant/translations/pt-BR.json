@@ -471,6 +471,38 @@
       }
     },
     "sensor": {
+      "diag_app_exit": {
+        "name": "Motivo do último encerramento do aplicativo",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Motivo",
+            "state": {
+              "waiting": "Aguardando a primeira leitura",
+              "not_shared": "Não compartilhado pelo painel",
+              "not_readable": "O painel não consegue ler",
+              "not_on_wifi": "Não conectado via Wi-Fi",
+              "turned_off": "Desativado",
+              "not_ready": "Não está pronto"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "Horário de início do aplicativo",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Motivo",
+            "state": {
+              "waiting": "Aguardando a primeira leitura",
+              "not_shared": "Não compartilhado pelo painel",
+              "not_readable": "O painel não consegue ler",
+              "not_on_wifi": "Não conectado via Wi-Fi",
+              "turned_off": "Desativado",
+              "not_ready": "Não está pronto"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Horário da última inicialização",
         "state_attributes": {

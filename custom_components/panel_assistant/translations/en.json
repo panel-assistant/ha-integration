@@ -471,6 +471,38 @@
       }
     },
     "sensor": {
+      "diag_app_exit": {
+        "name": "Last app exit reason",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "App start time",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reason",
+            "state": {
+              "waiting": "Waiting for the first reading",
+              "not_shared": "Not shared by the panel",
+              "not_readable": "The panel can't read it",
+              "not_on_wifi": "Not connected over Wi-Fi",
+              "turned_off": "Turned off",
+              "not_ready": "Not ready"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Last boot time",
         "state_attributes": {

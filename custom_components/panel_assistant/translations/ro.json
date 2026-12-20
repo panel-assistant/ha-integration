@@ -471,6 +471,38 @@
       }
     },
     "sensor": {
+      "diag_app_exit": {
+        "name": "Motivul ultimei închideri a aplicației",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Motiv",
+            "state": {
+              "waiting": "În așteptarea primei citiri",
+              "not_shared": "Panoul nu transmite valoarea",
+              "not_readable": "Panoul nu poate citi valoarea",
+              "not_on_wifi": "Panoul nu este conectat prin Wi-Fi",
+              "turned_off": "Dezactivat",
+              "not_ready": "Încă indisponibil"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "Ora pornirii aplicației",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Motiv",
+            "state": {
+              "waiting": "În așteptarea primei citiri",
+              "not_shared": "Panoul nu transmite valoarea",
+              "not_readable": "Panoul nu poate citi valoarea",
+              "not_on_wifi": "Panoul nu este conectat prin Wi-Fi",
+              "turned_off": "Dezactivat",
+              "not_ready": "Încă indisponibil"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Data și ora ultimei porniri",
         "state_attributes": {

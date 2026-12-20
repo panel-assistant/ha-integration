@@ -248,6 +248,38 @@
           "not_signed_in": "Accesso a Home Assistant non effettuato"
         }
       },
+      "diag_app_exit": {
+        "name": "Motivo dell’ultima chiusura dell’app",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Motivo",
+            "state": {
+              "waiting": "In attesa della prima lettura",
+              "not_shared": "Non condiviso dal pannello",
+              "not_readable": "Il pannello non riesce a leggerlo",
+              "not_on_wifi": "Non connesso tramite Wi-Fi",
+              "turned_off": "Disattivato",
+              "not_ready": "Non pronto"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "Ora di avvio dell’app",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Motivo",
+            "state": {
+              "waiting": "In attesa della prima lettura",
+              "not_shared": "Non condiviso dal pannello",
+              "not_readable": "Il pannello non riesce a leggerlo",
+              "not_on_wifi": "Non connesso tramite Wi-Fi",
+              "turned_off": "Disattivato",
+              "not_ready": "Non pronto"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Ora dell’ultimo avvio",
         "state_attributes": {

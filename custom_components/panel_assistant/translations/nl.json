@@ -248,6 +248,38 @@
       "panel_assistant_version": {
         "name": "Panel Assistant-versie"
       },
+      "diag_app_exit": {
+        "name": "Reden waarom de app voor het laatst is afgesloten",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reden",
+            "state": {
+              "waiting": "Wacht op de eerste meting",
+              "not_shared": "Niet gedeeld door het paneel",
+              "not_readable": "Het paneel kan dit niet uitlezen",
+              "not_on_wifi": "Niet verbonden via Wi-Fi",
+              "turned_off": "Uitgeschakeld",
+              "not_ready": "Niet gereed"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "Starttijd van de app",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Reden",
+            "state": {
+              "waiting": "Wacht op de eerste meting",
+              "not_shared": "Niet gedeeld door het paneel",
+              "not_readable": "Het paneel kan dit niet uitlezen",
+              "not_on_wifi": "Niet verbonden via Wi-Fi",
+              "turned_off": "Uitgeschakeld",
+              "not_ready": "Niet gereed"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Laatste opstarttijd",
         "state_attributes": {

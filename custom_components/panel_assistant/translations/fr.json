@@ -248,6 +248,38 @@
           "not_signed_in": "Non connecté à un compte Home Assistant"
         }
       },
+      "diag_app_exit": {
+        "name": "Motif du dernier arrêt de l’application",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Raison",
+            "state": {
+              "waiting": "En attente de la première mesure",
+              "not_shared": "Non partagé par le panneau",
+              "not_readable": "Le panneau ne peut pas le lire",
+              "not_on_wifi": "Non connecté en Wi-Fi",
+              "turned_off": "Désactivé",
+              "not_ready": "Pas prêt"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "Heure de démarrage de l’application",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Raison",
+            "state": {
+              "waiting": "En attente de la première mesure",
+              "not_shared": "Non partagé par le panneau",
+              "not_readable": "Le panneau ne peut pas le lire",
+              "not_on_wifi": "Non connecté en Wi-Fi",
+              "turned_off": "Désactivé",
+              "not_ready": "Pas prêt"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Heure du dernier démarrage",
         "state_attributes": {
