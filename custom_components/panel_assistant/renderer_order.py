@@ -121,8 +121,10 @@ def choose_renderer(
         if cause is None:
             return RendererChoice(order, renderer, tuple(passed_over))
         passed_over.append((renderer, cause))
-    chosen = WEBVIEW if preference == AUTOMATIC else preference
-    return RendererChoice(order, chosen, tuple(passed_over), passed_over[-1][1])
+    if preference == AUTOMATIC:
+        # A refused WebView upgrade still leaves the system engine installed.
+        return RendererChoice(order, WEBVIEW, tuple(passed_over))
+    return RendererChoice(order, preference, tuple(passed_over), passed_over[-1][1])
 
 
 def select_renderer_build[T: (FeedBuild, ReleaseArtifact)](
@@ -134,7 +136,7 @@ def select_renderer_build[T: (FeedBuild, ReleaseArtifact)](
     abis: tuple[str, ...] = (),
     sdk: int | None = None,
     available_bytes: int | None = None,
-    copies: int = 2,
+    staged_sha256: str | None = None,
     reserve_bytes: int = 0,
 ) -> tuple[T | None, RendererChoice]:
     """Choose one authenticated artifact for the already selected version."""
@@ -146,6 +148,8 @@ def select_renderer_build[T: (FeedBuild, ReleaseArtifact)](
         if variant is None:
             continue
         metadata = variant if isinstance(variant, FeedBuild) else variant.descriptor
+        # Only the exact bytes already on the panel need one remaining copy.
+        copies = 1 if metadata and metadata.apk_sha256 == staged_sha256 else 2
         if metadata is None or sdk is None or sdk < metadata.min_sdk:
             reason = "unsupported_sdk"
         elif (

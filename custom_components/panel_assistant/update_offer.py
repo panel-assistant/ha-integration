@@ -79,7 +79,7 @@ class UpdateOffer:
         self._installed_code = installed_code
 
     def select_renderer[T: (ReleaseArtifact, FeedBuild)](
-        self, build: T, *, staged: bool = False
+        self, build: T, *, staged_sha256: str | None = None
     ) -> tuple[T | None, RendererChoice]:
         """Choose from the authenticated variants of one eligible build."""
         coordinator = self._coordinator
@@ -91,16 +91,23 @@ class UpdateOffer:
         )
         entry = coordinator.hass.config_entries.async_get_entry(self._entry_id)
         storage = coordinator.reported_storage_usage if build.variants else None
+        abis = webview.supported_abis if webview else ()
+        if abis and build.variants:
+            from .update_route import api_capability
+
+            # ADB preflight admits only the primary ABI. The native installer
+            # can choose any supported ABI in Android preference order.
+            if api_capability(snapshot) != "api":
+                abis = abis[:1]
         return select_renderer_build(
             build,
             order,
             status=webview,
             preference=renderer_preference(entry) if entry else AUTOMATIC,
-            abis=webview.supported_abis if webview else (),
+            abis=abis,
             sdk=webview.android_sdk if webview else None,
             available_bytes=storage.available_bytes if storage else None,
-            # After staging the panel already holds the download copy.
-            copies=1 if staged else 2,
+            staged_sha256=staged_sha256,
         )
 
     def allowed(self, artifact: ReleaseArtifact, *, staged: bool = False) -> bool:
@@ -134,7 +141,7 @@ class UpdateOffer:
                     return False
                 default = match
         selected, _ = self.select_renderer(
-            default, staged=staged and artifact.renderer == "gecko"
+            default, staged_sha256=artifact.sha256 if staged else None
         )
         return selected == artifact
 

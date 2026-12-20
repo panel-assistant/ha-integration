@@ -1,11 +1,13 @@
 """The selected engine follows the actual network preview and USB cache callers."""
 
 from dataclasses import replace
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import (
     browser_delivery,
@@ -13,6 +15,7 @@ from custom_components.panel_assistant import (
     config_flow,
 )
 from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_artifacts import InstallArtifact
 from custom_components.panel_assistant.release import (
     InstallReleaseBundle,
@@ -40,18 +43,40 @@ GECKO = replace(
 RELEASE = replace(flow.RELEASE, variants=(GECKO,))
 
 
+def _configured_panel(hass):
+    # An existing panel can report a supplied profile without having a
+    # profile library assignment or a cached device catalog.
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="a" * 64,
+        data={CONF_ADDRESS: "panel.local", "renderer_preference": "gecko"},
+    )
+    entry.add_to_hass(hass)
+    entry.runtime_data = SimpleNamespace(
+        coordinator=SimpleNamespace(
+            data=SimpleNamespace(
+                status=SimpleNamespace(webview=SimpleNamespace(profile_id="tpa10"))
+            )
+        )
+    )
+    return entry
+
+
 @pytest.mark.parametrize(
     ("device", "space", "expected"),
     [
+        ("tpa10", 2 * SIZE, GECKO),
         ("trona", 2 * SIZE, GECKO),
         ("trona", 2 * SIZE - 1, RELEASE),
         ("other", 2 * SIZE, RELEASE),
     ],
 )
 async def test_network_preview(hass, monkeypatch, device, space, expected):
+    if device == "tpa10":
+        _configured_panel(hass)
     probe = flow._probe(
         "install_candidate",
-        model="KFTRWI",
+        model="TPA10" if device == "tpa10" else "KFTRWI",
         device_name=device,
         primary_abi="arm64-v8a",
         serial="serial-123",
@@ -74,7 +99,11 @@ async def test_network_preview(hass, monkeypatch, device, space, expected):
         form["flow_id"], {CONF_ADDRESS: "Panel.local"}
     )
     confirm = await hass.config_entries.flow.async_configure(choose["flow_id"], {})
-    assert confirm["step_id"] == "confirm_install_candidate"
+    assert confirm["step_id"] == (
+        "confirm_reinstall_candidate"
+        if device == "tpa10"
+        else "confirm_install_candidate"
+    )
     assert confirm["description_placeholders"]["sha256"] == expected.sha256
 
 
@@ -131,4 +160,14 @@ async def test_usb_changes_cached_artifact_only_for_matching_panel(
     assert (
         await client.post(url, json={"panel": dict(panel, renderer="gecko")})
     ).status == 400
+    entry = _configured_panel(hass)
+    configured = dict(
+        panel, model="TPA10", device="tpa10", discovery_id=entry.unique_id
+    )
+    retry = await client.post(url, json={"panel": configured})
+    assert retry.status == 200
+    assert (await retry.json())["apk_sha256"] == GECKO.sha256
+    assert (
+        await client.post(url, json={"panel": dict(configured, available_bytes=None)})
+    ).status == 503
     assert downloaded == [RELEASE.sha256, GECKO.sha256]

@@ -28,11 +28,15 @@ class InstallPanel:
 
     def select(self, hass: HomeAssistant, release: ReleaseArtifact) -> ReleaseArtifact:
         """Use the only stock Gecko-first match before the app can report a profile."""
-        profile_id = (
-            "amazon-fire-hd-10-trona"
-            if (self.model.lower(), self.device.lower()) == ("kftrwi", "trona")
-            else None
-        )
+        runtime = getattr(self.entry, "runtime_data", None)
+        snapshot = runtime.coordinator.data if runtime else None
+        webview = snapshot.status.webview if snapshot and snapshot.status else None
+        profile_id = webview.profile_id if webview else None
+        if not profile_id and (self.model.lower(), self.device.lower()) == (
+            "kftrwi",
+            "trona",
+        ):
+            profile_id = "amazon-fire-hd-10-trona"
         entry_id = self.entry.entry_id if self.entry else None
         order = resolve_renderers(hass, entry_id, profile_id)
         selected, choice = select_renderer_build(

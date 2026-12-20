@@ -55,6 +55,22 @@ def newest_feed_build(builds: Iterable[FeedBuild]) -> FeedBuild | None:
     )
 
 
+def _channel_head(
+    feed: BuildFeed, package_id: str | None, allow_prerelease: bool
+) -> FeedBuild | None:
+    return newest_feed_build(
+        candidate
+        for candidate in feed.builds
+        if candidate.package_id == package_id
+        and build_allowed(
+            candidate.version_name,
+            candidate.protocol_min,
+            candidate.protocol_max,
+            allow_prerelease=allow_prerelease,
+        )
+    )
+
+
 class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
     """One authenticated feed shared by every panel on this Home Assistant."""
 
@@ -78,17 +94,7 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
             return None
         if allow_prerelease is None:
             allow_prerelease = prereleases_allowed()
-        build = newest_feed_build(
-            candidate
-            for candidate in feed.builds
-            if candidate.package_id == package_id
-            and build_allowed(
-                candidate.version_name,
-                candidate.protocol_min,
-                candidate.protocol_max,
-                allow_prerelease=allow_prerelease,
-            )
-        )
+        build = _channel_head(feed, package_id, allow_prerelease)
         return (
             build
             if build is not None and self.verified_apk(build) is not None
@@ -125,7 +131,16 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
             return None
         if self.data is None or not self.data.contains(build):
             return None
-        self._verified_apks[build.apk_sha256] = apk
+        # Downloads can finish after refresh supersedes an offer. Historical
+        # variants are usable by this caller but must not refill the cache.
+        if build.renderer == "webview" or any(
+            head is not None and build in head.variants
+            for head in (
+                _channel_head(self.data, build.package_id, False),
+                _channel_head(self.data, build.package_id, True),
+            )
+        ):
+            self._verified_apks[build.apk_sha256] = apk
         return apk
 
     async def _async_update_data(self) -> BuildFeed:
@@ -136,27 +151,19 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
             raise UpdateFailed(str(err)) from err
         except BuildFeedError as err:
             raise UpdateFailed("The build feed could not be authenticated") from err
-        current_hashes = {
-            b.apk_sha256 for build in feed.builds for b in (build, *build.variants)
-        }
-        cached = {
-            sha256: apk
-            for sha256, apk in self._verified_apks.items()
-            if sha256 in current_hashes
-        }
+        # History is installable by version, but only the stable and preview
+        # offers merit keeping APKs in memory. Copy their verified bytes by
+        # digest, including either ABI already fetched on demand.
+        cached: dict[str, bytes] = {}
         for allow_prerelease in (False, True):
-            build = newest_feed_build(
-                candidate
-                for candidate in feed.builds
-                if build_allowed(
-                    candidate.version_name,
-                    candidate.protocol_min,
-                    candidate.protocol_max,
-                    allow_prerelease=allow_prerelease,
-                )
-            )
+            build = _channel_head(feed, PACKAGE_ID, allow_prerelease)
             if build is None:
                 continue
+            for candidate in (build, *build.variants):
+                digest = candidate.apk_sha256
+                previous = self._verified_apks.get(digest)
+                if previous is not None and len(previous) == candidate.apk_size:
+                    cached[digest] = previous
             apk = cached.get(build.apk_sha256)
             if apk is None or len(apk) != build.apk_size:
                 try:

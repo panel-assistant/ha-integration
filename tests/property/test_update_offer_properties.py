@@ -118,7 +118,13 @@ def _offer(
 ):
     health = SimpleNamespace(version=version, version_code=code, package=package)
     coordinator = SimpleNamespace(
-        data=SimpleNamespace(health=health) if snapshot else None
+        data=SimpleNamespace(health=health, status=None) if snapshot else None,
+        hass=SimpleNamespace(
+            data={},
+            config_entries=SimpleNamespace(
+                async_get_entry=lambda _: SimpleNamespace(data={})
+            ),
+        ),
     )
     feed = (
         SimpleNamespace(

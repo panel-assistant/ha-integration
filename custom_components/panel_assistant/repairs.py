@@ -1108,8 +1108,9 @@ class InstallerFailureFlow(RepairsFlow):
                     saved_artifact, sort_keys=True
                 ):
                     raise RetrySafetyHold("retry_release_changed")
-                if not is_feed_build_tag(tag):
-                    pin = (entry_id, current)
+                # One feed version can identify several APKs. Keep the exact
+                # reviewed artifact through the update service as well.
+                pin = (entry_id, current)
             service_data = {"entity_id": entity_id}
             # Stable-only update entities accept their authenticated current
             # offer through HA's versionless install service.
@@ -1117,7 +1118,7 @@ class InstallerFailureFlow(RepairsFlow):
             # one; a stable-only entity installs its current offer instead.
             if (
                 not current_retry
-                and pin is None
+                and (pin is None or is_feed_build_tag(pin[1].tag))
                 and isinstance(target, str)
                 and (
                     state is None
