@@ -1,4 +1,4 @@
-"""Let an administrator review and send a sidebar connection report."""
+"""Let an administrator review and send a connection report or feedback."""
 
 from __future__ import annotations
 
@@ -26,8 +26,10 @@ from .device import panel_display_name
 from .panel_logs import async_get_log_router
 from .support_report import (
     async_send_support_report,
+    async_upload_support_report,
     compact_support_report,
     render_support_report,
+    support_report_header,
 )
 from .ui_relay import live_ui_session
 
@@ -199,8 +201,42 @@ async def ws_sidebar_report_send(
     connection.send_result(msg["id"], {"reference": reference})
 
 
+@require_admin
+@websocket_command(
+    {
+        vol.Required("type"): "panel_assistant/feedback",
+        vol.Required("message"): vol.All(
+            str, vol.Length(max=4000), str.strip, vol.Length(min=1)
+        ),
+        vol.Optional("model"): vol.All(str, vol.Length(min=1, max=256)),
+        vol.Optional("app_version"): vol.All(str, vol.Length(min=1, max=256)),
+        vol.Required("include_integration"): bool,
+    }
+)
+@async_response
+async def ws_feedback(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Send the owner's message and only the fields selected in the form."""
+    event: dict[str, Any] = {"kind": "feedback", "reason": msg["message"]}
+    if "model" in msg:
+        event["panel"] = {"model": msg["model"]}
+    if "app_version" in msg:
+        event["app_version"] = msg["app_version"]
+    details: dict[str, Any] = {"events": [event]}
+    if msg["include_integration"]:
+        details["panel_assistant"] = support_report_header()["panel_assistant"]
+    body = render_support_report(details, for_upload=True, include_versions=False)
+    reference = await async_upload_support_report(hass, body, include_versions=False)
+    if reference is None:
+        connection.send_error(msg["id"], "send_failed", "Feedback could not be sent.")
+        return
+    connection.send_result(msg["id"], {"reference": reference})
+
+
 @callback
 def async_setup_sidebar_report(hass: HomeAssistant) -> None:
-    """Register the connection report commands."""
+    """Register the sidebar report commands."""
     websocket_api.async_register_command(hass, ws_sidebar_report)
     websocket_api.async_register_command(hass, ws_sidebar_report_send)
+    websocket_api.async_register_command(hass, ws_feedback)

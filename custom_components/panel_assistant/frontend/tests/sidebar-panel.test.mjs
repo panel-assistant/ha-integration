@@ -779,10 +779,11 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
     seen($('#next-step').textContent);
   }
 
+  for (const element of header.filter(e => e.dataset.message.startsWith('feedback'))) seen(element.textContent);
   for (const [key, value] of Object.entries(SIDEBAR_MESSAGES)) {
     // The connection details and report dialog are exercised in their own cases.
     if (key.startsWith('connection') || key.startsWith('report')) continue;
-    if (key === 'versionLabel' || key === 'opening' || key === 'restarting') continue;
+    if (key === 'feedbackSent' || key === 'versionLabel' || key === 'opening' || key === 'restarting') continue;
     assert.ok(observed.has(value), `SIDEBAR_MESSAGES.${key} ("${value}") was never rendered by the sidebar`);
   }
 });
@@ -1316,4 +1317,72 @@ test('storage refusal still retains Configure preferences while switching panels
   fromWindow(mounted.target, { type: 'panel-assistant-config-view', read: true });
   assert.deepEqual(mounted.target.posted.at(-1)?.[0], { type: 'panel-assistant-config-view', value });
   mounted.panel.disconnectedCallback();
+});
+
+test('feedback opens inline from the narrow menu and closing sends nothing', async t => {
+  const opened = signInWindows(t);
+  const hass = fakeHass();
+  const { $ } = await mount(hass, true);
+  $('#overflow').fire('click');
+  assert.equal($('#feedback').getAttribute('role'), 'menuitem');
+  $('#feedback').fire('click');
+  assert.equal($('#feedback-form').hidden, false);
+  $('#feedback-text').value = '   ';
+  $('#feedback-text').fire('input');
+  assert.equal($('#feedback-send').disabled, true);
+  $('#feedback-close').fire('click');
+  assert.equal($('#feedback-form').hidden, true);
+  assert.deepEqual(opened, []);
+  assert.deepEqual(hass.ws, []);
+});
+
+test('feedback sends selected details once and keeps a failed draft for retry without details', async t => {
+  const opened = signInWindows(t);
+  const hass = fakeHass();
+  hass.devices = { 'one-device': { model: 'Panel X', sw_version: '2.0', name: 'private' } };
+  const type = 'panel_assistant/feedback';
+  hass.handlers[type] = () => { throw Error('offline'); };
+  const { $, panel } = await mount(hass);
+  panel.panel = { config: { version: '1.2.3', build: 123 } };
+  $('#feedback').fire('click');
+  const details = ['#feedback-model', '#feedback-app', '#feedback-pa'];
+  for (const id of details) assert.equal($(id).checked, true, id);
+  $('#feedback-text').value = '  My draft  ';
+  $('#feedback-text').fire('input');
+  assert.equal($('#feedback-send').disabled, false);
+  assert.deepEqual(hass.ws, []);
+  $('#feedback-send').fire('click');
+  await tick();
+  const message = 'My draft';
+  assert.deepEqual(hass.ws, [{ type, message, model: 'Panel X', app_version: '2.0', include_integration: true }]);
+  assert.equal($('#feedback-text').value, '  My draft  ');
+  assert.equal($('#feedback-send').disabled, false);
+  for (const id of details) $(id).checked = false;
+  hass.handlers[type] = () => ({ reference: 'PA-123456' });
+  $('#feedback-send').fire('click');
+  await tick();
+  assert.deepEqual(hass.ws.slice(1), [{ type, message, include_integration: false }]);
+  assert.equal($('#feedback-status').textContent, SIDEBAR_MESSAGES.feedbackSent.replace('{reference}', 'PA-123456'));
+  assert.ok($('#feedback-send').disabled || $('#feedback-send').hidden);
+  assert.deepEqual(opened, []);
+});
+
+test('feedback picks up late device details without changing the draft or opt-outs', async () => {
+  const hass = fakeHass();
+  hass.holdList = true;
+  const { panel, $ } = await mount(hass, false, '/all');
+  $('#feedback').fire('click');
+  $('#feedback-text').value = 'Note';
+  await hass.push();
+  assert.equal($('#feedback-picker').hidden, false);
+  $('#panels').fire('change', { target: { value: 'two' } });
+  assert.equal($('#feedback-model-row').hidden, true);
+  panel.hass = { ...hass, devices: { 'two-device': { model: 'Second', sw_version: '1.0' } } };
+  assert.equal($('#feedback-model-value').textContent, 'Second');
+  $('#feedback-model').checked = false;
+  panel.hass = { ...hass, devices: { 'two-device': { model: 'Second', sw_version: '1.1' } } };
+  assert.equal($('#feedback-model').checked, false);
+  assert.equal($('#feedback-app-value').textContent, '1.1');
+  assert.equal($('#feedback-text').value, 'Note');
+  assert.deepEqual(hass.ws.filter(request => request.type === 'panel_assistant/feedback'), []);
 });

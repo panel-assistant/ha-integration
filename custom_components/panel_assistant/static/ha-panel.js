@@ -17,6 +17,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Send to the developer",
 			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
 			reportPreview: "Report preview",
@@ -423,6 +431,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Odeslat vývojáři",
 			reportDisclosure: "Odesláním zprávy předáte vývojáři údaje o panelu a případná dostupná nedávná varování z panelu prostřednictvím neveřejné služby podpory.",
 			reportPreview: "Náhled zprávy",
@@ -822,6 +838,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Send til udvikleren",
 			reportDisclosure: "Når du sender, deler du oplysninger om panelet og eventuelle nyere paneladvarsler med udvikleren via en privat supporttjeneste.",
 			reportPreview: "Forhåndsvisning af rapport",
@@ -1221,6 +1245,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "An den Entwickler senden",
 			reportDisclosure: "Beim Senden werden Angaben zum Panel und vorhandene neuere Warnungen des Panels über einen privaten Supportdienst an den Entwickler übermittelt.",
 			reportPreview: "Berichtsvorschau",
@@ -1620,6 +1652,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Enviar al desarrollador",
 			reportDisclosure: "Al enviar el informe, se comparten con el desarrollador, a través de un servicio de soporte privado, los datos del panel y los avisos recientes del panel que estén disponibles.",
 			reportPreview: "Vista previa del informe",
@@ -2019,6 +2059,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Lähetä kehittäjälle",
 			reportDisclosure: "Lähettäminen jakaa paneelin tiedot ja mahdolliset saatavilla olevat viimeaikaiset paneelin varoitukset kehittäjälle yksityisen tukipalvelun kautta.",
 			reportPreview: "Raportin esikatselu",
@@ -2418,6 +2466,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Envoyer au développeur",
 			reportDisclosure: "L’envoi transmet au développeur les informations sur le panneau et ses avertissements récents, s’ils sont disponibles, par l’intermédiaire d’un service d’assistance privé.",
 			reportPreview: "Aperçu du rapport",
@@ -2817,6 +2873,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Küldés a fejlesztőnek",
 			reportDisclosure: "Küldéskor a panel adatai és az esetleg elérhető közelmúltbeli panelfigyelmeztetések privát támogatási szolgáltatáson keresztül jutnak el a fejlesztőhöz.",
 			reportPreview: "Jelentés előnézete",
@@ -3216,6 +3280,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Invia allo sviluppatore",
 			reportDisclosure: "Con l’invio, i dati del pannello e gli avvisi recenti disponibili vengono condivisi con lo sviluppatore tramite un servizio di assistenza privato.",
 			reportPreview: "Anteprima del rapporto",
@@ -3615,6 +3687,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Send til utvikleren",
 			reportDisclosure: "Når du sender rapporten, deles paneldetaljer og eventuelle nylige advarsler fra panelet med utvikleren via en privat støttetjeneste.",
 			reportPreview: "Forhåndsvisning av rapport",
@@ -4014,6 +4094,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Naar de ontwikkelaar sturen",
 			reportDisclosure: "Als je het rapport verstuurt, deel je via een besloten ondersteuningsdienst gegevens over het paneel en eventuele beschikbare recente waarschuwingen van het paneel met de ontwikkelaar.",
 			reportPreview: "Voorvertoning van het rapport",
@@ -4413,6 +4501,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Wyślij do dewelopera",
 			reportDisclosure: "Wysyłając raport, udostępniasz deweloperowi za pośrednictwem prywatnej usługi wsparcia dane panelu oraz wszystkie dostępne niedawne ostrzeżenia z panelu.",
 			reportPreview: "Podgląd raportu",
@@ -4812,6 +4908,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Enviar ao programador",
 			reportDisclosure: "Ao enviar o relatório, partilha os dados do painel e quaisquer avisos recentes disponíveis com o programador, através de um serviço de suporte privado.",
 			reportPreview: "Pré-visualização do relatório",
@@ -5211,6 +5315,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Enviar ao desenvolvedor",
 			reportDisclosure: "Ao enviar o relatório, você compartilha com o desenvolvedor os dados do painel e quaisquer avisos recentes do painel que estejam disponíveis, por meio de um serviço privado de suporte.",
 			reportPreview: "Prévia do relatório",
@@ -5610,6 +5722,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Trimite dezvoltatorului",
 			reportDisclosure: "Trimiterea pune la dispoziția dezvoltatorului detalii despre panou și eventualele avertismente recente ale acestuia printr-un serviciu privat de asistență.",
 			reportPreview: "Previzualizare raport",
@@ -6009,6 +6129,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Skicka till utvecklaren",
 			reportDisclosure: "När du skickar rapporten delas information om panelen och eventuella nyliga panelvarningar med utvecklaren via en privat supporttjänst.",
 			reportPreview: "Förhandsvisning av rapporten",
@@ -6408,6 +6536,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "Надіслати розробнику",
 			reportDisclosure: "Надсилаючи звіт, ви передаєте розробнику через приватну службу підтримки відомості про панель і всі доступні нещодавні попередження від неї.",
 			reportPreview: "Попередній перегляд звіту",
@@ -6807,6 +6943,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "发送给开发者",
 			reportDisclosure: "发送后，面板详情以及可获取的近期面板警告将通过私有支持服务提供给开发者。",
 			reportPreview: "报告预览",
@@ -7206,6 +7350,14 @@ var n = Object.freeze({
 			setupShare: "Share your setup",
 			setupReport: "Something went wrong",
 			setupDismiss: "Dismiss",
+			feedback: "Feedback",
+			feedbackPrompt: "What’s working well or could be better?",
+			feedbackNote: "Your message and the checked details go privately to the developer. Leave out passwords and other personal information.",
+			feedbackPicker: "Choose a panel above to include its details.",
+			feedbackModel: "Panel model",
+			feedbackApp: "Panel app version",
+			feedbackIntegration: "Panel Assistant version",
+			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
 			reportOpen: "傳送給開發者",
 			reportDisclosure: "傳送後，開發者會透過私人支援服務收到面板詳細資料，以及任何可取得的近期面板警告。",
 			reportPreview: "預覽報告",
@@ -13171,9 +13323,94 @@ function $n(e) {
 	};
 	return null;
 }
+// src/feedback.mjs
+var er = [
+	["model", "feedbackModel"],
+	["app", "feedbackApp"],
+	["pa", "feedbackIntegration"]
+], tr = `
+  <section id="feedback-form" aria-labelledby="feedback-heading" hidden>
+    <h2 id="feedback-heading" data-message="feedback"></h2>
+    <label for="feedback-text" data-message="feedbackPrompt"></label>
+    <textarea id="feedback-text" maxlength="4000" rows="5" aria-describedby="feedback-note"></textarea>
+    <p id="feedback-note" data-message="feedbackNote"></p>
+    <p id="feedback-picker" data-message="feedbackPicker" hidden></p>
+    ${er.map(([e, t]) => `<label id="feedback-${e}-row">
+      <input type="checkbox" id="feedback-${e}"><span data-message="${t}"></span><strong id="feedback-${e}-value"></strong>
+    </label>`).join("")}
+    <p id="feedback-status" role="status"></p>
+    <div class="report-actions">
+      <button id="feedback-close" class="report-button" type="button" data-message="reportClose"></button>
+      <button id="feedback-send" class="report-button" type="button" data-message="reportSend"></button>
+    </div>
+  </section>`, nr = "\n  #feedback-form{box-sizing:border-box;flex:1;overflow:auto;background:var(--bg);color:var(--text);padding:16px max(16px,calc(50% - 264px));overflow-wrap:anywhere}\n  #feedback-heading{margin:0 0 12px;font-size:1.3rem}\n  #feedback-text{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px;resize:vertical}\n  #feedback-form label{min-height:36px;flex-wrap:wrap}\n  #feedback-form input{accent-color:var(--primary-color)}\n  #feedback-form p{line-height:1.5}\n  #feedback-send{background:var(--primary);color:var(--primary-text)}\n  #feedback-form:not([hidden])~*{display:none!important}";
+function rr(e, t, n) {
+	let r = (t) => e.querySelector(`#feedback-${t}`), i = r("form"), a = r("text"), o = r("send"), s = r("close"), c = r("status"), l = e.querySelector("#feedback"), u, d, p;
+	function m() {
+		u = null, i.hidden = !0, l.setAttribute("aria-expanded", "false"), a.value = c.textContent = "", h(!1);
+	}
+	function h(e) {
+		s.disabled = e, a.disabled = e || !!u?.sent;
+		for (let [e] of er) r(e).disabled = a.disabled;
+	}
+	function g(e, t) {
+		d = e, p = t, _();
+	}
+	function _() {
+		if (!u || u.sending || u.sent) return;
+		let e = d?.device_id && t.hass.devices?.[d.device_id], n = {
+			model: e?.model,
+			app: e?.sw_version,
+			pa: b(t.panel?.config, t.hass.language)
+		};
+		r("picker").hidden = !!d || !p;
+		for (let [e] of er) {
+			let t = n[e];
+			r(e + "-row").hidden = !t, r(e + "-value").textContent = t ?? "";
+		}
+	}
+	function v() {
+		if (u) a.focus();
+		else {
+			u = {}, l.setAttribute("aria-expanded", "true"), i.hidden = !1;
+			for (let [e] of er) r(e).checked = !0;
+			_(), o.disabled = !0, o.hidden = !1, a.focus();
+		}
+	}
+	return s.addEventListener("click", () => {
+		m(), (e.querySelector("#overflow").hidden ? l : e.querySelector("#overflow")).focus();
+	}), a.addEventListener("input", () => {
+		o.disabled = !a.value.trim();
+	}), o.addEventListener("click", async () => {
+		let e = u, i = a.value.trim();
+		if (!e || e.sending || e.sent || !i) return;
+		let l = (e) => r(e).checked && r(e + "-value").textContent, d = {
+			type: "panel_assistant/feedback",
+			message: i,
+			include_integration: !!l("pa")
+		};
+		l("model") && (d.model = l("model")), l("app") && (d.app_version = l("app")), e.sending = !0, o.disabled = !0, h(!0), c.textContent = n().reportSending;
+		try {
+			let r = await t.hass.callWS(d);
+			if (u !== e) return;
+			if (!/^PA-[1-9][0-9]{5}$/.test(r?.reference)) throw Error("Invalid report reference");
+			c.textContent = f(n().feedbackSent, { reference: r.reference }), e.sent = o.hidden = !0, s.disabled = !1, s.focus();
+		} catch {
+			if (u !== e) return;
+			c.textContent = n().reportSendFailed, o.disabled = !1;
+		} finally {
+			u === e && (e.sending = !1, h(!1), _());
+		}
+	}), m(), {
+		open: v,
+		update: g,
+		showDetails: _,
+		reset: m
+	};
+}
 // src/sidebar-panel.mjs
-var er = "https://github.com/panel-assistant/ha-integration", tr = "panel_assistant_setup_feedback", nr = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", rr = "panel-assistant-ui", ir = "panel-assistant-config-view", ar = "ha-paneld.configure.view.v1";
-function or(e) {
+var ir = "https://github.com/panel-assistant/ha-integration", ar = "panel_assistant_setup_feedback", or = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", sr = "panel-assistant-ui", cr = "panel-assistant-config-view", lr = "ha-paneld.configure.view.v1";
+function ur(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -13181,22 +13418,22 @@ function or(e) {
 		filter: e.filter ?? ""
 	};
 }
-var sr = "panel-assistant-wait", cr = "panel-assistant-ready", lr = "panel-assistant-move", ur = "panel-assistant-moves", dr = "panel-assistant-open-all", fr = /^[A-Za-z0-9_-]{1,64}$/, pr = 2e3, mr = 15e4, hr = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", gr = "/config/integrations/dashboard/add?domain=panel_assistant", _r = "/config/integrations/integration/panel_assistant", vr = /* @__PURE__ */ new Set([
+var dr = "panel-assistant-wait", fr = "panel-assistant-ready", pr = "panel-assistant-move", mr = "panel-assistant-moves", hr = "panel-assistant-open-all", gr = /^[A-Za-z0-9_-]{1,64}$/, _r = 2e3, vr = 15e4, yr = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", br = "/config/integrations/dashboard/add?domain=panel_assistant", xr = "/config/integrations/integration/panel_assistant", Sr = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), yr = /* @__PURE__ */ new Set([
+]), Cr = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), br = "panel_assistant/sidebar_updates", xr = 5e3, Sr = /* @__PURE__ */ new Set([
+]), wr = "panel_assistant/sidebar_updates", Tr = 5e3, Er = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
-]), Cr = /* @__PURE__ */ new Map([
+]), Dr = /* @__PURE__ */ new Map([
 	["timeout", "connectionTimeout"],
 	["refused", "connectionRefused"],
 	["tls", "connectionTls"],
@@ -13206,21 +13443,21 @@ var sr = "panel-assistant-wait", cr = "panel-assistant-ready", lr = "panel-assis
 	["failed", "connectionFailed"],
 	["answered", "connectionAnswered"]
 ]);
-function wr(e) {
-	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && Cr.has(e.outcome) ? {
+function Or(e) {
+	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && Dr.has(e.outcome) ? {
 		address: e.address,
 		outcome: e.outcome
 	} : null;
 }
-function Tr(e) {
+function kr(e) {
 	if (typeof e?.live_session == "boolean") return {
 		live_session: e.live_session,
 		last_success: typeof e.last_success == "string" && Number.isFinite(Date.parse(e.last_success)) ? e.last_success : null,
-		attempt: wr(e.attempt),
-		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(wr).filter(Boolean) : []
+		attempt: Or(e.attempt),
+		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(Or).filter(Boolean) : []
 	};
 }
-function Er(e, t, n) {
+function Ar(e, t, n) {
 	let r = Math.max(0, Math.floor((Date.now() - e) / 1e3)), [i, o] = [
 		[86400, "connectionDays"],
 		[3600, "connectionHours"],
@@ -13229,13 +13466,13 @@ function Er(e, t, n) {
 	].find(([e]) => r >= e) ?? [1, "connectionSeconds"], s = new Intl.NumberFormat(a(n)).format(Math.floor(r / i));
 	return f(t[o], { count: s });
 }
-function Dr(e) {
+function jr(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !vr.has(e.state) || e.state === "restarting" && !yr.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Sr.has(e.state) || e.state === "restarting" && !Cr.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
 		t.add(e.entry_id);
-		let n = Tr(e.connection), r = e.setup_feedback, i = typeof r?.discussion == "string" && r.discussion.startsWith(er + "/discussions/new?") && typeof r.report == "string" && r.report.startsWith(er + "/issues/new?");
+		let n = kr(e.connection), r = e.setup_feedback, i = typeof r?.discussion == "string" && r.discussion.startsWith(ir + "/discussions/new?") && typeof r.report == "string" && r.report.startsWith(ir + "/issues/new?");
 		return {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -13248,16 +13485,16 @@ function Dr(e) {
 		};
 	});
 }
-function Or(e) {
+function Mr(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var kr = /* @__PURE__ */ new Set([
+var Nr = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"install",
 	"entities"
 ]);
-function Ar(e) {
+function Pr(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
@@ -13271,7 +13508,7 @@ function Ar(e) {
 		suffix: n,
 		replace: !0,
 		panel: t
-	} : kr.has(n) ? {
+	} : Nr.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -13279,14 +13516,14 @@ function Ar(e) {
 		suffix: ""
 	};
 }
-function jr(e, t = "en") {
+function Fr(e, t = "en") {
 	return f(u("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-var Mr = 0, Nr = () => `panel-assistant-${++Mr}`, Pr = (e, t, n) => `${Zt(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
+var Ir = 0, Lr = () => `panel-assistant-${++Ir}`, Rr = (e, t, n) => `${Zt(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
 function Y(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var Fr = class extends HTMLElement {
+var zr = class extends HTMLElement {
 	get #e() {
 		return u("sidebar", this.#t?.language);
 	}
@@ -13307,60 +13544,61 @@ var Fr = class extends HTMLElement {
 	#h = null;
 	#g = null;
 	#_ = null;
-	#v = null;
-	#y;
-	#b = () => this.#pe();
-	#x;
-	#S = Cn;
-	#C;
+	#v;
+	#y = null;
+	#b;
+	#x = () => this.#me();
+	#S;
+	#C = Cn;
 	#w;
-	#T = () => this.#Z();
-	#E = (e) => {
+	#T;
+	#E = () => this.#Q();
+	#D = (e) => {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
-		let n = ++this.#j;
-		this.#ee(() => this.#M >= n, pr);
+		let n = ++this.#M;
+		this.#te(() => this.#N >= n, _r);
 	};
-	#D = /* @__PURE__ */ new Map();
-	#O = 0;
-	#k = !1;
-	#A = null;
-	#j = 0;
+	#O = /* @__PURE__ */ new Map();
+	#k = 0;
+	#A = !1;
+	#j = null;
 	#M = 0;
-	#N() {
+	#N = 0;
+	#P() {
 		try {
-			return or(JSON.parse(localStorage.getItem(ar))) ?? this.#A;
+			return ur(JSON.parse(localStorage.getItem(lr))) ?? this.#j;
 		} catch {
-			return this.#A;
+			return this.#j;
 		}
 	}
-	#P = (e) => {
+	#F = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === ir && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === cr && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#A = or(JSON.parse(localStorage.getItem(ar))) ?? this.#A;
+					this.#j = ur(JSON.parse(localStorage.getItem(lr))) ?? this.#j;
 				} catch {}
-				this.#ie({
-					type: ir,
-					value: this.#A
+				this.#ae({
+					type: cr,
+					value: this.#j
 				});
 			} else {
-				let t = or(e.data.value);
+				let t = ur(e.data.value);
 				if (!t) return;
-				this.#A = t;
+				this.#j = t;
 				try {
-					localStorage.setItem(ar, JSON.stringify(t));
+					localStorage.setItem(lr, JSON.stringify(t));
 				} catch {}
 			}
-		} else if (n === lr && e.source && e.source === t.contentWindow) {
-			let t = this.#p, n = e.data.page, r = kr.has(n) && fr.test(e.data.anchor ?? "") ? e.data.anchor : "";
-			if (t?.state !== "open" || !(n === "" || kr.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
-			t.page = this.#x = n, t.anchor = r, Y(Pr(t.entryId, n, r));
-		} else n === dr && e.source && e.source === t.contentWindow && Sn.includes(e.data.tab) ? Y(In(e.data.tab)) : (n === sr || n === cr) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === cr), this.#M++, n === sr ? this.#te() : (this.#$(e.data.page), this.#ie({
-			type: ur,
-			opens: [dr]
-		}))), this.#he()) : this.#oe(e);
+		} else if (n === pr && e.source && e.source === t.contentWindow) {
+			let t = this.#p, n = e.data.page, r = Nr.has(n) && gr.test(e.data.anchor ?? "") ? e.data.anchor : "";
+			if (t?.state !== "open" || !(n === "" || Nr.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
+			t.page = this.#S = n, t.anchor = r, Y(Rr(t.entryId, n, r));
+		} else n === hr && e.source && e.source === t.contentWindow && Sn.includes(e.data.tab) ? Y(In(e.data.tab)) : (n === dr || n === fr) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === fr), this.#N++, n === dr ? this.#ne() : (this.#ee(e.data.page), this.#ae({
+			type: mr,
+			opens: [hr]
+		}))), this.#ge()) : this.#se(e);
 	};
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${_(p + m + Ln)}
@@ -13402,6 +13640,7 @@ var Fr = class extends HTMLElement {
       .state .title{font-size:1.5rem;font-weight:300;line-height:1.25;overflow-wrap:anywhere}
       .state .dim{color:var(--dim)}
       #connection-details{max-width:100%;overflow-wrap:anywhere}
+      ${nr}
       #setup-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:8px 12px;max-height:40%;overflow:auto;color:var(--text)}
       #setup-feedback h2{margin:0;margin-inline-end:auto}
       #report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}
@@ -13440,6 +13679,9 @@ var Fr = class extends HTMLElement {
       [data-narrow] #add{order:2}
       [data-narrow] #settings{order:3}
       [data-narrow] #github{order:4}
+      #feedback{gap:6px;padding:0 8px}
+      #feedback .item-label{display:inline}
+      [data-narrow] #feedback{order:5}
       #backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:1}${ee}
     </style><div class="root" id="root"><header>
       <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg><span id="dot"></span></button>
@@ -13451,25 +13693,27 @@ var Fr = class extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
-      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${nr}"/></svg><span class="item-label" data-message="community"></span></button>
+      <button id="feedback" type="button" aria-controls="feedback-form" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v14H9l-6 5V3zm2 2v13l3-3h11V5H5zm2 3h10v2H7zm0 4h7v1H7z"/></svg><span class="item-label" data-message="feedback"></span></button>
+      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${or}"/></svg><span class="item-label" data-message="community"></span></button>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="community" role="menu" aria-labelledby="github">
-        <a id="discussions" role="menuitem" href="${er}/discussions" target="_blank" rel="noopener" data-message="discussions"></a>
+        <a id="discussions" role="menuitem" href="${ir}/discussions" target="_blank" rel="noopener" data-message="discussions"></a>
         <a id="discord" role="menuitem" href="https://panel-assistant.io/go/discord" target="_blank" rel="noopener" data-message="discord"></a>
         <a id="reportProblem" role="menuitem" href="https://panel-assistant.io/go/report-issue" target="_blank" rel="noopener" data-message="reportProblem"></a>
-        <a id="starGithub" role="menuitem" href="${er}" target="_blank" rel="noopener" data-message="starGithub"></a>
+        <a id="starGithub" role="menuitem" href="${ir}" target="_blank" rel="noopener" data-message="starGithub"></a>
       </div>
       <div id="slot"></div>
     </header>
+    ${tr}
     <section id="setup-feedback" class="card" aria-labelledby="setup-title" hidden>
       <h2 id="setup-title" data-message="setupQuestion"></h2>
       <a id="setup-share" class="pbtn" target="_blank" rel="noopener noreferrer" data-message="setupShare"></a>
       <a id="setup-report" class="linkbtn" target="_blank" rel="noopener noreferrer" data-message="setupReport"></a>
       <button id="setup-dismiss" type="button" class="linkbtn" data-message="setupDismiss"></button>
     </section>
-    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${In("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${Rn}<iframe id="frame" sandbox="${hr}"></iframe></div>
+    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${In("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${Rn}<iframe id="frame" sandbox="${yr}"></iframe></div>
       <dialog id="report-dialog" aria-labelledby="report-title" aria-describedby="report-disclosure">
         <h2 id="report-title" data-message="reportOpen"></h2>
         <p id="report-disclosure" data-message="reportDisclosure"></p>
@@ -13491,29 +13735,31 @@ var Fr = class extends HTMLElement {
         </div>
       </dialog>`;
 		let e = this.shadowRoot;
-		this.#w = new fe(e, {
+		this.#v = rr(e, this, () => this.#e), e.querySelector("#feedback").addEventListener("click", () => {
+			this.#L(), this.#B() && this.#v.open();
+		}), this.#T = new fe(e, {
 			host: this,
 			hass: () => this.#t,
 			running: () => this.#n?.config?.version,
 			navigate: Y
-		}), this.#C = new Qn(e, {
+		}), this.#w = new Qn(e, {
 			hass: () => this.#t,
-			choose: (e) => this.#q(e),
+			choose: (e) => this.#J(e),
 			openPanel: (e) => Y(Zt(e)),
-			descriptions: () => this.#N()?.descriptions ?? !0,
-			advanced: () => this.#N()?.advanced === !0,
+			descriptions: () => this.#P()?.descriptions ?? !0,
+			advanced: () => this.#P()?.advanced === !0,
 			setDescriptions: (e) => {
 				let t = {
-					...this.#N() ?? {
+					...this.#P() ?? {
 						advanced: !1,
 						revealed: [],
 						filter: ""
 					},
 					descriptions: e
 				};
-				this.#A = t;
+				this.#j = t;
 				try {
-					localStorage.setItem(ar, JSON.stringify(t));
+					localStorage.setItem(lr, JSON.stringify(t));
 				} catch {}
 			}
 		});
@@ -13524,12 +13770,12 @@ var Fr = class extends HTMLElement {
 			"setup-dismiss"
 		]) {
 			let n = e.querySelector("#" + t);
-			n.addEventListener("click", () => this.#le()), n.addEventListener("auxclick", (e) => {
-				e.button === 1 && this.#le();
+			n.addEventListener("click", () => this.#ue()), n.addEventListener("auxclick", (e) => {
+				e.button === 1 && this.#ue();
 			});
 		}
-		e.querySelector("#open-report").addEventListener("click", () => this.#ue()), e.querySelector("#close-report").addEventListener("click", () => this.#pe()), e.querySelector("#send-report").addEventListener("click", () => this.#de()), e.querySelector("#copy-report").addEventListener("click", () => this.#fe("#report-text")), e.querySelector("#copy-reference").addEventListener("click", () => this.#fe("#report-reference")), e.querySelector("#report-dialog").addEventListener("cancel", (e) => {
-			e.preventDefault(), this.#v?.status !== "reportSending" && this.#pe();
+		e.querySelector("#open-report").addEventListener("click", () => this.#de()), e.querySelector("#close-report").addEventListener("click", () => this.#me()), e.querySelector("#send-report").addEventListener("click", () => this.#fe()), e.querySelector("#copy-report").addEventListener("click", () => this.#pe("#report-text")), e.querySelector("#copy-reference").addEventListener("click", () => this.#pe("#report-reference")), e.querySelector("#report-dialog").addEventListener("cancel", (e) => {
+			e.preventDefault(), this.#y?.status !== "reportSending" && this.#me();
 		});
 		let t = e.querySelector("#menu");
 		t.setAttribute("aria-label", this.#e.menu), t.hidden = !0, t.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", {
@@ -13537,42 +13783,42 @@ var Fr = class extends HTMLElement {
 			composed: !0
 		})));
 		let n = e.querySelector("#overflow");
-		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#I(this.#i && !this.#F() ? "more" : null)), e.querySelector("#backdrop").addEventListener("click", () => this.#I()), e.querySelector("#root").addEventListener("keydown", (e) => {
-			e.key === "Escape" && this.#F() && (this.#I(), (this.#i ? n : i).focus());
-		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", Nr()), e.querySelector("#frame").addEventListener("load", this.#E);
+		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#L(this.#i && !this.#I() ? "more" : null)), e.querySelector("#backdrop").addEventListener("click", () => this.#L()), e.querySelector("#root").addEventListener("keydown", (e) => {
+			e.key === "Escape" && this.#I() && (this.#L(), (this.#i ? n : i).focus());
+		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", Lr()), e.querySelector("#frame").addEventListener("load", this.#D);
 		let r = e.querySelector("#settings");
 		r.setAttribute("aria-label", this.#e.integrationSettings), r.setAttribute("title", this.#e.integrationSettings);
 		let i = e.querySelector("#github");
 		i.setAttribute("aria-label", this.#e.community), i.setAttribute("title", this.#e.community), i.addEventListener("click", () => {
-			this.#I("community"), e.querySelector("#discussions").focus();
-		}), e.querySelector("#community").addEventListener("click", () => this.#I());
+			this.#L("community"), e.querySelector("#discussions").focus();
+		}), e.querySelector("#community").addEventListener("click", () => this.#L());
 		let a = e.querySelector("#device");
 		a.setAttribute("aria-label", this.#e.device), a.setAttribute("title", this.#e.device), a.addEventListener("click", (e) => {
 			let t = a.getAttribute("href");
-			this.#I(), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", Pr(this.#u, this.#x)), Y(t));
+			this.#L(), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", Rr(this.#u, this.#S)), Y(t));
 		});
-		for (let [t, n] of [["add", gr], ["settings", _r]]) {
+		for (let [t, n] of [["add", br], ["settings", xr]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#I(), e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), Y(n));
+				this.#L(), e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), Y(n));
 			});
 		}
 		e.querySelector("#empty-backups").addEventListener("click", (e) => {
-			e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#q("backups"));
+			e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#J("backups"));
 		}), e.querySelector("#panels").addEventListener("change", (e) => {
 			let t = e.target.value;
 			if (t === "all") {
-				this.#q(this.#S);
+				this.#J(this.#C);
 				return;
 			}
-			let n = this.#x;
+			let n = this.#S;
 			this.#d = n ? {
 				entryId: t,
 				suffix: n
 			} : null;
 			let r = this.#u;
-			this.#K(t), this.#u !== r && Y(Pr(t, n));
-		}), this.#he();
+			this.#q(t), this.#u !== r && Y(Rr(t, n));
+		}), this.#ge();
 	}
 	get hass() {
 		return this.#t;
@@ -13581,13 +13827,13 @@ var Fr = class extends HTMLElement {
 		let t = this.#t;
 		this.#t = e;
 		let n = e?.themes?.darkMode;
-		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#w.refresh(), this.#L(), (t?.localize !== e?.localize || !!t?.themes?.darkMode != !!n) && this.#C.localized(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#V() : (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#Q(), this.#J()));
+		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#T.refresh(), this.#R(), (t?.localize !== e?.localize || !!t?.themes?.darkMode != !!n) && this.#w.localized(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#H() : (t?.devices !== e?.devices && this.#v.showDetails(), (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#$(), this.#Y())));
 	}
 	get panel() {
 		return this.#n;
 	}
 	set panel(e) {
-		this.#n = e, this.shadowRoot.querySelector("#version").textContent = b(e?.config, this.#t?.language), this.#w.refresh();
+		this.#n = e, this.#v.showDetails(), this.shadowRoot.querySelector("#version").textContent = b(e?.config, this.#t?.language), this.#T.refresh();
 	}
 	get route() {
 		return this.#r;
@@ -13595,26 +13841,26 @@ var Fr = class extends HTMLElement {
 	set route(e) {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
-		this.#pe();
-		let n = Ar(e?.path);
+		this.#me();
+		let n = Pr(e?.path);
 		if (n.entryId === "all" || !n.entryId) {
-			this.#d = null, n.panel && this.#C.choosePanel(n.panel);
-			let e = n.suffix || this.#S, t = n.replace || !n.suffix ? "replace" : null;
-			this.#u !== "all" || e !== this.#S ? this.#q(e, t) : t && history.replaceState(history.state, "", In(e));
+			this.#d = null, n.panel && this.#w.choosePanel(n.panel);
+			let e = n.suffix || this.#C, t = n.replace || !n.suffix ? "replace" : null;
+			this.#u !== "all" || e !== this.#C ? this.#J(e, t) : t && history.replaceState(history.state, "", In(e));
 			return;
 		}
 		let r = this.#p;
 		if (n.entryId === this.#u && r?.state === "open") {
 			let [e, t = ""] = n.suffix.split("#");
 			if (e === r.page && t === (r.anchor ?? "")) return;
-			this.#ae(!0), this.#re(), this.#ne(r, n.suffix), this.#x = e, r.anchor = t, this.#he();
-		} else n.entryId === this.#u && r?.state === "opening" ? this.#d = n.suffix ? n : null : (this.#d = n.suffix ? n : null, this.#K(n.entryId));
+			this.#oe(!0), this.#ie(), this.#re(r, n.suffix), this.#S = e, r.anchor = t, this.#ge();
+		} else n.entryId === this.#u && r?.state === "opening" ? this.#d = n.suffix ? n : null : (this.#d = n.suffix ? n : null, this.#q(n.entryId));
 	}
 	get narrow() {
 		return this.#i;
 	}
 	set narrow(e) {
-		this.#i !== (e === !0) && this.#I(), this.#i = e === !0;
+		this.#i !== (e === !0) && this.#L(), this.#i = e === !0;
 		let t = this.shadowRoot, n = t.querySelector("#root");
 		this.#i ? n.setAttribute("data-narrow", "") : n.removeAttribute("data-narrow"), t.querySelector("#menu").hidden = !this.#i, t.querySelector("#overflow").hidden = !this.#i, t.querySelector("#title").hidden = this.#i, t.querySelector("#version").hidden = this.#i;
 		let r = t.querySelector("#more");
@@ -13623,17 +13869,18 @@ var Fr = class extends HTMLElement {
 			"device",
 			"github",
 			"add",
-			"settings"
+			"settings",
+			"feedback"
 		]) {
 			let n = t.querySelector(`#${e}`);
 			this.#i ? n.setAttribute("role", "menuitem") : n.removeAttribute("role");
 		}
-		this.#L();
+		this.#R();
 	}
-	#F() {
+	#I() {
 		return !this.shadowRoot.querySelector("#backdrop").hidden;
 	}
-	#I(e) {
+	#L(e) {
 		let t = this.shadowRoot;
 		for (let [n, r] of [["more", "overflow"], ["community", "github"]]) {
 			let i = t.querySelector("#" + n);
@@ -13641,7 +13888,7 @@ var Fr = class extends HTMLElement {
 		}
 		t.querySelector("#backdrop").hidden = !e;
 	}
-	#L() {
+	#R() {
 		let e = this.isConnected && this.#i ? this.#t?.connection : void 0, t = this.#h;
 		if (t?.connection === e || (t && (this.#h = null, t.unsubscribe?.then((e) => e()).catch(() => {}), this.shadowRoot.querySelector("#dot").hidden = !0), !e?.subscribeMessage)) return;
 		let n = {
@@ -13649,10 +13896,10 @@ var Fr = class extends HTMLElement {
 			notifications: {},
 			unsubscribe: null
 		};
-		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#R(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
+		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#z(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
-	#R(e, t) {
-		if (this.#h === e && Sr.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+	#z(e, t) {
+		if (this.#h === e && Er.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -13663,89 +13910,89 @@ var Fr = class extends HTMLElement {
 		}
 	}
 	connectedCallback() {
-		window.addEventListener("message", this.#P), this.#V(), this.#L();
+		window.addEventListener("message", this.#F), this.#H(), this.#R();
 	}
 	disconnectedCallback() {
-		window.removeEventListener("message", this.#P), this.#pe(), this.#w.close(), clearTimeout(this.#_), clearTimeout(this.#m), this.#m = null, this.#c++, this.#U(!0), this.#B(), this.#Q(), this.#C.hide(), this.#L();
-	}
-	#z() {
-		return this.#t?.user?.is_admin === !0;
+		window.removeEventListener("message", this.#F), this.#v.reset(), this.#me(), this.#T.close(), clearTimeout(this.#_), clearTimeout(this.#m), this.#m = null, this.#c++, this.#W(!0), this.#V(), this.#$(), this.#w.hide(), this.#R();
 	}
 	#B() {
-		this.#a?.removeEventListener?.("ready", this.#T), this.#a?.removeEventListener?.("disconnected", this.#b), this.#a = void 0;
+		return this.#t?.user?.is_admin === !0;
 	}
 	#V() {
-		this.#pe(), this.#B(), this.#Q(), this.#U(!0), this.#o = null, this.#y = void 0, this.#l = "", this.#s = "loading", this.#z() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#T), this.#a.addEventListener("disconnected", this.#b)), this.#he(), this.#H();
+		this.#a?.removeEventListener?.("ready", this.#E), this.#a?.removeEventListener?.("disconnected", this.#x), this.#a = void 0;
 	}
 	#H() {
-		clearTimeout(this.#m), this.#m = null, this.#U(!0);
+		this.#v.reset(), this.#me(), this.#V(), this.#$(), this.#W(!0), this.#o = null, this.#b = void 0, this.#l = "", this.#s = "loading", this.#B() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#E), this.#a.addEventListener("disconnected", this.#x)), this.#ge(), this.#U();
+	}
+	#U() {
+		clearTimeout(this.#m), this.#m = null, this.#W(!0);
 		let e = ++this.#c;
-		if (this.#w.setIntegrationStatus(null), !this.#z()) {
-			this.#he();
+		if (this.#T.setIntegrationStatus(null), !this.#B()) {
+			this.#ge();
 			return;
 		}
 		let t = this.#t.connection, n = {
 			connection: t,
 			unsubscribe: null
 		};
-		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#W(n, e), { type: br }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
-			this.#g === n && e === this.#c && (this.#g = null, this.#o || (this.#s = "failed", this.#Q(), this.#he()), this.#G());
+		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#G(n, e), { type: wr }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
+			this.#g === n && e === this.#c && (this.#g = null, this.#o || (this.#s = "failed", this.#$(), this.#ge()), this.#K());
 		});
 	}
-	#U(e) {
+	#W(e) {
 		let t = this.#g;
 		this.#g = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#W(e, t) {
+	#G(e, t) {
 		if (this.#g !== e || !t) return;
 		if (t.kind === "changed") {
-			this.#u === "all" && this.#C.changed(t.topic);
+			this.#u === "all" && this.#w.changed(t.topic);
 			return;
 		}
 		if (t.kind === "integration") {
-			this.#w.setIntegrationStatus(t);
+			this.#T.setIntegrationStatus(t);
 			return;
 		}
 		if (t.kind !== "panels") return;
 		let n;
 		try {
-			n = Dr(t);
+			n = jr(t);
 		} catch {
-			this.#o = null, this.#s = "failed", this.#Q(), this.#he();
+			this.#o = null, this.#s = "failed", this.#$(), this.#ge();
 			return;
 		}
 		if (this.#o = n, this.#s = n.length ? "ready" : "empty", this.#u !== "all" && !n.some((e) => e.entry_id === this.#u)) {
-			let e = Ar(this.#r?.path).entryId;
+			let e = Pr(this.#r?.path).entryId;
 			this.#u = n.some((t) => t.entry_id === e) ? e : "all";
 		}
-		this.#C.panels(n), this.#J();
+		this.#w.panels(n), this.#Y();
 		let r = this.#p;
-		this.#k && r?.state === "open" && n.some((e) => e.entry_id === r.entryId && e.state === "reachable") && (this.#k = !1, this.#ie({
-			type: rr,
+		this.#A && r?.state === "open" && n.some((e) => e.entry_id === r.entryId && e.state === "reachable") && (this.#A = !1, this.#ae({
+			type: sr,
 			open: !0
 		}));
 	}
-	#G() {
+	#K() {
 		this.#m === null && this.isConnected && (this.#m = setTimeout(() => {
-			this.#m = null, this.isConnected && (this.#g ? ["failed", "closed"].includes(this.#p?.state) && this.#J() : this.#H());
-		}, xr));
+			this.#m = null, this.isConnected && (this.#g ? ["failed", "closed"].includes(this.#p?.state) && this.#Y() : this.#U());
+		}, Tr));
 	}
-	#K(e) {
-		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#Q(), this.#J());
+	#q(e) {
+		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#$(), this.#Y());
 	}
-	#q(e, t = "push") {
-		let n = this.#u === "all" ? this.#S : null;
-		this.#S = Sn.includes(e) ? e : Cn, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", In(this.#S)) : t === "push" && n !== this.#S && Y(In(this.#S)), this.#Q(), this.#J();
+	#J(e, t = "push") {
+		let n = this.#u === "all" ? this.#C : null;
+		this.#C = Sn.includes(e) ? e : Cn, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", In(this.#C)) : t === "push" && n !== this.#C && Y(In(this.#C)), this.#$(), this.#Y();
 	}
-	#J() {
+	#Y() {
 		if (this.#u === "all") {
-			this.#he();
+			this.#ge();
 			return;
 		}
 		let e = this.#o?.find((e) => e.entry_id === this.#u), t = this.#p;
-		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#Q() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#Q(), this.#Y(e.entry_id, null, null)), this.#he();
+		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#$() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#$(), this.#X(e.entry_id, null, null)), this.#ge();
 	}
-	#Y(e, t, n) {
+	#X(e, t, n) {
 		let r = this.#t, i = {
 			entryId: e,
 			token: t,
@@ -13764,99 +14011,99 @@ var Fr = class extends HTMLElement {
 			theme: r.themes?.darkMode ? "dark" : "light",
 			...t ? { resume: t } : {}
 		};
-		i.unsubscribe = Promise.resolve().then(() => r.connection.subscribeMessage((e) => this.#X(i, e), a, { resubscribe: !1 })), i.unsubscribe.catch((e) => {
-			this.#p === i && (i.state = "failed", i.code = e?.code ?? null, this.#re(), this.#he(), this.#G());
+		i.unsubscribe = Promise.resolve().then(() => r.connection.subscribeMessage((e) => this.#Z(i, e), a, { resubscribe: !1 })), i.unsubscribe.catch((e) => {
+			this.#p === i && (i.state = "failed", i.code = e?.code ?? null, this.#ie(), this.#ge(), this.#K());
 		});
 	}
-	#X(e, t) {
+	#Z(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = Or(t.url);
+				let n = Mr(t.url);
 				if (!n) {
-					this.#Q(), this.#p = {
+					this.#$(), this.#p = {
 						entryId: e.entryId,
 						state: "failed",
 						code: null,
 						unsubscribe: null
-					}, this.#he(), this.#G();
+					}, this.#ge(), this.#K();
 					return;
 				}
 				e.token = n, e.url = t.url, e.state = "open";
 				let r = this.shadowRoot.querySelector("#frame");
 				if (this.#f !== t.url) {
 					let t = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
-					t && (this.#d = null), this.#f && this.#re(), this.#ne(e, t);
-				} else e.reopen && this.#ie({
-					type: rr,
+					t && (this.#d = null), this.#f && this.#ie(), this.#re(e, t);
+				} else e.reopen && this.#ae({
+					type: sr,
 					open: !0
-				}), r.dataset.ready !== "true" && this.#te();
-				e.reopen = !1, this.#he();
-			} else t.kind === "closed" && (this.#ie({
-				type: rr,
+				}), r.dataset.ready !== "true" && this.#ne();
+				e.reopen = !1, this.#ge();
+			} else t.kind === "closed" && (this.#ae({
+				type: sr,
 				closed: !0
-			}), this.#Q(), this.#p = {
+			}), this.#$(), this.#p = {
 				entryId: e.entryId,
 				state: "closed",
 				code: null,
 				unsubscribe: null
-			}, this.#he(), this.#G());
+			}, this.#ge(), this.#K());
 		}
 	}
-	#Z() {
-		this.isConnected && (this.#U(!1), this.#H(), this.#C.reconnected());
-		let e = this.#p;
-		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#ae(!1), this.#ie({
-			type: rr,
-			closed: !0
-		}), this.#Y(e.entryId, e.token, e.url), this.#he());
-	}
 	#Q() {
-		this.#ae(!0);
+		this.isConnected && (this.#W(!1), this.#U(), this.#w.reconnected());
 		let e = this.#p;
-		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#re());
+		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#oe(!1), this.#ae({
+			type: sr,
+			closed: !0
+		}), this.#X(e.entryId, e.token, e.url), this.#ge());
 	}
-	#$(e) {
+	#$() {
+		this.#oe(!0);
+		let e = this.#p;
+		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#ie());
+	}
+	#ee(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || kr.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#x = t.page = e, history.replaceState(history.state, "", Pr(t.entryId, e, t.anchor)));
+		t?.state === "open" && (e === "" || Nr.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#S = t.page = e, history.replaceState(history.state, "", Rr(t.entryId, e, t.anchor)));
 	}
-	#ee(e, t) {
+	#te(e, t) {
 		let n = this.#p, r = this.shadowRoot.querySelector("#frame");
 		setTimeout(() => {
-			this.#p !== n || this.shadowRoot.querySelector("#frame") !== r || e() || (n.state = "failed", n.code = null, this.#re(), this.#he(), this.#G());
+			this.#p !== n || this.shadowRoot.querySelector("#frame") !== r || e() || (n.state = "failed", n.code = null, this.#ie(), this.#ge(), this.#K());
 		}, t);
 	}
-	#te() {
-		let e = this.#M;
-		this.#ee(() => this.#M > e, mr);
+	#ne() {
+		let e = this.#N;
+		this.#te(() => this.#N > e, vr);
 	}
-	#ne(e, t) {
+	#re(e, t) {
 		let n = this.shadowRoot.querySelector("#frame");
-		delete n.dataset.ready, this.#f = e.url, this.#te();
+		delete n.dataset.ready, this.#f = e.url, this.#ne();
 		let [r, i = ""] = t.split("#");
-		e.page = r, e.anchor = fr.test(i) ? i : "", n.setAttribute("src", e.url + t);
+		e.page = r, e.anchor = gr.test(i) ? i : "", n.setAttribute("src", e.url + t);
 	}
-	#re() {
+	#ie() {
 		let e = this.shadowRoot.querySelector("#frame");
-		delete e.dataset.ready, this.#f = null, this.#j = this.#M = 0, e.removeAttribute("src");
+		delete e.dataset.ready, this.#f = null, this.#M = this.#N = 0, e.removeAttribute("src");
 		let t = e.cloneNode();
-		t.setAttribute("name", Nr()), t.addEventListener("load", this.#E), e.replaceWith(t);
-	}
-	#ie(e) {
-		this.shadowRoot.querySelector("#frame").contentWindow?.postMessage(e, "*");
+		t.setAttribute("name", Lr()), t.addEventListener("load", this.#D), e.replaceWith(t);
 	}
 	#ae(e) {
-		this.#O++, this.#k = !1;
-		let t = [...this.#D.values()];
-		if (this.#D.clear(), e) for (let e of t) e.then((e) => e()).catch(() => {});
+		this.shadowRoot.querySelector("#frame").contentWindow?.postMessage(e, "*");
 	}
 	#oe(e) {
+		this.#k++, this.#A = !1;
+		let t = [...this.#O.values()];
+		if (this.#O.clear(), e) for (let e of t) e.then((e) => e()).catch(() => {});
+	}
+	#se(e) {
 		let t = this.shadowRoot.querySelector("#frame").contentWindow, n = e.data?.frame, r = this.#p;
 		if (!t || e.data?.type !== "panel-assistant-ui" || !n || typeof n != "object") return;
 		let i = e.source === null && e.origin === "null" && n.op === "unsubscribe";
 		if (e.source !== t && !i) return;
-		let a = this.#O, o = (e) => {
-			!i && a === this.#O && this.#ie({
-				type: rr,
+		let a = this.#k, o = (e) => {
+			!i && a === this.#k && this.#ae({
+				type: sr,
 				frame: e
 			});
 		}, s = () => o({
@@ -13874,23 +14121,23 @@ var Fr = class extends HTMLElement {
 			request: n
 		}, l = this.#t.connection;
 		if (n.op === "unsubscribe") {
-			let e = this.#D.get(n.args?.subscription);
-			this.#D.delete(n.args?.subscription), e?.then((e) => e()).catch(() => {}), o({
+			let e = this.#O.get(n.args?.subscription);
+			this.#O.delete(n.args?.subscription), e?.then((e) => e()).catch(() => {}), o({
 				command_id: n.command_id,
 				outcome: "applied"
 			});
 		} else if (n.op === "subscribe") {
 			let e = Promise.resolve().then(() => l.subscribeMessage((e) => {
 				if (e?.closed === !0) {
-					if (this.#D.delete(n.command_id), a !== this.#O) return;
-					this.#k = !0, this.#ie({
-						type: rr,
+					if (this.#O.delete(n.command_id), a !== this.#k) return;
+					this.#A = !0, this.#ae({
+						type: sr,
 						closed: !0
 					});
 				} else o(e);
 			}, c, { resubscribe: !1 }));
-			this.#D.set(n.command_id, e), e.catch(() => {
-				this.#D.get(n.command_id) === e && this.#D.delete(n.command_id), s();
+			this.#O.set(n.command_id, e), e.catch(() => {
+				this.#O.get(n.command_id) === e && this.#O.delete(n.command_id), s();
 			});
 		} else {
 			let e = null;
@@ -13905,7 +14152,7 @@ var Fr = class extends HTMLElement {
 					try {
 						n = new URL(t?.result?.authorization_url);
 					} catch {}
-					a === this.#O && t?.outcome === "applied" && ["http:", "https:"].includes(n?.protocol) ? e.location.replace(n.href) : e.close();
+					a === this.#k && t?.outcome === "applied" && ["http:", "https:"].includes(n?.protocol) ? e.location.replace(n.href) : e.close();
 				}
 				o(t);
 			}, () => {
@@ -13913,7 +14160,7 @@ var Fr = class extends HTMLElement {
 			});
 		}
 	}
-	#se(e, t, n) {
+	#ce(e, t, n) {
 		clearTimeout(this.#_);
 		let r = this.shadowRoot;
 		if (r.querySelector("#connection-details").hidden = !e, !e) return;
@@ -13925,7 +14172,7 @@ var Fr = class extends HTMLElement {
 			}).format(e), o = () => {
 				l.textContent = f(t.connectionPoll, {
 					time: r,
-					age: Er(e, t, n)
+					age: Ar(e, t, n)
 				}), this.isConnected && (this.#_ = setTimeout(o, 1e3));
 			};
 			o();
@@ -13933,7 +14180,7 @@ var Fr = class extends HTMLElement {
 		r.querySelector("#connection-session").textContent = o ? t.connectionSessionUp : t.connectionSessionDown;
 		let u = ({ address: e, outcome: n }) => f(t.connectionAttempt, {
 			address: e,
-			outcome: t[Cr.get(n)]
+			outcome: t[Dr.get(n)]
 		}), d = r.querySelector("#connection-attempt");
 		d.textContent = s ? u(s) : t.connectionNoAttempt;
 		for (let e of r.querySelectorAll(".connection-alternate")) e.remove();
@@ -13942,103 +14189,103 @@ var Fr = class extends HTMLElement {
 			t.className = "connection-alternate", t.textContent = u(e), d.parentNode.append(t);
 		}
 	}
-	#ce(e) {
+	#le(e) {
 		let t = this.shadowRoot.querySelector("#setup-feedback"), n = e.find((e) => e.feedback)?.feedback;
-		if (t.hidden = !n || this.#y !== !1, !(!n || this.#y)) {
-			if (this.#y === void 0) {
-				this.#y = !0;
+		if (t.hidden = !n || this.#b !== !1, !(!n || this.#b)) {
+			if (this.#b === void 0) {
+				this.#b = !0;
 				let e = this.#c;
 				this.#t.callWS({
 					type: "frontend/get_user_data",
-					key: tr
+					key: ar
 				}).then(({ value: t }) => {
-					if (!t && e === this.#c && this.#z()) {
-						this.#y = !1;
+					if (!t && e === this.#c && this.#B()) {
+						this.#b = !1;
 						try {
-							if (localStorage.getItem(tr + "." + this.#t.user.id)) return this.#le();
+							if (localStorage.getItem(ar + "." + this.#t.user.id)) return this.#ue();
 						} catch {}
-						this.#ce(this.#o ?? []);
+						this.#le(this.#o ?? []);
 					}
 				}).catch(() => {});
 			} else this.shadowRoot.querySelector("#setup-share").setAttribute("href", n.discussion), this.shadowRoot.querySelector("#setup-report").setAttribute("href", n.report);
 		}
 	}
-	#le() {
-		if (this.#y === !1) {
-			this.#y = !0, this.shadowRoot.querySelector("#setup-feedback").hidden = !0;
+	#ue() {
+		if (this.#b === !1) {
+			this.#b = !0, this.shadowRoot.querySelector("#setup-feedback").hidden = !0;
 			try {
-				localStorage.setItem(tr + "." + this.#t.user.id, "1");
+				localStorage.setItem(ar + "." + this.#t.user.id, "1");
 			} catch {}
 			this.#t.callWS({
 				type: "frontend/set_user_data",
-				key: tr,
+				key: ar,
 				value: !0
 			}).catch(() => {});
 		}
 	}
-	async #ue() {
+	async #de() {
 		let e = this.shadowRoot;
-		if (!this.isConnected || this.#v || e.querySelector("#open-report").hidden || !this.#u) return;
+		if (!this.isConnected || this.#y || e.querySelector("#open-report").hidden || !this.#u) return;
 		let t = {
 			entryId: this.#u,
 			status: "reportLoading"
 		};
-		this.#v = t, this.#me(), e.querySelector("#report-dialog").showModal();
+		this.#y = t, this.#he(), e.querySelector("#report-dialog").showModal();
 		try {
 			let e = await this.#t.callWS({
 				type: "panel_assistant/sidebar_report",
 				entry_id: t.entryId
 			});
-			if (this.#v !== t) return;
+			if (this.#y !== t) return;
 			if (typeof e?.token != "string" || !e.token || typeof e?.report != "string" || !e.report) throw Error("Invalid report preview");
 			t.token = e.token, t.text = e.report, t.status = "";
 		} catch (e) {
-			if (this.#v !== t) return;
+			if (this.#y !== t) return;
 			t.status = ["stale_report", "not_available"].includes(e?.code) ? "reportRefresh" : "reportLoadFailed";
 		}
-		this.#me();
+		this.#he();
 	}
-	async #de() {
-		let e = this.#v;
+	async #fe() {
+		let e = this.#y;
 		if (e?.token && e.status !== "reportSending") {
-			e.status = "reportSending", e.copyStatus = "", this.#me();
+			e.status = "reportSending", e.copyStatus = "", this.#he();
 			try {
 				let t = await this.#t.callWS({
 					type: "panel_assistant/sidebar_report/send",
 					entry_id: e.entryId,
 					token: e.token
 				});
-				if (this.#v !== e) return;
+				if (this.#y !== e) return;
 				if (!/^PA-[1-9][0-9]{5}$/.test(t?.reference)) throw Error("Invalid report reference");
 				e.reference = t.reference, e.token = null, e.status = "reportSent";
 			} catch (t) {
-				if (this.#v !== e) return;
+				if (this.#y !== e) return;
 				["stale_report", "not_available"].includes(t?.code) ? (e.token = null, e.status = "reportRefresh") : e.status = "reportSendFailed";
 			}
-			this.#me(), e.reference && this.shadowRoot.querySelector("#report-reference").focus();
+			this.#he(), e.reference && this.shadowRoot.querySelector("#report-reference").focus();
 		}
 	}
-	async #fe(e) {
-		let t = this.#v, n = this.shadowRoot.querySelector(e);
+	async #pe(e) {
+		let t = this.#y, n = this.shadowRoot.querySelector(e);
 		if (t && n.value) {
 			try {
-				if (await navigator.clipboard.writeText(n.value), this.#v !== t) return;
+				if (await navigator.clipboard.writeText(n.value), this.#y !== t) return;
 				t.copyStatus = "reportCopied";
 			} catch {
-				if (this.#v !== t) return;
+				if (this.#y !== t) return;
 				n.focus(), n.select(), t.copyStatus = "reportSelected";
 			}
-			this.#me();
+			this.#he();
 		}
 	}
-	#pe() {
-		if (!this.#v) return;
-		this.#v = null;
+	#me() {
+		if (!this.#y) return;
+		this.#y = null;
 		let e = this.shadowRoot;
 		e.querySelector("#report-dialog").close(), e.querySelector("#report-text").value = "", e.querySelector("#report-reference").value = "";
 	}
-	#me() {
-		let e = this.#v;
+	#he() {
+		let e = this.#y;
 		if (!e) return;
 		let t = this.shadowRoot, n = this.#e, r = e.status === "reportSending", i = t.querySelector("#report-text");
 		i.value !== (e.text ?? "") && (i.value = e.text ?? "");
@@ -14047,7 +14294,7 @@ var Fr = class extends HTMLElement {
 		let o = t.querySelector("#report-status"), s = t.querySelector("#report-copy-status"), c = n[e.status] ?? "", l = n[e.copyStatus] ?? "";
 		o.textContent !== c && (o.textContent = c), s.textContent !== l && (s.textContent = l), t.querySelector("#close-report").disabled = r, t.querySelector("#send-report").disabled = r || !e.token, t.querySelector("#send-report").hidden = !!e.reference;
 	}
-	#he() {
+	#ge() {
 		let e = this.shadowRoot, t = this.#t?.language;
 		this.isConnected && this.setAttribute?.("lang", a(t));
 		let n = this.#e;
@@ -14057,12 +14304,13 @@ var Fr = class extends HTMLElement {
 			["overflow", "more"],
 			["settings", "integrationSettings"],
 			["github", "community"],
+			["feedback", "feedback"],
 			["device", "device"],
 			["add", "addPanel"]
 		]) e.querySelector(`#${t}`).setAttribute("aria-label", n[r]), e.querySelector(`#${t}`).setAttribute("title", n[r]);
 		e.querySelector("#frame").setAttribute("title", n.frameTitle), e.querySelector("#version").textContent = b(this.#n?.config, t);
-		let r = e.querySelector("#panels"), i = this.#z() ? this.#o ?? [] : [];
-		this.#ce(i);
+		let r = e.querySelector("#panels"), i = this.#B() ? this.#o ?? [] : [];
+		this.#le(i);
 		let o = JSON.stringify([i.map(({ entry_id: e, title: t, state: n, reason: r }) => [
 			e,
 			t,
@@ -14083,12 +14331,14 @@ var Fr = class extends HTMLElement {
 			}
 		}
 		r.value = this.#u ?? "", e.querySelector("#picker").hidden = i.length === 0;
-		let s = i.find((e) => e.entry_id === this.#u), c = e.querySelector("#device");
+		let s = i.find((e) => e.entry_id === this.#u);
+		e.querySelector("#feedback").hidden = !this.#B(), this.#v.update(s ?? (i.length === 1 ? i[0] : null), i.length > 1);
+		let c = e.querySelector("#device");
 		c.hidden = !s?.device_id, s?.device_id && c.setAttribute("href", `/config/devices/device/${encodeURIComponent(s.device_id)}`);
-		let l = this.#p, d = e.querySelector("#frame"), p = this.#s === "empty" && this.#S === "backups" && this.#u === "all", m = "", h = !1;
-		this.#z() ? this.#s === "loading" ? h = !0 : this.#s !== "ready" && !p ? m = this.#s : this.#u === "all" ? m = "all" : l?.state === "closed" && l.entryId === s?.entry_id ? m = "closed" : s?.state === "restarting" ? m = "restarting" : s?.state === "unreachable" ? m = "unreachableBody" : s?.state === "not_loaded" ? m = "notLoadedBody" : l?.state === "failed" ? m = l.code === "not_loaded" ? "notLoadedBody" : "failed" : d.dataset.ready !== "true" && (h = !0) : m = "admin";
+		let l = this.#p, d = e.querySelector("#frame"), p = this.#s === "empty" && this.#C === "backups" && this.#u === "all", m = "", h = !1;
+		this.#B() ? this.#s === "loading" ? h = !0 : this.#s !== "ready" && !p ? m = this.#s : this.#u === "all" ? m = "all" : l?.state === "closed" && l.entryId === s?.entry_id ? m = "closed" : s?.state === "restarting" ? m = "restarting" : s?.state === "unreachable" ? m = "unreachableBody" : s?.state === "not_loaded" ? m = "notLoadedBody" : l?.state === "failed" ? m = l.code === "not_loaded" ? "notLoadedBody" : "failed" : d.dataset.ready !== "true" && (h = !0) : m = "admin";
 		let g = m === "all";
-		g ? (this.#C.show(this.#S), m = "") : this.#C.hide(), e.querySelector("#empty-backups").hidden = m !== "empty";
+		g ? (this.#w.show(this.#C), m = "") : this.#w.hide(), e.querySelector("#empty-backups").hidden = m !== "empty";
 		let _ = e.querySelector("#status");
 		_.textContent = m === "restarting" ? f(this.#e.restarting, { reason: u("sidebarReason", t)[s.reason] }) : m ? this.#e[m] : "";
 		let v = [
@@ -14099,7 +14349,7 @@ var Fr = class extends HTMLElement {
 		].includes(m);
 		e.querySelector("#failure").hidden = !v;
 		let y = m === "unreachableBody" || m === "closed" || m === "failed" && l?.code === "panel_unavailable";
-		this.#se(y ? s?.connection : void 0, n, t), e.querySelector("#open-report").hidden = !y || !s, this.#v && this.#v.entryId !== s?.entry_id && this.#pe(), this.#me(), e.querySelector("#failure-status").textContent = v ? _.textContent : "", e.querySelector("#next-step").textContent = v ? this.#e[{
+		this.#ce(y ? s?.connection : void 0, n, t), e.querySelector("#open-report").hidden = !y || !s, this.#y && this.#y.entryId !== s?.entry_id && this.#me(), this.#he(), e.querySelector("#failure-status").textContent = v ? _.textContent : "", e.querySelector("#next-step").textContent = v ? this.#e[{
 			unreachableBody: "unreachableNext",
 			notLoadedBody: "notLoadedNext",
 			failed: "failedNext",
@@ -14113,12 +14363,12 @@ var Fr = class extends HTMLElement {
 		let x = e.querySelector("#loading"), S = m === "restarting";
 		x.hidden = !h && !S;
 		let C = e.querySelector("#loading-text");
-		C.hidden = !s, (h || S) && (C.textContent = S ? _.textContent : s ? jr(s.title, t) : ""), e.querySelector("#loading-hint").textContent = s && (h || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? u("sidebarReason", t)[s.reason] : n.pillOpening, d.hidden = g || !!m || h || d.dataset.ready !== "true";
+		C.hidden = !s, (h || S) && (C.textContent = S ? _.textContent : s ? Fr(s.title, t) : ""), e.querySelector("#loading-hint").textContent = s && (h || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? u("sidebarReason", t)[s.reason] : n.pillOpening, d.hidden = g || !!m || h || d.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Fr);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", zr);
 // src/display-provisioning.mjs
-function Ir(e) {
+function Br(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -14127,31 +14377,31 @@ function Ir(e) {
 	});
 }
 // src/app-identity.mjs
-var Lr = "io.panelassistant.android";
+var Vr = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var Rr = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", zr = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [Lr]: Object.freeze([Rr, zr]) }), Object.freeze({
-	[Rr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[zr]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var Hr = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", Ur = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [Vr]: Object.freeze([Hr, Ur]) }), Object.freeze({
+	[Hr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[Ur]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[Rr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[zr]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[Hr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[Ur]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var Br = Object.freeze({
-	[Rr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[zr]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var Wr = Object.freeze({
+	[Hr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[Ur]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[Rr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[zr]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [zr]: Object.freeze([Br[Rr]]) });
-var Vr = 262144, Hr = 0x7fffffff, Ur = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, Wr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, Gr = /^build-([1-9][0-9]{0,9})(-successor)?$/, Kr = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, qr = (e) => Kr(Ur, e), Jr = (e) => Kr(Wr, e), Yr = (e) => qr(e) || Jr(e);
-function Xr(e) {
-	if (!Kr(Gr, e)) return null;
-	let t = Number(Gr.exec(e)[1]);
-	return t <= Hr ? t : null;
+	[Hr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[Ur]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [Ur]: Object.freeze([Wr[Hr]]) });
+var Gr = 262144, Kr = 0x7fffffff, qr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, Jr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, Yr = /^build-([1-9][0-9]{0,9})(-successor)?$/, Xr = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, Zr = (e) => Xr(qr, e), Qr = (e) => Xr(Jr, e), $r = (e) => Zr(e) || Qr(e);
+function ei(e) {
+	if (!Xr(Yr, e)) return null;
+	let t = Number(Yr.exec(e)[1]);
+	return t <= Kr ? t : null;
 }
-var Zr = (e) => Xr(e) !== null, Qr = 1048576, $r = 268435456, ei = (e) => e === "arm64-v8a" || e === "armeabi-v7a", ti = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), ni = (e = crypto) => ti(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), X = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Z = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), ri = "/api/panel_assistant/usb/release", ii = "/api/panel_assistant/usb/handover", ai = "/api/panel_assistant/usb/adb_key", oi = "/api/panel_assistant/usb/webview_admit", si = 35e3, ci = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, li = /[a-z_]{1,48}/, ui = 67108864, di = 18e5, fi = [
+var ti = (e) => ei(e) !== null, ni = 1048576, ri = 268435456, ii = (e) => e === "arm64-v8a" || e === "armeabi-v7a", ai = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), oi = (e = crypto) => ai(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), X = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Z = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), si = "/api/panel_assistant/usb/release", ci = "/api/panel_assistant/usb/handover", li = "/api/panel_assistant/usb/adb_key", ui = "/api/panel_assistant/usb/webview_admit", di = 35e3, fi = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, pi = /[a-z_]{1,48}/, mi = 67108864, hi = 18e5, gi = [
 	"id",
 	"tag",
 	"checksum",
@@ -14160,27 +14410,27 @@ var Zr = (e) => Xr(e) !== null, Qr = 1048576, $r = 268435456, ei = (e) => e === 
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], pi = [
+], _i = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], mi = 8192, hi = Math.ceil(Vr / 3) * 4 + mi, gi = class extends Error {
+], vi = 8192, yi = Math.ceil(Gr / 3) * 4 + vi, bi = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
 };
 function Q(e, t = "invalid_response") {
-	if (!e) throw new gi(t);
+	if (!e) throw new bi(t);
 }
 function $(e, t, n = !1) {
 	Q(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && X(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return Q(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
-async function _i(e, t, n, r = null) {
+async function xi(e, t, n, r = null) {
 	Q(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
@@ -14205,7 +14455,7 @@ async function _i(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Si(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C, w = !1, T = () => {
@@ -14215,14 +14465,14 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			i(e);
 		} catch {}
 	}, D = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), E(e ?? "verified"), e ? (T(), l(new gi(e))) : (S = setInterval(() => {
+		f || (f = !0, d.abort(), clearTimeout(m), E(e ?? "verified"), e ? (T(), l(new bi(e))) : (S = setInterval(() => {
 			p.closed && T();
-		}, 2e3), C = setTimeout(T, di), c()));
+		}, 2e3), C = setTimeout(T, hi), c()));
 	};
 	async function O() {
 		try {
 			E("preparing"), Q(!f, "cancelled");
-			let t = await e.fetchWithAuth(ri, {
+			let t = await e.fetchWithAuth(si, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -14230,17 +14480,17 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			Q(!f, "cancelled"), Q(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await _i(t, hi, d.signal), i;
+			let r = await xi(t, yi, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
-				throw new gi("invalid_response");
+				throw new bi("invalid_response");
 			}
-			let a = Zr(i?.tag);
-			Q(a || r.size <= mi), Q(!f, "cancelled"), Q(Z(i, a ? pi : fi) && X(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? Yr(i.tag) || Zr(i.tag) : i.tag === n) && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= ui);
+			let a = ti(i?.tag);
+			Q(a || r.size <= vi), Q(!f, "cancelled"), Q(Z(i, a ? _i : gi) && X(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? $r(i.tag) || ti(i.tag) : i.tag === n) && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= mi);
 			let o = a ? {
 				tag: i.tag,
-				feed: $(i.feed, Vr),
+				feed: $(i.feed, Gr),
 				feedSignature: $(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
@@ -14250,13 +14500,13 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				descriptorSignature: $(i.descriptor_signature, 256, !0)
 			};
 			E("downloading"), Q(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${ri}/${i.id}/apk`, {
+			let s = await e.fetchWithAuth(`${si}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			Q(!f, "cancelled");
-			let c = await _i(s, ui, d.signal, i.apk_size);
+			let c = await xi(s, mi, d.signal, i.apk_size);
 			Q(!f && !p.closed, "window_closed"), v = !0, x = b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -14264,7 +14514,7 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				apk: c
 			}, p.postMessage(y, h), E("verifying");
 		} catch (e) {
-			D(e instanceof gi ? e.code : "delivery_failed");
+			D(e instanceof bi ? e.code : "delivery_failed");
 		}
 	}
 	let k, A, j = !1;
@@ -14292,12 +14542,12 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		try {
 			let r = AbortSignal.timeout(s), i = await te(t.panel, r), a = Object.hasOwn(i, "renderer_manifest");
 			if (Q((a ? i.default_sha256 : i.apk_sha256) === x), a) {
-				Q(ei(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
-				let a = $(i.renderer_manifest, Qr), o = $(i.renderer_signature, 256, !0), s = await _i(await e.fetchWithAuth(`${ri}/${i.id}/apk`, {
+				Q(ii(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
+				let a = $(i.renderer_manifest, ni), o = $(i.renderer_signature, 256, !0), s = await xi(await e.fetchWithAuth(`${si}/${i.id}/apk`, {
 					method: "GET",
 					redirect: "error",
 					signal: r
-				}), $r, r, i.apk_size);
+				}), ri, r, i.apk_size);
 				n.variant = {
 					rendererManifest: a,
 					rendererSignature: o,
@@ -14314,7 +14564,7 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		y && !p.closed && p.postMessage(n, h);
 	}
 	async function te(t, r) {
-		let i = await e.fetchWithAuth(ri, {
+		let i = await e.fetchWithAuth(si, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -14325,7 +14575,7 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			signal: r
 		});
 		Q(i.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-		let a = Zr(y.bundle.tag), o = a ? hi : mi, s = await _i(i, t ? o + Math.ceil(Qr / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? pi : fi;
+		let a = ti(y.bundle.tag), o = a ? yi : vi, s = await xi(i, t ? o + Math.ceil(ni / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? _i : gi;
 		return Q(Z(c, t && Object.hasOwn(c, "renderer_manifest") ? [
 			...l,
 			"renderer_manifest",
@@ -14364,7 +14614,7 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"type",
 			"nonce",
 			"address"
-		]) || !X(ci, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !X(fi, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		w = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -14378,14 +14628,14 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(ii, {
+			let n = await e.fetchWithAuth(ci, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(si)
+				signal: AbortSignal.timeout(di)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = X(li, s) ? s : `http_${n.status}`, n.status === 200 && (i = Ir(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = X(pi, s) ? s : `http_${n.status}`, n.status === 200 && (i = Br(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -14403,7 +14653,7 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	async function ie() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(ai, {
+			let n = await e.fetchWithAuth(li, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -14429,7 +14679,7 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		]) || !X(/[0-9a-f]{32}/, t.requestId) || !t.observation || typeof t.observation != "object" || Array.isArray(t.observation) || !t.identity || typeof t.identity != "object" || Array.isArray(t.identity) || !Z(t.identity, ["discovery_id", "legacy_discovery_id"]) || !n(t.identity.discovery_id) || !n(t.identity.legacy_discovery_id)) return;
 		let r = !1, i = "policy_unavailable";
 		try {
-			let n = await e.fetchWithAuth(oi, {
+			let n = await e.fetchWithAuth(ui, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -14439,7 +14689,7 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
 			}), a = n.status === 200 ? await n.json().catch(() => null) : null;
-			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : X(li, a.reason) ? a.reason : "policy_unavailable");
+			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : X(pi, a.reason) ? a.reason : "policy_unavailable");
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -14464,19 +14714,19 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		])) && D("unavailable") : Z(e.data, ["type", "nonce"]) && e.data.nonce === g && (f || (e.data.type === "ha-paneld/usb-verified" && v ? D() : e.data.type === "ha-paneld/usb-error" && D("verification_failed"))));
 	}
 	try {
-		Q(e && typeof e.fetchWithAuth == "function" && (n === null || Yr(n) || Zr(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		Q(e && typeof e.fetchWithAuth == "function" && (n === null || $r(n) || ti(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		Q(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("renderer", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = ni(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("renderer", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = oi(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
 		}).toString(), o.addEventListener("message", oe), p = o.open(i.href, "_blank"), Q(p, "popup_blocked"), m = setTimeout(() => D("timeout"), s), E("waiting");
 	} catch (e) {
-		D(e instanceof gi ? e.code : "invalid_request");
+		D(e instanceof bi ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
@@ -14486,28 +14736,28 @@ function vi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var yi = 30, bi = 500, xi = 131072;
-function Si(e) {
+var Ci = 30, wi = 500, Ti = 131072;
+function Ei(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Ci = 128, wi = (e) => Zr(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Ci;
-function Ti(e) {
-	Si(Z(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var Di = 128, Oi = (e) => ti(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Di;
+function ki(e) {
+	Ei(Z(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Z(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? (Si(wi(e) && !t.has(e.tag) && ++r <= bi), t.add(e.tag), Object.freeze({
+	]) ? (Ei(Oi(e) && !t.has(e.tag) && ++r <= wi), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : (Si(Z(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? Jr(e.tag) : qr(e.tag)) && !t.has(e.tag) && ++n <= yi), t.add(e.tag), Object.freeze({
+	})) : (Ei(Z(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? Qr(e.tag) : Zr(e.tag)) && !t.has(e.tag) && ++n <= Ci), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function Ei(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function Ai(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -14515,22 +14765,22 @@ async function Ei(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	});
 	r.signal.addEventListener("abort", o, { once: !0 });
 	try {
-		return Si(!r.signal.aborted), await Promise.race([s, (async () => {
+		return Ei(!r.signal.aborted), await Promise.race([s, (async () => {
 			let t = await e.fetchWithAuth("/api/panel_assistant/usb/releases", {
 				method: "GET",
 				redirect: "error",
 				signal: r.signal
 			});
-			Si(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await _i(t, xi, r.signal);
-			return Ti(JSON.parse(await n.text()));
+			Ei(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
+			let n = await xi(t, Ti, r.signal);
+			return ki(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var Di = class extends HTMLElement {
+var ji = class extends HTMLElement {
 	#e;
 	get #t() {
 		return u("haInstall", this.#e?.language);
@@ -14597,7 +14847,7 @@ var Di = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await Ei(this.#e, { signal: n.signal });
+			let e = await Ai(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -14640,7 +14890,7 @@ var Di = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = vi(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Si(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -14653,4 +14903,4 @@ var Di = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Di);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", ji);
