@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Kan de camerastream van {panel} niet openen via TCP-poort 8554",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} is verbonden met Home Assistant, maar de camerastream kon niet worden geopend.\n\n1. Controleer of de camera op het paneel is ingeschakeld.\n2. Als er een firewall tussen Home Assistant en het paneel staat, sta dan RTSP-verkeer van Home Assistant naar het paneel toe via TCP-poort 8554.\n3. Open de camera opnieuw. Deze reparatie verdwijnt zodra er beeld binnenkomt.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant heeft al minstens 24 uur geen reactie van {panel} ontvangen.\n\n1. Controleer of het paneel stroom krijgt en met het netwerk is verbonden.\n2. Wacht tot het paneel weer reageert. Deze waarschuwing verdwijnt dan vanzelf.\n\n[Meer informatie]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} moet opnieuw worden aangemeld",
+      "description": "De gedeelde gebruiker van Panel Assistant is uit Home Assistant verwijderd. Dit paneel behoudt zijn instellingen.\n\n1. Open ‘Configureren’ op het paneel en meld je aan met het Home Assistant-account dat het paneel moet gebruiken.\n2. Vraag een Home Assistant-beheerder om de accountwijziging onder ‘Reparaties’ te controleren en goed te keuren als zowel het paneel als het account klopt.\n\n[Meer informatie]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} heeft geen verbinding gemaakt met Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "De bediening en zijbalkpagina voor {panel} zijn niet beschikbaar in Home Assistant. Meld je aan voordat je die functies nodig hebt.\n\nHet paneel reageert op het netwerk en wacht om verbinding te maken met deze Home Assistant.\n\n1. [Open de configuratiepagina van het paneel]({panel_page}) in je browser en meld je aan met het Home Assistant-account dat het paneel moet gebruiken.\n2. Wacht tot het paneel verbinding maakt. Daarna verdwijnt deze reparatie.\n\n[Meer informatie]({learn_more_url})",
+            "description": "De bediening en zijbalkpagina voor {panel} zijn niet beschikbaar in Home Assistant. Meld je aan voordat je die functies nodig hebt.\n\nHet paneel reageert op het netwerk en wacht om verbinding te maken met deze Home Assistant.\n\n1. Meld het paneel aan met het Home Assistant-account dat het moet gebruiken. Volg de stappen op het scherm van het paneel zelf of [open de configuratiepagina van het paneel]({panel_page}) in je browser.\n2. Wacht tot het paneel verbinding maakt. Daarna verdwijnt deze reparatie.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",

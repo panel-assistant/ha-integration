@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Impossible d’ouvrir le flux vidéo de la caméra de {panel} sur le port TCP 8554",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} est connecté à Home Assistant, mais le flux vidéo de sa caméra n’a pas pu s’ouvrir.\n\n1. Vérifiez que la caméra est activée sur le panneau.\n2. Si un pare-feu sépare Home Assistant du panneau, autorisez le trafic RTSP de Home Assistant vers le panneau sur le port TCP 8554.\n3. Ouvrez à nouveau la caméra. Cette correction disparaîtra dès la réception des images.\n\n[En savoir plus]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant n’a reçu aucune réponse de {panel} depuis au moins 24 heures.\n\n1. Vérifiez que le panneau est alimenté et connecté au réseau.\n2. Attendez que le panneau réponde à nouveau. Cet avertissement disparaîtra alors automatiquement.\n\n[En savoir plus]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "Une nouvelle connexion est nécessaire pour {panel}",
+      "description": "L’utilisateur partagé de Panel Assistant a été supprimé de Home Assistant. Ce panneau conserve ses paramètres.\n\n1. Sur le panneau, ouvrez « Configurer » et identifiez-vous avec le compte Home Assistant que le panneau doit utiliser.\n2. Demandez à un administrateur de Home Assistant d’examiner le changement de compte dans « Corrections » et de l’approuver si le panneau et le compte sont bien ceux attendus.\n\n[En savoir plus]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} ne s’est pas connecté à Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "Les commandes et la page de {panel} dans la barre latérale sont indisponibles dans Home Assistant. Identifiez-vous avant d’avoir besoin de ces fonctions.\n\nLe panneau répond sur le réseau et attend de se connecter à ce Home Assistant.\n\n1. [Ouvrez la page de configuration du panneau]({panel_page}) dans votre navigateur et identifiez-vous avec le compte Home Assistant que le panneau doit utiliser.\n2. Attendez que le panneau se connecte. Cette réparation disparaîtra alors.\n\n[En savoir plus]({learn_more_url})",
+            "description": "Les commandes et la page de {panel} dans la barre latérale sont indisponibles dans Home Assistant. Identifiez-vous avant d’avoir besoin de ces fonctions.\n\nLe panneau répond sur le réseau et attend de se connecter à ce Home Assistant.\n\n1. Connectez le panneau avec le compte Home Assistant qu’il doit utiliser. Suivez les étapes indiquées sur l’écran du panneau ou [ouvrez la page de configuration du panneau]({panel_page}) dans votre navigateur.\n2. Attendez que le panneau se connecte. Cette réparation disparaîtra alors.\n\n[En savoir plus]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",

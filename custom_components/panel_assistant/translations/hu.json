@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Nem nyitható meg a(z) {panel} kamerájának videófolyama a 8554-es TCP-porton",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "A(z) {panel} csatlakozik a Home Assistanthoz, de a kamera videófolyamát nem sikerült megnyitni.\n\n1. Ellenőrizd, hogy a kamera engedélyezve van-e a panelen.\n2. Ha a Home Assistant és a panel között tűzfal van, engedélyezd az RTSP-forgalmat a Home Assistant felől a panel felé a 8554-es TCP-porton.\n3. Nyisd meg újra a kamerát. Amint megérkezik a videó, ez a javítás eltűnik.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",
@@ -3613,8 +3613,8 @@
       "description": "A Panel Assistant legalább 24 órája nem kapott választ a(z) {panel} paneltől.\n\n1. Ellenőrizd, hogy a panel kap-e áramot, és csatlakozik-e a hálózathoz.\n2. Várd meg, amíg a panel újra válaszol. A figyelmeztetés ekkor magától eltűnik.\n\n[További információ]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "A(z) {panel} panelen újra be kell jelentkezni",
+      "description": "A közös Panel Assistant-felhasználót törölték a Home Assistantból. A panel megőrzi a beállításait.\n\n1. A panelen nyisd meg a „Beállítás” menüpontot, és jelentkezz be azzal a Home Assistant-fiókkal, amelyet a panelnek használnia kell.\n2. Kérj meg egy Home Assistant-rendszergazdát, hogy a „Javítások” részben ellenőrizze a fiókváltást, és hagyja jóvá, ha a panel és a fiók is a várt adatoknak felel meg.\n\n[További információ]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "A(z) {panel} panel nem csatlakozott a Home Assistanthoz",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "A(z) {panel} panel vezérlői és oldalsávbeli oldala nem érhetők el a Home Assistantban. Jelentkezz be, mielőtt szükséged lenne ezekre a funkciókra.\n\nA panel válaszol a hálózaton, és arra vár, hogy ehhez a Home Assistant rendszerhez csatlakozhasson.\n\n1. A böngésződben [nyisd meg a panel beállítóoldalát]({panel_page}), és jelentkezz be azzal a Home Assistant-fiókkal, amelyet a panelnek használnia kell.\n2. Várd meg, amíg a panel csatlakozik. Ekkor ez a javítás eltűnik.\n\n[További információ]({learn_more_url})",
+            "description": "A(z) {panel} panel vezérlői és oldalsávbeli oldala nem érhetők el a Home Assistantban. Jelentkezz be, mielőtt szükséged lenne ezekre a funkciókra.\n\nA panel válaszol a hálózaton, és arra vár, hogy ehhez a Home Assistant rendszerhez csatlakozhasson.\n\n1. Jelentkeztesd be a panelt azzal a Home Assistant-fiókkal, amelyet a panelnek használnia kell. Kövesd a panel saját képernyőjén megjelenő lépéseket, vagy a böngésződben [nyisd meg a panel beállítóoldalát]({panel_page}).\n2. Várd meg, amíg a panel csatlakozik. Ekkor ez a javítás eltűnik.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",

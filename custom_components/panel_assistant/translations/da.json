@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Kan ikke åbne kamerastreamen fra {panel} på TCP-port 8554",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} er forbundet til Home Assistant, men kamerastreamen kunne ikke åbnes.\n\n1. Tjek, at kameraet er aktiveret på panelet.\n2. Hvis der er en firewall mellem Home Assistant og panelet, skal du tillade RTSP fra Home Assistant til panelet på TCP-port 8554.\n3. Åbn kameraet igen. Denne reparation forsvinder, når videoen modtages.\n\n[Læs mere]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant har ikke hørt fra {panel} i mindst 24 timer.\n\n1. Kontrollér, at panelet har strøm og forbindelse til netværket.\n2. Vent, til panelet svarer igen. Så forsvinder denne advarsel af sig selv.\n\n[Læs mere]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} skal logges ind igen",
+      "description": "Den fælles Panel Assistant-bruger er blevet slettet fra Home Assistant. Panelet beholder sine indstillinger.\n\n1. Åbn “Konfigurér” på panelet, og log ind med den Home Assistant-konto, panelet skal bruge.\n2. Bed en Home Assistant-administrator om at gennemgå kontoskiftet under “Reparationer” og godkende det, hvis både panelet og kontoen stemmer.\n\n[Læs mere]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} har ikke oprettet forbindelse til Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "Betjeningen og sidepanelssiden for {panel} er ikke tilgængelige i Home Assistant. Log ind, inden du får brug for de funktioner.\n\nPanelet svarer på netværket og venter på at oprette forbindelse til denne Home Assistant.\n\n1. [Åbn panelets opsætningsside]({panel_page}) i din browser, og log ind med den Home Assistant-konto, panelet skal bruge.\n2. Vent på, at panelet opretter forbindelse. Så forsvinder denne reparation.\n\n[Læs mere]({learn_more_url})",
+            "description": "Betjeningen og sidepanelssiden for {panel} er ikke tilgængelige i Home Assistant. Log ind, inden du får brug for de funktioner.\n\nPanelet svarer på netværket og venter på at oprette forbindelse til denne Home Assistant.\n\n1. Log panelet ind med den Home Assistant-konto, det skal bruge. Følg vejledningen på panelets egen skærm, eller [åbn panelets opsætningsside]({panel_page}) i din browser.\n2. Vent på, at panelet opretter forbindelse. Så forsvinder denne reparation.\n\n[Læs mere]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",

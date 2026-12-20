@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Paneelin {panel} kameran videovirtaa ei voi avata TCP-portin 8554 kautta",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Ratkaise paneelin ongelma",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "Paneeli {panel} on yhteydessä Home Assistantiin, mutta kameran videovirtaa ei voitu avata.\n\n1. Tarkista, että kamera on käytössä paneelissa.\n2. Jos Home Assistantin ja paneelin välissä on palomuuri, salli RTSP-liikenne Home Assistantista paneeliin TCP-portin 8554 kautta.\n3. Avaa kamera uudelleen. Tämä korjaus poistuu, kun videota alkaa saapua.\n\n[Lisätietoja]({learn_more_url})",
             "menu_options": {
               "send_report": "Lähetä kehittäjälle",
               "support_report": "Tukiraportti",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant ei ole saanut vastausta paneelilta {panel} vähintään 24 tuntiin.\n\n1. Tarkista, että paneeli saa virtaa ja on yhteydessä verkkoon.\n2. Odota, että paneeli vastaa taas. Varoitus poistuu silloin itsestään.\n\n[Lisätietoja]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "Paneeli {panel} on kirjattava sisään uudelleen",
+      "description": "Jaettu Panel Assistant -käyttäjä on poistettu Home Assistantista. Tämän paneelin asetukset säilyvät.\n\n1. Avaa paneelissa ”Määritä” ja kirjaudu sisään Home Assistant -tilillä, jota haluat käyttää paneelissa.\n2. Pyydä Home Assistantin ylläpitäjää tarkistamaan tilin vaihto kohdassa ”Korjaukset” ja hyväksymään se, jos sekä paneeli että tili ovat oikeat.\n\n[Lisätietoja]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} ei ole muodostanut yhteyttä Home Assistantiin",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Ratkaise paneelin ongelma",
-            "description": "Paneelin {panel} ohjaimet ja sivupalkkisivu eivät ole käytettävissä Home Assistantissa. Kirjaudu sisään ennen kuin tarvitset näitä toimintoja.\n\nPaneeli vastaa verkossa ja odottaa yhteyden muodostamista tähän Home Assistantiin.\n\n1. [Avaa paneelin käyttöönottosivu]({panel_page}) selaimessasi ja kirjaudu Home Assistant -tilillä, jota haluat käyttää paneelissa.\n2. Odota, että paneeli muodostaa yhteyden. Korjaus poistuu silloin.\n\n[Lisätietoja]({learn_more_url})",
+            "description": "Paneelin {panel} ohjaimet ja sivupalkkisivu eivät ole käytettävissä Home Assistantissa. Kirjaudu sisään ennen kuin tarvitset näitä toimintoja.\n\nPaneeli vastaa verkossa ja odottaa yhteyden muodostamista tähän Home Assistantiin.\n\n1. Kirjaa paneeli sisään Home Assistant -tilillä, jota haluat käyttää paneelissa. Noudata paneelin omalla näytöllä näkyviä ohjeita tai [avaa paneelin käyttöönottosivu]({panel_page}) selaimessasi.\n2. Odota, että paneeli muodostaa yhteyden. Korjaus poistuu silloin.\n\n[Lisätietoja]({learn_more_url})",
             "menu_options": {
               "send_report": "Lähetä kehittäjälle",
               "support_report": "Tukiraportti",

@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Não é possível abrir a transmissão da câmera de {panel} na porta TCP 8554",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Resolver erro do painel",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} está conectado ao Home Assistant, mas não foi possível abrir a transmissão da câmera.\n\n1. Verifique se a câmera está ativada no painel.\n2. Se houver um firewall entre o Home Assistant e o painel, permita o tráfego RTSP do Home Assistant para o painel na porta TCP 8554.\n3. Abra a câmera novamente. Este reparo desaparece assim que o vídeo começa a chegar.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "send_report": "Enviar ao desenvolvedor",
               "support_report": "Relatório de suporte",
@@ -3613,8 +3613,8 @@
       "description": "O Panel Assistant não recebe resposta de {panel} há pelo menos 24 horas.\n\n1. Verifique se o painel está recebendo energia e está conectado à rede.\n2. Aguarde até que o painel volte a responder. O aviso desaparecerá automaticamente.\n\n[Saiba mais]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "É preciso fazer login novamente em {panel}",
+      "description": "O usuário compartilhado do Panel Assistant foi excluído do Home Assistant. Este painel mantém as configurações.\n\n1. No painel, abra “Configurar” e faça login com a conta do Home Assistant que quer usar nele.\n2. Peça a um administrador do Home Assistant que analise a mudança de conta em “Reparos” e a aprove se o painel e a conta forem os esperados.\n\n[Saiba mais]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} não se conectou ao Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Resolver erro do painel",
-            "description": "Os controles e a página de {panel} na barra lateral não estão disponíveis no Home Assistant. Faça login antes de precisar dessas funções.\n\nO painel responde na rede e está esperando para se conectar a este Home Assistant.\n\n1. [Abra a página de configuração do painel]({panel_page}) no navegador e faça login com a conta do Home Assistant que quer usar no painel.\n2. Aguarde que o painel se conecte. Este reparo desaparece nesse momento.\n\n[Saiba mais]({learn_more_url})",
+            "description": "Os controles e a página de {panel} na barra lateral não estão disponíveis no Home Assistant. Faça login antes de precisar dessas funções.\n\nO painel responde na rede e está esperando para se conectar a este Home Assistant.\n\n1. Faça login no painel com a conta do Home Assistant que quer usar nele. Siga as etapas na própria tela do painel ou [abra a página de configuração do painel]({panel_page}) no navegador.\n2. Aguarde que o painel se conecte. Este reparo desaparece nesse momento.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "send_report": "Enviar ao desenvolvedor",
               "support_report": "Relatório de suporte",

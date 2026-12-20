@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "無法透過 TCP 連接埠 8554 開啟 {panel} 的攝影機影像串流",
       "fix_flow": {
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} 已連線至 Home Assistant，但無法開啟攝影機影像串流。\n\n1. 檢查面板是否已啟用攝影機。\n2. 如果 Home Assistant 與面板之間有防火牆，請允許從 Home Assistant 到面板的 RTSP 流量通過 TCP 連接埠 8554。\n3. 重新開啟攝影機。收到影像後，這個修復項目就會消失。\n\n[瞭解詳情]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant 已有至少 24 小時未收到 {panel} 的回應。\n\n1. 檢查面板是否已接通電源並連上網路。\n2. 等待面板再次回應。屆時此警告會自動消失。\n\n[瞭解詳情]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} 需要重新登入",
+      "description": "Panel Assistant 的共用使用者已從 Home Assistant 中刪除。此面板會保留原有設定。\n\n1. 在面板上開啟「設定」，使用希望面板採用的 Home Assistant 帳號登入。\n2. 請 Home Assistant 管理員在「修復」中檢視帳號變更，確認面板和帳號都符合預期後再核准變更。\n\n[瞭解詳情]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} 尚未連線到 Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 的控制項和側邊欄頁面在 Home Assistant 中不可用，請在需要這些功能之前登入。\n\n面板在網路上有回應，正在等待連線到這套 Home Assistant。\n\n1. 在瀏覽器中[開啟面板的設定頁面]({panel_page})，使用希望面板採用的 Home Assistant 帳號登入。\n2. 等待面板連線。連線後，這項修復事項會自動消失。\n\n[瞭解詳情]({learn_more_url})",
+            "description": "{panel} 的控制項和側邊欄頁面在 Home Assistant 中不可用，請在需要這些功能之前登入。\n\n面板在網路上有回應，正在等待連線到這套 Home Assistant。\n\n1. 使用希望面板採用的 Home Assistant 帳號登入面板。請依照面板本身螢幕上的指示操作，或在瀏覽器中[開啟面板的設定頁面]({panel_page})。\n2. 等待面板連線。連線後，這項修復事項會自動消失。\n\n[瞭解詳情]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",

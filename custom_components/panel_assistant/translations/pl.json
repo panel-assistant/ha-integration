@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Nie można otworzyć strumienia z kamery panelu {panel} na porcie TCP 8554",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "Panel {panel} jest połączony z Home Assistant, ale nie udało się otworzyć strumienia z kamery.\n\n1. Sprawdź, czy kamera jest włączona na panelu.\n2. Jeśli między Home Assistant a panelem jest zapora sieciowa, zezwól na ruch RTSP z Home Assistant do panelu na porcie TCP 8554.\n3. Ponownie otwórz kamerę. Ta naprawa zniknie, gdy zacznie docierać obraz.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "send_report": "Wyślij do dewelopera",
               "support_report": "Raport dla wsparcia",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant od co najmniej 24 godzin nie otrzymał odpowiedzi od panelu {panel}.\n\n1. Sprawdź, czy panel ma zasilanie i jest połączony z siecią.\n2. Poczekaj, aż panel znów odpowie. Ostrzeżenie zniknie wtedy automatycznie.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "Panel {panel} wymaga ponownego zalogowania",
+      "description": "Z Home Assistant usunięto wspólnego użytkownika Panel Assistant. Ten panel zachowuje swoje ustawienia.\n\n1. Na panelu otwórz sekcję „Konfiguracja” i zaloguj się na konto Home Assistant, którego panel ma używać.\n2. Poproś administratora Home Assistant o sprawdzenie zmiany konta w sekcji „Problemy” i zatwierdzenie jej, jeśli zarówno panel, jak i konto są właściwe.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} nie połączył się z Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Elementy sterujące panelem {panel} i jego strona na pasku bocznym są niedostępne w Home Assistant. Zaloguj się, zanim te funkcje będą Ci potrzebne.\n\nPanel odpowiada w sieci i czeka na połączenie z tą instancją Home Assistant.\n\n1. [Otwórz stronę konfiguracji panelu]({panel_page}) w przeglądarce i zaloguj się na konto Home Assistant, którego panel ma używać.\n2. Poczekaj na połączenie panelu. To zgłoszenie w Problemach wtedy zniknie.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Elementy sterujące panelem {panel} i jego strona na pasku bocznym są niedostępne w Home Assistant. Zaloguj się, zanim te funkcje będą Ci potrzebne.\n\nPanel odpowiada w sieci i czeka na połączenie z tą instancją Home Assistant.\n\n1. Zaloguj panel na konto Home Assistant, którego ma używać. Wykonaj kroki wyświetlane na ekranie panelu lub [otwórz stronę konfiguracji panelu]({panel_page}) w przeglądarce.\n2. Poczekaj na połączenie panelu. To zgłoszenie w Problemach wtedy zniknie.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "send_report": "Wyślij do dewelopera",
               "support_report": "Raport dla wsparcia",

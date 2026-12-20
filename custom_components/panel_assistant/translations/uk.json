@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "Не вдається відкрити відеопотік із камери панелі {panel} через порт TCP 8554",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "Панель {panel} підключена до Home Assistant, але відкрити відеопотік із камери не вдалося.\n\n1. Перевірте, чи ввімкнено камеру на панелі.\n2. Якщо між Home Assistant і панеллю є брандмауер, дозвольте трафік RTSP від Home Assistant до панелі через порт TCP 8554.\n3. Відкрийте камеру ще раз. Це виправлення зникне, щойно почне надходити відео.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant не отримує відповіді від панелі {panel} щонайменше 24 години.\n\n1. Перевірте, чи підключено панель до живлення та мережі.\n2. Зачекайте, доки панель знову відповість. Тоді це попередження зникне автоматично.\n\n[Докладніше]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "На панелі {panel} потрібно знову ввійти в обліковий запис",
+      "description": "Спільного користувача Panel Assistant видалено з Home Assistant. Ця панель зберігає свої налаштування.\n\n1. На панелі відкрийте «Налаштування» й увійдіть в обліковий запис Home Assistant, який має використовувати панель.\n2. Попросіть адміністратора Home Assistant перевірити зміну облікового запису в розділі «Виправлення проблем» і схвалити її, якщо панель і обліковий запис відповідають очікуваним.\n\n[Докладніше]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} не підключилася до Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "Усунути помилку панелі",
-            "description": "Елементи керування панеллю {panel} і її сторінка на бічній панелі недоступні в Home Assistant. Увійдіть до того, як ці функції знадобляться.\n\nПанель відповідає в мережі й чекає на підключення до цього Home Assistant.\n\n1. [Відкрийте сторінку налаштування панелі]({panel_page}) у браузері й увійдіть в обліковий запис Home Assistant, який має використовувати панель.\n2. Дочекайтеся підключення панелі. Після цього повідомлення зникне.\n\n[Докладніше]({learn_more_url})",
+            "description": "Елементи керування панеллю {panel} і її сторінка на бічній панелі недоступні в Home Assistant. Увійдіть до того, як ці функції знадобляться.\n\nПанель відповідає в мережі й чекає на підключення до цього Home Assistant.\n\n1. Увійдіть на панелі в обліковий запис Home Assistant, який має використовувати панель. Виконайте вказівки на екрані самої панелі або [відкрийте сторінку налаштування панелі]({panel_page}) у браузері.\n2. Дочекайтеся підключення панелі. Після цього повідомлення зникне.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",

@@ -2877,12 +2877,12 @@
       }
     },
     "camera_stream": {
-      "title": "Can't open {panel}'s camera stream on TCP 8554",
+      "title": "无法通过 TCP 端口 8554 打开 {panel} 的摄像头视频流",
       "fix_flow": {
         "step": {
           "init": {
             "title": "解决面板错误",
-            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Check that the camera is enabled on the panel.\n2. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n3. Open the camera again. This Repair clears when video arrives.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} 已连接到 Home Assistant，但未能打开摄像头视频流。\n\n1. 检查面板上是否已启用摄像头。\n2. 如果 Home Assistant 与面板之间有防火墙，请允许从 Home Assistant 到面板的 RTSP 流量通过 TCP 端口 8554。\n3. 重新打开摄像头。收到视频后，此修复项就会消失。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
               "send_report": "发送给开发者",
               "support_report": "支持报告",
@@ -3613,8 +3613,8 @@
       "description": "Panel Assistant 已有至少 24 小时未收到 {panel} 的响应。\n\n1. 检查面板是否已接通电源并连接到网络。\n2. 等待面板再次响应。届时此警告会自动消失。\n\n[了解更多]({learn_more_url})"
     },
     "managed_user_deleted": {
-      "title": "{panel} needs a new sign-in",
-      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+      "title": "{panel} 需要重新登录",
+      "description": "Panel Assistant 的共享用户已从 Home Assistant 中删除。此面板会保留原有设置。\n\n1. 在面板上打开“设置”，使用希望面板采用的 Home Assistant 账户登录。\n2. 请 Home Assistant 管理员在“修复”中查看账户变更，确认面板和账户均与预期相符后再批准变更。\n\n[了解更多]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} 尚未连接到 Home Assistant",
@@ -3622,7 +3622,7 @@
         "step": {
           "init": {
             "title": "解决面板错误",
-            "description": "{panel} 的控件和侧边栏页面在 Home Assistant 中不可用，请在需要这些功能之前登录。\n\n面板在网络上有响应，正在等待连接到这套 Home Assistant。\n\n1. 在浏览器中[打开面板的设置页面]({panel_page})，使用希望面板采用的 Home Assistant 账户登录。\n2. 等待面板连接。连接后，此修复项会自动消失。\n\n[了解更多]({learn_more_url})",
+            "description": "{panel} 的控件和侧边栏页面在 Home Assistant 中不可用，请在需要这些功能之前登录。\n\n面板在网络上有响应，正在等待连接到这套 Home Assistant。\n\n1. 使用希望面板采用的 Home Assistant 账户登录面板。请按照面板自身屏幕上的提示操作，或在浏览器中[打开面板的设置页面]({panel_page})。\n2. 等待面板连接。连接后，此修复项会自动消失。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
               "send_report": "发送给开发者",
               "support_report": "支持报告",
