@@ -93,23 +93,25 @@ async def test_profile_library_loads_named_corrected_profile_set(hass) -> None:
     await async_setup_device_profiles(hass)
     library = await async_get_profile_library(hass)
     by_id = {p["ref"]["id"]: p for p in library.view()["profiles"]}
-    expected_ids = {
-        "meta-portal",
-        "meta-portal-plus-gen1",
-        "meta-portal-10-gen1",
-        "sunworld-p76s01",
-        "tpa10",
-        "nspanel-pro-gen2",
-        "smt1019",
+    expected_min_core = {
+        "meta-portal": "1.1.0-rc1",
+        "meta-portal-plus-gen1": "1.1.0-rc1",
+        "meta-portal-10-gen1": "1.1.0-rc1",
+        "sunworld-p76s01": "1.1.0-rc1",
+        "tpa10": "1.1.0-rc1",
+        # Gen 2 1.0.6 dropped ezsp_mode; binary proximity calibration stays gated by
+        # follow_target_supported below.
+        "nspanel-pro-gen2": "1.0.0",
+        "smt1019": "1.1.0-rc1",
     }
-    assert expected_ids <= set(by_id)
-    for pid in expected_ids:
+    assert set(expected_min_core) <= set(by_id)
+    for pid, min_core in expected_min_core.items():
         path = PROFILES / f"{pid}.yaml"
         assert path.is_file()
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         assert by_id[pid]["ref"]["revision"] == digest
         doc = _load(f"{pid}.yaml")
-        assert doc["requires"]["min_core_version"] == "1.1.0-rc1"
+        assert doc["requires"]["min_core_version"] == min_core
 
 
 def test_gen2_binary_calibration_blocked_on_unfixed_rc1_receiver() -> None:
