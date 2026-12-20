@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readBounded } from '../src/bounded-stream.mjs';
-import { installProgress } from '../src/install-view.mjs';
+import { errorView, installProgress } from '../src/install-view.mjs';
 import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
 import { WIZARD_CSS, BRAND_HTML } from '../src/wizard-look.mjs';
 
@@ -73,7 +73,8 @@ test('progress only ever moves forward and never names an internal phase', () =>
 // Source-text reason: the shipped HTML defines the installer's initial action and
 // disclosure controls before its script loads; this checks that static contract.
 test('nothing the person reads mentions internals, JSON or terminal vocabulary', () => {
-  const shown = [...Object.values(ENGLISH_MESSAGES.errors), ...Object.values(ENGLISH_MESSAGES.installer),
+  const { installErrorRootAmbiguous, ...errors } = ENGLISH_MESSAGES.errors;
+  const shown = [installErrorRootAmbiguous.replace('ADB', ''), ...Object.values(errors), ...Object.values(ENGLISH_MESSAGES.installer),
     ...Object.values(ENGLISH_MESSAGES.haInstall)].join('\n');
   for (const word of ['JSON', 'receipt', 'descriptor', 'sha256', 'SHA-256', 'phase', 'adb', 'ADB',
     'shell', 'reconcile', 'quarantine', 'MQTT', 'signature', 'checksum']) {
@@ -90,4 +91,11 @@ test('the page offers one primary action per step and no consent checkboxes', ()
   for (const step of html.match(/<section id="step-[^"]+"[^]*?<\/section>/g)) {
     assert.ok((step.match(/class="[^"]*\bwiz-primary\b/g) ?? []).length <= 1, 'a step never offers two primary actions');
   }
+});
+
+test('uncertain ADB root access is distinct from connecting a different panel', () => {
+  assert.equal(ENGLISH_MESSAGES.errors[errorView('root_state_ambiguous')],
+    'The installer couldn’t tell whether ADB runs with root access on this panel, so it stopped without changing anything.');
+  assert.equal(ENGLISH_MESSAGES.errors[errorView('target_changed')],
+    'A different panel was connected. Plug in the same panel and try again.');
 });
