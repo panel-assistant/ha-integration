@@ -12,7 +12,7 @@ import { panelPath } from './overview.mjs';
 // Assistant user language.
 
 
-// Same Octocat path and repo-link convention as the panel's own on-device shell (PaneldServer.kt).
+// Same Octocat path as the panel's own on-device shell (PaneldServer.kt).
 const REPO_URL = 'https://github.com/panel-assistant/ha-integration';
 const GH_ICON = 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12';
 
@@ -233,7 +233,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
-      header{display:flex;flex-wrap:wrap;flex-shrink:0;align-items:center;gap:8px;min-height:56px;padding:4px 12px 4px 20px;font-size:1rem;background:var(--app-header-background-color,var(--primary-color,#03a9f4));color:var(--app-header-text-color,#fff);border-bottom:1px solid var(--divider-color,#e0e0e0);box-sizing:border-box}
+      header{position:relative;display:flex;flex-wrap:wrap;flex-shrink:0;align-items:center;gap:8px;min-height:56px;padding:4px 12px 4px 20px;font-size:1rem;background:var(--app-header-background-color,var(--primary-color,#03a9f4));color:var(--app-header-text-color,#fff);border-bottom:1px solid var(--divider-color,#e0e0e0);box-sizing:border-box}
       h1{font-size:1.25rem;font-weight:400;margin:0}
       #icon{width:48px;height:36px;flex-shrink:0}
       #version{margin:0 8px 0 0;font-size:.875rem;opacity:.8}
@@ -287,16 +287,16 @@ export class PanelAssistantSidebar extends HTMLElement {
       :host([theme="dark"]) iframe{color-scheme:dark}
       /* On a phone the header is one row like Home Assistant's own panels: menu button, picker, and a
          vertical ellipsis that opens the remaining links as a menu. The picker caption stays for screen readers. */
-      [data-narrow] header{position:relative;flex-wrap:nowrap;gap:4px;padding:3px 4px}
+      [data-narrow] header{flex-wrap:nowrap;gap:4px;padding:3px 4px}
       [data-narrow] #icon,[data-narrow] #spacer{display:none}
       [data-narrow] #picker{flex:1 1 auto;min-width:0}
       [data-narrow] #picker>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
       [data-narrow] select{flex:1 1 auto;width:100%;min-width:0;text-overflow:ellipsis}
-      [data-narrow] #more{display:none}
-      [data-narrow] #more[data-open]{display:flex;flex-direction:column;position:absolute;z-index:2;top:calc(100% - 4px);inset-inline-end:4px;min-width:200px;max-width:calc(100% - 8px);padding:8px 0;box-sizing:border-box;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:4px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12)}
-      [data-narrow] #more a{justify-content:flex-start;gap:16px;width:100%;min-height:48px;padding:0 16px;border-radius:0;background:none;color:inherit}
-      [data-narrow] #more a:focus-visible,[data-narrow] #more a:hover{background:var(--secondary-background-color,rgba(0,0,0,.06))}
-      [data-narrow] #more a svg{width:24px;height:24px;flex-shrink:0;fill:var(--secondary-text-color,#727272)}
+      [data-narrow] #more,#community{display:none}
+      #more[data-open],#community[data-open]{max-height:calc(100dvh - 60px);overflow:auto;display:flex;flex-direction:column;position:absolute;z-index:2;top:calc(100% - 4px);inset-inline-end:4px;min-width:200px;max-width:calc(100% - 8px);padding:8px 0;box-sizing:border-box;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:4px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12)}
+      :is(#more,#community)[role="menu"] [role="menuitem"]{justify-content:flex-start;gap:16px;width:100%;min-height:48px;padding:0 16px;border-radius:0;background:none;color:inherit}
+      :is(#more,#community)[role="menu"] [role="menuitem"]:is(:focus-visible,:hover){background:var(--secondary-background-color,rgba(0,0,0,.06))}
+      [data-narrow] #more svg{width:24px;height:24px;flex-shrink:0;fill:var(--secondary-text-color,#727272)}
       [data-narrow] #more .menu-icon{display:block}
       [data-narrow] #more .wide-icon{display:none}
       [data-narrow] #more .item-label{display:inline}
@@ -304,7 +304,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       [data-narrow] #add{order:2}
       [data-narrow] #settings{order:3}
       [data-narrow] #github{order:4}
-      [data-narrow] #backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:1}${UPDATE_CSS}
+      #backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:1}${UPDATE_CSS}
     </style><div class="root" id="root"><header>
       <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg><span id="dot"></span></button>
       <img id="icon" src="${BRAND_ICON}" alt="">
@@ -315,9 +315,15 @@ export class PanelAssistantSidebar extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
-      <a id="github" href="${REPO_URL}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GH_ICON}"/></svg><span class="item-label" data-message="github"></span></a>
+      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GH_ICON}"/></svg><span class="item-label" data-message="community"></span></button>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
+      </div>
+      <div id="community" role="menu" aria-labelledby="github">
+        <a id="discussions" role="menuitem" href="${REPO_URL}/discussions" target="_blank" rel="noopener" data-message="discussions"></a>
+        <a id="discord" role="menuitem" href="https://panel-assistant.io/go/discord" target="_blank" rel="noopener" data-message="discord"></a>
+        <a id="reportProblem" role="menuitem" href="https://panel-assistant.io/go/report-issue" target="_blank" rel="noopener" data-message="reportProblem"></a>
+        <a id="starGithub" role="menuitem" href="${REPO_URL}" target="_blank" rel="noopener" data-message="starGithub"></a>
       </div>
       <div id="slot"></div>
     </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>
@@ -376,13 +382,13 @@ export class PanelAssistantSidebar extends HTMLElement {
     overflow.hidden = true;
     root.querySelector('#backdrop').hidden = true;
     root.querySelector('#dot').hidden = true;
-    overflow.addEventListener('click', () => this.#setMenuOpen(!this.#menuOpen()));
+    overflow.addEventListener('click', () => this.#showMenu(this.#narrow && !this.#menuOpen() ? 'more' : null));
     // The backdrop covers the frame too, so a tap anywhere outside the menu closes it.
-    root.querySelector('#backdrop').addEventListener('click', () => this.#setMenuOpen(false));
+    root.querySelector('#backdrop').addEventListener('click', () => this.#showMenu());
     root.querySelector('#root').addEventListener('keydown', event => {
       if (event.key !== 'Escape' || !this.#menuOpen()) return;
-      this.#setMenuOpen(false);
-      overflow.focus?.();
+      this.#showMenu();
+      (this.#narrow ? overflow : github).focus();
     });
     root.querySelector('#frame').setAttribute('title', this.#messages.frameTitle);
     root.querySelector('#frame').setAttribute('name', frameName());
@@ -395,15 +401,19 @@ export class PanelAssistantSidebar extends HTMLElement {
     settings.setAttribute('aria-label', this.#messages.integrationSettings);
     settings.setAttribute('title', this.#messages.integrationSettings);
     const github = root.querySelector('#github');
-    github.setAttribute('aria-label', this.#messages.github);
-    github.setAttribute('title', this.#messages.github);
-    github.addEventListener('click', () => this.#setMenuOpen(false));
+    github.setAttribute('aria-label', this.#messages.community);
+    github.setAttribute('title', this.#messages.community);
+    github.addEventListener('click', () => {
+      this.#showMenu('community');
+      root.querySelector('#discussions').focus();
+    });
+    root.querySelector('#community').addEventListener('click', () => this.#showMenu());
     const device = root.querySelector('#device');
     device.setAttribute('aria-label', this.#messages.device);
     device.setAttribute('title', this.#messages.device);
     device.addEventListener('click', event => {
       const path = device.getAttribute('href');
-      this.#setMenuOpen(false);
+      this.#showMenu();
       if (!path || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       // A frame that moved by itself (a page from an embed view without the move script) holds history
@@ -415,7 +425,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       const link = root.querySelector(`#${id}`);
       link.setAttribute('href', path);
       link.addEventListener('click', event => {
-        this.#setMenuOpen(false);
+        this.#showMenu();
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         navigate(path);
@@ -508,6 +518,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   }
   get narrow() { return this.#narrow; }
   set narrow(value) {
+    if (this.#narrow !== (value === true)) this.#showMenu();
     this.#narrow = value === true;
     const root = this.shadowRoot;
     const box = root.querySelector('#root');
@@ -523,18 +534,18 @@ export class PanelAssistantSidebar extends HTMLElement {
       const link = root.querySelector(`#${id}`);
       if (this.#narrow) link.setAttribute('role', 'menuitem'); else link.removeAttribute('role');
     }
-    if (!this.#narrow) this.#setMenuOpen(false);
     this.#syncAlerts();
   }
 
-  #menuOpen() { return this.shadowRoot.querySelector('#more').getAttribute('data-open') !== null; }
-  #setMenuOpen(open) {
+  #menuOpen() { return !this.shadowRoot.querySelector('#backdrop').hidden; }
+  #showMenu(active) {
     const root = this.shadowRoot;
-    const more = root.querySelector('#more');
-    const show = open && this.#narrow;
-    if (show) more.setAttribute('data-open', ''); else more.removeAttribute('data-open');
-    root.querySelector('#backdrop').hidden = !show;
-    root.querySelector('#overflow').setAttribute('aria-expanded', String(show));
+    for (const [id, trigger] of [['more', 'overflow'], ['community', 'github']]) {
+      const menu = root.querySelector('#' + id);
+      if (active === id) menu.setAttribute('data-open', ''); else menu.removeAttribute('data-open');
+      root.querySelector('#' + trigger).setAttribute('aria-expanded', String(active === id));
+    }
+    root.querySelector('#backdrop').hidden = !active;
   }
 
   // Home Assistant's menu button shows a dot while persistent notifications exist; on a phone this
@@ -1101,7 +1112,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (this.isConnected) this.setAttribute?.('lang', frontendLocale(language));
     const messages = this.#messages;
     for (const node of root.querySelectorAll('[data-message]')) node.textContent = messages[node.dataset.message];
-    for (const [id, key] of [['menu', 'menu'], ['overflow', 'more'], ['settings', 'integrationSettings'], ['github', 'github'], ['device', 'device'], ['add', 'addPanel']]) {
+    for (const [id, key] of [['menu', 'menu'], ['overflow', 'more'], ['settings', 'integrationSettings'], ['github', 'community'], ['device', 'device'], ['add', 'addPanel']]) {
       root.querySelector(`#${id}`).setAttribute('aria-label', messages[key]);
       root.querySelector(`#${id}`).setAttribute('title', messages[key]);
     }

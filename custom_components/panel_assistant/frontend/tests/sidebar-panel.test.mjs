@@ -35,11 +35,9 @@ test('copy is keyed, markup carries no text and the frame is a titled iframe san
   assert.equal($('#add-label').textContent, SIDEBAR_MESSAGES.addPanel);
   assert.equal($('#settings').getAttribute('aria-label'), SIDEBAR_MESSAGES.integrationSettings);
   assert.equal($('#settings').getAttribute('title'), SIDEBAR_MESSAGES.integrationSettings);
-  assert.equal($('#github').getAttribute('aria-label'), SIDEBAR_MESSAGES.github);
-  assert.equal($('#github').getAttribute('title'), SIDEBAR_MESSAGES.github);
-  assert.equal($('#github').getAttribute('href'), 'https://github.com/panel-assistant/ha-integration');
-  assert.equal($('#github').getAttribute('target'), '_blank');
-  assert.equal($('#github').getAttribute('rel'), 'noopener');
+  assert.equal($('#github').getAttribute('aria-label'), SIDEBAR_MESSAGES.community);
+  assert.equal($('#github').getAttribute('title'), SIDEBAR_MESSAGES.community);
+  assert.equal($('#github').getAttribute('href'), null);
   assert.equal($('#device').getAttribute('aria-label'), SIDEBAR_MESSAGES.device);
   assert.equal($('#device').getAttribute('title'), SIDEBAR_MESSAGES.device);
   assert.equal($('#frame').getAttribute('title'), SIDEBAR_MESSAGES.frameTitle);
@@ -517,6 +515,47 @@ test('menu toggles only when narrow and links navigate inside Home Assistant', a
   assert.equal(prevented, 1);
 });
 
+test('Community opens from the GitHub icon on desktop and inside the phone menu', async () => {
+  const repo = 'https://github.com/panel-assistant/ha-integration';
+  for (const narrow of [false, true]) {
+    const { panel, $ } = await mount(fakeHass(), narrow);
+    const open = () => {
+      if (narrow) $('#overflow').fire('click');
+      $('#github').fire('click');
+      assert.equal($('#more').getAttribute('data-open'), null);
+      assert.equal($('#github').getAttribute('aria-expanded'), 'true');
+      assert.equal($('#community').getAttribute('data-open'), '');
+      assert.equal($('#backdrop').hidden, false);
+    };
+    open();
+    for (const [id, label, href] of [
+      ['discussions', 'Discussions', repo + '/discussions'],
+      ['discord', 'Discord', 'https://panel-assistant.io/go/discord'],
+      ['reportProblem', 'Report a problem', 'https://panel-assistant.io/go/report-issue'],
+      ['starGithub', 'Star on GitHub', repo],
+    ]) {
+      const link = $('#' + id);
+      assert.equal(link.textContent, label);
+      assert.equal(link.getAttribute('href'), href);
+      assert.equal(link.getAttribute('target'), '_blank');
+      assert.equal(link.getAttribute('rel'), 'noopener');
+    }
+    $('#community').fire('click');
+    assert.equal($('#github').getAttribute('aria-expanded'), 'false');
+    open();
+    $('#root').fire('keydown', { key: 'Escape' });
+    assert.equal($('#community').getAttribute('data-open'), null);
+    open();
+    $('#backdrop').fire('click');
+    assert.equal($('#backdrop').hidden, true);
+    assert.equal($('#community').getAttribute('data-open'), null);
+    open();
+    panel.narrow = !narrow;
+    assert.equal($('#community').getAttribute('data-open'), null);
+    assert.equal($('#backdrop').hidden, true);
+  }
+});
+
 test('on a phone the ellipsis opens the links as a menu that any choice, outside tap or Escape closes', async () => {
   const { panel, $ } = await mount(fakeHass(), true);
   const open = () => $('#more').getAttribute('data-open') !== null;
@@ -651,7 +690,7 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
   }
   seen(bare.shadowRoot.querySelector('#menu').getAttribute('aria-label'));
   seen(bare.shadowRoot.querySelector('#overflow').getAttribute('aria-label'));
-  for (const key of ['showDevice', 'github', 'integrationSettings']) {
+  for (const key of ['showDevice', 'community', 'discussions', 'discord', 'reportProblem', 'starGithub', 'integrationSettings']) {
     assert.ok(header.find(e => e.dataset.message === key), `no menu label for "${key}"`);
     seen(header.find(e => e.dataset.message === key).textContent);
   }
