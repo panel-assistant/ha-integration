@@ -155,6 +155,8 @@ async def test_core_source_refresh_waits_for_final_index_confirmation(
 
     task: asyncio.Task[None] | None = None
     try:
+        # Only changed index bytes need confirmation.
+        await service.async_report_browser("lovelace")
         await (
             hass.data[LOVELACE_DATA]
             .dashboards[None]

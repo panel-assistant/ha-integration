@@ -12,7 +12,7 @@ import base64
 import io
 import wave
 
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import voice_stream as vs
@@ -36,13 +36,9 @@ def make_store(records=None, key=b"k" * 32):
 
 
 @given(st.lists(st.tuples(ids, owners), max_size=12))
+@example([("a", "entry-a"), ("b", "entry-a"), ("a", "entry-a")])
 def test_provision_is_stable_per_client_and_owner(calls) -> None:
-    """A panel gets the same key on every call while its owner is unchanged; a new
-    owner gets a new key.
-
-    Promised by the module docstring ("A panel gets the same key on every
-    hello") and ``_PairingStore.provision`` ("minting it only the first time").
-    """
+    """Only a panel's current player can reuse its grant."""
     store = make_store()
     model: dict[str, tuple[str, bytes]] = {}
     for cid, owner in calls:
@@ -51,28 +47,26 @@ def test_provision_is_stable_per_client_and_owner(calls) -> None:
         if cid in model and model[cid][0] == owner:
             assert key == model[cid][1]
         elif cid in model:
-            # A different owner takes the panel over with a fresh key.
             assert key != model[cid][1]
+        model = {c: pair for c, pair in model.items() if pair[0] != owner}
         model[cid] = (owner, key)
+        assert set(store.data()["records"]) == set(model)
 
 
 @given(st.lists(st.tuples(ids, owners), max_size=12))
+@example([("a", "entry-a"), ("b", "entry-a"), ("c", "entry-b")])
 def test_persisted_data_round_trips(calls) -> None:
-    """What ``data()`` persists rebuilds an equivalent store.
-
-    Promised by ``_PairingStore.data`` ("what is persisted") and its use as the
-    constructor's ``records`` mapping and ``server_key`` after a restart.
-    """
+    """After a restart each entry's current player reuses its key."""
     store = make_store(key=b"s" * 32)
     keys = {cid: store.provision(cid, owner) for cid, owner in calls}
     data = store.data()
     assert vs.b64url_decode(data["server_key"]) == b"s" * 32
     rebuilt = vs._PairingStore(FakeStore(), b"s" * 32, data["records"])
     assert rebuilt.data() == data
-    for cid, owner in calls:
-        # Re-provisioning with the recorded owner returns the persisted key.
-        if store._records[cid].owner == owner:
-            assert rebuilt.provision(cid, owner) == keys[cid]
+    records = data["records"]
+    assert len({r["owner"] for r in records.values()}) == len(records)
+    for cid, record in records.items():
+        assert rebuilt.provision(cid, record["owner"]) == keys[cid]
 
 
 @given(st.lists(st.tuples(ids, owners), max_size=12), owners)
