@@ -51,8 +51,8 @@ VOICE_SCHEMAS = {
     voice.COMMAND_VOICE_STREAM_STOP: voice.VOICE_STREAM_STOP_SCHEMA,
 }
 
-_HA_VECTOR_REVISION = "502dc6575cdd214a3cc0890ea3594e60758c8b97"
-_ANDROID_PRODUCER_REVISION = "6bbaa9b4636e38334b94f6c3e0ce7d7574f338c9"
+_HA_VECTOR_REVISION = "c95e969c8baede53fa2202d64880910d323902df"
+_ANDROID_PRODUCER_REVISION = "db738e9041fd4c22dac76c35c8799bd4ae5557b6"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "180243318d5cc12f0e1b9136ac8e875f715ad5fa04903619dc3523601f937920"
+        == "c43a7ce7c0c4234d552e0e41dd15c66d5336aba0fa3952969763858abb6d3711"
     )
 
 
@@ -277,6 +277,8 @@ _SAMPLES: dict[str, list[Any]] = {
 _SENSOR_KINDS = {
     "battery_health": "option",
     "battery_status": "option",
+    "diag_app_exit": "text",
+    "diag_app_start": "timestamp",
     "diag_boot": "timestamp",
     "diag_ip": "text",
     "diag_wifi_ssid": "text",
