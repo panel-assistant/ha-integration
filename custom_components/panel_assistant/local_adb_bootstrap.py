@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 import shlex
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 from secrets import token_hex
 from typing import Any
 
+from adb_shell.adb_device_async import AdbDeviceAsync
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
 
 from . import adb_protocol as adb
@@ -25,14 +27,31 @@ SETTLE_SECONDS = 8
 # The bootstrap shell's whole budget: preparation plus the settle wait.
 BOOTSTRAP_SECONDS = 30
 _SHA = re.compile(r"[0-9a-f]{64}")
+_LEASE = re.compile(r"[0-9a-f]{32}")
 _REFUSED = re.compile(r"refused ([1-9][0-9]{0,2})")
 
 
-def prepared_asset(result: dict[str, Any]) -> tuple[str, str, str]:
+@dataclass(frozen=True, slots=True)
+class PreparedAsset:
+    path: str
+    sha256: str
+    build_id: str
+    lease: str | None
+
+
+def prepared_asset(result: dict[str, Any], *, leased: bool = False) -> PreparedAsset:
     """Admit only the exact bundled file staged in this app's private cache."""
     path, sha, build = (result.get(key) for key in ("path", "sha256", "build_id"))
+    fields = {"path", "sha256", "build_id"}
+    lease = result.get("lease")
+    filename = f"helper-{sha}"
+    if leased:
+        fields.add("lease")
+        filename = f"managed-{sha}"
+        if not isinstance(lease, str) or _LEASE.fullmatch(lease) is None:
+            raise adb.InstallAdbError(adb.InstallAdbErrorCode.INVALID_REQUEST)
     if (
-        set(result) != {"path", "sha256", "build_id"}
+        set(result) != fields
         or not isinstance(path, str)
         or not isinstance(sha, str)
         or not isinstance(build, str)
@@ -40,12 +59,12 @@ def prepared_asset(result: dict[str, Any]) -> tuple[str, str, str]:
         or _SHA.fullmatch(build) is None
         or path
         not in tuple(
-            f"{prefix}/{PACKAGE_ID}/cache/adb-recovery/helper-{sha}"
+            f"{prefix}/{PACKAGE_ID}/cache/adb-recovery/{filename}"
             for prefix in ("/data/user/0", "/data/data")
         )
     ):
         raise adb.InstallAdbError(adb.InstallAdbErrorCode.INVALID_REQUEST)
-    return path, sha, build
+    return PreparedAsset(path, sha, build, lease)
 
 
 def bootstrap_command(path: str, sha: str, nonce: str) -> str:
@@ -121,17 +140,23 @@ async def async_bootstrap(
     sha: str,
     *,
     before_mutation: Callable[[], bool],
+    keep_rootless: Callable[[AdbDeviceAsync], None] | None = None,
+    device: AdbDeviceAsync | None = None,
 ) -> str | None:
     """Use the same physical target and a freshly proven root dialect.
 
     Returns ``launched`` (still running after its bounds), ``serving`` (it
     exited 0: the current main helper already serves recovery), or None on a
     rootless panel, where nothing runs.
+
+    A rootless panel cannot launch recovery. ``keep_rootless`` then takes the
+    open connection, so its caller can finish on it instead of opening another.
+    ``device`` is the probe's connection to ``target``, which this then owns.
     """
-    device = None
     mutation_started = False
     try:
-        device = await adb._async_connect(target, signer, authorize=False)
+        if device is None:
+            device = await adb._async_connect(target, signer, authorize=False)
         nonce = token_hex(16)
         mode = adb._parse_identity_root(
             await adb._async_shell(
@@ -141,12 +166,21 @@ async def async_bootstrap(
             target,
         )
         if mode is adb.AdbRootMode.ROOTLESS:
+            if keep_rootless is not None:
+                keep_rootless(device)
+                device = None
             return None
-        prefix = (
-            await _async_prove_su(device, admitted=None)
-            if mode is adb.AdbRootMode.ROOT_SU
-            else None
-        )
+        prefix = None
+        if mode is adb.AdbRootMode.ROOT_SU:
+            try:
+                prefix = await _async_prove_su(device, admitted=None)
+            except adb.InstallAdbError as refusal:
+                if adb.su_did_not_prove_root(refusal) and keep_rootless is not None:
+                    # su gave this shell no root: as on a rootless panel, the
+                    # caller finishes on this connection.
+                    keep_rootless(device)
+                    device = None
+                raise
         if not before_mutation():
             raise adb.InstallAdbError(adb.InstallAdbErrorCode.TARGET_CHANGED)
         nonce = token_hex(16)

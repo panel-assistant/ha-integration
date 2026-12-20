@@ -38,7 +38,7 @@ for (const port of [8888, 8889]) test(`the installer carries USB listener ${port
       addEventListener(_, fn) { parentListeners.add(fn); }, removeEventListener(_, fn) { parentListeners.delete(fn); },
       open(url) { installerUrl = new URL(url); return child; } } });
     const nonce = new URLSearchParams(installerUrl.hash.slice(1)).get('nonce');
-    opener.postMessage({ type: 'ha-paneld/usb-ready', nonce });
+    opener.postMessage({ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1 });
     const tick = () => new Promise(resolve => setImmediate(resolve));
     await tick(); await tick();
     opener.postMessage({ type: 'ha-paneld/usb-verified', nonce }); await handle.completion;
@@ -85,7 +85,7 @@ for (const port of [8888, 8889]) test(`the installer carries USB listener ${port
       'install-controller.mjs': 'export function createInstallController({ ports }) { return { preview: async () => ({ receipt: null }), install: async () => { const release = await ports.authenticate(); const state = await ports.inspect({ phase: "launching", target: globalThis.target }, release); if (!state.healthy) throw new Error("not healthy"); return { receipt: { id: "a".repeat(32) }, adopted: true, permissions: {} }; }, completeSetup: async () => ({}) }; }',
       'webview.mjs': 'export const provisionUsbWebView = async () => ({ outcome: "already_current" });',
       'panel-assistant-adb.mjs': 'export const panelAssistantKeyAuthenticator = () => {}; export const ensureNetworkAdb = async () => "already_on";',
-      'release-handoff.mjs': 'export { handoffOptions, handOverThenOpen, requestSetupHandover } from ' + ${JSON.stringify(JSON.stringify(actual))} + '; export const requestPanelAssistantKey = async () => null; export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: globalThis.release, authenticate: async () => globalThis.release }) });',
+      'release-handoff.mjs': 'export { handoffOptions, handOverThenOpen, requestSetupHandover, requestWebViewAdmission } from ' + ${JSON.stringify(JSON.stringify(actual))} + '; export const requestPanelAssistantKey = async () => null; export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: globalThis.release, authenticate: async () => globalThis.release }) });',
     };
     registerHooks({ resolve(specifier, context, next) { if (Object.hasOwn(stubs, specifier)) return { url: 'stub:' + specifier, shortCircuit: true }; return next(specifier, context); },
       load(url, context, next) { if (url.startsWith('stub:')) return { format: 'module', source: stubs[url.slice(5)], shortCircuit: true }; const name = url.split('/').at(-1); if (Object.hasOwn(stubs, name)) return { format: 'module', source: stubs[name], shortCircuit: true }; return next(url, context); } });

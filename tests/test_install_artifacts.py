@@ -93,6 +93,7 @@ _FakeResponse = partial(FakeResponse, body=[_BODY], url=URL(_APK_URL))
 def fake_hass(tmp_path: Path) -> _FakeHass:
     """Return a minimal HA executor/config surface with an existing .storage."""
     tmp_path.joinpath(".storage").mkdir()
+    tmp_path.joinpath(".cache", "panel_assistant").mkdir(parents=True)
     return _FakeHass(tmp_path)
 
 
@@ -130,8 +131,9 @@ def _release(body: bytes = _BODY, **replacements: Any) -> ReleaseArtifact:
 def _custody_directory(fake_hass: _FakeHass) -> Path:
     return Path(
         fake_hass.config.path(
-            ".storage",
-            install_artifacts._STORAGE_DIRECTORY,
+            ".cache",
+            "panel_assistant",
+            "install_artifacts",
         )
     )
 
@@ -192,6 +194,7 @@ async def test_download_verifies_and_atomically_publishes_private_file(
     )
 
     ready = Path(result.path)
+    assert ready.parent == _custody_directory(fake_hass)
     assert result.job_id == _JOB_ID
     assert result.size == len(_BODY)
     assert result.sha256 == hashlib.sha256(_BODY).hexdigest()
@@ -863,6 +866,7 @@ async def test_queued_executor_future_cancel_before_worker_start_does_not_hang(
     tmp_path: Path,
 ) -> None:
     tmp_path.joinpath(".storage").mkdir()
+    tmp_path.joinpath(".cache", "panel_assistant").mkdir(parents=True)
     executor = ThreadPoolExecutor(max_workers=1)
     fake_hass = _FakeHass(tmp_path, executor)
     blocker_started = threading.Event()
@@ -897,6 +901,7 @@ async def test_cancelled_queued_abandonment_is_resubmitted_and_cleans_partial(
     tmp_path: Path,
 ) -> None:
     tmp_path.joinpath(".storage").mkdir()
+    tmp_path.joinpath(".cache", "panel_assistant").mkdir(parents=True)
     executor = ThreadPoolExecutor(max_workers=1)
     fake_hass = _FakeHass(tmp_path, executor)
     content = _BlockingContent()
@@ -1309,6 +1314,7 @@ async def test_reconcile_queued_executor_cancellation_does_not_hang_or_mutate(
     tmp_path: Path,
 ) -> None:
     tmp_path.joinpath(".storage").mkdir()
+    tmp_path.joinpath(".cache", "panel_assistant").mkdir(parents=True)
     executor = ThreadPoolExecutor(max_workers=1)
     fake_hass = _FakeHass(tmp_path, executor)
     stale = _write_custody_entry(fake_hass, _OTHER_JOB_ID, "")

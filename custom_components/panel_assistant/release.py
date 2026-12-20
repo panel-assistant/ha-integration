@@ -27,10 +27,10 @@ from .const import ANDROID_RELEASE_DOWNLOAD_ROOT, ANDROID_RELEASES_API
 _LATEST_RELEASE_URL = URL(f"{ANDROID_RELEASES_API}/latest")
 _REPOSITORY_RELEASE_ROOT = ANDROID_RELEASE_DOWNLOAD_ROOT
 _STABLE_TAG_PATTERN = re.compile(
-    r"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$"
+    r"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z"
 )
 _RC_TAG_PATTERN = re.compile(
-    r"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$"
+    r"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*\Z"
 )
 _MAX_TAG_LENGTH = 64
 _MAX_RELEASE_RESPONSE_BYTES = 256 * 1024
@@ -74,9 +74,9 @@ _INSTALL_DESCRIPTOR_FIELDS = frozenset(
         "launchComponent",
     }
 )
-_SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+_SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}\Z")
 _DATABASE_COMPATIBILITY_PATTERN = re.compile(
-    r"^hapaneld-db:v1:ha-paneld\.db:([1-9][0-9]*):([1-9][0-9]*)$"
+    r"^hapaneld-db:v1:ha-paneld\.db:([1-9][0-9]*):([1-9][0-9]*)\Z"
 )
 _TRUSTED_DOWNLOAD_HOSTS = frozenset(
     {
@@ -86,7 +86,7 @@ _TRUSTED_DOWNLOAD_HOSTS = frozenset(
 )
 # A signed build feed serves only content-addressed APKs, still held to the
 # signed hash, so only that path is trusted on a feed's host.
-_FEED_APK_PATH = re.compile(r"^/(?:[^/?#]+/)*apks/[0-9a-f]{64}\.apk$")
+_FEED_APK_PATH = re.compile(r"^/(?:[^/?#]+/)*apks/[0-9a-f]{64}\.apk\Z")
 _API_HEADERS = {
     "Accept": "application/vnd.github+json",
     "Cache-Control": "no-cache",
@@ -208,8 +208,8 @@ def is_install_release_tag(value: object) -> bool:
 # definition instead of restating it.
 VERSION_CODE_BODY = r"[1-9][0-9]{0,9}"
 VERSION_NAME_BODY = r"[0-9A-Za-z][0-9A-Za-z._+-]{0,63}"
-_FEED_BUILD_TAG_PATTERN = re.compile(rf"^build-({VERSION_CODE_BODY})(-successor)?$")
-_VERSION_NAME_PATTERN = re.compile(rf"^{VERSION_NAME_BODY}$")
+_FEED_BUILD_TAG_PATTERN = re.compile(rf"^build-({VERSION_CODE_BODY})(-successor)?\Z")
+_VERSION_NAME_PATTERN = re.compile(rf"^{VERSION_NAME_BODY}\Z")
 
 
 def is_build_version_name(value: object) -> bool:

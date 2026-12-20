@@ -13,9 +13,21 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from aiohttp import WSMsgType
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_ADDRESS, EVENT_STATE_CHANGED, STATE_UNAVAILABLE
-from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.const import (
+    CONF_ADDRESS,
+    EVENT_HOMEASSISTANT_STOP,
+    EVENT_STATE_CHANGED,
+    STATE_UNAVAILABLE,
+)
+from homeassistant.core import (
+    CoreState,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    callback,
+)
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -35,6 +47,7 @@ from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from custom_components.panel_assistant.session_loss import SESSION_LOST_GRACE
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
 from .test_transport import (
     DID,
@@ -43,8 +56,8 @@ from .test_transport import (
     WsClientFactory,
     _registry_digest,
     _send,
-    forced_socket_cleanup,  # noqa: F401
 )
+from .test_transport import forced_socket_cleanup as forced_socket_cleanup
 from .test_transport_contract import CHANNEL_DESCRIPTORS
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -69,6 +82,8 @@ EXTRA_OBSERVATIONS = [
     {"channel": "dashboard_idle_return", "state": "known", "value": 15},
     {"channel": "dashboard_theme", "state": "known", "value": "ambient"},
     {"channel": "screen_off_timeout", "state": "known", "value": 300},
+    {"channel": "auto_sleep_touch_delay", "state": "known", "value": 120},
+    {"channel": "dashboard_fullscreen", "state": "known", "value": True},
     {"channel": "diag_boot", "state": "known", "value": "2026-09-14T08:00:00+00:00"},
     {"channel": "media", "state": "known", "value": {"state": "idle", "muted": False}},
     {"channel": "relay1", "state": "known", "value": True},
@@ -322,6 +337,10 @@ async def test_every_type_renders_under_the_native_unique_id(
     timeout = state("screen_off_timeout")
     assert (timeout.state, timeout.attributes["mode"]) == ("300", "box")
     assert timeout.attributes["unit_of_measurement"] == "s"
+    touch = state("auto_sleep_touch_delay")
+    assert (touch.state, touch.attributes["mode"]) == ("120", "box")
+    assert touch.attributes["unit_of_measurement"] == "s"
+    assert state("dashboard_fullscreen").state == "on"
     assert state("navigate").state == "/"
     assert state("proximity").state == "on"
     assert state("temperature").state == "21.5"
@@ -635,6 +654,68 @@ async def test_a_panel_that_does_not_return_is_unavailable_after_the_grace(
         await native.runtime_data.coordinator.async_refresh()
         await hass.async_block_till_done()
         assert hass.states.get(STATUS_ENTITY).state == STATE_UNAVAILABLE
+
+
+@pytest.mark.usefixtures("forced_socket_cleanup")
+@pytest.mark.parametrize(
+    ("stop_closes_socket", "grace_expires_in", "expected_warnings"),
+    [
+        pytest.param(True, CoreState.not_running, 0, id="core-stop-closes-socket"),
+        pytest.param(False, CoreState.stopping, 1, id="peer-leaves-before-core-stop"),
+        pytest.param(False, CoreState.running, 1, id="peer-leaves-while-core-running"),
+    ],
+)
+async def test_panel_session_loss_warning_tracks_how_the_socket_closed(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    caplog: pytest.LogCaptureFixture,
+    stop_closes_socket: bool,
+    grace_expires_in: CoreState,
+    expected_warnings: int,
+) -> None:
+    """Preserve peer loss warnings when Core changes phase during the grace."""
+    initial_state = hass.state
+    hass.set_state(CoreState.running)
+    try:
+        client = await hass_ws_client(hass, hass_read_only_access_token)
+        await _sync(hass, client, await _session(client))
+        assert not client.closed
+        sessions = async_get_sessions(hass)
+        assert sessions.get(native.entry_id) is not None
+        caplog.clear()
+
+        if not stop_closes_socket:
+            await client.close()
+            await hass.async_block_till_done()
+            assert sessions.get(native.entry_id) is None
+
+        if grace_expires_in is not CoreState.running:
+            hass.set_state(CoreState.stopping)
+            hass.bus.async_fire_internal(EVENT_HOMEASSISTANT_STOP)
+            if stop_closes_socket:
+                assert (await client.receive(timeout=2)).type is WSMsgType.CLOSE
+                assert client.closed
+            await hass.async_block_till_done()
+            assert sessions.get(native.entry_id) is None
+
+        assert "lost its connection to Home Assistant" not in caplog.text
+        hass.set_state(grace_expires_in)
+        await _past_reconnect_grace(hass)
+        assert (
+            len(
+                [
+                    record
+                    for record in caplog.records
+                    if record.levelno == logging.WARNING
+                    and "lost its connection to Home Assistant" in record.getMessage()
+                ]
+            )
+            == expected_warnings
+        )
+    finally:
+        hass.set_state(initial_state)
 
 
 @pytest.mark.usefixtures("forced_socket_cleanup")

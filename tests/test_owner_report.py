@@ -82,7 +82,7 @@ async def test_owner_opens_reviewable_hardware_report_without_panel_operations(
             new_callable=AsyncMock,
         ) as status_read,
         patch(
-            "custom_components.panel_assistant.config_flow.async_read_firmware",
+            "custom_components.panel_assistant.options_flow.async_read_firmware",
             new_callable=AsyncMock,
         ) as firmware_read,
         patch(

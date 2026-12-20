@@ -92,7 +92,7 @@ async def test_a_connected_panel_with_a_dead_port_and_late_answers_gets_no_repai
         if item.domain == "update"
     )
     monkeypatch.setattr(
-        "custom_components.panel_assistant.transport_sessions.MANAGE_TIMEOUT", 0.05
+        "custom_components.panel_assistant.transport_sessions.MANAGE_TIMEOUT", 0.2
     )
     # Port 8888 answers the first fallback read, then never again.
     port: dict[str, Any] = {"answer": HEALTH}
@@ -121,16 +121,12 @@ async def test_a_connected_panel_with_a_dead_port_and_late_answers_gets_no_repai
         state = hass.states.get(update_entity)
         assert state is not None and state.state != "unavailable", (when, state)
 
-    async def answered(status: str = STATUS_API) -> None:
+    async def answered(delay: float = 0) -> None:
         refresh = asyncio.ensure_future(coordinator.async_refresh())
         request = await panel.manage()
+        await asyncio.sleep(delay)
         await panel.answer(
-            request,
-            "applied",
-            result={
-                "health": f"{HEALTH_LINE.strip()} pkg={HEALTH.package}\n",
-                "status": status,
-            },
+            request, "applied", result={"health": HEALTH_LINE, "status": STATUS_API}
         )
         await refresh
         # Polls are minutes apart: the route check each one starts finishes.
@@ -151,9 +147,6 @@ async def test_a_connected_panel_with_a_dead_port_and_late_answers_gets_no_repai
             HaPaneldClient,
             async_get_health=_get_health,
             async_get_status=AsyncMock(side_effect=CannotConnectError),
-            async_get_legacy_install_capability=AsyncMock(
-                side_effect=CannotConnectError
-            ),
         ),
         patch(
             "custom_components.panel_assistant.update_route.async_probe_install_target",
@@ -162,20 +155,22 @@ async def test_a_connected_panel_with_a_dead_port_and_late_answers_gets_no_repai
     ):
         # The session says the panel installs for itself: the leftover goes.
         await answered()
+        assert not requests
         assert_no_repair("answered")
-        await answered(STATUS_API.replace('"api"', '"none"'))
-        assert capability() == "none"
-        assert coordinator.reachable
-        assert_no_repair("live session, known none, HTTP reachable")
-        # A panel without an install API is updated over ADB, so asking is right.
-        adb_probes.clear()
 
         # The session read is late and the port answers, as before PA-532165:
         # health without status leaves the install route unknown.
-        await answered_late()
+        await answered(delay=0.27)
         assert coordinator.data.status is None
         assert coordinator.data.status_error == "unavailable"
         assert_no_repair("late, port answered")
+
+        # The next snapshot also takes longer than the original wait.
+        # Use its own status, without a second trip over the port.
+        await answered(delay=0.27)
+        assert len(requests) == 1
+        assert capability() == "api"
+        assert_no_repair("slow session answered")
 
         # From here the port is dead (PA-451443) and most reads are late.
         port["answer"] = CannotConnectError()
@@ -184,7 +179,7 @@ async def test_a_connected_panel_with_a_dead_port_and_late_answers_gets_no_repai
             assert_no_repair(f"late={late}, port dead")
         # A later answer still carries the install route.
         assert capability() == "api"
-        # This line still checks the port beside each session read.
-        assert requests
+        # Only a read the session did not answer in time fell back to the port.
+        assert len(requests) == 7
         # Nor does the route check try the panel's network ADB.
         assert not adb_probes

@@ -48,6 +48,7 @@ from .test_install_unfinished import (  # noqa: F401 - shared autouse fixtures
 )
 
 SETUP_URL = "http://192.168.1.23:8888/setup"
+OPTIONS = "custom_components.panel_assistant.options_flow"
 
 
 def _progress_updates(hass: HomeAssistant) -> dict[str, list[float]]:
@@ -237,8 +238,8 @@ async def test_continue_setup_waits_and_closes_once_the_panel_signs_in(
 ) -> None:
     """Continue setup moves on by itself the moment the panel connects."""
     with (
-        patch(f"{FLOW}.async_offer_ha_url", new_callable=AsyncMock) as handover,
-        patch(f"{FLOW}._SETUP_POLL_SECONDS", 0.001),
+        patch(f"{OPTIONS}.async_offer_ha_url", new_callable=AsyncMock) as handover,
+        patch(f"{OPTIONS}._SETUP_POLL_SECONDS", 0.001),
     ):
         shown = await _continue_setup(hass, unbound_entry)
         assert shown["type"] is FlowResultType.SHOW_PROGRESS
@@ -269,7 +270,7 @@ async def test_continue_setup_on_a_signed_in_panel_says_so_at_once(
     hass.config_entries.async_update_entry(
         unbound_entry, data={**unbound_entry.data, CONF_TRANSPORT_USER_ID: "user"}
     )
-    with patch(f"{FLOW}.async_offer_ha_url", new_callable=AsyncMock) as handover:
+    with patch(f"{OPTIONS}.async_offer_ha_url", new_callable=AsyncMock) as handover:
         shown = await _continue_setup(hass, unbound_entry)
 
     assert shown["type"] is FlowResultType.ABORT
@@ -282,9 +283,9 @@ async def test_continue_setup_says_when_its_wait_ran_out_and_waits_again(
 ) -> None:
     """At the deadline the dialog names the problem; Done starts a new wait."""
     with (
-        patch(f"{FLOW}.async_offer_ha_url", new_callable=AsyncMock),
-        patch(f"{FLOW}._SETUP_POLL_SECONDS", 0.001),
-        patch(f"{FLOW}._SETUP_WATCH_SECONDS", 0),
+        patch(f"{OPTIONS}.async_offer_ha_url", new_callable=AsyncMock),
+        patch(f"{OPTIONS}._SETUP_POLL_SECONDS", 0.001),
+        patch(f"{OPTIONS}._SETUP_WATCH_SECONDS", 0),
     ):
         shown = await _continue_setup(hass, unbound_entry)
         await hass.async_block_till_done(wait_background_tasks=True)
@@ -294,7 +295,7 @@ async def test_continue_setup_says_when_its_wait_ran_out_and_waits_again(
         assert check["errors"] == {"base": "panel_not_connected"}
         assert check["description_placeholders"] == {"setup_url": SETUP_URL}
 
-        with patch(f"{FLOW}._SETUP_WATCH_SECONDS", 60):
+        with patch(f"{OPTIONS}._SETUP_WATCH_SECONDS", 60):
             waiting = await hass.config_entries.options.async_configure(
                 shown["flow_id"], {}
             )
@@ -320,7 +321,7 @@ async def test_closing_continue_setup_during_the_address_offer_stops_the_wait(
     menu = await hass.config_entries.options.async_init(unbound_entry.entry_id)
     assert menu["type"] is FlowResultType.MENU
     flow = hass.config_entries.options._progress[menu["flow_id"]]
-    with patch(f"{FLOW}.async_offer_ha_url", side_effect=offer):
+    with patch(f"{OPTIONS}.async_offer_ha_url", side_effect=offer):
         pressed = asyncio.create_task(
             hass.config_entries.options.async_configure(
                 menu["flow_id"], {"next_step_id": "onboarding"}
@@ -349,8 +350,8 @@ async def test_a_double_done_on_continue_setup_starts_one_wait(
 
     offer = AsyncMock(side_effect=offered)
     with (
-        patch(f"{FLOW}.async_offer_ha_url", offer),
-        patch(f"{FLOW}._SETUP_WATCH_SECONDS", 0),
+        patch(f"{OPTIONS}.async_offer_ha_url", offer),
+        patch(f"{OPTIONS}._SETUP_WATCH_SECONDS", 0),
     ):
         menu = await hass.config_entries.options.async_init(unbound_entry.entry_id)
         flow = hass.config_entries.options._progress[menu["flow_id"]]
@@ -363,7 +364,7 @@ async def test_a_double_done_on_continue_setup_starts_one_wait(
         assert form["step_id"] == "onboarding_check"
         release.clear()
         offer.reset_mock()
-        with patch(f"{FLOW}._SETUP_WATCH_SECONDS", 3600):
+        with patch(f"{OPTIONS}._SETUP_WATCH_SECONDS", 3600):
             both = await asyncio.gather(
                 hass.config_entries.options.async_configure(menu["flow_id"], {}),
                 hass.config_entries.options.async_configure(menu["flow_id"], {}),

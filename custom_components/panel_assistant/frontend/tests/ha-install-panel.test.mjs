@@ -94,3 +94,45 @@ test('Continue waits for Home Assistant to say which installer copy to open', as
   assert.equal(opened.length, 1);
   assert.ok(opened[0].startsWith('https://installer.example/root/'), opened[0]);
 });
+test('missing-version root fallback rejects an older popup without WebView admission before release handoff', async t => {
+  const fetched = [];
+  let resolveCatalog;
+  const catalogPending = new Promise(done => { resolveCatalog = done; });
+  const { panel, $, answer: _unused } = mount('en', {
+    callWS: async message => {
+      assert.equal(message.type, 'panel_assistant/installer_url');
+      return { url: 'https://install.panel-assistant.io/' };
+    },
+    fetchWithAuth: url => {
+      fetched.push(url);
+      if (url.endsWith('/releases')) return catalogPending;
+      throw new Error(`unexpected release fetch ${url}`);
+    },
+  });
+  void _unused;
+  t.after(() => panel.disconnectedCallback());
+  resolveCatalog(new Response(JSON.stringify({ releases }), { headers: { 'Content-Type': 'application/json' } }));
+  await tick();
+  await tick();
+  const opened = [];
+  const posted = [];
+  let onMessage;
+  const popup = { closed: false, postMessage(data, origin) { posted.push({ data, origin }); } };
+  const previous = globalThis.window;
+  globalThis.window = {
+    open: url => { opened.push(url); return popup; },
+    addEventListener(type, fn) { if (type === 'message') onMessage = fn; },
+    removeEventListener(type, fn) { if (type === 'message' && onMessage === fn) onMessage = undefined; },
+    location: { origin: 'http://ha.local' },
+  };
+  t.after(() => { globalThis.window = previous; });
+  $('#start').fire('click');
+  assert.equal(opened.length, 1);
+  assert.ok(opened[0].startsWith('https://install.panel-assistant.io/'), opened[0]);
+  const nonce = new URLSearchParams(new URL(opened[0]).hash.slice(1)).get('nonce');
+  onMessage({ origin: 'https://install.panel-assistant.io', source: popup, data: { type: 'ha-paneld/usb-ready', nonce } });
+  await tick();
+  assert.equal($('#status').textContent, frontendMessages('haInstall', 'en').unavailable);
+  assert.deepEqual(fetched, ['/api/panel_assistant/usb/releases']);
+  assert.deepEqual(posted, []);
+});

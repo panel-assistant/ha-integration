@@ -33,7 +33,7 @@
 </p>
 
 
-Transform a clunky Android wall panel into a fast, dependable home for your Home Assistant dashboards. Add a panel from **Settings** like any other device, then update and look after it from Home Assistant too.
+Panel Assistant transforms a clunky Android wall panel into a fast, dependable home for your Home Assistant dashboards. Add a panel from **Settings** like any other device, then update and look after it from Home Assistant too.
 
 It is two halves designed together: this Home Assistant integration and a purpose-built Android app, [ha-paneld](https://github.com/panel-assistant/android), which the integration installs and keeps up to date for you. They talk over a connection made for panels, so every feature is built for a screen on the wall, not squeezed into a protocol designed for sensors.
 
@@ -46,6 +46,7 @@ Our [buyer's guide](https://panel-assistant.io/install/find-a-good-panel/) helps
 ## Everything happens in Home Assistant
 
 - **Install, update and repair from Home Assistant.** Add a panel from **Settings**, update it from its update entity, and put problems right from Repairs that name the panel and say what to do.
+- **Offline panels.** If a previously connected panel stops answering, Panel Assistant warns you in **Settings → System → Repairs** on the first failed check at least 24 hours after the first missed response. This allows for overnight shutdowns. The clock survives Home Assistant restarts. Reconnecting, disabling or removing the panel clears the warning.
 - **Nothing to install on your computer.** No Android developer tools and no command line: install over WiFi or USB direct from Home Assistant in your browser.
 - **Safe to install.** You are right to be cautious about sideloading an app onto a panel. The installer is thoroughly tested never to brick a panel, even if it is interrupted, and every update starts with a restore point.
 

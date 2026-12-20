@@ -357,6 +357,33 @@ def test_every_budgeted_workflow_warns_on_its_own_slow_push() -> None:
     assert checked == set(budgets["budgets"])
 
 
+# Project rule: no CI job runs longer than ten minutes.
+# A job's timeout-minutes is what fails it at ten, on GitHub and on the private CI.
+_JOB_MINUTES = 10
+
+
+# Source-text reason: timeout-minutes in the workflow YAML is what Actions enforces.
+def test_every_job_fails_once_it_has_run_for_ten_minutes() -> None:
+    import yaml
+
+    for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for name, job in workflow["jobs"].items():
+            limit = job.get("timeout-minutes")
+            where = f"{path.name} {name}"
+            assert isinstance(limit, int), f"{where} needs a numeric timeout-minutes"
+            assert limit <= _JOB_MINUTES, where
+            for step in job.get("steps", []):
+                step_limit = step.get("timeout-minutes", 0)
+                assert step_limit <= limit, f"{where} {step.get('name')}"
+
+
+def test_no_workflow_budget_passes_ten_minutes() -> None:
+    budgets = json.loads((ROOT / ".github/ci-budget.json").read_text(encoding="utf-8"))
+    for workflow, seconds in budgets["budgets"].items():
+        assert seconds <= _JOB_MINUTES * 60, workflow
+
+
 _RULE = {
     "budget_seconds": 10,
     "prefixes": ["Set up ", "Pull ", "Restore "],

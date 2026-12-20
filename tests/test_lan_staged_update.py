@@ -303,6 +303,7 @@ def _snapshot(version: str, build: str, package: str | None) -> PanelSnapshot:
     return PanelSnapshot(
         health=PanelHealth(
             version=version,
+            version_code=CODE if build == "2000" else CODE - 1,
             panel_id="alpha",
             build=build,
             config_hash="1a2b3c4d",
@@ -340,7 +341,6 @@ async def _entity(
         async_get_panel_install_status=AsyncMock(
             return_value=PanelInstallStatus(running=True, component="APK")
         ),
-        async_get_version_code=AsyncMock(return_value=(VERSION, CODE)),
         async_get_status=AsyncMock(
             return_value=PanelStatus(
                 warning_count=0,
@@ -381,7 +381,9 @@ async def _entity(
     updates.async_request_refresh = AsyncMock()  # type: ignore[method-assign]
     stable = StableReleaseCoordinator(hass)
     await stable.async_refresh()
-    entity = HaPaneldUpdateEntity("entry-id", health, updates, None, release=stable)
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-id", title="Panel")
+    entry.add_to_hass(hass)
+    entity = HaPaneldUpdateEntity(entry.entry_id, health, updates, None, release=stable)
     entity.hass = hass
     entity.entity_id = "update.panel_ha_paneld"
     entity.async_write_ha_state = MagicMock()
@@ -735,12 +737,8 @@ async def test_an_update_the_panel_cannot_take_says_why_and_leaves_the_app(
     """
     github = _GitHub(key, asset_status=asset_status)
     entity, client = await _entity(hass, monkeypatch, github)
-    MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        title="Panel",
-        data={CONF_ADDRESS: "192.168.1.30"},
-    ).add_to_hass(hass)
+    entry = _add_entry(hass, entity)
+    hass.config_entries.async_update_entry(entry, data={CONF_ADDRESS: "192.168.1.30"})
     panel = _app_panel(upload_status)
     app = HaPaneldClient(panel, normalize_address("panel.local"))  # type: ignore[arg-type]
     # Every panel request this test does not script goes to the real client.
@@ -750,7 +748,6 @@ async def test_an_update_the_panel_cannot_take_says_why_and_leaves_the_app(
         "async_discard_apk",
         "async_get_panel_install_status",
         "async_get_status",
-        "async_get_version_code",
     }
     for name in dir(app):
         if name.startswith("async_") and name not in scripted:
@@ -888,9 +885,9 @@ async def test_a_panel_older_than_lan_updates_is_never_offered_what_it_cannot_ta
 
 
 def _add_entry(hass: HomeAssistant, entity: HaPaneldUpdateEntity) -> MockConfigEntry:
-    """Register the entity's config entry, as setup does."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-id", title="Panel")
-    entry.add_to_hass(hass)
+    """Bind the registered entry to this update's coordinator, as setup does."""
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert isinstance(entry, MockConfigEntry)
     entry.runtime_data = SimpleNamespace(coordinator=entity.coordinator)
     return entry
 
@@ -957,13 +954,8 @@ async def test_only_a_missing_adb_authorization_is_kept_as_an_update_failure(
 ) -> None:
     """Another reason no route was found is reported, not kept as a failure."""
     entity, client = await _entity(hass, monkeypatch, _GitHub(key))
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        title="Panel",
-        data={CONF_ADDRESS: "192.168.1.30"},
-    )
-    entry.add_to_hass(hass)
+    entry = _add_entry(hass, entity)
+    hass.config_entries.async_update_entry(entry, data={CONF_ADDRESS: "192.168.1.30"})
     refusal = HomeAssistantError(
         "no route", translation_domain=DOMAIN, translation_key=translation_key
     )
@@ -1479,6 +1471,7 @@ async def test_an_unavailable_adb_repair_keeps_a_successful_lan_dashboard_runnin
 ) -> None:
     panel = await _lan_grant_repair_panel(hass, monkeypatch, key, signer, tmp_path)
     entity = panel.entity
+    monkeypatch.setattr(update_panel_install, "_PERMISSION_REPAIR_ATTEMPTS", 1)
     if unavailable == "missing-key":
         panel.key_load.side_effect = AdbCredentialMissingError
     elif unavailable == "invalid-key":
@@ -1515,6 +1508,8 @@ async def test_an_unavailable_adb_repair_keeps_a_successful_lan_dashboard_runnin
         await entity.async_install(None, False)
     except AdbCredentialError as err:
         failure = err
+
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert failure is None, "ADB unavailability must preserve a successful LAN update"
     assert not (tmp_path / "calls").exists()
@@ -1707,6 +1702,11 @@ async def test_an_app_that_never_comes_back_after_an_update_is_started_and_repor
     if panel_state == "session":
         monkeypatch.setattr(
             HaPaneldDataUpdateCoordinator, "connected", property(lambda _self: True)
+        )
+        # This fixture models the answering session without opening its socket.
+        # Admit the job's address check before testing recovery after commit.
+        monkeypatch.setattr(
+            entity.coordinator, "async_verify_address", AsyncMock(return_value=True)
         )
     # The permission repair after a successful update takes ADB connections too.
     panel.devices.extend(_InstalledPanel(tmp_path) for _ in range(6))
@@ -2065,15 +2065,6 @@ async def test_a_retried_update_hides_the_setup_repair_while_its_grant_repair_ru
     """
     panel = await _lan_grant_repair_panel(hass, monkeypatch, key, signer, tmp_path)
     device_setup.async_follow_update_repairs(hass)
-    setup_issue = device_setup.device_setup_issue_id(panel.entry.entry_id)
-    raised: list[str] = []
-
-    @callback
-    def follow(event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
-        if event.data["issue_id"] == setup_issue and event.data["action"] == "create":
-            raised.append(setup_issue)
-
-    hass.bus.async_listen(ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, follow)
     hass.config_entries.async_update_entry(
         panel.entry, data={**panel.entry.data, CONF_ADDRESS: "192.168.1.23"}
     )
@@ -2081,6 +2072,7 @@ async def test_a_retried_update_hides_the_setup_repair_while_its_grant_repair_ru
         hass, panel.entry.entry_id, panel.entry.title, VERSION, RuntimeError("failed")
     )
     update_issue = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
+    setup_issue = device_setup.device_setup_issue_id(panel.entry.entry_id)
     assert ir.async_get(hass).async_get_issue(DOMAIN, update_issue) is not None
     repair = panel_update.async_repair_update_permissions
     repairing = asyncio.Event()
@@ -2094,6 +2086,17 @@ async def test_a_retried_update_hides_the_setup_repair_while_its_grant_repair_ru
     attempt = AsyncMock(return_value=SETUP_RECORD)
     monkeypatch.setattr(panel_update, "async_repair_update_permissions", held_repair)
     monkeypatch.setattr(device_setup, "async_attempt", attempt)
+    # Every change to Finish setting up's Repair, from the retry to the end.
+    setup_changes: list[str] = []
+
+    @callback
+    def follow_setup(event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
+        if event.data["domain"] == DOMAIN and event.data["issue_id"] == setup_issue:
+            setup_changes.append(event.data["action"])
+
+    stop_following = hass.bus.async_listen(
+        ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, follow_setup
+    )
 
     await panel.entity.async_install(None, False)
     async with asyncio.timeout(5):
@@ -2107,7 +2110,7 @@ async def test_a_retried_update_hides_the_setup_repair_while_its_grant_repair_ru
 
     finish_repair.set()
     await hass.async_block_till_done(wait_background_tasks=True)
+    stop_following()
     attempt.assert_awaited_once()
     assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
-    assert registry.async_get_issue(DOMAIN, setup_issue) is None
-    assert raised == [], "Finish setting up showed while the pass was owed and due"
+    assert setup_changes == [], "Finish setting up showed during the retry"

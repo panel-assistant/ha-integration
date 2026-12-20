@@ -1,28 +1,57 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
+import { startReleaseHandoff } from '../src/ha-release-handoff.mjs';
+import { handoffOptions, receiveReleaseHandoff, requestWebViewAdmission } from '../src/release-handoff.mjs';
 import { provisionUsbWebView } from '../src/webview.mjs';
 import { readUsbWebView } from '../src/usb-health.mjs';
 
 const state = transaction => ({ schema: 1, supported: true, eligible: true,
   candidate: { sha256: 'c'.repeat(64) }, transaction });
+const allowAll = async () => ({ admitted: true, reason: null });
+const sampleIdentity = { discovery_id: 'a'.repeat(64), legacy_discovery_id: 'b'.repeat(64) };
+const stubIdentity = async () => sampleIdentity;
 
 test('USB uses the existing ADB loopback carrier and sends only the pinned identity', async () => {
   const requests = [];
+  const admittedIdentities = [];
   const replies = [state(null), state({state: 'deferred', reason: 'no_privileged_route'})];
+  const healthLine = `ha-paneld 1.1.0-rc1 panel=tpa10 build=1.1.0-rc1 cfg=01234567 did=${sampleIdentity.discovery_id} identity=install legacy_did=${sampleIdentity.legacy_discovery_id}\n`;
   const adb = { createSocket: async service => {
     assert.equal(service, 'tcp:8888\0');
-    const body = JSON.stringify(replies.shift());
-    return { writable: new WritableStream({write(bytes) {requests.push(new TextDecoder().decode(bytes));}}),
-      readable: new ReadableStream({start(controller) {
-        controller.enqueue(new TextEncoder().encode(`HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\n\r\n${body}`));
-        controller.close();
-      }}), close: async () => {} };
+    let reqText = '';
+    let respond;
+    const ready = new Promise(resolve => { respond = resolve; });
+    return {
+      writable: new WritableStream({
+        write(bytes) {
+          reqText += new TextDecoder().decode(bytes);
+          requests.push(reqText);
+          respond(reqText);
+        },
+      }),
+      readable: new ReadableStream({
+        async start(controller) {
+          const text = await ready;
+          const body = text.startsWith('GET /api/v1/health') ? healthLine : JSON.stringify(replies.shift());
+          controller.enqueue(new TextEncoder().encode(`HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\n\r\n${body}`));
+          controller.close();
+        },
+      }),
+      close: async () => {},
+    };
   }};
   let quarantined = false;
-  assert.equal(await provisionUsbWebView(adb, 'pa-usb-id', {quarantine: () => {quarantined = true;}}), 'deferred');
+  assert.equal(await provisionUsbWebView(adb, 'pa-usb-id',
+    {
+      quarantine: () => {quarantined = true;},
+      admit: async (_obs, identity) => { admittedIdentities.push(identity); return { admitted: true, reason: null }; },
+    }), 'deferred');
   assert.match(requests[0], /^GET \/api\/v1\/webview/);
-  assert.match(requests[1], /^POST \/api\/v1\/webview/);
-  assert.deepEqual(JSON.parse(requests[1].split('\r\n\r\n')[1]), {
+  assert.match(requests[1], /^GET \/api\/v1\/health/);
+  assert.match(requests[2], /^POST \/api\/v1\/webview/);
+  assert.deepEqual(admittedIdentities, [sampleIdentity]);
+  assert.deepEqual(JSON.parse(requests[2].split('\r\n\r\n')[1]), {
     request_id: 'pa-usb-id', artifact_sha256: 'c'.repeat(64),
   });
   assert.equal(quarantined, false);
@@ -50,10 +79,13 @@ test('resumed, unknown, and lost-reply operations are never submitted again', as
     assert.equal(calls[0].request, undefined);
   }
   let submissions = 0;
-  assert.equal(await provisionUsbWebView({}, 'id', {}, {read: async (_, options) => {
-    if (!options.request) return state(null);
-    submissions++; throw new Error('reply lost');
-  }}), 'unknown');
+  assert.equal(await provisionUsbWebView({}, 'id', {admit: allowAll}, {
+    read: async (_, options) => {
+      if (!options.request) return state(null);
+      submissions++; throw new Error('reply lost');
+    },
+    readIdentity: stubIdentity,
+  }), 'unknown');
   assert.equal(submissions, 1);
 });
 
@@ -87,15 +119,192 @@ test('polling in-progress work stops at its bound without another submission', a
 test('an installing provider can rebind native HTTP while USB only reconnects its read socket', async () => {
   const replies = [state(null), state({state: 'installing'}), new Error('native process restarting'), state({state: 'installed'})];
   const requests = [];
-  const result = await provisionUsbWebView({}, 'id', {}, {
+  const result = await provisionUsbWebView({}, 'id', {admit: allowAll}, {
     read: async (_, options) => {
       requests.push(options.request ?? null);
       const next = replies.shift();
       if (next instanceof Error) throw next;
       return next;
-    }, pause: async () => {}, attempts: 3,
+    }, readIdentity: stubIdentity, pause: async () => {}, attempts: 3,
   });
   assert.equal(result, 'installed');
   assert.equal(requests.filter(Boolean).length, 1);
   assert.equal(requests.length, 4);
+});
+
+test('USB WebView provisioning fails closed without admission and refuses candidates blocked by PA policy', async () => {
+  const tpa10Pin156 = {
+    schema: 1, supported: true, eligible: true,
+    profile_id: 'tpa10', android_sdk: 30, supported_abis: ['armeabi-v7a'],
+    provider: { package: 'com.android.webview' },
+    candidate: {
+      package: 'com.android.webview', abis: ['armeabi-v7a'],
+      version_name: '156.0.8078.47', sha256: 'c'.repeat(64),
+    },
+    transaction: null,
+  };
+  let posts = 0;
+  const read = async (_, options) => { if (options?.request) posts++; return tpa10Pin156; };
+
+  // Without an admission callback, provisionUsbWebView fails closed and never POSTs.
+  assert.equal(await provisionUsbWebView({}, 'pa-usb-no-admit', {}, { read, readIdentity: stubIdentity }), 'policy_unavailable');
+  assert.equal(posts, 0);
+
+  // If panel identity cannot be read, provisionUsbWebView fails closed and never POSTs.
+  assert.equal(await provisionUsbWebView({}, 'pa-usb-no-identity', { admit: allowAll }, {
+    read,
+    readIdentity: async () => { throw new Error('health_unavailable'); },
+  }), 'unknown');
+  assert.equal(posts, 0);
+
+  // Full opener <-> installer bridge: Home Assistant refuses the TPA10 Chromium 156 pin under a cap.
+  const haListeners = new Set(), installerListeners = new Set();
+  const calls = [];
+  const metadata = {
+    id: 'a'.repeat(32), tag: 'v1.2.3', checksum: btoa('checksum'),
+    checksum_signature: btoa('s'.repeat(256)), descriptor: btoa('{}'),
+    descriptor_signature: btoa('d'.repeat(256)), apk_size: 3, apk_sha256: 'b'.repeat(64),
+  };
+  const jsonResp = (value, status = 200) => new Response(JSON.stringify(value),
+    { status, headers: { 'Content-Type': 'application/json' } });
+  const responses = [
+    jsonResp(metadata),
+    new Response('apk'),
+    jsonResp({ admitted: false, reason: 'unsupported_sdk' }),
+  ];
+  let opened;
+  const child = {
+    closed: false,
+    postMessage(data) {
+      for (const fn of [...installerListeners]) {
+        fn({ source: openerProxy, origin: 'http://ha.example:8123', data });
+      }
+    },
+  };
+  const openerProxy = {
+    closed: false,
+    postMessage(data) {
+      for (const fn of [...haListeners]) {
+        fn({ source: child, origin: 'https://installer.example', data });
+      }
+    },
+  };
+  const haWindow = {
+    crypto: webcrypto, location: { origin: 'http://ha.example:8123' },
+    addEventListener: (_, fn) => haListeners.add(fn),
+    removeEventListener: (_, fn) => haListeners.delete(fn),
+    open: url => { opened = new URL(url); return child; },
+  };
+  const installerWindow = {
+    crypto: webcrypto, opener: openerProxy,
+    addEventListener: (_, fn) => installerListeners.add(fn),
+    removeEventListener: (_, fn) => installerListeners.delete(fn),
+  };
+  const hass = {
+    fetchWithAuth: async (...args) => { calls.push(args); return responses.shift(); },
+  };
+  const handoff = startReleaseHandoff(hass, 'https://installer.example/', { windowObject: haWindow });
+  const nonce = new URLSearchParams(opened.hash.slice(1)).get('nonce');
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  openerProxy.postMessage({ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1 });
+  await tick(); await tick();
+  openerProxy.postMessage({ type: 'ha-paneld/usb-verified', nonce });
+  await handoff.completion;
+
+  const outcome = await provisionUsbWebView({}, 'pa-usb-tpa10-156', {
+    admit: (observation, identity) => requestWebViewAdmission({
+      windowObject: installerWindow,
+      options: { origin: 'http://ha.example:8123', nonce },
+      observation,
+      identity,
+    }),
+  }, { read, readIdentity: stubIdentity });
+  assert.equal(outcome, 'unsupported_sdk');
+  assert.equal(posts, 0);
+  assert.equal(calls.at(-1)[0], '/api/panel_assistant/usb/webview_admit');
+  assert.deepEqual(JSON.parse(calls.at(-1)[1].body), { observation: tpa10Pin156, identity: sampleIdentity });
+  handoff.cancel();
+});
+
+test('missing-version fallback route blocks legacy 1.0.9 popup before handoff and requires gate-capable ready', async () => {
+  const haListeners = new Set(), popupListeners = new Set();
+  const haCalls = [], popupMessages = [];
+  const metadata = {
+    id: 'a'.repeat(32), tag: 'v1.2.3', checksum: btoa('checksum'),
+    checksum_signature: btoa('s'.repeat(256)), descriptor: btoa('{}'),
+    descriptor_signature: btoa('d'.repeat(256)), apk_size: 3, apk_sha256: 'b'.repeat(64),
+  };
+  const jsonResp = (value, status = 200) => new Response(JSON.stringify(value),
+    { status, headers: { 'Content-Type': 'application/json' } });
+  const fallbackRoot = 'https://install.panel-assistant.io/';
+
+  let openedUrl;
+  const child = {
+    closed: false,
+    postMessage(data) {
+      popupMessages.push(data);
+      for (const fn of [...popupListeners]) {
+        fn({ source: openerProxy, origin: 'http://ha.example:8123', data });
+      }
+    },
+  };
+  const openerProxy = {
+    closed: false,
+    postMessage(data) {
+      for (const fn of [...haListeners]) {
+        fn({ source: child, origin: 'https://install.panel-assistant.io', data });
+      }
+    },
+  };
+  const haWindow = {
+    crypto: webcrypto, location: { origin: 'http://ha.example:8123' },
+    addEventListener: (_, fn) => haListeners.add(fn),
+    removeEventListener: (_, fn) => haListeners.delete(fn),
+    open: url => { openedUrl = new URL(url); return child; },
+  };
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+
+  // 1) Legacy v1.0.9 popup at the fallback root sends usb-ready without webviewAdmit.
+  // Home Assistant refuses handoff immediately without fetching or sending any APK.
+  const legacyStates = [];
+  const legacyHandoff = startReleaseHandoff(
+    { fetchWithAuth: async (...args) => { haCalls.push(args); return jsonResp(metadata); } },
+    fallbackRoot,
+    { windowObject: haWindow, onState: s => legacyStates.push(s) },
+  );
+  const legacyNonce = new URLSearchParams(openedUrl.hash.slice(1)).get('nonce');
+  openerProxy.postMessage({ type: 'ha-paneld/usb-ready', nonce: legacyNonce });
+  await assert.rejects(legacyHandoff.completion, { code: 'unavailable' });
+  assert.deepEqual(haCalls, []);
+  assert.deepEqual(popupMessages, []);
+  assert.equal(legacyStates.at(-1), 'unavailable');
+
+  // 2) Real gate-capable popup (receiveReleaseHandoff) announces webviewAdmit: 1 on
+  // the fallback root, passes the ready gate, and delivers the bundle to the popup.
+  const responses = [jsonResp(metadata), new Response('apk')];
+  const capableHandoff = startReleaseHandoff(
+    { fetchWithAuth: async (...args) => { haCalls.push(args); return responses.shift(); } },
+    fallbackRoot,
+    { windowObject: haWindow },
+  );
+  capableHandoff.completion.catch(() => {});
+  const popupWindow = {
+    isSecureContext: true, crypto: webcrypto, opener: openerProxy,
+    location: { hash: openedUrl.hash },
+    addEventListener: (_, fn) => popupListeners.add(fn),
+    removeEventListener: (_, fn) => popupListeners.delete(fn),
+  };
+  const receiver = receiveReleaseHandoff({
+    windowObject: popupWindow,
+    options: handoffOptions(openedUrl.hash),
+  });
+  receiver.completion.catch(() => {});
+  await tick(); await tick();
+  assert.equal(haCalls.length, 2);
+  assert.equal(haCalls[0][0], '/api/panel_assistant/usb/release');
+  assert.equal(popupMessages.length, 1);
+  assert.equal(popupMessages[0].type, 'ha-paneld/usb-bundle');
+  receiver.cancel();
+  capableHandoff.cancel();
+  await assert.rejects(capableHandoff.completion, err => ['cancelled', 'verification_failed'].includes(err.code));
 });

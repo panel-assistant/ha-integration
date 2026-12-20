@@ -34,7 +34,6 @@ from homeassistant.data_entry_flow import (
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.http import current_request
 from homeassistant.helpers.selector import (
-    BooleanSelector,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -44,6 +43,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.setup import async_setup_component
 
 from . import local_adb
 from .adb_credentials import (
@@ -68,16 +68,16 @@ from .client import (
     RequestRefusedError,
     is_valid_discovery_id,
     normalize_address,
+    refused_as_rest_off,
 )
 from .const import (
-    CONF_PRERELEASE_PANEL_BUILDS,
+    CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     INSTALL_RECOVERY_PLACEHOLDERS,
     SOURCE_USB_INSTALL,
     help_url,
 )
-from .device import panel_display_name
 from .device_setup import OWED_INSTALL, async_mark_owed
 from .device_setup import async_reconcile as async_reconcile_device_setup
 from .device_setup import async_request as async_request_device_setup
@@ -104,7 +104,14 @@ from .discovery import (
 )
 from .foreign_ha import async_connected_to_other_ha, async_raise_foreign_ha_issue
 from .ha_url import async_offer_ha_url
-from .identity import CONF_INSTALL_IDENTITY, accept_health, is_installation, reinstalled
+from .identity import (
+    CONF_INSTALL_IDENTITY,
+    accept_health,
+    has_historical_owner,
+    has_local_account_custody,
+    is_installation,
+    reinstalled,
+)
 from .install_adb import async_installed_artifact_size, async_preflight_install
 from .install_executor import (
     FinalizationOutcome,
@@ -129,7 +136,6 @@ from .install_receipt import (
     InstallPhase,
     InstallResultCode,
 )
-from .owner_report import owner_report_issue_url
 from .provisioning import (
     InstallTargetProbe,
     InstallTargetState,
@@ -141,22 +147,16 @@ from .release import (
     ReleaseResolutionError,
 )
 from .release_catalog import async_list_install_choices, async_resolve_install_choice
-from .removal import (
-    REASON_ADB_AUTHORIZATION,
-    RemovalError,
-    async_read_firmware,
-    async_remove_app,
-)
+from .removed_panels import RemovedPanels, async_load_removed_panels
 from .repairs_failure import async_clear_adb_authorization, clear_install_failure_of
-from .repairs_removal import async_request_removal
-from .repairs_update_route import async_confirm_update_route, help_parameters
+from .repairs_update_route import async_confirm_update_route
 from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
-from .status import PanelStatus
 from .transport import _panel_did
 from .transport_binding import (
-    async_binding_request,
+    BindingRequest,
     async_confirmable_user,
     async_discard_binding_request,
+    async_fresh_binding_request,
 )
 from .update_policy import prereleases_allowed
 from .webview import WEBVIEW_STEP_SECONDS
@@ -245,10 +245,14 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """Return the flow that chooses who owns a panel's commands."""
+        # Imported here: the options flow imports from this module.
+        from .options_flow import HaPaneldOptionsFlow
+
         return HaPaneldOptionsFlow()
 
     _pending_reinstall_entry: ConfigEntry | None = None
     _pending_address: PanelAddress | None = None
+    _recovery_did: str | None = None
     _pending_health: PanelHealth | None = None
     _pending_discovery_id: str | None = None
     _pending_friendly_name: str | None = None
@@ -809,11 +813,23 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 reason="old_app_installed",
                 description_placeholders=_OLD_APP_PLACEHOLDERS,
             )
+        did = self._pending_health.discovery_id
+        removed = await self._async_removed_for_add(did)
+        if removed is not None and did is not None and removed.managed(did):
+            return await self.async_step_reconnect_removed()
         try:
             state = await self._found_client().async_get_setup_state()
             needs_user = not state.complete
+        except RequestRefusedError as err:
+            if removed is not None and refused_as_rest_off(err):
+                return await self.async_step_reconnect_removed()
+            needs_user = True
         except HaPaneldError:
             needs_user = True
+        if needs_user and removed is not None:
+            request = async_fresh_binding_request(self.hass, did)
+            if request is not None and request.setup_proof:
+                return await self.async_step_reconnect_removed()
         return self.async_show_menu(
             step_id="found_unconfigured" if needs_user else "found_panel",
             menu_options=(
@@ -825,6 +841,45 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 "address": self._pending_address.stored_value,
                 "version": self._pending_health.version,
             },
+        )
+
+    async def _async_removed_for_add(self, did: str | None) -> RemovedPanels | None:
+        """Read removal history only when the owner is adding this panel."""
+        if (
+            did is None
+            or self._pending_job_id is not None
+            or (
+                self.source != SOURCE_USER
+                and CONFIRMED not in self.context.get("title_placeholders", {})
+            )
+        ):
+            return None
+        from .local_account import async_local_accounts
+
+        # After removing the last entry, the integration may not have started
+        # on this Core boot. Let explicit Add recover that panel's removal.
+        accounts = await async_local_accounts(self.hass, recover=False)
+        await accounts.async_recover_removed_panel(did)
+        removed = await async_load_removed_panels(self.hass)
+        return removed if did in removed else None
+
+    async def async_step_reconnect_removed(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Wait for sign-in on the removed panel, then repeat its identity check."""
+        if self._pending_health is None or self._pending_address is None:
+            return self.async_abort(reason="unknown")
+        if user_input is not None:
+            return await self.async_step_connect_found()
+        errors = {"base": "reconnect_pending"} if self._recovery_did is not None else {}
+        self._recovery_did = self._pending_health.discovery_id
+        # Removing the last entry and restarting can leave no hello handler.
+        await async_setup_component(self.hass, DOMAIN, {})
+        return self.async_show_form(
+            step_id="reconnect_removed",
+            errors=errors,
+            data_schema=vol.Schema({}),
+            description_placeholders={"address": self._pending_address.stored_value},
         )
 
     async def async_step_found_unconfigured(
@@ -1034,6 +1089,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self._pending_reinstall_entry = None
         self._pending_address = None
         self._pending_health = None
+        self._recovery_did = None
         self._pending_probe = None
         self._pending_probe_state = None
         self._pending_release = None
@@ -1303,6 +1359,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 "Unexpected exception while confirming existing ha-paneld"
             )
             return self._show_add_panel_form(back, {"base": "unknown"})
+        if self._recovery_did is not None and health.discovery_id != self._recovery_did:
+            return self.async_abort(reason="invalid_discovery")
         return await self._async_create_panel_entry(self._pending_address, health)
 
     async def async_step_choose_version(
@@ -2006,40 +2064,66 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_abort(reason="install_worker_stopped")  # type: ignore[unreachable]
             return await self.async_step_panel_setup()
 
-        # A discovery card may use a provisional ID for a device that does not
-        # run Panel Assistant yet. Persist the identity verified by the install
-        # so the panel can connect even before a successful coordinator poll.
-        did = result.health.discovery_id
-        known = None
-        if did is not None or self.unique_id is not None:
-            known = await self.async_set_unique_id(did, raise_on_progress=False)
+        health = result.health
+        did = health.discovery_id
+        known = (
+            self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, did)
+            if did is not None
+            else None
+        )
+        data: dict[str, Any] = {CONF_ADDRESS: receipt.target.address}
+        # Determine account handoff eligibility while historical Ignore still
+        # exists and the flow still carries its original discovery identity.
+        if (
+            result.installed_by_job
+            and health.installation_identity
+            and did is not None
+            and known is None
+            and retained is None
+            and self._pending_reinstall_entry is None
+            and not self._address_is_configured(receipt.target.address)
+            and not has_historical_owner(self.hass, health)
+        ):
+            data[CONF_LOCAL_ACCOUNT_SETUP_DID] = did
+
         if known is not None and known.source == SOURCE_IGNORE:
-            # Another entry may have claimed this address during setup verification.
             if self._address_is_configured(receipt.target.address):
                 executor.release_finalizer(receipt.job_id, self.flow_id)
                 self._finalizer_job_id = None
                 return self.async_abort(reason="already_configured")
             # Core skips async_on_create_entry when replacing Ignore. Remove
-            # that entry explicitly so the normal receipt and onboarding
-            # handoff still runs for this owner-initiated install.
+            # it explicitly so the receipt and Continue Setup still hand off.
             try:
                 await self.hass.config_entries.async_remove(known.entry_id)
             except asyncio.CancelledError:
                 executor.release_finalizer(receipt.job_id, self.flow_id)
                 self._finalizer_job_id = None
                 raise
-            if self._flow_removed:
-                executor.release_finalizer(receipt.job_id, self.flow_id)  # type: ignore[unreachable]
-                self._finalizer_job_id = None
-                return self.async_abort(reason="install_worker_stopped")
-            known = await self.async_set_unique_id(did, raise_on_progress=False)
-            if known is not None and known.source == SOURCE_IGNORE:
+            except Exception:
+                _LOGGER.exception("Unable to replace the ignored panel discovery")
                 executor.release_finalizer(receipt.job_id, self.flow_id)
                 self._finalizer_job_id = None
                 return self._show_install_result_retry(
                     receipt, "install_finalization_retry"
                 )
+            if self._flow_removed:
+                executor.release_finalizer(receipt.job_id, self.flow_id)  # type: ignore[unreachable]
+                self._finalizer_job_id = None
+                return self.async_abort(reason="install_worker_stopped")
+
+        if did is not None:
+            # A Companion card's provisional ID cannot identify the panel to
+            # its WebSocket before the first coordinator poll.
+            known = await self.async_set_unique_id(did, raise_on_progress=False)
+            if health.installation_identity:
+                data[CONF_INSTALL_IDENTITY] = True
         if known is not None:
+            if known.source == SOURCE_IGNORE:
+                executor.release_finalizer(receipt.job_id, self.flow_id)
+                self._finalizer_job_id = None
+                return self._show_install_result_retry(
+                    receipt, "install_finalization_retry"
+                )
             # The panel was added meanwhile under another of its addresses.
             # That entry is what this install became; a second is never made.
             await executor.async_consume_finalization(
@@ -2049,26 +2133,17 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             close_offers(self.hass, receipt.target.address, self.flow_id, pressed=True)
             self._owe_device_setup(known)
             return self.async_abort(reason="already_configured")
-
         if self._address_is_configured(receipt.target.address):
             executor.release_finalizer(receipt.job_id, self.flow_id)
             self._finalizer_job_id = None
             return self.async_abort(reason="already_configured")
 
-        data: dict[str, Any] = {CONF_ADDRESS: receipt.target.address}
-        if result.health.installation_identity:
-            data[CONF_INSTALL_IDENTITY] = True
         # The lease stays held through ConfigEntries' actual add.
         # async_on_create_entry hands HA's generated entry id to the executor,
         # which records it and releases the lease.
         return self.async_create_entry(
-            title=result.health.panel_id,
+            title=health.panel_id,
             data=data,
-            options=(
-                {CONF_PRERELEASE_PANEL_BUILDS: True}
-                if receipt.artifact.prerelease_opt_in
-                else {}
-            ),
         )
 
     def _show_install_result_retry(
@@ -2231,6 +2306,11 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                     unclaimed, {CONF_ADDRESS: address.stored_value}
                 )
             await self.async_set_unique_id(health.discovery_id, raise_on_progress=False)
+            current = self.hass.config_entries.async_entry_for_domain_unique_id(
+                DOMAIN, health.discovery_id
+            )
+            if current is not None and has_local_account_custody(current):
+                return self.async_abort(reason="already_configured")
             if not replace_ignore:
                 self._abort_if_unique_id_configured(
                     updates={CONF_ADDRESS: address.stored_value}, reload_on_update=False
@@ -2240,12 +2320,64 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 reason="old_app_installed",
                 description_placeholders=_OLD_APP_PLACEHOLDERS,
             )
-        if not await self._async_new_panel_setup_complete(address):
+        did = health.discovery_id
+        removed = await self._async_removed_for_add(did)
+        setup_complete = False
+        if removed is not None and did is not None:
+            requires_proof = removed.managed(did)
+            if not requires_proof:
+                self._setup_refusal = None
+                setup_complete = await self._async_new_panel_setup_complete(address)
+            request = async_fresh_binding_request(self.hass, did)
+            if not setup_complete and (
+                requires_proof
+                or (request is not None and request.setup_proof)
+                or refused_as_rest_off(self._setup_refusal)
+            ):
+                self._pending_address = address
+                self._pending_health = health
+                if (
+                    request is not None
+                    and await self._async_confirm_readd_request(did, request)
+                    and did in removed
+                ):
+                    return self._async_finish_panel_entry(
+                        address, health, request.user_id
+                    )
+                return await self.async_step_reconnect_removed()
+        else:
+            setup_complete = await self._async_new_panel_setup_complete(address)
+        if not setup_complete:
             self._pending_address = address
             self._pending_health = health
             return await self.async_step_panel_setup()
         return self._async_finish_panel_entry(
             address, health, await self._async_asking_user_id(health)
+        )
+
+    async def _async_confirm_readd_request(
+        self, did: str, request: BindingRequest
+    ) -> bool:
+        """Confirm setup on the panel while the exact requesting grant is still live."""
+        if (
+            not request.setup_proof
+            or not request.refresh_id
+            or self.hass.auth.async_get_refresh_token(request.refresh_id) is None
+        ):
+            return False
+        try:
+            complete = await self._found_client().async_get_readd_setup_complete(
+                request.setup_proof
+            )
+        except HaPaneldError:
+            return False
+        refresh = self.hass.auth.async_get_refresh_token(request.refresh_id)
+        return (
+            complete
+            and refresh is not None
+            and refresh.user.is_active
+            and refresh.user.id == request.user_id
+            and async_fresh_binding_request(self.hass, did) is request
         )
 
     async def _async_new_panel_setup_complete(self, address: PanelAddress) -> bool:
@@ -2269,9 +2401,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         existed yet. An account that has since gone, been deactivated or turned
         out to be Home Assistant's own is not bound.
         """
-        user = await async_confirmable_user(
-            self.hass, async_binding_request(self.hass, health.discovery_id)
-        )
+        request = async_fresh_binding_request(self.hass, health.discovery_id)
+        if request is None or request.setup_proof is not None:
+            return None
+        user = await async_confirmable_user(self.hass, request.user_id)
         return None if user is None else user.id
 
     def _async_finish_panel_entry(
@@ -2471,7 +2604,10 @@ def _install_terminal_abort_reason(receipt: InstallJobReceipt) -> str:
 
 
 async def async_wait_for_adb_allow(
-    address: PanelAddress, signer: PythonRSASigner
+    address: PanelAddress,
+    signer: PythonRSASigner,
+    *,
+    still_requested: Callable[[], bool] | None = None,
 ) -> InstallTargetProbe:
     """Hold one key offer until a fresh connection is trusted.
 
@@ -2503,8 +2639,17 @@ async def async_wait_for_adb_allow(
         # The offer stays awaited here, so closing the dialog cancels it at once.
         async with asyncio.timeout(None) as ends_offer:
             watcher = asyncio.create_task(watch_fresh_connections())
+            consent: dict[str, Any] = (
+                {"still_requested": still_requested}
+                if still_requested is not None
+                else {}
+            )
             offered = await async_probe_install_target(
-                address, signer, authorize=True, approval_seconds=_ADB_APPROVAL_SECONDS
+                address,
+                signer,
+                authorize=True,
+                approval_seconds=_ADB_APPROVAL_SECONDS,
+                **consent,
             )
     except TimeoutError:
         if watcher is None or not watcher.done():
@@ -2550,11 +2695,15 @@ async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
     authorization: AdbAuthorization,
     *,
     done: bool = False,
+    still_requested: Callable[[], bool] | None = None,
+    failed: Callable[[str, dict[str, str]], vol.Schema] | None = None,
 ) -> ResultT | None:
     """Share the Options/Repairs wait; only the done step may finish it.
 
     Core forwards progress input to the next step. That input must neither
     offer the key again nor select an installer-failure menu action.
+
+    ``failed`` gives the form a Repair shows once the wait has failed.
     """
     error = None
     task = authorization.task
@@ -2571,7 +2720,10 @@ async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
         if task is None and user_input is not None:
             task = authorization.task = flow.hass.async_create_task(
                 async_authorize_existing_panel_adb(
-                    flow.hass, entry, authorization.placeholders
+                    flow.hass,
+                    entry,
+                    authorization.placeholders,
+                    still_requested=still_requested,
                 ),
                 "wait for the configured panel to allow Home Assistant",
             )
@@ -2587,7 +2739,11 @@ async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
             )
     return flow.async_show_form(
         step_id="authorize_adb",
-        data_schema=vol.Schema({}),
+        data_schema=(
+            failed(error, authorization.placeholders)
+            if error and failed is not None
+            else vol.Schema({})
+        ),
         description_placeholders={
             "panel": panel,
             **INSTALL_RECOVERY_PLACEHOLDERS,
@@ -2601,8 +2757,13 @@ async def async_authorize_existing_panel_adb(
     hass: HomeAssistant,
     entry: ConfigEntry,
     placeholders: dict[str, str] | None = None,
+    *,
+    still_requested: Callable[[], bool] | None = None,
 ) -> str | None:
     """Authorize the loaded entry's pinned panel through the existing ADB seam."""
+    if still_requested is not None and not still_requested():
+        return "panel_busy"
+
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     expected = getattr(getattr(coordinator, "data", None), "health", None)
     if not isinstance(expected, PanelHealth):
@@ -2623,7 +2784,11 @@ async def async_authorize_existing_panel_adb(
             return "panel_identity_changed"
         await async_revalidate_install_target(hass, target)
         credential = await async_get_adb_credential(hass)
-        probe = await async_wait_for_adb_allow(target.pinned, credential.signer)
+        if still_requested is not None and not still_requested():
+            return "panel_busy"
+        probe = await async_wait_for_adb_allow(
+            target.pinned, credential.signer, still_requested=still_requested
+        )
         await async_revalidate_install_target(hass, target)
         if probe.state is InstallTargetState.INSTALLED:
             durable = await async_get_durable_adb_credential(hass)
@@ -2639,6 +2804,8 @@ async def async_authorize_existing_panel_adb(
         _LOGGER.exception("Unexpected exception authorizing ADB for configured panel")
         return "unknown"
 
+    if still_requested is not None and not still_requested():
+        return "panel_busy"
     if probe.state is InstallTargetState.ADB_UNAUTHORIZED:
         return "adb_still_unauthorized"
     if probe.state in {
@@ -2667,432 +2834,3 @@ async def async_authorize_existing_panel_adb(
         InstallTargetState.ADB_UNREACHABLE: "adb_unreachable",
         InstallTargetState.RETAINED_OR_AMBIGUOUS: "retained_or_ambiguous",
     }.get(probe.state, "panel_identity_changed")
-
-
-class HaPaneldOptionsFlow(OptionsFlow):
-    """Complete setup, configure panel updates, authorise ADB or remove the app."""
-
-    _removal_risks_url: str | None = None
-    _onboarding_waiter: asyncio.Task[None] | None = None
-    _panel_report_reference: str | None = None
-
-    def __init__(self) -> None:
-        self._adb_authorization = AdbAuthorization()
-
-    def _current_panel_health(self) -> PanelHealth | None:
-        """Use the loaded entry's panel identity for ADB consent."""
-        coordinator = getattr(
-            getattr(self.config_entry, "runtime_data", None), "coordinator", None
-        )
-        health = getattr(getattr(coordinator, "data", None), "health", None)
-        return health if isinstance(health, PanelHealth) else None
-
-    def _onboarding_client(self) -> HaPaneldClient:
-        return HaPaneldClient(
-            async_get_clientsession(self.hass),
-            normalize_address(self.config_entry.data[CONF_ADDRESS]),
-        )
-
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Offer this panel's setup, updates and available ADB consent."""
-        if self.context.get("source") == "onboarding":
-            return await self.async_step_onboarding()
-        options = ["updates", "panel_logs", "send_report", "support_report"]
-        options.append("owner_report")
-        if self._current_panel_health() is not None:
-            options.append("authorize_adb")
-        if CONF_TRANSPORT_USER_ID not in self.config_entry.data:
-            options.insert(0, "onboarding")
-        # Offered whether or not the app answers: a run cut short may already
-        # have removed it, and the retry finishes over ADB.
-        options.append("remove_app")
-        return self.async_show_menu(step_id="init", menu_options=options)
-
-    async def async_step_send_report(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Send a report about this panel once the owner confirms; read only then."""
-        from hashlib import sha256
-
-        from .panel_report import async_panel_report
-        from .repairs import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL
-        from .support_report import async_send_support_report
-
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            entry = self.config_entry
-            body = await async_panel_report(self.hass, entry)
-
-            async def remember(_reference: str) -> None:
-                """Each confirmation reads the panel anew: nothing to reuse."""
-
-            reference = await async_send_support_report(
-                self.hass,
-                ("panel", entry.entry_id, sha256(body.encode("utf-8")).hexdigest()),
-                body,
-                remember,
-            )
-            if reference is not None:
-                self._panel_report_reference = reference
-                return await self.async_step_report_sent()
-            errors["base"] = "send_failed"
-        return self.async_show_form(
-            step_id="send_report",
-            data_schema=vol.Schema({}),
-            errors=errors,
-            description_placeholders={
-                "guide_url": SUPPORT_REPORT_GUIDE_URL,
-                "issue_url": REPORT_ISSUE_URL,
-            },
-        )
-
-    async def async_step_report_sent(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Show the reference the developer's intake gave the report."""
-        from .repairs import report_issue_url
-
-        reference = self._panel_report_reference
-        if user_input is not None or reference is None:
-            return self.async_create_entry(data=dict(self.config_entry.options))
-        return self.async_show_form(
-            step_id="report_sent",
-            data_schema=vol.Schema({}),
-            description_placeholders={
-                "reference": reference,
-                "issue_url": report_issue_url(reference, title="Panel problem"),
-            },
-        )
-
-    async def async_step_support_report(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Show this panel's report to copy, identifiers hidden for pasting."""
-        from .panel_report import panel_report_copy
-        from .repairs import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL
-
-        if user_input is not None:
-            return self.async_create_entry(data=dict(self.config_entry.options))
-        report = panel_report_copy(self.hass, self.config_entry)
-        return self.async_show_form(
-            step_id="support_report",
-            # A field, unlike the description, lets Select All take only the report.
-            data_schema=vol.Schema(
-                {
-                    vol.Optional("report", default=report): TextSelector(
-                        TextSelectorConfig(multiline=True)
-                    )
-                }
-            ),
-            description_placeholders={
-                "guide_url": SUPPORT_REPORT_GUIDE_URL,
-                "issue_url": REPORT_ISSUE_URL,
-            },
-        )
-
-    async def async_step_owner_report(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Let the owner review a draft without changing or contacting the panel."""
-        if user_input is not None:
-            return self.async_create_entry(data=dict(self.config_entry.options))
-        coordinator = getattr(
-            getattr(self.config_entry, "runtime_data", None), "coordinator", None
-        )
-        return self.async_show_form(
-            step_id="owner_report",
-            data_schema=vol.Schema({}),
-            description_placeholders={
-                "issue_url": owner_report_issue_url(getattr(coordinator, "data", None))
-            },
-        )
-
-    async def async_step_panel_logs(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Set the one log destination and source policy for every panel."""
-        from .panel_logs import async_get_log_router
-
-        router = async_get_log_router(self.hass)
-        policy = router.policy
-        destination = policy.get("destination") or {}
-        saved = router.saved_sinks() if not destination else {}
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            choice = user_input["destination"]
-            sink = None
-            if choice.startswith("saved:"):
-                sink = saved.get(choice.removeprefix("saved:"))
-                if sink is None:
-                    errors["destination"] = "log_sink_unavailable"
-            elif choice != "none":
-                sink = {"protocol": choice}
-                if choice != "home_assistant":
-                    host = user_input["host"].strip()
-                    if not host:
-                        errors["host"] = "log_host_required"
-                    sink.update(host=host, port=user_input["port"])
-            if not errors:
-                sources = {"app": user_input["app_level"]}
-                if user_input["system_level"]:
-                    sources["system"] = user_input["system_level"]
-                updated_policy: dict[str, Any] = {
-                    "destination": sink,
-                    "sources": sources,
-                }
-                if (
-                    sink is not None
-                    and sink["protocol"] in {"udp", "tcp", "http"}
-                    and user_input.get("also_home_assistant", False)
-                ):
-                    updated_policy["also_home_assistant"] = True
-                try:
-                    await router.async_configure(updated_policy)
-                except vol.Invalid:
-                    errors["base"] = "log_destination_invalid"
-                else:
-                    return self.async_create_entry(data=dict(self.config_entry.options))
-        defaults = {
-            "destination": destination.get("protocol", "none"),
-            "host": destination.get("host", ""),
-            "port": destination.get("port", 514),
-            "app_level": policy.get("sources", {}).get("app", 5),
-            "system_level": policy.get("sources", {}).get("system", 0),
-            "also_home_assistant": policy.get("also_home_assistant", False),
-            **(user_input or {}),
-        }
-        choices: list[SelectOptionDict] = [
-            {"value": "none", "label": "Off"},
-            {"value": "home_assistant", "label": "Home Assistant"},
-            {"value": "udp", "label": "Syslog (UDP)"},
-            {"value": "tcp", "label": "Syslog (TCP)"},
-            {"value": "http", "label": "HTTP"},
-        ]
-        choices.extend(
-            {
-                "value": f"saved:{did}",
-                "label": f"{sink['host']}:{sink['port']} ({sink['protocol']})",
-            }
-            for did, sink in saved.items()
-        )
-        levels = {
-            2: "Verbose",
-            3: "Debug",
-            4: "Info",
-            5: "Warning",
-            6: "Error",
-            7: "Fatal",
-        }
-        return self.async_show_form(
-            step_id="panel_logs",
-            errors=errors,
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        "destination", default=defaults["destination"]
-                    ): SelectSelector(
-                        SelectSelectorConfig(
-                            options=choices,
-                            mode=SelectSelectorMode.DROPDOWN,
-                            translation_key="destination",
-                        )
-                    ),
-                    vol.Optional("host", default=defaults["host"]): str,
-                    vol.Required("port", default=defaults["port"]): vol.All(
-                        vol.Coerce(int), vol.Range(min=1, max=65535)
-                    ),
-                    vol.Required("app_level", default=defaults["app_level"]): vol.In(
-                        levels
-                    ),
-                    vol.Required(
-                        "system_level", default=defaults["system_level"]
-                    ): vol.In({0: "Off", **levels}),
-                    vol.Optional(
-                        "also_home_assistant", default=defaults["also_home_assistant"]
-                    ): BooleanSelector(),
-                }
-            ),
-        )
-
-    async def async_step_updates(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Allow prerelease panel builds for this panel, retaining other options."""
-        if user_input is not None:
-            return self.async_create_entry(
-                data={
-                    **self.config_entry.options,
-                    CONF_PRERELEASE_PANEL_BUILDS: user_input[
-                        CONF_PRERELEASE_PANEL_BUILDS
-                    ],
-                }
-            )
-        return self.async_show_form(
-            step_id="updates",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_PRERELEASE_PANEL_BUILDS,
-                        default=self.config_entry.options.get(
-                            CONF_PRERELEASE_PANEL_BUILDS, False
-                        ),
-                    ): BooleanSelector()
-                }
-            ),
-        )
-
-    async def async_step_authorize_adb(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Offer HA's durable ADB key only after explicit existing-panel consent."""
-        entry = self.config_entry
-        form = await async_authorize_adb_form(
-            self,
-            entry,
-            panel_display_name(self.hass, entry),
-            user_input,
-            self._adb_authorization,
-        )
-        if form is not None:
-            return form
-        return self.async_create_entry(data=dict(entry.options))
-
-    async def async_step_authorize_adb_done(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Show where the wait ended; forwarded input is never a press."""
-        entry = self.config_entry
-        form = await async_authorize_adb_form(
-            self,
-            entry,
-            panel_display_name(self.hass, entry),
-            None,
-            self._adb_authorization,
-            done=True,
-        )
-        if form is not None:
-            return form
-        return self.async_create_entry(data=dict(entry.options))
-
-    def _onboarded(self) -> bool:
-        """Return whether the panel has signed in, which binds its account."""
-        return CONF_TRANSPORT_USER_ID in self.config_entry.data
-
-    async def async_step_onboarding(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Wait, in a step that moves on by itself, for the panel to sign in.
-
-        A form never moved on: Done only showed the same words again while the
-        panel had not connected. Each refetch of the dialog runs this step
-        again, so the wait and the address offer start once.
-        """
-        if self._onboarding_waiter is None and self._onboarded():
-            # Only before the wait starts: a progress step may only end in
-            # progress done, which leads to the same answer.
-            return self.async_abort(reason="panel_connected")
-        client = self._onboarding_client()
-        waiter = self._onboarding_waiter
-        if waiter is None:
-            # Created before any await, so a second request sees this wait.
-            waiter = self._onboarding_waiter = self.hass.async_create_background_task(
-                self._async_wait_for_sign_in(client),
-                f"{DOMAIN} wait for panel sign-in {self.flow_id}",
-            )
-        if not waiter.done():
-            return self.async_show_progress(
-                step_id="onboarding",
-                progress_action="onboarding",
-                description_placeholders={"setup_url": client.setup_url},
-                progress_task=waiter,
-            )
-        self._onboarding_waiter = None
-        return self.async_show_progress_done(
-            next_step_id="onboarding_done" if self._onboarded() else "onboarding_check"
-        )
-
-    async def _async_wait_for_sign_in(self, client: HaPaneldClient) -> None:
-        """Return once the panel has signed in, or the wait is given up on."""
-        # Inside the wait, so closing the dialog cancels the offer too.
-        await async_offer_ha_url(self.hass, client)
-        deadline = asyncio.get_running_loop().time() + _SETUP_WATCH_SECONDS
-        while not self._onboarded():
-            if asyncio.get_running_loop().time() >= deadline:
-                return
-            await asyncio.sleep(_SETUP_POLL_SECONDS)
-
-    async def async_step_onboarding_done(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """The panel signed in while the dialog waited."""
-        return self.async_abort(reason="panel_connected")
-
-    async def async_step_onboarding_check(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Say the wait ended; Done checks, then waits again."""
-        if user_input is not None:
-            return await self.async_step_onboarding()
-        return self.async_show_form(
-            step_id="onboarding_check",
-            data_schema=vol.Schema({}),
-            description_placeholders={"setup_url": self._onboarding_client().setup_url},
-            errors={"base": "panel_not_connected"},
-        )
-
-    def async_remove(self) -> None:
-        """Stop waiting for the panel when the dialog closes."""
-        if self._onboarding_waiter is not None and not self._onboarding_waiter.done():
-            self._onboarding_waiter.cancel()
-
-    async def async_step_remove_app(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Remove the app on the one Submit under the risks link."""
-        errors: dict[str, str] = {}
-        placeholders: dict[str, str] = {}
-        if user_input is not None:
-            # Options flows close with their entry; keep the owner's request in
-            # Repairs until the scheduled entry deletion has actually completed.
-            await async_request_removal(self.hass, self.config_entry, notify=False)
-            try:
-                await async_remove_app(self.hass, self.config_entry)
-            except RemovalError as err:
-                errors["base"] = f"removal_{err.reason}"
-                placeholders = err.placeholders
-                if (
-                    err.reason == REASON_ADB_AUTHORIZATION
-                    and self._current_panel_health() is None
-                ):
-                    # Allow updates is offered only while the panel answers.
-                    errors["base"] = "removal_adb_authorization_unavailable"
-            else:
-                # Forget the panel once this flow, which belongs to it, has closed.
-                self.hass.async_create_task(
-                    self.hass.config_entries.async_remove(self.config_entry.entry_id)
-                )
-                return self.async_abort(reason="removed_entry_deleted")
-        if self._removal_risks_url is None:
-            coordinator = getattr(
-                getattr(self.config_entry, "runtime_data", None), "coordinator", None
-            )
-            status = getattr(getattr(coordinator, "data", None), "status", None)
-            parameters = help_parameters(
-                status if isinstance(status, PanelStatus) else None
-            )
-            firmware = await async_read_firmware(self.hass, self.config_entry)
-            if firmware is not None:
-                parameters["fw"] = firmware
-            self._removal_risks_url = help_url("removal-risks", **parameters)
-        return self.async_show_form(
-            step_id="remove_app",
-            data_schema=vol.Schema({}),
-            description_placeholders={
-                "panel": panel_display_name(self.hass, self.config_entry),
-                "risks_url": self._removal_risks_url,
-                **placeholders,
-            },
-            errors=errors,
-        )

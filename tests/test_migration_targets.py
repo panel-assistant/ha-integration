@@ -1,6 +1,7 @@
 """Panels other integrations already know: offered in the add-panel form and
-raised under Discovered with no Panel Assistant entry, searched for only when
-someone opens Add integration."""
+raised under Discovered with no Panel Assistant entry, searched for when
+someone opens Add integration. The background search an owner may turn on is
+in test_known_panel_search."""
 
 import asyncio
 import json
@@ -31,7 +32,7 @@ from custom_components.panel_assistant.client import (
     normalize_address,
 )
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.discovery import VENDOR_SERVICE_TYPES
+from custom_components.panel_assistant.discovery import _vendor_service_labels
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
@@ -873,6 +874,56 @@ async def test_vendor_announcement_of_an_added_panel_raises_no_card(
     assert _cards(hass) == {}
 
 
+async def test_generated_vendor_service_dispatches_without_a_legacy_service_mapping(
+    hass: HomeAssistant, adb_open: SimpleNamespace, tmp_path: Path
+) -> None:
+    """A newly supplied declaration reaches an install card with its supplied label."""
+    from tools.profile_discovery import project, render
+
+    catalogue = tmp_path / "device_profiles"
+    catalogue.mkdir()
+    (catalogue / "example.yaml").write_text(
+        "schema: 2\nid: example\ndisplay_name: Example candidate panel\n"
+        "platform:\n  vendor_mdns:\n    - Example-*._example._tcp\n"
+    )
+    (tmp_path / "profile_discovery.json").write_text(render(project(tmp_path)))
+    announcement = ZeroconfServiceInfo(
+        ip_address=ip_address("192.168.1.71"),
+        ip_addresses=[ip_address("192.168.1.71")],
+        port=80,
+        hostname="example.local.",
+        type="_example._tcp.local.",
+        name="Example-123._example._tcp.local.",
+        properties={},
+    )
+    _vendor_service_labels.cache_clear()
+    try:
+        with (
+            patch(
+                "custom_components.panel_assistant.discovery.Path",
+                return_value=tmp_path / "discovery.py",
+            ),
+            patch(HEALTH_CHECK, AsyncMock(side_effect=CannotConnectError)),
+        ):
+            result = await hass.config_entries.flow.async_init(
+                DOMAIN,
+                context={"source": config_entries.SOURCE_ZEROCONF},
+                data=announcement,
+            )
+            await hass.async_block_till_done()
+        assert result["type"] == FlowResultType.FORM
+        assert result["step_id"] == "confirm_migration"
+        assert result["description_placeholders"] == {
+            "name": "Example-123",
+            "source": "Example candidate panel",
+            "address": "192.168.1.71",
+        }
+        assert _cards(hass)["Example-123"]["context"]["unique_id"] == "mdns:example-123"
+        assert adb_open.open == set()
+    finally:
+        _vendor_service_labels.cache_clear()
+
+
 def test_manifest_browses_each_vendor_service_by_its_profile_name() -> None:
     # Source-text reason: Core reads discovery selectors from the shipped manifest.
     """Home Assistant starts the vendor flow only for a matcher in the manifest."""
@@ -883,7 +934,7 @@ def test_manifest_browses_each_vendor_service_by_its_profile_name() -> None:
         ).read_text(encoding="utf-8")
     )
     matchers = [m for m in manifest["zeroconf"] if isinstance(m, dict)]
-    assert {m["type"] for m in matchers} == set(VENDOR_SERVICE_TYPES)
+    assert {m["type"] for m in matchers} == set(_vendor_service_labels())
     # Lower-cased, as Core compares the instance name; the app profile reads
     # platform.vendor_mdns: ShellyWallDisplay-*._shelly._tcp.
     assert {"type": "_shelly._tcp.local.", "name": "shellywalldisplay-*"} in matchers

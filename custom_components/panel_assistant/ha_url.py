@@ -61,6 +61,9 @@ from yarl import URL
 
 from .client import HaPaneldClient, HaPaneldError
 from .const import DOMAIN
+from .ha_certificate import async_handover_address
+from .local_https import async_local_https
+from .transport_protocol import FEATURE_HA_TRUSTED_CERTIFICATES
 
 _LOGGER = logging.getLogger(__name__)
 DATA_INSTANCE_ID = "ha_instance_id"
@@ -128,18 +131,49 @@ async def async_offer_ha_url(hass: HomeAssistant, client: HaPaneldClient) -> str
         return "setup_complete"
     if not state.accepts_handover:
         return "handover_unsupported"
-    ha_url = async_panel_facing_url(hass)
+    ha_url, certificates = await async_handover_address(
+        hass,
+        async_panel_facing_url(hass),
+        await _async_takes_certificates(hass, client),
+    )
+    # A certificate is for the selected HTTPS address. Do not offer panel
+    # setup an HTTP alternate that can win its address probe.
     alternates = (
         await async_panel_alternate_urls(hass, ha_url)
-        if state.accepts_alternates
+        if state.accepts_alternates and certificates is None
         else []
     )
     try:
-        await client.async_hand_over_ha_url(ha_url, alternates)
+        if certificates is None:
+            await client.async_hand_over_ha_url(ha_url, alternates)
+        else:
+            await client.async_hand_over_ha_url(
+                ha_url, alternates, certificates=certificates
+            )
     except HaPaneldError:
         _LOGGER.debug("Panel did not accept the Home Assistant address %s", ha_url)
         return "handover_refused"
     return "handed_over" if ha_url is not None else "handed_over_without_url"
+
+
+async def _async_takes_certificates(
+    hass: HomeAssistant, client: HaPaneldClient
+) -> bool:
+    """Whether the panel states it takes Home Assistant's certificate.
+
+    Asked only where the answer can matter: when Core serves TLS or the
+    Panel Assistant HTTPS site is active. A panel that does not say,
+    including one whose status cannot be read, gets the address alone; an
+    older panel would refuse the whole handover for the unknown key.
+    """
+    api = hass.config.api
+    if async_local_https(hass) is None and (api is None or not api.use_ssl):
+        return False
+    try:
+        status = await client.async_get_status()
+    except HaPaneldError:
+        return False
+    return FEATURE_HA_TRUSTED_CERTIFICATES in status.features
 
 
 async def async_panel_alternate_urls(

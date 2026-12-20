@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import json
-import logging
 import re
 from dataclasses import asdict
+from functools import partial
 from typing import Any
 from urllib.parse import urlencode
 
 import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
-from homeassistant.components.update import DATA_COMPONENT as UPDATE_COMPONENT
 from homeassistant.components.update import UpdateEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF, Platform
@@ -26,8 +25,9 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
 from homeassistant.helpers.translation import async_get_translations
 
-from .build_feed import parse_build_request
+from .build_feed import build_label, parse_build_request
 from .client import (
+    PANEL_INSTALL_FAILURE_REASONS,
     CannotConnectError,
     HaPaneldClient,
     InvalidAddressError,
@@ -50,18 +50,20 @@ from .identity import (
     ISSUE_IDENTITY,
     can_confirm_identity,
     confirm_identity,
+    has_local_account_custody,
     is_installation,
 )
 from .install_executor import async_get_install_executor
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
 from .panel_operations import claim_panel_operation, release_panel_operation
-from .release import ReleaseResolutionError
+from .release import ReleaseArtifact, ReleaseResolutionError, is_feed_build_tag
 from .release_catalog import async_resolve_install_choice
 from .repairs_failure import (
     ISSUE_ADB_AUTHORIZATION,
     ISSUE_INSTALLER_FAILURE,
     RetrySafetyHold,
+    UpdateReportStorageError,
     adb_authorization_issue_id,
     async_clear_failure,
     async_clear_judged_failure,
@@ -69,13 +71,22 @@ from .repairs_failure import (
     async_compact_support_report,
     async_delete_issue_and_report,
     async_failure_events,
+    async_record_consent_failure,
     async_record_retry_hold,
     async_record_sent_report,
+    async_record_webview_completion,
     async_report_snapshot,
     async_retry_install_job,
-    names_app_build,
+    requires_app_completion_proof,
+    saved_apk_update,
+    saved_panel_install_reason,
     update_failure_entry_id,
     updates_reached,
+)
+from .repairs_floor import (
+    ISSUE_RENDERER_BELOW_FLOOR,
+    RendererBelowFloorFlow,
+    floor_issue_id,
 )
 from .repairs_permission import (
     ISSUE_PANEL_PERMISSIONS,
@@ -95,6 +106,8 @@ from .repairs_send import (
     SEND_STEPS,
     RepairReportFlow,
     ReportOnlyFlow,
+    after_failure_schema,
+    async_report_choice,
 )
 from .repairs_webview import (
     async_dismiss_webview_transaction,
@@ -104,12 +117,17 @@ from .repairs_webview import (
 from .support_report import async_send_support_report
 from .transport_binding import (
     ISSUE_DATA_ENTRY_ID,
+    ISSUE_DATA_FORMER_SETUP,
     ISSUE_DATA_USER_ID,
     ISSUE_PANEL_USER_MISMATCH,
     async_bind_user,
     async_confirmable_user,
     async_delete_binding_issue,
+    binding_issue_id,
 )
+from .transport_sessions import async_get_sessions
+from .update_errors import PanelInstallFailureError
+from .update_offer import stable_retry_artifact
 from .webview import WEBVIEW_HOST
 
 ABORT_ENTRY_REMOVED = "entry_removed"
@@ -122,8 +140,6 @@ async def _async_entry_removed(flow: RepairsFlow) -> RepairsFlowResult:
     await async_delete_issue_and_report(flow.hass, flow.issue_id)
     return flow.async_abort(reason=ABORT_ENTRY_REMOVED)
 
-
-_LOGGER = logging.getLogger(__name__)
 
 SUPPORT_REPORT_GUIDE_URL = "https://panel-assistant.io/go/support-report"
 REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
@@ -250,6 +266,8 @@ class PanelIdentityFlow(RepairReportFlow):
             self._unchanged(values) for values in self._candidates
         ):
             return self.async_abort(reason="identity_changed")
+        if (report := await async_report_choice(self, user_input)) is not None:
+            return report
         errors = {}
         if user_input is not None:
             healths = []
@@ -288,7 +306,11 @@ class PanelIdentityFlow(RepairReportFlow):
                 return self.async_create_entry(data={})
         return self.async_show_form(
             step_id="confirm_identity",
-            data_schema=vol.Schema({}),
+            data_schema=(
+                self.failed("confirm_identity", errors["base"])
+                if errors
+                else vol.Schema({})
+            ),
             errors=errors,
             description_placeholders={"panels": self._panels},
         )
@@ -302,13 +324,36 @@ class PanelUserBindingFlow(RepairReportFlow):
     administrator binds exactly the user they were shown.
     """
 
-    def __init__(self, entry_id: str, user_id: str) -> None:
+    def __init__(
+        self, entry_id: str, user_id: str, *, former_setup: bool = False
+    ) -> None:
         """Remember the entry and the user this flow was started for."""
         self._entry_id = entry_id
         self._user_id = user_id
         # The binding the shown form described. Submitting it binds only if the
         # entry is still bound that way.
         self._shown_binding: object = _NOT_SHOWN
+        self._shown_did: object = _NOT_SHOWN
+        self._former_setup = former_setup
+        self._shown_former_setup: ir.IssueEntry | None = None
+
+    def _former_setup_issue_current(self, entry: ConfigEntry) -> bool:
+        """Require the offline request still to be current after seeing the form."""
+        issue = ir.async_get(self.hass).async_get_issue(
+            DOMAIN, binding_issue_id(self._entry_id)
+        )
+        if (
+            not has_local_account_custody(entry)
+            or async_get_sessions(self.hass).get(entry.entry_id) is not None
+            or issue is None
+            or (data := issue.data) is None
+            or data.get(ISSUE_DATA_FORMER_SETUP) is not True
+            or data.get(ISSUE_DATA_USER_ID) != self._user_id
+        ):
+            return False
+        if self._shown_former_setup is None:
+            self._shown_former_setup = issue
+        return self._shown_former_setup is issue
 
     def _confirmation(self) -> str:
         """The confirmation that fits the entry's current binding."""
@@ -370,7 +415,15 @@ class PanelUserBindingFlow(RepairReportFlow):
         if entry is None:
             async_delete_binding_issue(self.hass, self._entry_id)
             return self.async_abort(reason=ABORT_ENTRY_REMOVED)
+        if self._shown_did is _NOT_SHOWN:
+            self._shown_did = entry.unique_id
         user = await async_confirmable_user(self.hass, self._user_id)
+        if (
+            self.hass.config_entries.async_get_entry(self._entry_id) is not entry
+            or entry.unique_id != self._shown_did
+            or (self._former_setup and not self._former_setup_issue_current(entry))
+        ):
+            return self.async_abort(reason="binding_installation_changed")
         if user is None:
             # Core keeps an issue whose flow aborts, but a request that can
             # never be confirmed is only noise. A newer request stays.
@@ -382,7 +435,9 @@ class PanelUserBindingFlow(RepairReportFlow):
                 # Someone changed the binding while this form was open, so the
                 # administrator confirmed something that is no longer true.
                 return await self._async_confirm(self._confirmation(), None)
-            async_bind_user(self.hass, entry, user.id)
+            async_bind_user(
+                self.hass, entry, user.id, release_local_account=self._former_setup
+            )
             return self.async_create_entry(data={})
 
         self._shown_binding = bound_id
@@ -410,7 +465,9 @@ class InstallerFailureFlow(RepairsFlow):
         self._retry_reason: str | None = None
         # The report the latest retry judged; its success clears only that.
         self._retry_judged: list[Any] = []
+        self._initial_issue_key: str | None = None
         self._adb_authorization = AdbAuthorization()
+        self._consent_event: dict[str, Any] | None = None
         self._sent_reference: str | None = None
         # The report, and the Repair generation, the open Send confirmation describes.
         self._confirmed_digest: str | None = None
@@ -419,9 +476,11 @@ class InstallerFailureFlow(RepairsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        entry_id = update_failure_entry_id(
-            self.issue_id, await async_failure_events(self.hass, self.issue_id)
-        )
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        if issue is not None and self._initial_issue_key is None:
+            self._initial_issue_key = issue.translation_key
+        events = await async_failure_events(self.hass, self.issue_id)
+        entry_id = update_failure_entry_id(self.issue_id, events)
         if entry_id is not None and not self.hass.config_entries.async_get_entry(
             entry_id
         ):
@@ -430,59 +489,65 @@ class InstallerFailureFlow(RepairsFlow):
         entry = self._adb_entry()
         if entry is not None:
             options.insert(1, "authorize_adb")
-        placeholders = await self._async_webview_guidance()
+        # Keep the native options open under the original translation key,
+        # while replacing the earlier failure's menu after an update Retry.
+        show_current_issue = (
+            entry_id is not None
+            and issue is not None
+            and issue.translation_key != self._initial_issue_key
+        )
+        placeholders = await self._async_recovery_guidance(
+            events[-1] if events else {},
+            show_current_issue=show_current_issue,
+            entry_id=entry_id,
+        )
         if entry is not None:
             placeholders["panel"] = panel_display_name(self.hass, entry)
         return self.async_show_menu(
-            step_id="init",
+            step_id="retry_menu" if show_current_issue else "init",
             menu_options=options,
             description_placeholders=placeholders,
         )
 
-    async def _async_webview_guidance(self) -> dict[str, str]:
+    async def async_step_retry_menu(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Refresh the update menu under the original Repair namespace."""
+        return await self.async_step_init()
+
+    async def _async_recovery_guidance(
+        self,
+        latest: dict[str, Any],
+        retry_result: str | None = None,
+        *,
+        show_current_issue: bool = False,
+        entry_id: str | None = None,
+    ) -> dict[str, str]:
         """Explain the latest saved panel observation without starting more work."""
         # A retry can replace the registry issue while its original WebView
         # dialog stays open. Supply a fallback even for that older dialog;
         # other installer descriptions simply do not use these placeholders.
-        events = await async_failure_events(self.hass, self.issue_id)
-        latest = events[-1] if events else {}
-        # The open dialog keeps its original translation key. A safety hold
-        # can replace the issue before a WebView check even starts.
-        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
-        if (
-            issue is not None
-            and issue.translation_key == "installer_failure_retry_hold"
-            and latest.get("kind") == "retry_hold"
-        ):
-            errors = await async_get_translations(
-                self.hass, self.hass.config.language, "issues", [DOMAIN]
-            )
-            prefix = f"component.{DOMAIN}.issues.{issue.translation_key}.fix_flow.error"
-            guidance = errors.get(
-                f"{prefix}.{latest.get('reason')}", errors[f"{prefix}.retry_failed"]
-            )
-            return {
-                **(issue.translation_placeholders or {}),
-                "webview_guidance": guidance,
-                "webview_guide_url": help_url("update-webview"),
-                "retry_guidance": f"\n\n{guidance}",
-            }
         value = latest.get("webview")
         webview = value if isinstance(value, dict) else {}
         reason = webview.get("transaction_reason")
+        cause = webview.get("transaction_cause")
+        submitted_unknown = webview.get("transaction_state") == "submitted_unknown"
+        reply_uncertain = submitted_unknown and cause == "unknown_reply"
         action = "unknown"
         if webview.get("reason") == "current":
             action = "current"
+        elif reply_uncertain:
+            action = "uncertain"
         elif (
             webview.get("reason") == "no_install_route"
             or reason == "install_unavailable"
         ):
             action = "installer"
-        elif reason == "install_refused":
+        elif reason in {"install_refused", "package_manager_rejected"}:
             action = "refused"
         elif reason == "artifact_mismatch":
             action = "mismatch"
-        elif webview.get("transaction_state") == "submitted_unknown":
+        elif submitted_unknown:
             action = "uncertain"
         elif reason == "download_failed" and webview.get("transaction_cause") not in {
             None,
@@ -501,14 +566,83 @@ class InstallerFailureFlow(RepairsFlow):
         strings = await async_get_translations(
             self.hass, self.hass.config.language, "common", [DOMAIN]
         )
-        prefix = f"component.{DOMAIN}.common.webview_recovery_"
+        prefix = f"component.{DOMAIN}.common"
+        webview_guidance = strings[f"{prefix}.webview_recovery_{action}"].replace(
+            "{webview_site}", f"https://{WEBVIEW_HOST}"
+        )
+        # Keep the provider's current or unconfirmed state ahead of its
+        # historical installer receipt in the guidance.
+        if (
+            action != "current"
+            and not reply_uncertain
+            and reason != "download_failed"
+            and isinstance(cause, str)
+            and cause in PANEL_INSTALL_FAILURE_REASONS
+        ):
+            webview_guidance = strings[f"{prefix}.panel_install_recovery_{cause}"]
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        install_reason = (
+            saved_panel_install_reason(issue.data or {}) if issue is not None else None
+        )
+        panel_install_guidance = strings[
+            f"{prefix}.panel_install_recovery_{install_reason or 'helper_failure'}"
+        ]
+        # The frontend continues using the issue key from when the dialog
+        # opened, so changed updates show their latest advice in either step.
+        issue_key = issue.translation_key if issue is not None else None
+        webview_guide_url = help_url("update-webview")
+        retry_install_reason = install_reason if show_current_issue else None
+        show_webview = (
+            show_current_issue and issue_key == "installer_failure_update_webview"
+        )
+        if retry_result == "retry_failed":
+            retry_install_reason = saved_panel_install_reason(latest)
+            show_webview = latest.get("translation_key") == "update_webview_unfinished"
+        retry_guidance = ""
+        if retry_install_reason is not None:
+            retry_guidance = strings[
+                f"{prefix}.panel_install_recovery_{retry_install_reason}"
+            ]
+        elif show_webview:
+            guide = strings[f"{prefix}.webview_retry_guide"].format(
+                webview_guide_url=webview_guide_url
+            )
+            retry_guidance = f"{webview_guidance}\n\n{guide}"
+        elif show_current_issue and issue_key == "installer_failure_retry_hold":
+            errors = await async_get_translations(
+                self.hass, self.hass.config.language, "issues", [DOMAIN]
+            )
+            error_prefix = f"component.{DOMAIN}.issues.{issue_key}.fix_flow.error"
+            retry_guidance = errors.get(
+                f"{error_prefix}.{latest.get('reason')}",
+                errors[f"{error_prefix}.retry_failed"],
+            )
+        stopped_guidance = ""
+        if entry_id is not None:
+            from .panel_updates import async_get_panel_updates
+
+            updates = async_get_panel_updates(self.hass)
+            if (
+                updates is not None
+                and entry_id in await updates.async_stopped_by_entries()
+            ):
+                stopped_guidance = f"\n\n{strings[f'{prefix}.panel_updates_held']}"
+        links = (issue.translation_placeholders or {}) if issue is not None else {}
         return {
             # Hassfest refuses a URL in a string: the site arrives as a placeholder.
-            "retry_guidance": "",
-            "webview_guidance": strings[f"{prefix}{action}"].replace(
-                "{webview_site}", f"https://{WEBVIEW_HOST}"
+            "webview_guidance": webview_guidance,
+            "webview_guide_url": webview_guide_url,
+            "panel_install_guidance": panel_install_guidance,
+            "retry_guidance": (
+                (f"\n\n{retry_guidance}" if retry_guidance else "") + stopped_guidance
             ),
-            "webview_guide_url": help_url("update-webview"),
+            "stopped_guidance": stopped_guidance,
+            # The original dialog still has the earlier issue's help links.
+            **{
+                key: links[key]
+                for key in ("repair_url", "learn_more_url")
+                if key in links
+            },
         }
 
     def _adb_entry(self) -> ConfigEntry | None:
@@ -531,9 +665,18 @@ class InstallerFailureFlow(RepairsFlow):
             # Approval arrived while the menu was open, or the panel went: the
             # menu shows what is left, and clears the Repair of a removed panel.
             return await self.async_step_init()
+        if (report := await async_report_choice(self, user_input)) is not None:
+            return report
+        if user_input is not None and self._adb_authorization.task is None:
+            events = await async_failure_events(self.hass, self.issue_id)
+            self._consent_event = events[-1] if events else None
         panel = panel_display_name(self.hass, entry)
         form = await async_authorize_adb_form(
-            self, entry, panel, user_input, self._adb_authorization
+            self,
+            entry,
+            panel,
+            user_input,
+            self._adb_authorization,
         )
         if form is not None:
             return form
@@ -553,17 +696,35 @@ class InstallerFailureFlow(RepairsFlow):
             None,
             self._adb_authorization,
             done=True,
+            failed=lambda _error, _details: after_failure_schema(),
         )
+        event, self._consent_event = self._consent_event, None
+        if event is not None and form is not None and (errors := form.get("errors")):
+            await async_record_consent_failure(
+                self.hass, self.issue_id, event, errors["base"]
+            )
         if form is not None:
             return form
         return await self.async_step_init()
 
     async def async_step_support_report(
-        self, user_input: dict[str, Any] | None = None
+        self,
+        user_input: dict[str, Any] | None = None,
+        *,
+        storage_error: bool = False,
     ) -> RepairsFlowResult:
         if user_input is not None:
             return await self.async_step_init()
         report = await async_compact_support_report(self.hass, self.issue_id)
+        storage_guidance = ""
+        if storage_error:
+            strings = await async_get_translations(
+                self.hass, self.hass.config.language, "exceptions", [DOMAIN]
+            )
+            message = strings[
+                f"component.{DOMAIN}.exceptions.update_report_storage_failed.message"
+            ]
+            storage_guidance = f"\n\n{message}"
         return self.async_show_form(
             step_id="support_report",
             # A field, unlike the description, lets Select All take only the report.
@@ -575,6 +736,7 @@ class InstallerFailureFlow(RepairsFlow):
                 }
             ),
             description_placeholders={
+                "storage_guidance": storage_guidance,
                 "guide_url": SUPPORT_REPORT_GUIDE_URL,
                 "issue_url": REPORT_ISSUE_URL,
             },
@@ -588,6 +750,9 @@ class InstallerFailureFlow(RepairsFlow):
         if user_input is None:
             # Send only the report this confirmation was opened for.
             snapshot = await async_report_snapshot(self.hass, self.issue_id)
+            if snapshot.body is None:
+                return self.async_create_entry(data={})
+            # Bound to the saved failure, not the panel's moving status.
             self._confirmed_digest = snapshot.digest
             self._confirmed_generation = snapshot.generation
         else:
@@ -616,24 +781,24 @@ class InstallerFailureFlow(RepairsFlow):
     async def _async_send_report(self) -> str | None:
         """Return the reference for the current report, uploading it only once."""
         snapshot = await async_report_snapshot(self.hass, self.issue_id)
-        digest, generation = snapshot.digest, snapshot.generation
+        body, digest, generation = snapshot.body, snapshot.digest, snapshot.generation
         # Checked after the last await, so a cleared or replaced report is never sent.
-        if ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id) is None:
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        if body is None or digest is None or issue is None or not issue.active:
             return _REPORT_CLEARED
+        sent = snapshot.sent.get(digest)
         if digest != self._confirmed_digest or generation != self._confirmed_generation:
             return _REPORT_CHANGED
-        sent = snapshot.sent.get(digest)
         if sent is not None:
             return sent
 
         async def remember(reference: str) -> None:
-            await async_record_sent_report(self.hass, self.issue_id, reference, digest)
+            await async_record_sent_report(
+                self.hass, self.issue_id, reference, digest, generation
+            )
 
-        # Dialogs confirming the same report share one upload and one reference;
-        # uploads of different reports for this Repair run side by side. A closed
-        # dialog cancels only its wait: the upload still records its reference.
         return await async_send_support_report(
-            self.hass, (self.issue_id, digest), snapshot.body, remember
+            self.hass, ("repair", self.issue_id, generation, digest), body, remember
         )
 
     async def async_step_report_sent(
@@ -657,18 +822,23 @@ class InstallerFailureFlow(RepairsFlow):
             return self.async_show_form(
                 step_id="clear_error", data_schema=vol.Schema({})
             )
-        # What it clears stays unconfirmed: read in the same step.
-        events = await async_clear_failure(self.hass, self.issue_id)
-        entry_id = update_failure_entry_id(self.issue_id, events)
-        entry = self.hass.config_entries.async_get_entry(entry_id) if entry_id else None
-        updates = [e for e in events if e.get("kind") == "update"]
-        if entry is not None and updates:
-            # Written before Core deletes the Repair, whose removal settles.
+        try:
+            # What it clears stays unconfirmed: read in the same step.
+            cleared = await async_clear_failure(self.hass, self.issue_id)
+        except UpdateReportStorageError:
+            return await self.async_step_support_report(storage_error=True)
+        if cleared is not None:
             from .device_setup import async_await_update
 
-            async_await_update(self.hass, entry, updates)
-            if not any(names_app_build(update) for update in updates):
-                async_dismiss_webview_transaction(self.hass, entry)
+            entry_id, awaited, apk_pending = cleared
+            entry = self.hass.config_entries.async_get_entry(entry_id)
+            if entry is not None:
+                # Recorded before Core deletes this Repair as the flow ends,
+                # so the setup Repair stays folded into the cleared update.
+                async_await_update(self.hass, entry, awaited, apk_pending)
+                if not awaited:
+                    # An unfinished WebView step alone: it stays cleared.
+                    async_dismiss_webview_transaction(self.hass, entry)
         return self.async_create_entry(data={})
 
     async def async_step_retry(
@@ -701,11 +871,13 @@ class InstallerFailureFlow(RepairsFlow):
         task = self._retry_task
         if task is None:
             return await self.async_step_init()
+        self._retry_task = None
         try:
             reason = task.result()
+        except UpdateReportStorageError:
+            return await self.async_step_support_report(storage_error=True)
         except Exception:
             reason = "retry_failed"
-        self._retry_task = None
         if reason == "_update_completed":
             if (
                 ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
@@ -714,15 +886,24 @@ class InstallerFailureFlow(RepairsFlow):
                 return await self.async_step_init()
             return self.async_create_entry(data={})
         if reason is None:
-            if not await async_clear_judged_failure(
-                self.hass, self.issue_id, self._retry_judged
-            ):
+            try:
+                cleared = await async_clear_judged_failure(
+                    self.hass, self.issue_id, self._retry_judged
+                )
+            except UpdateReportStorageError:
+                return await self.async_step_support_report(storage_error=True)
+            if not cleared:
                 # A newer failure joined the report meanwhile: it stays.
                 return await self.async_step_init()
             return self.async_create_entry(data={})
         if reason == "retry_failed_reason" and self._retry_reason is None:
             reason = "retry_failed"
-        placeholders = await self._async_webview_guidance()
+        events = await async_failure_events(self.hass, self.issue_id)
+        # A failure with its own message keeps the failed retry's guidance.
+        placeholders = await self._async_recovery_guidance(
+            events[-1] if events else {},
+            "retry_failed" if reason == "retry_failed_reason" else reason,
+        )
         if reason == "retry_failed_reason":
             placeholders["retry_reason"] = self._retry_reason or ""
         return self.async_show_form(
@@ -768,6 +949,11 @@ class InstallerFailureFlow(RepairsFlow):
                 if result["type"] is FlowResultType.CREATE_ENTRY:
                     return None
                 return "retry_finalization"
+            # A pre-submission Retry can change the displayed failure without
+            # changing the APK target whose completion still needs proof.
+            goal = saved_apk_update(events)
+            if goal is not None:
+                previous = goal
             entry_id = previous["entry_id"]
             entity_id = er.async_get(self.hass).async_get_entity_id(
                 Platform.UPDATE, DOMAIN, update_unique_id(entry_id)
@@ -784,6 +970,7 @@ class InstallerFailureFlow(RepairsFlow):
                 if state
                 else None
             )
+            target = previous.get("target_version")
             # The rule the health poll confirms the update by: every build the
             # Repair's updates named, and any an earlier cleared Repair's
             # update still awaits; one that named no build needs one newer
@@ -795,7 +982,6 @@ class InstallerFailureFlow(RepairsFlow):
                 + (awaited if isinstance(awaited, list) else []),
                 installed.partition(" build ")[0],
                 parse_build_request(installed),
-                webview_completed=True,
             )
             if (
                 previous.get("webview_pending")
@@ -818,18 +1004,33 @@ class InstallerFailureFlow(RepairsFlow):
                         # read it, so Clear error dismisses this one.
                         await async_read_webview_transaction(entry)
                         raise HomeAssistantError(reason)
-                    await async_clear_update_failure_if_installed(
-                        self.hass,
-                        entry_id,
-                        installed.partition(" build ")[0],
-                        parse_build_request(installed),
-                        verified_success=True,
-                        webview_completed=True,
-                    )
+                    if goal is not None:
+                        await async_record_webview_completion(
+                            self.hass, self.issue_id, previous
+                        )
+                    else:
+                        await async_clear_update_failure_if_installed(
+                            self.hass,
+                            entry_id,
+                            installed.partition(" build ")[0],
+                            parse_build_request(installed),
+                            verified_success=True,
+                            webview_completed=True,
+                        )
                 finally:
                     release_panel_operation(self.hass, entry_id)
-                # The update is confirmed: finish the setup it left owed.
-                _start_owed_setup(self.hass, entry_id)
+                coordinator = getattr(
+                    getattr(entry, "runtime_data", None), "coordinator", None
+                )
+                if goal is None:
+                    # The update is confirmed: finish the setup it left owed,
+                    # and confirm a build an earlier cleared update awaited.
+                    _start_owed_setup(self.hass, entry_id)
+                    _confirm_awaited(self.hass, entry_id)
+                elif isinstance(coordinator, HaPaneldDataUpdateCoordinator):
+                    await _async_refresh_then_finish_setup(
+                        self.hass, self.issue_id, entry_id, coordinator
+                    )
                 return "_update_completed"
             if (
                 state is not None
@@ -837,7 +1038,21 @@ class InstallerFailureFlow(RepairsFlow):
                 and isinstance(installed, str)
                 and offered == installed
             ):
-                if previous.get("webview_pending") or not app_reached:
+                if previous.get("webview_pending"):
+                    return "retry_cannot_prove_safe"
+                if requires_app_completion_proof(self.hass, self.issue_id, previous):
+                    entry = self.hass.config_entries.async_get_entry(entry_id)
+                    coordinator = getattr(
+                        getattr(entry, "runtime_data", None), "coordinator", None
+                    )
+                    if isinstance(
+                        coordinator, HaPaneldDataUpdateCoordinator
+                    ) and await _async_refresh_then_finish_setup(
+                        self.hass, self.issue_id, entry_id, coordinator
+                    ):
+                        return "_update_completed"
+                    return "retry_failed"
+                if not app_reached:
                     # A missing offer is not proof that the saved app target landed.
                     return "retry_cannot_prove_safe"
                 # The panel reached the saved target and nothing newer is offered;
@@ -845,19 +1060,28 @@ class InstallerFailureFlow(RepairsFlow):
                 # the update left owed is finished now, and a build an earlier
                 # cleared update awaited is confirmed with it.
                 _start_owed_setup(self.hass, entry_id)
-                await async_clear_update_failure_if_installed(
-                    self.hass,
-                    entry_id,
-                    installed.partition(" build ")[0],
-                    parse_build_request(installed),
-                )
+                _confirm_awaited(self.hass, entry_id)
                 return None
-            current_retry = (
-                isinstance(offered, str)
-                and offered != installed
-                and offered != previous.get("target_version")
-            )
             saved_artifact = previous.get("artifact")
+            pin: tuple[str, ReleaseArtifact] | None = None
+            if isinstance(saved_artifact, dict):
+                tag = saved_artifact.get("tag")
+                stable = isinstance(tag, str) and not is_feed_build_tag(tag)
+                descriptor = saved_artifact.get("descriptor")
+                saved_version = saved_artifact.get("version")
+                if stable and isinstance(descriptor, dict):
+                    code = descriptor.get("version_code")
+                    if (
+                        isinstance(saved_version, str)
+                        and isinstance(code, int)
+                        and offered in (saved_version, build_label(saved_version, code))
+                    ):
+                        # HA appends the code to a stable offer after seeing
+                        # the same version name on the panel.
+                        target = offered
+            current_retry = (
+                isinstance(offered, str) and offered != installed and offered != target
+            )
             if isinstance(saved_artifact, dict) and not current_retry:
                 tag = saved_artifact.get("tag")
                 if not isinstance(tag, str):
@@ -870,19 +1094,24 @@ class InstallerFailureFlow(RepairsFlow):
                     saved_artifact, sort_keys=True
                 ):
                     raise RetrySafetyHold("retry_release_changed")
+                if not is_feed_build_tag(tag):
+                    pin = (entry_id, current)
             service_data = {"entity_id": entity_id}
+            # Stable-only update entities accept their authenticated current
+            # offer through HA's versionless install service.
             # Home Assistant refuses a version for an entity that cannot pick
             # one; a stable-only entity installs its current offer instead.
             if (
                 not current_retry
-                and isinstance(previous.get("target_version"), str)
+                and pin is None
+                and isinstance(target, str)
                 and (
                     state is None
                     or UpdateEntityFeature.SPECIFIC_VERSION
                     & state.attributes.get("supported_features", 0)
                 )
             ):
-                service_data["version"] = previous["target_version"]
+                service_data["version"] = target
 
             @callback
             def _mirror_progress(event: Event[EventStateChangedData]) -> None:
@@ -899,6 +1128,7 @@ class InstallerFailureFlow(RepairsFlow):
             stop_mirror = async_track_state_change_event(
                 self.hass, entity_id, _mirror_progress
             )
+            token = stable_retry_artifact.set(pin)
             try:
                 await self.hass.services.async_call(
                     Platform.UPDATE,
@@ -909,19 +1139,25 @@ class InstallerFailureFlow(RepairsFlow):
             except HomeAssistantError as err:
                 # An update that began after the state was read is refused,
                 # by Home Assistant or by the panel's own operation claim.
-                component = self.hass.data.get(UPDATE_COMPONENT)
-                entity = component.get_entity(entity_id) if component else None
+                state = self.hass.states.get(entity_id)
                 if err.translation_key == "update_busy" or (
-                    entity is not None and entity.in_progress
+                    state is not None and state.attributes.get("in_progress")
                 ):
                     return "retry_panel_busy"
                 raise
             finally:
+                stable_retry_artifact.reset(token)
                 stop_mirror()
             return "_update_completed"
         except RetrySafetyHold as err:
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
             return err.reason
+        except UpdateReportStorageError:
+            # The failed Store cannot record a more recent Retry report.
+            raise
+        except PanelInstallFailureError:
+            # The update entity recorded the new terminal result and owner action.
+            return "retry_failed"
         except Exception as err:
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
             self._retry_reason = await _async_error_message(self.hass, err)
@@ -929,7 +1165,16 @@ class InstallerFailureFlow(RepairsFlow):
 
 
 @callback
-def _start_owed_setup(hass: HomeAssistant, entry_id: str) -> None:
+def _confirm_awaited(hass: HomeAssistant, entry_id: str) -> None:
+    """Try again's reach rule counted the builds a cleared update awaits."""
+    from .device_setup import async_try_again_confirmed_awaited
+
+    async_try_again_confirmed_awaited(hass, entry_id)
+
+
+def _start_owed_setup(
+    hass: HomeAssistant, entry_id: str, *, after: asyncio.Task[Any] | None = None
+) -> None:
     """Run the device setup pass a confirmed update left owed.
 
     Try again is the owner's request for the whole update, its last step
@@ -939,7 +1184,37 @@ def _start_owed_setup(hass: HomeAssistant, entry_id: str) -> None:
 
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is not None:
-        async_start(hass, entry, retry=True)
+        async_start(hass, entry, after=after, retry=True)
+
+
+async def _async_refresh_then_finish_setup(
+    hass: HomeAssistant,
+    issue_id: str,
+    entry_id: str,
+    coordinator: HaPaneldDataUpdateCoordinator,
+) -> bool:
+    """Confirm a saved APK through a refresh, then finish the setup it left owed.
+
+    Only the panel's own proof in that refresh resolves the update Repair. The
+    pass counts as running from now, so Finish setting up never shows while
+    the refresh resolves it; it starts its tries only if that confirmed the
+    update, and otherwise the update keeps what is owed. An owner who cleared
+    or ignored the Repair meanwhile dismissed it; that confirms nothing.
+    Returns whether the update was confirmed.
+    """
+    from .device_setup import update_unconfirmed
+
+    async def confirm() -> bool:
+        await coordinator.async_refresh()
+        return not update_unconfirmed(hass, entry_id)
+
+    # Not started eagerly: the pass is marked running before the refresh
+    # can resolve the Repair.
+    confirmed = hass.async_create_task(
+        confirm(), f"{DOMAIN} confirm {issue_id}", eager_start=False
+    )
+    _start_owed_setup(hass, entry_id, after=confirmed)
+    return await asyncio.shield(confirmed)
 
 
 async def _async_error_message(hass: HomeAssistant, err: Exception) -> str | None:
@@ -990,6 +1265,8 @@ class PanelPermissionFlow(RepairReportFlow):
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await _async_entry_removed(self)
+        if (report := await async_report_choice(self, user_input)) is not None:
+            return report
         errors = {}
         if user_input is not None:
             coordinator = getattr(
@@ -1029,7 +1306,11 @@ class PanelPermissionFlow(RepairReportFlow):
                 errors["base"] = "permissions_unreadable"
         return self.async_show_form(
             step_id="commission_permissions",
-            data_schema=vol.Schema({}),
+            data_schema=(
+                self.failed("commission_permissions", errors["base"])
+                if errors
+                else vol.Schema({})
+            ),
             description_placeholders={"panel": panel_display_name(self.hass, entry)},
             errors=errors,
         )
@@ -1063,9 +1344,16 @@ class AdbAuthorizationFlow(RepairReportFlow):
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await _async_entry_removed(self)
+        if (report := await async_report_choice(self, user_input)) is not None:
+            return report
         panel = panel_display_name(self.hass, entry)
         form = await async_authorize_adb_form(
-            self, entry, panel, user_input, self._adb_authorization
+            self,
+            entry,
+            panel,
+            user_input,
+            self._adb_authorization,
+            failed=partial(self.failed, "authorize_adb"),
         )
         if form is not None:
             return form
@@ -1085,6 +1373,7 @@ class AdbAuthorizationFlow(RepairReportFlow):
             None,
             self._adb_authorization,
             done=True,
+            failed=partial(self.failed, "authorize_adb"),
         )
         if form is not None:
             return form
@@ -1106,6 +1395,11 @@ async def async_create_fix_flow(
         if not isinstance(entry_id, str) or issue_id != root_issue_id(entry_id):
             raise UnknownStep
         return PanelRootLostFlow(entry_id)
+    if issue_id.startswith(f"{ISSUE_RENDERER_BELOW_FLOOR}_"):
+        entry_id = values.get("entry_id")
+        if not isinstance(entry_id, str) or issue_id != floor_issue_id(entry_id):
+            raise UnknownStep
+        return RendererBelowFloorFlow(entry_id)
     if issue_id.startswith(f"{ISSUE_REMOVE_FROM_PANEL}_"):
         entry_id = values.get("entry_id")
         if not isinstance(entry_id, str) or issue_id != removal_issue_id(entry_id):
@@ -1143,4 +1437,6 @@ async def async_create_fix_flow(
         or not isinstance(user_id, str)
     ):
         raise UnknownStep
-    return PanelUserBindingFlow(entry_id, user_id)
+    return PanelUserBindingFlow(
+        entry_id, user_id, former_setup=values.get(ISSUE_DATA_FORMER_SETUP) is True
+    )

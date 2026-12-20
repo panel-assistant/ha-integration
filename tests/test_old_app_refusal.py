@@ -4,11 +4,11 @@ Setup, Repair and update direct the owner to manual recovery while the old
 app remains installed.
 """
 
-import json
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
@@ -19,6 +19,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.app_identity import LEGACY_PACKAGE_ID
@@ -82,10 +83,10 @@ async def test_setup_refuses_an_answering_old_app(
 
 
 @OLD_APP_HEALTHS
-async def test_a_configured_old_app_panel_gets_the_refusal_not_the_move(
+async def test_a_configured_old_app_panel_gets_manual_recovery_guidance(
     hass: HomeAssistant, hass_read_only_user: Any, package: str | None
 ) -> None:
-    """Its manual recovery Repair clears once the new app answers."""
+    """Core renders the recovery route and clears it when the new app answers."""
     entry = _entry(hass, hass_read_only_user.id)
 
     await _set_up(hass, entry, replace(CURRENT, package=package))
@@ -98,14 +99,29 @@ async def test_a_configured_old_app_panel_gets_the_refusal_not_the_move(
     assert refusal.translation_key == "old_app_needs_090"
     assert _issues(hass, entry.entry_id) == {f"old_app_needs_090_{entry.entry_id}"}
 
+    placeholders = refusal.translation_placeholders or {}
+    destination = placeholders["recovery_url"]
+    assert refusal.learn_more_url == destination
+    _assert_old_app_recovery_destination(destination)
+
     translations = await async_get_translations(hass, "en", "issues", {DOMAIN})
     guidance = translations[
         f"component.{DOMAIN}.issues.{refusal.translation_key}.description"
-    ].format(**(refusal.translation_placeholders or {}))
-    assert guidance.index("export settings") < guidance.index("uninstall the old app")
-    assert guidance.index("Import settings") < guidance.index(
-        "sign in to Home Assistant again"
+    ].format(**placeholders)
+    assert f"]({destination})" in guidance
+    steps = (
+        "export settings",
+        "uninstall the old app",
+        "remove this panel's existing Panel Assistant entry",
+        "Add the panel",
+        "Finish the panel's setup page",
+        "submit the form in Home Assistant",
+        "Import settings",
+        "sign in to Home Assistant again",
+        "reconnect the browser",
     )
+    offsets = [guidance.index(step) for step in steps]
+    assert offsets == sorted(offsets)
 
     with _panel(CURRENT):
         await entry.runtime_data.coordinator.async_refresh()
@@ -138,7 +154,16 @@ async def test_updating_an_old_app_panel_installs_nothing(
         await entity.async_install(None, False)
 
     assert raised.value.translation_key == "old_app_needs_090"
-    assert "export settings, uninstall the old app" in str(raised.value)
+    guidance = str(raised.value)
+    steps = (
+        "export settings",
+        "uninstall the old app",
+        "add the panel again",
+        "import settings",
+        "sign in again",
+    )
+    offsets = [guidance.index(step) for step in steps]
+    assert offsets == sorted(offsets)
     route.assert_not_awaited()
 
 
@@ -200,22 +225,45 @@ _TRANSLATIONS = (
     Path(__file__).parents[1] / "custom_components/panel_assistant/translations"
 )
 
+# These locales intentionally retain the reviewed English recovery instructions.
+_RECOVERY_ENGLISH_LOCALES = {"en", "sv", "da", "pt", "nb", "ro", "hu", "zh-Hant", "fi"}
 
-def test_old_app_advice_points_at_the_safe_recovery_steps() -> None:
-    """Every locale points the setup and Repair guidance to manual recovery."""
-    for path in sorted(_TRANSLATIONS.glob("*.json")):
-        strings = json.loads(path.read_text())
-        for section in ("abort", "error"):
-            text = strings["config"][section]["old_app_installed"]
-            assert "{old_app_help_url}" in text, path.name
-            assert "0.9.0" not in text, path.name
-        description = strings["issues"]["old_app_needs_090"]["description"]
-        assert "{recovery_url}" in description, path.name
-        assert LEGACY_PACKAGE_ID in description, path.name
-        assert "0.9.0" not in description, path.name
-        assert "0.9.0" not in strings["exceptions"]["old_app_needs_090"]["message"], (
-            path.name
-        )
+
+@pytest.mark.parametrize(
+    "language", sorted(path.stem for path in _TRANSLATIONS.glob("*.json"))
+)
+async def test_old_app_recovery_links_survive_core_localization(
+    hass: HomeAssistant, language: str
+) -> None:
+    """Core's localized setup and Repair templates keep the manual recovery link."""
+    assert await async_setup_component(hass, DOMAIN, {})
+    prefix = f"component.{DOMAIN}"
+    setup = await async_get_translations(hass, language, "config", {DOMAIN})
+    english_setup = await async_get_translations(hass, "en", "config", {DOMAIN})
+    for section in ("abort", "error"):
+        key = f"{prefix}.config.{section}.old_app_installed"
+        text = setup[key]
+        assert "]({old_app_help_url})" in text
+        assert "0.9.0" not in text
+        assert (text == english_setup[key]) == (language in _RECOVERY_ENGLISH_LOCALES)
+    issues = await async_get_translations(hass, language, "issues", {DOMAIN})
+    key = f"{prefix}.issues.old_app_needs_090.description"
+    description = issues[key]
+    assert "]({recovery_url})" in description
+    assert LEGACY_PACKAGE_ID in description
+    assert "0.9.0" not in description
+    english_issues = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    assert (description == english_issues[key]) == (language == "en")
+
+
+def _assert_old_app_recovery_destination(destination: str) -> None:
+    url = urlsplit(destination)
+    assert (url.scheme, url.netloc, url.path) == (
+        "https",
+        "panel-assistant.io",
+        "/go/repair",
+    )
+    assert parse_qs(url.query).get("issue") == ["old_app_needs_090"]
 
 
 @OLD_APP_HEALTHS
@@ -232,5 +280,6 @@ async def test_the_old_app_abort_carries_its_help_link(
             form["flow_id"], {CONF_ADDRESS: "panel.local"}
         )
     assert result["reason"] == "old_app_installed"
-    assert "old_app_needs_090" in result["description_placeholders"]["old_app_help_url"]
-    assert "old_app_help_url" in form["description_placeholders"]
+    destination = result["description_placeholders"]["old_app_help_url"]
+    _assert_old_app_recovery_destination(destination)
+    assert form["description_placeholders"]["old_app_help_url"] == destination

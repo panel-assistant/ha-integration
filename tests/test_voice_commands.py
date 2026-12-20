@@ -27,7 +27,6 @@ from custom_components.panel_assistant.const import DOMAIN
 
 from . import voice_grammar
 from .test_native import DESCRIPTORS, _setup
-from .test_repository import TRANSLATED_LANGUAGES
 from .test_transport import WsClientFactory
 from .test_transport_commands import Panel, _connect, _entity_id
 
@@ -50,9 +49,21 @@ def aiohttp_client(
     return create_client
 
 
-def test_every_shipped_language_has_a_grammar() -> None:
-    """A missing locale fails here rather than leaving its checks uncollected."""
-    assert set(LANGUAGES) == {"en", *TRANSLATED_LANGUAGES}
+def test_every_supported_sentence_language_has_a_grammar() -> None:
+    """A missing sentence grammar fails even if UI localization is available."""
+    assert set(LANGUAGES) == {
+        "cs",
+        "de",
+        "en",
+        "es",
+        "fr",
+        "it",
+        "nl",
+        "pl",
+        "pt-BR",
+        "uk",
+        "zh-Hans",
+    }
 
 
 def _dutch_2026_12_builtins() -> bool:
@@ -286,7 +297,19 @@ async def test_app_actions_run_on_the_panel_that_heard_them(
     assert _speech(await said) == replies[command]
 
 
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize(
+    ("language", "screen_alias", "utterance"),
+    [
+        (
+            language,
+            voice_grammar.screen_alias(language),
+            voice_grammar.load_samples(language)["builtin"]["screen_off"],
+        )
+        for language in LANGUAGES
+    ]
+    + [("sv", "Skärm", "Släck Skärm")],
+    ids=[*LANGUAGES, "sv"],
+)
 @pytest.mark.timeout(300)
 async def test_turn_off_the_screen_reaches_the_screen_through_its_alias(
     hass: HomeAssistant,
@@ -294,31 +317,27 @@ async def test_turn_off_the_screen_reaches_the_screen_through_its_alias(
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
     language: str,
+    screen_alias: str,
+    utterance: str,
 ) -> None:
-    """A built-in request: Home Assistant's own intent finds the screen by name."""
+    """Home Assistant finds the screen even in a UI locale without a grammar."""
     entry, panel, device_id = await _ready(
         hass,
         hass_ws_client,
         hass_read_only_user,
         hass_read_only_access_token,
         language,
-        receive_timeout=None,
+        receive_timeout=5 if language == "sv" else None,
     )
     screen = _entity_id(hass, entry, "screen")
-    assert (
-        voice_grammar.screen_alias(language)
-        in er.async_get(hass).async_get(screen).aliases
-    )
-    said = _say(
-        hass,
-        voice_grammar.load_samples(language)["builtin"]["screen_off"],
-        language,
-        device_id,
-    )
+    assert screen_alias in er.async_get(hass).async_get(screen).aliases
+    said = _say(hass, utterance, language, device_id)
     sent = await panel.command()
     assert (sent["channel"], sent["value"]) == ("screen", {"on": False})
     await panel.answer(sent["command_id"], "applied")
     result = await said
+    assert result.response.intent is not None
+    assert result.response.intent.intent_type == "HassTurnOff"
     assert (
         result.response.response_type
         == conversation.intent.IntentResponseType.ACTION_DONE

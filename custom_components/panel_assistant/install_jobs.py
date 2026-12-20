@@ -539,7 +539,9 @@ class InstallJobManager:
             and receipt.executor_generation == generation
         }
 
-    async def _async_read_details(self) -> dict[_DetailKey, _ReceiptDetail]:
+    async def _async_read_details(
+        self, *, cold: bool = False
+    ) -> dict[_DetailKey, _ReceiptDetail]:
         existed, corrupt = await self._hass.async_add_executor_job(
             _store_presence, self._detail_store.path
         )
@@ -547,9 +549,14 @@ class InstallJobManager:
             raise InstallJobStoreError
         if not existed:
             return {}
-        return await self._hass.async_add_executor_job(
+        verified = await self._hass.async_add_executor_job(
             _read_durable_details, self._detail_store.path
         )
+        if cold and (data := await self._detail_store.async_load()) is not None:
+            if (entries := _parse_detail_document(data)) != verified:
+                raise InstallJobStoreError
+            return entries
+        return verified
 
     async def _async_load_locked(
         self, *, refresh: bool = False
@@ -568,7 +575,18 @@ class InstallJobManager:
                 loaded = await self._hass.async_add_executor_job(
                     _read_durable_jobs, self._store.path
                 )
-            loaded = _join_details(loaded, await self._async_read_details())
+            # Validate private files before Core can quarantine or migrate them.
+            # Cold loads may see an empty preload for an existing legacy file.
+            cold = refresh and self._jobs is None
+            if (
+                cold
+                and existed
+                and (data := await self._store.async_load()) is not None
+            ):
+                if (jobs := _parse_document(data)) != loaded:
+                    raise InstallJobStoreError
+                loaded = jobs
+            loaded = _join_details(loaded, await self._async_read_details(cold=cold))
             if self._jobs is not None and any(
                 loaded.get(job_id) != self._jobs.get(job_id)
                 for job_id in self._claimed_jobs
@@ -1173,9 +1191,12 @@ class InstallJobManager:
         result_subcode: str | None = None,
         consumed_entry_id: str | None = None,
         home_claim_deferred: bool | None = None,
+        installed_by_job: bool = False,
     ) -> InstallJobReceipt:
         """Advance one receipt with an explicit revision compare-and-swap."""
-        if not isinstance(phase, InstallPhase):
+        if not isinstance(phase, InstallPhase) or not isinstance(
+            installed_by_job, bool
+        ):
             raise InstallJobTransitionError
         if result_code is not None and not isinstance(result_code, InstallResultCode):
             raise InstallJobTransitionError
@@ -1228,6 +1249,12 @@ class InstallJobManager:
                     and phase in {InstallPhase.CONSUMED, InstallPhase.RECOVERY_REQUIRED}
                 )
                 and self._claimed_jobs.get(job_id) != current.executor_generation
+            ):
+                raise InstallJobTransitionError
+
+            if installed_by_job and (
+                current.phase is not InstallPhase.INSTALLING
+                or phase is not InstallPhase.INSTALLED
             ):
                 raise InstallJobTransitionError
 
@@ -1339,6 +1366,7 @@ class InstallJobManager:
                     if home_claim_deferred is None
                     else home_claim_deferred
                 ),
+                installed_by_job=current.installed_by_job or installed_by_job,
             )
             try:
                 _validate_receipt_invariants(updated)

@@ -1,0 +1,376 @@
+"""Exercise the opt-in TLS site through Core HTTP and panel setup handover."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import socket
+import ssl
+from collections.abc import Callable, Iterator
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+from unittest.mock import AsyncMock, Mock
+
+import pytest
+from aiohttp import ClientConnectorCertificateError, ClientSession, web
+from homeassistant.components.http.config import DATA_STORE
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.http import HomeAssistantView
+from homeassistant.helpers.storage import Store
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+from custom_components.panel_assistant import core_http_bindings, local_https
+from custom_components.panel_assistant.client import HaPaneldClient, PanelAddress
+from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.ha_certificate import async_get_ha_certificates
+from custom_components.panel_assistant.ha_url import async_offer_ha_url
+from custom_components.panel_assistant.transport_protocol import (
+    FEATURE_HA_TRUSTED_CERTIFICATES,
+    SETTING_HA_TRUSTED_CERTIFICATES,
+)
+
+_READ_SETUP = HaPaneldClient.async_get_setup_state
+
+
+@pytest.fixture(autouse=True)
+def disable_http_server(socket_enabled: None) -> None:
+    """Allow Core's real listener on a test port."""
+
+
+@pytest.fixture
+def reserved_tcp_port_factory(socket_enabled: None) -> Iterator[Callable[[], int]]:
+    """Return loopback ports that stay reserved until the test ends.
+
+    pytest-asyncio's unused_tcp_port_factory closes its socket before Core or
+    Panel Assistant binds the port, and another xdist worker's connection could
+    take it in between. A bound, non-listening socket with SO_REUSEADDR keeps
+    the kernel from handing the port to anyone else, while the listeners, which
+    also set SO_REUSEADDR, can still bind and listen on it.
+    """
+    held: list[socket.socket] = []
+
+    def reserve() -> int:
+        sock = socket.socket()
+        held.append(sock)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", 0))
+        port: int = sock.getsockname()[1]
+        return port
+
+    yield reserve
+    for sock in held:
+        sock.close()
+
+
+@pytest.fixture
+def hass_storage() -> dict:
+    """Use the real storage layer in this test's isolated config directory."""
+    return {}
+
+
+class ConnectionView(HomeAssistantView):
+    """Report which listener served the request, with Core's auth middleware."""
+
+    url = "/api/test-local-https"
+    name = "api:test-local-https"
+
+    @callback
+    def get(self, request: web.Request) -> web.Response:
+        """Return the direct client and whether the request arrived over TLS."""
+        return web.json_response({"client": request.remote, "secure": request.secure})
+
+
+async def _start(
+    hass: HomeAssistant,
+    primary_port: int,
+    secondary_port: int,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    opt_in: bool = True,
+    allow_loopback: bool = True,
+    bind_host: str = "127.0.0.1",
+    detected: str | None = None,
+) -> None:
+    monkeypatch.setattr(local_https, "PORT", secondary_port)
+    monkeypatch.setattr(
+        "homeassistant.components.http.async_get_source_ip",
+        AsyncMock(
+            return_value=detected or ("127.0.0.1" if allow_loopback else "192.168.1.2")
+        ),
+    )
+    if allow_loopback:
+        # A private LAN interface is not guaranteed in CI. Treat this real
+        # loopback listener as a LAN address, keeping Core's bind and the
+        # address choice, SAN, and handover under test.
+        is_private = core_http_bindings.is_private_panel_address
+        monkeypatch.setattr(
+            core_http_bindings,
+            "is_private_panel_address",
+            lambda address: str(address) == "127.0.0.1" or is_private(address),
+        )
+    if bind_host == "pa-bind.example.test":
+        getaddrinfo = hass.loop.getaddrinfo
+
+        async def resolve(host: str, *args: Any, **kwargs: Any) -> Any:
+            if host == bind_host:
+                host = "127.0.0.1"
+            return await getaddrinfo(host, *args, **kwargs)
+
+        monkeypatch.setattr(hass.loop, "getaddrinfo", resolve)
+    config = {
+        "http": {"server_host": bind_host, "server_port": primary_port},
+        DOMAIN: {"local_https": True} if opt_in else {},
+    }
+    assert await async_setup_component(hass, "http", config)
+    assert hass.http is not None
+    hass.http.register_view(ConnectionView)
+    assert await async_setup_component(hass, DOMAIN, config)
+    await hass.async_start()
+    await hass.async_block_till_done()
+    # Core treats the new YAML port as a trial. Promote it so firing the
+    # renewal timer does not also ask Core to revert and restart.
+    await hass.data[DATA_STORE].async_promote_pending()
+    await hass.config.async_update(internal_url=f"http://127.0.0.1:{primary_port}")
+
+
+async def _handover(
+    hass: HomeAssistant, *, supported: bool = True, alternates: bool = False
+) -> dict[str, str]:
+    features = [FEATURE_HA_TRUSTED_CERTIFICATES] if supported else []
+    status = json.dumps(
+        {"features": features, "warnings": [], "capabilities": []}
+    ).encode()
+    client = HaPaneldClient(Mock(), PanelAddress(host="127.0.0.1", port=8888))
+    client.async_get_setup_state = _READ_SETUP.__get__(client)
+    setup = json.dumps(
+        {"complete": False, "handover": {"supported": True, "alternates": alternates}}
+    ).encode()
+    client._async_get_bounded = AsyncMock(side_effect=[setup, status])
+    post = AsyncMock(return_value=(200, b"{}"))
+    client._async_post_bounded = post
+    assert await async_offer_ha_url(hass, client) == "handed_over"
+    post.assert_awaited_once()
+    assert post.call_args.args[0].path == "/api/v1/config"
+    return post.call_args.args[1]
+
+
+async def _assert_untrusted(
+    hass: HomeAssistant, client: ClientSession, url: str
+) -> None:
+    # The asyncio debug loop logs a reset from the intentionally aborted
+    # server-side handshake. Restore its normal exception handler afterwards.
+    loop = hass.loop
+    original = loop.get_exception_handler()
+    assert original is not None
+
+    reset = asyncio.Event()
+
+    def ignore_rejected_handshake(loop, context):
+        if context.get(
+            "message"
+        ) == "Error on transport creation for incoming connection" and isinstance(
+            context.get("exception"), ConnectionResetError
+        ):
+            reset.set()
+        else:
+            original(loop, context)
+
+    loop.set_exception_handler(ignore_rejected_handshake)
+    try:
+        with pytest.raises(ClientConnectorCertificateError):
+            await client.get(url)
+        if loop.get_debug():
+            await asyncio.wait_for(reset.wait(), timeout=2)
+    finally:
+        loop.set_exception_handler(original)
+
+
+async def _leaf(port: int, trust: ssl.SSLContext) -> bytes:
+    _, writer = await asyncio.open_connection("127.0.0.1", port, ssl=trust)
+    try:
+        return writer.get_extra_info("ssl_object").getpeercert(binary_form=True)
+    finally:
+        writer.close()
+        await writer.wait_closed()
+
+
+@pytest.mark.parametrize(
+    ("bind_host", "detected"),
+    [
+        ("127.0.0.1", "127.0.0.1"),
+        ("127.0.0.1", "192.0.2.10"),
+        ("pa-bind.example.test", "192.0.2.10"),
+    ],
+    ids=["detected-address", "different-explicit-address", "resolved-hostname"],
+)
+async def test_opt_in_serves_core_tls_and_hands_over_only_the_public_authority(
+    hass: HomeAssistant,
+    hass_access_token: str,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+    bind_host: str,
+    detected: str,
+) -> None:
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(
+        hass, primary, secondary, monkeypatch, bind_host=bind_host, detected=detected
+    )
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.ha_url.network.async_get_adapters",
+        AsyncMock(
+            return_value=[
+                {
+                    "default": True,
+                    "ipv4": [{"address": "192.168.1.10"}],
+                    "ipv6": [],
+                }
+            ]
+        ),
+    )
+    handover = await _handover(hass, alternates=True)
+    pem = handover[SETTING_HA_TRUSTED_CERTIFICATES]
+    assert handover == {
+        "ha_setup_handover": "true",
+        "ha_url_handover": f"https://127.0.0.1:{secondary}",
+        SETTING_HA_TRUSTED_CERTIFICATES: pem,
+    }
+    assert pem.startswith("-----BEGIN CERTIFICATE-----")
+    assert "PRIVATE KEY" not in pem
+    identity_path = Path(hass.config.path(".storage", f"{DOMAIN}.local_https"))
+    assert (await asyncio.to_thread(identity_path.stat)).st_mode & 0o777 == 0o600
+    stored = json.loads(await asyncio.to_thread(identity_path.read_text))
+    assert stored["data"]["certificate"] == pem
+    # The private CA is setup-specific. It must not replace a normal HTTP
+    # panel's trust list via the session or ADB certificate-delivery path.
+    assert await async_get_ha_certificates(hass).async_bundle() is None
+
+    tls_url = handover["ha_url_handover"] + ConnectionView.url
+    http_url = f"http://127.0.0.1:{primary}" + ConnectionView.url
+    trust = ssl.create_default_context(cadata=pem)
+    headers = {"Authorization": f"Bearer {hass_access_token}"}
+    async with ClientSession() as client:
+        await _assert_untrusted(hass, client, tls_url)
+        async with client.get(tls_url, ssl=trust) as response:
+            assert response.status == 401
+        async with client.get(tls_url, ssl=trust, headers=headers) as response:
+            assert await response.json() == {"client": "127.0.0.1", "secure": True}
+        async with client.get(http_url, headers=headers) as response:
+            assert await response.json() == {"client": "127.0.0.1", "secure": False}
+
+    assert await _handover(hass, supported=False, alternates=True) == {
+        "ha_setup_handover": "true",
+        "ha_url_handover": f"http://127.0.0.1:{primary}",
+        "ha_url_handover_alternates": f"http://192.168.1.10:{primary}",
+    }
+
+
+async def test_leaf_renewal_keeps_the_port_and_original_trust(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch)
+    handover = await _handover(hass)
+    pem = handover[SETTING_HA_TRUSTED_CERTIFICATES]
+    first = await _leaf(secondary, ssl.create_default_context(cadata=pem))
+    # Force the next due-time check to renew, without otherwise changing the
+    # clock used for actual OpenSSL certificate validity checks.
+    monkeypatch.setattr(local_https, "_ROTATE_BEFORE", timedelta(days=91))
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(days=2))
+    await hass.async_block_till_done()
+    assert await _leaf(secondary, ssl.create_default_context(cadata=pem)) != first
+    assert await _handover(hass) == handover
+
+
+@pytest.mark.parametrize(
+    ("opt_in", "allow_loopback"),
+    [(False, True), (True, False)],
+    ids=["disabled-by-default", "outside-core-bind-scope"],
+)
+async def test_the_handover_keeps_the_original_url_without_a_listening_site(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+    opt_in: bool,
+    allow_loopback: bool,
+) -> None:
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(
+        hass,
+        primary,
+        secondary,
+        monkeypatch,
+        opt_in=opt_in,
+        allow_loopback=allow_loopback,
+    )
+    assert await _handover(hass) == {
+        "ha_setup_handover": "true",
+        "ha_url_handover": f"http://127.0.0.1:{primary}",
+    }
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+
+
+async def test_a_busy_tls_port_does_not_change_core_or_the_handover(
+    hass: HomeAssistant,
+    hass_access_token: str,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def close_connection(
+        _reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        writer.close()
+
+    async with await asyncio.start_server(close_connection, "127.0.0.1", 0) as occupied:
+        primary, secondary = (
+            reserved_tcp_port_factory(),
+            occupied.sockets[0].getsockname()[1],
+        )
+        await _start(hass, primary, secondary, monkeypatch)
+        handover = await _handover(hass)
+        assert handover == {
+            "ha_setup_handover": "true",
+            "ha_url_handover": f"http://127.0.0.1:{primary}",
+        }
+        async with (
+            ClientSession() as client,
+            client.get(
+                handover["ha_url_handover"] + ConnectionView.url,
+                headers={"Authorization": f"Bearer {hass_access_token}"},
+            ) as response,
+        ):
+            assert await response.json() == {"client": "127.0.0.1", "secure": False}
+
+
+@pytest.mark.parametrize(
+    "landed", [True, False], ids=["after-rename", "nothing-written"]
+)
+async def test_a_raised_authority_write_is_judged_by_what_the_disk_holds(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+    landed: bool,
+) -> None:
+    """Core 2027.1 raises a failed write; the authority readback still decides."""
+    write = Store.async_save
+
+    async def raising(self: Store[Any], data: Any) -> None:
+        if self.key != f"{DOMAIN}.local_https":
+            await write(self, data)
+            return
+        if landed:
+            await write(self, data)
+        raise WriteError("controlled failure after the write")
+
+    monkeypatch.setattr(Store, "async_save", raising)
+    await _start(
+        hass, reserved_tcp_port_factory(), reserved_tcp_port_factory(), monkeypatch
+    )
+
+    assert (local_https.async_local_https(hass) is not None) is landed

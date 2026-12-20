@@ -1358,7 +1358,7 @@ async def test_a_failed_read_does_not_prove_a_missing_grant(
         "SYSTEM_ALERT_WINDOW",
         "REQUEST_INSTALL_PACKAGES",
     ):
-        (tmp_path / f"appop.{package_id}.{read_fail}").write_text("deny\n")
+        (tmp_path / f"appop.{package_id}.{read_fail}").write_text("default\n")
     elif read_fail == "enabled_accessibility_services":
         (tmp_path / read_fail).write_text("null\n")
     elif read_fail == "accessibility_enabled":

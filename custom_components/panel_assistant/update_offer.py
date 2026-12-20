@@ -9,6 +9,7 @@ again right before each command that changes the panel.
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextvars import ContextVar, copy_context
 
 from .app_identity import PACKAGE_ID, reports_package
 from .build_feed import BuildFeed, FeedBuild, build_label, feed_release_artifact
@@ -22,11 +23,30 @@ from .feed_coordinator import (
 from .release import ReleaseArtifact, is_feed_build_tag
 from .status import PanelCachedUpdate
 from .update_errors import _update_error
-from .update_policy import build_allowed, feed_build_newer, version_allowed
+from .update_policy import (
+    build_allowed,
+    feed_build_newer,
+    paired_app,
+    prereleases_allowed,
+    version_allowed,
+)
 
 # The first ha-paneld release that can be backed up and sent an app over the LAN.
 # Older panels cannot use this route to receive an authenticated replacement.
 _FIRST_LAN_UPDATE_VERSION = "0.8.6"
+
+# HA's versionless install service runs under the caller's context. Carry the
+# reviewed stable APK through it so a refreshed offer cannot redirect a Retry.
+stable_retry_artifact: ContextVar[tuple[str, ReleaseArtifact] | None] = ContextVar(
+    "stable_retry_artifact", default=None
+)
+
+
+def unpinned[T](func: Callable[[], T]) -> T:
+    """Run ``func`` as if no install were pinned to a build."""
+    context = copy_context()
+    context.run(stable_retry_artifact.set, None)
+    return context.run(func)
 
 
 class UpdateOffer:
@@ -34,12 +54,13 @@ class UpdateOffer:
 
     def __init__(
         self,
+        entry_id: str,
         coordinator: HaPaneldDataUpdateCoordinator,
         feed: BuildFeedCoordinator | None,
         release: StableReleaseCoordinator | None,
         installed_code: Callable[[], int | None],
-        allow_prerelease: Callable[[], bool],
     ) -> None:
+        self._entry_id = entry_id
         self._coordinator = coordinator
         # A signed build feed, when configured. Internal builds
         # share one version name, so they are told apart by build number.
@@ -49,7 +70,6 @@ class UpdateOffer:
         self.release = release
         # The running build number as the entity last read it.
         self._installed_code = installed_code
-        self._allow_prerelease = allow_prerelease
 
     def allowed(self, artifact: ReleaseArtifact) -> bool:
         """Recheck policy and prevent a post-1.0 downgrade before delivery."""
@@ -57,7 +77,7 @@ class UpdateOffer:
             artifact.version,
             artifact.protocol_min,
             artifact.protocol_max,
-            allow_prerelease=self._allow_prerelease(),
+            allow_prerelease=prereleases_allowed(),
         ):
             return False
         snapshot: PanelSnapshot | None = self._coordinator.data
@@ -76,26 +96,56 @@ class UpdateOffer:
         )
 
     async def async_admit(self, artifact: ReleaseArtifact) -> None:
-        """Check current consent for this exact candidate before a fresh command."""
+        """Check this exact candidate against current policy before a fresh command."""
         if not self.allowed(artifact):
             raise _update_error(
                 "update_unavailable", "The requested update is unavailable"
             )
 
     def host_release(self) -> ReleaseArtifact | None:
-        """Choose the newest eligible artifact across the authenticated sources."""
+        """Choose the newest eligible artifact across the authenticated sources.
+
+        An install pinned to the app build this Panel Assistant release
+        declares gets that build while it is still eligible, so a panel that
+        missed it catches up to the rest of the fleet rather than to a newer
+        release of the app alone.
+        """
+        eligible = self._eligible()
+        pin = stable_retry_artifact.get()
+        if (
+            pin is not None
+            and pin[0] == self._entry_id
+            and pin[1] in eligible
+            and _declared(pin[1])
+        ):
+            return pin[1]
+        return max(
+            eligible,
+            key=lambda artifact: (
+                _version_key(artifact.version),
+                artifact.descriptor.version_code if artifact.descriptor else 0,
+            ),
+            default=None,
+        )
+
+    def paired_release(self) -> ReleaseArtifact | None:
+        """The app build this Panel Assistant release declares, if offered."""
+        return next(filter(_declared, self._eligible()), None)
+
+    def _eligible(self) -> list[ReleaseArtifact]:
+        """Every authenticated artifact newer than the panel's app."""
         snapshot: PanelSnapshot | None = self._coordinator.data
         if snapshot is None or is_newer_stable_version(
             _FIRST_LAN_UPDATE_VERSION, snapshot.health.version
         ):
-            return None
+            return []
         if not reports_package(snapshot.health.package, PACKAGE_ID):
             # A panel still on the old app is offered nothing (repairs_upgrade).
-            return None
+            return []
         package_id = PACKAGE_ID
         installed_key = _version_key(snapshot.health.version)
         if installed_key is None:
-            return None
+            return []
         installed_code = snapshot.health.version_code or self._installed_code()
         eligible = []
         if self.feed is not None and self.feed.last_update_success and self.feed.data:
@@ -131,14 +181,7 @@ class UpdateOffer:
                 and code > installed_code
             ):
                 eligible.append(artifact)
-        return max(
-            eligible,
-            key=lambda artifact: (
-                _version_key(artifact.version),
-                artifact.descriptor.version_code if artifact.descriptor else 0,
-            ),
-            default=None,
-        )
+        return eligible
 
     def adb_artifact(self) -> ReleaseArtifact | None:
         """The offered build, when it carries the details an ADB install needs."""
@@ -200,3 +243,11 @@ class UpdateOffer:
         if snapshot is None:
             return None
         return snapshot.health.package
+
+
+def _declared(artifact: ReleaseArtifact) -> bool:
+    """Whether this is the declared app build, not a feed test build."""
+    return not is_feed_build_tag(artifact.tag) and paired_app(
+        artifact.version,
+        artifact.descriptor.version_code if artifact.descriptor else None,
+    )

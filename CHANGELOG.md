@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 Each section is what Home Assistant shows in its update dialog: a short, friendly summary, a few highlights and a link to the full notes on [panel-assistant.io](https://panel-assistant.io/go/release-notes). The full notes, including every pre-release, are kept on the website. From 1.0.0 onward; earlier sections are the full notes as they were released.
 
+## 1.1.0-rc1
+
+- **Battery entities for battery-backed panels (thanks, deadlypantsd).** Panels with a real battery expose level, charging status, external power, temperature and health in Home Assistant; wall-mounted panels without a real battery stay clean.
+
+- **Panel logs resume after a Home Assistant restart.** Compatible panels can retain pending logs and replay them after reconnecting. Panel Assistant remembers accepted batches across restarts so a lost acknowledgement does not write those records again.
+- **The sidebar shows when Panel Assistant has an update.** An icon beside the version in the sidebar's title says when a new release is available, or when an installed update is waiting for Home Assistant to restart, with a button to install it or restart.
+- **Two more panel settings as entities.** Each panel offers Hide Android system bars (a switch) and Touch inactivity delay (a number, in seconds) as configuration entities, created disabled.
+- **Auto sleep asks less of Home Assistant.** Panel Assistant works out each room's presence sensors and their week of history once for every panel, instead of each panel reading Home Assistant's registries and history itself after almost every change.
+- **Send a report from a Repair that keeps failing.** When a Repair's Submit fails, the same page offers Send to the developer and Support report beside trying again, and the report lists what failed.
+
+To receive pre-release updates, [open Panel Assistant in Marketplace or HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=panel-assistant&repository=ha-integration) and enable pre-releases for the repository.
+
 ## 1.0.10 - 2026-12-16
 
 Panel Assistant 1.0.10 fixes problems owners reported with 1.0.9, most importantly setup on rooted panels, and includes the 1.0.10 Android app.

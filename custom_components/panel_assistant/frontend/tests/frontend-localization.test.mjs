@@ -1,18 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frontendLocale, frontendMessages, installerLocale, formatFrontendMessage, ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
+import { frontendLocale, frontendMessages, installerLocale, formatFrontendMessage, formatFrontendPlural, ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
 import { FRONTEND_TRANSLATIONS } from '../src/translations/index.mjs';
 
 test('every admitted frontend catalogue preserves English coverage and placeholders', () => {
-  assert.deepEqual(Object.keys(FRONTEND_TRANSLATIONS).sort(), ['en', 'cs', 'de', 'es', 'fr', 'it', 'nl', 'pl', 'pt-BR', 'uk', 'zh-Hans'].sort());
+  assert.deepEqual(Object.keys(FRONTEND_TRANSLATIONS).sort(), ['en', 'cs', 'da', 'de', 'es', 'fi', 'fr', 'hu', 'it', 'nb', 'nl', 'pl', 'pt', 'pt-BR', 'ro', 'sv', 'uk', 'zh-Hans', 'zh-Hant'].sort());
   const frozen = ['Home Assistant', 'Panel Assistant', 'ha-paneld', 'USB', 'Chrome', 'Edge', 'GitHub', 'Pickles'];
   const count = (text, literal) => text.split(literal).length - 1;
   for (const [language, catalogue] of Object.entries(FRONTEND_TRANSLATIONS)) {
     for (const [group, english] of Object.entries(ENGLISH_MESSAGES)) {
-      assert.deepEqual(Object.keys(catalogue[group]).sort(), Object.keys(english).sort(), `${language}.${group}`);
-      assert.deepEqual(frontendMessages(group, language), catalogue[group], `${language}.${group} must not silently fall back`);
-      for (const [key, source] of Object.entries(english)) {
-        const target = catalogue[group][key];
+      const expected = catalogue[group];
+      const requiredKeys = keys => keys.filter(key => !key.includes('.')).sort();
+      assert.deepEqual(requiredKeys(Object.keys(expected)), requiredKeys(Object.keys(english)), `${language}.${group}`);
+      assert.deepEqual(frontendMessages(group, language), expected, `${language}.${group} must not silently fall back`);
+      for (const [key, target] of Object.entries(catalogue[group])) {
+        assert.ok(Object.hasOwn(english, key), `Unknown key ${language}.${group}.${key}`);
+        const source = english[key];
         assert.equal(typeof target, 'string');
         if (source) assert.ok(target.length > 0, `${language}.${group}.${key} is empty`);
         for (const literal of frozen.filter(value => source.includes(value))) assert.equal(count(target, literal), count(source, literal), `${language}.${group}.${key} changed ${literal}`);
@@ -20,8 +23,28 @@ test('every admitted frontend catalogue preserves English coverage and placehold
     }
   }
 });
-test('locale lookup accepts Czech regions and Brazilian Portuguese while other Portuguese signals fall back', () => {
-  for (const [signal, expected] of [['cs', 'cs'], ['cs-CZ', 'cs'], ['cs_CZ-u-ca-gregory', 'cs'], [' PT_br ', 'pt-BR'], ['pt-BR-u-nu-latn', 'pt-BR'], ['pt', 'en'], ['pt-PT', 'en'], ['pt-PT-u-nu-latn', 'en'], ['pt-BRavo', 'en'], ['nl-NL', 'nl'], ['pl-PL', 'pl'], ['uk-UA', 'uk'], ['de-DE', 'de'], ['es_MX', 'es'], ['zh-CN', 'zh-Hans'], ['zh-CN-u-nu-hanidec', 'zh-Hans'], ['zh-SG-u-ca-chinese', 'zh-Hans'], ['zh-Hans-CN', 'zh-Hans'], ['zh-TW', 'en'], ['zh-TW-u-nu-hanidec', 'en'], ['zh-Hant-CN', 'en'], ['ja', 'en'], [null, 'en']]) assert.equal(frontendLocale(signal), expected);
+test('locale lookup preserves distinct Portuguese and Chinese catalogue choices', () => {
+  const signals = {
+    pt: ['pt', 'PT_pt', 'pt-PT-u-nu-latn'],
+    'pt-BR': [' PT_br ', 'pt-BR-u-nu-latn'],
+    'zh-Hans': ['zh', 'zh-CN', 'zh-CN-u-nu-hanidec', 'zh-SG-u-ca-chinese', 'zh-Hans-CN', 'zh-Hans-TW'],
+    'zh-Hant': ['zh-Hant', 'zh-Hant-CN', 'zh-Hant-TW', 'zh-TW-u-nu-hanidec', 'zh-HK', 'zh-MO'],
+    en: ['pt-BRavo', 'pt-AO', 'zh-JP', 'nn', 'nn-NO', 'ja', '', null],
+  };
+  for (const [language, aliases] of Object.entries(signals)) {
+    for (const alias of aliases) assert.equal(frontendLocale(alias), language, String(alias));
+  }
+});
+test('locale lookup accepts regional aliases for the other supported catalogues', () => {
+  const signals = {
+    cs: ['cs', 'cs-CZ', 'cs_CZ-u-ca-gregory'],
+    da: ['da-DK'], de: ['de-DE'], es: ['es_MX'], fi: ['fi-FI'], hu: ['hu-HU'],
+    nb: ['nb', 'nb-NO', 'no', 'no-NO'], nl: ['nl-NL'], pl: ['pl-PL'], ro: ['ro-RO'],
+    sv: ['sv-SE', 'sv-FI'], uk: ['uk-UA'],
+  };
+  for (const [language, aliases] of Object.entries(signals)) {
+    for (const alias of aliases) assert.equal(frontendLocale(alias), language, alias);
+  }
 });
 test('standalone installer uses explicit inherited language, then browser language, then English', () => {
   assert.equal(installerLocale({ search: '?lang=it-IT' }, { language: 'de' }), 'it');
@@ -30,7 +53,10 @@ test('standalone installer uses explicit inherited language, then browser langua
     assert.equal(installerLocale({ search: '' }, { language }), language);
   }
   assert.equal(installerLocale({ search: '?lang=ja' }, { language: 'de' }), 'en');
-  assert.equal(installerLocale({ search: '?lang=pt-PT' }, { language: 'pt-BR' }), 'en');
+  assert.equal(installerLocale({ search: '?lang=pt-PT' }, { language: 'pt-BR' }), 'pt');
+  assert.equal(installerLocale({ search: '?lang=zh-Hant-HK' }, { language: 'zh-CN' }), 'zh-Hant');
+  assert.equal(installerLocale({ search: '?lang=pt-BRavo' }, { language: 'pt-BR' }), 'en');
+  assert.equal(installerLocale({ search: '' }, { languages: ['no-NO'], language: 'nn-NO' }), 'nb');
   assert.equal(installerLocale({ search: '' }, { languages: ['fr-CA'], language: 'de' }), 'fr');
   assert.equal(installerLocale({ search: '' }, { language: 'ja' }), 'en');
 });
@@ -41,4 +67,27 @@ for (const language of ['cs', 'pt-BR', 'de', 'nl', 'pl', 'uk']) test(`${language
   for (const key of ['opening', 'restarting', 'versionLabel', 'admin']) assert.equal(messages[key], ENGLISH_MESSAGES.sidebar[key]);
   assert.deepEqual(frontendMessages('sidebar', 'ja', fixture), ENGLISH_MESSAGES.sidebar);
   assert.equal(formatFrontendMessage('{panel} and {panel}', { panel: '<b>$&</b>' }), '<b>$&</b> and <b>$&</b>');
+});
+
+test('a literal singular stays at one and a count-safe form can cover Ukrainian 21', () => {
+  const catalogue = { uk: { backups: { backupsOne: 'Literal 1', backupsMany: 'Generic {count}' } } };
+  const text = count => formatFrontendPlural(frontendMessages('backups', 'uk-UA', catalogue), 'backups', 'backupsMany', count, { count });
+  assert.equal(text(1), 'Literal 1');
+  assert.equal(text(21), 'Generic 21');
+  catalogue.uk.backups['backups.one'] = 'Singular {count}';
+  assert.equal(text(1), 'Literal 1');
+  assert.equal(text(21), 'Singular 21');
+  catalogue.uk.backups['backups.one'] = 'Singular {bad}';
+  assert.equal(text(21), 'Generic 21');
+  delete catalogue.uk.backups.backupsMany;
+  assert.equal(text(21), '21 backups kept');
+});
+
+test('the Portuguese sidebar catalogues retain their own plural rules at zero', () => {
+  const backups = { 'backups.one': 'One {count}', backupsMany: 'Other {count}' };
+  const catalogues = { pt: { backups }, 'pt-BR': { backups } };
+  const text = language => formatFrontendPlural(frontendMessages('backups', language, catalogues),
+    'backups', 'backupsMany', 0, { count: 0 });
+  assert.equal(text('pt-PT'), 'Other 0');
+  assert.equal(text('pt-BR'), 'One 0');
 });

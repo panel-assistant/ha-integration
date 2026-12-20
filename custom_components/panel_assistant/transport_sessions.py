@@ -20,7 +20,6 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.messages import event_message
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -45,9 +44,7 @@ from .transport_protocol import (
     OUTCOME_APPLIED,
     OUTCOMES_WITH_CODE,
     REASON_SUPERSEDED,
-    REASON_UPDATE_POLICY_CHANGED,
 )
-from .update_policy import prereleases_allowed
 from .voice_stream import async_get_voice_stream
 
 if TYPE_CHECKING:
@@ -75,9 +72,75 @@ def signal_session_changed(entry_id: str) -> str:
     return f"{DOMAIN}_transport_session_{entry_id}"
 
 
+# Fired, for any entry, with what the Panel Assistant sidebar shows changing:
+# (entry_id or None, topic). Topic SIDEBAR_SESSION means the entry's session
+# opened, closed or announced a restart; other topics are named by their
+# senders (sidebar_updates.py).
+SIGNAL_SIDEBAR: Final = f"{DOMAIN}_sidebar"
+SIDEBAR_SESSION: Final = "session"
+SIDEBAR_CATALOG: Final = "catalog"
+# What a sidebar tab shows that changes outside the panel list: the fleet log
+# policy, the known-panel search switch, the profile library, the kept panel
+# backups, the fleet gesture map, the voice settings, the built-in renderer
+# settings and the System settings.
+SIDEBAR_TOPICS: Final = frozenset(
+    {
+        "logs",
+        "search",
+        "profiles",
+        "backups",
+        "gestures",
+        "voice",
+        "renderer",
+        "system",
+    }
+)
+
+
+@callback
+def async_sidebar_changed(hass: HomeAssistant, topic: str) -> None:
+    """Tell every open sidebar that what one of its tabs shows has changed."""
+    assert topic in SIDEBAR_TOPICS
+    async_dispatcher_send(hass, SIGNAL_SIDEBAR, None, topic)
+
+
+# Requests that only read a panel's profile catalogue. Any other profiles
+# request, and a restore, may change it (the app's ProfileRoutes and
+# ManagedProfileOperations); an unknown one is counted as a change, which
+# costs the sidebar one read of that panel, never a stale view.
+PROFILE_READS: Final = frozenset(
+    {
+        "profiles",
+        "profiles.managed_status",
+        "profiles.revision",
+        "profiles.report",
+        "profiles.schema",
+        "profiles.drivers",
+        "profiles.template",
+        "profiles.device_draft",
+        "profiles.preview",
+        "profiles.validate",
+        "profiles.compare",
+        "profiles.probe",
+    }
+)
+
+
+def writes_catalog(op: Any) -> bool:
+    """Return whether a management request may change the panel's profile catalogue."""
+    return isinstance(op, str) and (
+        op == "restore" or (op.startswith("profiles.") and op not in PROFILE_READS)
+    )
+
+
 def signal_observations(entry_id: str) -> str:
     """Return the signal fired with the channels a report changed."""
     return f"{DOMAIN}_transport_observations_{entry_id}"
+
+
+def signal_gesture(entry_id: str) -> str:
+    """Signal a counted gesture with its resolved action and session user ID."""
+    return f"{DOMAIN}_gesture_{entry_id}"
 
 
 def signal_event(entry_id: str) -> str:
@@ -117,7 +180,6 @@ class PanelSession:
     connection: ActiveConnection
     subscription_id: int
     user_id: str
-    protocol: int
     app_version: str
     app_version_code: int
     contract_digest: str
@@ -126,9 +188,9 @@ class PanelSession:
     opened_at: datetime
     # The address the panel's connection came from, as Home Assistant saw it:
     # the peer of the WebSocket, or the forwarded address behind a trusted
-    # proxy. It is where the panel can be reached only once a health read
-    # there has proved the same identity, which the coordinator does before
-    # adopting it. Never shown: an address identifies a network.
+    # proxy. The coordinator checks the installation identity before adopting
+    # a session address and verifies outbound reachability separately when a
+    # job needs it. Never shown: an address identifies a network.
     remote: str | None = field(default=None, repr=False)
     addresses: tuple[str, ...] = field(default=(), repr=False)
     http_port: int | None = field(default=None, repr=False)
@@ -149,19 +211,45 @@ class PanelSession:
     closed_at: datetime | None = None
     # Why it ended: a reason sent to the panel, or the connection closing.
     close_reason: str | None = None
-    # The channel granted for this live session. A changed option revokes it.
-    prerelease_panel_builds: bool | None = None
     # The sidebar subscriptions relayed on this session, by the panel's
     # subscription ID (see ``ui_relay.py``). Each ends with the session.
     ui_relays: dict[str, list[Any]] = field(default_factory=dict)
-    # Whether this session may hand support reports to Panel Assistant.
-    support_report: bool = False
     # The panel's Sendspin client id, when ``voice_stream_session`` was granted.
     voice_stream_client_id: str | None = None
     # The log grant and saved offer belong to this accepted session only.
     log_sources: dict[str, int] = field(default_factory=dict)
+    log_stream: str | None = None
     saved_log_sink: dict[str, Any] | None = None
+    # The shared-settings offer from hello (None: no offer), and the revision
+    # this session's panel last answered applied (protocol section 25).
+    shared_settings_offer: dict[str, Any] | None = None
+    shared_settings_applied: int | None = None
+    managed_profiles_offer: dict[str, int] | None = None
+    # Whether this session may hand support reports to Panel Assistant.
+    support_report: bool = False
+    # Whether this session may hand wake clips to Panel Assistant (section 29).
+    wake_clips: bool = False
+    notification_audio: bool = False
+    # Whether this session follows the central voice settings (hello field
+    # ``voice_central``, only with ``management``).
+    voice_central: bool = False
+    # Whether this session follows the central built-in renderer settings
+    # (hello field ``renderer_central``, only with ``management``).
+    renderer_central: bool = False
+    # Whether this session follows the central System settings (hello field
+    # ``system_central``, only with ``management``).
+    system_central: bool = False
+    # The hello's screen_access offer ({"view", "control"}); None from an older app.
+    screen_access: dict[str, bool] | None = None
+    # The Bluetooth source granted in the hello result; None without a grant.
+    bluetooth_source: str | None = None
+    # One bounded native filter status, diagnostic only and live-session scoped.
+    filter_status: dict[str, Any] | None = None
+    # This session has reported the fingerprint introduced with approval-free backup.
+    backup_approval_free: bool = False
     app_package: str = PACKAGE_ID
+    # Only the next snapshot on this connection may use a slower reply.
+    snapshot_rtt: float = 0.0
     # Commands sent and still waited for, by command ID.
     pending: dict[str, PendingCommand] = field(default_factory=dict)
     # Commands whose wait ended without a final outcome, oldest first.
@@ -181,10 +269,41 @@ class PanelSession:
     # The app answered ``unknown_command`` to a typed helper command: this
     # session uses shell text from then on. ``expired`` never sets it.
     local_adb_commands_disabled: bool = False
+    # The Home Assistant facts sections last sent (hello or push), the push ops
+    # still being sent, and whether the app refused ``ha_facts.update`` as
+    # unknown, after which this session is never sent it again.
+    ha_facts_sent: dict[str, Any] = field(default_factory=dict, repr=False)
+    ha_facts_in_flight: set[str] = field(default_factory=set, repr=False)
+    ha_facts_update_disabled: bool = False
+    # The panel's Auto sleep inputs (None: it asks for no presence result),
+    # the result it is computed under, the digest it was last sent, whether a
+    # push is being sent, and whether the app refused ``presence.update``.
+    presence_request: dict[str, Any] | None = field(default=None, repr=False)
+    presence_key: tuple[str, ...] | None = field(default=None, repr=False)
+    presence_sent: str | None = field(default=None, repr=False)
+    presence_in_flight: bool = field(default=False, repr=False)
+    presence_update_disabled: bool = False
+    # The same for the room lights that count as presence (None: it asks for
+    # no lights result); a lights result has no shared key, so none is kept.
+    lights_request: dict[str, Any] | None = field(default=None, repr=False)
+    lights_sent: str | None = field(default=None, repr=False)
+    lights_in_flight: bool = field(default=False, repr=False)
+    lights_update_disabled: bool = False
+    # What the panel states it supports without a grant (hello ``features``).
+    features: frozenset[str] = frozenset()
+    # The last accepted bundle, whether delivery is in progress, and the last
+    # refused bundle. A renewal can still be delivered after a refusal.
+    ha_certificates_sent: str | None = field(default=None, repr=False)
+    ha_certificates_busy: bool = field(default=False, repr=False)
+    ha_certificates_refused: str | None = field(default=None, repr=False)
 
     def count(self, name: str) -> None:
         """Count one command fact for diagnostics."""
         self.command_counts[name] = self.command_counts.get(name, 0) + 1
+
+
+class ManagementSessionUnavailable(HomeAssistantError):
+    """The local management preflight ended before sending a command."""
 
 
 @dataclass(slots=True)
@@ -215,6 +334,9 @@ class PendingCommand:
     # Run once a command no longer waited for is finally answered, or can no
     # longer be (its session ended, or it was forgotten for a newer one).
     on_settled: Callable[[], None] | None = None
+    # Observe a terminal result synchronously, even after its waiter was cancelled.
+    on_outcome: Callable[[CommandOutcome], None] | None = None
+    # Run on every reply recorded for it, interim or final, on time or late.
     on_reply: Callable[[], None] | None = None
 
     def settle(self) -> None:
@@ -248,15 +370,20 @@ class TransportSessions:
         self._by_entry: dict[str, PanelSession] = {}
         self._by_token: dict[str, PanelSession] = {}
         self._last_by_entry: dict[str, PanelSession] = {}
-        # Approval prompts each entry's panel has shown, across its sessions.
-        self.approval_prompts: dict[str, int] = {}
         # Each entry's last synced session, held after it ends until a newer
         # session completes its full sync or SESSION_LOST_GRACE passes, so a
         # reconnect never shows the panel's entities as unavailable.
         self._held: dict[str, PanelSession] = {}
         self._held_timers: dict[str, CALLBACK_TYPE] = {}
         self._restart: dict[str, RestartNotice] = {}
-        self._restart_timers: dict[str, asyncio.TimerHandle] = {}
+        self._restart_timers: dict[str, CALLBACK_TYPE] = {}
+        # Each entry's profile catalogue revision as Panel Assistant knows it:
+        # it moves when a session opens (an app start can change the
+        # catalogue) and after each request that may change it. Every change
+        # to a panel's catalogue is one or the other.
+        self._catalog: dict[str, int] = {}
+        # Approval prompts each entry's panel has shown, across its sessions.
+        self.approval_prompts: dict[str, int] = {}
 
     @callback
     def broadcast_lifecycle(self, lifecycle: dict[str, Any]) -> None:
@@ -287,13 +414,18 @@ class TransportSessions:
         """Replace a notice and schedule its state change at expiry."""
         previous = self._restart_timers.pop(entry_id, None)
         if previous is not None:
-            previous.cancel()
+            previous()
         notice = RestartNotice(
             scope, reason, remaining_ms, self._hass.loop.time() + remaining_ms / 1000
         )
         self._restart[entry_id] = notice
-        self._restart_timers[entry_id] = self._hass.loop.call_later(
-            remaining_ms / 1000, self.clear_restart_notice, entry_id
+
+        @callback
+        def _expire(_now: datetime) -> None:
+            self.clear_restart_notice(entry_id)
+
+        self._restart_timers[entry_id] = async_call_later(
+            self._hass, remaining_ms / 1000, _expire
         )
         self._changed(entry_id)
 
@@ -302,9 +434,19 @@ class TransportSessions:
         """Forget a returned or timed-out panel's notice."""
         timer = self._restart_timers.pop(entry_id, None)
         if timer is not None:
-            timer.cancel()
+            timer()
         if self._restart.pop(entry_id, None) is not None:
             self._changed(entry_id)
+
+    def catalog_revision(self, entry_id: str) -> int:
+        """Return the entry's catalogue revision as Panel Assistant has seen it."""
+        return self._catalog.get(entry_id, 0)
+
+    @callback
+    def catalog_changed(self, entry_id: str) -> None:
+        """Count a possible change to the entry's profile catalogue."""
+        self._catalog[entry_id] = self._catalog.get(entry_id, 0) + 1
+        async_dispatcher_send(self._hass, SIGNAL_SIDEBAR, entry_id, SIDEBAR_CATALOG)
 
     def get(self, entry_id: str) -> PanelSession | None:
         """Return the entry's live session, if any."""
@@ -331,6 +473,7 @@ class TransportSessions:
     def forget_entry(self, entry_id: str) -> None:
         """Drop a removed entry's ended session."""
         self._last_by_entry.pop(entry_id, None)
+        self._catalog.pop(entry_id, None)
         self._release(entry_id)
         self.clear_restart_notice(entry_id)
 
@@ -359,6 +502,7 @@ class TransportSessions:
         self._last_by_entry.pop(session.entry_id, None)
         self._by_entry[session.entry_id] = session
         self._by_token[session.token] = session
+        self._catalog[session.entry_id] = self._catalog.get(session.entry_id, 0) + 1
         session.connection.subscriptions[session.subscription_id] = (
             self._teardown_callback(session)
         )
@@ -393,9 +537,11 @@ class TransportSessions:
     @callback
     def close_entry(self, entry_id: str, reason: str) -> None:
         """End an entry's session, if it has one; the entry is going away."""
+        released = self._release(entry_id)
         if (session := self._by_entry.get(entry_id)) is not None:
             self.close(session, reason, hold=False)
-        self._release(entry_id)
+        elif released:
+            self._changed(entry_id)
 
     @callback
     def close_user(self, user_id: str, reason: str) -> None:
@@ -441,12 +587,14 @@ class TransportSessions:
         self._by_token.pop(session.token, None)
         session.closed_at = dt_util.utcnow()
         session.close_reason = reason
+        session.filter_status = None
         self._last_by_entry[session.entry_id] = session
         # A command is never sent again on a later session, so every command
         # still waited for fails now.
         for command in session.pending.values():
             if not command.future.done():
                 command.future.set_result(None)
+            command.settle()
         session.pending.clear()
         late = list(session.late.values())
         session.late.clear()
@@ -462,6 +610,8 @@ class TransportSessions:
             voice_stream := async_get_voice_stream(self._hass)
         ):
             voice_stream.detach(session.token)
+        if session.backup_approval_free:
+            async_sidebar_changed(self._hass, "backups")
         return True
 
     def _hold(self, session: PanelSession) -> None:
@@ -479,31 +629,18 @@ class TransportSessions:
             self._hass, SESSION_LOST_GRACE, _expire
         )
 
-    def _release(self, entry_id: str) -> None:
-        self._held.pop(entry_id, None)
+    def _release(self, entry_id: str) -> bool:
+        held = self._held.pop(entry_id, None)
         if (timer := self._held_timers.pop(entry_id, None)) is not None:
             timer()
+        return held is not None
 
     @callback
     def _changed(self, entry_id: str) -> None:
+        # The sidebar first: it reads the session table, which is already
+        # current, and so is told once rather than after every entry listener.
+        async_dispatcher_send(self._hass, SIGNAL_SIDEBAR, entry_id, SIDEBAR_SESSION)
         async_dispatcher_send(self._hass, signal_session_changed(entry_id))
-
-
-@callback
-def async_apply_update_policy(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """End a live session whose update grant is no longer current.
-
-    Every change to an entry calls this, binding writes included, so it acts
-    only on a real change. The panel sends hello again and is granted anew.
-    """
-    sessions = async_get_sessions(hass)
-    session = sessions.get(entry.entry_id)
-    if (
-        session is not None
-        and session.prerelease_panel_builds is not None
-        and session.prerelease_panel_builds != prereleases_allowed(entry)
-    ):
-        sessions.close(session, REASON_UPDATE_POLICY_CHANGED)
 
 
 def _iso(moment: datetime | None) -> str | None:
@@ -557,7 +694,6 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
     return {
         "connected": sessions.get(entry_id) is session,
         "closed_at": _iso(session.closed_at),
-        "protocol": session.protocol,
         "app_version": session.app_version,
         "app_version_code": session.app_version_code,
         "contract_digest": session.contract_digest,
@@ -569,6 +705,11 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
         "observations": len(session.observations),
         "rejected_observations": session.rejected_observations,
         "events_received": session.events_received,
+        "shared_settings": {
+            "offered": session.shared_settings_offer is not None,
+            "applied_revision": session.shared_settings_applied,
+        },
+        "managed_profiles": {"offered": session.managed_profiles_offer is not None},
         # The voice setting the permissions Repair judges the microphone by;
         # None until the panel reports one this session. Its capture error is
         # the panel's own text, so only the microphone Repair carries it.
@@ -585,6 +726,24 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
 def _command_error(translation_key: str | None) -> HomeAssistantError:
     return HomeAssistantError(
         translation_domain=DOMAIN, translation_key=translation_key
+    )
+
+
+def _no_answer_error() -> HomeAssistantError:
+    """``panel_unavailable`` for a sent request that got no answer at all.
+
+    The same error as a reply that came back unusable, so reports and callers
+    see no difference; ``no_answer`` lets a caller tell the two apart.
+    """
+    err = _command_error(ERR_PANEL_UNAVAILABLE)
+    err.no_answer = True  # type: ignore[attr-defined]
+    return err
+
+
+def no_answer(err: BaseException) -> bool:
+    """Whether a session request failed because nothing answered it."""
+    return isinstance(err, ManagementSessionUnavailable) or getattr(
+        err, "no_answer", False
     )
 
 
@@ -661,7 +820,20 @@ async def async_manage(
     management is not entity state, so no full sync is required. Any outcome
     but applied raises its translated error.
     """
-    timeout = MANAGE_TIMEOUT if op == MANAGE_SNAPSHOT else COMMAND_TIMEOUT
+    timeout = COMMAND_TIMEOUT
+    if op == MANAGE_SNAPSHOT:
+        # Allow jitter up to twice the normal wait. Silence restores the
+        # normal budget. A late reply can teach timing, never supply data.
+        timeout = max(MANAGE_TIMEOUT, min(2 * session.snapshot_rtt, 2 * MANAGE_TIMEOUT))
+        session.snapshot_rtt = 0.0
+        started = hass.loop.time()
+
+        def remember_rtt(reply: CommandOutcome) -> None:
+            if reply.outcome == OUTCOME_APPLIED:
+                session.snapshot_rtt = hass.loop.time() - started
+
+        fields.setdefault("on_outcome", remember_rtt)
+
     outcome = await async_manage_outcome(
         hass, session, op, timeout, on_reply=on_reply, **fields
     )
@@ -682,6 +854,8 @@ async def async_manage_outcome(
     *,
     approval_seconds: float = 0,
     wait_for_approval: bool = True,
+    deadline_ms: int = COMMAND_DEADLINE_MS,
+    on_outcome: Callable[[CommandOutcome], None] | None = None,
     on_reply: Callable[[], None] | None = None,
     **fields: Any,
 ) -> CommandOutcome:
@@ -694,7 +868,7 @@ async def async_manage_outcome(
     if async_get_sessions(hass).get(session.entry_id) is not session or not (
         session_manages(session)
     ):
-        raise HomeAssistantError(
+        raise ManagementSessionUnavailable(
             translation_domain=DOMAIN, translation_key=ERR_PANEL_UNAVAILABLE
         )
     return await async_deliver(
@@ -704,8 +878,10 @@ async def async_manage_outcome(
         {"op": op, **fields},
         wait_seconds,
         kind="manage",
+        deadline_ms=deadline_ms,
         approval_seconds=approval_seconds,
         wait_for_approval=wait_for_approval,
+        on_outcome=on_outcome,
         on_reply=on_reply,
     )
 
@@ -723,6 +899,7 @@ async def async_deliver(
     approval_seconds: float = 0,
     wait_for_approval: bool = True,
     on_settled: Callable[[], None] | None = None,
+    on_outcome: Callable[[CommandOutcome], None] | None = None,
     on_reply: Callable[[], None] | None = None,
 ) -> CommandOutcome:
     """Send one event on a session once and wait for its final outcome.
@@ -731,7 +908,9 @@ async def async_deliver(
     window plus the original response budget after it arrived. The panel may
     poll expiry or start work just before expiry, then deliver its final answer.
     ``on_settled`` runs if the wait ends first and the command is kept: when its
-    final outcome arrives late, or never can.
+    final outcome arrives late, or never can. It also runs when the session ends
+    while waiting. ``on_outcome`` observes a terminal result before the waiter
+    resumes, including results delivered after cancellation.
     """
     if command_id is None:
         command_id = secrets.token_urlsafe(24)
@@ -739,6 +918,7 @@ async def async_deliver(
         channel=label,
         future=hass.loop.create_future(),
         on_settled=on_settled,
+        on_outcome=on_outcome,
         on_reply=on_reply,
     )
     session.pending[command_id] = command
@@ -770,19 +950,23 @@ async def async_deliver(
     except TimeoutError:
         if not future.done():
             session.count("timed_out")
-            raise _command_error(
-                ERR_APPROVAL_PENDING
-                if command.approval_pending
-                else ERR_PANEL_UNAVAILABLE
-            ) from None
+            if command.approval_pending:
+                raise _command_error(ERR_APPROVAL_PENDING) from None
+            raise _no_answer_error() from None
         result = future.result()
     finally:
         # The wait is over: a late interim answer has no timeout left to extend.
         command.on_interim = None
         if not future.done():
             _stop_waiting(session, command_id)
+        # Sent, so the panel may have acted on it whatever answer came back.
+        if kind == "manage" and writes_catalog(fields.get("op")):
+            async_get_sessions(hass).catalog_changed(session.entry_id)
 
     if result is None:
         session.count("session_ended")
-        raise _command_error(ERR_PANEL_UNAVAILABLE)
+        # A panel that answered "pending approval" first did answer.
+        if command.approval_pending:
+            raise _command_error(ERR_PANEL_UNAVAILABLE)
+        raise _no_answer_error()
     return result

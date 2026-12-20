@@ -30,10 +30,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import secrets
-from collections.abc import Collection, Container
+from collections.abc import Collection
 from contextlib import suppress
 from functools import partial
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
 from homeassistant.auth import EVENT_USER_REMOVED
@@ -54,6 +54,8 @@ from homeassistant.util import dt as dt_util
 
 from .client import is_valid_discovery_id
 from .const import (
+    CONF_LOCAL_ACCOUNT_REFRESH_ID,
+    CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     INTEGRATION_VERSION,
@@ -68,21 +70,39 @@ from .const import (
 from .contract import catalogue_entry, catalogue_entry_for_channel
 from .device import panel_display_name
 from .ha_url import DATA_INSTANCE_ID, async_connection_urls
+from .identity import has_local_account_custody
 from .lifecycle import DATA_LIFECYCLE
+from .local_account_transport import (
+    async_activate_local_account,
+    async_bind_local_account,
+    async_local_account_hello,
+    is_active_managed_grant,
+    is_replaced_setup_grant,
+    panel_auth_matches,
+)
 from .native import shown_elsewhere
 from .refused_hellos import async_forget_refused_hello, async_record_refused_hello
+from .rest_api_fallback import async_fallback_public_key
 from .transport_binding import (
     _may_ask_to_bind,
     async_bind_user,
     async_delete_binding_issue,
     async_raise_binding_issue,
     async_record_binding_request,
+    async_unbind_user,
 )
 from .transport_protocol import (
     _VALUE_VALIDATORS,
+    CAPABILITY_ENTITY_FILTER,
+    CAPABILITY_LOCAL_ADB,
     CAPABILITY_LOCAL_ADB_COMMANDS,
+    CAPABILITY_MANAGEMENT,
+    CAPABILITY_NOTIFICATION_RICH,
+    CAPABILITY_REST_API_OPTIONAL,
+    CAPABILITY_VOICE,
     CAPABILITY_VOICE_STREAM_SESSION,
     COMMAND_RESULT_SCHEMA,
+    ERR_BLUETOOTH_NOT_GRANTED,
     ERR_ENTRY_REMOVED,
     ERR_INVALID_VALUE,
     ERR_PANEL_IDENTITY_UNAVAILABLE,
@@ -93,13 +113,21 @@ from .transport_protocol import (
     ERR_SUPPORT_REPORT_NOT_GRANTED,
     ERR_UNKNOWN_CHANNEL,
     ERR_UNKNOWN_PANEL,
+    ERR_WAKE_CLIP_INVALID,
+    ERR_WAKE_CLIP_STORE_FAILED,
+    ERR_WAKE_CLIPS_NOT_GRANTED,
+    FEATURE_HA_TRUSTED_CERTIFICATES,
     HELLO_SCHEMA,
     KNOWN_CAPABILITIES,
+    MANAGED_PROFILES_VERSION,
     OUTCOME_PENDING_APPROVAL,
+    REASON_SUPERSEDED,
     REASON_USER_REMOVED,
+    REPORT_BLE_SCHEMA,
     REPORT_EVENT_SCHEMA,
     REPORT_LOG_SCHEMA,
     REPORT_STATE_SCHEMA,
+    REPORT_WAKE_CLIP_SCHEMA,
     RESTART_NOTICE_SCHEMA,
     SEND_SUPPORT_REPORT_SCHEMA,
     STATE_KNOWN,
@@ -108,6 +136,7 @@ from .transport_protocol import (
     SYNC_FULL_END,
     ValueRejected,
     _validate_attributes,
+    validate_wake_clip,
 )
 from .transport_sessions import (
     CommandOutcome,
@@ -116,12 +145,16 @@ from .transport_sessions import (
     PendingCommand,
     async_get_sessions,
     signal_event,
+    signal_gesture,
     signal_native_removed,
     signal_observations,
 )
-from .update_policy import overlaps, policy_for, prereleases_allowed
+from .update_policy import overlaps, policy_for
 from .voice_stream import async_get_voice_stream
 from .volume_number import async_retire_volume_number
+
+if TYPE_CHECKING:
+    from .removed_panels import RemovedPanels
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -197,9 +230,9 @@ def _panel_did(entry: ConfigEntry) -> str | None:
     return _reported_did(entry)
 
 
-def _removed_panels(hass: HomeAssistant) -> Container[str]:
+def _removed_panels(hass: HomeAssistant) -> RemovedPanels | None:
     """Return the identities of panels whose entry was removed."""
-    removed: Container[str] = hass.data.get(DOMAIN, {}).get(DATA_REMOVED_PANELS, ())
+    removed: RemovedPanels | None = hass.data.get(DOMAIN, {}).get(DATA_REMOVED_PANELS)
     return removed
 
 
@@ -325,13 +358,9 @@ def ws_hello(
             "Several panel entries report this identity.",
         )
         return
+    removed = _removed_panels(hass)
     if entry is None:
         _follow_refused_panel(hass, connection, msg)
-        if _may_ask_to_bind(hass, connection):
-            # There is no entry to bind yet, so remember the account instead.
-            # The entry the add flow creates for this panel is bound to it, if it
-            # is still a live account then; nobody is asked.
-            async_record_binding_request(hass, did, connection.user.id)
         # An entry added again that failed setup still owns the panel, which then
         # retries as an unknown panel rather than slowly as a removed one.
         held = any(
@@ -340,9 +369,18 @@ def ws_hello(
         )
         code = (
             ERR_ENTRY_REMOVED
-            if did in _removed_panels(hass) and not held
+            if removed is not None and did in removed and not held
             else ERR_UNKNOWN_PANEL
         )
+        if _may_ask_to_bind(hass, connection):
+            proof = msg.get("readd_setup_proof") if code == ERR_ENTRY_REMOVED else None
+            async_record_binding_request(
+                hass,
+                did,
+                connection.user.id,
+                setup_proof=proof,
+                refresh_id=connection.refresh_token_id if proof is not None else None,
+            )
         if not held:
             # An entry that is not loaded yet, or is disabled, is not news.
             async_record_refused_hello(
@@ -364,10 +402,19 @@ def ws_hello(
     from .identity import CONF_IDENTITY_PENDING, is_installation
 
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+    endpoint_mismatch = getattr(coordinator, "identity_mismatch", False)
+    user_id = connection.user.id
+    refresh_id = connection.refresh_token_id
+    authenticated = panel_auth_matches(hass, entry, user_id, refresh_id)
+    recover_endpoint = (
+        endpoint_mismatch
+        and authenticated
+        and is_active_managed_grant(hass, entry, user_id, refresh_id)
+    )
     if (
         entry.data.get(CONF_IDENTITY_PENDING) is not None
-        or getattr(coordinator, "identity_mismatch", False)
-        or (not is_installation(entry) and high >= 3)
+        or (endpoint_mismatch and not recover_endpoint)
+        or not is_installation(entry)
     ):
         connection.send_error(
             msg["id"],
@@ -375,27 +422,55 @@ def ws_hello(
             "The panel identity is not confirmed at this endpoint.",
         )
         return
-    user_id = connection.user.id
     bound_id = entry.data.get(CONF_TRANSPORT_USER_ID)
-    if bound_id != user_id:
-        may_ask = _may_ask_to_bind(hass, connection)
-        if bound_id is None and may_ask:
+    if not authenticated:
+        former_setup = is_replaced_setup_grant(hass, entry, user_id, refresh_id)
+        may_ask = (
+            (bound_id != user_id or former_setup)
+            and _may_ask_to_bind(hass, connection)
+            and (
+                not former_setup or async_get_sessions(hass).get(entry.entry_id) is None
+            )
+        )
+        fresh_setup = (
+            is_installation(entry)
+            and entry.unique_id == entry.data.get(CONF_LOCAL_ACCOUNT_SETUP_DID) == did
+            and entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is None
+        )
+        if (
+            bound_id is None
+            and may_ask
+            and (fresh_setup or not has_local_account_custody(entry))
+        ):
             # A new panel is bound to the account it signs in as, so an install
             # never stops to ask. Only another account asking for a bound panel
             # goes to an administrator.
-            async_bind_user(hass, entry, user_id)
+            async_bind_user(hass, entry, user_id, preserve_setup=fresh_setup)
         else:
             if may_ask:
-                async_raise_binding_issue(hass, entry, user_id)
+                async_raise_binding_issue(
+                    hass, entry, user_id, former_setup=former_setup
+                )
             connection.send_error(
                 msg["id"],
                 ERR_PANEL_USER_MISMATCH,
                 "An administrator has not confirmed this user for this panel.",
             )
             return
-    if "local_adb" in msg["capabilities"] and "management" in msg["capabilities"]:
+    local_adb = (
+        "local_adb" in msg["capabilities"] and "management" in msg["capabilities"]
+    )
+    if (
+        local_adb
+        or recover_endpoint
+        or entry.data.get(CONF_TRANSPORT_USER_ID) != user_id
+        or (removed is not None and removed.managed(did))
+    ):
         task = hass.async_create_task(
-            _accept_local_hello(hass, connection, msg, entry, high), eager_start=False
+            _accept_pending_hello(
+                hass, connection, msg, entry, high, local_adb, recover_endpoint
+            ),
+            eager_start=False,
         )
         cancel = task.cancel
         connection.subscriptions[msg["id"]] = cancel
@@ -409,14 +484,17 @@ def ws_hello(
         _accept_hello(hass, connection, msg, entry, high)
 
 
-async def _accept_local_hello(
+async def _accept_pending_hello(
     hass: HomeAssistant,
     connection: ActiveConnection,
     msg: dict[str, Any],
     entry: ConfigEntry,
     high: int,
+    local_adb: bool,
+    recover_endpoint: bool,
 ) -> None:
-    """Read install custody before granting a capability that can close ADB."""
+    """Complete any asynchronous admission required for this authenticated hello."""
+    from .identity import CONF_IDENTITY_PENDING, is_installation
     from .install_jobs import async_get_install_job_manager
 
     # Registering the pending subscription precedes this task's first turn.
@@ -424,45 +502,111 @@ async def _accept_local_hello(
     pending = connection.subscriptions.get(msg["id"])
     if pending is None:
         return
-    allowed = False
-    try:
-        async with asyncio.timeout(10):
-            manager = await async_get_install_job_manager(hass)
-            jobs = await manager.async_list()
-        address = entry.data.get("address")
-        allowed = not any(
-            not receipt.is_terminal
-            and address in (receipt.target.address, receipt.target.pinned_address)
-            for receipt in jobs
-        )
-    except Exception:
-        _LOGGER.debug(
-            "Local panel commands deferred while install custody is unreadable"
-        )
-    # The bounded store read may yield. Admission is still this exact loaded
-    # entry and binding when the grant is made, never the earlier snapshot.
-    from .identity import CONF_IDENTITY_PENDING, is_installation
+    user_id = connection.user.id
+    refresh_id = connection.refresh_token_id
 
-    if connection.subscriptions.get(msg["id"]) is not pending:
-        return
-    try:
-        current = _entry_for_did(hass, msg["did"])
-    except SharedPanelIdentityError:
-        current = None
-    if (
-        current is not entry
-        or entry.data.get(CONF_IDENTITY_PENDING) is not None
-        or (high >= 3 and not is_installation(entry))
-        or entry.data.get(CONF_TRANSPORT_USER_ID) != connection.user.id
-        or getattr(
-            getattr(getattr(entry, "runtime_data", None), "coordinator", None),
-            "identity_mismatch",
-            False,
+    def admitted(*, checking_endpoint: bool = False) -> bool:
+        """Use the current loaded entry and binding after intervening I/O."""
+        if connection.subscriptions.get(msg["id"]) is not pending:
+            return False
+        try:
+            current = _entry_for_did(hass, msg["did"])
+        except SharedPanelIdentityError:
+            return False
+        return (
+            current is entry
+            and entry.data.get(CONF_IDENTITY_PENDING) is None
+            and is_installation(entry)
+            and panel_auth_matches(hass, entry, user_id, refresh_id)
+            and (
+                (
+                    checking_endpoint
+                    and is_active_managed_grant(hass, entry, user_id, refresh_id)
+                )
+                or not getattr(
+                    getattr(getattr(entry, "runtime_data", None), "coordinator", None),
+                    "identity_mismatch",
+                    False,
+                )
+            )
         )
-    ):
+
+    if not admitted(checking_endpoint=recover_endpoint):
         connection.send_error(msg["id"], ERR_UNKNOWN_PANEL, "Panel admission changed.")
         return
-    _accept_hello(hass, connection, msg, entry, high, local_adb_allowed=allowed)
+    if recover_endpoint:
+        coordinator = entry.runtime_data.coordinator
+        recovered = await coordinator.async_recover_managed_hello(
+            entry,
+            msg["did"],
+            connection.remote if isinstance(connection.remote, str) else None,
+            tuple(msg.get("addresses", ())),
+            msg.get("http_port"),
+            lambda: admitted(checking_endpoint=True),
+        )
+        if not recovered or not admitted():
+            if connection.subscriptions.get(msg["id"]) is pending:
+                connection.send_error(
+                    msg["id"], ERR_UNKNOWN_PANEL, "The panel endpoint is unverified."
+                )
+            return
+    if entry.data.get(CONF_TRANSPORT_USER_ID) != user_id and not (
+        await async_activate_local_account(hass, entry, user_id, refresh_id)
+    ):
+        if connection.subscriptions.get(msg["id"]) is pending:
+            connection.send_error(
+                msg["id"], ERR_SESSION_UNKNOWN, "The panel account is not ready."
+            )
+        return
+    allowed = not local_adb
+    if local_adb and connection.subscriptions.get(msg["id"]) is pending:
+        # Read install custody before granting a channel that can close ADB.
+        try:
+            async with asyncio.timeout(10):
+                manager = await async_get_install_job_manager(hass)
+                jobs = await manager.async_list()
+            address = entry.data.get("address")
+            allowed = not any(
+                not receipt.is_terminal
+                and address in (receipt.target.address, receipt.target.pinned_address)
+                for receipt in jobs
+            )
+        except Exception:
+            _LOGGER.debug(
+                "Local panel commands deferred while install custody is unreadable"
+            )
+    # Accepting hello consumes the panel's staged recovery proof. Let it retry
+    # until Core's delayed save makes this exact replacement recoverable.
+    removed = _removed_panels(hass)
+    removal_record = None
+    if removed is not None and removed.managed(msg["did"]):
+        removal_record = await removed.async_confirm_replacement(
+            entry.entry_id, msg["did"]
+        )
+        if removal_record is None:
+            if connection.subscriptions.get(msg["id"]) is pending:
+                connection.send_error(
+                    msg["id"], ERR_UNKNOWN_PANEL, "The panel entry is not ready."
+                )
+            return
+    if not admitted():
+        if connection.subscriptions.get(msg["id"]) is pending:
+            connection.send_error(
+                msg["id"], ERR_UNKNOWN_PANEL, "Panel admission changed."
+            )
+        return
+    if entry.data.get(
+        CONF_TRANSPORT_USER_ID
+    ) != user_id and not async_bind_local_account(hass, entry, user_id, refresh_id):
+        connection.send_error(
+            msg["id"], ERR_SESSION_UNKNOWN, "The panel account is not ready."
+        )
+        return
+    accepted = _accept_hello(
+        hass, connection, msg, entry, high, local_adb_allowed=allowed
+    )
+    if accepted and removed is not None and removal_record is not None:
+        await removed.async_retire_replacement(msg["did"], removal_record)
 
 
 @callback
@@ -493,7 +637,9 @@ def _follow_refused_panel(
         ]
     )
     for candidate in entries:
-        if candidate.data.get(CONF_TRANSPORT_USER_ID) != connection.user.id:
+        if has_local_account_custody(candidate) or not panel_auth_matches(
+            hass, candidate, connection.user.id, connection.refresh_token_id
+        ):
             continue
         coordinator = getattr(
             getattr(candidate, "runtime_data", None), "coordinator", None
@@ -515,13 +661,19 @@ def _accept_hello(
     high: int,
     *,
     local_adb_allowed: bool = True,
-) -> None:
+) -> bool:
     """Grant a session only after synchronous admission or completed address proof."""
     did = msg["did"]
     user_id = connection.user.id
     async_forget_refused_hello(hass, did)
     async_delete_merged_identity_issue(hass, entry)
-    async_delete_binding_issue(hass, entry.entry_id, user_id)
+    refresh_id = connection.refresh_token_id
+    async_delete_binding_issue(
+        hass,
+        entry.entry_id,
+        user_id,
+        also_former_setup=is_active_managed_grant(hass, entry, user_id, refresh_id),
+    )
 
     # Every capability this integration implements that the panel offered.
     offered = frozenset(msg["capabilities"])
@@ -532,7 +684,9 @@ def _accept_hello(
         # Typed helper commands travel only on the local channel itself.
         capabilities -= {CAPABILITY_LOCAL_ADB_COMMANDS}
     voice_stream = async_get_voice_stream(hass)
-    stream_client_id = (msg.get("voice_stream_session") or {}).get("client_id")
+    stream_offer = msg.get("voice_stream_session", {})
+    stream_client_id = stream_offer.get("client_id")
+    speaker_ready = stream_offer.get("speaker_ready") is True
     if stream_client_id is None or voice_stream is None:
         capabilities -= {CAPABILITY_VOICE_STREAM_SESSION}
     descriptors = {item["channel"]: item for item in msg["channels"]}
@@ -569,6 +723,11 @@ def _accept_hello(
     if shown_elsewhere("volume", descriptors, unknown):
         async_retire_volume_number(hass, entry, did)
     async_remove_unsupported_channels(hass, entry, did, unsupported)
+    if CAPABILITY_ENTITY_FILTER in offered and "management" in capabilities:
+        from .entity_filter_transport import native_filter_transport_selected
+
+        if native_filter_transport_selected(hass, entry.entry_id):
+            capabilities |= {CAPABILITY_ENTITY_FILTER}
     session = PanelSession(
         entry_id=entry.entry_id,
         did=did,
@@ -576,7 +735,6 @@ def _accept_hello(
         connection=connection,
         subscription_id=msg["id"],
         user_id=user_id,
-        protocol=high,
         app_version=msg["app"]["version"],
         app_version_code=msg["app"]["version_code"],
         contract_digest=msg["contract_digest"],
@@ -587,9 +745,38 @@ def _accept_hello(
         addresses=tuple(msg.get("addresses", ())),
         http_port=msg.get("http_port"),
         unknown_channels=unknown,
-        prerelease_panel_builds=prereleases_allowed(entry),
         local_adb_deferred=not local_adb_allowed,
+        shared_settings_offer=msg.get("shared_settings"),
+        managed_profiles_offer=msg.get("managed_profiles"),
+        support_report=msg.get("support_report") is not None,
+        wake_clips=type(msg.get("wake_clips")) is int and msg["wake_clips"] == 1,
+        features=frozenset(msg["features"]),
+        notification_audio=(
+            CAPABILITY_NOTIFICATION_RICH in capabilities
+            and msg.get("notification_audio") is True
+        ),
+        screen_access=msg.get("screen_access"),
+        voice_central=(
+            CAPABILITY_MANAGEMENT in capabilities
+            and type(msg.get("voice_central")) is int
+            and msg["voice_central"] == 1
+        ),
+        renderer_central=(
+            CAPABILITY_MANAGEMENT in capabilities
+            and type(msg.get("renderer_central")) is int
+            and msg["renderer_central"] == 1
+        ),
+        system_central=(
+            CAPABILITY_MANAGEMENT in capabilities
+            and type(msg.get("system_central")) is int
+            and msg["system_central"] == 1
+        ),
     )
+    if (bluetooth := msg.get("bluetooth")) is not None:
+        from .bluetooth_proxy import hello_grant
+
+        if (grant := hello_grant(hass, entry.entry_id, bluetooth, did)) is not None:
+            session.bluetooth_source = grant["source"]
     result: dict[str, Any] = {
         "protocol": high,
         "session": session.token,
@@ -599,7 +786,7 @@ def _accept_hello(
         "capabilities": sorted(capabilities),
         "integration": {"version": INTEGRATION_VERSION},
         "lifecycle": hass.data[DOMAIN][DATA_LIFECYCLE].snapshot(),
-        "update_policy": policy_for(entry),
+        "update_policy": policy_for(),
         "connection": {
             "instance_id": hass.data[DOMAIN][DATA_INSTANCE_ID],
             "user_id": user_id,
@@ -608,24 +795,40 @@ def _accept_hello(
         # Unknown descriptors are accepted too, but render nothing.
         "channels": {"accepted": len(descriptors), "unknown": sorted(unknown)},
     }
+    from .ha_facts import async_get_ha_facts
+
+    result["ha"] = async_get_ha_facts(hass).hello(session, connection.user)
+    from .presence_sources import async_get_presence_sources
+
+    presence = async_get_presence_sources(hass)
+    if (stated := presence.hello(session, msg.get("presence"))) is not None:
+        result["presence"] = stated
+    if (lit := presence.lights.hello(session, msg.get("lights"))) is not None:
+        result["lights"] = lit
     if (count := hass.data[DOMAIN][DATA_LIFECYCLE].entity_count()) is not None:
         result["expected_entity_count"] = count
+    if session.bluetooth_source is not None:
+        result["bluetooth"] = {"version": 1, "source": session.bluetooth_source}
+    if CAPABILITY_VOICE in capabilities:
+        # An optional result field keeps legacy hello capability limits intact.
+        result["voice_run_pipeline"] = True
     if CAPABILITY_VOICE_STREAM_SESSION in capabilities:
         assert voice_stream is not None and stream_client_id is not None
         session.voice_stream_client_id = stream_client_id
         result["voice_stream_session"] = voice_stream.grant(
-            stream_client_id, entry.entry_id
+            stream_client_id, entry.entry_id, speaker_ready=speaker_ready
         )
-    if msg.get("support_report", {}).get("version") == SUPPORT_REPORT_VERSION:
-        session.support_report = True
-        result["support_report"] = {"version": SUPPORT_REPORT_VERSION}
     if "logs" in capabilities:
         from .panel_logs import async_get_log_router, validate_policy
 
         session.app_package = msg["app"].get("package", session.app_package)
         session.log_sources = async_get_log_router(hass).sources()
         result["logs"] = {"sources": dict(session.log_sources)}
-        saved_sink = msg.get("logs", {}).get("saved_sink")
+        offered_logs = msg.get("logs", {})
+        if offered_logs.get("reliable") == 1 and "stream" in offered_logs:
+            session.log_stream = offered_logs["stream"]
+            result["logs"].update(reliable=1, stream=session.log_stream)
+        saved_sink = offered_logs.get("saved_sink")
         if saved_sink and saved_sink["enabled"]:
             with suppress(vol.Invalid):
                 session.saved_log_sink = validate_policy(
@@ -636,15 +839,60 @@ def _accept_hello(
                         "sources": {},
                     }
                 )["destination"]
-    async_get_sessions(hass).open(session)
+    sessions = async_get_sessions(hass)
+    sessions.open(session)
+    if CAPABILITY_ENTITY_FILTER in session.capabilities and (
+        sessions.get(entry.entry_id) is not session
+        or not native_filter_transport_selected(hass, entry.entry_id)
+    ):
+        sessions.close(session, REASON_SUPERSEDED)
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return False
     if session.voice_stream_client_id is not None:
         assert voice_stream is not None
         voice_stream.attach(
             session.token,
             session.voice_stream_client_id,
             partial(_send_event, connection, msg["id"]),
+            speaker_ready=speaker_ready,
         )
+    if (
+        msg.get("rest_api_fallback") == 1
+        and {CAPABILITY_MANAGEMENT, CAPABILITY_REST_API_OPTIONAL} <= capabilities
+        and entry.unique_id == did
+    ):
+        result["rest_api_fallback_key"] = async_fallback_public_key(
+            hass, entry, user_id
+        )
+        if (
+            CAPABILITY_LOCAL_ADB in capabilities
+            and FEATURE_HA_TRUSTED_CERTIFICATES in session.features
+        ):
+            result["ha_certificate_recovery"] = True
+    if session.managed_profiles_offer is not None:
+        # The offer keeps only the version this integration implements.
+        result["managed_profiles"] = {"version": MANAGED_PROFILES_VERSION}
+    if session.support_report:
+        # The offer keeps only the version this integration implements.
+        result["support_report"] = {"version": SUPPORT_REPORT_VERSION}
+    if session.wake_clips:
+        result["wake_clips"] = 1
     connection.send_result(msg["id"], result)
+    async_local_account_hello(hass, entry, session)
+    from .shared_settings import async_get_shared_settings
+
+    async_get_shared_settings(hass).converge(session)
+    presence.converge(session)
+    presence.lights.converge(session)
+
+    from .ha_certificate import async_get_ha_certificates
+
+    async_get_ha_certificates(hass).deliver(session)
+    from .profile_convergence import async_get_profile_convergence
+
+    if (profiles := async_get_profile_convergence(hass)) is not None:
+        profiles.changed(session.entry_id)
+    return True
 
 
 def _send_event(
@@ -703,6 +951,88 @@ async def ws_send_support_report(
         )
         return
     connection.send_result(msg["id"], {"id": reference})
+
+
+@websocket_command(REPORT_WAKE_CLIP_SCHEMA)
+@async_response
+async def ws_report_wake_clip(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Take one wake clip a panel recorded, answering stored only once on disk.
+
+    The first report opens an upload slot; the second, naming it after the
+    panel's upload, stores the clip.
+    """
+    from .wake_clips import WakeClipUploadFailed, async_get_wake_clips
+
+    session = async_get_sessions(hass).for_request(msg["session"], connection)
+    if session is None:
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    if not session.wake_clips:
+        connection.send_error(
+            msg["id"], ERR_WAKE_CLIPS_NOT_GRANTED, "Wake clips were not granted."
+        )
+        return
+    try:
+        metadata, size, upload = validate_wake_clip(msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], ERR_WAKE_CLIP_INVALID, str(err))
+        return
+    clips = async_get_wake_clips(hass)
+    try:
+        if upload is None:
+            result = await clips.async_offer(session.entry_id, metadata, size)
+        else:
+            result = {"clip": metadata["clip"], "stored": True}
+            if await clips.async_finish(session.entry_id, metadata, size, upload):
+                result["duplicate"] = True
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], ERR_WAKE_CLIP_INVALID, str(err))
+        return
+    except LookupError:
+        # The panel was removed while this socket stayed open.
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    except WakeClipUploadFailed:
+        connection.send_error(
+            msg["id"], ERR_WAKE_CLIP_STORE_FAILED, "No upload is waiting for the clip."
+        )
+        return
+    except OSError as err:
+        _LOGGER.warning("A wake clip could not be stored: %r", err)
+        connection.send_error(
+            msg["id"], ERR_WAKE_CLIP_STORE_FAILED, "The clip could not be stored."
+        )
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_command(vol.All(REPORT_BLE_SCHEMA))
+@async_response
+async def ws_report_ble(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Feed one advertisement batch to the panel's remote Bluetooth scanner."""
+    from .bluetooth_proxy import async_get_bluetooth_proxies, switch_on
+
+    session = async_get_sessions(hass).for_request(msg["session"], connection)
+    if session is None:
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    if session.bluetooth_source is None:
+        connection.send_error(
+            msg["id"], ERR_BLUETOOTH_NOT_GRANTED, "Bluetooth was not granted."
+        )
+        return
+    # A batch is dropped, not refused, unless the owner's switch is seen on.
+    if switch_on(session):
+        try:
+            await async_get_bluetooth_proxies(hass).async_accept(session, msg)
+        except Exception:
+            # Answered all the same: an unanswered batch ends the panel's session.
+            _LOGGER.exception("A panel's Bluetooth batch could not be delivered")
+    connection.send_result(msg["id"], {})
 
 
 @callback
@@ -766,6 +1096,15 @@ def ws_report_state(
             received_at=now,
             reason=observation.get("reason"),
         )
+    if "bluetooth_proxy" in accepted:
+        from .bluetooth_proxy import async_get_bluetooth_proxies, switch_off
+
+        if switch_off(session):
+            async_get_bluetooth_proxies(hass).remove(session.entry_id)
+    if "home_dashboard" in accepted:
+        from .entity_filter_documents import async_panel_scope_changed
+
+        async_panel_scope_changed(hass, session)
     session.rejected_observations += len(rejected)
     if accepted:
         async_dispatcher_send(
@@ -834,6 +1173,14 @@ def ws_report_event(
         async_dispatcher_send(
             hass, signal_event(session.entry_id), msg["channel"], msg["event_type"]
         )
+        if msg["channel"] == "gesture":
+            async_dispatcher_send(
+                hass,
+                signal_gesture(session.entry_id),
+                msg["event_type"],
+                msg.get("action"),
+                session.user_id,
+            )
     connection.send_result(msg["id"])
 
 
@@ -892,22 +1239,25 @@ def ws_command_result(
         prompts[session.entry_id] = prompts.get(session.entry_id, 0) + 1
         if command.on_interim is not None:
             command.on_interim()
-    elif late:
-        # Too late for its service call; recorded above and nothing else.
-        del session.late[command_id]
-        command.settle()
     else:
-        del session.pending[command_id]
-        if not command.future.done():
-            command.future.set_result(
-                CommandOutcome(
-                    msg["outcome"],
-                    msg.get("code"),
-                    msg.get("result"),
-                    msg.get("status"),
-                    msg.get("headers"),
-                )
-            )
+        outcome = CommandOutcome(
+            msg["outcome"],
+            msg.get("code"),
+            msg.get("result"),
+            msg.get("status"),
+            msg.get("headers"),
+        )
+        if late:
+            del session.late[command_id]
+        else:
+            del session.pending[command_id]
+            if not command.future.done():
+                command.future.set_result(outcome)
+        observer, command.on_outcome = command.on_outcome, None
+        if observer is not None:
+            observer(outcome)
+        if late:
+            command.settle()
     connection.send_result(msg["id"])
 
 
@@ -919,9 +1269,13 @@ def async_setup_transport(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_report_state)
     websocket_api.async_register_command(hass, ws_report_log)
     websocket_api.async_register_command(hass, ws_send_support_report)
+    websocket_api.async_register_command(hass, ws_report_wake_clip)
+    websocket_api.async_register_command(hass, ws_report_ble)
     websocket_api.async_register_command(hass, ws_restart_notice)
     websocket_api.async_register_command(hass, ws_report_event)
     websocket_api.async_register_command(hass, ws_command_result)
+
+    from .repairs_not_signed_in import async_check_managed_users
 
     @callback
     def _user_removed(event: Event[Any]) -> None:
@@ -931,11 +1285,13 @@ def async_setup_transport(hass: HomeAssistant) -> None:
         if not isinstance(user_id, str):
             return
         async_get_sessions(hass).close_user(user_id, REASON_USER_REMOVED)
+        # The config entry can outlive the enrollment journal.
+        hass.async_create_task(async_check_managed_users(hass))
         for entry in hass.config_entries.async_entries(DOMAIN):
             async_delete_binding_issue(hass, entry.entry_id, user_id)
-            if entry.data.get(CONF_TRANSPORT_USER_ID) == user_id:
-                data = dict(entry.data)
-                del data[CONF_TRANSPORT_USER_ID]
-                hass.config_entries.async_update_entry(entry, data=data)
+            if entry.data.get(
+                CONF_TRANSPORT_USER_ID
+            ) == user_id and not has_local_account_custody(entry):
+                async_unbind_user(hass, entry)
 
     hass.bus.async_listen(EVENT_USER_REMOVED, _user_removed)

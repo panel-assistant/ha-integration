@@ -29,7 +29,14 @@ from .browser_release_cache import (
     BrowserReleaseCacheErrorCode,
 )
 from .build_feed import FeedInstallBundle
-from .client import HaPaneldClient, InvalidAddressError, PanelAddress, normalize_address
+from .client import (
+    HaPaneldClient,
+    InvalidAddressError,
+    InvalidResponseError,
+    PanelAddress,
+    is_valid_discovery_id,
+    normalize_address,
+)
 from .const import DEFAULT_PORT, DOMAIN, SOURCE_USB_INSTALL
 from .discovery import has_verified_discovery_address
 from .display_provisioning import async_read_recommended_sizing
@@ -37,9 +44,11 @@ from .ha_url import async_offer_ha_url
 from .install_network import is_allowed_install_address
 from .release import is_feed_build_tag, is_install_release_tag, unique_json_object
 from .release_catalog import async_list_install_choices
+from .webview import candidate_refusal_for_identities, parse_webview
 
 DATA_BROWSER_DELIVERY = "browser_delivery"
 _BODY_LIMIT = 1024
+_WEBVIEW_BODY_LIMIT = 8192
 _BODY_TIMEOUT = 5.0
 _DOWNLOAD_TIMEOUT = 60.0
 # Feed refresh can authenticate two APKs (five minutes each), before catalogue
@@ -72,7 +81,9 @@ def _cache_error(error: BrowserReleaseCacheError) -> web.Response:
     return _error(error.code.value, status)
 
 
-async def _json_object(request: web.Request) -> dict[str, Any]:
+async def _json_object(
+    request: web.Request, *, limit: int = _BODY_LIMIT
+) -> dict[str, Any]:
     if (
         request.query
         or request.content_type != "application/json"
@@ -81,9 +92,9 @@ async def _json_object(request: web.Request) -> dict[str, Any]:
         raise ValueError
     body = bytearray()
     async with asyncio.timeout(_BODY_TIMEOUT):
-        async for chunk in request.content.iter_chunked(_BODY_LIMIT + 1):
+        async for chunk in request.content.iter_chunked(limit + 1):
             body.extend(chunk)
-            if len(body) > _BODY_LIMIT:
+            if len(body) > limit:
                 raise ValueError
     value = json.loads(body, object_pairs_hook=unique_json_object(ValueError))
     if not isinstance(value, dict):
@@ -464,6 +475,61 @@ class BrowserAdbKeyView(HomeAssistantView):
         )
 
 
+class BrowserWebViewAdmitView(HomeAssistantView):
+    """Check a USB-installed panel's WebView observation against profile policy."""
+
+    url = "/api/panel_assistant/usb/webview_admit"
+    name = "api:panel_assistant:usb:webview_admit"
+    requires_auth = True
+
+    def __init__(self, service: BrowserDelivery) -> None:
+        self.service = service
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        try:
+            async with self.service.async_admit():
+                try:
+                    value = await _json_object(request, limit=_WEBVIEW_BODY_LIMIT)
+                    if set(value) != {"observation", "identity"}:
+                        raise ValueError
+                    status = parse_webview(value["observation"])
+                    identity = value["identity"]
+                    if not isinstance(identity, dict) or set(identity) != {
+                        "discovery_id",
+                        "legacy_discovery_id",
+                    }:
+                        raise ValueError
+                    discovery_id = identity["discovery_id"]
+                    legacy_discovery_id = identity["legacy_discovery_id"]
+                    if discovery_id is not None and (
+                        not isinstance(discovery_id, str)
+                        or not is_valid_discovery_id(discovery_id)
+                    ):
+                        raise ValueError
+                    if legacy_discovery_id is not None and (
+                        not isinstance(legacy_discovery_id, str)
+                        or not is_valid_discovery_id(legacy_discovery_id)
+                    ):
+                        raise ValueError
+                except ValueError, InvalidResponseError, TimeoutError, ConnectionError:
+                    return _error("browser_webview_invalid_request", 400)
+                refusal = candidate_refusal_for_identities(
+                    self.service.hass,
+                    status,
+                    discovery_id=discovery_id,
+                    legacy_discovery_id=legacy_discovery_id,
+                )
+                return web.json_response(
+                    {"admitted": refusal is None, "reason": refusal},
+                    headers=_HEADERS,
+                )
+        except BrowserReleaseCacheError as error:
+            return _cache_error(error)
+        except Exception:
+            return _error("browser_webview_admit_failed", 503)
+
+
 @callback
 def async_register_browser_delivery(hass: HomeAssistant) -> None:
     """Register once per domain, without requiring a panel config entry."""
@@ -476,5 +542,6 @@ def async_register_browser_delivery(hass: HomeAssistant) -> None:
     hass.http.register_view(BrowserApkView(service))
     hass.http.register_view(BrowserSetupHandoverView(service))
     hass.http.register_view(BrowserAdbKeyView(service))
+    hass.http.register_view(BrowserWebViewAdmitView(service))
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, service.async_stop)
     data[DATA_BROWSER_DELIVERY] = service

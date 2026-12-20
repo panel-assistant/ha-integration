@@ -47,11 +47,11 @@ _MAX_ADDRESS_LENGTH = 255
 _MAX_MODEL_LENGTH = 128
 _MAX_RELEASE_TEXT_LENGTH = 128
 _MAX_APK_NAME_LENGTH = 255
-_HEX_32 = re.compile(r"^[0-9a-f]{32}$")
-_ADB_SERIAL = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
-_ABI = re.compile(r"^[A-Za-z0-9_.-]{1,64}$", flags=re.ASCII)
-_SUBCODE = re.compile(r"^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*$", flags=re.ASCII)
-_APK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?$")
+_HEX_32 = re.compile(r"^[0-9a-f]{32}\Z")
+_ADB_SERIAL = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
+_ABI = re.compile(r"^[A-Za-z0-9_.-]{1,64}\Z", flags=re.ASCII)
+_SUBCODE = re.compile(r"^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*\Z", flags=re.ASCII)
+_APK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?\Z")
 _PREFLIGHT_ROOT_MODES = frozenset({"root_adbd", "rootless", "root_su"})
 
 
@@ -437,6 +437,8 @@ class InstallJobReceipt:
     #: The app's last launch found HOME's claim deferred until first setup, so
     #: its setup screen may stand in for owned HOME. Older receipts lack it.
     home_claim_deferred: bool = False
+    #: The clean, non-replacing package install returned success for this job.
+    installed_by_job: bool = False
 
     @property
     def is_terminal(self) -> bool:
@@ -694,11 +696,14 @@ def _parse_receipt(value: object) -> InstallJobReceipt:
     }
     if (
         not isinstance(value, dict)
-        or value.keys() - {"home_claim_deferred"} != old_keys
+        or value.keys() - {"home_claim_deferred", "installed_by_job"} != old_keys
     ):
         raise InstallJobStoreError
     home_claim_deferred = value.get("home_claim_deferred", False)
-    if not isinstance(home_claim_deferred, bool):
+    installed_by_job = value.get("installed_by_job", False)
+    if not isinstance(home_claim_deferred, bool) or not isinstance(
+        installed_by_job, bool
+    ):
         raise InstallJobStoreError
     job_id = _safe_text(value["job_id"], 32)
     plan_sha256 = _safe_text(value["plan_sha256"], 64)
@@ -759,6 +764,7 @@ def _parse_receipt(value: object) -> InstallJobReceipt:
         result_code=result,
         consumed_entry_id=entry_id,
         home_claim_deferred=home_claim_deferred,
+        installed_by_job=installed_by_job,
     )
     _validate_receipt_invariants(receipt)
     return receipt
@@ -830,6 +836,20 @@ def _validate_receipt_invariants(receipt: InstallJobReceipt) -> None:
         and receipt.actual_apk_bytes is not None
     ):
         raise InstallJobStoreError
+    if receipt.installed_by_job and (
+        receipt.actual_apk_bytes is None
+        or receipt.phase
+        not in {
+            InstallPhase.INSTALLED,
+            InstallPhase.LAUNCHING,
+            InstallPhase.HEALTH_CHECK,
+            InstallPhase.HEALTHY_UNCLAIMED,
+            InstallPhase.CONSUMED,
+            InstallPhase.FAILED,
+            InstallPhase.RECOVERY_REQUIRED,
+        }
+    ):
+        raise InstallJobStoreError
     if receipt.phase == InstallPhase.CONSUMED:
         if (
             receipt.result_code != InstallResultCode.ENTRY_CREATED
@@ -881,6 +901,8 @@ def _serialize_receipt(receipt: InstallJobReceipt) -> dict[str, Any]:
     # Written only when set, so every other receipt keeps its older shape.
     if not receipt.home_claim_deferred:
         data.pop("home_claim_deferred")
+    if not receipt.installed_by_job:
+        data.pop("installed_by_job")
     data["phase"] = receipt.phase.value
     data["artifact"]["supported_abis"] = list(receipt.artifact.supported_abis)
     data["result_code"] = (

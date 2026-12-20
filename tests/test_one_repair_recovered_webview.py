@@ -15,7 +15,11 @@ from custom_components.panel_assistant import (
     repairs,
     repairs_webview,
 )
-from custom_components.panel_assistant.app_identity import PACKAGE_ID
+from custom_components.panel_assistant.app_identity import (
+    EQUIVALENT_HOME_COMPONENTS,
+    LAUNCH_COMPONENTS,
+    PACKAGE_ID,
+)
 from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_AWAITS,
@@ -118,20 +122,6 @@ async def test_a_recovered_webview_retry_keeps_an_earlier_cleared_build(
     assert panel.owed() == device_setup.OWED_UPDATE
 
 
-async def test_clearing_a_recovered_webview_step_waits_for_no_build(
-    panel: Panel,  # noqa: F811
-) -> None:
-    """Clear error leaves nothing to reach: Finish setting up is the Repair left."""
-    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
-    await _recovered_webview_step(panel)
-
-    await panel.clear_error()
-
-    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
-    assert panel.visible() == {SETUP}
-    assert panel.owed() == device_setup.OWED_UPDATE
-
-
 async def test_the_poll_leaves_a_recovered_webview_step_to_its_repair(
     panel: Panel,  # noqa: F811
 ) -> None:
@@ -169,6 +159,8 @@ async def _raised_with_a_real_coordinator(
     """The poll raises the recovered WebView Repair."""
     client = SimpleNamespace(
         address="panel.local",
+        health_url="http://panel.local:8888/health",
+        health_peer=None,
         async_get_health=AsyncMock(
             return_value=PanelHealth(
                 version="1.0.6",
@@ -204,8 +196,9 @@ async def _cleared_with_a_real_coordinator(
     """The poll raises the recovered WebView Repair and the owner clears it."""
     coordinator, client = await _raised_with_a_real_coordinator(panel, request_id)
     await panel.clear_error()
-    assert panel.visible() == {SETUP}
-    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
+    # It named no app build, so the next poll confirms it (the table's
+    # provider-recovered-webview-cleared row).
+    assert panel.visible() == set()
     return coordinator, client
 
 
@@ -246,16 +239,22 @@ async def test_finish_setting_up_runs_after_a_cleared_webview_step(
     settled: bool,
 ) -> None:
     """Its own refresh still sees the cleared transaction and raises nothing."""
-    _coordinator, client = await _cleared_with_a_real_coordinator(panel)
+    coordinator, client = await _cleared_with_a_real_coordinator(panel)
     if settled:
         client.async_get_status.return_value = status(
             observation("installed", eligible=False)
         )
+    await coordinator.async_refresh()
+    await panel.settle()
+    assert panel.visible() == {SETUP}
     monkeypatch.setattr(device_setup, "async_attempt", REAL_ATTEMPT)
     claims = AsyncMock(
-        return_value=device_setup.AdminClaim(True, "com.vendor.launcher/.Home", {})
+        return_value=device_setup.AdminClaim(
+            True, EQUIVALENT_HOME_COMPONENTS[LAUNCH_COMPONENTS[PACKAGE_ID][-1]][0], {}
+        )
     )
     monkeypatch.setattr(device_setup, "async_admin_claim", claims)
+    monkeypatch.setattr(install_adb, "_async_vendor_setup", AsyncMock())
     monkeypatch.setattr(local_adb, "session_for", lambda *_args: None)
     monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=object()))
     monkeypatch.setattr(

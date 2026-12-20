@@ -633,8 +633,13 @@ async def test_a_slow_entry_setup_never_holds_the_handover_past_its_deadline(
         patch(f"{_CLIENT}.async_get_display", recommends),
     ):
         # Only a handover that waits for the setup reaches this bound.
-        async with asyncio.timeout(10):
-            status, body = await _post(endpoint, panel, {"address": "192.168.1.20"})
+        try:
+            async with asyncio.timeout(10) as bound:
+                status, body = await _post(endpoint, panel, {"address": "192.168.1.20"})
+        except TimeoutError:
+            if not bound.expired():
+                raise
+            pytest.fail("the handover waited for the entry setup past its deadline")
         assert status == 200
         assert not setup_done.is_set()
         assert body == {

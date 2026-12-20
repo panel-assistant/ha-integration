@@ -1,9 +1,9 @@
 """Tests for the private durable install job store and its secure reader.
 
 These tests pin how the install job manager loads, writes and verifies its
-private Home Assistant Store file: loads and post-save checks use only the
-secure reader, cancelled or failing saves drain and fail closed, a backward
-clock or revision overflow never reaches the writer, corrupt documents are
+private Home Assistant Store file: cold loads check Store data against disk,
+post-save checks use the secure reader, cancelled saves drain and fail closed,
+a backward clock or revision overflow never reaches the writer, corrupt documents are
 refused, and the direct reader refuses broad modes, links, hardlinks, inode or
 metadata drift, duplicate keys and excessive files. They share the receipt
 helpers and Store emulation of tests/test_install_jobs.py, which they import
@@ -55,35 +55,40 @@ from tests.test_install_jobs import (
 __all__ = ["emulate_home_assistant_store_file"]
 
 
-async def test_existing_store_load_uses_secure_reader_only(
-    hass: HomeAssistant,
+@pytest.mark.parametrize("details", [False, True])
+async def test_cold_load_rejects_store_receipts_disagreeing_with_disk(
+    hass: HomeAssistant, hass_storage: dict[str, Any], details: bool
 ) -> None:
-    """An existing Store is loaded from exact fd-bound bytes, never async_load."""
-    receipt = durable_receipt()
-    store = MagicMock()
-    store.path = "/secure/install_jobs"
-    store.async_load = AsyncMock(side_effect=AssertionError("unsafe Store read"))
-    detail_store = MagicMock()
-    detail_store.path = "/secure/install_jobs.details"
-
+    """Neither preloaded primary nor detail data may disagree with private files."""
+    manager = InstallJobManager(hass, now=Clock())
+    hass_storage[f"{DOMAIN}.install_jobs"] = durable_store_document()
+    store = manager._store
+    if details:
+        store = manager._detail_store
+        hass_storage[f"{DOMAIN}.install_jobs.details"] = {
+            "version": 1,
+            "minor_version": 1,
+            "key": f"{DOMAIN}.install_jobs.details",
+            "data": install_jobs._serialize_detail_document({}),
+        }
     with (
-        patch.object(install_jobs, "Store", side_effect=[store, detail_store]),
         patch.object(
-            install_jobs,
-            "_store_presence",
-            side_effect=lambda path: (path == store.path, False),
+            store, "async_load", return_value=install_jobs._serialize_document({})
         ),
-        patch.object(
-            install_jobs,
-            "_read_durable_jobs",
-            return_value={receipt.job_id: receipt},
-        ) as reader,
+        pytest.raises(InstallJobStoreError),
     ):
-        loaded = await InstallJobManager(hass, now=Clock()).async_list()
+        await manager.async_list()
 
-    assert loaded == (receipt,)
-    assert reader.call_count == 1
-    store.async_load.assert_not_awaited()
+
+async def test_existing_private_receipt_survives_empty_store_load(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """An empty preload cannot hide an existing validated receipt."""
+    receipt = durable_receipt()
+    hass_storage[f"{DOMAIN}.install_jobs"] = durable_store_document(receipt)
+    manager = InstallJobManager(hass, now=Clock())
+    with patch.object(manager._store, "async_load", return_value=None):
+        assert await manager.async_list() == (receipt,)
 
 
 async def test_absent_store_loads_empty_without_a_path_read(
@@ -189,6 +194,9 @@ async def test_cancelled_save_drains_before_a_new_writer_can_start(
     blocked_readback = False
     writes: list[dict[str, InstallJobReceipt]] = []
     writer = MagicMock()
+    writer.async_load = AsyncMock(
+        side_effect=lambda: install_jobs._serialize_document(persisted)
+    )
     writer.path = "/secure/install_jobs"
 
     def commit(
@@ -324,6 +332,9 @@ async def test_queued_cancel_never_reaches_store_writer(hass: HomeAssistant) -> 
     persisted: dict[str, InstallJobReceipt] = {}
     writes: list[dict[str, InstallJobReceipt]] = []
     writer = MagicMock()
+    writer.async_load = AsyncMock(
+        side_effect=lambda: install_jobs._serialize_document(persisted)
+    )
     writer.path = "/secure/install_jobs"
     detail_store = MagicMock()
     detail_store.path = "/secure/install_jobs.details"

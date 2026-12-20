@@ -74,9 +74,13 @@ async def panel(
             discovery_id=DID,
             package=PACKAGE,
             version_code=1,
+            home_pending_known=True,
         ),
         connections=0,
         closes=0,
+        # The probe stand-in dials like the real probe: one connection, kept
+        # by a caller that asks for it, otherwise closed.
+        probe_dials=False,
         refused=False,
         # What a refusing dpm prints (printf %b escapes) and its exit status.
         dpm_out="",
@@ -118,7 +122,16 @@ async def panel(
         AsyncMock(return_value=AdbCredential(object.__new__(PythonRSASigner), "key")),
     )
 
-    async def probe(*_args: Any) -> InstallTargetProbe:
+    async def probe(
+        *_args: Any, keep_installed: Any = None, **_kwargs: Any
+    ) -> InstallTargetProbe:
+        if state.probe_dials:
+            device = Device()
+            await device.connect()
+            if keep_installed is not None:
+                keep_installed(device)
+            else:
+                await device.close()
         if state.change_entry:
             hass.config_entries.async_update_entry(
                 entry, data={CONF_ADDRESS: "192.168.1.24"}
@@ -868,9 +881,7 @@ async def test_a_pending_home_android_did_not_refuse_stays_unfinished(
     )
     assert await _pass(panel) is None
     tries = device_setup.recent_tries(panel.entry.entry_id)
-    assert tries[-1]["reason"] == (
-        "the panel still reports its home-screen request pending"
-    )
+    assert tries[-1]["reason"] == "Android did not confirm the home screen"
     assert tries[-1]["home_chooser"] == chooser
     assert tries[-1]["home_readback"] == (
         (panel.directory / "home").read_text().strip()

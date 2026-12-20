@@ -45,6 +45,7 @@ from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import PanelUpdateCoordinator
 from tests.test_repair_links import assert_repair_links
 
+from .config_flow_helpers import DESCRIPTOR
 from .test_lan_staged_update import _backup
 from .test_management import HEALTH_LINE, MANAGED
 from .test_transport import HEALTH as NATIVE_HEALTH
@@ -231,7 +232,9 @@ async def test_a_new_running_build_cannot_clear_unresolved_grants(
             "panel": "Kitchen display"
         }.items() <= issue.translation_placeholders.items()
         assert issue.data == {"entry_id": entry.entry_id}
-        health.return_value = replace(HEALTH, version="0.9.10", build="101")
+        health.return_value = replace(
+            HEALTH, version="0.9.10", build="101", version_code=101
+        )
         if next_read == "wrong-panel":
             health.return_value = replace(health.return_value, discovery_id="b" * 64)
             status.return_value = _status(HELD)
@@ -256,7 +259,9 @@ async def test_a_new_running_build_cannot_clear_unresolved_grants(
         )
         await reloaded.async_refresh()
         assert _issue(hass, entry) is not None
-        health.return_value = replace(HEALTH, version="0.9.10", build="101")
+        health.return_value = replace(
+            HEALTH, version="0.9.10", build="101", version_code=101
+        )
         status.side_effect = None
         status.return_value = _status(HELD)
         await reloaded.async_refresh()
@@ -304,7 +309,7 @@ async def test_status_from_a_retired_entry_cannot_resolve_or_recreate_a_warning(
 
 
 @pytest.mark.parametrize("change", ["identity", "address"])
-async def test_entry_retired_during_version_read_retains_permission_warning(
+async def test_entry_retired_during_health_read_retains_permission_warning(
     hass: HomeAssistant,
     change: str,
 ) -> None:
@@ -332,7 +337,7 @@ async def test_entry_retired_during_version_read_retains_permission_warning(
             data={"entry_id": entry.entry_id},
         )
 
-        async def retired_version() -> tuple[str, int]:
+        async def retired_health() -> Any:
             if change == "identity":
                 hass.config_entries.async_update_entry(entry, unique_id="b" * 64)
             else:
@@ -340,13 +345,13 @@ async def test_entry_retired_during_version_read_retains_permission_warning(
                     entry, data={CONF_ADDRESS: "new-panel.local"}
                 )
                 coordinator.client.address = normalize_address("new-panel.local")
-            return HEALTH.version, 100
+            return HEALTH
 
         status.return_value = _status(HELD)
         with patch.object(
             coordinator.client,
-            "async_get_version_code",
-            AsyncMock(side_effect=retired_version),
+            "async_get_health",
+            AsyncMock(side_effect=retired_health),
         ):
             await coordinator.async_refresh()
         assert _issue(hass, entry) is not None
@@ -372,7 +377,14 @@ async def test_successful_panel_update_keeps_its_dashboard_and_permission_warnin
         "app.apk",
         "https://github.com/app.apk",
         "a" * 64,
-        descriptor=SimpleNamespace(package_id=PACKAGE_ID, version_code=101),
+        descriptor=replace(
+            DESCRIPTOR,
+            release_tag="v0.9.10",
+            version_name="0.9.10",
+            version_code=101,
+            apk_name="app.apk",
+            apk_size=len(b"apk"),
+        ),
         protocol_min=5,
         protocol_max=5,
     )
@@ -391,7 +403,9 @@ async def test_successful_panel_update_keeps_its_dashboard_and_permission_warnin
 
     async def installed(token: str) -> None:
         assert token == "tok-1"
-        health.return_value = replace(HEALTH, version="0.9.10", build="101")
+        health.return_value = replace(
+            HEALTH, version="0.9.10", build="101", version_code=101
+        )
 
     with (
         patch.object(coordinator.client, "async_get_health", health),
@@ -410,11 +424,6 @@ async def test_successful_panel_update_keeps_its_dashboard_and_permission_warnin
         ),
         patch.object(
             coordinator.client, "async_commit_apk", AsyncMock(side_effect=installed)
-        ),
-        patch.object(
-            coordinator.client,
-            "async_get_version_code",
-            AsyncMock(return_value=("0.9.10", 101)),
         ),
         patch.object(
             coordinator.client,
@@ -867,9 +876,10 @@ async def test_voice_configuration_settles_the_microphone_at_once(
         await refresh()
         assert _issue(hass, entry) is not None
 
-        # A newer reading with the grant held is accepted while the address
-        # probe still holds its publication; turning voice off and on again
-        # meanwhile must judge that reading, not the older one still published.
+        # A newer reading with the grant held is accepted while the panel's
+        # recovery check still holds its publication; turning voice off and on
+        # again meanwhile must judge that reading, not the older one still
+        # published.
         held = json.dumps(
             {
                 **json.loads(FIRE_TV_STATUS),
@@ -885,13 +895,15 @@ async def test_voice_configuration_settles_the_microphone_at_once(
             accepted.set()
             return snapshot
 
-        async def held_probe(*args: Any) -> Any:
+        keep_recovery = coordinator._async_keep_recovery
+
+        async def held_recovery(health: Any) -> None:
             await probing.wait()
-            return NATIVE_HEALTH
+            await keep_recovery(health)
 
         with (
             patch.object(coordinator, "_async_read_session", read_and_signal),
-            patch.object(coordinator, "_async_probe_address", held_probe),
+            patch.object(coordinator, "_async_keep_recovery", held_recovery),
         ):
             refreshing = hass.async_create_task(coordinator.async_refresh())
             try:

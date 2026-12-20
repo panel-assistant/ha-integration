@@ -27,8 +27,9 @@ function fixture(responses = [json(metadata()), new Response('apk')], options = 
     windowObject, onState: (state) => states.push(state), ...options,
   });
   const send = (type, overrides = {}, additions = {}) => {
+    const capability = type === 'ready' && !('webviewAdmit' in additions) ? { webviewAdmit: 1 } : {};
     const event = { source: child, origin: 'https://installer.example',
-      data: { type: `ha-paneld/usb-${type}`, nonce: opened.url.hash && new URLSearchParams(opened.url.hash.slice(1)).get('nonce'), ...additions }, ...overrides };
+      data: { type: `ha-paneld/usb-${type}`, nonce: opened.url.hash && new URLSearchParams(opened.url.hash.slice(1)).get('nonce'), ...capability, ...additions }, ...overrides };
     for (const listener of listeners) listener(event);
   };
   return { handle, send, calls, posts, states, listeners, opened, child, windowObject };
@@ -88,6 +89,18 @@ test('ignores wrong source, origin, nonce and additional message keys', async ()
   f.send('ready', {}, { nonce: 'wrong' }); f.send('ready', {}, { unexpected: true });
   await tick(); assert.equal(f.calls.length, 0);
   f.handle.cancel(); await assert.rejects(f.handle.completion, { code: 'cancelled' });
+});
+test('rejects an older installer popup without WebView admission capability before handoff', async () => {
+  const f = fixture();
+  const nonce = new URLSearchParams(f.opened.url.hash.slice(1)).get('nonce');
+  for (const listener of f.listeners) {
+    listener({ source: f.child, origin: 'https://installer.example', data: { type: 'ha-paneld/usb-ready', nonce } });
+  }
+  await assert.rejects(f.handle.completion, { code: 'unavailable' });
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.posts.length, 0);
+  assert.equal(f.states.at(-1), 'unavailable');
+  assert.equal(f.listeners.size, 0);
 });
 for (const tag of ['v1.2.3', 'v1.2.3-rc2']) test(`${tag} is selected exactly in fragment and POST`, async () => {
   const m = metadata(); m.tag = tag;

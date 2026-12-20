@@ -11,6 +11,8 @@ import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.icon import async_get_icons
+from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import transport_sessions
@@ -128,9 +130,10 @@ async def _connect(
     sync: bool = True,
     channels: list[dict[str, Any]] = DESCRIPTORS,
     receive_timeout: float | None = 5,
+    **hello_fields: Any,
 ) -> Panel:
     client = await hass_ws_client(hass, token)
-    await client.send_json_auto_id(_hello(capabilities, channels))
+    await client.send_json_auto_id(_hello(capabilities, channels) | hello_fields)
     hello = await _receive(client, receive_timeout)
     assert hello["success"], hello
     panel = Panel(client, hello, receive_timeout)
@@ -213,18 +216,30 @@ async def test_hello_grants_the_sidebar_relay_but_never_rest_retirement(
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
 ) -> None:
-    """The relay's capabilities are granted; REST closure and the old proof are not."""
+    """The relay and an optional REST API are granted; REST closure is not."""
     await _setup(hass, hass_read_only_user.id)
 
     panel = await _connect(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        ["state", "ui_subscribe", "ui_bundle", "rest_retired", "embed_proof"],
+        [
+            "state",
+            "ui_subscribe",
+            "ui_bundle",
+            "rest_retired",
+            "rest_api_optional",
+            "embed_proof",
+        ],
         sync=False,
     )
 
-    assert panel.result["capabilities"] == ["state", "ui_bundle", "ui_subscribe"]
+    assert panel.result["capabilities"] == [
+        "rest_api_optional",
+        "state",
+        "ui_bundle",
+        "ui_subscribe",
+    ]
     assert "embed" not in panel.result
 
 
@@ -290,6 +305,8 @@ async def test_entry_writes_keep_the_session(
         ("select", "dashboard_theme", "select_option", {"option": "dark"}, "dark"),
         ("number", "dashboard_idle_return", "set_value", {"value": 15}, 15),
         ("number", "screen_off_timeout", "set_value", {"value": 300}, 300),
+        ("number", "auto_sleep_touch_delay", "set_value", {"value": 120}, 120),
+        ("switch", "dashboard_fullscreen", "turn_off", {}, False),
         ("text", "navigate", "set_value", {"value": "/x"}, "/x"),
         ("button", "reboot", "press", {}, None),
         ("button", "dashboard", "press", {}, None),
@@ -350,6 +367,76 @@ async def test_each_platform_sends_its_typed_value(
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
 
+# The microphone mute switch as a panel with a microphone describes it: a
+# control shown with the panel's controls, not a configuration setting.
+MICROPHONE_MUTE: dict[str, Any] = {
+    "channel": "microphone_mute",
+    "platform": "switch",
+    "translation_key": "microphone_mute",
+    "unique_suffix": "microphone_mute",
+    "entity_category": None,
+    "enabled_default": True,
+}
+
+
+async def test_microphone_mute_is_a_switch_that_mutes_and_follows_the_panel(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """On mutes the panel's microphone; the state is what the panel reports."""
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        channels=[
+            *(item for item in DESCRIPTORS if item["channel"] != "microphone_mute"),
+            MICROPHONE_MUTE,
+        ],
+    )
+    assert panel.result["channels"]["unknown"] == []
+    registered = _native_entries(hass, native.entry_id)[f"{DID}_microphone_mute"]
+    assert (registered.domain, registered.entity_category) == ("switch", None)
+    entity_id = registered.entity_id
+
+    async def report(muted: bool) -> None:
+        observation = {"channel": "microphone_mute", "state": "known", "value": muted}
+        response = await _send(
+            panel.client, _report(panel.token, "delta", [observation])
+        )
+        assert response["success"], response
+        assert response["result"]["rejected"] == []
+        await hass.async_block_till_done()
+
+    await report(False)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == "off"
+    assert state.attributes["friendly_name"] == "alpha Microphone mute"
+    # The frontend shows a microphone, crossed out while muted.
+    icons = await async_get_icons(hass, "entity", {DOMAIN})
+    assert icons[DOMAIN]["switch"][registered.translation_key] == {
+        "default": "mdi:microphone",
+        "state": {"on": "mdi:microphone-off"},
+    }
+
+    for service, muted in (("turn_on", True), ("turn_off", False)):
+        call = _call(hass, "switch", service, {"entity_id": entity_id})
+        command = await panel.command()
+        assert command["channel"] == "microphone_mute"
+        assert command["value"] is muted
+        ack = await panel.answer(command["command_id"], "applied")
+        assert ack["success"], ack
+        async with asyncio.timeout(5):
+            assert await call is None
+        await hass.async_block_till_done()
+        # Applied is not reported: the switch keeps the prior state until telemetry.
+        assert hass.states.get(entity_id).state == ("off" if muted else "on")
+        await report(muted)
+        assert hass.states.get(entity_id).state == ("on" if muted else "off")
+
+
 async def test_superseded_returns_and_values_stay_out_of_diagnostics(
     hass: HomeAssistant,
     native: MockConfigEntry,
@@ -383,6 +470,7 @@ async def test_superseded_returns_and_values_stay_out_of_diagnostics(
     ("outcome", "code"),
     [
         ("refused", "approval_denied"),
+        ("refused", "refused_hardened"),
         ("refused", "unknown_channel"),
         ("failed", "hardware_unavailable"),
         ("failed", "failed"),
@@ -409,6 +497,11 @@ async def test_refused_and_failed_raise_their_code(
 
     error = await _raised(call)
     assert error.translation_key == code
+    if code == "refused_hardened":
+        strings = await async_get_translations(hass, "en", "exceptions", {DOMAIN})
+        assert strings[f"component.{DOMAIN}.exceptions.{code}.message"] == (
+            "The panel's Hardened mode does not allow this command"
+        )
     commands = await _commands(hass, native)
     assert commands["recent"][-1]["code"] == code
     assert commands["counts"][outcome] == 1

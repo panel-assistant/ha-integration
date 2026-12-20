@@ -14,7 +14,6 @@ from unittest.mock import AsyncMock
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 from yarl import URL
 
 from custom_components.panel_assistant import feed_coordinator, release, update_policy
@@ -22,7 +21,6 @@ from custom_components.panel_assistant.app_identity import (
     LAUNCH_COMPONENTS,
     PACKAGE_ID,
 )
-from custom_components.panel_assistant.const import CONF_PRERELEASE_PANEL_BUILDS, DOMAIN
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 
 from . import test_build_feed as feed_http
@@ -176,13 +174,9 @@ async def _panel(
     with_feed: bool = True,
     prerelease: bool = False,
 ) -> tuple[Any, Any]:
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        options={CONF_PRERELEASE_PANEL_BUILDS: prerelease},
-    )
-    entry.add_to_hass(hass)
     entity, client = await lan._entity(hass, monkeypatch, github, package=PACKAGE_ID)
+    if prerelease:
+        monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0-rc1")
     snapshot = entity.coordinator.data
     entity.coordinator.data = replace(
         snapshot,
@@ -191,7 +185,6 @@ async def _panel(
         ),
     )
     entity._installed_code = installed[1]
-    entity._code_key = (installed[0], snapshot.health.build)
     if with_feed:
         entity._offer.feed = BuildFeedCoordinator(hass, feed_http.FEED_URL)
         await entity._offer.feed.async_refresh()
@@ -359,7 +352,6 @@ def _restart_for_install(entity: Any, client: Any, version: str, code: int) -> N
     client.async_stage_apk.return_value = lan._preview(
         package=PACKAGE_ID, version=version
     )
-    client.async_get_version_code.return_value = (version, code)
 
     async def restarted() -> None:
         snapshot = entity.coordinator.data
@@ -412,7 +404,7 @@ async def test_default_install_uses_the_newest_offer_from_either_source(
     client.async_commit_apk.assert_awaited_once_with("tok-1")
 
 
-@pytest.mark.parametrize("prerelease", [False, True], ids=["stable", "opt-in"])
+@pytest.mark.parametrize("prerelease", [False, True], ids=["stable", "prerelease"])
 async def test_channel_filters_both_sources_before_ranking(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,

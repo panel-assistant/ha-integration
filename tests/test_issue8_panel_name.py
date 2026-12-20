@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -34,7 +34,6 @@ from custom_components.panel_assistant.transport import (
 
 from . import test_availability as availability
 from . import test_reinstalled_panel as reinstalled
-from . import test_upgrade_repairs as upgrade
 from .test_installation_identity import _health as _install_health
 from .test_reinstalled_panel import network  # noqa: F401 - fixture by parameter name
 from .test_transport import WsClientFactory, _hello, _send, _start_fix_flow
@@ -186,22 +185,6 @@ async def test_identity_confirmation_repair_and_its_flow_use_the_rename(
     flow.hass = hass
     shown = await flow.async_step_confirm_identity()
     assert RENAMED in shown["description_placeholders"]["panels"]
-
-
-async def test_panel_never_moved_off_mqtt_is_refused_under_its_rename(
-    hass: HomeAssistant, hass_read_only_user: Any
-) -> None:
-    """The setup error now matches the Repair, which already used the rename."""
-    upgrade._mqtt_device(hass)
-    entry = upgrade._entry(hass, hass_read_only_user.id, options={"authority": "mqtt"})
-    _rename(hass, entry)
-
-    await upgrade._set_up(hass, entry, upgrade.CURRENT)
-
-    assert entry.state is ConfigEntryState.SETUP_ERROR
-    issue = _issue(hass, f"mqtt_panel_needs_090_{entry.entry_id}")
-    assert issue.translation_placeholders["panel"] == RENAMED
-    assert entry.error_reason_translation_placeholders == {"panel": RENAMED}
 
 
 async def test_authorize_adb_form_uses_the_rename(hass: HomeAssistant) -> None:

@@ -117,7 +117,7 @@ class FinalProof:
             async def async_get_health(self) -> PanelHealth:
                 proof.health_reads += 1
                 proof.health_started.set()
-                if proof.hold_health:
+                if proof.hold_health and proof.health_reads == 1:
                     await proof.release_health.wait()
                 return PanelHealth(
                     version=proof.version or artifact().version_name,
@@ -633,6 +633,33 @@ async def test_an_older_panel_is_not_sent_a_key_it_would_refuse(
 
     assert harness.handed_over_urls == []
     assert harness.events.count("setup_state") == 1
+
+
+@pytest.mark.parametrize("provenance", ["fresh", "preinstalled", "older-receipt"])
+async def test_finalizer_reports_only_a_confirmed_package_install_by_this_job(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, provenance: str
+) -> None:
+    """Adoption and older receipts can finalize without establishing freshness."""
+    if provenance == "older-receipt":
+        receipt, _ = await seed_healthy(hass)
+    else:
+        manager = InstallJobManager(hass)
+        receipt = await create_job(manager)
+        harness = Harness(monkeypatch)
+        if provenance == "preinstalled":
+            harness.target_installed = True
+            harness.installed_bytes = receipt.artifact.apk_size
+
+        completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+
+        assert completed.phase is InstallPhase.HEALTHY_UNCLAIMED
+
+    FinalProof(monkeypatch)
+    restarted = InstallExecutor(hass, InstallJobManager(hass))
+    verdict = await restarted.async_verify_finalization(receipt.job_id, "flow_one")
+
+    assert verdict.outcome is FinalizationOutcome.VERIFIED
+    assert verdict.installed_by_job is (provenance == "fresh")
 
 
 async def test_a_panel_already_at_the_target_converges_instead_of_refusing(

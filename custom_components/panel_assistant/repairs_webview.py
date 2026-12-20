@@ -25,9 +25,12 @@ from .transport_sessions import (
 from .webview import (
     ACTIVE_STATES,
     WEBVIEW_HOST,
+    WebViewPolicy,
     WebViewStatus,
+    candidate_refusal,
     download_cause_text,
     parse_webview,
+    resolve_webview_policy,
 )
 from .webview_supply import SupplyError, async_offer_webview
 
@@ -36,6 +39,41 @@ _LOGGER = logging.getLogger(__name__)
 # the rest of the step's budget for the HTTP fallback.
 RECONNECT_WAIT = 90.0
 _DATA_LAST_TRANSACTION = "webview_last_transaction"
+_APK_INCOMPATIBILITY_CAUSES = frozenset(
+    {"unsupported_abi", "different_provider", "unsupported_sdk"}
+)
+
+
+def webview_policy_for_entry(
+    hass: HomeAssistant, entry_id: str, profile_id: str | None
+) -> WebViewPolicy:
+    """Resolve the panel's WebView ABI/provider/ceiling policy from its profile."""
+    return resolve_webview_policy(hass, entry_id, profile_id)
+
+
+def webview_offer_ready(
+    hass: HomeAssistant, entry: ConfigEntry | None, observation: WebViewStatus | None
+) -> bool:
+    """The panel offers a WebView Panel Assistant may install now.
+
+    One rule for the update entity's WebView offer and the modern floor Repair:
+    a bound panel, an eligible candidate within its profile, and no WebView
+    work running or left unfinished.
+    """
+    return (
+        entry is not None
+        and bool(entry.data.get(CONF_TRANSPORT_USER_ID))
+        and observation is not None
+        and observation.supported
+        and observation.eligible
+        and observation.candidate_sha256 is not None
+        and observation.transaction_state in (None, "installed")
+        and candidate_refusal(
+            observation,
+            webview_policy_for_entry(hass, entry.entry_id, observation.profile_id),
+        )
+        is None
+    )
 
 
 async def async_reconcile_webview_issue(
@@ -232,6 +270,20 @@ async def async_update_webview(
                 and status.eligible
                 and status.candidate_sha256
             ):
+
+                def resolve_live_policy() -> WebViewPolicy:
+                    return webview_policy_for_entry(hass, entry_id, status.profile_id)
+
+                policy = resolve_live_policy()
+                if mismatch := candidate_refusal(status, policy):
+                    _LOGGER.warning(
+                        "%s WebView candidate %s refused for %s (%s)",
+                        entry.title,
+                        status.candidate_sha256,
+                        status.profile_id or "panel",
+                        mismatch,
+                    )
+                    return mismatch
                 # The panel reads a request's arguments only from args.
                 args: dict[str, Any] = {
                     "request_id": f"pa-update-{token_hex(16)}",
@@ -248,12 +300,35 @@ async def async_update_webview(
                                 entry_id,
                                 status.candidate_sha256,
                                 status.candidate_size,
+                                policy_resolver=resolve_live_policy,
+                                supported_abis=status.supported_abis,
+                                expected_package=status.candidate_package
+                                or status.provider_package,
                             )
                         )
                     except SupplyError as err:
+                        if err.cause in _APK_INCOMPATIBILITY_CAUSES:
+                            _LOGGER.warning(
+                                "%s WebView APK %s refused before delivery for %s (%s)",
+                                entry.title,
+                                status.candidate_sha256,
+                                status.profile_id or "panel",
+                                err.cause,
+                            )
+                            return err.cause
                         # The panel still tries panel-assistant.io itself.
                         supply_cause = err.cause
                     contact_deadline.reschedule(asyncio.get_running_loop().time() + 120)
+                    if mismatch := candidate_refusal(status, resolve_live_policy()):
+                        _LOGGER.warning(
+                            "%s WebView candidate %s refused before delivery "
+                            "for %s (%s)",
+                            entry.title,
+                            status.candidate_sha256,
+                            status.profile_id or "panel",
+                            mismatch,
+                        )
+                        return mismatch
                 current = session()
                 if current is None:
                     raise ConnectionError("panel_reconnecting")

@@ -63,22 +63,29 @@ FROZEN_TRANSLATION_TOKENS = (
 )
 TRANSLATED_LANGUAGES = (
     "cs",
+    "da",
     "de",
     "es",
+    "fi",
     "fr",
+    "hu",
     "it",
+    "nb",
     "nl",
     "pl",
+    "pt",
     "pt-BR",
+    "ro",
+    "sv",
     "uk",
     "zh-Hans",
+    "zh-Hant",
 )
-# These product names are protected only where they name the product/mode.
+# Preserve product names only where the translation names the product.
 NATIVE_PRODUCT_LITERALS = {
     ("entity", "select", "companion_update_channel", "name"): "Companion",
     ("entity", "switch", "companion_auto_update", "name"): "Companion",
     ("entity", "update", "update_companion", "name"): "Companion",
-    ("exceptions", "refused_hardened", "message"): "Hardened",
 }
 
 
@@ -176,11 +183,13 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
         "codeowners": ["@maxlyth"],
         "after_dependencies": [
             "assist_pipeline",
+            "bluetooth",
             "cloud",
             "conversation",
             "frontend",
             "intent",
             "lovelace",
+            "recorder",
         ],
         "categories": ["ai_voice.voice_assistants", "sensors.motion_presence"],
         "config_flow": True,
@@ -188,18 +197,26 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
             "http",
             "media_source",
             "network",
+            "notify",
             "panel_custom",
+            "persistent_notification",
             "stream",
             "websocket_api",
+            "zeroconf",
         ],
         "documentation": "https://panel-assistant.io/go/install-integration",
         "domain": "panel_assistant",
         "integration_type": "device",
         "iot_class": "local_polling",
         "issue_tracker": "https://github.com/panel-assistant/ha-integration/issues",
+        "loggers": ["adb_shell", "aiosendspin"],
         "name": "Panel Assistant",
-        "requirements": ["adb-shell[async]>=0.4.4", "aiosendspin[server]==10.3.0"],
-        "version": "1.0.10",
+        "requirements": [
+            "adb-shell[async]>=0.4.4",
+            "aiosendspin[server]==10.3.0",
+            "av",
+        ],
+        "version": "1.1.0-rc1",
         "zeroconf": [
             "_adb._tcp.local.",
             "_ha-paneld._tcp.local.",
@@ -403,7 +420,7 @@ def test_release_version_guard_accepts_current_and_prerelease_versions(
     """Tag admission uses exact raw equality for stable and prerelease versions."""
     verifier = _load_release_version_module()
 
-    verifier.verify_release_version("1.0.10", INTEGRATION / "manifest.json")
+    verifier.verify_release_version("1.1.0-rc1", INTEGRATION / "manifest.json")
     manifest = tmp_path / "manifest.json"
     manifest.write_text('{"version":"0.3.0b2"}', encoding="utf-8")
     verifier.verify_release_version("0.3.0b2", manifest)
@@ -502,7 +519,7 @@ def test_release_version_guard_cli_does_not_parse_tag_as_option(tag: str) -> Non
     )
 
     assert result.returncode != 0
-    assert "does not match manifest version '1.0.10'" in result.stderr
+    assert "does not match manifest version '1.1.0-rc1'" in result.stderr
 
 
 def test_hacs_workflow_runs_release_version_guard_for_tags() -> None:
@@ -635,7 +652,7 @@ def test_shipped_translation_catalogues_preserve_machine_contracts(
 async def test_home_assistant_serves_native_translations(
     hass: HomeAssistant, language: str, category: str
 ) -> None:
-    """Core serves native text, with English for pending Repair placeholders."""
+    """Native flow, Repair, entity and error categories reach HA without fallback."""
     source = _load_translation_catalogue(INTEGRATION / "translations" / "en.json")
     target = _load_translation_catalogue(
         INTEGRATION / "translations" / f"{language}.json"
@@ -647,22 +664,17 @@ async def test_home_assistant_serves_native_translations(
     }
     assert _translation_shape(target[category]) == _translation_shape(source[category])
     actual = await async_get_translations(hass, language, category, {"panel_assistant"})
-    if category == "issues":
-        # Core rejects stale placeholder sets until the retry text is translated.
-        # Check its exact fallback on the changed leaves, and keep checking the
-        # native text everywhere else, including as soon as a locale catches up.
-        for path, english in _translation_leaves(source[category]).items():
-            if not path[0].startswith("installer_failure") or path[1:] not in {
-                ("fix_flow", "step", "init", "description"),
-                ("fix_flow", "step", "retry_error", "title"),
-                ("fix_flow", "progress", "retrying"),
-            }:
-                continue
-            key = prefix + ".".join(path)
-            missing = set(_placeholders(english)) - set(_placeholders(expected[key]))
-            if missing and missing <= {"{panel}", "{retry_guidance}"}:
-                expected[key] = english
     assert actual == expected
+
+
+async def test_home_assistant_serves_english_for_noncanonical_norwegian(
+    hass: HomeAssistant,
+) -> None:
+    """Home Assistant uses Bokmål's canonical nb, while the browser accepts no."""
+    english = await async_get_translations(hass, "en", "config", {"panel_assistant"})
+    assert english
+    no_locale = await async_get_translations(hass, "no", "config", {"panel_assistant"})
+    assert no_locale == english
 
 
 # Recovery text tells a person what NOT to do to a panel that may be half
@@ -698,7 +710,13 @@ def test_destructive_recovery_instructions_stay_prohibitions_in_drafted_locales(
         target = _translation_leaves(
             _load_translation_catalogue(INTEGRATION / "translations" / f"{locale}.json")
         )
-        for path in sorted(prohibited):
+        # English fallbacks use the English prohibition selected above;
+        # "reset" also matches the Dutch positive-command expression.
+        translated_prohibited = {
+            path for path in prohibited if target[path] != english[path]
+        }
+        assert len(translated_prohibited) >= 8, locale
+        for path in sorted(translated_prohibited):
             for sentence in re.split(r"(?<=[.;!?])\s+", target[path]):
                 assert not re.search(positive, sentence, re.IGNORECASE), (
                     locale,
@@ -1215,3 +1233,48 @@ def test_both_installers_send_the_same_display_sizing_program() -> None:
         )
         for density, scale in cases
     ]
+
+
+def test_every_imported_package_is_a_declared_requirement() -> None:
+    """A third-party import is in requirements unless Home Assistant itself needs it.
+
+    Packages another integration happens to install (``av`` through ``stream``)
+    do not count: Home Assistant installs a manifest's requirements, not imports.
+    """
+    import ast
+    import importlib.metadata as metadata
+    import sys
+
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+
+    manifest = json.loads((INTEGRATION / "manifest.json").read_text(encoding="utf-8"))
+    declared = {
+        canonicalize_name(Requirement(req).name) for req in manifest["requirements"]
+    }
+    core = {
+        canonicalize_name(Requirement(req).name)
+        for req in metadata.requires("homeassistant") or ()
+        if "extra ==" not in req
+    }
+    modules: set[str] = set()
+    for path in INTEGRATION.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                modules.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                modules.add(node.module.split(".")[0])
+    distributions = metadata.packages_distributions()
+    # Core may install compatibility aliases (voluptuous -> probatio). Check
+    # the provider actually imported, rather than an unused legacy distribution.
+    providers = {
+        module: getattr(sys.modules.get(module), "__name__", module).split(".")[0]
+        for module in modules
+    }
+    undeclared = {
+        module: distributions[providers[module]]
+        for module in modules - set(sys.stdlib_module_names) - {"homeassistant"}
+        if not {canonicalize_name(name) for name in distributions[providers[module]]}
+        & (declared | core)
+    }
+    assert undeclared == {}

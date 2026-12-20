@@ -23,7 +23,9 @@ from .const import (
     MAX_ZIGBEE_CPU_PERCENT,
     MIN_ANDROID_INTEGER,
 )
+from .panel_storage import StorageUsage, parse_storage_usage
 from .release import strict_json_hooks
+from .transport_protocol import _CODE_PATTERN, MAX_FEATURES
 from .webview import WebViewStatus, parse_webview
 
 type StatusValue = str | bool | int | float | list[str] | None
@@ -31,11 +33,12 @@ type ComponentStatus = Mapping[str, StatusValue]
 type FieldValidator = Callable[[object], StatusValue]
 
 _TOKEN_PATTERN = re.compile(
-    rf"^[A-Za-z0-9][A-Za-z0-9_.-]{{0,{MAX_STATUS_TOKEN_LENGTH - 1}}}$"
+    rf"^[A-Za-z0-9][A-Za-z0-9_.-]{{0,{MAX_STATUS_TOKEN_LENGTH - 1}}}\Z"
 )
 _FAULT_DETAIL_PATTERN = re.compile(
-    rf"^[A-Za-z0-9_]{{1,{MAX_STATUS_FAULT_DETAIL_LENGTH}}}$"
+    rf"^[A-Za-z0-9_]{{1,{MAX_STATUS_FAULT_DETAIL_LENGTH}}}\Z"
 )
+_CERTIFICATE_UNTRUSTED_REFUSAL = "certificate_untrusted"
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,8 +48,11 @@ class PanelStatus:
     warning_count: int
     capability_count: int
     install_capability: str | None = None
+    #: What the panel supports without a grant, as its hello's ``features``.
+    features: frozenset[str] = frozenset()
     zigbee_gateway: ComponentStatus | None = None
     storage_health: ComponentStatus | None = None
+    storage_usage: StorageUsage | None = None
     renderer: ComponentStatus | None = None
     home_ui: ComponentStatus | None = None
     camera: ComponentStatus | None = None
@@ -65,9 +71,20 @@ class PanelStatus:
     network_adb_managed: bool | None = None
     #: Seconds until the owner's own Network ADB switch works despite the lease.
     network_adb_switch_wait_s: int | None = None
+    #: Digest of what a restore of this panel would put back; None when the
+    #: app does not report one (apps before Panel Assistant kept its backups).
+    backup_fingerprint: str | None = None
+    device_setup_complete: bool = False
     #: Why the panel's ADB recovery is unavailable: the helper's fixed code (app
     #: 1.0.9 on); None when it is ready or the app does not say.
     adb_recovery_unavailable: str | None = None
+
+    @property
+    def certificate_untrusted(self) -> bool:
+        """Report certificate rejection by the native connection or the renderer."""
+        return self.transport_refusal == _CERTIFICATE_UNTRUSTED_REFUSAL or (
+            self.renderer is not None and self.renderer.get("fault") == "tls_trust"
+        )
 
     def as_dict(self) -> dict[str, object]:
         """Return a serializable copy suitable for diagnostics."""
@@ -75,12 +92,17 @@ class PanelStatus:
             "warning_count": self.warning_count,
             "capability_count": self.capability_count,
             "install_capability": self.install_capability,
+            "features": sorted(self.features),
             "root_lost_since_boot": self.root_lost_since_boot,
             "screen_lock_secure": self.screen_lock_secure,
             "transport_refusal": self.transport_refusal,
+            "backup_fingerprint": self.backup_fingerprint,
             "adb_recovery_unavailable": self.adb_recovery_unavailable,
             "zigbee_gateway": _copy_component(self.zigbee_gateway),
             "storage_health": _copy_component(self.storage_health),
+            "storage_usage": (
+                self.storage_usage.as_dict() if self.storage_usage is not None else None
+            ),
             "renderer": _copy_component(self.renderer),
             "home_ui": _copy_component(self.home_ui),
             "camera": _copy_component(self.camera),
@@ -319,6 +341,8 @@ _HARDWARE_FIELDS: dict[str, FieldValidator] = {
     # The vendor's own firmware number (Android `Build.DISPLAY`).
     "firmware": _short_text,
     "android_release": _short_text,
+    # The exact model where one profile covers several (NSPanel Pro 86P or 120P).
+    "model_variant": _short_text,
     # The hardware serial when the panel can read it, else its Android ID.
     "serial_number": _short_text,
     # Its Wi-Fi and Ethernet hardware addresses, which another integration's device
@@ -551,8 +575,23 @@ def _validate_original_arrays(root: Mapping[str, object]) -> tuple[int, int]:
     return len(warnings), len(capabilities)
 
 
+def _features(value: object) -> frozenset[str]:
+    """Keep the stated feature codes; anything malformed states none."""
+    if not isinstance(value, list) or len(value) > MAX_FEATURES:
+        return frozenset()
+    if not all(
+        isinstance(code, str) and _CODE_PATTERN.fullmatch(code) for code in value
+    ):
+        return frozenset()
+    return frozenset(value)
+
+
 def _transport_refusal(value: object) -> str | None:
-    refusal = value.get("refusal") if isinstance(value, dict) else None
+    if not isinstance(value, dict):
+        return None
+    refusal = value.get("refusal")
+    if refusal == _CERTIFICATE_UNTRUSTED_REFUSAL and value.get("phase") != "waiting":
+        return None
     if isinstance(refusal, str) and re.fullmatch(r"[a-z_]{1,64}", refusal):
         return refusal
     return None
@@ -583,6 +622,28 @@ def _network_adb(value: object) -> dict[str, Any]:
     }
 
 
+_FINGERPRINT = re.compile(r"[0-9a-f]{64}")
+
+
+def parse_backup_fingerprint(value: object) -> str | None:
+    """The reported backup fingerprint; anything that is not a digest is none."""
+    if not isinstance(value, dict):
+        return None
+    fingerprint = value.get("fingerprint")
+    if isinstance(fingerprint, str) and _FINGERPRINT.fullmatch(fingerprint):
+        return fingerprint
+    return None
+
+
+def _device_setup_complete(value: object) -> bool:
+    # Completion needs both explicit JSON booleans from the app.
+    return (
+        isinstance(value, dict)
+        and value.get("admin_active") is True
+        and value.get("vendor_setup_required") is False
+    )
+
+
 def parse_status_response(body: str) -> PanelStatus:
     """Parse status JSON and retain only bounded, privacy-safe known fields."""
     try:
@@ -606,6 +667,7 @@ def parse_status_response(body: str) -> PanelStatus:
         warning_count=warning_count,
         capability_count=capability_count,
         install_capability=install_capability,
+        features=_features(parsed.get("features")),
         root_lost_since_boot=_nullable_boolean(parsed.get("root_lost_since_boot")),
         screen_lock_secure=_nullable_boolean(parsed.get("screen_lock_secure")),
         transport_refusal=_transport_refusal(parsed.get("panel_assistant_transport")),
@@ -613,6 +675,8 @@ def parse_status_response(body: str) -> PanelStatus:
             parsed.get("adb_recovery_unavailable")
         ),
         **_network_adb(parsed.get("network_adb")),
+        backup_fingerprint=parse_backup_fingerprint(parsed.get("backup")),
+        device_setup_complete=_device_setup_complete(parsed.get("device_setup")),
         zigbee_gateway=_sanitize_component(
             parsed,
             "zigbee_gateway",
@@ -623,6 +687,7 @@ def parse_status_response(body: str) -> PanelStatus:
         storage_health=_sanitize_component(
             parsed, "storage_health", _STORAGE_FIELDS, frozenset({"state"})
         ),
+        storage_usage=parse_storage_usage(parsed.get("storage_usage")),
         renderer=_sanitize_component(
             parsed, "renderer", _RENDERER_FIELDS, frozenset({"mode", "state"})
         ),

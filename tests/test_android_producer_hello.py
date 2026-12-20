@@ -21,9 +21,9 @@ FIXTURE = Path(__file__).parent / "fixtures" / "android_producer_v1.json"
 ANDROID_FIXTURE = (
     "app/src/test/resources/panel-assistant-contract/android_producer_v1.json"
 )
-# Integration commit whose committed export was copied, not the export's older
+# Android commit whose export was copied, not the export's older
 # sourceRevision (which identifies the producer implementation).
-ANDROID_INTEGRATION_REVISION = "379f5b7ceebae3fb564297bb20700d7db936fbb5"
+ANDROID_INTEGRATION_REVISION = "1d6810360b318f7132896eb398ee20189650d07c"
 
 
 def check_android_producer_parity(repository: Path, ref: str) -> str:
@@ -68,6 +68,9 @@ async def test_recorded_android_hello_grants_authenticated_local_shell(
     assert response["success"], response
     panel = Panel(client, response)
     assert "local_adb" in panel.result["capabilities"]
+    # Granted for the app's offer, never for its version name.
+    assert panel.result["managed_profiles"] == {"version": 1}
+    assert panel.result["support_report"] == {"version": 1}
     task = asyncio.create_task(local_adb.async_shell(hass, entry, "id", 1000))
     event = (await _receive(client))["event"]
     assert event["kind"] == "manage"

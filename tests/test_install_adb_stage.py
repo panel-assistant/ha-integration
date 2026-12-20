@@ -906,3 +906,39 @@ async def test_remote_size_hash_or_mode_mismatch_never_reports_staged(
     assert len(cleanup.commands) == 2
     assert "HAPANELD_POSTURE_BEGIN" in cleanup.commands[0]
     assert f"rm -f {REMOTE_PATH}" in cleanup.commands[1]
+
+
+async def test_lost_verification_cleans_the_stage_over_a_fresh_connection(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    signer: PythonRSASigner,
+    target: AdbInstallTarget,
+    descriptor: InstallDescriptor,
+) -> None:
+    apk = tmp_path / "artifact.apk"
+    _write_private_apk(apk)
+    fake = FakeDevice(
+        [
+            _preflight_output(NONCES[0]),
+            _single_output("PATH", NONCES[1], ["absent"], 0),
+            AdbConnectionError("EOF during verification"),
+        ]
+    )
+    cleanup = FakeDevice([_identity_root_output(NONCES[3]), _cleanup_output(NONCES[4])])
+    _install_fakes(monkeypatch, [fake, cleanup])
+
+    with pytest.raises(InstallAdbError) as caught:
+        await async_stage_apk(
+            target,
+            signer,
+            descriptor,
+            JOB_ID,
+            apk,
+            expected_root_mode=AdbRootMode.ROOTLESS,
+        )
+
+    assert caught.value.code is InstallAdbErrorCode.STAGE_INTERRUPTED
+    assert len(fake.pushes) == 1
+    assert len(cleanup.commands) == 2
+    assert "HAPANELD_POSTURE_BEGIN" in cleanup.commands[0]
+    assert f"rm -f {REMOTE_PATH}" in cleanup.commands[1]

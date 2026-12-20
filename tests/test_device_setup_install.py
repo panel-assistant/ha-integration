@@ -24,17 +24,18 @@ from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import device_setup, install_executor
-from custom_components.panel_assistant.client import PanelSetupState
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_OWED,
     CONF_INSTALL_APPS_PENDING,
     CONF_INSTALL_AREA_PENDING,
+    CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     SOURCE_USB_INSTALL,
 )
 from custom_components.panel_assistant.install_jobs import InstallPhase
+from custom_components.panel_assistant.status import PanelStatus
 
 from .config_flow_helpers import _zeroconf_info
 from .install_executor_harness import Harness, seed_phase
@@ -63,6 +64,7 @@ from .test_transport import WsClientFactory, _hello, _send
 
 RECORD = {"did": PANEL_DID, "package": "p", "version_code": 1, "root": False}
 SETUP = "custom_components.panel_assistant.async_setup_entry"
+DISCOVERY = "custom_components.panel_assistant.discovery"
 
 
 @pytest.fixture
@@ -190,6 +192,8 @@ async def test_adding_a_panel_whose_app_was_already_installed_runs_no_pass(
         _app_answers({SEEDED_IP: PANEL_DID}),
         patch(f"{FLOW}.HaPaneldClient.async_get_status", AsyncMock()),
         patch(SETUP, return_value=True),
+        # The background serial recheck has its own tests (test_discovery_adb_serial).
+        patch(f"{DISCOVERY}._SERIAL_RECHECK_SECONDS", 0.05),
     ):
         card = await hass.config_entries.flow.async_init(
             DOMAIN,
@@ -210,44 +214,58 @@ async def test_adding_a_panel_whose_app_was_already_installed_runs_no_pass(
 
 
 @pytest.mark.parametrize("ignored", [False, True])
-async def test_companion_install_keeps_the_verified_identity_when_health_is_unreachable(
+@pytest.mark.parametrize("stored_address_answers", [False, True])
+async def test_companion_install_binds_verified_identity_before_setup(
     hass: HomeAssistant,
     harness: Harness,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
     passes: AsyncMock,
     adb_open: SimpleNamespace,  # noqa: F811
     hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    hass_access_token: str,
     ignored: bool,
+    stored_address_answers: bool,
 ) -> None:
-    """The panel can connect before Core can poll its stored install address."""
+    """The install's authenticated hello can finish setup even without polling."""
     if ignored:
         MockConfigEntry(
             domain=DOMAIN, source=SOURCE_IGNORE, unique_id=PANEL_DID, data={}
         ).add_to_hass(hass)
+
     harness.expected_version = "0.1.0"
     monkeypatch.setattr(install_executor, "async_verify_installed_target", AsyncMock())
-    handover = AsyncMock()
-    monkeypatch.setattr(f"{FLOW}.async_offer_ha_url", handover)
+    monkeypatch.setattr(f"{FLOW}.async_offer_ha_url", AsyncMock())
     _executor_health_names_the_panel(monkeypatch)
-    receipt, manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+    receipt, manager = await seed_phase(
+        hass, InstallPhase.HEALTHY_UNCLAIMED, installed_by_job=True
+    )
     _companion(hass, "Wall screen", SEEDED_IP, "wall-screen")
     adb_open.open.add(SEEDED_IP)
     await _add_integration_opened(hass)
     card = _discovered(hass)["Wall screen"]
     assert card["context"]["unique_id"].startswith("migration:")
 
-    # Finalization reaches the app at the pinned IP. The first entry poll gets
-    # no answer at the name the install used, so it cannot fill in the identity.
-    with _app_answers({SEEDED_IP: PANEL_DID}):
+    # The install verifies the pinned IP independently of the first poll.
+    answers = {SEEDED_IP: PANEL_DID}
+    if stored_address_answers:
+        answers[SEEDED.address] = PANEL_DID
+    with (
+        _app_answers(answers),
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_status",
+            AsyncMock(return_value=PanelStatus(warning_count=0, capability_count=0)),
+        ),
+    ):
         menu = await hass.config_entries.flow.async_configure(card["flow_id"], {})
         result = await _choose(hass, menu, "resume_install")
         await hass.async_block_till_done()
 
         assert result["type"] is FlowResultType.CREATE_ENTRY
-        (entry,) = hass.config_entries.async_entries(DOMAIN)
+        entry = result["result"]
         assert entry.state is ConfigEntryState.LOADED
-        assert entry.runtime_data.coordinator.data is None
+        assert (
+            entry.runtime_data.coordinator.data is not None
+        ) is stored_address_answers
         assert (
             await manager.async_get(receipt.job_id)
         ).consumed_entry_id == entry.entry_id
@@ -256,47 +274,51 @@ async def test_companion_install_keeps_the_verified_identity_when_health_is_unre
         assert hass.config_entries.options.async_progress() == []
         assert CONF_TRANSPORT_USER_ID not in entry.data
 
-        client = await hass_ws_client(hass, hass_read_only_access_token)
-        wrong = await _send(client, _hello(did="e" * 64, addresses=[SEEDED_IP]))
-        assert wrong["error"]["code"] == "unknown_panel"
-        response = await _send(client, _hello(did=PANEL_DID, addresses=[SEEDED_IP]))
-        assert response["success"], (entry.unique_id, response)
-        # The panel's own hello binds it; Continue setup has nothing left to do.
-        assert CONF_TRANSPORT_USER_ID in entry.data
-        finished = await hass.config_entries.options.async_init(
-            entry.entry_id, context={"source": "onboarding"}
-        )
-        assert finished["type"] is FlowResultType.ABORT
-        assert finished["reason"] == "panel_connected"
-        await client.close()
+        client = await hass_ws_client(hass, hass_access_token)
+        try:
+            wrong = await _send(client, _hello(did="e" * 64, addresses=[SEEDED_IP]))
+            assert wrong["error"]["code"] == "unknown_panel"
+            response = await _send(client, _hello(did=PANEL_DID, addresses=[SEEDED_IP]))
+            assert response["success"], response
+            # The panel's own hello binds it; Continue setup has nothing to do.
+            assert (
+                entry.data[CONF_TRANSPORT_USER_ID]
+                == response["result"]["connection"]["user_id"]
+            )
+            finished = await hass.config_entries.options.async_init(
+                entry.entry_id, context={"source": "onboarding"}
+            )
+            assert finished["type"] is FlowResultType.ABORT
+            assert finished["reason"] == "panel_connected"
+        finally:
+            await client.close()
 
+    assert hass.config_entries.async_entries(DOMAIN) == [entry]
     assert entry.unique_id == PANEL_DID
+    assert entry.data.get(CONF_LOCAL_ACCOUNT_SETUP_DID) == (
+        None if ignored else PANEL_DID
+    )
     _assert_one_pass(passes, entry)
 
 
-async def test_aborted_companion_install_preserves_the_ignored_panel(
+async def test_companion_install_keeps_ignore_when_host_is_claimed_during_setup(
     hass: HomeAssistant,
     harness: Harness,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
-    passes: AsyncMock,
     adb_open: SimpleNamespace,  # noqa: F811
 ) -> None:
-    """A different entry can claim the install address during setup verification."""
+    """An unrelated owner can claim the host while the setup request is pending."""
     ignored = MockConfigEntry(
         domain=DOMAIN, source=SOURCE_IGNORE, unique_id=PANEL_DID, data={}
     )
     ignored.add_to_hass(hass)
-    competing = MockConfigEntry(
+    owner = MockConfigEntry(
         domain=DOMAIN, unique_id="e" * 64, data={CONF_ADDRESS: SEEDED.address}
     )
 
-    async def setup_state(_client: object) -> PanelSetupState:
-        competing.add_to_hass(hass)
-        return PanelSetupState(complete=True)
-
     harness.expected_version = "0.1.0"
     monkeypatch.setattr(install_executor, "async_verify_installed_target", AsyncMock())
-    monkeypatch.setattr(f"{FLOW}.HaPaneldClient.async_get_setup_state", setup_state)
+    monkeypatch.setattr(f"{FLOW}.async_offer_ha_url", AsyncMock())
     _executor_health_names_the_panel(monkeypatch)
     receipt, manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
     _companion(hass, "Wall screen", SEEDED_IP, "wall-screen")
@@ -304,16 +326,24 @@ async def test_aborted_companion_install_preserves_the_ignored_panel(
     await _add_integration_opened(hass)
     card = _discovered(hass)["Wall screen"]
 
+    async def setup_response() -> SimpleNamespace:
+        owner.add_to_hass(hass)
+        return SimpleNamespace(complete=True)
+
+    setup_response_mock = AsyncMock(side_effect=setup_response)
     with _app_answers({SEEDED_IP: PANEL_DID}):
         menu = await hass.config_entries.flow.async_configure(card["flow_id"], {})
-        result = await _choose(hass, menu, "resume_install")
+        assert menu["type"] is FlowResultType.MENU
+        with patch(f"{FLOW}.HaPaneldClient.async_get_setup_state", setup_response_mock):
+            result = await _choose(hass, menu, "resume_install")
 
+    setup_response_mock.assert_awaited_once()
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert hass.config_entries.async_get_entry(ignored.entry_id) is ignored
-    assert hass.config_entries.async_get_entry(competing.entry_id) is competing
-    persisted = await manager.async_get(receipt.job_id)
-    assert persisted.phase is InstallPhase.HEALTHY_UNCLAIMED
+    assert hass.config_entries.async_get_entry(owner.entry_id) is owner
+    assert (
+        await manager.async_get(receipt.job_id)
+    ).phase is InstallPhase.HEALTHY_UNCLAIMED
     executor = await install_executor.async_get_install_executor(hass)
     assert not executor.is_finalizer_active(receipt.job_id)
-    passes.assert_not_awaited()

@@ -14,10 +14,11 @@ const versionPattern = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0
 const releaseVersion = value => typeof value === 'string' && value.length <= 63 && versionPattern.test(value) && !value.includes('\n');
 // A dev build from the signed feed reports its own versionName, which is free-form.
 const validVersion = value => releaseVersion(value) || isBuildVersionName(value);
-const knownFields = new Set(['panel', 'build', 'cfg', 'ha', 'ha_net', 'ha_resp', 'ha_net_p95', 'ha_net_n', 'ha_net_miss', 'ha_net_age']);
+const knownFields = new Set(['panel', 'build', 'cfg', 'did', 'legacy_did', 'ha', 'ha_net', 'ha_resp', 'ha_net_p95', 'ha_net_n', 'ha_net_miss', 'ha_net_age']);
+const DISCOVERY_ID = /^[0-9a-f]{64}$/;
 
 // The native endpoint returns a text line, not a JSON status document.
-function healthVersion(body) {
+function parseHealth(body) {
   if (encoder.encode(body).length > MAX_HEALTH_RESPONSE_BYTES) malformed();
   const line = body.endsWith('\n') ? body.slice(0, -1) : body;
   if (/[^\x20-\x7e]/.test(line)) malformed();
@@ -34,7 +35,15 @@ function healthVersion(body) {
   if (!/^[a-z0-9](?:[a-z0-9_]*[a-z0-9])?$/.test(fields.get('panel') ?? '') ||
       !/^[0-9a-f]{8}$/.test(fields.get('cfg') ?? '') ||
       !(releaseVersion(build) || (typeof build === 'string' && /^(0|[1-9][0-9]{0,18})$/.test(build) && BigInt(build) <= 9223372036854775807n))) malformed();
-  return tokens[1];
+  const discoveryId = fields.get('did') ?? null;
+  if (discoveryId !== null && !DISCOVERY_ID.test(discoveryId)) malformed();
+  const legacyDiscoveryId = fields.get('legacy_did') ?? null;
+  if (legacyDiscoveryId !== null && !DISCOVERY_ID.test(legacyDiscoveryId)) malformed();
+  return {
+    version: tokens[1],
+    discovery_id: discoveryId,
+    legacy_discovery_id: legacyDiscoveryId,
+  };
 }
 
 function parseHttp(text, maximumBody, acceptedStatuses = [200]) {
@@ -142,7 +151,18 @@ async function readUsbApp(adb, path, parse, {
 export async function readUsbHealth(adb, descriptor, options = {}) {
   const expected = descriptor?.versionName;
   if (!validVersion(expected)) fail('invalid_request');
-  return readUsbApp(adb, '/api/v1/health', text => healthVersion(parseHttp(text, MAX_HEALTH_RESPONSE_BYTES)) === expected, options);
+  return readUsbApp(adb, '/api/v1/health', text => parseHealth(parseHttp(text, MAX_HEALTH_RESPONSE_BYTES)).version === expected, options);
+}
+
+// Optional identity read on the same authenticated ADB connection so Home
+// Assistant can bind WebView policy to an already-registered panel entry.
+export async function readUsbPanelIdentity(adb, options = {}) {
+  return readUsbApp(adb, '/api/v1/health', text => {
+    const { discovery_id, legacy_discovery_id } = parseHealth(
+      parseHttp(text, MAX_HEALTH_RESPONSE_BYTES),
+    );
+    return { discovery_id, legacy_discovery_id };
+  }, { ...options, optional: true });
 }
 
 // Optional provider operation on the same authenticated ADB connection. Older

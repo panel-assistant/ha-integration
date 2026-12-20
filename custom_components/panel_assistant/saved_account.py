@@ -59,7 +59,10 @@ class SavedAccount:
             if origin is None or self._elsewhere or refusal not in _UNREACHED
             else origin
         )
-        if trying is not None and trying != self.trying:
+        # A panel refusing the certificate has its own Repair; the network
+        # advice would send its owner to the wrong place.
+        untrusted = status is not None and status.certificate_untrusted
+        if trying is not None and trying != self.trying and not untrusted:
             url = URL(trying)
             _LOGGER.warning(
                 "%s is signed in but has not connected to Home Assistant: it is "

@@ -3,6 +3,7 @@
 import json
 import re
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -99,6 +100,31 @@ def assert_repair_links(issue: IssueEntry) -> None:
             assert value.startswith(("/", "https://")), (key, value)
 
 
+async def repair_text_as_read(
+    hass: HomeAssistant, issue_id: str, text: str, result: dict[str, Any]
+) -> str:
+    """One English text of the open Repair, filled in as the dialog fills it.
+
+    Home Assistant's Repairs dialog fills a step from the issue's placeholders,
+    then the step's own, so a name neither supplies reaches the owner unfilled.
+    """
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    english = strings[
+        f"component.{DOMAIN}.issues.{issue.translation_key}.fix_flow.{text}"
+    ]
+    filled = english.format_map(
+        {
+            **(issue.translation_placeholders or {}),
+            **(result.get("description_placeholders") or {}),
+        }
+    )
+    # A Repair text keeps the Repair's own help within reach.
+    assert f"]({issue.learn_more_url})" in filled
+    return filled
+
+
 async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
     """Published issue keys must have their own documentation destination."""
     assert await async_setup_component(hass, DOMAIN, {})
@@ -121,22 +147,35 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "remove_previous_apps",
         "installer_failure_update_webview",
         "installer_failure_update_slow_transfer",
+        "installer_failure_update_panel",
         # An unreachable panel shares the health check's page.
         "installer_failure_health_unreachable",
         "panel_root_lost",
         # Uses the generic /go/repair destination until its page is added.
+        "camera_stream",
+        "panel_offline",
         "not_signed_in",
+        "managed_user_deleted",
         "cannot_reach_home_assistant",
         "permissions_turned_off",
         "device_setup_unfinished",
         "home_screen_kept",
+        "shelly_update_stuck",
+        "shelly_update_stuck_locked",
+        "shelly_update_stuck_unknown_file",
+        # Links to the internal Backups tab and uses the generic public page.
+        "panel_backup_reclaim_attention",
     }
     assert fault_issues and fault_issues == set(pinned)
-    assert len(set(pinned.values())) == len(fault_issues)
+    assert (
+        pinned["ha_certificate_untrusted"] == pinned["ha_certificate_untrusted_owner"]
+    )
+    distinct_repairs = fault_issues - {"ha_certificate_untrusted_owner"}
+    assert len({pinned[key] for key in distinct_repairs}) == len(distinct_repairs)
     assert all("#" in destination for destination in pinned.values())
 
 
-async def test_repair_descriptions_have_short_linked_fix_steps(
+async def test_repair_descriptions_keep_short_instructions_and_help_links(
     hass: HomeAssistant,
 ) -> None:
     """The published English copy contract is rendered by Core's real loader."""
@@ -150,21 +189,88 @@ async def test_repair_descriptions_have_short_linked_fix_steps(
         or ".fix_flow.abort." in key
     }
     assert bodies
+    menu = f"component.{DOMAIN}.issues.remove_from_panel.fix_flow.step.init"
+    menu_text = bodies.pop(f"{menu}.description")
+    assert "review what removal changes" in menu_text
+    assert "cancel this request" in menu_text
     for key, text in bodies.items():
         steps = re.findall(r"^\d\. (.+)$", text, re.MULTILINE)
         if key.endswith(".fix_flow.progress.retrying"):
+            # A retry's progress is a status line: the owner has nothing to do.
             assert not steps, key
-            assert "on {panel}" in text, key
-            assert "work on {panel} may continue" in text, key
-            assert "[Learn more]({learn_more_url})" in text, key
-            continue
-        # An owner-started action is a confirmation, rather than a panel fault.
-        removal = (".issues.remove_from_panel.", ".issues.remove_previous_apps.")
-        heading = "To remove" if any(part in key for part in removal) else "To fix"
-        assert f"\n\n{heading}:\n" in text and 1 <= len(steps) <= 3, key
-        assert re.search(r"\[[^]]+\]\([^)]+\)", steps[0]), key
+        else:
+            assert 1 <= len(steps) <= 4, key
+        assert re.search(r"\[[^]]+\]\([^)]+\)", text), key
         if ".fix_flow." in key:
             assert "[Learn more]({learn_more_url})" in text, key
+
+
+@pytest.mark.parametrize(
+    "language",
+    [
+        "cs",
+        "da",
+        "de",
+        "en",
+        "es",
+        "fi",
+        "fr",
+        "hu",
+        "it",
+        "nb",
+        "nl",
+        "pl",
+        "pt",
+        "pt-BR",
+        "ro",
+        "sv",
+        "uk",
+        "zh-Hans",
+        "zh-Hant",
+    ],
+)
+async def test_english_repair_fallbacks_describe_localized_controls_by_action(
+    hass: HomeAssistant, language: str
+) -> None:
+    """English help must work beside the localized controls Core serves."""
+    assert await async_setup_component(hass, DOMAIN, {})
+    english = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    localized = await async_get_translations(hass, language, "issues", {DOMAIN})
+    if language != "en":
+        for control in (
+            "remove_from_panel.fix_flow.step.init.menu_options.confirm",
+            "remove_from_panel.fix_flow.step.init.menu_options.keep_app",
+            "device_setup_unfinished.fix_flow.step.init.menu_options.stop_asking",
+        ):
+            key = f"component.{DOMAIN}.issues.{control}"
+            assert localized[key] != english[key], (language, control)
+    for key, text in english.items():
+        if (
+            not (
+                key.endswith(".description")
+                or ".fix_flow.progress." in key
+                or ".fix_flow.abort." in key
+            )
+            or localized.get(key) != text
+        ):
+            continue
+        issue = key.split(".issues.", 1)[1].split(".", 1)[0]
+        prefix = f"component.{DOMAIN}.issues.{issue}.fix_flow."
+        for control, label in english.items():
+            if (
+                not control.startswith(prefix)
+                or ".menu_options." not in control
+                or localized.get(control) == label
+            ):
+                continue
+            quoted = rf"\*\*{re.escape(label)}\*\*"
+            selected = rf"\b(?:select|choose) {re.escape(label)}(?=[\s.,;!?]|$)"
+            assert not re.search(f"{quoted}|{selected}", text, re.IGNORECASE), (
+                language,
+                key,
+                control,
+                localized.get(control),
+            )
 
 
 @pytest.mark.parametrize(

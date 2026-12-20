@@ -37,7 +37,7 @@ function failedPermissions(panelOptions) {
       'session-target.mjs': 'export const inspectSessionTarget = async () => globalThis.panel.target;',
       'job-store.mjs': 'export const openJobStore = async () => ({ close() {} });',
       'install-controller.mjs': 'export function createInstallController({ ports }) { return { preview: async () => ({ receipt: null }), install: async () => { await ports.authenticate(); return { permissions: await ports.commissionPermissions(globalThis.panel.receipt, globalThis.panel.release) }; } }; }',
-      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const handOverThenOpen = async () => {}; export const requestSetupHandover = async () => {}; export const requestPanelAssistantKey = async () => null; export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: globalThis.panel.release, authenticate: async () => globalThis.panel.release }) });',
+      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const handOverThenOpen = async () => {}; export const requestSetupHandover = async () => {}; export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: globalThis.panel.release, authenticate: async () => globalThis.panel.release }) });',
     };
     registerHooks({
       resolve(specifier, context, next) { if (Object.hasOwn(stubs, specifier)) return { url: 'stub:' + specifier, shortCircuit: true }; return next(specifier, context); },

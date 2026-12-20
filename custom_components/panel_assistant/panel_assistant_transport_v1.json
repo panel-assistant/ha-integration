@@ -94,6 +94,14 @@
       "attributes": []
     },
     {
+      "channel": "identify",
+      "family": null,
+      "platform": "button",
+      "translation_key": "identify",
+      "unique_suffix": "identify",
+      "attributes": []
+    },
+    {
       "channel": "back",
       "family": null,
       "platform": "button",
@@ -107,6 +115,14 @@
       "platform": "event",
       "translation_key": "button",
       "unique_suffix": "button",
+      "attributes": []
+    },
+    {
+      "channel": "gesture",
+      "family": null,
+      "platform": "event",
+      "translation_key": "gesture",
+      "unique_suffix": "gesture",
       "attributes": []
     },
     {
@@ -179,6 +195,24 @@
       "unique_suffix": "screen_off_timeout",
       "attributes": [],
       "mode": "box"
+    },
+    {
+      "channel": "auto_sleep_touch_delay",
+      "family": null,
+      "platform": "number",
+      "translation_key": "auto_sleep_touch_delay",
+      "unique_suffix": "auto_sleep_touch_delay",
+      "attributes": [],
+      "mode": "box"
+    },
+    {
+      "channel": "adaptive_volume_quiet",
+      "family": null,
+      "platform": "number",
+      "translation_key": "adaptive_volume_quiet",
+      "unique_suffix": "adaptive_volume_quiet",
+      "attributes": [],
+      "mode": "slider"
     },
     {
       "channel": "volume",
@@ -319,6 +353,14 @@
       "attributes": []
     },
     {
+      "channel": "room_noise_level",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "room_noise_level",
+      "unique_suffix": "room_noise_level",
+      "attributes": []
+    },
+    {
       "channel": "illuminance",
       "family": null,
       "platform": "sensor",
@@ -405,6 +447,22 @@
       ]
     },
     {
+      "channel": "room_noise_sensor",
+      "family": null,
+      "platform": "switch",
+      "translation_key": "room_noise_sensor",
+      "unique_suffix": "room_noise_sensor",
+      "attributes": []
+    },
+    {
+      "channel": "adaptive_volume",
+      "family": null,
+      "platform": "switch",
+      "translation_key": "adaptive_volume",
+      "unique_suffix": "adaptive_volume",
+      "attributes": []
+    },
+    {
       "channel": "auto_brightness",
       "family": null,
       "platform": "switch",
@@ -419,6 +477,24 @@
       "translation_key": "auto_sleep",
       "unique_suffix": "auto_sleep",
       "attributes": []
+    },
+    {
+      "channel": "dashboard_fullscreen",
+      "family": null,
+      "platform": "switch",
+      "translation_key": "dashboard_fullscreen",
+      "unique_suffix": "dashboard_fullscreen",
+      "attributes": []
+    },
+    {
+      "channel": "bluetooth_proxy",
+      "family": null,
+      "platform": "switch",
+      "translation_key": "bluetooth_proxy",
+      "unique_suffix": "bluetooth_proxy",
+      "attributes": [
+        "status"
+      ]
     },
     {
       "channel": "camera_enabled",
@@ -442,6 +518,14 @@
       "platform": "switch",
       "translation_key": "kiosk_lock",
       "unique_suffix": "kiosk_lock",
+      "attributes": []
+    },
+    {
+      "channel": "microphone_mute",
+      "family": null,
+      "platform": "switch",
+      "translation_key": "microphone_mute",
+      "unique_suffix": "microphone_mute",
       "attributes": []
     },
     {
@@ -554,6 +638,46 @@
       "platform": "update",
       "translation_key": "update_paneld",
       "unique_suffix": "ha_paneld_update",
+      "attributes": []
+    },
+    {
+      "channel": "battery_level",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_level",
+      "unique_suffix": "battery_level",
+      "attributes": []
+    },
+    {
+      "channel": "battery_status",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_status",
+      "unique_suffix": "battery_status",
+      "attributes": []
+    },
+    {
+      "channel": "external_power",
+      "family": null,
+      "platform": "binary_sensor",
+      "translation_key": "external_power",
+      "unique_suffix": "external_power",
+      "attributes": []
+    },
+    {
+      "channel": "battery_temperature",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_temperature",
+      "unique_suffix": "battery_temperature",
+      "attributes": []
+    },
+    {
+      "channel": "battery_health",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "battery_health",
+      "unique_suffix": "battery_health",
       "attributes": []
     }
   ]

@@ -116,6 +116,7 @@ async def test_an_unknown_session_is_refused_and_nothing_is_sent(
     [
         pytest.param({}, id="not_offered"),
         pytest.param({"support_report": {"version": 2}}, id="unknown_version"),
+        pytest.param({"support_report": {"version": "1"}}, id="malformed_version"),
         # An old panel's capability is not the grant.
         pytest.param({"capabilities": ["state", "support_report"]}, id="capability"),
     ],

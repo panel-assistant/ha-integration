@@ -825,7 +825,7 @@ async def test_restart_removes_real_local_ready_before_ambiguous_quarantine(
     execution_id = install_executor._execution_id(receipt)
     ready = Path(
         hass.config.path(
-            ".storage", "panel_assistant.install_artifacts", f"{execution_id}.apk"
+            ".cache", "panel_assistant", "install_artifacts", f"{execution_id}.apk"
         )
     )
     await hass.async_add_executor_job(seed_crash_partial, ready)
@@ -863,7 +863,7 @@ async def test_exhausted_safe_claim_cleans_real_custody_before_quarantine(
     execution_id = install_executor._execution_id(receipt)
     custody = Path(
         hass.config.path(
-            ".storage", "panel_assistant.install_artifacts", f"{execution_id}{suffix}"
+            ".cache", "panel_assistant", "install_artifacts", f"{execution_id}{suffix}"
         )
     )
     await hass.async_add_executor_job(seed_crash_partial, custody)
@@ -893,7 +893,7 @@ async def test_exhausted_claim_cleanup_failure_stays_active_and_cannot_replay(
     execution_id = install_executor._execution_id(receipt)
     custody = Path(
         hass.config.path(
-            ".storage", "panel_assistant.install_artifacts", f"{execution_id}.apk"
+            ".cache", "panel_assistant", "install_artifacts", f"{execution_id}.apk"
         )
     )
     await hass.async_add_executor_job(seed_crash_partial, custody)
@@ -917,7 +917,7 @@ async def test_exhausted_claim_cleanup_cancellation_stays_active_and_cannot_repl
     execution_id = install_executor._execution_id(receipt)
     custody = Path(
         hass.config.path(
-            ".storage", "panel_assistant.install_artifacts", f"{execution_id}.apk"
+            ".cache", "panel_assistant", "install_artifacts", f"{execution_id}.apk"
         )
     )
     await hass.async_add_executor_job(seed_crash_partial, custody)
@@ -948,7 +948,7 @@ async def test_exhausted_claim_revision_drift_requires_fresh_cleanup_confirmatio
     execution_id = install_executor._execution_id(receipt)
     custody = Path(
         hass.config.path(
-            ".storage", "panel_assistant.install_artifacts", f"{execution_id}.apk"
+            ".cache", "panel_assistant", "install_artifacts", f"{execution_id}.apk"
         )
     )
     await hass.async_add_executor_job(seed_crash_partial, custody)
@@ -1338,7 +1338,7 @@ async def test_new_process_cleans_one_stale_partial_then_resumes_download(
     execution_digest.update(bytes.fromhex(receipt.plan_sha256))
     execution_id = execution_digest.hexdigest()[:32]
     artifact_directory = Path(
-        hass.config.path(".storage", "panel_assistant.install_artifacts")
+        hass.config.path(".cache", "panel_assistant", "install_artifacts")
     )
     partial = artifact_directory / f"{execution_id}.apk.part"
     await hass.async_add_executor_job(seed_crash_partial, partial)
@@ -2038,6 +2038,7 @@ async def test_ambiguous_install_purges_local_but_retains_remote_stage(
     assert "launch" not in harness.events
     assert completed.phase is InstallPhase.RECOVERY_REQUIRED
     assert completed.result_code is InstallResultCode.AMBIGUOUS_MUTATION
+    assert not completed.installed_by_job
 
 
 async def test_failed_recovery_cleanup_preserves_phase_and_cannot_replay(

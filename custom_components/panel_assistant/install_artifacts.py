@@ -28,7 +28,7 @@ from .release import (
     redirect_target,
 )
 
-_JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
+_JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}\Z")
 _ARTIFACT_ENTRY_PATTERN = re.compile(r"([0-9a-f]{32})\.apk(?:\.part)?")
 # Hosts of a configured signed build feed (see release.is_trusted_download_url).
 _FEED_DOWNLOAD_HOSTS: set[str] = set()
@@ -48,7 +48,6 @@ _READ_TIMEOUT_SECONDS = 30.0
 _STREAM_CHUNK_BYTES = 64 * 1024
 _DIRECTORY_MODE = 0o700
 _FILE_MODE = 0o600
-_STORAGE_DIRECTORY = f"{DOMAIN}.install_artifacts"
 _DOWNLOAD_HEADERS = {
     "Accept": "application/octet-stream",
     "Accept-Encoding": "identity",
@@ -127,7 +126,7 @@ class _CustodyEntry:
 
 def _artifact_directory(hass: HomeAssistant) -> str:
     """Return the private path outside the HACS-replaced component directory."""
-    return hass.config.path(".storage", _STORAGE_DIRECTORY)
+    return hass.config.path(".cache", DOMAIN, "install_artifacts")
 
 
 def _request_timeout() -> ClientTimeout:
@@ -197,12 +196,27 @@ def _close_file(file_fd: int) -> None:
         _raise_io()
 
 
+def check_artifact_directory(directory: str) -> None:
+    """Reject links in the cache path below the configured HA root."""
+    path = Path(directory)
+    if (
+        path.is_symlink()
+        or path.parent.is_symlink()
+        or (path.parent.name == DOMAIN and path.parent.parent.is_symlink())
+    ):
+        raise OSError("Linked artifact directory")
+
+
 def _verify_private_directory(directory: str, *, create: bool) -> int | None:
     """Open a non-symlink, owner-only integration directory."""
     try:
+        check_artifact_directory(directory)
+    except OSError:
+        raise ArtifactCustodyError(ArtifactErrorCode.PATH_INVALID) from None
+    try:
         if create:
             with suppress(FileExistsError):
-                os.mkdir(directory, _DIRECTORY_MODE)
+                os.makedirs(directory, _DIRECTORY_MODE)
         elif not os.path.lexists(directory):
             return None
 

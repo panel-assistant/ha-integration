@@ -1,6 +1,10 @@
 import { frontendMessages, frontendLocale, formatFrontendMessage } from './frontend-localization.mjs';
 import { TOKENS_CSS, COMPONENTS_CSS } from './tokens.mjs';
+import { appRem } from './page-base.mjs';
 import { BRAND_ICON, versionText } from './wizard-look.mjs';
+import { UPDATE_CSS, UPDATE_MARKUP, UpdateIndicator } from './update-indicator.mjs';
+import { AllPanels, ALL, ALL_TABS, ALL_PANELS_CSS, ALL_PANELS_MARKUP, DEFAULT_ALL_TAB, allTabPath } from './all-panels.mjs';
+import { panelPath } from './overview.mjs';
 // The Panel Assistant sidebar: a top menu owned by the integration above a
 // sandboxed frame of the selected panel's own interface, served by Home
 // Assistant from the panel's session. The frame's requests reach the panel
@@ -12,7 +16,6 @@ import { BRAND_ICON, versionText } from './wizard-look.mjs';
 const REPO_URL = 'https://github.com/panel-assistant/ha-integration';
 const GH_ICON = 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12';
 
-export const SELECTION_KEY = 'panel_assistant.sidebar.entry';
 export const RELAY_TYPE = 'panel-assistant-ui';
 const CONFIG_VIEW_TYPE = 'panel-assistant-config-view';
 const CONFIG_VIEW_KEY = 'ha-paneld.configure.view.v1';
@@ -27,6 +30,17 @@ function configView(value) {
 const WAIT_TYPE = 'panel-assistant-wait';
 // What every page the embed view serves posts from its own load: it is a page to show.
 const READY_TYPE = 'panel-assistant-ready';
+// What a served page posts when a person follows one of its links to another of the panel's pages. The page
+// replaces itself rather than adding a frame history entry, which would go dead with the frame; the sidebar
+// gives the move its one top-level entry instead (embed.py _MOVE_SCRIPT).
+const MOVE_TYPE = 'panel-assistant-move';
+// What the sidebar tells each served page from its ready message: it takes moves. A page without this word
+// (a frame of an older sidebar, or the page open in a tab of its own) keeps the browser's own link handling.
+const MOVES_TYPE = 'panel-assistant-moves';
+// A served page's link to a tab of All panels, such as Configure's "Change in All panels".
+const OPEN_ALL_TYPE = 'panel-assistant-open-all';
+// A card on a panel's page a route or a move may name (the route's third part).
+const ANCHOR = /^[A-Za-z0-9_-]{1,64}$/;
 // A frame document that has loaded and said neither (an error status, a network error page) is a
 // failed open, not a slow one. Its word can follow its load (WebKit); this long it may lag.
 const SILENT_MS = 2000;
@@ -42,9 +56,45 @@ export const ADD_PANEL_PATH = '/config/integrations/dashboard/add?domain=panel_a
 export const SETTINGS_PATH = '/config/integrations/integration/panel_assistant';
 const STATES = new Set(['reachable', 'unreachable', 'not_loaded', 'restarting']);
 const REASONS = new Set(['update', 'settings', 'recovery', 'reboot']);
-// Include a short app restart notice even when this sidebar was already open.
-const REFRESH_MS = 5000;
+// Home Assistant pushes the panel list, and says when a tab's data changed, over this subscription.
+export const UPDATES_TYPE = 'panel_assistant/sidebar_updates';
+// Nothing is asked on a timer while all is well. A failed open, or a list that could not be
+// subscribed, is tried again after this long, until it works.
+export const RETRY_MS = 5000;
 const NOTIFICATION_EVENTS = new Set(['current', 'added', 'updated', 'removed']);
+
+const CONNECTION_OUTCOMES = new Map([
+  ['timeout', 'connectionTimeout'], ['refused', 'connectionRefused'],
+  ['tls', 'connectionTls'], ['dns', 'connectionDns'], ['invalid', 'connectionInvalid'],
+  ['identity', 'connectionIdentity'], ['failed', 'connectionFailed'], ['answered', 'connectionAnswered'],
+]);
+
+function parseAttempt(attempt) {
+  return typeof attempt?.address === 'string' && attempt.address.length > 0 &&
+    attempt.address.length <= 512 && CONNECTION_OUTCOMES.has(attempt.outcome)
+    ? { address: attempt.address, outcome: attempt.outcome } : null;
+}
+
+function parseConnection(value) {
+  if (typeof value?.live_session !== 'boolean') return undefined;
+  return {
+    live_session: value.live_session,
+    last_success: typeof value.last_success === 'string' && Number.isFinite(Date.parse(value.last_success))
+      ? value.last_success : null,
+    attempt: parseAttempt(value.attempt),
+    recovery: Array.isArray(value.recovery) ? value.recovery.slice(0, 8).map(parseAttempt).filter(Boolean) : [],
+  };
+}
+
+function pollAge(time, messages, language) {
+  const seconds = Math.max(0, Math.floor((Date.now() - time) / 1000));
+  const [size, key] = [[86400, 'connectionDays'], [3600, 'connectionHours'],
+    [60, 'connectionMinutes'], [1, 'connectionSeconds']].find(([size]) => seconds >= size)
+    ?? [1, 'connectionSeconds'];
+  const count = new Intl.NumberFormat(frontendLocale(language)).format(Math.floor(seconds / size));
+  return formatFrontendMessage(messages[key], { count });
+}
+
 
 export function parsePanels(value) {
   if (!value || !Array.isArray(value.panels) || value.panels.length > 200) throw Error('invalid panels');
@@ -53,10 +103,13 @@ export function parsePanels(value) {
     if (!row || typeof row.entry_id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(row.entry_id) || ids.has(row.entry_id) ||
       typeof row.title !== 'string' || row.title.length > 256 || !STATES.has(row.state) ||
       (row.state === 'restarting' && !REASONS.has(row.reason)) ||
-      (row.device_id !== null && row.device_id !== undefined && typeof row.device_id !== 'string')) throw Error('invalid panel');
+      (row.device_id !== null && row.device_id !== undefined && typeof row.device_id !== 'string') ||
+      (row.catalog !== undefined && !(Number.isSafeInteger(row.catalog) && row.catalog >= 0))) throw Error('invalid panel');
     ids.add(row.entry_id);
+    // `catalog` moves whenever the panel's profile catalogue may have changed (the Profiles tab reads it then).
+    const connection = parseConnection(row.connection);
     return { entry_id: row.entry_id, title: row.title, state: row.state, device_id: row.device_id ?? null,
-      ...(row.state === 'restarting' ? { reason: row.reason } : {}) };
+      catalog: row.catalog ?? 0, ...(connection ? { connection } : {}), ...(row.state === 'restarting' ? { reason: row.reason } : {}) };
   });
 }
 
@@ -67,9 +120,15 @@ export function embedToken(url) {
 
 // A route `/<entry>/<page>/<anchor>` opens that panel at one of its pages, scrolled to the element
 // the anchor names (a Repair's link to a settings card). Anything else after the entry is ignored.
-const ROUTE_PAGES = new Set(['configure', 'setup', 'profiles', 'install', 'logs', 'entities']);
+// `/all/<tab>` opens All panels at one of its tabs; a route naming no panel opens All panels too.
+const ROUTE_PAGES = new Set(['configure', 'setup', 'install', 'entities']);
 export function routeTarget(path) {
   const [entryId = '', page, anchor] = typeof path === 'string' ? path.slice(1).split('/') : [];
+  if (entryId === ALL) return { entryId, suffix: ALL_TABS.includes(page) ? page : '' };
+  // Bookmarks to the old embedded Profile page now open the central library.
+  if (entryId && page === 'profiles') return { entryId: ALL, suffix: page, replace: true };
+  // The panel's own Logs page is retired too: All panels' Logs tab opens with that panel chosen.
+  if (entryId && page === 'logs') return { entryId: ALL, suffix: page, replace: true, panel: entryId };
   if (!ROUTE_PAGES.has(page)) return { entryId, suffix: '' };
   return { entryId, suffix: /^[A-Za-z0-9_-]{1,64}$/.test(anchor ?? '') ? `${page}#${anchor}` : page };
 }
@@ -81,25 +140,32 @@ export function openingText(title, language = 'en') {
   return formatFrontendMessage(frontendMessages('sidebar', language).opening, { panel: typeof title === 'string' ? title : '' });
 }
 
+// Every frame any sidebar makes in this document has its own name (see #clearFrame).
+let frames = 0;
+const frameName = () => `panel-assistant-${++frames}`;
+
+const panelRoute = (entryId, page, anchor) => `${panelPath(entryId)}${page ? '/' + page : ''}${page && anchor ? '/' + anchor : ''}`;
+
 export function navigate(path) {
   history.pushState(null, '', path);
   window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
 }
 
-function readSelection() {
-  try { return localStorage.getItem(SELECTION_KEY); } catch { return null; }
-}
-
-function writeSelection(entryId) {
-  try { localStorage.setItem(SELECTION_KEY, entryId); } catch { /* storage unavailable */ }
-}
-
 export class PanelAssistantSidebar extends HTMLElement {
   get #messages() { return frontendMessages('sidebar', this.#hass?.language); }
   #hass; #panel; #route; #narrow = false; #connection; #panels = null; #listState = 'loading'; #listGeneration = 0;
-  #signature = ''; #selected = null; #deepLink = null; #frameUrl = null; #session = null; #timer = null; #alerts = null;
+  #signature = ''; #selected = null; #deepLink = null; #frameUrl = null; #session = null; #retry = null; #alerts = null;
+  // The panel list subscription (Home Assistant pushes the list), on its connection.
+  #list = null;
+  #connectionAge = null;
+  #report = null;
+  #onDisconnected = () => this.#closeReport();
   // A panel that never serves a page must not erase the tab carried by the picker.
   #servedPage;
+  // All panels: the tab shown and its view (all-panels.mjs).
+  #allTab = DEFAULT_ALL_TAB; #allPanels;
+  // The title's update indicator (update-indicator.mjs).
+  #update;
   #onReady = () => this.#reconnected();
   #onFrameLoad = event => {
     const frame = this.shadowRoot.querySelector('#frame');
@@ -116,6 +182,9 @@ export class PanelAssistantSidebar extends HTMLElement {
   // Each document the frame loads posts one word (ready or wait); loads that outnumber words
   // mean a document said nothing. Both count from the frame's last clear.
   #frameLoads = 0; #frameWords = 0;
+  #storedConfigView() {
+    try { return configView(JSON.parse(localStorage.getItem(CONFIG_VIEW_KEY))) ?? this.#configView; } catch { return this.#configView; }
+  }
   #onMessage = event => {
     const frame = this.shadowRoot.querySelector('#frame');
     const kind = event.data?.type;
@@ -129,6 +198,17 @@ export class PanelAssistantSidebar extends HTMLElement {
         this.#configView = value;
         try { localStorage.setItem(CONFIG_VIEW_KEY, JSON.stringify(value)); } catch { /* keep this sidebar's view */ }
       }
+    } else if (kind === MOVE_TYPE && event.source && event.source === frame.contentWindow) {
+      const session = this.#session;
+      const page = event.data.page;
+      const anchor = ROUTE_PAGES.has(page) && ANCHOR.test(event.data.anchor ?? '') ? event.data.anchor : '';
+      if (session?.state !== 'open' || !(page === '' || ROUTE_PAGES.has(page)) ||
+        (page === session.page && anchor === (session.anchor ?? ''))) return;
+      session.page = this.#servedPage = page;
+      session.anchor = anchor;
+      navigate(panelRoute(session.entryId, page, anchor));
+    } else if (kind === OPEN_ALL_TYPE && event.source && event.source === frame.contentWindow && ALL_TABS.includes(event.data.tab)) {
+      navigate(allTabPath(event.data.tab));
     } else if ((kind === WAIT_TYPE || kind === READY_TYPE) && event.source && event.source === frame.contentWindow) {
       // Each document says what it is. The frame's load event cannot: WebKit delivers the
       // retry document's message after that document's load, and Chromium before it.
@@ -137,7 +217,10 @@ export class PanelAssistantSidebar extends HTMLElement {
         this.#frameWords++;
         // A retry document refreshes itself; the refresh must answer too.
         if (kind === WAIT_TYPE) this.#failSilentOpen();
-        else this.#servedTab(event.data.page);
+        else {
+          this.#servedTab(event.data.page);
+          this.#postToFrame({ type: MOVES_TYPE, opens: [OPEN_ALL_TYPE] });
+        }
       }
       this.#render();
     } else this.#relayFrame(event);
@@ -146,7 +229,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     // Only fixed markup is HTML. Copy and panel titles are assigned as text.
-    this.shadowRoot.innerHTML = `<style>${TOKENS_CSS}${COMPONENTS_CSS}
+    this.shadowRoot.innerHTML = `<style>${appRem(TOKENS_CSS + COMPONENTS_CSS + ALL_PANELS_CSS)}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -154,8 +237,9 @@ export class PanelAssistantSidebar extends HTMLElement {
       h1{font-size:1.25rem;font-weight:400;margin:0}
       #icon{width:48px;height:36px;flex-shrink:0}
       #version{margin:0 8px 0 0;font-size:.875rem;opacity:.8}
-      button,select,a{font:inherit;font-size:1rem;min-height:44px;box-sizing:border-box;border-radius:6px}
-      button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:0;color:inherit;background:transparent;border:0;cursor:pointer}
+      /* The header's own controls. All panels' links and its tab bar's menu button are the app's components and take nothing from these. */
+      button:where(:not(.navburger)),select,header a{font:inherit;font-size:1rem;min-height:44px;box-sizing:border-box;border-radius:6px}
+      button:where(:not(.navburger)){display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:0;color:inherit;background:transparent;border:0;cursor:pointer}
       button svg{width:24px;height:24px;fill:currentColor}
       #menu,#overflow{position:relative;flex-shrink:0;width:48px;height:48px;border-radius:50%}
       /* The alert dot is Home Assistant's own menu-button dot. */
@@ -163,8 +247,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       label{display:flex;align-items:center;gap:8px;flex:0 0 auto;max-width:100%;min-width:0}
       select{flex:1 1 auto;width:auto;min-width:0;max-width:100%;text-overflow:ellipsis;padding:0 8px;color:#212121;background:#fff;border:1px solid rgba(0,0,0,.15)}
       #spacer{flex:1 1 auto}
-      a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;color:inherit;text-decoration:none}
-      a svg{width:20px;height:20px;fill:currentColor}
+      header a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;color:inherit;text-decoration:none}
+      header a svg{width:20px;height:20px;fill:currentColor}
       #github,#add,#settings,#device{min-height:36px}
       #github{min-width:36px;padding:0;justify-content:center}
       #github svg{width:20px;height:20px}
@@ -183,8 +267,22 @@ export class PanelAssistantSidebar extends HTMLElement {
       .state .card p{margin:0;line-height:1.5}
       .state .title{font-size:1.5rem;font-weight:300;line-height:1.25;overflow-wrap:anywhere}
       .state .dim{color:var(--dim)}
+      #connection-details{max-width:100%;overflow-wrap:anywhere}
+      #report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}
+      #report-dialog::backdrop{background:#0008}
+      #report-dialog h2{margin:0}
+      #report-dialog textarea,#report-dialog input{box-sizing:border-box;width:100%;margin:8px 0;font:inherit;color:inherit;background:var(--primary-background-color)}
+      #report-dialog textarea{resize:vertical}
+      #report-dialog label{display:block}
+      .report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+      .report-button{font:inherit;padding:8px 12px;border:1px solid var(--divider-color);border-radius:6px;color:inherit;background:var(--primary-background-color)}
+      .report-button:not(:disabled){cursor:pointer}
+      .report-button:disabled{opacity:.6}
+      #connection-details h2{font-size:1rem;margin:0 0 6px}
+      #connection-details ul{margin:0;padding-inline-start:1.35em;line-height:1.5}
       #pickles{width:180px;max-width:100%;height:180px;object-fit:contain;flex-shrink:0;align-self:center}
       #status{margin:0;padding:16px;color:var(--secondary-text-color,#727272)}
+      #empty-backups{align-self:flex-start;margin:0 16px;color:var(--link-text-color,var(--primary-color,#0288d1))}
       iframe{flex:1;min-height:0;border:0;width:100%;display:block;background:var(--bg);color-scheme:light}
       :host([theme="dark"]) iframe{color-scheme:dark}
       /* On a phone the header is one row like Home Assistant's own panels: menu button, picker, and a
@@ -206,11 +304,11 @@ export class PanelAssistantSidebar extends HTMLElement {
       [data-narrow] #add{order:2}
       [data-narrow] #settings{order:3}
       [data-narrow] #github{order:4}
-      [data-narrow] #backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:1}
+      [data-narrow] #backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:1}${UPDATE_CSS}
     </style><div class="root" id="root"><header>
       <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg><span id="dot"></span></button>
       <img id="icon" src="${BRAND_ICON}" alt="">
-      <h1 id="title" data-message="title"></h1><span id="version"></span>
+      <h1 id="title" data-message="title"></h1><span id="version"></span>${UPDATE_MARKUP}
       <label id="picker"><span data-message="choosePanel"></span><select id="panels"></select></label>
       <button id="overflow" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z"/></svg></button>
       <div id="backdrop"></div>
@@ -222,10 +320,52 @@ export class PanelAssistantSidebar extends HTMLElement {
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div><iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>`;
-    // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node pickles/sync.mjs <pickles checkout> <commit>
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>
+      <dialog id="report-dialog" aria-labelledby="report-title" aria-describedby="report-disclosure">
+        <h2 id="report-title" data-message="reportOpen"></h2>
+        <p id="report-disclosure" data-message="reportDisclosure"></p>
+        <div id="report-preview" hidden>
+          <label for="report-text" data-message="reportPreview"></label>
+          <textarea id="report-text" readonly rows="6"></textarea>
+          <button id="copy-report" type="button" class="report-button" data-message="reportCopy"></button>
+        </div>
+        <p id="report-status" role="status"></p>
+        <div id="report-result" hidden>
+          <label for="report-reference" data-message="reportReference"></label>
+          <input id="report-reference" type="text" readonly>
+          <button id="copy-reference" type="button" class="report-button" data-message="reportCopyReference"></button>
+        </div>
+        <p id="report-copy-status" role="status"></p>
+        <div class="report-actions">
+          <button id="close-report" type="button" class="report-button" data-message="reportClose" autofocus></button>
+          <button id="send-report" type="button" class="report-button" data-message="reportSend" disabled></button>
+        </div>
+      </dialog>`;
+    // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node sync-widgets.mjs <android checkout> <commit>
     const root = this.shadowRoot;
+    this.#update = new UpdateIndicator(root, { host: this, hass: () => this.#hass, running: () => this.#panel?.config?.version, navigate });
+    // All panels Settings shares the Configure page's Descriptions choice: one stored view for both.
+    this.#allPanels = new AllPanels(root, {
+      hass: () => this.#hass, choose: tab => this.#chooseAll(tab), openPanel: entryId => navigate(panelPath(entryId)),
+      descriptions: () => this.#storedConfigView()?.descriptions ?? true,
+      // The Configure page's remembered Basic or Advanced view, which All panels cards with advanced settings follow.
+      advanced: () => this.#storedConfigView()?.advanced === true,
+      setDescriptions: descriptions => {
+        const value = { ...(this.#storedConfigView() ?? { advanced: false, revealed: [], filter: '' }), descriptions };
+        this.#configView = value;
+        try { localStorage.setItem(CONFIG_VIEW_KEY, JSON.stringify(value)); } catch { /* kept for this sidebar */ }
+      },
+    });
     for (const element of root.querySelectorAll('[data-message]')) element.textContent = this.#messages[element.dataset.message];
+    root.querySelector('#open-report').addEventListener('click', () => this.#openReport());
+    root.querySelector('#close-report').addEventListener('click', () => this.#closeReport());
+    root.querySelector('#send-report').addEventListener('click', () => this.#sendReport());
+    root.querySelector('#copy-report').addEventListener('click', () => this.#copyReportField('#report-text'));
+    root.querySelector('#copy-reference').addEventListener('click', () => this.#copyReportField('#report-reference'));
+    root.querySelector('#report-dialog').addEventListener('cancel', event => {
+      event.preventDefault();
+      if (this.#report?.status !== 'reportSending') this.#closeReport();
+    });
     const menu = root.querySelector('#menu');
     menu.setAttribute('aria-label', this.#messages.menu);
     menu.hidden = true;
@@ -245,10 +385,11 @@ export class PanelAssistantSidebar extends HTMLElement {
       overflow.focus?.();
     });
     root.querySelector('#frame').setAttribute('title', this.#messages.frameTitle);
+    root.querySelector('#frame').setAttribute('name', frameName());
     // The embed token can open before the panel returns. Its self-refreshing retry document
     // is not a usable page and stays behind the shared Notice: the frame shows only once its
     // sandboxed document, which the sidebar cannot read, says it is a page (see #onMessage).
-    // A loaded document that never says anything fails the open, which the list refresh retries.
+    // A loaded document that never says anything fails the open, which is retried (#retryLater).
     root.querySelector('#frame').addEventListener('load', this.#onFrameLoad);
     const settings = root.querySelector('#settings');
     settings.setAttribute('aria-label', this.#messages.integrationSettings);
@@ -265,9 +406,9 @@ export class PanelAssistantSidebar extends HTMLElement {
       this.#setMenuOpen(false);
       if (!path || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      // Give Back a top-level return entry: WebKit can discard the iframe's history on unmount.
-      const page = this.#servedPage;
-      history.pushState(history.state, '', `/panel-assistant/${this.#selected}${page ? '/' + page : ''}`);
+      // A frame that moved by itself (a page from an embed view without the move script) holds history
+      // entries of its own, which WebKit can drop on unmount: Back then needs a top-level return entry.
+      if (this.#session?.frameHistory) history.pushState(history.state, '', panelRoute(this.#selected, this.#servedPage));
       navigate(path);
     });
     for (const [id, path] of [['add', ADD_PANEL_PATH], ['settings', SETTINGS_PATH]]) {
@@ -280,11 +421,20 @@ export class PanelAssistantSidebar extends HTMLElement {
         navigate(path);
       });
     }
+    root.querySelector('#empty-backups').addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      this.#chooseAll('backups');
+    });
     root.querySelector('#panels').addEventListener('change', event => {
       const entryId = event.target.value;
+      if (entryId === ALL) { this.#chooseAll(this.#allTab); return; }
       const page = this.#servedPage;
       this.#deepLink = page ? { entryId, suffix: page } : null;
+      const shown = this.#selected;
       this.#choose(entryId);
+      // Each choice is a page Back returns from, as a link to it would be.
+      if (this.#selected !== shown) navigate(panelRoute(entryId, page));
     });
     this.#render();
   }
@@ -297,7 +447,11 @@ export class PanelAssistantSidebar extends HTMLElement {
     const dark = value?.themes?.darkMode;
     if (typeof dark === 'boolean') this.setAttribute?.('theme', dark ? 'dark' : 'light');
     if (!this.isConnected) return;
+    this.#update.refresh();
     this.#syncAlerts();
+    // Home Assistant's translations arrive in a later hass; the Overview reads Repairs titles from them,
+    // and picks each card's picture for the light or dark theme.
+    if (previous?.localize !== value?.localize || Boolean(previous?.themes?.darkMode) !== Boolean(dark)) this.#allPanels.localized();
     if (previous?.connection !== value?.connection || previous?.user?.id !== value?.user?.id ||
       previous?.user?.is_admin !== value?.user?.is_admin) { this.#restart(); return; }
     if (previous?.language !== value?.language || Boolean(previous?.themes?.darkMode) !== Boolean(value?.themes?.darkMode)) {
@@ -309,13 +463,46 @@ export class PanelAssistantSidebar extends HTMLElement {
   set panel(value) {
     this.#panel = value;
     this.shadowRoot.querySelector('#version').textContent = versionText(value?.config, this.#hass?.language);
+    this.#update.refresh();
   }
   get route() { return this.#route; }
   set route(value) {
     const previous = this.#route?.path;
     this.#route = value;
     if (previous === value?.path) return;
+    this.#closeReport();
     const target = routeTarget(value?.path);
+    if (target.entryId === ALL || !target.entryId) {
+      this.#deepLink = null;
+      if (target.panel) this.#allPanels.choosePanel(target.panel);
+      const tab = target.suffix || this.#allTab;
+      // A route naming no tab (the sidebar's own menu entry) is given the tab it shows, so Back to it shows that tab.
+      const address = target.replace || !target.suffix ? 'replace' : null;
+      // The route of a move this sidebar made itself (or Back to the tab shown) has nothing left to do.
+      if (this.#selected !== ALL || tab !== this.#allTab) this.#chooseAll(tab, address);
+      else if (address) history.replaceState(history.state, '', allTabPath(tab));
+      return;
+    }
+    // Another page of the panel already open (Back or Forward between its pages) opens in a fresh frame on
+    // the same session. The browser's own traversal may also restore the old frame's earlier document (Chromium
+    // does); a fresh, newly named frame is one load that no history entry can reach.
+    const session = this.#session;
+    if (target.entryId === this.#selected && session?.state === 'open') {
+      const [page, anchor = ''] = target.suffix.split('#');
+      if (page === session.page && anchor === (session.anchor ?? '')) return;
+      this.#endRelays(true);
+      this.#clearFrame();
+      this.#load(session, target.suffix);
+      this.#servedPage = page;
+      session.anchor = anchor;
+      this.#render();
+      return;
+    }
+    if (target.entryId === this.#selected && session?.state === 'opening') {
+      // The open under way takes the route's page (a move this sidebar made already set it).
+      this.#deepLink = target.suffix ? target : null;
+      return;
+    }
     this.#deepLink = target.suffix ? target : null;
     this.#choose(target.entryId);
   }
@@ -380,71 +567,111 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   connectedCallback() {
     window.addEventListener('message', this.#onMessage);
-    clearInterval(this.#timer);
     this.#restart();
     this.#syncAlerts();
-    this.#timer = setInterval(() => this.#loadList(), REFRESH_MS);
   }
   disconnectedCallback() {
     window.removeEventListener('message', this.#onMessage);
-    clearInterval(this.#timer);
-    this.#timer = null;
+    this.#closeReport();
+    this.#update.close();
+    clearTimeout(this.#connectionAge);
+    clearTimeout(this.#retry);
+    this.#retry = null;
     this.#listGeneration++;
+    this.#endList(true);
     this.#detach();
     this.#endSession();
+    this.#allPanels.hide();
     this.#syncAlerts();
   }
 
   #admin() { return this.#hass?.user?.is_admin === true; }
   #detach() {
     this.#connection?.removeEventListener?.('ready', this.#onReady);
+    this.#connection?.removeEventListener?.('disconnected', this.#onDisconnected);
     this.#connection = undefined;
   }
   #restart() {
+    this.#closeReport();
     this.#detach();
     this.#endSession();
+    this.#endList(true);
     this.#panels = null;
     this.#signature = '';
     this.#listState = 'loading';
     if (this.#admin() && this.#hass.connection) {
       this.#connection = this.#hass.connection;
       this.#connection.addEventListener('ready', this.#onReady);
+      this.#connection.addEventListener('disconnected', this.#onDisconnected);
     }
     this.#render();
-    this.#loadList();
+    this.#subscribeList();
   }
 
-  async #loadList() {
+  // The list arrives whole as the subscription's first event, then again whenever Home Assistant
+  // sees it change: a session opening, closing or announcing a restart, a poll that changes a
+  // panel's reachability, a rename, an entry loading or unloading. Nothing is asked on a timer.
+  #subscribeList() {
+    clearTimeout(this.#retry);
+    this.#retry = null;
+    this.#endList(true);
     const generation = ++this.#listGeneration;
+    // A new subscription reads the current restart and store status from Home Assistant.
+    this.#update.setIntegrationStatus(null);
     if (!this.#admin()) { this.#render(); return; }
+    const connection = this.#hass.connection;
+    const list = { connection, unsubscribe: null };
+    this.#list = list;
+    list.unsubscribe = Promise.resolve()
+      .then(() => connection.subscribeMessage(event => this.#onList(list, event), { type: UPDATES_TYPE }, { resubscribe: false }));
+    list.unsubscribe.catch(() => {
+      if (this.#list !== list || generation !== this.#listGeneration) return;
+      this.#list = null;
+      // A subscription lost in transit (a WebSocket outage) keeps the last list and its session,
+      // so the reconnect can still resume the frame; with no list yet, the sidebar says it failed.
+      if (!this.#panels) {
+        this.#listState = 'failed';
+        this.#endSession();
+        this.#render();
+      }
+      this.#retryLater();
+    });
+  }
+
+  // After a reconnect the old socket's subscription is gone and its unsubscribe must not be called.
+  #endList(unsubscribe) {
+    const list = this.#list;
+    this.#list = null;
+    if (unsubscribe) list?.unsubscribe?.then(end => end()).catch(() => {});
+  }
+
+  #onList(list, event) {
+    if (this.#list !== list || !event) return;
+    if (event.kind === 'changed') {
+      if (this.#selected === ALL) this.#allPanels.changed(event.topic);
+      return;
+    }
+    if (event.kind === 'integration') { this.#update.setIntegrationStatus(event); return; }
+    if (event.kind !== 'panels') return;
     let panels;
     try {
-      let reply;
-      try {
-        reply = await this.#hass.callWS({ type: 'panel_assistant/embed_panels' });
-      } catch (error) {
-        // A refresh that fails in transit (a WebSocket outage) keeps the last list and its
-        // session, so the reconnect can still resume the frame.
-        if (this.#panels) return;
-        throw error;
-      }
-      panels = parsePanels(reply);
+      panels = parsePanels(event);
     } catch {
-      if (generation !== this.#listGeneration) return;
       this.#panels = null;
       this.#listState = 'failed';
       this.#endSession();
       this.#render();
       return;
     }
-    if (generation !== this.#listGeneration) return;
     this.#panels = panels;
     this.#listState = panels.length ? 'ready' : 'empty';
-    if (!panels.some(panel => panel.entry_id === this.#selected)) {
+    if (this.#selected !== ALL && !panels.some(panel => panel.entry_id === this.#selected)) {
+      // A route that names an attached panel opens it; anything else opens All panels.
       const requested = routeTarget(this.#route?.path).entryId;
-      const stored = panels.some(panel => panel.entry_id === requested) ? requested : readSelection();
-      this.#selected = panels.some(panel => panel.entry_id === stored) ? stored : panels[0]?.entry_id ?? null;
+      this.#selected = panels.some(panel => panel.entry_id === requested) ? requested : ALL;
     }
+    // Before the tab is shown, so a tab opened by this list reads once, on opening.
+    this.#allPanels.panels(panels);
     this.#reconcile();
     const session = this.#session;
     if (this.#relaysClosed && session?.state === 'open' &&
@@ -454,6 +681,17 @@ export class PanelAssistantSidebar extends HTMLElement {
     }
   }
 
+  // Tries a failed open again once, later; a pushed list that changes the panel retries it sooner.
+  #retryLater() {
+    if (this.#retry !== null || !this.isConnected) return;
+    this.#retry = setTimeout(() => {
+      this.#retry = null;
+      if (!this.isConnected) return;
+      if (!this.#list) { this.#subscribeList(); return; }
+      if (['failed', 'closed'].includes(this.#session?.state)) this.#reconcile();
+    }, RETRY_MS);
+  }
+
   #choose(entryId) {
     // A deep link belongs to its route's panel; choosing another panel drops it.
     if (this.#deepLink?.entryId !== entryId) this.#deepLink = null;
@@ -461,13 +699,26 @@ export class PanelAssistantSidebar extends HTMLElement {
     // A deep link to the panel already shown reopens it there.
     if (entryId === this.#selected && !this.#deepLink) return;
     this.#selected = entryId;
-    writeSelection(entryId);
+    this.#endSession();
+    this.#reconcile();
+  }
+
+  // All panels at `tab`. Choosing it from the picker or a tab is a move Back returns from, so it adds
+  // one history entry ('push'); a route already carries its address (null), and a retired route's
+  // address is corrected in place ('replace').
+  #chooseAll(tab, address = 'push') {
+    const shown = this.#selected === ALL ? this.#allTab : null;
+    this.#allTab = ALL_TABS.includes(tab) ? tab : DEFAULT_ALL_TAB;
+    this.#selected = ALL;
+    if (address === 'replace') history.replaceState(history.state, '', allTabPath(this.#allTab));
+    else if (address === 'push' && shown !== this.#allTab) navigate(allTabPath(this.#allTab));
     this.#endSession();
     this.#reconcile();
   }
 
   // Opens a session when the selected panel is reachable and none is live for it.
   #reconcile() {
+    if (this.#selected === ALL) { this.#render(); return; }
     const panel = this.#panels?.find(row => row.entry_id === this.#selected);
     const session = this.#session;
     if (!panel || panel.state !== 'reachable') {
@@ -496,6 +747,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       session.code = error?.code ?? null;
       this.#clearFrame();
       this.#render();
+      this.#retryLater();
+
     });
   }
 
@@ -507,6 +760,7 @@ export class PanelAssistantSidebar extends HTMLElement {
         this.#endSession();
         this.#session = { entryId: session.entryId, state: 'failed', code: null, unsubscribe: null };
         this.#render();
+        this.#retryLater();
         return;
       }
       session.token = token;
@@ -515,13 +769,13 @@ export class PanelAssistantSidebar extends HTMLElement {
       const frame = this.shadowRoot.querySelector('#frame');
       // A new URL reloads the page; the same one keeps it, so it is told to reopen what closed.
       if (this.#frameUrl !== event.url) {
-        delete frame.dataset.ready;
-        this.#frameUrl = event.url;
-        this.#failSilentOpen();
         // A deep link for this panel opens its page once; later sessions open the panel's first page.
         const suffix = this.#deepLink?.entryId === session.entryId ? this.#deepLink.suffix : '';
         if (suffix) this.#deepLink = null;
-        frame.setAttribute('src', event.url + suffix);
+        // A frame already holding a page (a session resumed under a new URL) would add a history entry for the
+        // new one: a fresh frame does not.
+        if (this.#frameUrl) this.#clearFrame();
+        this.#load(session, suffix);
       }
       else {
         if (session.reopen) this.#postToFrame({ type: RELAY_TYPE, open: true });
@@ -532,17 +786,24 @@ export class PanelAssistantSidebar extends HTMLElement {
       this.#render();
     } else if (event.kind === 'closed') {
       // The server has ended this subscription; drop it and let the list decide when to reopen.
+      // The list Home Assistant pushes for the same change usually follows; the retry covers one that does not.
       this.#postToFrame({ type: RELAY_TYPE, closed: true });
       this.#endSession();
       this.#session = { entryId: session.entryId, state: 'closed', code: null, unsubscribe: null };
       this.#render();
-      this.#loadList();
+      this.#retryLater();
     }
   }
 
   // The connection came back; subscriptions made with resubscribe:false are gone, and
   // their unsubscribe functions must not be called: command ids restart per socket.
   #reconnected() {
+    if (this.isConnected) {
+      // The list went with the old socket; the new subscription's first event is the whole list.
+      this.#endList(false);
+      this.#subscribeList();
+      this.#allPanels.reconnected();
+    }
     const session = this.#session;
     if (!this.isConnected || !session || !['opening', 'open'].includes(session.state)) return;
     // The relayed subscriptions went with the old socket; the page opens them again.
@@ -569,20 +830,25 @@ export class PanelAssistantSidebar extends HTMLElement {
   #servedTab(page) {
     const session = this.#session;
     if (session?.state !== 'open' || !(page === '' || ROUTE_PAGES.has(page))) return;
+    // A page the frame reached by itself (not a link it reported as a move) added a frame history entry.
+    if (session.page !== undefined && page !== session.page) { session.frameHistory = true; session.anchor = ''; }
     this.#servedPage = session.page = page;
-    // Reuse the normal deep-link route on reload without adding a history entry per tab.
-    history.replaceState(history.state, '', `/panel-assistant/${session.entryId}${page ? '/' + page : ''}`);
+    // The address stays current for a reload without adding a history entry.
+    history.replaceState(history.state, '', panelRoute(session.entryId, page, session.anchor));
   }
 
   // Fails the open, after `ms`, unless `spoke()` by then or another session has taken the frame.
   #failUnless(spoke, ms) {
     const session = this.#session;
+    // Scoped to this frame: a page opened in a fresh frame of the same session has a deadline of its own.
+    const frame = this.shadowRoot.querySelector('#frame');
     setTimeout(() => {
-      if (this.#session !== session || spoke()) return;
+      if (this.#session !== session || this.shadowRoot.querySelector('#frame') !== frame || spoke()) return;
       session.state = 'failed';
       session.code = null;
       this.#clearFrame();
       this.#render();
+      this.#retryLater();
     }, ms);
   }
 
@@ -590,6 +856,19 @@ export class PanelAssistantSidebar extends HTMLElement {
   #failSilentOpen() {
     const words = this.#frameWords;
     this.#failUnless(() => this.#frameWords > words, OPEN_MS);
+  }
+
+  // The frame shows `suffix` of the session's pages; it must say it is a page within the slowest real first page.
+  #load(session, suffix) {
+    const frame = this.shadowRoot.querySelector('#frame');
+    delete frame.dataset.ready;
+    this.#frameUrl = session.url;
+    this.#failSilentOpen();
+    const [page, anchor = ''] = suffix.split('#');
+    session.page = page;
+    // The card a route named stays in the address, so a reload or a later Back returns to it.
+    session.anchor = ANCHOR.test(anchor) ? anchor : '';
+    frame.setAttribute('src', session.url + suffix);
   }
 
   #clearFrame() {
@@ -601,6 +880,9 @@ export class PanelAssistantSidebar extends HTMLElement {
     // WebKit can discard a new navigation while cancelling this frame's pending one.
     // A fresh browsing context also prevents the previous page from speaking for the next.
     const next = frame.cloneNode();
+    // Its own name: a browser restores a history entry into the frame it names (Chromium and WebKit name an unnamed
+    // frame by its place), so a later frame in the same place would be sent an earlier frame's page on Back.
+    next.setAttribute('name', frameName());
     next.addEventListener('load', this.#onFrameLoad);
     frame.replaceWith(next);
   }
@@ -682,6 +964,137 @@ export class PanelAssistantSidebar extends HTMLElement {
     }
   }
 
+  #showConnectionDetails(evidence, messages, language) {
+    clearTimeout(this.#connectionAge);
+    const root = this.shadowRoot;
+    root.querySelector('#connection-details').hidden = !evidence;
+    if (!evidence) return;
+    const { last_success: lastSuccess, live_session: live, attempt, recovery } = evidence;
+    const poll = root.querySelector('#connection-poll');
+    poll.textContent = messages.connectionNoPoll;
+    if (lastSuccess) {
+      const time = Date.parse(lastSuccess);
+      const date = new Intl.DateTimeFormat(frontendLocale(language), { dateStyle: 'medium', timeStyle: 'short' }).format(time);
+      const showAge = () => {
+        poll.textContent = formatFrontendMessage(messages.connectionPoll, { time: date, age: pollAge(time, messages, language) });
+        if (this.isConnected) this.#connectionAge = setTimeout(showAge, 1000);
+      };
+      showAge();
+    }
+    root.querySelector('#connection-session').textContent = live ? messages.connectionSessionUp : messages.connectionSessionDown;
+    const describe = ({ address, outcome }) =>
+      formatFrontendMessage(messages.connectionAttempt, { address, outcome: messages[CONNECTION_OUTCOMES.get(outcome)] });
+    const direct = root.querySelector('#connection-attempt');
+    direct.textContent = attempt ? describe(attempt) : messages.connectionNoAttempt;
+    for (const row of root.querySelectorAll('.connection-alternate')) row.remove();
+    for (const alternate of recovery) {
+      const row = document.createElement('li');
+      row.className = 'connection-alternate';
+      row.textContent = describe(alternate);
+      direct.parentNode.append(row);
+    }
+  }
+
+  async #openReport() {
+    const root = this.shadowRoot;
+    if (!this.isConnected || this.#report || root.querySelector('#open-report').hidden || !this.#selected) return;
+    const report = { entryId: this.#selected, status: 'reportLoading' };
+    this.#report = report;
+    this.#renderReport();
+    root.querySelector('#report-dialog').showModal();
+    try {
+      const reply = await this.#hass.callWS({ type: 'panel_assistant/sidebar_report', entry_id: report.entryId });
+      if (this.#report !== report) return;
+      if (typeof reply?.token !== 'string' || !reply.token || typeof reply?.report !== 'string' || !reply.report) {
+        throw new Error('Invalid report preview');
+      }
+      report.token = reply.token;
+      report.text = reply.report;
+      report.status = '';
+    } catch (error) {
+      if (this.#report !== report) return;
+      report.status = ['stale_report', 'not_available'].includes(error?.code) ? 'reportRefresh' : 'reportLoadFailed';
+    }
+    this.#renderReport();
+  }
+
+  async #sendReport() {
+    const report = this.#report;
+    if (!report?.token || report.status === 'reportSending') return;
+    report.status = 'reportSending';
+    report.copyStatus = '';
+    this.#renderReport();
+    try {
+      const reply = await this.#hass.callWS({
+        type: 'panel_assistant/sidebar_report/send', entry_id: report.entryId, token: report.token,
+      });
+      if (this.#report !== report) return;
+      if (!/^PA-[1-9][0-9]{5}$/.test(reply?.reference)) throw new Error('Invalid report reference');
+      report.reference = reply.reference;
+      report.token = null;
+      report.status = 'reportSent';
+    } catch (error) {
+      if (this.#report !== report) return;
+      if (['stale_report', 'not_available'].includes(error?.code)) {
+        report.token = null;
+        report.status = 'reportRefresh';
+      } else {
+        report.status = 'reportSendFailed';
+      }
+    }
+    this.#renderReport();
+    if (report.reference) this.shadowRoot.querySelector('#report-reference').focus();
+  }
+
+  async #copyReportField(selector) {
+    const report = this.#report;
+    const field = this.shadowRoot.querySelector(selector);
+    if (!report || !field.value) return;
+    try {
+      await navigator.clipboard.writeText(field.value);
+      if (this.#report !== report) return;
+      report.copyStatus = 'reportCopied';
+    } catch {
+      if (this.#report !== report) return;
+      field.focus();
+      field.select();
+      report.copyStatus = 'reportSelected';
+    }
+    this.#renderReport();
+  }
+
+  #closeReport() {
+    if (!this.#report) return;
+    this.#report = null;
+    const root = this.shadowRoot;
+    root.querySelector('#report-dialog').close();
+    root.querySelector('#report-text').value = '';
+    root.querySelector('#report-reference').value = '';
+  }
+
+  #renderReport() {
+    const report = this.#report;
+    if (!report) return;
+    const root = this.shadowRoot;
+    const messages = this.#messages;
+    const sending = report.status === 'reportSending';
+    const preview = root.querySelector('#report-text');
+    if (preview.value !== (report.text ?? '')) preview.value = report.text ?? '';
+    const reference = root.querySelector('#report-reference');
+    if (reference.value !== (report.reference ?? '')) reference.value = report.reference ?? '';
+    root.querySelector('#report-preview').hidden = !report.text;
+    root.querySelector('#report-result').hidden = !report.reference;
+    const status = root.querySelector('#report-status');
+    const copyStatus = root.querySelector('#report-copy-status');
+    const statusText = messages[report.status] ?? '';
+    const copyText = messages[report.copyStatus] ?? '';
+    if (status.textContent !== statusText) status.textContent = statusText;
+    if (copyStatus.textContent !== copyText) copyStatus.textContent = copyText;
+    root.querySelector('#close-report').disabled = sending;
+    root.querySelector('#send-report').disabled = sending || !report.token;
+    root.querySelector('#send-report').hidden = Boolean(report.reference);
+  }
+
   #render() {
     const root = this.shadowRoot;
     const language = this.#hass?.language;
@@ -696,10 +1109,20 @@ export class PanelAssistantSidebar extends HTMLElement {
     root.querySelector('#version').textContent = versionText(this.#panel?.config, language);
     const select = root.querySelector('#panels');
     const panels = this.#admin() ? this.#panels ?? [] : [];
-    const signature = JSON.stringify([panels, frontendLocale(language)]);
+    const signature = JSON.stringify([panels.map(({ entry_id, title, state, reason }) => [entry_id, title, state, reason]), frontendLocale(language)]);
     if (signature !== this.#signature) {
       this.#signature = signature;
       select.replaceChildren();
+      // All panels comes first and apart: the panels follow under their own heading.
+      const allMessages = frontendMessages('allPanels', language);
+      root.querySelector('#empty-backups').textContent = allMessages.tabBackups;
+      const all = document.createElement('option');
+      all.value = ALL;
+      all.textContent = allMessages.allPanels;
+      const group = document.createElement('optgroup');
+      group.setAttribute('label', allMessages.panelsGroup);
+      select.append(all);
+      select.append(group);
       for (const panel of panels) {
         const option = document.createElement('option');
         option.value = panel.entry_id;
@@ -707,7 +1130,7 @@ export class PanelAssistantSidebar extends HTMLElement {
         option.textContent = panel.state === 'reachable' ? panel.title : panel.state === 'restarting'
           ? `${panel.title} · ${formatFrontendMessage(this.#messages.restarting, { reason: frontendMessages('sidebarReason', language)[panel.reason] })}`
           : `${panel.title} (${this.#messages[panel.state]})`;
-        select.append(option);
+        group.append(option);
       }
     }
     select.value = this.#selected ?? '';
@@ -718,21 +1141,36 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (panel?.device_id) device.setAttribute('href', `/config/devices/device/${encodeURIComponent(panel.device_id)}`);
     const session = this.#session;
     const frame = root.querySelector('#frame');
+    const emptyBackups = this.#listState === 'empty' && this.#allTab === 'backups' && this.#selected === ALL;
     let key = '';
     let opening = false;
     if (!this.#admin()) key = 'admin';
     else if (this.#listState === 'loading') opening = true;
-    else if (this.#listState !== 'ready') key = this.#listState;
+    else if (this.#listState !== 'ready' && !emptyBackups) key = this.#listState;
+    else if (this.#selected === ALL) key = ALL;
     else if (session?.state === 'closed' && session.entryId === panel?.entry_id) key = 'closed';
     else if (panel?.state === 'restarting') key = 'restarting';
     else if (panel?.state === 'unreachable') key = 'unreachableBody';
     else if (panel?.state === 'not_loaded') key = 'notLoadedBody';
     else if (session?.state === 'failed') key = session.code === 'not_loaded' ? 'notLoadedBody' : 'failed';
     else if (frame.dataset.ready !== 'true') opening = true;
+    const showAll = key === ALL;
+    if (showAll) {
+      this.#allPanels.show(this.#allTab);
+      key = '';
+    } else this.#allPanels.hide();
+    root.querySelector('#empty-backups').hidden = key !== 'empty';
     const status = root.querySelector('#status');
     status.textContent = key === 'restarting' ? formatFrontendMessage(this.#messages.restarting, { reason: frontendMessages('sidebarReason', language)[panel.reason] }) : key ? this.#messages[key] : '';
     const failure = ['unreachableBody', 'notLoadedBody', 'failed', 'closed'].includes(key);
     root.querySelector('#failure').hidden = !failure;
+    const showEvidence = key === 'unreachableBody' || key === 'closed' ||
+      (key === 'failed' && session?.code === 'panel_unavailable');
+    this.#showConnectionDetails(showEvidence ? panel?.connection : undefined, messages, language);
+    root.querySelector('#open-report').hidden = !showEvidence || !panel;
+    if (this.#report && this.#report.entryId !== panel?.entry_id) this.#closeReport();
+    this.#renderReport();
+
     root.querySelector('#failure-status').textContent = failure ? status.textContent : '';
     root.querySelector('#next-step').textContent = failure ? this.#messages[{ unreachableBody: 'unreachableNext', notLoadedBody: 'notLoadedNext', failed: 'failedNext', closed: 'closedNext' }[key]] : '';
     root.querySelector('#failure-pill').textContent = failure ? this.#messages[{ unreachableBody: 'pillUnreachable', notLoadedBody: 'pillNotLoaded', failed: 'pillRetrying', closed: 'pillClosed' }[key]] : '';
@@ -745,7 +1183,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (opening || restarting) loadingText.textContent = restarting ? status.textContent : panel ? openingText(panel.title, language) : '';
     root.querySelector('#loading-hint').textContent = panel && (opening || restarting) ? messages.restartingNext : messages.loadingHint;
     root.querySelector('#loading-pill').textContent = restarting ? frontendMessages('sidebarReason', language)[panel.reason] : messages.pillOpening;
-    frame.hidden = Boolean(key) || opening || frame.dataset.ready !== 'true';
+    frame.hidden = showAll || Boolean(key) || opening || frame.dataset.ready !== 'true';
   }
 }
 

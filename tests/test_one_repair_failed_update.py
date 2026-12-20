@@ -1,30 +1,36 @@
 """A failed update is one Repair, whatever the owner does first.
 
 An update that fails before its last step leaves two things owed: the update
-itself, and the device setup pass that ends every update. While the update is
-not confirmed, only its Repair shows; its Try again finishes the setup too, and
-"Finish setting up" appears only once the update is confirmed and the setup
-alone is owed. Clearing or ignoring the update Repair is not confirming it.
+itself, and the device setup pass that ends every update. "Finish setting up"
+appears only once the update is confirmed. While the update Repair exists,
+open or ignored, it is the only one, and its Try again finishes the setup too.
+Clearing its error dismisses it without confirming anything: the setup waits
+until a poll finds the panel running the update's build, or until the update
+control installs it again.
+
+An APK the panel has not proved it installed keeps the setup fenced: it never
+runs on an unverified build.
 
 Each row starts from a failed update and walks the owner through the Repairs
 the way Home Assistant does, through its Repairs API, so Core's own deletion
 of a finished Repair runs. After every step no panel shows both Repairs,
-"Finish setting up" never shows for an unconfirmed update, and an owed setup
-for a confirmed one with no pass running is never hidden.
+Finish setting up never shows before the update is confirmed, and an owed
+setup with a confirmed update and no pass running is never hidden.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
-from types import SimpleNamespace
+from dataclasses import asdict
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
@@ -32,6 +38,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import device_setup
 from custom_components.panel_assistant import repairs as panel_repairs
+from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_AWAITS,
@@ -40,29 +47,98 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
     update_unique_id,
 )
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.entry_issues import async_reconcile_issues
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     panel_operation_active,
     release_panel_operation,
 )
+from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
     _failure_store,
+    async_clear_failure,
     async_clear_update_failure_if_installed,
+    async_record_apk_submission,
     async_record_update_bundle,
     async_record_update_failure,
+    async_setup_update_pending,
     panel_failure_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
+from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 
 RECORD = {"did": "d" * 64, "package": "p", "version_code": 1500, "root": False}
 INSTALLED = "1.0.6 build 1400"
 TARGET = "1.0.7 build 1500"
 UPDATE = "update"
 SETUP = "setup"
+# The APK an update submitted: the panel must prove it runs it.
+APK = ReleaseArtifact(
+    "build-1500", "1.0.7", "panel.apk", "https://example.test/panel.apk", "0" * 64
+)
+# What the panel's health line reports for each build it can run.
+RUNNING = {
+    label: PanelHealth(
+        version=label.partition(" build ")[0],
+        panel_id="portal",
+        build=label.partition(" build ")[2],
+        config_hash="0" * 8,
+        package=PACKAGE_ID,
+        version_code=int(label.partition(" build ")[2]),
+    )
+    for label in (INSTALLED, TARGET)
+}
+HOME_READY = PanelStatus(
+    0,
+    0,
+    home_ui={"state": "ready", "reason": "home_ready", "evidence": "dashboard_visible"},
+)
+
+
+class _Coordinator(HaPaneldDataUpdateCoordinator):
+    """The panel's poll: its refresh resolves an APK only on the panel's proof."""
+
+    reports_device_setup_complete = False
+
+    def __init__(self, panel: Panel) -> None:
+        # No real poll, only its update check, and the refresh a Try again
+        # asks for.
+        self._panel = panel
+        self.hass = panel.hass
+        self._entry_id = panel.entry.entry_id
+
+    async def async_refresh(self) -> None:
+        panel = self._panel
+        if panel.clears_as_refresh_ends:
+            # The owner clears the update Repair's error as the refresh ends.
+            issue_id = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
+            await async_clear_failure(panel.hass, issue_id)
+            panel.hass.loop.call_soon(
+                ir.async_delete_issue, panel.hass, DOMAIN, issue_id
+            )
+        if panel.clears_during_refresh:
+            # The owner clears the update Repair's error while it is polled.
+            menu = await panel._open(UPDATE)
+            await panel._step(menu, {"next_step_id": "clear_error"})
+            assert (await panel._step(menu, {}))["type"] == "create_entry"
+        if panel.ignores_during_refresh:
+            # The owner ignores the update Repair while the panel is polled.
+            ir.async_ignore_issue(
+                panel.hass,
+                DOMAIN,
+                panel_failure_issue_id(f"update:{panel.entry.entry_id}"),
+                True,
+            )
+        if panel.proves:
+            await async_clear_update_failure_if_installed(
+                panel.hass,
+                panel.entry.entry_id,
+                "1.0.7",
+                1500,
+                installed_package=PACKAGE_ID,
+                read_home_proof=AsyncMock(return_value=HOME_READY),
+            )
 
 
 class Panel:
@@ -87,13 +163,32 @@ class Panel:
         )
         self.entry.add_to_hass(hass)
         self.entry.mock_state(hass, ConfigEntryState.LOADED)
-        self.entry.runtime_data = type("Runtime", (), {"coordinator": object()})()
+        self.entry.runtime_data = type(
+            "Runtime", (), {"coordinator": _Coordinator(self)}
+        )()
         # Whether the panel can finish its setup now, and every pass's tries.
         self.ready = True
         self.attempt = AsyncMock(side_effect=self._attempt)
         monkeypatch.setattr(device_setup, "async_attempt", self.attempt)
         monkeypatch.setattr(device_setup, "SETUP_RETRY_SECONDS", 0)
         monkeypatch.setattr(panel_repairs, "async_update_webview", self._webview)
+        # The build the panel runs, and whether its next refresh proves it
+        # runs the submitted APK.
+        self.health = RUNNING[INSTALLED]
+        self.proves = False
+        self.ignores_during_refresh = False
+        self.clears_during_refresh = False
+        self.clears_as_refresh_ends = False
+        monkeypatch.setattr(
+            panel_repairs,
+            "async_resolve_install_choice",
+            AsyncMock(return_value=APK),
+        )
+        # Every Repair the owner could see, after every change to either.
+        self.seen: list[set[str]] = []
+        hass.bus.async_listen(
+            ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, self._record_seen
+        )
         self.entity_id = (
             er.async_get(hass)
             .async_get_or_create(
@@ -108,26 +203,51 @@ class Panel:
         hass.services.async_register("update", "install", self._install)
         self.show_update(installed=INSTALLED, offered=TARGET)
 
-    async def _attempt(self, *_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
+    @callback
+    def _record_seen(self, _event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
+        self.seen.append(self.visible())
+
+    async def _attempt(
+        self, hass: HomeAssistant, entry: Any, *_args: Any, **_kwargs: Any
+    ) -> dict[str, Any] | None:
+        if await async_setup_update_pending(hass, entry.entry_id, self.health):
+            # The real pass refuses first while an APK the running app does
+            # not match is unverified.
+            return None
         return dict(RECORD) if self.ready else None
 
     async def _webview(self, *_args: Any, **_kwargs: Any) -> None:
         return None
 
     async def _install(self, call: ServiceCall) -> None:
-        """The update entity's contract: owe the pass, deliver, run it at the end."""
+        """The update entity's contract: hold the panel, owe the pass, deliver,
+        and run the pass once the panel is released."""
         self.installs.append(dict(call.data))
-        device_setup.async_mark_owed(self.hass, self.entry, device_setup.OWED_UPDATE)
-        await async_clear_update_failure_if_installed(
-            self.hass,
-            self.entry.entry_id,
-            "1.0.7",
-            1500,
-            verified_success=True,
-            webview_completed=True,
-        )
-        self.show_update(installed=TARGET, offered=TARGET)
+        assert claim_panel_operation(self.hass, self.entry.entry_id)
+        try:
+            device_setup.async_mark_owed(
+                self.hass, self.entry, device_setup.OWED_UPDATE
+            )
+            await async_clear_update_failure_if_installed(
+                self.hass,
+                self.entry.entry_id,
+                "1.0.7",
+                1500,
+                verified_success=True,
+                installed_package=PACKAGE_ID,
+                verified_successor=True,
+                app_completed=True,
+                webview_completed=True,
+            )
+            self.runs(TARGET)
+        finally:
+            release_panel_operation(self.hass, self.entry.entry_id)
         device_setup.async_start(self.hass, self.entry)
+
+    def runs(self, label: str) -> None:
+        """The panel runs this build, and its update entity shows it."""
+        self.health = RUNNING[label]
+        self.show_update(installed=label, offered=TARGET)
 
     def show_update(self, *, installed: str, offered: str) -> None:
         self.hass.states.async_set(
@@ -153,25 +273,24 @@ class Panel:
     def owed(self) -> str | None:
         return self.entry.data.get(CONF_DEVICE_SETUP_OWED)
 
-    def confirmed(self) -> bool:
-        """No update Repair in any state (ignored too), and none cleared unseen."""
+    def update_unconfirmed(self) -> bool:
+        """The update Repair exists, open or ignored, or was cleared unconfirmed."""
+        issue_id = panel_failure_issue_id(f"update:{self.entry.entry_id}")
         return (
-            ir.async_get(self.hass).async_get_issue(
-                DOMAIN, panel_failure_issue_id(f"update:{self.entry.entry_id}")
-            )
-            is None
-            and CONF_DEVICE_SETUP_AWAITS not in self.entry.data
+            ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is not None
+            or CONF_DEVICE_SETUP_AWAITS in self.entry.data
         )
 
     async def settle(self) -> None:
         await self.hass.async_block_till_done(wait_background_tasks=True)
         shown = self.visible()
         assert shown != {UPDATE, SETUP}, "one problem shows two Repairs"
-        if SETUP in shown:
-            assert self.confirmed(), "Finish setting up for an unconfirmed update"
-        if (
+        if self.update_unconfirmed():
+            assert SETUP not in shown, (
+                "Finish setting up before the update is confirmed"
+            )
+        elif (
             self.owed() is not None
-            and self.confirmed()
             and device_setup._running(self.hass, self.entry.entry_id) is None
             and not panel_operation_active(self.hass, self.entry.entry_id)
             and self.entry.state is ConfigEntryState.LOADED
@@ -202,9 +321,76 @@ class Panel:
         device_setup.async_mark_owed(self.hass, self.entry, device_setup.OWED_UPDATE)
         await self.restart()
 
-    async def setup_repair_then_failed_update(self, owed: str = "install") -> None:
+    async def restart_with_unverified_apk(self) -> None:
+        """An update's APK was submitted and never proved, and Home Assistant
+        restarted with the update still owing the setup."""
+        device_setup.async_mark_owed(self.hass, self.entry, device_setup.OWED_UPDATE)
+        await async_record_apk_submission(self.hass, self.entry.entry_id, TARGET, APK)
+        await self.restart()
+
+    async def webview_left_with_unverified_apk(self) -> None:
+        """The APK was delivered and its WebView step failed; the panel has not
+        yet proved it runs the APK."""
+        device_setup.async_mark_owed(self.hass, self.entry, device_setup.OWED_UPDATE)
+        await async_record_apk_submission(self.hass, self.entry.entry_id, TARGET, APK)
+        await async_record_update_failure(
+            self.hass,
+            self.entry.entry_id,
+            self.entry.title,
+            TARGET,
+            RuntimeError("The app is installed; its WebView update is unfinished"),
+            artifact=asdict(APK),
+            webview_pending=True,
+            app_verified=True,
+        )
+        self.runs(TARGET)
+        await self.settle()
+
+    async def fails_before_delivery(self) -> None:
+        """An update failed before it delivered anything, so it owes no pass."""
+        await async_record_update_failure(
+            self.hass,
+            self.entry.entry_id,
+            self.entry.title,
+            TARGET,
+            RuntimeError("download timed out"),
+        )
+        await self.settle()
+
+    async def install_debt_then_unverified_update(self) -> None:
+        """An install left the setup owed, then an update's APK went unproved."""
+        device_setup.async_mark_owed(self.hass, self.entry, device_setup.OWED_INSTALL)
+        device_setup.async_raise_issue(self.hass, self.entry)
+        await async_record_apk_submission(self.hass, self.entry.entry_id, TARGET, APK)
+        await async_record_update_failure(
+            self.hass,
+            self.entry.entry_id,
+            self.entry.title,
+            TARGET,
+            RuntimeError("The panel did not answer after the update"),
+        )
+        await self.settle()
+
+    async def install_debt_then_refused_update(self) -> None:
+        """An install left the setup owed, then the panel refused an update's APK.
+
+        Its Try again needs the panel's proof, and no APK is left unverified.
+        """
+        device_setup.async_mark_owed(self.hass, self.entry, device_setup.OWED_INSTALL)
+        device_setup.async_raise_issue(self.hass, self.entry)
+        await async_record_update_failure(
+            self.hass,
+            self.entry.entry_id,
+            self.entry.title,
+            TARGET,
+            PanelInstallFailureError(self.entry.title, "no_space", "No space left"),
+            artifact=asdict(APK),
+        )
+        await self.settle()
+
+    async def setup_repair_then_failed_update(self) -> None:
         """A pass already left its Repair, then the owner's next update failed."""
-        device_setup.async_mark_owed(self.hass, self.entry, owed)
+        device_setup.async_mark_owed(self.hass, self.entry, device_setup.OWED_INSTALL)
         device_setup.async_raise_issue(self.hass, self.entry)
         assert self.visible() == {SETUP}
         await async_record_update_failure(
@@ -213,6 +399,20 @@ class Panel:
             self.entry.title,
             TARGET,
             RuntimeError("download timed out"),
+        )
+        await self.settle()
+
+    async def panel_reports_target(self) -> None:
+        """The poll sees the panel on the build the update named."""
+        await async_clear_update_failure_if_installed(
+            self.hass, self.entry.entry_id, "1.0.7", 1500
+        )
+        await self.settle()
+
+    async def panel_reports_old_build(self) -> None:
+        """The poll sees the panel still on the build it had before the update."""
+        await async_clear_update_failure_if_installed(
+            self.hass, self.entry.entry_id, "1.0.6", 1400
         )
         await self.settle()
 
@@ -263,6 +463,13 @@ class Panel:
         assert (await self._step(menu, {}))["type"] == "create_entry"
         await self.settle()
 
+    async def install_from_update_control(self) -> None:
+        """The owner installs the offered build from the panel's update control."""
+        await self.hass.services.async_call(
+            "update", "install", {"entity_id": self.entity_id}, blocking=True
+        )
+        await self.settle()
+
     async def _ignore_update(self, ignore: bool) -> None:
         """The Repairs list's Ignore (or Unignore) on the update Repair."""
         if self._ws is None:
@@ -304,29 +511,10 @@ class Panel:
         ] == "create_entry"
         await self.settle()
 
-    async def panel_reports_target(self) -> None:
-        """The poll sees the panel on the build the update named."""
-        await async_clear_update_failure_if_installed(
-            self.hass, self.entry.entry_id, "1.0.7", 1500
-        )
-        await self.settle()
-
-    async def panel_reports_old_build(self) -> None:
-        """The poll sees the panel still on the build it had before the update."""
-        await async_clear_update_failure_if_installed(
-            self.hass, self.entry.entry_id, "1.0.6", 1400
-        )
-        await self.settle()
-
-    async def reinstall(self) -> None:
-        """The owner installs the app again: the install owes its own pass."""
-        device_setup.async_request(self.hass, self.entry, device_setup.OWED_INSTALL)
-        await self.settle()
-
-    async def install_from_update_entity(self) -> None:
-        """The owner installs the offered build from the panel's update control."""
-        await self.hass.services.async_call(
-            "update", "install", {"entity_id": self.entity_id}, blocking=True
+    async def poll(self) -> None:
+        """The poll's update check on the build the panel runs, app and WebView."""
+        await self.entry.runtime_data.coordinator._async_clear_update_failure(
+            self.health, webview_completed=True
         )
         await self.settle()
 
@@ -360,7 +548,7 @@ async def _not_ready(panel: Panel) -> None:
 
 async def _at_target(panel: Panel) -> None:
     """The app already reached the build the failed update named."""
-    panel.show_update(installed=TARGET, offered=TARGET)
+    panel.runs(TARGET)
 
 
 async def _gone(panel: Panel) -> None:
@@ -383,22 +571,38 @@ async def _unloaded(panel: Panel) -> None:
     panel.entry.mock_state(panel.hass, ConfigEntryState.SETUP_RETRY)
 
 
+async def _set_up_again(panel: Panel) -> None:
+    panel.entry.mock_state(panel.hass, ConfigEntryState.LOADED)
+    device_setup.async_reconcile(panel.hass, panel.entry)
+    await panel.settle()
+
+
 async def _setting_up(panel: Panel) -> None:
-    """Home Assistant sets the entry up: its reconcile runs before it is loaded."""
+    """Home Assistant sets the entry up again, and its setup looks at what is
+    owed before it forwards the platforms."""
+    panel.entry.mock_state(panel.hass, ConfigEntryState.NOT_LOADED)
     panel.entry.mock_state(panel.hass, ConfigEntryState.SETUP_IN_PROGRESS)
     device_setup.async_reconcile(panel.hass, panel.entry)
     await panel.settle()
 
 
-async def _loaded(panel: Panel) -> None:
+async def _setup_ends(panel: Panel) -> None:
+    """Core marks the entry loaded; the entry's own setup does not look again."""
     panel.entry.mock_state(panel.hass, ConfigEntryState.LOADED)
     await panel.settle()
 
 
-async def _set_up_again(panel: Panel) -> None:
-    panel.entry.mock_state(panel.hass, ConfigEntryState.LOADED)
-    device_setup.async_reconcile(panel.hass, panel.entry)
+async def _stale_poll(panel: Panel) -> None:
+    """A poll whose answer is no longer this panel's by the time it is judged."""
+    await panel.entry.runtime_data.coordinator._async_clear_update_failure(
+        panel.health, webview_completed=True, is_current=lambda: False
+    )
     await panel.settle()
+
+
+async def _reports_setup_complete(panel: Panel) -> None:
+    """The panel app reports, on its own, that its device setup is done."""
+    panel.entry.runtime_data.coordinator.reports_device_setup_complete = True
 
 
 async def _webview_owed(panel: Panel) -> None:
@@ -414,7 +618,7 @@ async def _webview_owed(panel: Panel) -> None:
         RuntimeError("The app is installed; its WebView update is unfinished"),
         webview_pending=True,
     )
-    panel.show_update(installed=TARGET, offered=TARGET)
+    panel.runs(TARGET)
     await panel.settle()
 
 
@@ -424,6 +628,44 @@ def _finish(expected: str) -> Step:
         assert result["type"] == expected, result
 
     return finish
+
+
+async def _ignored_during_refresh(panel: Panel) -> None:
+    panel.ignores_during_refresh = True
+
+
+async def _proves(panel: Panel) -> None:
+    """The panel's next refresh proves it runs the APK, with its home screen."""
+    panel.proves = True
+
+
+async def _cleared_during_refresh(panel: Panel) -> None:
+    panel.clears_during_refresh = True
+
+
+async def _clears_as_refresh_ends(panel: Panel) -> None:
+    panel.clears_as_refresh_ends = True
+
+
+async def _mark(panel: Panel) -> None:
+    """Start watching every Repair state from here, and every pass's tries."""
+    panel.seen.clear()
+    panel.attempt.reset_mock()
+
+
+def _never_shown(kind: str) -> Step:
+    async def never(panel: Panel) -> None:
+        assert all(kind not in shown for shown in panel.seen), panel.seen
+
+    return never
+
+
+async def _no_pass_tried(panel: Panel) -> None:
+    panel.attempt.assert_not_awaited()
+
+
+async def _apk_still_unverified(panel: Panel) -> None:
+    assert await async_setup_update_pending(panel.hass, panel.entry.entry_id)
 
 
 def _try_again(expected: str) -> Step:
@@ -443,17 +685,8 @@ def _shows(*kinds: str) -> Step:
 
 async def _nothing_owed(panel: Panel) -> None:
     assert panel.owed() is None
+    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
     assert panel.visible() == set()
-
-
-FAILED = Panel.fails_after_delivery
-RESTARTED = Panel.restart_interrupted_update
-FOLDED = Panel.setup_repair_then_failed_update
-
-
-async def _folded_after_update(panel: Panel) -> None:
-    """An earlier update's pass left its Repair; the next update then failed."""
-    await panel.setup_repair_then_failed_update(device_setup.OWED_UPDATE)
 
 
 def _setup_dialog_open_when_the_update_fails(choice: str) -> Step:
@@ -532,6 +765,21 @@ def _webview_only_update_failed_on(installed: str, *, pending: bool = True) -> S
 _webview_only_update_fails = _webview_only_update_failed_on(INSTALLED)
 
 
+async def _provider_recovered_webview_failed(panel: Panel) -> None:
+    """The panel's WebView provider ended an update's WebView step unfinished:
+    the recovered failure names no app build."""
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        None,
+        RuntimeError("The app is installed; its WebView update is unfinished"),
+        webview_pending=True,
+    )
+    await panel.settle()
+
+
 async def _try_again_proves_nothing(panel: Panel) -> None:
     """Try again cannot prove the update landed: it holds and runs no pass."""
     tries = panel.attempt.await_count
@@ -542,26 +790,29 @@ async def _try_again_proves_nothing(panel: Panel) -> None:
     assert panel.owed() == device_setup.OWED_UPDATE
 
 
-def _poll_sees_its_webview_current(version: str, code: int) -> Step:
-    async def poll(panel: Panel) -> None:
-        await async_clear_update_failure_if_installed(
-            panel.hass, panel.entry.entry_id, version, code, webview_completed=True
-        )
-        await panel.settle()
-
-    return poll
-
-
 async def _on_a_newer_build_with_nothing_offered(panel: Panel) -> None:
+    panel.health = RUNNING[TARGET]
     panel.show_update(installed=TARGET, offered=TARGET)
 
+
+FAILED = Panel.fails_after_delivery
+RESTARTED = Panel.restart_interrupted_update
+FOLDED = Panel.setup_repair_then_failed_update
+UNVERIFIED = Panel.restart_with_unverified_apk
+WEBVIEW_UNVERIFIED = Panel.webview_left_with_unverified_apk
+INSTALL_UNVERIFIED = Panel.install_debt_then_unverified_update
+INSTALL_REFUSED = Panel.install_debt_then_refused_update
+CLEAR = Panel.clear_error
+POLL = Panel.poll
 
 ROWS: dict[str, tuple[Step, ...]] = {
     # Try again installs the update; its own pass finishes or leaves the Repair.
     "try-again-installs": (
         FAILED,
         _shows(UPDATE),
+        _mark,
         _try_again("create_entry"),
+        _never_shown(SETUP),
         _nothing_owed,
     ),
     "try-again-installs-setup-not-ready": (
@@ -597,37 +848,45 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _try_again("create_entry"),
         _nothing_owed,
     ),
-    # Try again cannot go ahead: the update Repair stays the only one, and
-    # clearing it confirms nothing.
+    # Try again cannot go ahead, and the owner clears the error: the update
+    # is still unconfirmed, so Finish setting up waits for the panel's build.
     "try-again-held-then-cleared": (
         FAILED,
         _gone,
         _try_again("form"),
         _shows(UPDATE),
-        Panel.clear_error,
+        _mark,
+        CLEAR,
         _shows(),
-        Panel.panel_reports_target,
+        POLL,
+        _shows(),
+        _at_target,
+        POLL,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
     ),
-    # Clear error first: nothing shows until the panel is seen on the build;
-    # then the setup alone is owed, and its Repair works.
-    "clear-error-then-panel-reaches-target": (
+    # Clear error is not confirmation: a poll that finds the build is.
+    "clear-error-then-poll-confirms": (
         FAILED,
-        Panel.clear_error,
+        _mark,
+        CLEAR,
         _shows(),
-        Panel.panel_reports_old_build,
+        _never_shown(SETUP),
+        _no_pass_tried,
+        POLL,
         _shows(),
-        Panel.panel_reports_target,
+        _at_target,
+        POLL,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
     ),
-    "clear-error-then-target-then-finish-not-ready-then-ready": (
+    "clear-error-then-poll-confirms-not-ready-then-ready": (
         FAILED,
-        Panel.clear_error,
-        Panel.panel_reports_target,
+        CLEAR,
+        _at_target,
+        POLL,
         _not_ready,
         _finish("form"),
         _shows(SETUP),
@@ -635,104 +894,107 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _finish("create_entry"),
         _nothing_owed,
     ),
-    "clear-error-then-target-then-stop-asking": (
+    "clear-error-then-confirmed-stop-asking": (
         FAILED,
-        Panel.clear_error,
-        Panel.panel_reports_target,
+        CLEAR,
+        _at_target,
+        POLL,
         Panel.stop_asking,
         _nothing_owed,
     ),
-    "clear-error-then-restart": (
+    # The update control offers the build again; its install runs the pass.
+    "clear-error-then-update-control": (
         FAILED,
-        Panel.clear_error,
-        Panel.restart,
+        CLEAR,
         _shows(),
-        Panel.panel_reports_target,
-        _shows(SETUP),
-        _finish("create_entry"),
+        _mark,
+        Panel.install_from_update_control,
+        _never_shown(SETUP),
         _nothing_owed,
     ),
-    # After Clear error the update control is the way back: its install owes
-    # and runs the pass, or a new failure raises the update Repair again.
-    "clear-error-then-install-from-update-control": (
+    # Its install is a new update: Finish setting up waits for no other.
+    "clear-error-then-update-control-not-ready": (
         FAILED,
-        Panel.clear_error,
-        _shows(),
-        Panel.install_from_update_entity,
-        _nothing_owed,
-    ),
-    "clear-error-then-reinstall-not-ready": (
-        FAILED,
-        Panel.clear_error,
+        CLEAR,
         _not_ready,
-        Panel.reinstall,
-        _shows(),
-        Panel.panel_reports_target,
+        Panel.install_from_update_control,
         _shows(SETUP),
         _ready,
         _finish("create_entry"),
         _nothing_owed,
     ),
-    "clear-error-then-fails-again": (
+    # Only a poll still current confirms the build.
+    "clear-error-then-stale-poll": (
         FAILED,
-        Panel.clear_error,
+        CLEAR,
+        _at_target,
+        _stale_poll,
+        _shows(),
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # The panel finishing its setup itself settles the wait with the debt.
+    "clear-error-then-panel-reports-setup-done": (
+        FAILED,
+        CLEAR,
+        _reports_setup_complete,
+        Panel.restart,
+        _nothing_owed,
+    ),
+    "clear-error-then-restart": (
+        FAILED,
+        CLEAR,
+        Panel.restart,
+        _shows(),
+        _at_target,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # A fresh failure brings a new update Repair, which carries what is owed.
+    "clear-error-then-fresh-failure": (
+        FAILED,
+        CLEAR,
         FAILED,
         _shows(UPDATE),
         _try_again("create_entry"),
         _nothing_owed,
     ),
+    # Even one that failed before it delivered anything, and so owed nothing.
+    "clear-error-then-failure-before-delivery": (
+        FAILED,
+        CLEAR,
+        Panel.fails_before_delivery,
+        _shows(UPDATE),
+        _at_target,
+        _not_ready,
+        _try_again("create_entry"),
+        _shows(SETUP),
+        _ready,
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
     # The panel reaches the build on its own: no pass runs unasked.
     "panel-reaches-target": (
         FAILED,
-        Panel.panel_reports_target,
+        _at_target,
+        POLL,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
     ),
-    # The update Repair goes while another operation holds the panel: the
+    # The update is confirmed while another operation holds the panel: the
     # setup Repair waits for it to end rather than staying hidden.
     "panel-reaches-target-while-busy": (
         FAILED,
         _busy,
-        Panel.panel_reports_target,
+        _at_target,
+        POLL,
         _shows(),
         _idle,
-        _shows(SETUP),
-        _finish("create_entry"),
-        _nothing_owed,
-    ),
-    # An entry that is not set up raises its setup Repair when it is.
-    "clear-error-while-not-set-up": (
-        FAILED,
-        _unloaded,
-        Panel.clear_error,
-        Panel.panel_reports_target,
-        _shows(),
-        _set_up_again,
-        _shows(SETUP),
-        _finish("create_entry"),
-        _nothing_owed,
-    ),
-    # The update is confirmed after the entry's reconcile but before it is
-    # loaded: the setup Repair shows once setup ends, or at the next setup.
-    "confirmed-while-setting-up": (
-        FAILED,
-        _setting_up,
-        _shows(UPDATE),
-        Panel.panel_reports_target,
-        _shows(),
-        _loaded,
-        _shows(SETUP),
-        _finish("create_entry"),
-        _nothing_owed,
-    ),
-    "confirmed-while-setting-up-then-setup-fails": (
-        FAILED,
-        _setting_up,
-        Panel.panel_reports_target,
-        _unloaded,
-        _shows(),
-        _set_up_again,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
@@ -745,12 +1007,14 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _try_again("create_entry"),
         _nothing_owed,
     ),
-    # Ignoring the update Repair confirms nothing: no Repair shows until the
-    # owner shows it again, or the panel is seen on the build.
+    # An ignored update Repair is still the update's: the owner sees neither
+    # Repair until it is shown again or the panel confirms the update.
     "ignore-update-then-unignore": (
         FAILED,
+        _mark,
         Panel.ignore_update,
         _shows(),
+        _never_shown(SETUP),
         Panel.unignore_update,
         _shows(UPDATE),
         _try_again("create_entry"),
@@ -766,48 +1030,58 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _try_again("create_entry"),
         _nothing_owed,
     ),
-    "ignore-update-then-panel-reaches-target": (
+    "ignore-update-then-poll-confirms": (
         FAILED,
         Panel.ignore_update,
-        Panel.panel_reports_old_build,
+        POLL,
         _shows(),
-        Panel.panel_reports_target,
+        _at_target,
+        POLL,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
     ),
-    # A restart in the middle of the update raises the update Repair alone.
-    "restart-during-update": (
-        RESTARTED,
-        _shows(UPDATE),
-        Panel.restart,
+    # The update is confirmed while Home Assistant sets the entry up, after
+    # its setup looked: Finish setting up shows once the entry is loaded.
+    "update-confirmed-while-entry-sets-up": (
+        FAILED,
+        _setting_up,
         _shows(UPDATE),
         _at_target,
-        _try_again("create_entry"),
-        _nothing_owed,
-    ),
-    "restart-during-update-then-clear": (
-        RESTARTED,
-        Panel.clear_error,
-        Panel.restart,
+        POLL,
         _shows(),
-        Panel.panel_reports_target,
+        _setup_ends,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
     ),
-    # A setup Repair already open folds into a later failed update.
-    "setup-repair-then-failed-update": (
-        FOLDED,
+    # And again at a later setup: each setup that misses it waits once more.
+    "update-confirmed-while-entry-sets-up-twice": (
+        FAILED,
+        _setting_up,
+        _at_target,
+        POLL,
+        _setup_ends,
+        _shows(SETUP),
+        FAILED,
         _shows(UPDATE),
-        _try_again("create_entry"),
+        _setting_up,
+        POLL,
+        _shows(),
+        _setup_ends,
+        _shows(SETUP),
+        _finish("create_entry"),
         _nothing_owed,
     ),
-    # An install's pass is for the build already running: clearing the
-    # later update's Repair leaves it to its own Repair.
-    "setup-repair-then-failed-update-cleared": (
-        FOLDED,
-        Panel.clear_error,
+    "cleared-update-confirmed-while-entry-sets-up": (
+        FAILED,
+        CLEAR,
+        _setting_up,
+        _shows(),
+        _at_target,
+        POLL,
+        _shows(),
+        _setup_ends,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
@@ -826,9 +1100,10 @@ ROWS: dict[str, tuple[Step, ...]] = {
     ),
     "setup-dialog-open-then-update-fails-then-submit": (
         _setup_dialog_open_when_the_update_fails("submit"),
-        Panel.clear_error,
+        CLEAR,
         _shows(),
-        Panel.panel_reports_target,
+        _at_target,
+        POLL,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
@@ -851,13 +1126,14 @@ ROWS: dict[str, tuple[Step, ...]] = {
     # not, through the poll, Clear error or Try again.
     "clear-error-then-webview-only-fails-then-cleared": (
         FAILED,
-        Panel.clear_error,
+        CLEAR,
         _webview_only_update_fails,
         _shows(UPDATE),
-        Panel.clear_error,
-        Panel.panel_reports_old_build,
+        CLEAR,
+        POLL,
         _shows(),
-        Panel.panel_reports_target,
+        _at_target,
+        POLL,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
@@ -865,10 +1141,11 @@ ROWS: dict[str, tuple[Step, ...]] = {
     "webview-only-fails-after-update-then-cleared": (
         FAILED,
         _webview_only_update_fails,
-        Panel.clear_error,
-        Panel.panel_reports_old_build,
+        CLEAR,
+        POLL,
         _shows(),
-        Panel.panel_reports_target,
+        _at_target,
+        POLL,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
@@ -876,11 +1153,12 @@ ROWS: dict[str, tuple[Step, ...]] = {
     "webview-only-fails-after-update-then-webview-current": (
         FAILED,
         _webview_only_update_fails,
-        _poll_sees_its_webview_current("1.0.6", 1400),
+        POLL,
         _shows(UPDATE),
         _try_again_proves_nothing,
         _shows(UPDATE),
-        _poll_sees_its_webview_current("1.0.7", 1500),
+        _at_target,
+        POLL,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
@@ -890,39 +1168,29 @@ ROWS: dict[str, tuple[Step, ...]] = {
     # finishes the WebView step, or confirms the build, and runs the pass.
     "clear-error-then-webview-only-fails-then-try-again": (
         FAILED,
-        Panel.clear_error,
+        CLEAR,
         _webview_only_update_fails,
         _try_again_proves_nothing,
         _shows(UPDATE),
-        _poll_sees_its_webview_current("1.0.7", 1500),
+        _at_target,
+        POLL,
         _shows(SETUP),
         _finish("create_entry"),
         _nothing_owed,
     ),
     "clear-error-then-webview-only-fails-then-try-again-at-target": (
         FAILED,
-        Panel.clear_error,
+        CLEAR,
         _webview_only_update_failed_on(TARGET),
+        _mark,
         _try_again("create_entry"),
+        _never_shown(SETUP),
         _nothing_owed,
     ),
-    "clear-error-then-webview-refused-then-try-again": (
+    "clear-error-then-webview-only-fails-then-try-again-at-target-not-ready": (
         FAILED,
-        Panel.clear_error,
-        _webview_only_update_failed_on(INSTALLED, pending=False),
-        _try_again_proves_nothing,
-        _shows(UPDATE),
-        _on_a_newer_build_with_nothing_offered,
-        _try_again("create_entry"),
-        _nothing_owed,
-    ),
-    # Try again confirms the cleared build with the panel's: a pass that then
-    # cannot finish leaves Finish setting up at once.
-    "clear-error-then-webview-refused-then-try-again-setup-not-ready": (
-        FAILED,
-        Panel.clear_error,
-        _webview_only_update_failed_on(INSTALLED, pending=False),
-        _on_a_newer_build_with_nothing_offered,
+        CLEAR,
+        _webview_only_update_failed_on(TARGET),
         _not_ready,
         _try_again("create_entry"),
         _shows(SETUP),
@@ -930,14 +1198,223 @@ ROWS: dict[str, tuple[Step, ...]] = {
         _finish("create_entry"),
         _nothing_owed,
     ),
-    # An earlier update's pass now waits with the failed update's build; the
-    # update control finishes both.
-    "update-setup-repair-then-failed-update-cleared": (
-        _folded_after_update,
+    "clear-error-then-webview-refused-then-try-again": (
+        FAILED,
+        CLEAR,
+        _webview_only_update_failed_on(INSTALLED, pending=False),
+        _try_again_proves_nothing,
         _shows(UPDATE),
-        Panel.clear_error,
+        _on_a_newer_build_with_nothing_offered,
+        _mark,
+        _try_again("create_entry"),
+        _never_shown(SETUP),
+        _nothing_owed,
+    ),
+    # A recovered WebView failure names no app build: once cleared, the next
+    # poll confirms the update and Finish setting up shows.
+    "provider-recovered-webview-cleared": (
+        _provider_recovered_webview_failed,
+        _shows(UPDATE),
+        CLEAR,
         _shows(),
-        Panel.install_from_update_entity,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # A restart in the middle of the update raises the update Repair alone.
+    "restart-during-update": (
+        RESTARTED,
+        _shows(UPDATE),
+        Panel.restart,
+        _shows(UPDATE),
+        _at_target,
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    "restart-during-update-then-clear": (
+        RESTARTED,
+        CLEAR,
+        Panel.restart,
+        _shows(),
+        _at_target,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # A setup Repair already open folds into a later failed update.
+    "setup-repair-then-failed-update": (
+        FOLDED,
+        _shows(UPDATE),
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    # An install's own debt does not wait for the update the owner cleared.
+    "install-debt-cleared": (
+        FOLDED,
+        CLEAR,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # An entry that is not set up raises its setup Repair when it is.
+    "install-debt-cleared-while-not-set-up": (
+        FOLDED,
+        _unloaded,
+        CLEAR,
+        _shows(),
+        _set_up_again,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # Unless an APK is unverified: every pass is fenced, so it waits too.
+    "install-debt-with-unverified-apk-cleared": (
+        INSTALL_UNVERIFIED,
+        CLEAR,
+        _shows(),
+        POLL,
+        _shows(),
+        _apk_still_unverified,
+        _at_target,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # The owner clears the update Repair as Try again's refresh ends without
+    # proof: once that Try again is over, the install's debt shows.
+    "install-debt-cleared-as-try-again-refresh-ends": (
+        INSTALL_REFUSED,
+        _at_target,
+        _clears_as_refresh_ends,
+        _mark,
+        _try_again("form"),
+        _shows(SETUP),
+        _no_pass_tried,
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # The production order on main: Home Assistant restarted with the APK
+    # unverified. Only the update Repair shows, and its Try again finishes.
+    "unverified-restart-try-again": (
+        UNVERIFIED,
+        _shows(UPDATE),
+        _try_again("create_entry"),
+        _nothing_owed,
+    ),
+    # Try again finds the panel on the APK: its refresh proves it, and the
+    # setup runs without Finish setting up ever showing meanwhile.
+    "unverified-at-target-proved": (
+        UNVERIFIED,
+        _at_target,
+        _proves,
+        _mark,
+        _try_again("create_entry"),
+        _never_shown(SETUP),
+        _nothing_owed,
+    ),
+    # Without the panel's proof the update Repair stays, alone, and no pass
+    # is spent on a build that is not verified.
+    "unverified-at-target-unproved": (
+        UNVERIFIED,
+        _at_target,
+        _mark,
+        _try_again("form"),
+        _shows(UPDATE),
+        _no_pass_tried,
+        _apk_still_unverified,
+    ),
+    # The owner ignores the update Repair while Try again polls the panel:
+    # ignoring confirms nothing, so nothing runs and nothing else shows.
+    "unverified-ignored-during-try-again": (
+        UNVERIFIED,
+        _at_target,
+        _ignored_during_refresh,
+        _mark,
+        _try_again("form"),
+        _shows(),
+        _never_shown(SETUP),
+        _no_pass_tried,
+        Panel.unignore_update,
+        _shows(UPDATE),
+    ),
+    # Clearing it while Try again polls is no proof either: nothing runs
+    # until a poll finds the panel running the APK.
+    "unverified-cleared-during-try-again": (
+        UNVERIFIED,
+        _at_target,
+        _cleared_during_refresh,
+        _mark,
+        _try_again("form"),
+        _shows(),
+        _never_shown(SETUP),
+        _no_pass_tried,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    # The APK was delivered and its WebView failed: Try again installs the
+    # WebView, and the panel's proof in the refresh after it confirms both.
+    "webview-proved": (
+        WEBVIEW_UNVERIFIED,
+        _proves,
+        _mark,
+        _try_again("create_entry"),
+        _never_shown(SETUP),
+        _nothing_owed,
+    ),
+    "webview-awaiting-proof": (
+        WEBVIEW_UNVERIFIED,
+        _mark,
+        _try_again("menu"),
+        _shows(UPDATE),
+        _no_pass_tried,
+    ),
+    # Clearing the unverified update's error: nothing shows until a poll
+    # finds the panel running the APK, and then Finish setting up works.
+    "unverified-cleared-then-poll-confirms": (
+        UNVERIFIED,
+        _mark,
+        CLEAR,
+        _shows(),
+        POLL,
+        _shows(),
+        _apk_still_unverified,
+        _at_target,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "unverified-cleared-then-restart": (
+        UNVERIFIED,
+        CLEAR,
+        Panel.restart,
+        _shows(),
+        _at_target,
+        POLL,
+        _shows(SETUP),
+        _finish("create_entry"),
+        _nothing_owed,
+    ),
+    "unverified-cleared-then-update-control": (
+        UNVERIFIED,
+        CLEAR,
+        _mark,
+        Panel.install_from_update_control,
+        _never_shown(SETUP),
+        _nothing_owed,
+    ),
+    "unverified-ignored-then-unignore": (
+        UNVERIFIED,
+        Panel.ignore_update,
+        _shows(),
+        Panel.unignore_update,
+        _shows(UPDATE),
+        _try_again("create_entry"),
         _nothing_owed,
     ),
 }
@@ -951,117 +1428,116 @@ async def test_a_failed_update_is_one_repair_at_every_step(
         await step(panel)
 
 
-@pytest.mark.parametrize("ending", ["finished", "failed", "cancelled"])
-async def test_a_pass_waiting_for_the_grant_repair_follows_how_it_ends(
-    panel: Panel, ending: str
+async def test_the_pass_runs_and_logs_when_the_work_it_waited_for_fails(
+    panel: Panel, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The pass waits for the update's grant repair, whatever ends it.
-
-    Finished or failed, the pass then runs. Cancelled (the entry unloading),
-    it leaves the debt recorded, and the next setup raises its Repair.
-    """
+    """An update's grant repair that raises is logged, and the pass still runs."""
     device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
-    release = asyncio.Event()
 
     async def grant_repair() -> None:
-        await release.wait()
-        if ending == "failed":
-            raise RuntimeError("the grant repair failed")
+        raise RuntimeError("grant repair broke")
 
-    repair = asyncio.ensure_future(grant_repair())
-    device_setup.async_start(panel.hass, panel.entry, after=repair)
-    for _ in range(5):
-        await asyncio.sleep(0)
-    assert panel.attempt.await_count == 0
-    if ending == "cancelled":
-        repair.cancel()
-    else:
-        release.set()
-    await asyncio.wait((repair,))
-    await panel.hass.async_block_till_done(wait_background_tasks=True)
-    if ending == "failed":
-        assert isinstance(repair.exception(), RuntimeError)
-
-    if ending == "cancelled":
-        assert panel.attempt.await_count == 0
-        assert panel.owed() == device_setup.OWED_UPDATE
-        assert panel.visible() == set()
-        await panel.restart()
-        assert panel.visible() == {SETUP}
-    else:
-        assert panel.attempt.await_count == 1
-        await _nothing_owed(panel)
+    after = panel.hass.async_create_task(grant_repair(), eager_start=False)
+    device_setup.async_start(panel.hass, panel.entry, after=after)
+    await panel.settle()
+    assert [
+        record
+        for record in caplog.records
+        if record.levelno == logging.WARNING
+        and record.exc_info is not None
+        and str(record.exc_info[1]) == "grant repair broke"
+    ]
+    panel.attempt.assert_awaited_once()
+    await _nothing_owed(panel)
 
 
-async def test_the_health_poll_confirms_a_cleared_update_by_its_build(
-    hass: HomeAssistant,
-) -> None:
-    """With no update Repair left, the poll still watches the cleared update's build.
+async def test_an_apk_proof_never_confirms_another_update_build(panel: Panel) -> None:
+    """The panel's proof that it runs a typed APK confirms that APK's build only.
 
-    Until the panel reports that build, Finish setting up stays hidden; once
-    it does, the update is confirmed and the setup Repair shows.
+    An earlier update to a higher build failed before it delivered anything;
+    its build is still needed before the update Repair clears.
     """
-    entry = MockConfigEntry(
-        domain=DOMAIN, title="Portal", data={CONF_ADDRESS: "panel.local"}
+    higher = "1.0.8 build 1600"
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        higher,
+        RuntimeError("download timed out before dispatch"),
     )
-    entry.add_to_hass(hass)
-    entry.mock_state(hass, ConfigEntryState.LOADED)
-    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
-    device_setup.async_await_update(hass, entry, [{"target_version": TARGET}])
-    client = SimpleNamespace(
-        address="panel.local",
-        async_get_health=AsyncMock(),
-        async_get_status=AsyncMock(return_value=PanelStatus(0, 0)),
-        async_get_version_code=AsyncMock(),
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        TARGET,
+        RuntimeError("The app is installed; its WebView update is unfinished"),
+        artifact=asdict(APK),
+        webview_pending=True,
+        app_verified=True,
     )
-    coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)  # type: ignore[arg-type]
-    setup_issue = device_setup.device_setup_issue_id(entry.entry_id)
-
-    for version, code in (("1.0.6", 1400), ("1.0.7", 1500)):
-        client.async_get_health.return_value = PanelHealth(
-            version=version,
-            version_code=code,
-            panel_id="alpha",
-            build=str(code),
-            config_hash="abcd",
-            protocol=(5, 5),
-        )
-        await coordinator.async_refresh()
-        assert coordinator.last_update_success
-        await hass.async_block_till_done()
-        shown = ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is not None
-        assert shown is (code == 1500)
-        assert (CONF_DEVICE_SETUP_AWAITS in entry.data) is (code == 1400)
-    assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
-    entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+    await panel.settle()
+    assert panel.visible() == {UPDATE}
+    panel.runs(TARGET)
+    home = AsyncMock(return_value=HOME_READY)
+    await panel.entry.runtime_data.coordinator._async_clear_update_failure(
+        panel.health, webview_completed=True, read_home_proof=home
+    )
+    home.assert_awaited_once()
+    await panel.settle()
+    assert panel.visible() == {UPDATE}, "HOME from build 1500 cannot prove build 1600"
+    assert panel.owed() == device_setup.OWED_UPDATE
+    panel.attempt.assert_not_awaited()
 
 
-async def test_a_poll_for_another_panel_does_not_confirm_a_cleared_update(
+async def test_a_clear_saved_before_the_upgrade_keeps_finish_setting_up_hidden(
     panel: Panel,
 ) -> None:
-    """A health answer that no longer belongs to this entry confirms nothing."""
-    await panel.fails_after_delivery()
-    await panel.clear_error()
-    for current in (False, True):
-        await async_clear_update_failure_if_installed(
-            panel.hass,
-            panel.entry.entry_id,
-            "1.0.7",
-            1500,
-            is_current=lambda current=current: current,
-        )
-        await panel.settle()
-        assert (CONF_DEVICE_SETUP_AWAITS in panel.entry.data) is not current
-        assert panel.visible() == ({SETUP} if current else set())
+    await panel.restart_with_unverified_apk()
+    issue_id = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
+    # Recreate the preceding main version's persisted Clear error result.
+    await async_clear_failure(panel.hass, issue_id)
+    ir.async_delete_issue(panel.hass, DOMAIN, issue_id)
+    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
+    assert await async_setup_update_pending(
+        panel.hass, panel.entry.entry_id, panel.health
+    )
+    await async_reconcile_issues(panel.hass)
+    device_setup.async_reconcile(panel.hass, panel.entry)
+    await panel.hass.async_block_till_done(wait_background_tasks=True)
+    assert panel.visible() == set()
 
 
-async def _record_a_later_failure(panel: Panel) -> None:
+async def test_an_apk_proof_never_confirms_a_later_update_build(panel: Panel) -> None:
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_update_failure(
+        panel.hass,
+        panel.entry.entry_id,
+        panel.entry.title,
+        TARGET,
+        RuntimeError("The app is installed; its WebView update is unfinished"),
+        artifact=asdict(APK),
+        webview_pending=True,
+        app_verified=True,
+    )
     await async_record_update_failure(
         panel.hass,
         panel.entry.entry_id,
         panel.entry.title,
         "1.0.8 build 1600",
-        RuntimeError("download timed out"),
+        RuntimeError("download timed out before dispatch"),
+    )
+    await panel.settle()
+    assert panel.visible() == {UPDATE}
+    panel.runs(TARGET)
+    await panel.entry.runtime_data.coordinator._async_clear_update_failure(
+        panel.health,
+        webview_completed=True,
+        read_home_proof=AsyncMock(return_value=HOME_READY),
+    )
+    await panel.settle()
+    assert panel.visible() == {UPDATE}, (
+        "HOME from build 1500 cannot prove a later build 1600"
     )
 
 
@@ -1073,21 +1549,32 @@ async def test_a_failure_recorded_while_clear_error_submits_stays_awaited(
     A later update's failure that lands while the owner's Clear error is
     submitting is either cleared with it, and awaited, or left as its Repair.
     """
-    await panel.fails_after_delivery()
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await panel.fails_before_delivery()
+    higher = "1.0.8 build 1600"
+
+    async def later_failure() -> None:
+        await async_record_update_failure(
+            panel.hass,
+            panel.entry.entry_id,
+            panel.entry.title,
+            higher,
+            RuntimeError("download timed out"),
+        )
+
     menu = await panel._open(UPDATE)
     await panel._step(menu, {"next_step_id": "clear_error"})
-    async with _failure_store(panel.hass).lock:
+    store = _failure_store(panel.hass)
+    async with store.lock:
         clear = asyncio.create_task(panel._step(menu, {}))
         await asyncio.sleep(0.05)
-        later = asyncio.create_task(_record_a_later_failure(panel))
+        later = asyncio.create_task(later_failure())
         await asyncio.sleep(0.05)
     assert (await clear)["type"] == "create_entry"
     await later
     await panel.settle()
-    await async_clear_update_failure_if_installed(
-        panel.hass, panel.entry.entry_id, "1.0.7", 1500, webview_completed=True
-    )
-    await panel.settle()
+    panel.runs(TARGET)
+    await panel.poll()
     assert SETUP not in panel.visible(), "build 1500 cannot confirm the update to 1600"
     assert panel.owed() == device_setup.OWED_UPDATE
 
@@ -1101,16 +1588,28 @@ async def test_try_again_keeps_a_failure_recorded_while_it_ran(
     A later update's failure recorded while Try again reaches the old build
     keeps its Repair, so that build cannot raise Finish setting up.
     """
-    await panel.fails_after_delivery()
     panel.ready = False
-    await _on_a_newer_build_with_nothing_offered(panel)
+    device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await panel.fails_before_delivery()
+    panel.runs(TARGET)
     assert panel.visible() == {UPDATE}
     menu = await panel._open(UPDATE)
-    async with _failure_store(panel.hass).lock:
+
+    async def later_failure() -> None:
+        await async_record_update_failure(
+            panel.hass,
+            panel.entry.entry_id,
+            panel.entry.title,
+            "1.0.8 build 1600",
+            RuntimeError("download timed out"),
+        )
+
+    store = _failure_store(panel.hass)
+    async with store.lock:
         retry = asyncio.create_task(panel._step(menu, {"next_step_id": "retry"}))
         await asyncio.sleep(0.05)
         if newer_failure:
-            later = asyncio.create_task(_record_a_later_failure(panel))
+            later = asyncio.create_task(later_failure())
             await asyncio.sleep(0.05)
     result = await retry
     if newer_failure:

@@ -21,16 +21,18 @@ build, so two panels on two builds are each shown their own.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import io
+import json
 import logging
 import mimetypes
 import re
 import secrets
 import time
 import zipfile
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import PurePosixPath
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
@@ -47,6 +49,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .blob import BLOB_PATH, async_get_blobs
 from .const import DOMAIN
+from .entity_filter_runtime import async_get_filter_runtime
 from .transport_protocol import (
     CAPABILITY_UI_BUNDLE,
     CAPABILITY_UI_SUBSCRIBE,
@@ -64,8 +67,13 @@ from .transport_sessions import (
     PanelSession,
     async_deliver,
     async_get_sessions,
+    writes_catalog,
 )
+from .wake_clips import WAKE_CLIP_OPS, async_answer_wake_clip_op
 from .wake_words import OP_RELAYED_IMPORT, async_get_shared_wake_words
+
+if TYPE_CHECKING:
+    from .profile_library import CatalogMutation, ProfileLibrary
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -90,11 +98,31 @@ BUNDLE_RETRY_SECONDS: Final = 30.0
 APPROVAL_SECONDS: Final = 600.0
 # The most a browser may upload for a panel: the panel's own app upload limit.
 MAX_BROWSER_UPLOAD: Final = 256 * 1024 * 1024
+MAX_PROFILE_RESPONSE_BYTES: Final = 8 * 1024 * 1024
+MAX_PROFILE_YAML_BYTES: Final = 128 * 1024
 # A bundle's zip, and everything inside it once expanded.
 MAX_BUNDLE_BYTES: Final = 64 * 1024 * 1024
 MAX_BUNDLE_FILES: Final = 4096
 
 _OP = re.compile(r"[a-z][a-z0-9_.]{0,63}")
+_PROFILE_IMPORTS: Final = frozenset({"profiles.import", "profiles.save"})
+_PROFILE_CAS_MUTATIONS: Final = frozenset(
+    {
+        "profiles.select",
+        "profiles.activate",
+        "profiles.rollback",
+        "profiles.delete",
+    }
+)
+_MANAGED_ACTIVATION_REFUSALS: Final = (
+    "activation-device-mismatch",
+    "activation-touchscreen-grab-forbidden",
+)
+_PROFILE_STATUS_REPLIES: Final = (
+    _PROFILE_IMPORTS
+    | _PROFILE_CAS_MUTATIONS
+    | {"profiles.managed_status", "profiles.managed_apply"}
+)
 _COMMAND_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _CHANNEL = re.compile(r"[a-z][a-z0-9_]{0,47}")
 # A blob the browser holds: the base-relative path the embed view serves.
@@ -191,6 +219,394 @@ async def async_manage(
     deadline_ms: int = DEFAULT_DEADLINE_MS,
     command_id: str | None = None,
     lent: tuple[str, ...] = (),
+    *,
+    authorize: Callable[[], Awaitable[bool]] | None = None,
+    before_dispatch: Callable[[], Awaitable[None]] | None = None,
+) -> tuple[CommandOutcome, bytes | None]:
+    """Order filtering mode changes before the existing relayed request."""
+    mode = args.get("dashboard_entity_learning")
+    enabled: bool | None = None
+    if type(mode) is bool:
+        enabled = mode
+    elif type(mode) is int and mode in (0, 1):
+        enabled = mode == 1
+    elif isinstance(mode, str):
+        normalized = mode.strip().lower()
+        if normalized in {"true", "1", "on", "yes"}:
+            enabled = True
+        elif normalized in {"false", "0", "off", "no"}:
+            enabled = False
+    owner = async_get_filter_runtime(hass)
+    if (
+        op == "settings"
+        and enabled is not None
+        and origin is not None
+        and authorize is not None
+        and owner is not None
+    ):
+        sent = False
+
+        async def send(
+            settled: asyncio.Future[CommandOutcome | None],
+        ) -> tuple[CommandOutcome, bytes | None]:
+            nonlocal sent
+            sent = True
+            try:
+                return await _async_manage(
+                    hass,
+                    session,
+                    op,
+                    args,
+                    origin,
+                    deadline_ms,
+                    command_id,
+                    lent,
+                    settled=settled,
+                )
+            except HomeAssistantError:
+                raise
+            except Exception:
+                if not settled.done():
+                    settled.set_result(None)
+                raise
+
+        try:
+            result = await owner.async_settings(
+                session, enabled, authorize=authorize, send=send
+            )
+        except BaseException:
+            if not sent:
+                for held in lent:
+                    async_get_blobs(hass).discard(held)
+            raise
+        if result is not None:
+            if not sent:
+                for held in lent:
+                    async_get_blobs(hass).discard(held)
+            return result
+    return await _async_manage(
+        hass,
+        session,
+        op,
+        args,
+        origin,
+        deadline_ms,
+        command_id,
+        lent,
+        before_dispatch=before_dispatch,
+    )
+
+
+def _profile_refusal_unchanged(
+    op: str,
+    expected: Any,
+    outcome: CommandOutcome,
+    result: dict[str, Any],
+    minimum_revision: int,
+) -> bool:
+    """Recognize native refusals with evidence that the catalogue did not change."""
+    if (
+        outcome.outcome != OUTCOME_REFUSED
+        or not (
+            outcome.status in (409, 422)
+            or (outcome.status is None and outcome.code == OUTCOME_FAILED)
+        )
+        or result.get("ok") is not False
+        or result.get("error") != "profile-mutation-rejected"
+    ):
+        return False
+    revision = result.get("catalog_revision")
+    status = result.get("status")
+    issues = result.get("issues")
+    if (
+        type(revision) is not int
+        or revision < 0
+        or not isinstance(status, dict)
+        or type(status.get("catalog_revision")) is not int
+        or status["catalog_revision"] != revision
+        or not isinstance(issues, list)
+        or not all(
+            isinstance(issue, dict)
+            and issue.get("severity") in ("info", "warning", "error")
+            and isinstance(issue.get("path"), str)
+            and issue["path"].strip()
+            and isinstance(issue.get("message"), str)
+            and issue["message"].strip()
+            for issue in issues
+        )
+        or not any(issue["severity"] == "error" for issue in issues)
+    ):
+        return False
+
+    # Native plain mutations advance the revision before changing the
+    # catalogue, or atomically with selection. Keep ambiguous storage
+    # failures fenced even if their returned status has not advanced.
+    if any(
+        issue.get("presentation_code")
+        in (
+            "catalog-reservation-failed",
+            "profile-delete-failed",
+            "profile-store-failed",
+            "selection-persist-failed",
+        )
+        for issue in issues
+    ):
+        return False
+    if op in _PROFILE_CAS_MUTATIONS and type(expected) is int:
+        return revision == expected or any(
+            issue.get("severity") == "error"
+            and issue.get("path") == "catalog_revision"
+            and issue.get("presentation_code") == "catalog-stale"
+            for issue in issues
+        )
+    return op in _PROFILE_IMPORTS and revision < minimum_revision
+
+
+def _managed_profile_unchanged(args: dict[str, Any], result: dict[str, Any]) -> bool:
+    """Recognize exact managed receipts that prove no catalogue advance."""
+    expected = args.get("expected_catalog_revision")
+    status = result.get("status")
+    receipt = result.get("receipt")
+    if (
+        type(expected) is not int
+        or expected < 0
+        or not isinstance(status, dict)
+        or type(status.get("catalog_revision")) is not int
+        or status["catalog_revision"] != expected
+        or not isinstance(receipt, dict)
+        or type(receipt.get("sequence")) is not int
+        or any(
+            field not in args or receipt.get(field) != args[field]
+            for field in ("assignment_id", "intent_id", "sequence")
+        )
+        or "ref" not in receipt
+    ):
+        return False
+
+    ref = receipt["ref"]
+    if ref is not None:
+        from .profile_migration import _ref
+
+        try:
+            _, revision = _ref(ref)
+            body = args.get("body")
+            if (
+                not isinstance(body, str)
+                or hashlib.sha256(body.encode()).hexdigest() != revision
+            ):
+                return False
+        except ValueError:
+            return False
+
+    ok = result.get("ok")
+    state = receipt.get("state")
+    error = receipt.get("error")
+    if ok is False and state == "rejected" and result.get("error") == error:
+        if error == "profile-incompatible":
+            return True
+        if ref is not None and error in _MANAGED_ACTIVATION_REFUSALS:
+            return True
+
+    activation = status.get("activation")
+    active = status.get("active")
+    selection = status.get("selection")
+    if (
+        ref is None
+        or result.get("error") is not None
+        or not isinstance(activation, dict)
+        or activation.get("state") not in ("active", "rolled_back")
+        or not isinstance(active, dict)
+        or active.get("ref") != ref
+        or not isinstance(selection, dict)
+        or selection.get("mode") != "pinned"
+        or selection.get("ref") != ref
+    ):
+        return False
+
+    # An already pinned revision needs no restart, whether or not it is healthy.
+    if ok is True:
+        return state == "applied" and error is None and activation["state"] == "active"
+    return ok is False and state == "rejected" and error == "profile-not-healthy"
+
+
+async def _async_record_profile_reply(
+    library: ProfileLibrary,
+    session: PanelSession,
+    op: str,
+    args: dict[str, Any],
+    outcome: CommandOutcome,
+    data: bytes | None,
+    *,
+    inventory_epoch: int | None,
+    mutation: CatalogMutation | None,
+    read_preparation: int | None,
+) -> None:
+    """Keep exact deletion evidence from the authenticated native reply."""
+    if (
+        mutation is not None
+        and outcome.outcome == OUTCOME_REFUSED
+        and outcome.result is None
+        and data is None
+        and (
+            (
+                outcome.code in ("approval_denied", "approval_timeout")
+                and outcome.status in (None, 400)
+            )
+            or (
+                op == "profiles.managed_apply"
+                and outcome.code == "expired"
+                and outcome.status is None
+            )
+        )
+    ):
+        # The native approval or dispatch gate ended this attempt before it ran.
+        try:
+            await library.async_cancel_catalog_mutation(session, mutation)
+        except HomeAssistantError, OSError:
+            _LOGGER.debug("Could not clear the refused profile request", exc_info=True)
+        return
+    applied = outcome.outcome == OUTCOME_APPLIED and (
+        outcome.status is None or 200 <= outcome.status < 300
+    )
+    result = outcome.result
+    if op == "profiles.revision":
+        if not applied:
+            return
+        if data is None and isinstance(result, str):
+            try:
+                data = result.encode()
+            except UnicodeError:
+                return
+        revision = args.get("revision")
+        if (
+            data
+            and len(data) <= MAX_PROFILE_YAML_BYTES
+            and hashlib.sha256(data).hexdigest() == revision
+        ):
+            await library.async_record_catalog(
+                session,
+                {},
+                allow_release=False,
+                references=({"id": args.get("id"), "revision": revision},),
+                read_preparation=read_preparation,
+            )
+        return
+    if not applied and (
+        op == "profiles"
+        or (
+            outcome.outcome != OUTCOME_REFUSED
+            and (outcome.status is None or not 400 <= outcome.status < 600)
+        )
+    ):
+        return
+    if data is not None:
+        try:
+            if len(data) > MAX_PROFILE_RESPONSE_BYTES:
+                raise ValueError("Profile response exceeds 8 MiB.")
+            result = json.loads(data)
+        except (ValueError, RecursionError) as err:
+            if op == "profiles":
+                raise HomeAssistantError(
+                    "The panel returned an invalid profile response."
+                ) from err
+            return
+    if not isinstance(result, dict):
+        return
+    if op == "profiles":
+        catalog = result
+        profiles = result.get("profiles")
+        if args.get("include_matched_rule") == "1" and isinstance(profiles, list):
+            # Match explanations are for display. Keep the same byte budget and
+            # inventory evidence as a default catalogue when checking custody.
+            catalog = {
+                **result,
+                "profiles": [
+                    {key: value for key, value in row.items() if key != "matched_rule"}
+                    if isinstance(row, dict) and "matched_rule" in row
+                    else row
+                    for row in profiles
+                ],
+            }
+        if not await library.async_record_catalog(
+            session,
+            catalog,
+            inventory_epoch=inventory_epoch,
+            read_preparation=read_preparation,
+        ):
+            raise HomeAssistantError("The panel catalogue changed. Refresh and retry.")
+        return
+    status = result.get("status")
+    catalogue = {"catalog_revision": result.get("catalog_revision")}
+    if isinstance(status, dict):
+        catalogue.update(status)
+    references: tuple[Any, ...] = ()
+    if applied and result.get("ok") is True:
+        if op in _PROFILE_IMPORTS:
+            references = (result.get("imported_ref"),)
+        elif op in {"profiles.select", "profiles.activate"}:
+            references = (result.get("ref"),)
+    unchanged_mutation = None
+    if mutation is not None:
+        revision = catalogue["catalog_revision"]
+        applied_unchanged = (
+            applied
+            and result.get("ok") is True
+            and result.get("restart_required") is False
+            and (
+                (
+                    op in _PROFILE_CAS_MUTATIONS
+                    and result.get("presentation_code") == "profile-selection-unchanged"
+                )
+                or (
+                    op in _PROFILE_IMPORTS
+                    and result.get("presentation_code") == "profile-imported"
+                    and type(revision) is int
+                    and revision < mutation.minimum_revision
+                )
+            )
+        )
+        managed_unchanged = (
+            op == "profiles.managed_apply"
+            and applied
+            and _managed_profile_unchanged(args, result)
+        )
+        if managed_unchanged and result.get("error") in _MANAGED_ACTIVATION_REFUSALS:
+            # Runtime activation checks only run for a compatible imported revision.
+            references = (result["receipt"]["ref"],)
+        if (
+            applied_unchanged
+            or managed_unchanged
+            or _profile_refusal_unchanged(
+                op,
+                args.get("expected_catalog_revision"),
+                outcome,
+                result,
+                mutation.minimum_revision,
+            )
+        ):
+            unchanged_mutation = mutation
+    await library.async_record_catalog(
+        session,
+        catalogue,
+        allow_release=False,
+        references=references,
+        unchanged_mutation=unchanged_mutation,
+        read_preparation=read_preparation,
+    )
+
+
+async def _async_manage(
+    hass: HomeAssistant,
+    session: PanelSession,
+    op: str,
+    args: dict[str, Any],
+    origin: dict[str, str] | None,
+    deadline_ms: int,
+    command_id: str | None,
+    lent: tuple[str, ...],
+    *,
+    settled: asyncio.Future[CommandOutcome | None] | None = None,
+    before_dispatch: Callable[[], Awaitable[None]] | None = None,
 ) -> tuple[CommandOutcome, bytes | None]:
     """Ask one ``manage`` request with a fresh upload slot, and return its answer.
 
@@ -198,39 +614,61 @@ async def async_manage(
     and any download ``lent`` to the panel for the request, are discarded once
     the panel has answered or never can: a wait that ends first leaves them for
     a panel still moving the bytes. A relayed request (one with an origin) is
-    waited for through the panel's approval window.
+    waited for through the panel's approval window. Profile reply evidence is
+    recorded even if the browser stops waiting.
     """
     blobs = async_get_blobs(hass)
     if async_get_sessions(hass).get(session.entry_id) is not session:
+        if settled is not None and not settled.done():
+            settled.set_result(None)
         for held in lent:
             blobs.discard(held)
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key=ERR_PANEL_UNAVAILABLE
         )
+    library: ProfileLibrary | None = None
+    if op in {"profiles", "profiles.revision"} or op in _PROFILE_STATUS_REPLIES:
+        from .profile_library import DATA_PROFILES
+
+        library = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
     token, received = blobs.upload(session.entry_id)
     if command_id is None:
         command_id = secrets.token_urlsafe(24)
+    mutation = library is not None and writes_catalog(op)
+    admitted = False
+    dispatched = False
+    inventory_epoch: int | None = None
+    prepared_mutation: CatalogMutation | None = None
+    read_preparation: int | None = None
+    reply: tuple[CommandOutcome, bytes | None] | None = None
+    recorded: asyncio.Task[HomeAssistantError | None] | None = None
+
+    def finish_request() -> None:
+        nonlocal admitted
+        if admitted and library is not None:
+            admitted = False
+            library.end_catalog_request(
+                session,
+                mutation=mutation,
+                mutation_epoch=inventory_epoch,
+                read_preparation=read_preparation,
+            )
 
     def release() -> None:
+        nonlocal recorded
         for held in (token, *lent):
             blobs.discard(held)
+        if settled is not None and not settled.done():
+            settled.set_result(None)
+        if recorded is not None:
+            return
+        if dispatched and library is not None and read_preparation is not None:
+            # No authenticated outcome arrived before the read's final cleanup.
+            recorded = hass.async_create_task(record(library, None, None))
+        else:
+            finish_request()
 
-    fields: dict[str, Any] = {"op": op, "args": {**args, "blob_token": token}}
-    if origin is not None:
-        fields["origin"] = origin
-    try:
-        outcome = await async_deliver(
-            hass,
-            session,
-            f"manage:{op}",
-            fields,
-            deadline_ms / 1000 + ANSWER_GRACE_SECONDS,
-            kind="manage",
-            command_id=command_id,
-            deadline_ms=deadline_ms,
-            approval_seconds=APPROVAL_SECONDS if origin is not None else 0,
-            on_settled=release,
-        )
+    def response(outcome: CommandOutcome) -> tuple[CommandOutcome, bytes | None]:
         result = outcome.result
         reference = result.get("blob") if isinstance(result, dict) else None
         if not isinstance(reference, dict):
@@ -245,10 +683,106 @@ async def async_manage(
         ):
             return CommandOutcome(OUTCOME_FAILED, OUTCOME_FAILED), None
         return outcome, received.result()
+
+    async def record(
+        library: ProfileLibrary, outcome: CommandOutcome | None, data: bytes | None
+    ) -> HomeAssistantError | None:
+        try:
+            if outcome is not None:
+                await _async_record_profile_reply(
+                    library,
+                    session,
+                    op,
+                    args,
+                    outcome,
+                    data,
+                    inventory_epoch=inventory_epoch,
+                    mutation=prepared_mutation,
+                    read_preparation=read_preparation,
+                )
+            if read_preparation is not None:
+                await library.async_finish_catalog_read(session, read_preparation)
+        except HomeAssistantError as err:
+            # The browser may have gone away before the final outcome arrived.
+            return err
+        finally:
+            finish_request()
+        return None
+
+    def outcome_received(outcome: CommandOutcome) -> None:
+        nonlocal reply, recorded
+        if settled is not None and not settled.done():
+            settled.set_result(outcome)
+        if admitted and library is not None:
+            # Capture blob bytes before a late result releases its upload slot.
+            reply = response(outcome)
+            recorded = hass.async_create_task(record(library, *reply))
+
+    fields: dict[str, Any] = {"op": op, "args": {**args, "blob_token": token}}
+    if origin is not None:
+        fields["origin"] = origin
+    try:
+        if library is not None:
+            inventory_epoch = library.begin_catalog_request(session, mutation=mutation)
+            admitted = True
+            if mutation:
+                assert inventory_epoch is not None
+                expected = (
+                    None
+                    if op in _PROFILE_IMPORTS
+                    else args.get("expected_catalog_revision")
+                )
+                prepared_mutation = await library.async_prepare_catalog_mutation(
+                    session,
+                    expected_catalog_revision=expected,
+                    mutation_epoch=inventory_epoch,
+                )
+            else:
+                read_preparation = await library.async_prepare_catalog_read(session)
+        if before_dispatch is not None:
+            await before_dispatch()
+        if (library is not None or before_dispatch is not None) and (
+            async_get_sessions(hass).get(session.entry_id) is not session
+        ):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key=ERR_PANEL_UNAVAILABLE,
+            )
+        dispatched = True
+        outcome = await async_deliver(
+            hass,
+            session,
+            f"manage:{op}",
+            fields,
+            deadline_ms / 1000 + ANSWER_GRACE_SECONDS,
+            kind="manage",
+            command_id=command_id,
+            deadline_ms=deadline_ms,
+            approval_seconds=APPROVAL_SECONDS if origin is not None else 0,
+            on_settled=release,
+            on_outcome=outcome_received,
+        )
+        if recorded is None:
+            return response(outcome)
     finally:
-        # A command still kept for its late answer releases them then.
-        if command_id not in session.late:
-            release()
+        try:
+            if not dispatched and library is not None:
+                if prepared_mutation is not None:
+                    await library.async_cancel_catalog_mutation(
+                        session, prepared_mutation
+                    )
+                if read_preparation is not None:
+                    await library.async_finish_catalog_read(session, read_preparation)
+        except HomeAssistantError:
+            _LOGGER.debug("Could not clear the unsent profile request", exc_info=True)
+        finally:
+            # A command still kept for its late answer releases them then.
+            if command_id not in session.late:
+                release()
+    if error := await asyncio.shield(recorded):
+        raise error
+    assert reply is not None
+    return reply
 
 
 def _frame(command_id: str, outcome: CommandOutcome) -> dict[str, Any]:
@@ -289,8 +823,10 @@ class _ConnectionRelay:
     def __init__(self) -> None:
         self.id = secrets.token_urlsafe(16)
         self.tasks: set[asyncio.Task[Any]] = set()
+        self.closed = False
 
     def __call__(self) -> None:
+        self.closed = True
         for task in self.tasks:
             task.cancel()
 
@@ -300,6 +836,58 @@ def _connection_relay(connection: ActiveConnection) -> _ConnectionRelay:
     if not isinstance(relay, _ConnectionRelay):
         relay = connection.subscriptions[_CONNECTION_KEY] = _ConnectionRelay()
     return relay
+
+
+def _browser_authorizer(
+    hass: HomeAssistant, connection: ActiveConnection, relay: _ConnectionRelay
+) -> Callable[[], Awaitable[bool]]:
+    async def authorized() -> bool:
+        if relay.closed:
+            return False
+        user = await hass.auth.async_get_user(connection.user.id)
+        return (
+            not relay.closed and user is not None and user.is_active and user.is_admin
+        )
+
+    return authorized
+
+
+async def async_browser_manage(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    entry_id: str,
+    op: str,
+    args: dict[str, Any],
+    *,
+    before_dispatch: Callable[[], Awaitable[None]] | None = None,
+    deadline_ms: int | None = None,
+) -> tuple[CommandOutcome, bytes | None]:
+    """Carry a sidebar operation with its actual administrator and connection."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None or entry.domain != DOMAIN:
+        raise HomeAssistantError("No such panel.")
+    if entry.state is not ConfigEntryState.LOADED:
+        raise HomeAssistantError("The panel is not loaded.")
+    session = live_ui_session(hass, entry_id)
+    if session is None:
+        raise HomeAssistantError("The panel cannot be reached now.")
+    relay = _connection_relay(connection)
+    task = asyncio.current_task()
+    assert task is not None
+    relay.tasks.add(task)
+    try:
+        return await async_manage(
+            hass,
+            session,
+            op,
+            args,
+            {"user": connection.user.id, "connection": relay.id},
+            DEFAULT_DEADLINE_MS if deadline_ms is None else deadline_ms,
+            authorize=_browser_authorizer(hass, connection, relay),
+            before_dispatch=before_dispatch,
+        )
+    finally:
+        relay.tasks.discard(task)
 
 
 class _Subscription:
@@ -436,6 +1024,7 @@ async def _async_relay(
     session: PanelSession,
     request: dict[str, Any],
     origin: dict[str, str],
+    authorize: Callable[[], Awaitable[bool]],
 ) -> dict[str, Any]:
     """Send one page request to the panel and return its answer as a frame."""
     command_id = request["command_id"]
@@ -482,6 +1071,7 @@ async def _async_relay(
         origin,
         deadline_ms,
         lent=() if sent is None else (sent,),
+        authorize=authorize,
     )
     if (
         request["op"] == OP_RELAYED_IMPORT
@@ -584,6 +1174,8 @@ async def ws_ui(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Relay one request from a sidebar's frame to its panel."""
+    from .profile_library import ProfileConflict
+
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
     if entry is None or entry.domain != DOMAIN:
         connection.send_error(msg["id"], ERR_NOT_FOUND, "No such panel.")
@@ -592,6 +1184,22 @@ async def ws_ui(
         connection.send_error(msg["id"], ERR_NOT_LOADED, "The panel is not loaded.")
         return
     request: dict[str, Any] = msg["request"]
+    if request.get("op") in WAKE_CLIP_OPS:
+        # Answered from the clips Panel Assistant keeps, never sent to the panel.
+        result = await async_answer_wake_clip_op(
+            hass, connection.refresh_token_id, entry.entry_id, request
+        )
+        connection.send_result(
+            msg["id"],
+            _refused(request["command_id"])
+            if result is None
+            else {
+                "command_id": request["command_id"],
+                "outcome": OUTCOME_APPLIED,
+                "result": result,
+            },
+        )
+        return
     session = live_ui_session(hass, entry.entry_id)
     if session is None or (
         request.get("op") == OP_SUBSCRIBE
@@ -615,7 +1223,16 @@ async def ws_ui(
     assert task is not None
     relay.tasks.add(task)
     try:
-        frame = await _async_relay(hass, session, request, origin)
+        frame = await _async_relay(
+            hass,
+            session,
+            request,
+            origin,
+            _browser_authorizer(hass, connection, relay),
+        )
+    except ProfileConflict as err:
+        connection.send_error(msg["id"], "profile_conflict", str(err))
+        return
     except HomeAssistantError:
         connection.send_error(
             msg["id"], ERR_PANEL_UNAVAILABLE, "The panel did not answer."

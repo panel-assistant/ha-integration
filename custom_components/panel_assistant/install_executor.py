@@ -41,6 +41,7 @@ from .adb_protocol import (
     InstallAdbErrorCode,
     InstallOutcome,
     LaunchOutcome,
+    async_loopback_get,
     same_physical_target,
 )
 from .app_identity import reports_package
@@ -50,9 +51,18 @@ from .client import (
     InvalidResponseError,
     NoAnswerError,
     PanelHealth,
+    RequestRefusedError,
+    home_proof_query,
     normalize_address,
+    refused_as_rest_off,
 )
-from .const import ANDROID_RELEASE_DOWNLOAD_ROOT, DEFAULT_PORT, DOMAIN
+from .const import (
+    ANDROID_RELEASE_DOWNLOAD_ROOT,
+    DEFAULT_PORT,
+    DOMAIN,
+    MAX_STATUS_RESPONSE_BYTES,
+    STATUS_PATH,
+)
 from .display_provisioning import async_read_recommended_sizing
 from .feed_coordinator import async_get_feed_coordinator
 from .ha_url import async_offer_ha_url
@@ -107,7 +117,7 @@ from .install_receipt import (
     _now_timestamp,
 )
 from .release import InstallDescriptor, ReleaseArtifact, is_feed_build_tag
-from .status import PanelStatus, home_ui_allows
+from .status import PanelStatus, home_ui_allows, parse_status_response
 from .update_policy import build_allowed, prereleases_allowed
 
 _LOGGER = logging.getLogger(__name__)
@@ -143,7 +153,7 @@ _HEALTH_ANSWER_FAILED = "health:answer_failed"
 # A fresh panel whose vendor launcher kept the screen hides the app's setup
 # screen; after this many such answers the app is started once more.
 _SETUP_RELAUNCH_ATTEMPT = 10
-_FINALIZER_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$", flags=re.ASCII)
+_FINALIZER_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}\Z", flags=re.ASCII)
 # Every step a live worker takes is bounded on its own, so a job that is still
 # unfinished with no worker has stopped. It is ended this long after its
 # receipt last changed, so it cannot own its panel for ever; a restart inside
@@ -258,6 +268,7 @@ class FinalizationResult:
 
     outcome: FinalizationOutcome
     health: PanelHealth | None = None
+    installed_by_job: bool = False
 
 
 @dataclass(slots=True)
@@ -280,6 +291,22 @@ def _setup_screen_hidden(status: PanelStatus, home_claim_deferred: bool) -> bool
         and status.home_ui is not None
         and status.home_ui.get("state") == "blocked"
     )
+
+
+class _LoopbackInvalidResponseError(InvalidResponseError):
+    """The panel's loopback answered, but not with a status it could prove."""
+
+
+@dataclass(slots=True)
+class _HomeLoopback:
+    """Whether this run's HEALTH_CHECK may still read HOME over loopback.
+
+    One failed loopback read ends the fallback for the whole phase, a
+    display-settlement relaunch's poll included, so a stalled ADB costs its
+    timeout once.
+    """
+
+    available: bool = True
 
 
 class _CancellationObserved(Exception):
@@ -655,10 +682,10 @@ class InstallExecutor:
         if not health_is_installed_app(health, receipt.artifact):
             return await self._async_reject_healthy(receipt, "health:identity_mismatch")
         try:
-            status = await panel.async_get_status(
-                home_proof=True, setup_foreground=receipt.home_claim_deferred
+            status = await self._async_home_status(
+                panel, receipt, adb_target, receipt.home_claim_deferred
             )
-        except CannotConnectError:
+        except CannotConnectError, AdbCredentialError, InstallAdbError:
             return FinalizationResult(FinalizationOutcome.RETRY)
         except InvalidResponseError:
             return await self._async_reject_healthy(receipt, "home_ui:invalid_response")
@@ -666,7 +693,51 @@ class InstallExecutor:
             status, receipt.home_claim_deferred
         ):
             return await self._async_reject_healthy(receipt, "home_ui:not_ready")
-        return FinalizationResult(FinalizationOutcome.VERIFIED, health)
+        return FinalizationResult(
+            FinalizationOutcome.VERIFIED,
+            health,
+            installed_by_job=receipt.installed_by_job,
+        )
+
+    async def _async_home_status(
+        self,
+        panel: HaPaneldClient,
+        receipt: InstallJobReceipt,
+        adb_target: AdbInstallTarget,
+        setup_foreground: bool,
+        *,
+        loopback: bool = True,
+    ) -> PanelStatus:
+        """Read the HOME proof, over the panel's own loopback when REST is managed.
+
+        A set-up panel whose REST API is managed serves its status only to the
+        Home Assistant addresses its session recorded, and to loopback. This
+        install may come from another address, so that refusal is answered
+        through ADB with the key generation the receipt approved. Without
+        ``loopback`` the refusal is raised as it came. A failed loopback read
+        raises ``AdbCredentialError`` or ``InstallAdbError``; an unusable
+        loopback answer raises ``_LoopbackInvalidResponseError``.
+        """
+        try:
+            return await panel.async_get_status(
+                home_proof=True, setup_foreground=setup_foreground
+            )
+        except RequestRefusedError as err:
+            if not loopback or not refused_as_rest_off(err):
+                raise
+        credential = await self._async_current_credential(receipt)
+        body = await async_loopback_get(
+            adb_target,
+            credential.signer,
+            panel.address.port,
+            str(URL(STATUS_PATH).with_query(home_proof_query(setup_foreground))),
+        )
+        try:
+            if len(body) > MAX_STATUS_RESPONSE_BYTES:
+                raise InvalidResponseError
+            return parse_status_response(body.decode("utf-8"))
+        except (InvalidResponseError, UnicodeDecodeError) as err:
+            raise _LoopbackInvalidResponseError from err
 
     async def _async_reject_healthy(
         self, receipt: InstallJobReceipt, subcode: str
@@ -878,6 +949,7 @@ class InstallExecutor:
         local_artifact: CustodiedArtifact | None = None
         staged: StagedApk | None = None
         stale_partial_removed = False
+        home_loopback = _HomeLoopback()
         receipt: InstallJobReceipt | None = None
         try:
             receipt = await self._manager.async_get(job_id)
@@ -1186,7 +1258,7 @@ class InstallExecutor:
                             )
                         elif outcome is InstallOutcome.INSTALLED:
                             receipt = await self._async_transition(
-                                receipt, InstallPhase.INSTALLED
+                                receipt, InstallPhase.INSTALLED, installed_by_job=True
                             )
                         else:
                             # Retain a fail-closed runtime fallback if the dependency
@@ -1229,7 +1301,7 @@ class InstallExecutor:
                         async_get_clientsession(self._hass), execution.pinned.pinned
                     )
                     health, health_subcode = await self._async_health(
-                        execution, panel, receipt
+                        execution, panel, receipt, home_loopback
                     )
                     if health is None or not health_is_installed_app(
                         health, receipt.artifact
@@ -1251,7 +1323,11 @@ class InstallExecutor:
 
                         self._webview_step(receipt.job_id).set()
                         await async_provision_webview(
-                            panel, f"pa-install-{receipt.job_id}"
+                            panel,
+                            f"pa-install-{receipt.job_id}",
+                            hass=self._hass,
+                            discovery_id=health.discovery_id,
+                            legacy_discovery_id=health.legacy_discovery_id,
                         )
                         setup_state = await async_offer_ha_url(self._hass, panel)
                         # A rootless panel gets its recommended display and
@@ -1290,7 +1366,7 @@ class InstallExecutor:
                         # Even equal sizing must settle a restart left by an
                         # earlier attempt before this health becomes final.
                         receipt = await self._async_settle_display_and_launch(
-                            receipt, execution, panel
+                            receipt, execution, panel, home_loopback
                         )
                         if (
                             receipt.phase is not InstallPhase.HEALTH_CHECK
@@ -1427,6 +1503,7 @@ class InstallExecutor:
         receipt: InstallJobReceipt,
         execution: _FrozenExecution,
         panel: HaPaneldClient,
+        home_loopback: _HomeLoopback,
     ) -> InstallJobReceipt:
         """Only settled native display state may precede final app acceptance."""
         try:
@@ -1500,7 +1577,7 @@ class InstallExecutor:
                 _result_subcode(err),
             )
         health, subcode = await self._async_health(
-            execution, panel, receipt, answered=True
+            execution, panel, receipt, home_loopback, answered=True
         )
         if health is None or not health_is_installed_app(health, receipt.artifact):
             return await self._async_recovery(
@@ -1734,6 +1811,7 @@ class InstallExecutor:
         execution: _FrozenExecution,
         client: HaPaneldClient,
         receipt: InstallJobReceipt,
+        home_loopback: _HomeLoopback,
         *,
         answered: bool = False,
     ) -> tuple[PanelHealth | None, str | None]:
@@ -1785,9 +1863,20 @@ class InstallExecutor:
                 continue
             if health_is_installed_app(health, artifact):
                 try:
-                    status = await client.async_get_status(
-                        home_proof=True, setup_foreground=setup_foreground
+                    status = await self._async_home_status(
+                        client,
+                        receipt,
+                        execution.adb_target,
+                        setup_foreground,
+                        loopback=home_loopback.available,
                     )
+                except (
+                    AdbCredentialError,
+                    InstallAdbError,
+                    _LoopbackInvalidResponseError,
+                ):
+                    home_loopback.available = False
+                    failure_subcode = "home_ui:unavailable"
                 except CannotConnectError, InvalidResponseError:
                     failure_subcode = "home_ui:unavailable"
                 else:
@@ -1907,6 +1996,7 @@ class InstallExecutor:
         result_code: InstallResultCode | None = None,
         preflight_root_mode: str | None = None,
         home_claim_deferred: bool | None = None,
+        installed_by_job: bool = False,
     ) -> InstallJobReceipt:
         try:
             root_mode = (
@@ -1922,6 +2012,7 @@ class InstallExecutor:
                 health_checked_at=health_checked_at,
                 result_code=result_code,
                 home_claim_deferred=home_claim_deferred,
+                installed_by_job=installed_by_job,
                 **root_mode,
             )
         except InstallJobRevisionError:

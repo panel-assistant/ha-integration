@@ -9,19 +9,24 @@ Pure: nothing here reads or writes Home Assistant state.
 
 from __future__ import annotations
 
+import binascii
+import hashlib
 import math
 import re
+import struct
+from base64 import b64decode
 from collections.abc import Callable, Mapping
-from ipaddress import ip_address
 from typing import Any, Final
 
 import voluptuous as vol
 from homeassistant.util import dt as dt_util
 from yarl import URL
 
+from .address import normalize_interface_address
 from .client import is_valid_discovery_id, is_valid_panel_version
 from .const import DOMAIN, MAX_ANDROID_INTEGER
 from .contract import CONTRACT
+from .presence_protocol import lights_offer, presence_offer
 from .support_report import SUPPORT_REPORT_MARKER
 
 COMMAND_HELLO: Final = f"{DOMAIN}/hello"
@@ -31,6 +36,8 @@ COMMAND_COMMAND_RESULT: Final = f"{DOMAIN}/command_result"
 COMMAND_RESTART_NOTICE: Final = f"{DOMAIN}/restart_notice"
 COMMAND_UI_UPDATE: Final = f"{DOMAIN}/ui_update"
 COMMAND_SEND_SUPPORT_REPORT: Final = f"{DOMAIN}/send_support_report"
+COMMAND_NOTIFICATION_CALLBACK: Final = f"{DOMAIN}/notification_callback"
+COMMAND_REPORT_WAKE_CLIP: Final = f"{DOMAIN}/report_wake_clip"
 
 CAPABILITY_STATE: Final = "state"
 CAPABILITY_EVENTS: Final = "events"
@@ -65,6 +72,32 @@ CAPABILITY_UI_BUNDLE: Final = "ui_bundle"
 # A panel that offers this may send a sensor with no reading as state
 # ``unknown`` with a ``reason`` code; without the grant it sends ``unavailable``.
 CAPABILITY_UNKNOWN_STATE: Final = "unknown_state"
+# Arrival metadata for HA-native persistent notifications, never a private inbox.
+CAPABILITY_NOTIFICATIONS: Final = "notifications_v2"
+# A panel that offers this may receive a same-HA ``image``, Companion-style
+# ``actions`` and ``timeout`` on an arrival, and answers taps with
+# ``notification_callback``; without it the arrival carries the text alone.
+# One capability within the released app's sixteen ordinary offers.
+CAPABILITY_NOTIFICATION_RICH: Final = "notification_rich_v1"
+# Granted separately to explicitly selected native diagnostic panels.
+CAPABILITY_ENTITY_FILTER: Final = "entity_filter"
+# A panel that offers this may switch its REST API off for every caller but
+# itself and its bound Home Assistant, unless its owner turns the API on.
+# This grant travels independently of the optional updater signing key.
+CAPABILITY_REST_API_OPTIONAL: Final = "rest_api_optional"
+# Panel features: codes a panel states in its hello's ``features`` list, and in
+# its status beside ``install_capability``. Unlike capabilities they need no
+# grant. Older Panel Assistant versions ignore the unknown field.
+# A panel stating this takes this Home Assistant's own certificate as the
+# ``ha_trusted_certificates`` setting (see ``ha_certificate.py``).
+FEATURE_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates_v1"
+SETTING_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates"
+# A panel stating this stores the panel roster sent as ``ha.panels`` in its
+# hello result and in ``ha_facts.update`` (see ``ha_facts.py``).
+FEATURE_HA_FACTS_PANELS: Final = "ha_facts_panels_v1"
+# The one managed-profiles version this integration implements. A panel that
+# offers it is granted it in the hello result as ``managed_profiles``.
+MANAGED_PROFILES_VERSION: Final = 1
 # The support report version a hello may offer in its ``support_report`` field.
 # Granted, the panel hands its rendered report to Panel Assistant, which uploads
 # it, so a panel without internet access can still send one. A field, not a
@@ -88,6 +121,9 @@ KNOWN_CAPABILITIES: Final = frozenset(
         CAPABILITY_UI_SUBSCRIBE,
         CAPABILITY_UI_BUNDLE,
         CAPABILITY_UNKNOWN_STATE,
+        CAPABILITY_NOTIFICATIONS,
+        CAPABILITY_NOTIFICATION_RICH,
+        CAPABILITY_REST_API_OPTIONAL,
     }
 )
 # Session end reasons sent in a ``session_closed`` event.
@@ -95,7 +131,6 @@ REASON_SUPERSEDED: Final = "superseded"
 REASON_ENTRY_UNLOADED: Final = "entry_unloaded"
 REASON_USER_REMOVED: Final = "user_removed"
 REASON_BINDING_CHANGED: Final = "binding_changed"
-REASON_UPDATE_POLICY_CHANGED: Final = "update_policy_changed"
 
 # Command outcomes a panel reports. Interim ``pending_approval`` is followed by
 # exactly one final outcome.
@@ -134,8 +169,15 @@ MAX_COMMAND_DEADLINE_MS: Final = 60_000
 MANAGE_TIMEOUT: Final = 10.0
 MANAGE_SNAPSHOT: Final = "snapshot"
 MANAGE_SETTINGS: Final = "settings"
-# Asks the panel to read its Area from Home Assistant again; it carries no value.
+# Tells the panel its Area facts changed, as ``args: {"ha": {"area": ...}}``.
+# An older panel ignores the args and reads its Area from Home Assistant again.
 MANAGE_HA_AREA_REFRESH: Final = "ha_area.refresh"
+# Tells the panel its other changed Home Assistant facts, as ``args: {"ha": ...}``.
+MANAGE_HA_FACTS_UPDATE: Final = "ha_facts.update"
+# The panel app's own boot id, uptime and HOME, read over its session so the
+# poll and the Shelly watch need no ADB while the panel is connected. An older
+# panel refuses the name.
+MANAGE_RECOVERY_OBSERVE: Final = "recovery.observe"
 # Commands whose wait ended without a final outcome, remembered so a late one
 # is still recorded; and outcomes kept for diagnostics.
 MAX_LATE_COMMANDS: Final = 16
@@ -155,18 +197,35 @@ ERR_ENTRY_REMOVED: Final = "entry_removed"
 ERR_SESSION_UNKNOWN: Final = "session_unknown"
 ERR_UNKNOWN_CHANNEL: Final = "unknown_channel"
 ERR_INVALID_VALUE: Final = "invalid_value"
+ERR_BLUETOOTH_NOT_GRANTED: Final = "bluetooth_not_granted"
 # A support report sent on a session not granted ``support_report``.
 ERR_SUPPORT_REPORT_NOT_GRANTED: Final = "support_report_not_granted"
 # The intake refused or did not answer a support report with a reference.
 ERR_SEND_FAILED: Final = "send_failed"
 # The largest support report a panel may hand over, in UTF-8 bytes.
 MAX_SUPPORT_REPORT_BYTES: Final = 1024 * 1024
+# Wake clips (protocol section 29). A clip on a session not granted
+# ``wake_clips``; one whose body can never be stored (the panel drops it); and
+# one that could not be written now (the panel keeps it and sends it again).
+ERR_WAKE_CLIPS_NOT_GRANTED: Final = "wake_clips_not_granted"
+ERR_WAKE_CLIP_INVALID: Final = "wake_clip_invalid"
+ERR_WAKE_CLIP_STORE_FAILED: Final = "wake_clip_store_failed"
+# A wake clip's audio: at most 3.0 s of 16 kHz mono 16-bit PCM after the
+# canonical 44-byte RIFF/WAVE header (protocol section 29).
+WAKE_CLIP_RATE: Final = 16_000
+MAX_WAKE_CLIP_DATA_BYTES: Final = 96_000
+WAKE_CLIP_HEADER_BYTES: Final = 44
+MAX_WAKE_CLIP_BYTES: Final = WAKE_CLIP_HEADER_BYTES + MAX_WAKE_CLIP_DATA_BYTES
+# Bounds on a wake clip's names (protocol section 29).
+MAX_WAKE_WORD_LENGTH: Final = 64
+MAX_WAKE_PHRASE_LENGTH: Final = 128
 
 # Bounds. Dynamic relays and button LEDs are capped at 64 each on the panel,
 # which with every other channel stays well under this.
 MAX_CHANNELS: Final = 256
 MAX_OBSERVATIONS: Final = MAX_CHANNELS
-MAX_CAPABILITIES: Final = 16
+MAX_CAPABILITIES: Final = 17
+MAX_FEATURES: Final = 64
 MAX_UNSUPPORTED: Final = 128
 MAX_OPTIONS: Final = 64
 MAX_ATTRIBUTES: Final = 32
@@ -190,14 +249,14 @@ STATE_UNAVAILABLE: Final = "unavailable"
 # A sensor the panel serves but has no reading for, with a ``reason`` code.
 STATE_UNKNOWN: Final = "unknown"
 
-_CHANNEL_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
-_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
-_UNIQUE_SUFFIX_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{0,47}$")
-_DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}$")
-_SESSION_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_CHANNEL_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,47}\Z")
+_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
+_UNIQUE_SUFFIX_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{0,47}\Z")
+_DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}\Z")
+_SESSION_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")
 # An X25519 public key, base64url without padding.
-_SENDSPIN_KEY = re.compile(r"^[A-Za-z0-9_-]{43}$")
-_HEADER_NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+_SENDSPIN_KEY = re.compile(r"^[A-Za-z0-9_-]{43}\Z")
+_HEADER_NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}\Z")
 _CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -294,21 +353,12 @@ def _bounded_list(max_length: int, item: Any) -> Callable[[Any], list[Any]]:
 
 def _interface_address(value: Any) -> str:
     """Bound panel address hints to usable, unscoped IP literals."""
-    if not isinstance(value, str) or len(value) > 45 or "%" in value:
+    if not isinstance(value, str):
         raise vol.Invalid("expected an IP address")
     try:
-        parsed = ip_address(value)
-        address = getattr(parsed, "ipv4_mapped", None) or parsed
+        return normalize_interface_address(value)
     except ValueError as err:
-        raise vol.Invalid("expected an IP address") from err
-    if (
-        address.is_loopback
-        or address.is_link_local
-        or address.is_unspecified
-        or address.is_multicast
-    ):
-        raise vol.Invalid("expected a panel interface address")
-    return str(address)
+        raise vol.Invalid(str(err)) from err
 
 
 def _options(value: Any) -> list[str]:
@@ -395,6 +445,91 @@ def _did(value: Any) -> str:
     return value
 
 
+# Bluetooth proxy (protocol section 27): an upper-case MAC, one advert's raw
+# AD structures, and the bounds the wire contract sets.
+_BLUETOOTH_MAC = re.compile(r"[0-9A-F]{2}(?::[0-9A-F]{2}){5}")
+MAX_BLE_ADVERTS: Final = 256
+MAX_BLE_RAW_BYTES: Final = 255
+
+
+def _bluetooth_mac(value: Any) -> str:
+    if not isinstance(value, str) or _BLUETOOTH_MAC.fullmatch(value) is None:
+        raise vol.Invalid("expected an upper-case MAC address")
+    return value
+
+
+def _ble_raw(value: Any) -> bytes:
+    """Decode standard base64 of 1 to 255 bytes, refusing anything else."""
+    # 255 bytes encode to 340 characters; a longer string is refused unread.
+    if not isinstance(value, str) or not 0 < len(value) <= 340:
+        raise vol.Invalid("expected base64 advertisement data")
+    try:
+        raw = b64decode(value, validate=True)
+    except binascii.Error as err:
+        raise vol.Invalid("expected base64 advertisement data") from err
+    if not 0 < len(raw) <= MAX_BLE_RAW_BYTES:
+        raise vol.Invalid("expected 1 to 255 advertisement bytes")
+    return raw
+
+
+def _bluetooth_offer(value: Any) -> dict[str, Any] | None:
+    """Keep a v1 offer and its source when it is a usable MAC.
+
+    Anything else is no offer, and a bad source is dropped so the derived one
+    is granted: neither costs the panel its hello.
+    """
+    if not (
+        isinstance(value, dict)
+        and type(value.get("version")) is int
+        and value["version"] == 1
+    ):
+        return None
+    offer: dict[str, Any] = {"version": 1}
+    source = value.get("source")
+    if isinstance(source, str) and _BLUETOOTH_MAC.fullmatch(source) is not None:
+        offer["source"] = source
+    return offer
+
+
+def _shared_settings_offer(value: Any) -> dict[str, Any] | None:
+    """An offer whose revision is unreadable is still an offer, of none.
+
+    The panel then receives the current revision. A field that is not an
+    object is no offer. Neither costs the panel its hello.
+    """
+    if not isinstance(value, dict):
+        return None
+    try:
+        return {
+            "id": _pattern(_SESSION_TOKEN_PATTERN)(value["id"]),
+            "revision": _strict_int(1, 2**53 - 1)(value["revision"]),
+        }
+    except KeyError, vol.Invalid:
+        return {}
+
+
+def _managed_profiles_offer(value: Any) -> dict[str, int] | None:
+    """Keep only the managed-profile protocol version this build serves."""
+    if (
+        isinstance(value, dict)
+        and type(value.get("version")) is int
+        and value["version"] == MANAGED_PROFILES_VERSION
+    ):
+        return {"version": MANAGED_PROFILES_VERSION}
+    return None
+
+
+def _support_report_offer(value: Any) -> dict[str, int] | None:
+    """Keep only the support report version this build serves."""
+    if (
+        isinstance(value, dict)
+        and type(value.get("version")) is int
+        and value["version"] == SUPPORT_REPORT_VERSION
+    ):
+        return {"version": SUPPORT_REPORT_VERSION}
+    return None
+
+
 HELLO_SCHEMA: Final = vol.Schema(
     {
         vol.Required("type"): COMMAND_HELLO,
@@ -410,6 +545,12 @@ HELLO_SCHEMA: Final = vol.Schema(
         ),
         # Absent or null when the panel has no Android ID to derive it from.
         vol.Optional("did", default=None): _optional(_did),
+        vol.Optional("readd_setup_proof"): vol.All(
+            str,
+            vol.Match(
+                r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\Z"
+            ),
+        ),
         vol.Required("app"): vol.Schema(
             {
                 vol.Optional("package"): _plain_string(256),
@@ -420,6 +561,8 @@ HELLO_SCHEMA: Final = vol.Schema(
         ),
         vol.Optional("logs"): vol.Schema(
             {
+                vol.Optional("reliable"): _strict_int(1, 1),
+                vol.Optional("stream"): vol.All(str, vol.Match(r"^[0-9a-f]{32}\Z")),
                 vol.Optional("saved_sink"): vol.Schema(
                     {
                         vol.Required("enabled"): _strict_bool,
@@ -432,23 +575,61 @@ HELLO_SCHEMA: Final = vol.Schema(
             }
         ),
         vol.Optional("http_port"): _strict_int(1024, 65535),
+        # An optional offer keeps the ordinary capability list within its bound.
+        vol.Optional("rest_api_fallback"): _strict_int(1, 1),
+        # The shared-settings revision the panel last applied, or {} for none;
+        # its presence offers ``shared_settings.apply`` (protocol section 25).
+        vol.Optional("shared_settings"): _shared_settings_offer,
+        vol.Optional("managed_profiles"): _managed_profiles_offer,
+        # The support report version the panel can hand to Panel Assistant.
+        vol.Optional("support_report"): _support_report_offer,
+        # Granted only for exactly 1 (protocol section 29); kept as sent, so
+        # another value is no grant rather than a refused hello.
+        vol.Optional("wake_clips"): object,
+        # ``1`` from a management session that follows the central voice
+        # settings in ``shared_settings.apply`` (see ``shared_settings.py``). A
+        # field rather than a capability: released integrations refuse a hello
+        # offering more than sixteen capabilities.
+        vol.Optional("voice_central"): object,
+        # ``1`` from a management session that follows the central built-in
+        # renderer settings in ``shared_settings.apply``. A field rather than a
+        # capability: released integrations refuse a hello offering more than
+        # sixteen capabilities. Kept as sent; another value is no grant.
+        vol.Optional("renderer_central"): object,
+        # The same for the central System settings.
+        vol.Optional("system_central"): object,
+        # Opt in to the audio extension when rich notifications are granted.
+        vol.Optional("notification_audio"): _strict_bool,
+        # The panel's Auto sleep inputs; its presence asks for a presence
+        # result (see ``presence_sources.py``).
+        vol.Optional("presence"): presence_offer,
+        # The room lights that count as presence; its presence asks for a
+        # lights result (see ``presence_sources.py``).
+        vol.Optional("lights"): lights_offer,
+        vol.Optional("bluetooth"): _bluetooth_offer,
+        # What the sidebar's screen view can do on the panel now: show its
+        # screen, and send taps to it. Absent from older apps.
+        vol.Optional("screen_access"): vol.Schema(
+            {vol.Required("view"): _strict_bool, vol.Required("control"): _strict_bool},
+            extra=vol.REMOVE_EXTRA,
+        ),
         vol.Optional("addresses", default=list): _bounded_list(16, _interface_address),
         vol.Required("contract_digest"): _digest,
         vol.Required("capabilities"): _bounded_list(MAX_CAPABILITIES, _code),
+        # What the panel supports that needs no grant; absent from older apps.
+        vol.Optional("features", default=list): _bounded_list(MAX_FEATURES, _code),
         vol.Required("channels"): _channels,
         # The channels the panel states it cannot serve. Absent from an older
         # panel, which states nothing.
         vol.Optional("unsupported", default=list): _bounded_list(
             MAX_UNSUPPORTED, _channel
         ),
-        # The support report version the panel can hand to Panel Assistant.
-        vol.Optional("support_report"): vol.Schema(
-            {vol.Required("version"): _strict_int(0, MAX_ANDROID_INTEGER)},
-            extra=vol.REMOVE_EXTRA,
-        ),
         # The panel's Sendspin public key, offered with ``voice_stream_session``.
         vol.Optional("voice_stream_session"): vol.Schema(
-            {vol.Required("client_id"): _pattern(_SENDSPIN_KEY)},
+            {
+                vol.Required("client_id"): _pattern(_SENDSPIN_KEY),
+                vol.Optional("speaker_ready"): vol.All(_strict_bool, True),
+            },
             extra=vol.REMOVE_EXTRA,
         ),
     },
@@ -500,6 +681,24 @@ REPORT_EVENT_SCHEMA: Final = vol.Schema(
         vol.Required("channel"): _channel,
         vol.Required("event_id"): _strict_int(0, MAX_EVENT_ID),
         vol.Required("event_type"): _code,
+        # A gesture's report names the action the panel resolved it to, so
+        # Panel Assistant runs that and never resolves it again.
+        vol.Optional("action"): vol.All(str, vol.Length(min=1, max=300)),
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+# A tap on a panel's notification card. Panel Assistant builds the event from
+# its own record of what it delivered; the panel names only the item, the
+# action and a per-tap token that makes a resent frame count once.
+NOTIFICATION_CALLBACK_SCHEMA: Final = vol.Schema(
+    {
+        vol.Required("type"): COMMAND_NOTIFICATION_CALLBACK,
+        vol.Required("session"): _session_token,
+        vol.Required("notification_id"): vol.All(_plain_string(128), vol.Length(min=1)),
+        vol.Required("tap"): vol.All(_plain_string(64), vol.Length(min=1)),
+        vol.Required("event"): vol.In(("action", "cleared")),
+        vol.Optional("action"): vol.All(_plain_string(128), vol.Length(min=1)),
     },
     extra=vol.REMOVE_EXTRA,
 )
@@ -807,6 +1006,9 @@ def _log_message(value: Any) -> str:
 
 
 def _log_batch(value: dict[str, Any]) -> dict[str, Any]:
+    envelope = {"stream", "sequence", "drops"} & value.keys()
+    if envelope and len(envelope) != 3:
+        raise vol.Invalid("incomplete reliable batch")
     if (
         sum(
             len(item[key].encode("utf-8"))
@@ -816,6 +1018,8 @@ def _log_batch(value: dict[str, Any]) -> dict[str, Any]:
         > 256 * 1024
     ):
         raise vol.Invalid("log batch too large")
+    if value.get("drops", {}).get("spool_overflow", 0) > value["dropped"]:
+        raise vol.Invalid("named drops exceed total")
     return value
 
 
@@ -838,10 +1042,44 @@ REPORT_LOG_SCHEMA: Final = vol.All(
                 ),
             ),
             vol.Required("dropped"): _strict_int(0, MAX_ANDROID_INTEGER),
+            vol.Optional("stream"): vol.All(str, vol.Match(r"^[0-9a-f]{32}\Z")),
+            vol.Optional("sequence"): _strict_int(1, 9007199254740991),
+            vol.Optional("drops"): vol.Schema(
+                {vol.Optional("spool_overflow"): _strict_int(0, MAX_ANDROID_INTEGER)}
+            ),
         },
         extra=vol.REMOVE_EXTRA,
     ),
     _log_batch,
+)
+
+
+def _ble_adverts(value: Any) -> list[dict[str, Any]]:
+    adverts = _bounded_list(
+        MAX_BLE_ADVERTS,
+        vol.Schema(
+            {
+                vol.Required("address"): _bluetooth_mac,
+                vol.Required("rssi"): _strict_int(-127, 20),
+                vol.Required("raw"): _ble_raw,
+                vol.Required("age_ms"): _strict_int(0, 60_000),
+            },
+            extra=vol.REMOVE_EXTRA,
+        ),
+    )(value)
+    if not adverts:
+        raise vol.Invalid("expected at least one advert")
+    return adverts
+
+
+REPORT_BLE_SCHEMA: Final = vol.Schema(
+    {
+        vol.Required("type"): f"{DOMAIN}/report_ble",
+        vol.Required("session"): _session_token,
+        vol.Required("adverts"): _ble_adverts,
+        vol.Required("dropped"): _strict_int(0, 2**31 - 1),
+    },
+    extra=vol.REMOVE_EXTRA,
 )
 
 
@@ -865,3 +1103,87 @@ SEND_SUPPORT_REPORT_SCHEMA: Final = vol.All(
         extra=vol.REMOVE_EXTRA,
     )
 )
+
+
+# ``wake_clip_invalid`` answers a malformed body, so the schema reads only the
+# envelope; ``validate_wake_clip`` checks the rest.
+REPORT_WAKE_CLIP_SCHEMA: Final = vol.All(
+    vol.Schema(
+        {
+            vol.Required("type"): COMMAND_REPORT_WAKE_CLIP,
+            vol.Required("session"): _session_token,
+        },
+        extra=vol.ALLOW_EXTRA,
+    )
+)
+
+WAKE_CLIP_ID: Final = re.compile(r"[0-9a-f]{32}")
+
+
+def _unit_interval(value: Any) -> float | int:
+    if not _is_finite_number(value) or not 0 <= value <= 1:
+        raise vol.Invalid("expected a number from 0 to 1")
+    return value  # type: ignore[no-any-return]
+
+
+_WAKE_CLIP_BODY: Final = vol.Schema(
+    {
+        vol.Required("clip"): _pattern(WAKE_CLIP_ID),
+        vol.Required("recorded_at"): _log_timestamp,
+        vol.Required("wake_word"): _plain_string(MAX_WAKE_WORD_LENGTH),
+        vol.Required("phrase"): _plain_string(MAX_WAKE_PHRASE_LENGTH),
+        vol.Required("score"): _unit_interval,
+        vol.Required("cutoff"): _unit_interval,
+        vol.Required("command_followed"): _strict_bool,
+        vol.Required("version_code"): _strict_int(0, MAX_ANDROID_INTEGER),
+        vol.Required("sha256"): _digest,
+        vol.Required("bytes"): _strict_int(
+            WAKE_CLIP_HEADER_BYTES + 1, MAX_WAKE_CLIP_BYTES
+        ),
+        # Present on the second report, after the panel uploaded the audio.
+        vol.Optional("upload"): _plain_string(256),
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+
+def _wake_clip_wav(data: bytes) -> bytes:
+    """Return ``data`` if it is the one WAV layout a panel records."""
+    if len(data) < WAKE_CLIP_HEADER_BYTES:
+        raise vol.Invalid("short WAV")
+    (riff, riff_size, wave, fmt, fmt_size, audio_format, channels, rate,
+     byte_rate, block_align, bits, data_id, data_size) = struct.unpack(
+        "<4sI4s4sIHHIIHH4sI", data[:WAKE_CLIP_HEADER_BYTES]
+    )  # fmt: skip
+    if (
+        (riff, wave, fmt, data_id) != (b"RIFF", b"WAVE", b"fmt ", b"data")
+        or (fmt_size, audio_format, channels, bits) != (16, 1, 1, 16)
+        or (rate, byte_rate, block_align) != (WAKE_CLIP_RATE, WAKE_CLIP_RATE * 2, 2)
+        or data_size > MAX_WAKE_CLIP_DATA_BYTES
+        or data_size % 2
+        or data_size != len(data) - WAKE_CLIP_HEADER_BYTES
+        or riff_size != len(data) - 8
+    ):
+        raise vol.Invalid("unexpected WAV layout")
+    return data
+
+
+def validate_wake_clip(msg: dict[str, Any]) -> tuple[dict[str, Any], int, str | None]:
+    """Return a reported clip's metadata, its WAV size and upload path.
+
+    The audio itself never rides the frame, which Home Assistant may log: a
+    frame that carries it is invalid.
+    """
+    if "wav" in msg:
+        raise vol.Invalid("WAV bytes are uploaded, not sent in the frame")
+    body: dict[str, Any] = _WAKE_CLIP_BODY(msg)
+    size: int = body.pop("bytes")
+    upload: str | None = body.pop("upload", None)
+    return body, size, upload
+
+
+def verify_wake_clip(data: bytes, digest: str, size: int) -> bytes:
+    """Return uploaded clip bytes that match their report, or raise ``vol.Invalid``."""
+    if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+        raise vol.Invalid("upload does not match its size or sha256")
+    return _wake_clip_wav(data)

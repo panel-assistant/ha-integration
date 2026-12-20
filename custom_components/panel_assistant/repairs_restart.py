@@ -21,6 +21,7 @@ from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 
 from .build import INTEGRATION_BUILD
@@ -30,6 +31,8 @@ _LOGGER = logging.getLogger("custom_components.panel_assistant.restart_repair")
 
 ISSUE_RESTART_REQUIRED = "restart_required"
 DATA_RESTART_CHECK = "restart_check"
+# Sent when restart_pending() changes, so the sidebar's title shows it at once.
+SIGNAL_RESTART_PENDING = f"{DOMAIN}_restart_pending"
 # A store update raises its own Repair and is noticed at once through the issue
 # registry, so the interval only covers a build copied in by hand (Samba, SSH).
 # That person restarts or opens Repairs next; 60 s shows the Repair within a
@@ -93,7 +96,7 @@ async def async_check_restart_needed(
     if installed is None:
         return
     if installed == loaded:
-        state["pending"] = None
+        _set_pending(hass, state, None)
         if issue is not None:
             ir.async_delete_issue(hass, DOMAIN, ISSUE_RESTART_REQUIRED)
         return
@@ -103,12 +106,16 @@ async def async_check_restart_needed(
         "integration_url": "/config/integrations/integration/panel_assistant",
         "learn_more_url": help_url("repair", issue=ISSUE_RESTART_REQUIRED),
     }
-    state["pending"] = {
-        "loaded_version": loaded[0],
-        "loaded_build": loaded[1],
-        "installed_version": installed[0],
-        "installed_build": installed[1],
-    }
+    _set_pending(
+        hass,
+        state,
+        {
+            "loaded_version": loaded[0],
+            "loaded_build": loaded[1],
+            "installed_version": installed[0],
+            "installed_build": installed[1],
+        },
+    )
     # The build comparison still drives restart_pending(), even when the store
     # owns the visible Repair. A direct copy has no store issue to defer to.
     if store_restart:
@@ -131,6 +138,15 @@ async def async_check_restart_needed(
         learn_more_url=help_url("repair", issue=ISSUE_RESTART_REQUIRED),
         translation_placeholders=placeholders,
     )
+
+
+def _set_pending(
+    hass: HomeAssistant, state: dict[str, Any], pending: dict[str, Any] | None
+) -> None:
+    if state.get("pending") == pending:
+        return
+    state["pending"] = pending
+    async_dispatcher_send(hass, SIGNAL_RESTART_PENDING)
 
 
 def restart_pending(hass: HomeAssistant) -> dict[str, Any] | None:

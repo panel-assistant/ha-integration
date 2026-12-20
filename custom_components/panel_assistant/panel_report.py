@@ -39,7 +39,8 @@ def _report(entry: ConfigEntry) -> dict[str, Any]:
 async def _async_diag(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     """The panel's diagnostics dump, read over HTTP at its stored address.
 
-    On this release line the panel's session has no request for it.
+    The panel's session has no request for it (no manage verb carries the
+    dump), so it is read over HTTP only.
     """
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     client = getattr(coordinator, "client", None)

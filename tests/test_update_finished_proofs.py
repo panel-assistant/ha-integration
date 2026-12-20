@@ -22,7 +22,6 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     normalize_address,
 )
@@ -177,19 +176,17 @@ async def test_webview_finishing_after_the_wait_clears_its_repair_on_the_poll(
         hass, HaPaneldClient(object(), normalize_address("panel.local")), entry.entry_id
     )
     health = replace(HEALTH, version="0.9.10", build="102", version_code=102)
+    current_webview = status(observation(eligible=False))
+    read_status = AsyncMock(
+        return_value=replace(current_webview, home_ui={"state": "waiting"})
+    )
     with (
         patch.object(poller.client, "async_get_health", AsyncMock(return_value=health)),
-        patch.object(
-            poller.client,
-            "async_get_status",
-            AsyncMock(return_value=status(observation(eligible=False))),
-        ),
-        patch.object(
-            poller.client,
-            "async_get_version_code",
-            AsyncMock(side_effect=CannotConnectError),
-        ),
+        patch.object(poller.client, "async_get_status", read_status),
     ):
+        await poller.async_refresh()
+        assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+        read_status.return_value = replace(current_webview, home_ui={"state": "ready"})
         await poller.async_refresh()
     assert poller.last_update_success
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
@@ -232,7 +229,8 @@ async def test_unfinished_update_report_keeps_panel_webview_cause(
     ):
         sessions.return_value.get.return_value = _session(entry)
         await _press_install(hass, entity_id, entry, manage)
-    event = (await async_failure_events(hass, issue_id))[-1]
+    events = await async_failure_events(hass, issue_id)
+    event = events[-1]
     assert event["webview"] == {
         "reason": "eligible",
         "transaction_state": state,
@@ -241,9 +239,10 @@ async def test_unfinished_update_report_keeps_panel_webview_cause(
     assert sent == ["webview.observe", "webview.install", "webview.observe"]
     assert event["webview_pending"] is True
     report = await async_support_report(hass, issue_id)
-    assert f"events[1].webview.transaction_state: {state}" in report
-    assert f"events[1].webview.transaction_reason: {reason}" in report
-    assert "events[1].webview.reason: eligible" in report
+    latest = f"events[{len(events) - 1}].webview"
+    assert f"{latest}.transaction_state: {state}" in report
+    assert f"{latest}.transaction_reason: {reason}" in report
+    assert f"{latest}.reason: eligible" in report
     entity._delivery.async_deliver_build.assert_awaited_once()
 
 

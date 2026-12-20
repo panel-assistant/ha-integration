@@ -20,6 +20,7 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .app_identity import PACKAGE_ID, reports_package
 from .client import (
+    LEGACY_HELPER_FAILURE,
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
@@ -27,15 +28,29 @@ from .client import (
     PanelInstallStatus,
     UpdateRejectedError,
     _version_key,
+    legacy_staged_install_refusal_label,
 )
 from .coordinator import HaPaneldDataUpdateCoordinator
 from .device import panel_display_name
 from .release import ReleaseArtifact
-from .session_carrier import UpdateCarrier
+from .session_carrier import SessionFirst
 from .status import PanelStatus, home_ui_allows
 from .transport_sessions import async_get_sessions
 from .update_coordinator import PanelUpdateCoordinator
-from .update_errors import UPDATE_LOGGER, _update_error, refusal_error
+from .update_errors import (
+    UPDATE_LOGGER,
+    PanelInstallFailureError,
+    PanelInstallOutcomeUnknownError,
+    _update_error,
+    _UpdateRefusalError,
+    refusal_error,
+)
+
+_LEGACY_HELPER_REASONS = {
+    LEGACY_HELPER_FAILURE: "helper_failure",
+    "install failed: daemon busy": "daemon_busy",
+    "install failed: daemon stream staging failed": "staging_failed",
+}
 
 _ANDROID_DOWNLOAD_MAX_SECONDS = 10 * 60
 _ANDROID_CONFIRMATION_MAX_SECONDS = 5 * 60
@@ -51,6 +66,10 @@ _UPDATE_TIMEOUT_SECONDS = (
 )
 _UPDATE_RECHECK_SECONDS = 2
 _TERMINAL_STATUS_GRACE_SECONDS = 60
+
+
+class StagedInstallRefusedError(_UpdateRefusalError):
+    """The accepted update ended without submitting or installing the APK."""
 
 
 @dataclass
@@ -165,6 +184,10 @@ class UpdateProgress:
         self.attempt: _Attempt | None = None
         self._stop_redraw: Callable[[], None] | None = None
 
+    def _panel(self, hass: HomeAssistant) -> SessionFirst:
+        """The panel's reads: its session first, its address as the fallback."""
+        return SessionFirst(hass, self._entry_id, lambda: self._coordinator.client)
+
     def begin(
         self, hass: HomeAssistant, installed: str | None, latest: str | None
     ) -> None:
@@ -255,11 +278,20 @@ class UpdateProgress:
         self, hass: HomeAssistant, operation: PanelInstallStatus | None, component: str
     ) -> None:
         """Keep explicit failed results; an empty or successful slot proves nothing."""
+        if operation is None or operation.running or operation.component != component:
+            return
+        if operation.install_reason == "unknown_reply" and operation.message.startswith(
+            "install outcome unknown:"
+        ):
+            return  # This result can resolve through the build and HOME checks.
+        terminal_refusal = (
+            component == "APK"
+            and legacy_staged_install_refusal_label(operation.message) is not None
+        )
         if (
-            operation is None
-            or operation.running
-            or operation.component != component
-            or not operation.message.startswith(
+            operation.install_reason is None
+            and not terminal_refusal
+            and not operation.message.startswith(
                 (
                     "refused (",
                     "update not installed:",
@@ -272,10 +304,26 @@ class UpdateProgress:
             )
         ):
             return
+        if (
+            component == "APK"
+            and operation.install_reason is None
+            and operation.message.startswith("refused (")
+        ):
+            raise UpdateRejectedError(operation.message)
         entry = hass.config_entries.async_get_entry(self._entry_id)
         panel = panel_display_name(hass, entry) if entry is not None else "This panel"
-        # Raise the translated action error directly. A cancellation is not a
-        # version-order refusal and must never trigger the staged ADB crossover.
+        if operation.install_reason is not None:
+            raise PanelInstallFailureError(
+                panel,
+                operation.install_reason,
+                operation.message or "See the update status on the panel for details.",
+            )
+        legacy_reason = _LEGACY_HELPER_REASONS.get(operation.message)
+        if legacy_reason is not None:
+            raise PanelInstallFailureError(panel, legacy_reason, operation.message)
+        if terminal_refusal:
+            raise StagedInstallRefusedError(panel, operation.message)
+        # Other free-text failures may still leave the package install in flight.
         raise refusal_error(panel, UpdateRejectedError(operation.message))
 
     async def async_wait_for_installed_version(self, hass: HomeAssistant) -> bool:
@@ -300,9 +348,8 @@ class UpdateProgress:
             await coordinator.async_request_refresh()
             self.hold_through_restart(hass)
             snapshot = coordinator.data
-            observation.health_available = (
-                coordinator.reachable and coordinator.last_update_success
-            )
+            # The last poll read this health, over the session or the address.
+            observation.health_available = coordinator.last_update_success
             if observation.health_available and snapshot is not None:
                 observation.health = snapshot.health
             verified = (
@@ -323,12 +370,12 @@ class UpdateProgress:
                     )
                 )
             )
-            if coordinator.reachable and verified:
+            if coordinator.last_update_success and verified:
                 # The new build answers; the update ends once its dashboard
                 # shows, as on the staged route.
                 self.enter("back")
                 try:
-                    home = await coordinator.client.async_get_status(home_proof=True)
+                    home = await self._panel(hass).async_get_status(home_proof=True)
                 except HaPaneldError:
                     home = None
                     observation.home_probe = "unavailable"
@@ -381,7 +428,7 @@ class UpdateProgress:
         before: tuple[str, str | None],
         *,
         watch_refusal: bool = False,
-        carrier: UpdateCarrier | None = None,
+        attempt_id: str | None = None,
         absent: Callable[[], Awaitable[bool]] | None = None,
     ) -> tuple[int, tuple[str, str]] | None:
         """Wait for the panel to restart into exactly the committed build.
@@ -395,9 +442,7 @@ class UpdateProgress:
         window from then.
         """
         coordinator = self._coordinator
-        # A carrier is the panel's session, used while its address cannot be.
-        session = carrier is not None
-        panel: UpdateCarrier = carrier if carrier is not None else coordinator.client
+        panel = self._panel(hass)
         build = artifact.descriptor
         package_id = build.package_id if build else PACKAGE_ID
         loop = asyncio.get_running_loop()
@@ -410,6 +455,7 @@ class UpdateProgress:
         confirmation_deadline: float | None = None
         observation = _CompletionObservation()
         absent_since: float | None = None
+        unknown_result: str | None = None
         while loop.time() < deadline:
             await coordinator.async_request_refresh()
             self.hold_through_restart(hass)
@@ -433,32 +479,18 @@ class UpdateProgress:
                         + _RESTART_HEALTH_GRACE_SECONDS,
                     )
             health = coordinator.data.health if coordinator.data else None
-            observation.health_available = coordinator.last_update_success and (
-                session or coordinator.reachable
-            )
+            # The last poll read this health, over the session or the address.
+            observation.health_available = coordinator.last_update_success
             if observation.health_available and health is not None:
                 observation.health = health
             if (
-                (
-                    # Over the session, the snapshot the session read answers.
-                    coordinator.last_update_success
-                    if session
-                    else coordinator.reachable
-                )
+                coordinator.last_update_success
                 and health is not None
                 and (health.build, health.package) != before
                 and health.version == artifact.version
                 and reports_package(health.package, package_id)
             ):
                 code = health.version_code
-                if build is not None and code is None and not session:
-                    try:
-                        name, code = await coordinator.client.async_get_version_code()
-                    except HaPaneldError:
-                        code = None
-                    else:
-                        if name != health.version:
-                            code = None
                 if (
                     build is not None
                     and code is not None
@@ -479,17 +511,21 @@ class UpdateProgress:
                         if code is not None:
                             return code, (health.version, health.build)
                         return None
-            # The session carries no install status yet, so a refusal after
-            # the commit there shows only when this wait ends.
-            if watch_refusal and not session:
+            if watch_refusal:
                 try:
-                    install = await coordinator.client.async_get_panel_install_status()
+                    install = await panel.async_get_panel_install_status()
                 except HaPaneldError:
                     install = None
-                # A started install resets the message, so a refusal is final.
-                if install is not None and install.message.startswith("refused ("):
-                    raise UpdateRejectedError(install.message)
+                # The panel's latest operation can be replaced by another actor.
+                if install is not None and install.attempt_id != attempt_id:
+                    install = None
                 self._raise_finished_failure(hass, install, "APK")
+                if (
+                    install is not None
+                    and install.install_reason == "unknown_reply"
+                    and install.message.startswith("install outcome unknown:")
+                ):
+                    unknown_result = install.message
                 if confirmation_deadline is None:
                     confirmation_deadline = _confirmation_completion_deadline(
                         install, "APK"
@@ -504,4 +540,8 @@ class UpdateProgress:
             build=artifact.tag,
             code=build.version_code if build else None,
         )
+        if unknown_result is not None:
+            entry = hass.config_entries.async_get_entry(self._entry_id)
+            panel_name = panel_display_name(hass, entry) if entry else "This panel"
+            raise PanelInstallOutcomeUnknownError(panel_name, unknown_result)
         raise _update_error("update_not_complete", "The panel update did not complete")

@@ -9,7 +9,7 @@ import { createInstallController } from './install-controller.mjs';
 import { installProgress, errorView } from './install-view.mjs';
 import { frontendMessages, formatFrontendMessage, installerLocale } from './frontend-localization.mjs';
 import { handOverThenOpen, handoffOptions, receiveReleaseHandoff, requestPanelAssistantKey,
-  requestSetupHandover } from './release-handoff.mjs';
+  requestSetupHandover, requestWebViewAdmission } from './release-handoff.mjs';
 import { ensureNetworkAdb, panelAssistantKeyAuthenticator } from './panel-assistant-adb.mjs';
 import { readSetupUrl } from './panel-address.mjs';
 import { renderJourney } from './wizard-look.mjs';
@@ -340,7 +340,14 @@ async function installAll() {
 
   progress('stepWebView', 95);
   const webView = await provisionUsbWebView(sessionAdb, `pa-usb-${installed.receipt.id}`,
-    { ensureCurrent, quarantine, port: transactionPorts.appPort() });
+    {
+      ensureCurrent,
+      quarantine,
+      port: transactionPorts.appPort(),
+      admit: (observation, identity) => requestWebViewAdmission({
+        options: handoffSettings, observation, identity,
+      }),
+    });
   support('webview', webView);
   progress(webViewOutcomeKey(webView), 97);
 

@@ -20,9 +20,10 @@ for (const failure of ['unreachable', 'session refused', 'invalid embed URL']) {
     if (failure === 'invalid embed URL') subs.at(-1).callback({ kind: 'opened', url: '/untrusted' });
     assert.equal($('#failure').hidden, false, 'the intermediate panel actually failed to open');
     served(first, 'install');
+    assert.equal(pushed.at(-1)[2], '/panel-assistant/two/configure', 'the picker\'s entry keeps the tab Back returns to');
     const beforeDevice = pushed.length;
     $('#device').fire('click', { button: 0, preventDefault() {} });
-    assert.equal(pushed[beforeDevice][2], '/panel-assistant/two/configure', 'device settings retain the same tab in their Back entry');
+    assert.deepEqual(pushed.slice(beforeDevice).map(args => args[2]), ['/config/devices/device/two-device']);
     $('#panels').fire('change', { target: { value: 'one' } }); await tick();
     subs.at(-1).callback({ kind: 'opened', url: url(TOKEN) });
     assert.equal($('#frame').getAttribute('src'), `${url(TOKEN)}configure`, 'return to the served tab without its old anchor');
@@ -39,12 +40,12 @@ test('successful navigation replaces the retained tab, including Dashboard', asy
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
   assert.equal($('#frame').getAttribute('src'), `${url(TOKEN2)}configure`);
-  served($('#frame'), 'logs');
+  served($('#frame'), 'entities');
   served(first, 'install');
   served($('#frame'), '../configure');
   $('#panels').fire('change', { target: { value: 'one' } }); await tick();
   subs[2].callback({ kind: 'opened', url: url(TOKEN) });
-  assert.equal($('#frame').getAttribute('src'), `${url(TOKEN)}logs`, 'only a current valid served page replaces the tab');
+  assert.equal($('#frame').getAttribute('src'), `${url(TOKEN)}entities`, 'only a current valid served page replaces the tab');
   served($('#frame'), '');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   subs[3].callback({ kind: 'opened', url: url(TOKEN2) });
@@ -59,12 +60,12 @@ test('only a page loaded in the sidebar\'s own frame moves its route', async t =
   const route = () => replaced.at(-1)?.[2];
   const before = replaced.length;
   // A load of the link from anywhere else is not this frame's document.
-  served({ contentWindow: frameWindow() }, 'logs');
-  subs[0].callback({ kind: 'page', page: 'logs' });
+  served({ contentWindow: frameWindow() }, 'entities');
+  subs[0].callback({ kind: 'page', page: 'entities' });
   assert.equal(replaced.length, before, 'neither another window nor the subscription moves the route');
-  served($('#frame'), 'logs');
-  assert.equal(route(), '/panel-assistant/one/logs');
+  served($('#frame'), 'entities');
+  assert.equal(route(), '/panel-assistant/one/entities');
   // A page that names no tab (an error page shown in the frame) keeps the current one.
   served($('#frame'), undefined);
-  assert.equal(route(), '/panel-assistant/one/logs');
+  assert.equal(route(), '/panel-assistant/one/entities');
 });

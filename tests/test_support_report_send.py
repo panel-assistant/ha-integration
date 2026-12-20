@@ -47,7 +47,8 @@ from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_MARKER,
     SUPPORT_REPORT_SEND_URL,
 )
-from tests.repair_flow_helpers import bind_issue
+
+from .repair_flow_helpers import bind_issue
 
 REFERENCE = "PA-482913"
 DID = "d" * 64
@@ -585,6 +586,25 @@ async def test_a_clear_and_repeat_during_the_confirmation_read_is_never_sent(
     result = await _step(client, stale["flow_id"], {})
     assert result["type"] == "menu"
     assert aioclient_mock.mock_calls == []
+
+
+async def test_sent_report_keeps_its_receipt_when_storage_is_read_only(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+) -> None:
+    issue_id = await _update_repair(hass)
+    _failure_store(hass).store.make_read_only()
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
+    client = await hass_client()
+
+    for _ in range(2):
+        result = await _send(client, issue_id)
+        assert result["step_id"] == "report_sent"
+        assert result["description_placeholders"]["reference"] == REFERENCE
+
+    assert len(aioclient_mock.mock_calls) == 1
 
 
 async def test_send_opens_with_the_panel_section_and_survives_its_status_moving(

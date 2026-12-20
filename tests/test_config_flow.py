@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, call, patch
 
+import aiohttp
 import pytest
 from homeassistant import config_entries
 from homeassistant.const import CONF_ADDRESS
@@ -148,6 +149,43 @@ async def test_usb_step_registers_the_local_admin_panel_without_creating_entry(
         f"https://install.panel-assistant.io/{INTEGRATION_VERSION}/"
     )
     assert not hass.config_entries.async_entries(DOMAIN)
+
+
+@pytest.mark.parametrize(
+    ("site", "opened"),
+    [
+        ({"status": 404}, "https://install.panel-assistant.io/"),
+        ({"status": 200}, f"https://install.panel-assistant.io/{INTEGRATION_VERSION}/"),
+        (
+            {"exc": aiohttp.ClientError()},
+            f"https://install.panel-assistant.io/{INTEGRATION_VERSION}/",
+        ),
+    ],
+    ids=["unpublished", "published", "unreachable"],
+)
+async def test_usb_step_opens_a_published_installer_copy(
+    hass: HomeAssistant,
+    aioclient_mock,
+    hass_ws_client,
+    site: dict[str, Any],
+    opened: str,
+) -> None:
+    """A build numbered ahead of its release tag opens the newest copy, never a 404.
+
+    Showing the step asks the site nothing; the check runs when the opened
+    USB panel asks which copy to load.
+    """
+    aioclient_mock.head(
+        f"https://install.panel-assistant.io/{INTEGRATION_VERSION}/", **site
+    )
+    await _start_step(hass, "install_usb")
+    assert aioclient_mock.call_count == 0
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "panel_assistant/installer_url"})
+    response = await client.receive_json()
+    assert response["success"], response
+    assert response["result"] == {"url": opened}
+    assert aioclient_mock.call_count == 1
 
 
 async def test_usb_step_button_opens_the_installer_where_the_browser_is(
@@ -2282,14 +2320,14 @@ async def test_fresh_install_finishes_once_the_panel_has_connected(
     signed_in = await hass.auth.async_create_user("Current administrator")
     with (
         patch(
-            "custom_components.panel_assistant.config_flow.async_offer_ha_url",
+            "custom_components.panel_assistant.options_flow.async_offer_ha_url",
             new_callable=AsyncMock,
         ) as handover,
         patch(
-            "custom_components.panel_assistant.config_flow._SETUP_WATCH_SECONDS", 0.05
+            "custom_components.panel_assistant.options_flow._SETUP_WATCH_SECONDS", 0.05
         ),
         patch(
-            "custom_components.panel_assistant.config_flow._SETUP_POLL_SECONDS", 0.01
+            "custom_components.panel_assistant.options_flow._SETUP_POLL_SECONDS", 0.01
         ),
     ):
         opened = await hass.config_entries.options.async_init(
@@ -2343,7 +2381,7 @@ async def test_continue_setup_dialog_has_text_and_a_link_to_the_setup_page(
     menu = await (await client.post(flows, json={"handler": entry.entry_id})).json()
     assert menu["type"] == "menu"
     with patch(
-        "custom_components.panel_assistant.config_flow.async_offer_ha_url",
+        "custom_components.panel_assistant.options_flow.async_offer_ha_url",
         new_callable=AsyncMock,
     ):
         step = await (
@@ -2393,10 +2431,10 @@ async def test_abandoned_fresh_install_can_resume_from_its_entry_options(
     assert "onboarding" in menu["menu_options"]
     with (
         patch(
-            "custom_components.panel_assistant.config_flow.async_offer_ha_url",
+            "custom_components.panel_assistant.options_flow.async_offer_ha_url",
             new_callable=AsyncMock,
         ) as handover,
-        patch("custom_components.panel_assistant.config_flow._SETUP_POLL_SECONDS", 0),
+        patch("custom_components.panel_assistant.options_flow._SETUP_POLL_SECONDS", 0),
     ):
         opened = await hass.config_entries.options.async_configure(
             menu["flow_id"], {"next_step_id": "onboarding"}

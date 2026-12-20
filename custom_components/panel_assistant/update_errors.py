@@ -56,12 +56,44 @@ def refusal_error(panel: str, refusal: UpdateRejectedError) -> _UpdateRefusalErr
 class _KeyedUpdateRefusalError(_UpdateRefusalError):
     """An expected refusal the owner resolves, keyed like ``_update_error``."""
 
-    def __init__(self, translation_key: str, fallback: str) -> None:
+    def __init__(
+        self,
+        translation_key: str,
+        fallback: str,
+        placeholders: dict[str, str] | None = None,
+    ) -> None:
         HTTPBadRequest.__init__(self, text=fallback)
         self._message = fallback
         self.translation_domain = DOMAIN
         self.translation_key = translation_key
-        self.translation_placeholders = None
+        self.translation_placeholders = placeholders
+
+
+def older_panel_approval_refusal() -> _KeyedUpdateRefusalError:
+    """Older panel apps hold an update for approval on the panel until they update."""
+    return _KeyedUpdateRefusalError(
+        "update_approval_required",
+        "Approve this update on the panel, then try again",
+    )
+
+
+class PanelInstallFailureError(_KeyedUpdateRefusalError):
+    """A terminal APK failure reported by the panel's committed install."""
+
+    def __init__(self, panel: str, reason: str, message: str) -> None:
+        super().__init__(
+            "update_failed_on_panel",
+            f"The update on {panel} did not complete. {message}",
+            {"panel": panel, "reason": message},
+        )
+        self.install_reason = reason
+
+
+class PanelInstallOutcomeUnknownError(PanelInstallFailureError):
+    """Completion timed out after the panel reported an ambiguous APK result."""
+
+    def __init__(self, panel: str, message: str) -> None:
+        super().__init__(panel, "unknown_reply", message)
 
 
 def _update_error(translation_key: str, fallback: str) -> HomeAssistantError:
@@ -70,6 +102,15 @@ def _update_error(translation_key: str, fallback: str) -> HomeAssistantError:
         fallback,
         translation_domain=DOMAIN,
         translation_key=translation_key,
+    )
+
+
+def panel_session_error() -> HomeAssistantError:
+    """Tell the owner when the panel must reconnect before a retry."""
+    return _update_error(
+        "panel_session_required",
+        "Wait for the panel to reconnect to Home Assistant, then try again. "
+        "If it stays disconnected, restart the panel manually.",
     )
 
 

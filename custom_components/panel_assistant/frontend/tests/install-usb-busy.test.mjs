@@ -29,7 +29,7 @@ for (const scenario of ['busy', 'generic', 'transaction_busy']) {
       globalThis.chosen = { raw: { close() { closes++; throw new Error('session_closed'); }, transferIn() { commands++; }, transferOut() { commands++; } }, async connect() { connects++; throw failure; } };
       const stubs = {
         '@yume-chan/adb-daemon-webusb': 'export const AdbDaemonWebUsbDevice = globalThis.actualDevice; export class AdbDaemonWebUsbDeviceManager { requestDevice() { return Promise.resolve(globalThis.chosen); } }',
-        'release-handoff.mjs': 'export const requestPanelAssistantKey = async () => null; export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({}) }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async () => {};',
+        'release-handoff.mjs': 'export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({}) }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async () => {};',
       };
       registerHooks({
         resolve(specifier, context, next) { if (Object.hasOwn(stubs, specifier)) return { url: 'stub:' + specifier, shortCircuit: true }; return next(specifier, context); },
@@ -68,6 +68,6 @@ for (const scenario of ['busy', 'generic', 'transaction_busy']) {
       assert.equal(node('error-text').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.handoffFailure)});
       assert.equal(node('retry').hidden, true);
     `;
-    execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: new URL('..', import.meta.url), stdio: 'pipe' });
+    execFileSync(process.execPath, ['--input-type=module'], { cwd: new URL('..', import.meta.url), input: script, stdio: 'pipe' });
   });
 }

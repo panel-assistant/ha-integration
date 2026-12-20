@@ -208,6 +208,11 @@ async def test_local_target_proves_readiness_and_physical_identity_on_the_sessio
     if bootstrap_needed:
         prepare = (await _receive(panel.client))["event"]
         assert prepare["op"] == "adb.prepare"
+        assert prepare["args"] == {"leased": True}
+        await panel.answer(prepare["command_id"], "refused", code="invalid_value")
+        prepare = (await _receive(panel.client))["event"]
+        assert prepare["op"] == "adb.prepare"
+        assert prepare["args"] == {}
         sha = "a" * 64
         asset = (
             f"/data/user/0/io.panelassistant.android/cache/adb-recovery/helper-{sha}"
@@ -299,7 +304,7 @@ async def test_local_target_proves_readiness_and_physical_identity_on_the_sessio
     assert async_get_sessions(hass).get(entry.entry_id) is not None
 
 
-async def test_hardened_local_command_waits_for_approval_and_its_final_result(
+async def test_local_command_waits_for_legacy_approval_and_its_final_result(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,

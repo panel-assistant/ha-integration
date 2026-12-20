@@ -14,8 +14,9 @@ from homeassistant.helpers.translation import async_get_translations
 from custom_components.panel_assistant.config_flow import HaPaneldConfigFlow
 from custom_components.panel_assistant.install_jobs import InstallPhase
 from custom_components.panel_assistant.repairs import InstallerFailureFlow
-from tests.repair_flow_helpers import bind_issue
 from tests.test_config_flow import _executor_for, _receipt
+
+from .repair_flow_helpers import bind_issue
 
 
 async def test_install_progress_tells_owner_to_answer_security_check(

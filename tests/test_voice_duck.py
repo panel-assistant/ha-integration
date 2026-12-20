@@ -14,7 +14,7 @@ from homeassistant.components.media_player import (
     MediaPlayerState,
 )
 from homeassistant.config_entries import ConfigEntry, ConfigFlow
-from homeassistant.const import EntityCategory
+from homeassistant.const import EVENT_CALL_SERVICE, EntityCategory
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     MockModule,
+    async_capture_events,
     async_fire_time_changed,
     mock_config_flow,
     mock_integration,
@@ -30,9 +31,10 @@ from pytest_homeassistant_custom_component.common import (
     setup_test_component_platform,
 )
 
+from custom_components.panel_assistant import voice_stream as voice_stream_module
 from custom_components.panel_assistant.voice_stream import async_get_voice_stream
 
-from .test_native import panel_patches
+from .test_native import DESCRIPTORS, _report, panel_patches
 from .test_transport import OTHER_DID, WsClientFactory, _receive
 from .test_voice import (  # noqa: F401  (fixtures)
     FakePipeline,
@@ -46,13 +48,16 @@ from .test_voice import (  # noqa: F401  (fixtures)
     pipeline,
 )
 from .test_voice_stream import (  # noqa: F401  (fixtures)
+    CAPABILITY,
     CLIPS,
     LINGERING,
+    Speaker,
     _clip,
     _ClipView,
     _fetched,
     _second_entry,
     _until,
+    _voice_hello,
     _voice_panel,
     base,
     wires,
@@ -664,6 +669,51 @@ async def test_a_follow_up_that_never_starts_lets_the_room_go(
     assert speaker.level == LEVEL
 
 
+@LINGERING
+async def test_a_streamed_reply_without_speaker_admission_restores_room_volume(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    base: str,  # noqa: F811
+    wires,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sendspin = Speaker()
+    hello = _voice_hello(sendspin)
+    hello[CAPABILITY]["speaker_ready"] = True
+    panel, wire, _ = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires, sendspin, hello=hello
+    )
+    satellite = _satellite(hass, entry)
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    _reply(pipeline, follow_up=True)
+    pipeline.events[-2] = PipelineEvent(
+        PipelineEventType.TTS_END,
+        {"tts_output": {"url": f"{base}/test_voice_stream/speech"}},
+    )
+    monkeypatch.setattr(voice_stream_module, "SPEAKER_READY_TIMEOUT", 0.5)
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]) + b"\x01\x02" * 160)
+    await _until(lambda: speaker.level < LEVEL)
+    await panel.client.send_bytes(bytes([handler]))
+    events = await _turn_events(panel, run_id)
+    play = events[-2]
+    assert play["kind"] == "play"
+    assert play["stream"] is True
+    assert play["continue_conversation"] is True
+    assert [(event["stream_id"], event["outcome"]) for event in wire.ends] == [
+        (play["stream_id"], "failed")
+    ]
+    await hass.async_block_till_done()
+    assert hass.states.get(satellite).state == "idle"
+    assert speaker.level == LEVEL
+    assert len(speaker.changes) == 2
+
+
 async def test_a_reply_the_panel_never_reports_lets_the_room_go_with_a_warning(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -816,13 +866,31 @@ async def test_two_panels_in_one_room_give_the_player_back_after_both(
     )
     other = await _second_entry(hass, hass_read_only_user.id)
     client = await hass_ws_client(hass, hass_read_only_access_token)
+    channels = [d for d in DESCRIPTORS if d["channel"] in ("volume", "media")]
     await client.send_json_auto_id(
-        _hello(["state", "events", "voice"]) | {"did": OTHER_DID}
+        _hello(["state", "events", "voice", "commands"])
+        | {"did": OTHER_DID, "channels": channels}
     )
     hello = await _receive(client)
     assert hello["success"], hello
     second = Panel(client, hello)
     assert (await second.configure())["success"]
+    assert (await second.send(_report(second.token, "full_begin", [])))["success"]
+    report = await second.send(
+        _report(
+            second.token,
+            "full_end",
+            [
+                {"channel": "volume", "state": "known", "value": 33},
+                {
+                    "channel": "media",
+                    "state": "known",
+                    "value": {"state": "playing", "muted": False},
+                },
+            ],
+        )
+    )
+    assert report["success"] and not report["result"]["rejected"], report
     await hass.async_block_till_done()
     speaker = Player("speaker")
     await _room(hass, satellite, speaker)
@@ -838,8 +906,22 @@ async def test_two_panels_in_one_room_give_the_player_back_after_both(
     )
     _reply(pipeline, follow_up=False)
 
+    player = er.async_get(hass).async_get_entity_id(
+        "media_player", "panel_assistant", f"{OTHER_DID}_media"
+    )
+    assert player and hass.states.get(player).state == "playing"
+    calls = async_capture_events(hass, EVENT_CALL_SERVICE)
     await _turn(panel)
+    assert speaker.level < LEVEL
+    assert all(
+        player not in call.data["service_data"].get("entity_id", [])
+        for call in calls
+        if call.data["domain"] == "media_player"
+    )
+    # The second satellite wins the next wake before the first finishes speaking.
     await _turn(second)
+    assert hass.states.get(other_satellite).state == "responding"
+    assert hass.states.get(player).attributes["volume_level"] == 0.33
     await _played(hass, panel)
     assert speaker.level < LEVEL
 
@@ -904,7 +986,6 @@ async def test_session_loss_settles_streamed_reply_and_restores_room(
     monkeypatch,
 ):
     """A streamed reply cut off by its session settles then, not at its drain."""
-    # Still playing when the newer turn starts, a few ms in; asserted below.
     monkeypatch.setitem(CLIPS, "long", _clip(1.5))
     token = hass_read_only_access_token
     panel, wire, _ = await _voice_panel(hass, hass_ws_client, token, wires)
@@ -940,10 +1021,10 @@ async def test_session_loss_settles_streamed_reply_and_restores_room(
     await _turn(replacement)
     assert hass.states.get(satellite).state == "responding"
     assert speaker.level < LEVEL
-    # The cut-off stream ends later and cannot end the newer turn.
+    # The cut-off stream ended with its session, and its end did not end the
+    # newer turn.
     voice_stream = async_get_voice_stream(hass)
-    assert voice_stream._playing, "the cut-off stream must outlast this point"
-    await _until(lambda: not voice_stream._playing, 15)
+    await _until(lambda: not voice_stream._playing, 2)
     await hass.async_block_till_done()
     assert hass.states.get(satellite).state == "responding"
     assert speaker.level < LEVEL
@@ -1267,3 +1348,35 @@ async def test_a_config_media_player_in_the_room_is_left_alone(
     await _played(hass, panel)
     assert speaker.level == LEVEL
     assert chime.changes == []
+
+
+async def test_an_owner_who_turns_ducking_off_keeps_the_rooms_players_as_they_are(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+) -> None:
+    panel, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    _reply(pipeline, follow_up=False)
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"next_step_id": "voice"}
+    )
+    assert flow["step_id"] == "voice"
+    done = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"duck_players": False}
+    )
+    assert done["type"] == "create_entry"
+
+    await _turn(panel)
+    await hass.async_block_till_done()
+    assert hass.states.get(satellite).state == "responding"
+    await _played(hass, panel)
+
+    assert speaker.level == LEVEL
+    assert speaker.changes == []

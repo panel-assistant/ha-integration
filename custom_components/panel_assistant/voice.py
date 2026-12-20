@@ -10,7 +10,9 @@ Three requests and one event kind carry it, all on the panel's session:
 - ``voice_configuration``: the panel reports its wake words, which are active,
   and the pipeline each one runs. Sent after hello and whenever they change.
 - ``voice_run``: a subscription for one conversation turn. Its result names a
-  binary handler; each binary frame is that handler's byte then PCM, and a
+  binary handler. An optional ``pipeline_id`` selects a saved Assist pipeline
+  or ``preferred`` for Home Assistant's preferred pipeline; a continued turn
+  repeats its selection. Each binary frame is that handler's byte then PCM, and a
   frame of only that byte ends the audio. Its events tell the panel to stop
   listening (``listen_end``), what speech-to-text heard (``transcript``, its
   ``text``), the reply as the agent writes it (``reply``, its ``text`` so far
@@ -28,8 +30,9 @@ Three requests and one event kind carry it, all on the panel's session:
   Assistant hands every pipeline one colour, kept for all panels, so a
   pipeline looks the same wherever it answers.
 - ``voice_stream_frame`` carries one Sendspin message from a panel granted
-  ``voice_stream_session``, and ``voice_stream_stop`` takes it off the stream
-  it names (see ``voice_stream.py``).
+  ``voice_stream_session``. ``voice_stream_ready`` admits audio after the
+  panel has reserved its speaker, and ``voice_stream_stop`` takes it off the
+  stream it names (see ``voice_stream.py``).
 
 A binary handler lives for one turn, never a session, because a connection has
 only 255 of them.
@@ -68,6 +71,7 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN
 from .repairs_microphone import async_reconcile_microphone_issue
 from .repairs_permission import async_reconcile_permission_issue_for_voice
+from .shared_settings import async_shared_settings
 from .transport_protocol import (
     _CONTROL_CHARACTERS,
     CAPABILITY_VOICE,
@@ -98,12 +102,15 @@ COMMAND_VOICE_PLAYED: Final = f"{DOMAIN}/voice_played"
 OUTCOME_STOPPED: Final = "stopped"
 COMMAND_VOICE_STREAM_FRAME: Final = f"{DOMAIN}/voice_stream_frame"
 COMMAND_VOICE_STREAM_RESET: Final = f"{DOMAIN}/voice_stream_reset"
+COMMAND_VOICE_STREAM_READY: Final = f"{DOMAIN}/voice_stream_ready"
 COMMAND_VOICE_STREAM_STOP: Final = f"{DOMAIN}/voice_stream_stop"
 EVENT_VOICE_ANNOUNCE: Final = "voice_announce"
 EVENT_VOICE_COLORS: Final = "voice_colors"
 
 ERR_VOICE_UNAVAILABLE: Final = "voice_unavailable"
 ERR_VOICE_STREAM_UNAVAILABLE: Final = "voice_stream_unavailable"
+ERR_PIPELINE_NOT_FOUND: Final = "pipeline_not_found"
+PREFERRED_PIPELINE: Final = "preferred"
 
 MAX_WAKE_WORDS: Final = 32
 # A turn whose audio stops arriving without its end frame ends here, so a
@@ -178,6 +185,19 @@ class VoiceConfiguration:
     pipelines: Mapping[str, str]
     # Absent from panels that predate the microphone check.
     microphone: MicrophoneCheck | None = None
+    # Whether the values are Panel Assistant's central voice settings rather
+    # than the panel's own; False from panels that cannot follow them.
+    central: bool = False
+    # Central wake words the panel does not hold yet (a model still installing).
+    missing: tuple[str, ...] = ()
+
+    @property
+    def listening(self) -> tuple[str, ...]:
+        """The active wake words the panel holds, so can listen for."""
+        held = {word.id for word in self.wake_words}
+        return tuple(
+            wake_word_id for wake_word_id in self.active if wake_word_id in held
+        )
 
     def phrase(self, wake_word_id: str | None) -> str | None:
         """Return the phrase of one wake word."""
@@ -228,7 +248,8 @@ def _microphone(value: Any) -> MicrophoneCheck | None:
 
 def _configuration_consistent(msg: dict[str, Any]) -> dict[str, Any]:
     ids = [item["id"] for item in msg["wake_words"]]
-    if len(set(ids)) != len(ids) or not set(msg["active"]) <= set(ids):
+    # A central wake word still installing is active but not held yet.
+    if len(set(ids)) != len(ids) or not set(msg["active"]) <= {*ids, *msg["missing"]}:
         raise vol.Invalid("active wake words must be among the available ones")
     return msg
 
@@ -245,6 +266,8 @@ VOICE_CONFIGURATION_SCHEMA: Final = vol.All(
             vol.Required("active"): _bounded_list(MAX_WAKE_WORDS, _code),
             vol.Optional("pipelines", default=dict): _pipelines,
             vol.Optional("microphone", default=None): _microphone,
+            vol.Optional("central", default=False): bool,
+            vol.Optional("missing", default=list): _bounded_list(MAX_WAKE_WORDS, _code),
         },
         extra=vol.REMOVE_EXTRA,
     ),
@@ -258,9 +281,10 @@ VOICE_RUN_SCHEMA: Final = vol.Schema(
         # The wake word that started this turn; null when it continues a
         # conversation or follows an announcement.
         vol.Optional("wake_word_id", default=None): vol.Any(None, _code),
-        # A later turn of the same conversation: the wake word still names the
-        # pipeline, but nobody said it again.
+        # A later turn of the same conversation repeats its pipeline selection
+        # or wake word ID without speaking the wake phrase again.
         vol.Optional("continued", default=False): bool,
+        vol.Optional("pipeline_id"): vol.All(_plain_string(64), vol.Match(r"\s*\S")),
     },
     extra=vol.REMOVE_EXTRA,
 )
@@ -302,6 +326,10 @@ VOICE_STREAM_STOP_SCHEMA: Final = vol.Schema(
         vol.Required("stream_id"): vol.Match(STREAM_ID_PATTERN),
     },
     extra=vol.REMOVE_EXTRA,
+)
+
+VOICE_STREAM_READY_SCHEMA: Final = VOICE_STREAM_STOP_SCHEMA.extend(
+    {vol.Required("type"): COMMAND_VOICE_STREAM_READY}
 )
 
 VOICE_PLAYED_SCHEMA: Final = vol.Schema(
@@ -396,6 +424,7 @@ class VoiceRun:
     wake_word_id: str | None
     continued: bool
     audio: asyncio.Queue[bytes | None]
+    pipeline_id: str | None = None
 
     @callback
     def send(self, event: dict[str, Any]) -> None:
@@ -462,6 +491,8 @@ def ws_voice_configuration(
         active=tuple(msg["active"]),
         pipelines=msg["pipelines"],
         microphone=msg["microphone"],
+        central=msg["central"],
+        missing=tuple(msg["missing"]),
     )
     async_get_sessions(hass).mark_changed(session)
     if (entry := hass.config_entries.async_get_entry(session.entry_id)) is not None:
@@ -469,6 +500,8 @@ def ws_voice_configuration(
         if switched:
             async_reconcile_permission_issue_for_voice(hass, entry)
         async_get_shared_wake_words(hass).converge(entry.entry_id)
+        if (shared := async_shared_settings(hass)) is not None:
+            shared.voice_reported(session)
     connection.send_result(msg["id"], {})
 
 
@@ -483,6 +516,16 @@ def ws_voice_run(
     if (entry := satellite.platform.config_entry) is None:
         connection.send_error(
             msg["id"], ERR_VOICE_UNAVAILABLE, "The satellite has no entry."
+        )
+        return
+    pipeline_id = msg.get("pipeline_id")
+    if (
+        pipeline_id is not None
+        and pipeline_id != PREFERRED_PIPELINE
+        and not satellite.has_pipeline(pipeline_id)
+    ):
+        connection.send_error(
+            msg["id"], ERR_PIPELINE_NOT_FOUND, "No such Assist pipeline."
         )
         return
     audio: asyncio.Queue[bytes | None] = asyncio.Queue(MAX_QUEUED_FRAMES)
@@ -515,7 +558,14 @@ def ws_voice_run(
             registered = False
             unregister_handler()
 
-    run = VoiceRun(connection, msg["id"], msg["wake_word_id"], msg["continued"], audio)
+    run = VoiceRun(
+        connection,
+        msg["id"],
+        msg["wake_word_id"],
+        msg["continued"],
+        audio,
+        pipeline_id=pipeline_id,
+    )
     task = entry.async_create_background_task(
         hass, satellite.async_run(run), f"{satellite.entity_id}_voice_run"
     )
@@ -596,6 +646,19 @@ async def ws_voice_stream_reset(
     connection.send_result(msg["id"], {})
 
 
+@callback
+@websocket_command(vol.All(VOICE_STREAM_READY_SCHEMA))
+def ws_voice_stream_ready(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Mark the named stream ready on the panel's current audio connection."""
+    if (found := _stream_session(hass, connection, msg)) is None:
+        return
+    voice_stream, token = found
+    voice_stream.mark_speaker_ready(token, msg["stream_id"])
+    connection.send_result(msg["id"], {})
+
+
 @websocket_command(vol.All(VOICE_STREAM_STOP_SCHEMA))
 @async_response
 async def ws_voice_stream_stop(
@@ -616,6 +679,7 @@ def async_setup_voice(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_voice_run)
     websocket_api.async_register_command(hass, ws_voice_played)
     websocket_api.async_register_command(hass, ws_voice_stream_frame)
+    websocket_api.async_register_command(hass, ws_voice_stream_ready)
     websocket_api.async_register_command(hass, ws_voice_stream_stop)
     websocket_api.async_register_command(hass, ws_voice_stream_reset)
 

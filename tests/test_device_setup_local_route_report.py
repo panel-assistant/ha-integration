@@ -12,6 +12,7 @@ tests use.
 from __future__ import annotations
 
 import asyncio
+import base64
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -26,20 +27,17 @@ from custom_components.panel_assistant import (
     local_adb_bootstrap,
     provisioning,
 )
+from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.support_report import SUPPORT_REPORT_SEND_URL
 
-from .test_deferred_admin import PACKAGE, panel  # noqa: F401
+from .test_deferred_admin import panel  # noqa: F401
 from .test_device_setup_network_fallback import (
     _answer_session,
     _confirm_with_session,
     _local_session_panel,
-    _shell_reply,
-)
-from .test_device_setup_trigger import (  # noqa: F401
     _open_setup_repair,
-    _shell_answer,
-    sent,
 )
+from .test_device_setup_trigger import _shell_answer, sent  # noqa: F401
 from .test_transport import WsClientFactory
 
 NOT_READY = {
@@ -100,29 +98,30 @@ async def test_recovery_that_never_answers_after_the_bootstrap_is_named(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     flow = await _open_setup_repair(hass, panel.entry)
-    await flow.async_step_init()
     monkeypatch.setattr(
         local_adb_bootstrap, "async_bootstrap", AsyncMock(return_value=outcome)
     )
 
     async def recovery_never_ready(event: dict[str, Any]) -> None:
         if event["op"] == "adb.ready":
-            await connected.answer(event, "applied", result=NOT_READY)
+            await connected.reply(event, "applied", result=NOT_READY)
             return
         assert event["op"] == "adb.prepare"
-        await connected.answer(
+        if event["args"]:
+            # An app without leases: the plain prepare follows.
+            await connected.reply(event, "refused", code="invalid_value")
+            return
+        await connected.reply(
             event,
             "applied",
             result={
-                "path": f"/data/user/0/{PACKAGE}/cache/adb-recovery/helper-{SHA}",
+                "path": f"/data/user/0/{PACKAGE_ID}/cache/adb-recovery/helper-{SHA}",
                 "sha256": SHA,
                 "build_id": BUILD,
             },
         )
 
-    result = await _confirm_with_session(
-        hass, flow, connected, recovery_never_ready, []
-    )
+    result = await _confirm_with_session(flow, connected, recovery_never_ready, [])
     assert result["type"] == "form"
     body = await _sent_report(hass, flow, aioclient_mock)
     note = (
@@ -183,22 +182,24 @@ async def test_a_recovery_helper_that_exits_at_once_is_not_reported_launched(
         nonlocal readiness_polls
         if event["op"] == "adb.ready":
             readiness_polls += 1
-            await connected.answer(event, "applied", result=NOT_READY)
+            await connected.reply(event, "applied", result=NOT_READY)
             return
         assert event["op"] == "adb.prepare"
-        await connected.answer(
+        if event["args"]:
+            # An app without leases: the plain prepare follows.
+            await connected.reply(event, "refused", code="invalid_value")
+            return
+        await connected.reply(
             event,
             "applied",
             result={
-                "path": f"/data/user/0/{PACKAGE}/cache/adb-recovery/helper-{SHA}",
+                "path": f"/data/user/0/{PACKAGE_ID}/cache/adb-recovery/helper-{SHA}",
                 "sha256": SHA,
                 "build_id": BUILD,
             },
         )
 
-    result = await _confirm_with_session(
-        hass, flow, connected, recovery_never_ready, []
-    )
+    result = await _confirm_with_session(flow, connected, recovery_never_ready, [])
     assert result["type"] == "form"
     body = await _sent_report(hass, flow, aioclient_mock)
     note = (
@@ -208,11 +209,9 @@ async def test_a_recovery_helper_that_exits_at_once_is_not_reported_launched(
     )
     assert f"device_setup.newest_attempt.local_route: {note}" in body
     assert "network bootstrap: launched" not in body
-    # Network ADB worked: the owner is not sent to its settings.
-    assert result["description_placeholders"]["reason"] == (
-        "The panel's recovery helper stopped as soon as it started. "
-        "Select Submit to try again; if it stops again, send the support report."
-    )
+    # Network ADB worked: the owner is not sent to check the connection, and
+    # is told the helper stopped at once.
+    assert result["errors"] == {"base": "panel_recovery_refused"}
     # Nothing was launched, so nothing is polled for or run again.
     assert readiness_polls == 1
     assert len(bootstraps) == 1
@@ -237,13 +236,12 @@ async def test_a_bootstrap_network_adb_cannot_reach_is_named(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     flow = await _open_setup_repair(hass, panel.entry)
-    await flow.async_step_init()
     ops: list[str] = []
 
     async def recovery_not_ready(event: dict[str, Any]) -> None:
-        await connected.answer(event, "applied", result=NOT_READY)
+        await connected.reply(event, "applied", result=NOT_READY)
 
-    result = await _confirm_with_session(hass, flow, connected, recovery_not_ready, ops)
+    result = await _confirm_with_session(flow, connected, recovery_not_ready, ops)
     assert result["type"] == "form"
     assert [op for op in ops if op != "snapshot"] == ["adb.ready"]
     body = await _sent_report(hass, flow, aioclient_mock)
@@ -269,15 +267,14 @@ async def test_a_refused_readiness_request_names_its_code(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     flow = await _open_setup_repair(hass, panel.entry)
-    await flow.async_step_init()
     monkeypatch.setattr(
         adb_protocol.AdbDeviceAsync, "connect", AsyncMock(return_value=False)
     )
 
     async def refuse(event: dict[str, Any]) -> None:
-        await connected.answer(event, "refused", code="unknown_command")
+        await connected.reply(event, "refused", code="unknown_command")
 
-    await _confirm_with_session(hass, flow, connected, refuse, [])
+    await _confirm_with_session(flow, connected, refuse, [])
     body = await _sent_report(hass, flow, aioclient_mock)
     assert (
         "events[0].local_route: adb.ready: refused unknown_command; "
@@ -304,11 +301,10 @@ async def test_a_request_the_session_never_answered_names_its_cause(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     flow = await _open_setup_repair(hass, panel.entry)
-    await flow.async_step_init()
 
     async def close_under_the_shell(event: dict[str, Any]) -> None:
         if event["op"] == "adb.ready":
-            await connected.answer(
+            await connected.reply(
                 event,
                 "applied",
                 result={"ready": True, "managed": True, "recovery_hold": False},
@@ -317,7 +313,7 @@ async def test_a_request_the_session_never_answered_names_its_cause(
         assert event["op"] == "adb.shell"
         await connected.client.close()
 
-    await _confirm_with_session(hass, flow, connected, close_under_the_shell, [])
+    await _confirm_with_session(flow, connected, close_under_the_shell, [])
     body = await _sent_report(hass, flow, aioclient_mock)
     assert "events[0].route: network" in body
     assert (
@@ -341,27 +337,36 @@ async def test_a_step_that_fails_after_the_route_opened_is_named(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     flow = await _open_setup_repair(hass, panel.entry)
-    await flow.async_step_init()
     shells: list[str] = []
 
     async def fail_after_identity(event: dict[str, Any]) -> None:
         if event["op"] == "adb.ready":
-            await connected.answer(
+            await connected.reply(
                 event,
                 "applied",
                 result={"ready": True, "managed": True, "recovery_hold": False},
             )
             return
+        assert event["op"] == "adb.shell"
         command = event["args"]["command"]
         shells.append(command)
         # The route's identity proof is two shells; the pass's own fails.
         answer = _shell_answer(command) if len(shells) <= 2 else None
         if answer is None:
-            await connected.answer(event, "failed", code="failed")
+            await connected.reply(event, "failed", code="failed")
             return
-        await connected.answer(event, "applied", result=_shell_reply(answer))
+        await connected.reply(
+            event,
+            "applied",
+            result={
+                "stdout_b64": base64.b64encode(answer.encode()).decode(),
+                "exit_code": 0,
+                "timed_out": False,
+                "truncated": False,
+            },
+        )
 
-    await _confirm_with_session(hass, flow, connected, fail_after_identity, [])
+    await _confirm_with_session(flow, connected, fail_after_identity, [])
     assert len(shells) == 3
     body = await _sent_report(hass, flow, aioclient_mock)
     assert "events[0].route: local" in body
@@ -388,6 +393,15 @@ def test_a_helper_refusal_reaches_the_note_only_as_a_code() -> None:
         )
 
 
+def _shell_reply(answer: str) -> dict[str, Any]:
+    return {
+        "stdout_b64": base64.b64encode(answer.encode()).decode(),
+        "exit_code": 0,
+        "timed_out": False,
+        "truncated": False,
+    }
+
+
 async def test_a_pin_the_bootstrap_could_not_use_keeps_its_code(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -404,7 +418,6 @@ async def test_a_pin_the_bootstrap_could_not_use_keeps_its_code(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     flow = await _open_setup_repair(hass, panel.entry)
-    await flow.async_step_init()
     monkeypatch.setattr(
         install_network,
         "async_pin_entry_target",
@@ -416,9 +429,9 @@ async def test_a_pin_the_bootstrap_could_not_use_keeps_its_code(
     )
 
     async def recovery_not_ready(event: dict[str, Any]) -> None:
-        await connected.answer(event, "applied", result=NOT_READY)
+        await connected.reply(event, "applied", result=NOT_READY)
 
-    await _confirm_with_session(hass, flow, connected, recovery_not_ready, [])
+    await _confirm_with_session(flow, connected, recovery_not_ready, [])
     body = await _sent_report(hass, flow, aioclient_mock)
     assert (
         "events[0].local_route: adb.ready: ready false, build none; network "
@@ -447,19 +460,20 @@ async def test_an_operation_stopped_by_an_approval_after_the_route_opened_says_s
 
     async def approve_identity_then_ask(event: dict[str, Any]) -> None:
         if event["op"] == "adb.ready":
-            await connected.answer(
+            await connected.reply(
                 event,
                 "applied",
                 result={"ready": True, "managed": True, "recovery_hold": False},
             )
             return
+        assert event["op"] == "adb.shell"
         command = event["args"]["command"]
         shells.append(command)
         answer = _shell_answer(command) if len(shells) <= 2 else None
         if answer is None:
-            await connected.answer(event, "pending_approval")
+            await connected.reply(event, "pending_approval")
             return
-        await connected.answer(event, "applied", result=_shell_reply(answer))
+        await connected.reply(event, "applied", result=_shell_reply(answer))
 
     responder = asyncio.create_task(
         _answer_session(connected, approve_identity_then_ask, [])
@@ -486,14 +500,18 @@ def _prepared_helper(connected: Any) -> Any:
 
     async def answer(event: dict[str, Any]) -> None:
         if event["op"] == "adb.ready":
-            await connected.answer(event, "applied", result=NOT_READY)
+            await connected.reply(event, "applied", result=NOT_READY)
             return
         assert event["op"] == "adb.prepare"
-        await connected.answer(
+        if event["args"]:
+            # An app without leases: the plain prepare follows.
+            await connected.reply(event, "refused", code="invalid_value")
+            return
+        await connected.reply(
             event,
             "applied",
             result={
-                "path": f"/data/user/0/{PACKAGE}/cache/adb-recovery/helper-{SHA}",
+                "path": f"/data/user/0/{PACKAGE_ID}/cache/adb-recovery/helper-{SHA}",
                 "sha256": SHA,
                 "build_id": BUILD,
             },
@@ -523,13 +541,13 @@ async def test_a_rooted_panel_whose_su_refuses_the_adb_shell_finishes_setup(
     await flow.async_step_init()
 
     result = await _confirm_with_session(
-        hass, flow, connected, _prepared_helper(connected), []
+        flow, connected, _prepared_helper(connected), []
     )
     assert result["type"] == "create_entry"
     # Every su form was asked, then the pass claimed the admin over network ADB.
     assert panel.state.su_asked == 5
     assert (panel.directory / "calls").read_text().splitlines() == [
-        f"set-active-admin {PACKAGE}/{PACKAGE}.platform.PanelDeviceAdminReceiver"
+        f"set-active-admin {PACKAGE_ID}/{PACKAGE_ID}.platform.PanelDeviceAdminReceiver"
     ]
     await hass.config_entries.async_unload(panel.entry.entry_id)
 
@@ -553,7 +571,7 @@ async def test_a_try_after_su_refused_the_adb_shell_says_why_no_bootstrap_ran(
     await flow.async_step_init()
 
     result = await _confirm_with_session(
-        hass, flow, connected, _prepared_helper(connected), []
+        flow, connected, _prepared_helper(connected), []
     )
     assert result["type"] == "form"
     tries = device_setup.recent_tries(panel.entry.entry_id)
@@ -586,7 +604,7 @@ async def test_a_root_posture_nobody_can_classify_is_still_refused_and_named(
     await flow.async_step_init()
 
     result = await _confirm_with_session(
-        hass, flow, connected, _prepared_helper(connected), []
+        flow, connected, _prepared_helper(connected), []
     )
     assert result["type"] == "form"
     assert not (panel.directory / "calls").exists()
@@ -653,7 +671,10 @@ async def test_polls_ask_a_refused_su_once_on_a_panel_recorded_as_rooted(
     The first poll restarts recovery and su refuses the shell; later polls in
     the same panel session leave it alone instead of asking every few minutes.
     """
-    from custom_components.panel_assistant.const import CONF_DEVICE_SETUP
+    from custom_components.panel_assistant.const import (
+        CONF_DEVICE_SETUP,
+        CONF_DEVICE_SETUP_OWED,
+    )
 
     from .test_device_setup_trigger import RECORDED
 
@@ -661,13 +682,26 @@ async def test_polls_ask_a_refused_su_once_on_a_panel_recorded_as_rooted(
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
-    hass.config_entries.async_update_entry(
-        panel.entry,
-        data={**panel.entry.data, CONF_DEVICE_SETUP: {**RECORDED, "root": True}},
-    )
-    responder = asyncio.create_task(
-        _answer_session(connected, _prepared_helper(connected), [])
-    )
+    data = {**panel.entry.data, CONF_DEVICE_SETUP: {**RECORDED, "root": True}}
+    data.pop(CONF_DEVICE_SETUP_OWED, None)
+    hass.config_entries.async_update_entry(panel.entry, data=data)
+    prepared = _prepared_helper(connected)
+
+    async def answer(event: dict[str, Any]) -> None:
+        if event["op"] != "recovery.observe":
+            await prepared(event)
+            return
+        await connected.reply(
+            event,
+            "applied",
+            result={
+                "boot_id": "11111111-1111-4111-8111-111111111111",
+                "uptime": panel.state.now,
+                "home": f"{PACKAGE_ID}/.DashboardActivity",
+            },
+        )
+
+    responder = asyncio.create_task(_answer_session(connected, answer, []))
     try:
         async with asyncio.timeout(20):
             coordinator = panel.entry.runtime_data.coordinator
@@ -680,3 +714,38 @@ async def test_polls_ask_a_refused_su_once_on_a_panel_recorded_as_rooted(
     finally:
         responder.cancel()
         await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+@pytest.mark.parametrize("su_present", [False, True], ids=["rootless", "su-refused"])
+async def test_setup_after_a_su_refusal_finishes_on_the_bootstraps_connection(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    su_present: bool,
+) -> None:
+    """One admitted network connection, as on a rootless panel."""
+    from .test_device_setup_network_fallback import (
+        _needs_bootstrap,
+        _probe_through_real_provisioning,
+    )
+
+    _probe_through_real_provisioning(monkeypatch, panel)
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    if su_present:
+        panel.state.posture = {"su_lines": ["present"], "debuggable": "1"}
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+
+    result = await _confirm_with_session(
+        flow, connected, _needs_bootstrap(connected), []
+    )
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+    assert result["type"] == "create_entry"
+    assert panel.state.su_asked == (5 if su_present else 0)
+    assert (panel.state.connections, panel.state.closes) == (1, 1)

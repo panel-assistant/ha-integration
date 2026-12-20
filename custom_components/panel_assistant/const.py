@@ -1,6 +1,7 @@
 """Constants for the ha-paneld integration."""
 
 import json
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -9,6 +10,10 @@ from yarl import URL
 from .build import INTEGRATION_BUILD
 
 DOMAIN = "panel_assistant"
+# When this code was first imported in this Home Assistant run: the package
+# imports this module before any of its config flows can add a panel, so a
+# panel added since was added in this run (panel_updates' new-install test).
+LOADED_AT: float = time.time()
 # One definition of this integration's public version: its own manifest.
 INTEGRATION_VERSION: str = json.loads(
     (Path(__file__).parent / "manifest.json").read_text(encoding="utf-8")
@@ -20,6 +25,10 @@ INTEGRATION_VERSION: str = json.loads(
 PROTOCOL_MIN = 5
 PROTOCOL_MAX = 5
 REQUIRED_APP_VERSION = "1.0.0-rc1"
+# The app build released with this Panel Assistant (version name, versionCode),
+# which "Update panels automatically" installs. Set by the release that pairs
+# the two; None, as between releases, installs nothing automatically.
+PAIRED_APP: tuple[str, int] | None = None
 
 # Every outward link goes through the site's own redirect rather than a page
 # path, so pages can move. The version and build travel with it, so a later
@@ -73,6 +82,7 @@ MIN_ANDROID_INTEGER = -(2**31)
 MAX_ANDROID_INTEGER = 2**31 - 1
 MAX_ZIGBEE_CPU_PERCENT = 1000
 
+HAND_BACK_HOME_PATH = "/api/v1/hand-back-home"
 HEALTH_PATH = "/api/v1/health"
 STATUS_PATH = "/api/v1/status"
 INSTALL_STATUS_PATH = "/api/v1/install/status"
@@ -93,11 +103,16 @@ CONFIG_PATH = "/api/v1/config"
 # administrator's Repairs confirmation changes it; the entry's identity does not
 # change.
 CONF_TRANSPORT_USER_ID = "transport_user_id"
+# The verified installation identity eligible for first-setup account handoff.
+CONF_LOCAL_ACCOUNT_SETUP_DID = "local_account_setup_did"
+CONF_LOCAL_ACCOUNT_REFRESH_ID = "local_account_refresh_id"
+CONF_REST_API_FALLBACK = "rest_api_fallback"
+CONF_SESSION_WRITES = "session_writes"
 # The entry option that chose who owned a panel's entities while MQTT could.
 # Nothing reads it; the entry migration to minor version 2 drops it.
 CONF_AUTHORITY = "authority"
-# A stable integration may admit prerelease panel builds for this panel only.
-CONF_PRERELEASE_PANEL_BUILDS = "prerelease_panel_builds"
+# Off: a voice turn leaves the other media players in the panel's area alone.
+CONF_DUCK_PLAYERS = "duck_players"
 # The entry data key holding the record Panel Assistant 0.9.0 and earlier wrote
 # when they moved a panel's entities off MQTT: which entities moved, and whether
 # the move completed. Only read now.
@@ -113,9 +128,9 @@ DEVICE_SETUP_ADOPT = "adopt"
 # update ("update"), and removed when its device setup pass finishes. An entry
 # without it never gets the pass unless the owner confirms its Repair.
 CONF_DEVICE_SETUP_OWED = "device_setup_owed"
-# The build a failed update named, kept when the owner clears its Repair before
-# the panel is seen on it: the update is not confirmed, so the pass it owes
-# waits for that build. Removed with the debt, or when a new operation owes it.
+# The build of an update whose Repair the owner cleared before Home Assistant
+# confirmed it: {"target_version", "observed_before"}, as its failure report
+# saved them. The pass that update owes waits until the panel runs that build.
 CONF_DEVICE_SETUP_AWAITS = "device_setup_awaits"
 # The WebView transaction (its request id) the panel reported when the owner
 # cleared a Repair for an unfinished WebView step alone. That transaction does

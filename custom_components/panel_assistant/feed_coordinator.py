@@ -112,7 +112,9 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
             return apk
         try:
             apk = await async_download_build(
-                async_get_clientsession(self.hass), feed_release_artifact(build)
+                self.hass,
+                async_get_clientsession(self.hass),
+                feed_release_artifact(build),
             )
         except BuildFeedError:
             _LOGGER.warning(
@@ -157,7 +159,7 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
             if apk is None or len(apk) != build.apk_size:
                 try:
                     apk = await async_download_build(
-                        session, feed_release_artifact(build)
+                        self.hass, session, feed_release_artifact(build)
                     )
                 except BuildFeedError:
                     _LOGGER.warning(
@@ -211,16 +213,21 @@ class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
         )
 
     def artifact_for(
-        self, package_id: str, *, allow_prerelease: bool | None = None
+        self,
+        package_id: str,
+        *,
+        allow_prerelease: bool | None = None,
+        version: str | None = None,
     ) -> ReleaseArtifact | None:
-        """Return the newest authenticated compatible APK for this policy."""
+        """Return the newest authenticated compatible APK, optionally by version."""
         if allow_prerelease is None:
             allow_prerelease = prereleases_allowed()
         return max(
             (
                 candidate
                 for candidate in self.candidates_for(package_id)
-                if build_allowed(
+                if (version is None or candidate.version == version)
+                and build_allowed(
                     candidate.version,
                     candidate.protocol_min,
                     candidate.protocol_max,

@@ -52,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "502dc6575cdd214a3cc0890ea3594e60758c8b97"
-_ANDROID_PRODUCER_REVISION = "ee410bb55a56a028ffc007f1629d7764a0256b82"
+_ANDROID_PRODUCER_REVISION = "6bbaa9b4636e38334b94f6c3e0ce7d7574f338c9"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "a1108b62ef055fb6de28146b1cd94b054b5aa9a46e1602f5a2513075b4c5d625"
+        == "180243318d5cc12f0e1b9136ac8e875f715ad5fa04903619dc3523601f937920"
     )
 
 
@@ -238,6 +238,8 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         if entry["translation_key"] not in described
     }
     assert missing == {
+        # New in Bluetooth proxy v1; the pinned Android export predates it.
+        "bluetooth_proxy",
         "self_update",
         "update_channel",
         "companion_auto_update",
@@ -273,6 +275,8 @@ _SAMPLES: dict[str, list[Any]] = {
 
 # The value type each sensor the app describes carries.
 _SENSOR_KINDS = {
+    "battery_health": "option",
+    "battery_status": "option",
     "diag_boot": "timestamp",
     "diag_ip": "text",
     "diag_wifi_ssid": "text",
@@ -280,6 +284,8 @@ _SENSOR_KINDS = {
     "zigbee_gateway_health": "option",
     **dict.fromkeys(
         (
+            "battery_level",
+            "battery_temperature",
             "diag_cpu",
             "diag_memory",
             "diag_soc_temp",
@@ -289,6 +295,7 @@ _SENSOR_KINDS = {
             "illuminance",
             "proximity_level",
             "room_humidity",
+            "room_noise_level",
             "room_temp",
             "temperature",
         ),
@@ -655,7 +662,6 @@ def test_every_raised_exception_and_issue_has_english_text() -> None:
     """A translated error or Repairs issue can never ship without its words."""
     keys = _raised_translation_keys()
 
-    assert "mqtt_panel_needs_090" in keys["exceptions"]
     assert "health_update_failed" in keys["exceptions"]
     assert "update_busy" in keys["exceptions"]
     assert keys["issues"], "No raised Repairs issues were discovered"
@@ -688,3 +694,26 @@ def test_command_error_keys_are_the_integrations_own() -> None:
 def test_every_command_error_has_english_text(key: str) -> None:
     """A command outcome can never raise an untranslated error."""
     assert str(ENGLISH["exceptions"].get(key, {}).get("message", "")).strip(), key
+
+
+APP_MANAGE_REPLIES = {
+    "command_result_manage_local_adb_unavailable": "local_adb_unavailable",
+    "command_result_manage_local_adb_busy": "busy",
+    "command_result_manage_backup_store_unsupported": "unsupported",
+    "command_result_manage_backup_invalid_request": "invalid-request",
+    "command_result_manage_backup_session_closed": "session_closed",
+    "command_result_manage_backup_changed": "changed",
+    "command_result_manage_backup_busy": "busy",
+    "command_result_manage_backup_local_recovery_required": "local-recovery-required",
+    "command_result_manage_backup_blob_unavailable": "blob-unavailable",
+}
+
+
+def test_app_manage_replies_carry_a_contract_code_and_their_reason() -> None:
+    vectors = {v["name"]: v for v in VECTORS["messages"]}
+    assert not set(APP_MANAGE_REPLIES) - set(vectors)
+    for name, reason in APP_MANAGE_REPLIES.items():
+        message = vectors[name]["message"]
+        transport_protocol.COMMAND_RESULT_SCHEMA(message)
+        assert message["code"] in transport_protocol.OUTCOME_CODES, name
+        assert message["result"]["code"] == reason, name

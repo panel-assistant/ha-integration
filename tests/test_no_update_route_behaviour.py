@@ -9,11 +9,14 @@ other two leave a panel accused of something that is no longer true.
 import asyncio
 from dataclasses import replace
 from datetime import timedelta
-from unittest.mock import AsyncMock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import update_route
@@ -23,10 +26,16 @@ from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
 )
+from custom_components.panel_assistant.repairs_failure import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
+from custom_components.panel_assistant.transport_sessions import (
+    PanelSession,
+    async_get_sessions,
+)
+from custom_components.panel_assistant.update_route import ROUTE_UNAVAILABLE_ATTRIBUTE
 from tests.test_repair_links import assert_repair_links
 from tests.test_update_adb_route import route as route
 
@@ -110,7 +119,6 @@ async def test_a_panel_that_can_install_for_itself_again_is_let_off(
 
     assert route.entity._has_install_route()
     assert _issue(hass, entry) is None
-    assert "update_unavailable_reason" not in route.entity.extra_state_attributes
 
 
 async def test_a_rootless_panel_that_installs_its_own_update_has_a_route(
@@ -136,7 +144,6 @@ async def test_a_rootless_panel_that_installs_its_own_update_has_a_route(
     await route.entity._async_refresh_route()
 
     assert route.entity._has_install_route()
-    assert route.entity._legacy_api_ready_key is not None
     assert _issue(hass, entry) is None
 
 
@@ -173,6 +180,203 @@ async def test_an_unreachable_panel_is_not_accused_of_losing_its_route(
     route.entity._handle_coordinator_update()
     await hass.async_block_till_done(wait_background_tasks=True)
 
+    assert _issue(hass, entry) is None
+
+
+def _managing_session(route) -> PanelSession:
+    """A live session that carries management, as a connected 1.0 app's does."""
+    health = route.entity.coordinator.data.health
+    return PanelSession(
+        entry_id=route.entry.entry_id,
+        did="a" * 64,
+        token="session-a",
+        connection=SimpleNamespace(subscriptions={}, send_message=MagicMock()),
+        subscription_id=1,
+        user_id="owner",
+        app_version=health.version,
+        app_version_code=health.version_code,
+        contract_digest="c" * 64,
+        capabilities=frozenset({"management"}),
+        descriptors={},
+        opened_at=dt_util.utcnow(),
+    )
+
+
+_ADDRESS, _SESSION = "address", "session"
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [
+        pytest.param([(_ADDRESS, None), (_ADDRESS, "api")], id="address"),
+        pytest.param([(_SESSION, None), (_SESSION, "api")], id="session"),
+        pytest.param(
+            [(_ADDRESS, None), (_ADDRESS, "none"), (_ADDRESS, "api")],
+            id="address-lost-then-api",
+        ),
+        pytest.param(
+            [(_ADDRESS, None), (_ADDRESS, "none"), (_SESSION, "api")],
+            id="lost-then-api-once-a-session-manages",
+        ),
+        pytest.param(
+            [(_ADDRESS, None), (_ADDRESS, "none"), (_ADDRESS, None), (_ADDRESS, "api")],
+            id="address-lost-then-unread",
+        ),
+        pytest.param(
+            [(_SESSION, None), (_SESSION, "none"), (_SESSION, None), (_SESSION, "api")],
+            id="session-none-then-unread",
+        ),
+        pytest.param(
+            [(_ADDRESS, None), (_ADDRESS, "none"), (_SESSION, None), (_SESSION, "api")],
+            id="lost-then-unread-once-a-session-manages",
+        ),
+        pytest.param(
+            [
+                (_ADDRESS, None),
+                (_ADDRESS, "none"),
+                (_SESSION, None),
+                (_ADDRESS, None),
+                (_ADDRESS, "api"),
+            ],
+            id="lost-then-unread-after-the-session-ends",
+        ),
+        pytest.param(
+            [
+                (_ADDRESS, None),
+                (_ADDRESS, "none"),
+                (_ADDRESS, "unread, check raises"),
+                (_ADDRESS, "api"),
+            ],
+            id="lost-then-unread-and-the-check-raises",
+        ),
+    ],
+)
+async def test_an_unread_status_neither_offers_nor_accuses_until_a_poll_reads_it(
+    route, hass: HomeAssistant, steps: list[tuple[str, str | None]]
+) -> None:
+    """Every app this integration admits reports its install capability.
+
+    A poll that could not read the status leaves the route unknown: no update
+    is offered that the install would refuse, no Repair accuses the panel and
+    no reason is shown. The next poll that reads the status settles all three.
+    A route already found lost keeps its Repair through an unread poll, but
+    not its reason, whatever carries the panel and however the check ends,
+    and both go once the panel can install for itself again.
+    """
+    entry = _entry(hass)
+    route.probe_target.return_value = InstallTargetProbe(
+        state=InstallTargetState.ADB_UNAUTHORIZED
+    )
+    route.client.async_discard_apk = AsyncMock()
+    sessions = async_get_sessions(hass)
+    session = _managing_session(route)
+    readable = route.entity.coordinator.data
+    failure_issue = panel_failure_issue_id(f"update:{entry.entry_id}")
+
+    async def poll(carrier: str, read: str | None) -> str | None:
+        if carrier == _SESSION and sessions.get(entry.entry_id) is None:
+            sessions.open(session)
+        elif carrier == _ADDRESS and sessions.get(entry.entry_id) is not None:
+            sessions.close(session, "connection_lost")
+        capability = read if read in ("api", "none") else None
+        route.entity.coordinator.data = replace(
+            readable,
+            status=None
+            if capability is None
+            else PanelStatus(
+                warning_count=0, capability_count=0, install_capability=capability
+            ),
+            status_error="unavailable" if capability is None else None,
+        )
+        with patch.object(
+            route.entity._offer.feed,
+            "async_verify_build",
+            AsyncMock(side_effect=HomeAssistantError("check failed"))
+            if read == "unread, check raises"
+            else route.entity._offer.feed.async_verify_build,
+        ):
+            route.entity._handle_coordinator_update()
+            await hass.async_block_till_done(wait_background_tasks=True)
+        return capability
+
+    await poll(*steps[0])
+
+    assert route.entity.latest_version == route.entity.installed_version
+    assert ROUTE_UNAVAILABLE_ATTRIBUTE not in route.entity.extra_state_attributes
+    with pytest.raises(HomeAssistantError) as refused:
+        await route.entity.async_install(None, False)
+    assert refused.value.translation_key == "update_unavailable"
+    route.client.async_stage_apk.assert_not_awaited()
+    route.adb_install.assert_not_awaited()
+    route.probe_target.assert_not_awaited()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
+    assert _issue(hass, entry) is None
+
+    repaired = False
+    for carrier, read in steps[1:]:
+        capability = await poll(carrier, read)
+        # Only a panel that cannot install for itself, with no session to
+        # carry the update and no authorized ADB, has lost its route. Over a
+        # session ADB is proved when an update needs it, as before.
+        lost = capability == "none" and carrier == _ADDRESS
+        if capability is not None:
+            repaired = lost
+        assert route.entity.latest_version == (
+            route.entity.installed_version
+            if lost or capability is None
+            else "0.9.7-rc4 build 772"
+        )
+        assert (
+            ROUTE_UNAVAILABLE_ATTRIBUTE in route.entity.extra_state_attributes
+        ) is lost
+        assert (_issue(hass, entry) is not None) is repaired
+        assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
+
+
+@pytest.mark.parametrize(
+    ("state", "probes"),
+    [
+        pytest.param(InstallTargetState.INSTALLED, 1, id="authorized-adb-found"),
+        pytest.param(InstallTargetState.ADB_UNAUTHORIZED, 2, id="passive-refusal"),
+    ],
+)
+async def test_a_status_read_only_while_the_check_ran_settles_nothing(
+    route, hass: HomeAssistant, state: InstallTargetState, probes: int
+) -> None:
+    """A check that saw a status read is answered by the status it ends under.
+
+    When the status is unread again by then, the check neither offers an update
+    the install would refuse nor accuses the panel.
+    """
+    entry = _entry(hass)
+    readable = route.entity.coordinator.data
+    unread = replace(readable, status=None, status_error="unavailable")
+    route.entity.coordinator.data = unread
+    calls = 0
+
+    async def read_while_checking(_build) -> None:
+        route.entity.coordinator.data = readable
+
+    async def probe(*_args) -> InstallTargetProbe:
+        nonlocal calls
+        calls += 1
+        if calls == probes:
+            route.entity.coordinator.data = unread
+        if state is InstallTargetState.INSTALLED:
+            return route.probe
+        return InstallTargetProbe(state=state)
+
+    route.probe_target.side_effect = probe
+    with patch.object(
+        route.entity._offer.feed,
+        "async_verify_build",
+        AsyncMock(side_effect=read_while_checking),
+    ):
+        await route.entity._async_refresh_route()
+
+    assert calls == probes
+    assert route.entity.latest_version == route.entity.installed_version
+    assert ROUTE_UNAVAILABLE_ATTRIBUTE not in route.entity.extra_state_attributes
     assert _issue(hass, entry) is None
 
 
@@ -333,10 +537,24 @@ async def test_unreadable_adb_app_facts_preserve_issue(
 async def test_a_route_check_that_raises_waits_for_the_next_poll(route, hass):
     """A failed check is not repeated at once: that spun the event loop."""
     _up_to_date(route)
-    route.probe_target.side_effect = RuntimeError("unexpected")
+
+    async def failed_probe(*_args: object, **_kwargs: object) -> InstallTargetProbe:
+        coordinator = route.entity.coordinator
+        if route.probe_target.await_count == 1:
+            coordinator.data = replace(
+                coordinator.data,
+                health=replace(coordinator.data.health, build="changed-during-check"),
+            )
+            raise RuntimeError("unexpected")
+        return route.probe_target.return_value
+
+    route.probe_target.side_effect = failed_probe
 
     route.entity._schedule_route_refresh()
+    failed_task = route.entity._route_task
     async with asyncio.timeout(5):
         await hass.async_block_till_done(wait_background_tasks=True)
 
+    assert failed_task is not None
+    assert isinstance(failed_task.exception(), RuntimeError)
     assert route.probe_target.await_count == 1

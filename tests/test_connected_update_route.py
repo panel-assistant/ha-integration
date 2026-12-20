@@ -1,4 +1,4 @@
-"""Confirmed recovery supersedes a stale route Repair."""
+"""Connected route observation waits for a job before contacting the address."""
 
 import asyncio
 from dataclasses import replace
@@ -8,12 +8,12 @@ from unittest.mock import ANY, AsyncMock, MagicMock, call
 
 import pytest
 from homeassistant.const import CONF_ADDRESS
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import adb_credentials, config_flow, update
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import CONF_SESSION_WRITES, DOMAIN
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
@@ -21,6 +21,7 @@ from custom_components.panel_assistant.provisioning import (
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
+from custom_components.panel_assistant.session_carrier import SessionCarrier
 from custom_components.panel_assistant.transport_sessions import (
     PanelSession,
     async_get_sessions,
@@ -29,6 +30,11 @@ from tests.test_adb_credentials import _write_store
 from tests.test_update_adb_route import route as route
 
 _UNAUTHORIZED = InstallTargetProbe(state=InstallTargetState.ADB_UNAUTHORIZED)
+
+
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir):
+    return hass_tmp_config_dir
 
 
 @pytest.fixture
@@ -45,14 +51,12 @@ async def adb_key_path(hass):
 @pytest.fixture
 def connected_route(route, hass):
     did = "a" * 64
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        unique_id=did,
-        data={CONF_ADDRESS: route.client.address.stored_value},
+    entry = route.entry
+    hass.config_entries.async_update_entry(
+        entry,
         title="Study display",
+        unique_id=did,
     )
-    entry.add_to_hass(hass)
     coordinator = route.entity.coordinator
     coordinator._entry_id = entry.entry_id
     health = replace(coordinator.data.health, discovery_id=did)
@@ -66,7 +70,6 @@ def connected_route(route, hass):
         SimpleNamespace(subscriptions={}, send_message=MagicMock()),
         1,
         "user",
-        5,
         health.version,
         771,
         "c" * 64,
@@ -76,6 +79,99 @@ def connected_route(route, hass):
     )
     async_get_sessions(hass).open(session)
     return route
+
+
+@pytest.mark.parametrize("reachable", [False, True])
+@pytest.mark.parametrize("feed_failure", [False, True])
+async def test_passive_connected_route_checks_do_not_contact_panel_address(
+    connected_route, hass, reachable, feed_failure
+):
+    route = connected_route
+    route.entity.coordinator.reachable = reachable
+    verify = AsyncMock(
+        side_effect=RuntimeError("feed unavailable") if feed_failure else None
+    )
+    route.entity._offer.feed.async_verify_build = verify
+
+    route.entity._schedule_route_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    verify.assert_awaited_once()
+    route.client.async_get_health.assert_not_awaited()
+    route.pinned_health.assert_not_awaited()
+    route.probe_target.assert_not_awaited()
+    if not feed_failure:
+        assert route.entity.latest_version == "0.9.7-rc4 build 772"
+    assert (
+        ir.async_get(hass).async_get_issue(DOMAIN, no_update_route_issue_id("entry-id"))
+        is None
+    )
+
+
+async def test_disconnected_passive_route_still_proves_the_panel_address(route, hass):
+    route.entity._schedule_route_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    route.pinned_health.assert_awaited()
+    route.probe_target.assert_awaited()
+
+
+async def test_connected_offer_still_requires_verified_build_bytes(
+    connected_route, hass
+):
+    route = connected_route
+    route.entity._offer.feed._verified_apks.clear()
+    route.entity._offer.feed.async_verify_build = AsyncMock(
+        side_effect=RuntimeError("build verification failed")
+    )
+
+    route.entity._schedule_route_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert route.entity.latest_version == route.entity.installed_version
+    route.pinned_health.assert_not_awaited()
+    route.client.async_get_health.assert_not_awaited()
+
+
+@pytest.mark.parametrize("reachable", [False, True])
+@pytest.mark.parametrize("paired", [False, True])
+async def test_requested_connected_update_freshly_proves_address_before_delivery(
+    connected_route, hass, reachable, paired
+):
+    route = connected_route
+    if paired:
+        hass.config_entries.async_update_entry(
+            route.entry, data={**route.entry.data, CONF_SESSION_WRITES: True}
+        )
+    route.entity.coordinator.reachable = reachable
+    delivered = AsyncMock(side_effect=RuntimeError("delivery reached"))
+    route.entity._delivery.async_deliver_adb = delivered
+
+    with pytest.raises(RuntimeError, match="delivery reached"):
+        await route.entity.async_install(None, False)
+
+    route.client.async_get_health.assert_awaited_once()
+    route.pinned_health.assert_awaited_once()
+    route.revalidate.assert_awaited_once()
+    delivered.assert_awaited_once()
+
+
+async def test_requested_update_does_not_trust_old_address_proof(connected_route):
+    route = connected_route
+    route.entity.coordinator.reachable = True
+    route.client.async_get_health.return_value = replace(
+        route.entity.coordinator.data.health, discovery_id="b" * 64
+    )
+    delivered = AsyncMock()
+    route.entity._delivery.async_deliver_adb = delivered
+
+    with pytest.raises(HomeAssistantError) as error:
+        await route.entity.async_install(None, False)
+
+    assert error.value.translation_key == "update_unavailable"
+    route.client.async_get_health.assert_awaited_once()
+    route.pinned_health.assert_not_awaited()
+    delivered.assert_not_awaited()
 
 
 @pytest.fixture
@@ -107,6 +203,7 @@ async def route_with_repair(connected_route, hass):
         pytest.param(True, None, id="delivered"),
         pytest.param(True, "build_wait", id="moved"),
         pytest.param(True, "backup", id="moved_during_backup"),
+        pytest.param(False, "backup_disconnect", id="moved_during_backup_disconnected"),
         pytest.param(True, "before_update", id="moved_before_update"),
     ],
 )
@@ -125,16 +222,19 @@ async def test_connected_adb_update_clears_repair_only_after_delivery(
 
     route.probe_target.return_value = route.probe
 
-    backup = route.client.async_backup_panel
-
-    async def backup_panel():
-        if address_change == "backup":
+    async def backup_panel(_carrier):
+        if address_change in {"backup", "backup_disconnect"}:
             move_entry()
-        return await backup()
+        if address_change == "backup_disconnect":
+            sessions = async_get_sessions(hass)
+            session = sessions.get(entry.entry_id)
+            assert session is not None
+            sessions.close(session, "disconnected")
+        return await route.client.async_backup_panel()
 
-    monkeypatch.setattr(route.client, "async_backup_panel", backup_panel)
+    monkeypatch.setattr(SessionCarrier, "async_backup_panel", backup_panel)
 
-    async def finish_delivery(*args):
+    async def finish_delivery(*args, **kwargs):
         if not delivery_succeeds:
             raise RuntimeError("build did not return")
         if address_change == "build_wait":
@@ -145,6 +245,15 @@ async def test_connected_adb_update_clears_repair_only_after_delivery(
 
     if address_change == "before_update":
         move_entry()
+
+    if address_change == "backup_disconnect":
+        with pytest.raises(HomeAssistantError) as raised:
+            await route.entity.async_install(None, False)
+        assert raised.value.translation_key == "update_unavailable"
+        route.adb_install.assert_not_awaited()
+        wait_for_build.assert_not_awaited()
+        assert issue() is not None
+        return
 
     if delivery_succeeds:
         await route.entity.async_install(None, False)
@@ -164,8 +273,11 @@ async def test_connected_adb_update_requires_current_credential_to_clear_repair(
 ):
     route, _, issue = route_with_repair
     route.probe_target.return_value = route.probe
+    monkeypatch.setattr(
+        SessionCarrier, "async_backup_panel", route.client.async_backup_panel
+    )
 
-    async def confirm_build(*args):
+    async def confirm_build(*args, **kwargs):
         assert issue() is not None
         if key_change == "removed":
             route.get_credential.side_effect = (
@@ -204,6 +316,15 @@ async def test_connected_adb_authorization_clears_repair_for_current_panel(
 ):
     route, entry, issue = route_with_repair
     entry.runtime_data = SimpleNamespace(coordinator=route.entity.coordinator)
+
+    route.pinned_health.reset_mock()
+    route.probe_target.reset_mock()
+    route.client.async_get_health.reset_mock()
+    await route.entity._async_refresh_route()
+    assert issue() is not None
+    route.pinned_health.assert_not_awaited()
+    route.probe_target.assert_not_awaited()
+    route.client.async_get_health.assert_not_awaited()
 
     credential = await adb_credentials.async_get_adb_credential(hass)
 

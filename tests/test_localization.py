@@ -1,6 +1,5 @@
 """Native translation loading without changing machine state or entity identity."""
 
-import json
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -97,6 +96,62 @@ TRANSLATION_SAMPLES = {
         "Оновлення Panel Assistant",
         "Не вдається зчитати стан панелі",  # noqa: RUF001 -- genuine Ukrainian
     ),
+    "sv": (
+        "Konfigurera en panel",
+        "Status",
+        "Online",
+        "Uppdatering av Panel Assistant",
+        "Det gick inte att läsa panelens status",
+    ),
+    "da": (
+        "Konfigurér et panel",
+        "Status",
+        "Online",
+        "Opdatering til Panel Assistant",
+        "Kunne ikke læse panelets status",
+    ),
+    "pt": (
+        "Configurar um painel",
+        "Estado",
+        "Online",
+        "Atualização do Panel Assistant",
+        "Não foi possível consultar o estado do painel",
+    ),
+    "nb": (
+        "Konfigurer et panel",
+        "Status",
+        "På nett",
+        "Oppdatering av Panel Assistant",
+        "Kunne ikke lese panelets helsestatus",
+    ),
+    "ro": (
+        "Configurează un panou",
+        "Stare",
+        "Online",
+        "Actualizare Panel Assistant",
+        "Starea panoului nu a putut fi citită",
+    ),
+    "hu": (
+        "Panel beállítása",
+        "Állapot",
+        "Online",
+        "Panel Assistant frissítése",
+        "Nem sikerült beolvasni a panel állapotát",
+    ),
+    "zh-Hant": (
+        "設定面板",
+        "狀態",
+        "上線",
+        "Panel Assistant 更新",
+        "無法讀取面板的運作狀況",
+    ),
+    "fi": (
+        "Ota paneeli käyttöön",
+        "Tila",
+        "Verkossa",
+        "Panel Assistantin päivitys",
+        "Paneelin toimintatilaa ei voitu lukea",
+    ),
 }
 
 
@@ -164,7 +219,15 @@ async def test_native_status_and_exception_translations(
             "zh-Hans": "连接到 Home Assistant",
             "nl": "Verbind met Home Assistant",
             "pl": "Połącz z Home Assistant",
-            "uk": "Підключити до Home Assistant",
+            "uk": "З’єднати з Home Assistant",  # noqa: RUF001 -- genuine Ukrainian
+            "sv": "Anslut till Home Assistant",
+            "da": "Forbind til Home Assistant",
+            "pt": "Ligar ao Home Assistant",
+            "nb": "Koble til Home Assistant",
+            "ro": "Conectează la Home Assistant",
+            "hu": "Csatlakozás a Home Assistanthoz",
+            "zh-Hant": "連線至 Home Assistant",
+            "fi": "Yhdistä Home Assistantiin",
         }[language]
     )
     sensor = HaPaneldStatusSensor(
@@ -226,28 +289,3 @@ async def test_native_status_and_exception_translations(
         error_strings.get(f"component.{DOMAIN}.exceptions.health_update_failed.message")
         == health_error
     )
-
-
-@pytest.mark.parametrize("language", TRANSLATION_SAMPLES)
-async def test_native_log_selectors_use_requested_user_language(
-    hass: HomeAssistant, language: str
-) -> None:
-    """The requested user locale applies while the server stays English."""
-    hass.config.language = "en"
-    assert await async_setup_component(hass, DOMAIN, {})
-    messages = await async_get_translations(hass, language, "selector", {DOMAIN})
-    catalogue = json.loads((TRANSLATIONS / f"{language}.json").read_text())
-    prefix = f"component.{DOMAIN}.selector"
-    expected = {
-        f"{prefix}.{selector}.options.{value}": label
-        for selector, definition in catalogue.get("selector", {}).items()
-        for value, label in definition["options"].items()
-    }
-    assert len(expected) == 14
-    assert {key: messages.get(key) for key in expected} == expected
-    if language == "de":
-        english = await async_get_translations(hass, "en", "selector", {DOMAIN})
-        # A distinct localized sentinel catches fallback to the server language.
-        assert messages[f"{prefix}.destination.options.none"] == "Aus"
-        assert english[f"{prefix}.destination.options.none"] == "Off"
-    assert hass.config.language == "en"

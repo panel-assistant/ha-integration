@@ -8,25 +8,17 @@ import logging
 
 import pytest
 from homeassistant.helpers import update_coordinator
-from pytest_homeassistant_custom_component.test_util.aiohttp import (
-    AiohttpClientMockResponse,
-)
 
-from custom_components.panel_assistant import transport_sessions
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
 from .test_address_repair_follows_session import HEALTH_LINE, _connected
 from .test_availability import MOVED, _connect, _load
-from .test_management import STATUS_BODY
+from .test_management import MANAGED, STATUS_BODY
+from .test_management import _connect as connect_managed
 from .test_transport import DID, OTHER_DID
 
 PRIMARY = "http://panel.local:8888/api/v1/health"
-RECOVERY = "http://127.0.0.1:8888/api/v1/health"
-
-
-@pytest.fixture(autouse=True)
-def _mock_connection(monkeypatch):
-    monkeypatch.setattr(AiohttpClientMockResponse, "connection", None, raising=False)
+RECOVERY = f"http://{MOVED}:8888/api/v1/health"
 
 
 def _reply(answer):
@@ -101,7 +93,6 @@ async def test_primary_http_timeout_then_recovery_http_probe(
     caplog,
     answer,
 ):
-    recovery = f"http://{MOVED}:8888/api/v1/health"
     entry = await _load(hass, hass_read_only_user.id)
     await _connect(hass, hass_ws_client, hass_read_only_access_token, entry)
     await hass.async_block_till_done()
@@ -109,14 +100,14 @@ async def test_primary_http_timeout_then_recovery_http_probe(
     assert coordinator.last_update_success
     aioclient_mock.clear_requests()
     aioclient_mock.get(PRIMARY, **_reply("silence"))
-    aioclient_mock.get(recovery, **_reply(answer))
+    aioclient_mock.get(RECOVERY, **_reply(answer))
     caplog.set_level(logging.INFO)
     caplog.clear()
 
     await coordinator.async_refresh()
 
     attempted = {str(call[1]) for call in aioclient_mock.mock_calls}
-    assert {PRIMARY, recovery} <= attempted
+    assert {PRIMARY, RECOVERY} <= attempted
     expected = (
         logging.INFO
         if answer == "silence"
@@ -207,8 +198,65 @@ async def test_disconnect_during_snapshot_with_optional_interim_answer(
     _assert_refresh_level(coordinator, caplog, expected)
 
 
+async def test_accepted_snapshot_then_replacement_silent(
+    hass,
+    hass_ws_client,
+    hass_read_only_user,
+    hass_read_only_access_token,
+    aioclient_mock,
+    caplog,
+    monkeypatch,
+):
+    from custom_components.panel_assistant import coordinator as coordinator_module
+
+    entry, old = await _connected(
+        hass, hass_ws_client, hass_read_only_user.id, hass_read_only_access_token
+    )
+    coordinator = entry.runtime_data.coordinator
+    assert coordinator.last_update_success
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(PRIMARY, **_reply("silence"))
+    aioclient_mock.get(RECOVERY, **_reply("silence"))
+    caplog.set_level(logging.INFO)
+    caplog.clear()
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.transport_sessions.MANAGE_TIMEOUT", 0.15
+    )
+    observed = asyncio.Event()
+    release = asyncio.Event()
+    reconcile = coordinator_module.async_reconcile_webview_issue
+
+    async def hold_reconciliation(*args, **kwargs):
+        observed.set()
+        await release.wait()
+        await reconcile(*args, **kwargs)
+
+    monkeypatch.setattr(
+        coordinator_module, "async_reconcile_webview_issue", hold_reconciliation
+    )
+    refresh = asyncio.create_task(coordinator.async_refresh())
+    try:
+        request = await asyncio.wait_for(old.manage(), timeout=2)
+        assert request["op"] == "snapshot"
+        reply = await old.answer(
+            request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
+        )
+        assert reply["success"]
+        await asyncio.wait_for(observed.wait(), timeout=2)
+        new = await connect_managed(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        release.set()
+        assert (await asyncio.wait_for(new.manage(), timeout=2))["op"] == "snapshot"
+    finally:
+        release.set()
+        await refresh
+
+    _assert_refresh_level(coordinator, caplog, logging.ERROR)
+
+
 @pytest.mark.parametrize("late_reply", ["applied", "pending_approval", None])
-async def test_late_snapshot_reply_while_http_is_pending(
+async def test_late_snapshot_reply_then_replacement_silent(
     hass,
     hass_ws_client,
     hass_read_only_user,
@@ -224,15 +272,6 @@ async def test_late_snapshot_reply_while_http_is_pending(
     coordinator = entry.runtime_data.coordinator
     original_session = async_get_sessions(hass).get(entry.entry_id)
     assert coordinator.last_update_success
-    timed_out = asyncio.Event()
-    stop_waiting = transport_sessions._stop_waiting
-
-    def observe_timeout(session, command_id):
-        stop_waiting(session, command_id)
-        if session is original_session and command_id in session.late:
-            timed_out.set()
-
-    monkeypatch.setattr(transport_sessions, "_stop_waiting", observe_timeout)
     first_probe = asyncio.Event()
     release_probe = asyncio.Event()
 
@@ -254,7 +293,6 @@ async def test_late_snapshot_reply_while_http_is_pending(
         request = await asyncio.wait_for(original_panel.manage(), timeout=2)
         assert request["op"] == "snapshot"
         await asyncio.wait_for(first_probe.wait(), timeout=2)
-        await asyncio.wait_for(timed_out.wait(), timeout=2)
         assert request["command_id"] in original_session.late
         if late_reply:
             fields = (
@@ -266,6 +304,11 @@ async def test_late_snapshot_reply_while_http_is_pending(
             assert reply["success"]
             assert original_session.recent_outcomes[-1]["late"] is True
             assert original_session.recent_outcomes[-1]["outcome"] == late_reply
+        new = await connect_managed(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        release_probe.set()
+        assert (await asyncio.wait_for(new.manage(), timeout=2))["op"] == "snapshot"
     finally:
         release_probe.set()
         await refresh

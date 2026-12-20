@@ -8,7 +8,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from aiohttp import ClientConnectionError
+from aiohttp import ClientConnectionError, web
+from aiohttp.test_utils import TestServer
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant.client import (
     CannotConnectError,
@@ -16,6 +20,7 @@ from custom_components.panel_assistant.client import (
     InvalidAddressError,
     InvalidResponseError,
     PanelHealth,
+    PanelSessionRequiredError,
     RequestRefusedError,
     StagedApk,
     StagingUnavailableError,
@@ -23,9 +28,9 @@ from custom_components.panel_assistant.client import (
     UpdateBusyError,
     UpdateRejectedError,
     UploadDisabledError,
+    async_panel_clientsession,
     is_newer_stable_version,
     normalize_address,
-    parse_diag_version,
     parse_health_response,
     parse_panel_install_status,
     parse_staged_apk,
@@ -938,7 +943,6 @@ async def test_client_rejects_oversized_valid_status_document_without_draining()
 # --- maintainer build feed: diagnostics, backup, staged upload ---------------
 
 
-_DIAG = "ha-paneld diagnostics — 0.9.7-rc3 (build 707)\n[captured] ...\n"
 _SIGNER = "ac6193307fb0b70113aae205d7549406f96e063bc5491b67b1d5694a34b0e339"
 _PREVIEW = {
     "ok": True,
@@ -951,56 +955,6 @@ _PREVIEW = {
 
 def _client(session: FakeSession) -> HaPaneldClient:
     return HaPaneldClient(session, normalize_address("panel.local"))  # type: ignore[arg-type]
-
-
-def test_parse_diag_version_reads_name_and_build() -> None:
-    """The diagnostics header carries the running version name and build number."""
-    assert parse_diag_version(_DIAG.encode()) == ("0.9.7-rc3", 707)
-    assert parse_diag_version(_DIAG.replace("\n", "\r\n", 1).encode()) == (
-        "0.9.7-rc3",
-        707,
-    )
-
-
-@pytest.mark.parametrize(
-    "body",
-    [
-        b"",
-        b"[captured] ...\n",
-        "\nha-paneld diagnostics — 0.9.7-rc3 (build 707)\n".encode(),
-        "other diagnostics — 0.9.7-rc3 (build 707)\n".encode(),
-        b"ha-paneld diagnostics - 0.9.7-rc3 (build 707)\n",
-        "ha-paneld diagnostics — 0.9.7-rc3 (build 0707)\n".encode(),
-        "ha-paneld diagnostics — 0.9.7-rc3 (build 707) extra\n".encode(),
-        "ha-paneld diagnostics — 0.9.7 rc3 (build 707)\n".encode(),
-        b"\xff\xfe\n",
-    ],
-)
-def test_parse_diag_version_refuses_other_first_lines(body: bytes) -> None:
-    """A missing or non-matching first line is not a build number."""
-    with pytest.raises(InvalidResponseError):
-        parse_diag_version(body)
-
-
-async def test_client_reads_the_version_code_from_diag() -> None:
-    """The build number comes from the versioned diagnostics route."""
-    session = _session(body=_DIAG.encode())
-
-    assert await _client(session).async_get_version_code() == ("0.9.7-rc3", 707)
-    assert session.requests
-    url, kwargs = session.requests[-1]
-    assert str(url) == "http://panel.local:8888/api/v1/diag"
-    assert kwargs["allow_redirects"] is False
-
-
-@pytest.mark.parametrize("ready", [True, False])
-async def test_client_reads_legacy_panel_install_privilege(ready: bool) -> None:
-    """Older panels report the same privileged-route observation as `shot`."""
-    session = _session(body=json.dumps({"shot": ready}).encode())
-
-    assert await _client(session).async_get_legacy_install_capability() is ready
-    assert session.requests
-    assert str(session.requests[-1][0]) == "http://panel.local:8888/api/v1/info"
 
 
 def test_parse_staged_apk_accepts_the_fixed_preview() -> None:
@@ -1097,6 +1051,8 @@ async def test_commit_accepts_a_started_install() -> None:
     ("status", "body", "error"),
     [
         (200, b'{"status":"busy"}', UpdateBusyError),
+        (200, b'{"status":"unexpected"}', InvalidResponseError),
+        (202, b'{"error":"unrecognized"}', InvalidResponseError),
         (
             202,
             b'{"error":"approval-required","approval_id":"opaque"}',
@@ -1219,20 +1175,134 @@ def test_the_health_line_carries_the_build_number_beside_the_version() -> None:
         parse_health_response(f"{base} vc=904 vc=905\n")
 
 
-async def test_health_read_remembers_the_actual_http_peer(socket_enabled: None) -> None:
+@pytest.mark.parametrize("close_after_reply", [False, True])
+async def test_health_read_remembers_the_actual_http_peer(
+    hass: HomeAssistant, socket_enabled: None, close_after_reply: bool
+) -> None:
     """A completed short HTTP response still supplies legacy hostname evidence."""
-    from aiohttp import ClientSession, web
-    from aiohttp.test_utils import TestServer
 
     async def health(request: web.Request) -> web.Response:
-        return web.Response(body=HEALTH_FIXTURE.read_bytes())
+        response = web.Response(body=HEALTH_FIXTURE.read_bytes())
+        if close_after_reply:
+            response.force_close()
+        return response
 
     app = web.Application()
     app.router.add_get("/api/v1/health", health)
-    async with TestServer(app, host="127.0.0.1") as server, ClientSession() as session:
+    async with TestServer(app, host="127.0.0.1") as server:
+        session = async_panel_clientsession(hass)
         client = HaPaneldClient(session, normalize_address(f"127.0.0.1:{server.port}"))
-        await client.async_get_health()
-        assert client.health_peer == (str(client.health_url), "127.0.0.1")
+        health = await client.async_get_health()
+        assert health.http_peer == (str(client.health_url), "127.0.0.1")
+        assert client.health_peer == health.http_peer
+        assert "http_peer" not in health.as_dict()
+
+
+@pytest.mark.parametrize(
+    ("variant", "error"),
+    [
+        ("signed", None),
+        ("legacy", None),
+        ("foreign_panel", InvalidResponseError),
+        ("foreign_legacy_panel", InvalidResponseError),
+        ("moved", CannotConnectError),
+        ("rebound", CannotConnectError),
+    ],
+)
+async def test_paired_diagnostic_reads_use_only_the_current_panels_challenge(
+    variant: str, error: type[Exception] | None
+) -> None:
+    did = "d" * 64
+    key = ec.generate_private_key(ec.SECP256R1())
+    credentials = (did, f"{key.private_numbers().private_value:064x}")
+    challenge = "a" * 64
+    reported = "e" * 64 if variant.startswith("foreign_") else did
+    extra = (
+        ""
+        if variant in ("legacy", "foreign_legacy_panel")
+        else f" rest_api_challenge={challenge}"
+    )
+    health = FakeResponse(
+        body=(
+            "ha-paneld 1.1.0 panel=test build=1234 cfg=0123abcd"
+            f" did={reported}{extra}\n"
+        ).encode()
+    )
+
+    class ChangingSession(FakeSession):
+        def get(self, url: Any, **kwargs: Any) -> FakeResponse:
+            nonlocal credentials
+            if url.path == "/api/v1/health":
+                if variant == "moved":
+                    client.address = normalize_address("192.0.2.2")
+                if variant == "rebound":
+                    credentials = (did, "b" * 64)
+            return super().get(url, **kwargs)
+
+    session = ChangingSession(
+        [health, FakeResponse(body=STATUS_FIXTURE.read_bytes())], allow_post=False
+    )
+    client = HaPaneldClient(
+        session,
+        normalize_address("192.0.2.1"),
+        rest_api_fallback=lambda: credentials,
+    )
+    if error is not None:
+        with pytest.raises(error):
+            await client.async_get_status(home_proof=True, setup_foreground=True)
+        assert [url.raw_path_qs for url, _ in session.requests] == [
+            "/api/v1/health?rest_api_challenge=1"
+        ]
+        return
+
+    status = await client.async_get_status(home_proof=True, setup_foreground=True)
+    assert status.warning_count == 1
+    target = "/api/v1/status?home_proof=1&setup_foreground=1"
+    assert [url.raw_path_qs for url, _ in session.requests] == [
+        "/api/v1/health?rest_api_challenge=1",
+        target,
+    ]
+    assert session.requests[0][1]["headers"] == {"Cache-Control": "no-cache"}
+    headers = session.requests[1][1]["headers"]
+    if variant == "legacy":
+        assert headers == {"Cache-Control": "no-cache"}
+    else:
+        assert headers["X-Panel-REST-Challenge"] == challenge
+        key.public_key().verify(
+            bytes.fromhex(headers["X-Panel-REST-Proof"]),
+            f"rest-api-v1\n{challenge}\nGET\n{target}".encode(),
+            ec.ECDSA(hashes.SHA256()),
+        )
+
+
+@pytest.mark.parametrize(
+    ("method", "args"),
+    [
+        ("async_backup_panel", ()),
+        ("async_stage_apk", (b"apk",)),
+        ("async_commit_apk", ("staged-token",)),
+        ("async_discard_apk", ("staged-token",)),
+        ("async_hand_back_home", ()),
+        ("async_set_voice_wake_words", (["hey_jarvis"],)),
+        ("async_hand_over_ha_url", ("http://homeassistant.local",)),
+        ("async_install_webview", ("request-id", "a" * 64)),
+    ],
+)
+@pytest.mark.parametrize("persisted_session_requirement", [False, True])
+async def test_paired_client_rejects_http_writes_before_fetching_a_challenge(
+    method: str, args: tuple[Any, ...], persisted_session_requirement: bool
+) -> None:
+    session = FakeSession(allow_post=False)
+    credentials = None if persisted_session_requirement else ("d" * 64, "1" * 64)
+    client = HaPaneldClient(
+        session,
+        normalize_address("192.0.2.1"),
+        rest_api_fallback=lambda: credentials,
+        session_required=lambda: persisted_session_requirement,
+    )
+    with pytest.raises(PanelSessionRequiredError):
+        await getattr(client, method)(*args)
+    assert not session.requests
 
 
 @pytest.mark.parametrize(

@@ -11,6 +11,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, help_url
 from .repairs_failure import (
+    ISSUE_UPDATE_PANEL_FAILURE,
     async_delete_issue_and_report,
     async_restore_update_failure,
     async_update_failure_entry_ids,
@@ -60,7 +61,12 @@ async def async_reconcile_issues(hass: HomeAssistant) -> None:
             or issue.severity is None
         ):
             continue
-        url = help_url("repair", issue=key)
+        url = help_url(
+            "repair",
+            issue="installer_failure_update"
+            if key == ISSUE_UPDATE_PANEL_FAILURE
+            else key,
+        )
         if key == "installer_failure" or key.startswith("installer_failure_"):
             links = {
                 "repair_url": url,

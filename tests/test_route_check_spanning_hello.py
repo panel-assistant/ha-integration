@@ -40,7 +40,6 @@ async def test_a_refused_adb_check_spanning_a_managed_hello_raises_no_repair(
     probe_started = asyncio.Event()
     finish_probe = asyncio.Event()
     panel = None
-    legacy = AsyncMock(return_value=False)
 
     async def adb_refuses(*_args):
         probe_started.set()
@@ -51,8 +50,10 @@ async def test_a_refused_adb_check_spanning_a_managed_hello_raises_no_repair(
         patch.multiple(
             HaPaneldClient,
             async_get_health=AsyncMock(return_value=replace(HEALTH, build="2001")),
-            async_get_status=AsyncMock(return_value=STATUS),
-            async_get_legacy_install_capability=legacy,
+            # A panel without an install API is updated over ADB.
+            async_get_status=AsyncMock(
+                return_value=replace(STATUS, install_capability="none")
+            ),
         ),
         patch(
             "custom_components.panel_assistant.update_route.async_probe_install_target",
@@ -62,9 +63,8 @@ async def test_a_refused_adb_check_spanning_a_managed_hello_raises_no_repair(
         try:
             await coordinator.async_refresh()
             await asyncio.wait_for(probe_started.wait(), timeout=5)
-            assert legacy.await_count == 2
             assert coordinator.reachable
-            assert coordinator.data.status.install_capability is None
+            assert coordinator.data.status.install_capability == "none"
             assert not _issues(hass, entry)["no_update_route"]
             assert not session_manages(async_get_sessions(hass).get(entry.entry_id))
             if connect_while_pending:
@@ -75,7 +75,7 @@ async def test_a_refused_adb_check_spanning_a_managed_hello_raises_no_repair(
             finish_probe.set()
             await hass.async_block_till_done(wait_background_tasks=True)
             assert coordinator.reachable
-            assert coordinator.data.status.install_capability is None
+            assert coordinator.data.status.install_capability == "none"
             assert _issues(hass, entry)["no_update_route"] == (
                 not connect_while_pending
             )

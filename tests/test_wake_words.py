@@ -6,6 +6,7 @@ import dataclasses
 import hashlib
 import json
 import threading
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -18,9 +19,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import blob, wake_words
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.repairs import async_create_fix_flow
 from tests.loop_io_guard import LoopIoGuard
-from tests.test_repair_links import assert_repair_links
+from tests.test_repair_links import assert_repair_links, repair_text_as_read
 
+from .repair_flow_helpers import bind_issue
 from .test_embed import (  # noqa: F401  (fixtures)
     HEALTH,
     HELLO,
@@ -358,9 +361,23 @@ async def test_a_panel_that_refuses_the_model_raises_a_repair_and_is_not_asked_a
     # A refusal is a failure, so its Repair offers Send to the developer.
     assert issue.is_fixable
     assert_repair_links(issue)
-    assert issue.translation_placeholders["reason"] == (
-        "the model was not accepted by the wake-word engine"
+    reason = "the model was not accepted by the wake-word engine"
+    assert issue.translation_placeholders["reason"] == reason
+
+    flow = await async_create_fix_flow(hass, issue.issue_id, issue.data)
+    flow.hass, flow.handler = hass, DOMAIN
+    bind_issue(flow, issue.issue_id)
+    menu = await flow.async_step_init(issue.data)
+    assert menu["type"] == "menu"
+    assert {"send_report", "support_report"} <= set(menu["menu_options"])
+    description = await repair_text_as_read(
+        hass, issue.issue_id, "step.init.description", menu
     )
+    assert reason in description
+    assert "same microWakeWord download" in description
+    assert "If the files match and the panel still refuses the model" in description
+    assert "copy a support report or send it to the developer" in description
+
     await _report(hall)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(_imports(hall)) == 1
@@ -609,31 +626,19 @@ async def test_two_imports_of_one_name_at_once_keep_the_earlier_copy_replaceable
     assert last["replaces"] == [hashlib.sha256(earlier).hexdigest()], imports
 
 
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [
-        ("tensor_arena_size", 2147483647),
-        ("tensor_arena_size", 1048577),
-        ("tensor_arena_size", -1),
-        ("feature_step_size", 31),
-        ("feature_step_size", 0),
-        ("sliding_window_size", 1001),
-        ("sliding_window_size", 0),
-    ],
-)
-async def test_invalid_model_parameters_are_not_retained_or_distributed(
+@pytest.mark.parametrize("arena", [2147483647, 1048577, -1])
+async def test_an_oversized_arena_is_not_retained_or_distributed(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     entry: MockConfigEntry,  # noqa: F811
     panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
-    field: str,
-    value: int,
+    arena: int,
 ) -> None:
     kitchen, hall, _ = panels
     kitchen.answers["voice.wake_words.set"] = _installed
     hall.answers["voice.wake_words.import"] = _installed
     manifest = json.loads(MANIFEST)
-    manifest["micro"][field] = value
+    manifest["micro"]["tensor_arena_size"] = arena
     admin = await hass_ws_client(hass)
     reply = await _ui(
         admin,
@@ -697,17 +702,7 @@ async def test_bounded_arena_is_shared_through_the_sidebar(
     )
 
 
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [
-        ("tensor_arena_size", 2147483647),
-        ("feature_step_size", 31),
-        ("sliding_window_size", 1001),
-    ],
-)
-async def test_retained_invalid_model_is_not_redistributed_after_restart(
-    field: str,
-    value: int,
+async def test_retained_oversized_arena_is_not_redistributed_after_restart(
     hass: HomeAssistant,
     panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
 ) -> None:
@@ -722,7 +717,7 @@ async def test_retained_invalid_model_is_not_redistributed_after_restart(
     )
     (model_dir / f"{hashlib.sha256(MODEL).hexdigest()}.tflite").write_bytes(MODEL)
     manifest = json.loads(MANIFEST)
-    manifest["micro"][field] = value
+    manifest["micro"]["tensor_arena_size"] = 2147483647
     await Store(hass, wake_words.STORAGE_VERSION, wake_words.STORAGE_KEY).async_save(
         {
             "words": [
@@ -741,6 +736,500 @@ async def test_retained_invalid_model_is_not_redistributed_after_restart(
     await _report(hall)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert not _imports(hall)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("feature_step_size", 31),
+        ("feature_step_size", 0),
+        ("sliding_window_size", 1001),
+        ("sliding_window_size", 500000000),
+    ],
+)
+async def test_out_of_bound_step_or_window_is_not_retained_or_distributed(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+    field: str,
+    value: int,
+) -> None:
+    kitchen, hall, _ = panels
+    kitchen.answers["voice.wake_words.set"] = _installed
+    hall.answers["voice.wake_words.import"] = _installed
+    manifest = json.loads(MANIFEST)
+    manifest["micro"][field] = value
+    with pytest.raises(wake_words.WakeWordRefused):
+        wake_words.parse_manifest("hey_pickle", json.dumps(manifest))
+    admin = await hass_ws_client(hass)
+    reply = await _ui(
+        admin,
+        entry.entry_id,
+        {
+            "kind": "manage",
+            "command_id": f"bad-{field}",
+            "op": "voice.wake_words.set",
+            "args": {
+                "name": "hey_pickle.json",
+                "manifest": json.dumps(manifest),
+                "model": base64.b64encode(MODEL).decode(),
+            },
+        },
+    )
+    assert reply["result"]["outcome"] == "applied", reply
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not _imports(hall)
+    from homeassistant.helpers.storage import Store
+
+    stored = await Store(
+        hass, wake_words.STORAGE_VERSION, wake_words.STORAGE_KEY
+    ).async_load()
+    assert not stored or not stored.get("words")
+
+
+async def test_retained_out_of_bound_step_keeps_custody_and_blocks_send(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    from homeassistant.helpers.storage import Store
+
+    _, hall, _ = panels
+    legacy_sha = hashlib.sha256(MODEL).hexdigest()
+    earlier_sha = hashlib.sha256(b"earlier-legacy-bytes").hexdigest()
+    model_dir = Path(hass.config.path(".storage", f"{DOMAIN}.wake_word_models"))
+    await hass.async_add_executor_job(
+        lambda: model_dir.mkdir(parents=True, exist_ok=True)
+    )
+    legacy_blob = model_dir / f"{legacy_sha}.tflite"
+    legacy_blob.write_bytes(MODEL)
+    manifest = json.loads(MANIFEST)
+    manifest["micro"]["feature_step_size"] = 31
+    await Store(hass, wake_words.STORAGE_VERSION, wake_words.STORAGE_KEY).async_save(
+        {
+            "words": [
+                {
+                    "id": "hey_pickle",
+                    "phrase": "Hey Pickle",
+                    "manifest": json.dumps(manifest),
+                    "sha256": legacy_sha,
+                    "earlier": [earlier_sha],
+                    "source": wake_words.SOURCE_OWN,
+                }
+            ]
+        }
+    )
+    hass.data[DOMAIN].pop("shared_wake_words", None)
+    hall.answers["voice.wake_words.import"] = _installed
+    hall.answers["voice.wake_words.remove"] = _installed
+
+    # 1. Convergence must never send the legacy out-of-bounds model to panels.
+    await _report(hall)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not _imports(hall)
+
+    store = wake_words.async_get_shared_wake_words(hass)
+    # 2. Unrelated save preserves both the legacy custody record and its on-disk blob.
+    other_manifest = json.loads(MANIFEST)
+    other_manifest["wake_word"] = "Hey Neighbor"
+    other_manifest["model"] = "hey_neighbor.tflite"
+    await store.async_import(
+        "hey_neighbor",
+        json.dumps(other_manifest),
+        base64.b64encode(b"other-valid-model").decode(),
+    )
+    assert legacy_blob.is_file()
+    assert "hey_pickle" in {w.id for w in await store.async_words()}
+
+    # 3. Held/source checks still see the legacy owner model and block overwrites.
+    with pytest.raises(wake_words.WakeWordRefused, match="already kept"):
+        await store.async_import(
+            "hey_pickle", MANIFEST, base64.b64encode(b"replacement").decode()
+        )
+    with (
+        patch.dict(wake_words._CATALOGUE, {"hey_pickle": _pinned()}),
+        pytest.raises(wake_words.WakeWordRefused, match="already one of your own"),
+    ):
+        await store.async_download("hey_pickle")
+
+    # 4. Voice card still exposes the legacy model for removal, not new selection.
+    view = await _card(hass, hass_ws_client, type="panel_assistant/voice")
+    assert view["success"], view
+    assert "hey_pickle" in {w["id"] for w in view["result"]["words"]}
+    select_reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/set",
+        enable="hey_pickle",
+    )
+    assert not select_reply["success"]
+    assert select_reply["error"]["code"] == "wake_word_unavailable"
+
+    # 5. Explicit removal records earlier and current hashes and cleans panels.
+    remove_reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/remove",
+        wake_word="hey_pickle",
+    )
+    assert remove_reply["success"], remove_reply
+    saved = await Store(
+        hass, wake_words.STORAGE_VERSION, wake_words.STORAGE_KEY
+    ).async_load()
+    assert saved is not None
+    assert set(saved["removed"]["hey_pickle"]) == {earlier_sha, legacy_sha}
+    await _report(hall, _word(MODEL))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert any(r.get("args", {}).get("id") == "hey_pickle" for r in _removals(hall))
+
+
+def test_parse_manifest_accepts_step_and_window_at_max_bounds() -> None:
+    manifest = json.loads(MANIFEST)
+    manifest["micro"]["feature_step_size"] = 30
+    manifest["micro"]["sliding_window_size"] = 1000
+    parsed = wake_words.parse_manifest("hey_pickle", json.dumps(manifest))
+    assert parsed["micro"]["feature_step_size"] == 30
+    assert parsed["micro"]["sliding_window_size"] == 1000
+
+
+def _removals(peer: SessionPanel) -> list[dict[str, Any]]:
+    return [e for e in peer.events if e.get("op") == "voice.wake_words.remove"]
+
+
+async def _card(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, **message: Any
+) -> dict[str, Any]:
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id(message)
+    async with asyncio.timeout(10):
+        reply: dict[str, Any] = await admin.receive_json()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return reply
+
+
+async def test_a_wake_word_imported_on_the_card_reaches_every_panel_and_is_chosen(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    kitchen, hall, _ = panels
+    fetched: list[bytes] = []
+    kitchen.answers["voice.wake_words.import"] = _fetching(kitchen, fetched)
+    hall.answers["voice.wake_words.import"] = _fetching(hall, fetched)
+
+    reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/import",
+        name="Hey Pickle.json",
+        manifest=MANIFEST,
+        model=base64.b64encode(MODEL).decode(),
+    )
+
+    assert reply["success"], reply
+    view = reply["result"]
+    # No panel installed it first, so every panel is sent it.
+    await _until_imports(kitchen, 1)
+    await _until_imports(hall, 1)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert fetched == [MODEL, MODEL]
+    for peer in (kitchen, hall):
+        assert _imports(peer)[0]["args"]["name"] == "hey_pickle"
+    assert {"id": "hey_pickle", "phrase": "Hey Pickle", "source": "own"} in view[
+        "words"
+    ]
+    # The owner's new word is chosen for every panel.
+    assert view["seeded"] is True
+    assert "hey_pickle" in view["wake_words"]
+
+
+@pytest.mark.parametrize(
+    ("name", "manifest", "model", "reason"),
+    [
+        ("okay_nabu.json", MANIFEST, MODEL, "bundled"),
+        ("!!.json", MANIFEST, MODEL, "name"),
+        ("hey_pickle.json", '{"type":"micro"}', MODEL, "micro section"),
+        ("hey_pickle.json", MANIFEST.replace("0.9", "1.9"), MODEL, "cutoff"),
+        ("hey_pickle.json", MANIFEST, b"", "empty"),
+    ],
+)
+async def test_a_card_import_the_app_would_refuse_is_not_kept(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+    name: str,
+    manifest: str,
+    model: bytes,
+    reason: str,
+) -> None:
+    kitchen, hall, _ = panels
+    reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/import",
+        name=name,
+        manifest=manifest,
+        model=base64.b64encode(model).decode() or "AA",
+    )
+    assert reply["error"]["code"] == "wake_word_refused", reply
+    assert reason in reply["error"]["message"]
+    assert await wake_words.async_get_shared_wake_words(hass).async_words() == []
+    assert _imports(kitchen) == _imports(hall) == []
+
+
+async def test_a_card_import_of_non_ascii_model_text_is_refused_as_a_wake_word(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    """Model text that is not base64 gets the wake-word refusal, not unknown_error."""
+    kitchen, hall, _ = panels
+    reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/import",
+        name="hey_pickle.json",
+        manifest=MANIFEST,
+        model="\x80",
+    )
+    assert reply["error"]["code"] == "wake_word_refused", reply
+    assert await wake_words.async_get_shared_wake_words(hass).async_words() == []
+    assert _imports(kitchen) == _imports(hall) == []
+
+
+async def test_a_card_import_never_replaces_a_kept_word_of_the_same_name(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    kitchen, hall, _ = panels
+    for peer in (kitchen, hall):
+        peer.answers["voice.wake_words.import"] = _installed
+    first = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/import",
+        name="hey_pickle.json",
+        manifest=MANIFEST,
+        model=base64.b64encode(MODEL).decode(),
+    )
+    assert first["success"], first
+    await _until_imports(kitchen, 1)
+    await _until_imports(hall, 1)
+    shared = wake_words.async_get_shared_wake_words(hass)
+    kept = await shared.async_words()
+
+    reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/import",
+        name="hey_pickle.json",
+        manifest=MANIFEST,
+        model=base64.b64encode(MODEL + b"untested").decode(),
+    )
+
+    assert reply["error"]["code"] == "wake_word_refused", reply
+    assert "remove it" in reply["error"]["message"]
+    # The model the panels use stays kept, and no panel is sent the new bytes.
+    assert await shared.async_words() == kept
+    model_dir = Path(hass.config.path(".storage", f"{DOMAIN}.wake_word_models"))
+    model = model_dir / f"{kept[0].sha256}.tflite"
+    assert await hass.async_add_executor_job(model.read_bytes) == MODEL
+    assert len(_imports(kitchen)) == len(_imports(hall)) == 1
+
+
+async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    kitchen, hall, _ = panels
+    for peer in (kitchen, hall):
+        peer.answers["voice.wake_words.import"] = _installed
+        peer.answers["voice.wake_words.remove"] = _installed
+    await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/set",
+        wake_words=["okay_nabu"],
+    )
+    await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/import",
+        name="hey_pickle.json",
+        manifest=MANIFEST,
+        model=base64.b64encode(MODEL).decode(),
+    )
+    # The kitchen peer reports the copy it was sent; the hall peer has not yet.
+    await _report(kitchen, _word(MODEL))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/remove",
+        wake_word="hey_pickle",
+    )
+
+    assert reply["success"], reply
+    assert reply["result"]["wake_words"] == ["okay_nabu"]
+    assert "hey_pickle" not in [word["id"] for word in reply["result"]["words"]]
+    assert [e["args"] for e in _removals(kitchen)] == [{"id": "hey_pickle"}]
+    assert _removals(hall) == []
+    # The hall peer reports the sent copy only now: it is asked to delete it too.
+    await _report(hall, _word(MODEL))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [e["args"] for e in _removals(hall)] == [{"id": "hey_pickle"}]
+    # An owner's own model of that name is never touched.
+    await _report(hall, _word(b"the owner's own model"))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    # Give a wrongly sent remove time to reach the panel before counting.
+    for _ in range(20):
+        await asyncio.sleep(0.01)
+    assert len(_removals(hall)) == 1
+    # Neither a bundled word nor the last chosen word can be removed.
+    refused = await _card(
+        hass, hass_ws_client, type="panel_assistant/voice/remove", wake_word="okay_nabu"
+    )
+    assert refused["error"]["code"] == "wake_word_refused"
+
+
+COMMUNITY_MANIFEST = (
+    '{"type":"micro","wake_word":"Hey Pickle","author":"A. Trainer",'
+    '"model":"hey_pickle.tflite","micro":{"probability_cutoff":0.9,'
+    '"feature_step_size":10,"sliding_window_size":5}}'
+)
+MANIFEST_URL = "https://example.test/models/v2/hey_pickle.json"
+
+
+def _pinned(**changes: Any) -> wake_words.CommunityWakeWord:
+    return dataclasses.replace(
+        wake_words.CommunityWakeWord(
+            id="hey_pickle",
+            wake_word="Hey Pickle",
+            author="A. Trainer",
+            license="Apache-2.0",
+            license_url="https://example.test/LICENSE",
+            source="https://example.test",
+            manifest_url=MANIFEST_URL,
+            manifest_sha256=hashlib.sha256(COMMUNITY_MANIFEST.encode()).hexdigest(),
+            model_sha256=hashlib.sha256(MODEL).hexdigest(),
+            model_bytes=len(MODEL),
+        ),
+        **changes,
+    )
+
+
+def test_the_community_list_is_the_apps_own() -> None:
+    listed = json.loads(wake_words.DOWNLOADS.read_text())["models"]
+    catalogue = wake_words.community_catalogue()
+    # Every entry the app lists parses, so Panel Assistant offers the same words.
+    assert list(catalogue) == [item["id"] for item in listed]
+    assert catalogue["nocturna"].manifest_url.startswith("https://")
+
+
+@pytest.mark.parametrize(
+    ("pin", "reason"),
+    [
+        ({}, None),
+        ({"model_sha256": "0" * 64}, "pinned SHA-256"),
+        ({"manifest_sha256": "0" * 64}, "pinned SHA-256"),
+        ({"model_bytes": len(MODEL) - 1}, "larger than the list says"),
+        ({"author": "Somebody Else"}, "does not match the list entry"),
+    ],
+)
+async def test_a_community_word_is_downloaded_once_checked_against_its_pins(
+    hass: HomeAssistant,
+    # Before the panels: their setup creates Home Assistant's client session.
+    aioclient_mock: Any,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+    pin: dict[str, Any],
+    reason: str | None,
+) -> None:
+    kitchen, hall, _ = panels
+    for peer in (kitchen, hall):
+        peer.answers["voice.wake_words.import"] = _installed
+    aioclient_mock.get(MANIFEST_URL, text=COMMUNITY_MANIFEST)
+    aioclient_mock.get(
+        "https://example.test/models/v2/hey_pickle.tflite", content=MODEL
+    )
+    with patch.dict(wake_words._CATALOGUE, {"hey_pickle": _pinned(**pin)}):
+        reply = await _card(
+            hass,
+            hass_ws_client,
+            type="panel_assistant/voice/add",
+            wake_word="hey_pickle",
+        )
+    kept = await wake_words.async_get_shared_wake_words(hass).async_words()
+    if reason is not None:
+        assert reply["error"]["code"] == "wake_word_refused", reply
+        assert reason in reply["error"]["message"]
+        assert kept == []
+        assert _imports(kitchen) == _imports(hall) == []
+        return
+    assert reply["success"], reply
+    assert [(word.id, word.source) for word in kept] == [("hey_pickle", "community")]
+    assert reply["result"]["wake_words"] == ["hey_pickle"]
+    await _until_imports(kitchen, 1)
+    await _until_imports(hall, 1)
+    assert aioclient_mock.call_count == 2
+
+
+async def test_a_community_model_that_arrives_in_pieces_is_read_whole(
+    hass: HomeAssistant,
+    aioclient_mock: Any,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    """A real download comes off the socket in several reads, not one."""
+    from aiohttp import StreamReader
+    from pytest_homeassistant_custom_component.test_util import aiohttp as mock_http
+
+    kitchen, hall, _ = panels
+    for peer in (kitchen, hall):
+        peer.answers["voice.wake_words.import"] = _installed
+    loop = asyncio.get_running_loop()
+
+    class Streamed(mock_http.AiohttpClientMockResponse):
+        @property
+        def content(self) -> StreamReader:
+            stream = StreamReader(AsyncMock(_reading_paused=False), limit=2**16)
+            half = len(self.response) // 2
+            stream.feed_data(self.response[:half])
+
+            def rest() -> None:
+                stream.feed_data(self.response[half:])
+                stream.feed_eof()
+
+            loop.call_soon(rest)
+            return stream
+
+    async def streamed(method: str, url: Any, data: Any) -> Streamed:
+        return Streamed(method, url, response=MODEL)
+
+    aioclient_mock.get(MANIFEST_URL, text=COMMUNITY_MANIFEST)
+    aioclient_mock.get(
+        "https://example.test/models/v2/hey_pickle.tflite", side_effect=streamed
+    )
+    with patch.dict(wake_words._CATALOGUE, {"hey_pickle": _pinned()}):
+        reply = await _card(
+            hass,
+            hass_ws_client,
+            type="panel_assistant/voice/add",
+            wake_word="hey_pickle",
+        )
+    assert reply["success"], reply
+    await _until_imports(kitchen, 1)
 
 
 @pytest.mark.parametrize(

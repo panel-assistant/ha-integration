@@ -7,8 +7,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from aiohttp import ClientConnectorError
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import update as panel_update
 from custom_components.panel_assistant import update_progress, update_route
@@ -66,9 +68,15 @@ def _entity(
     operation: PanelInstallStatus | None = None,
     update_error: str | None = None,
     install_capability: str | None = "api",
+    entry_id: str = "entry-id",
 ) -> tuple[HaPaneldUpdateEntity, SimpleNamespace]:
+    if hass.config_entries.async_get_entry(entry_id) is None:
+        MockConfigEntry(
+            domain=DOMAIN,
+            entry_id=entry_id,
+            data={CONF_ADDRESS: f"{entry_id}.local"},
+        ).add_to_hass(hass)
     client = SimpleNamespace(
-        async_get_legacy_install_capability=AsyncMock(return_value=True),
         async_get_panel_install_status=AsyncMock(
             return_value=PanelInstallStatus(running=True, component="APK")
         ),
@@ -115,7 +123,7 @@ def _entity(
     )
     host = StableReleaseCoordinator(hass)
     host._candidates[artifact.tag, PACKAGE_ID] = artifact
-    entity = HaPaneldUpdateEntity("entry-id", health, updates, release=host)
+    entity = HaPaneldUpdateEntity(entry_id, health, updates, release=host)
     # Signed LAN staging and backup execution are exercised in the LAN suite.
     entity._delivery.async_deliver_build = AsyncMock()
     entity.hass = hass
@@ -170,35 +178,6 @@ async def test_panel_without_an_install_route_offers_nothing(
         await entity.async_install(None, backup=False)
 
 
-async def test_older_api_panel_keeps_its_existing_update_route(
-    hass: HomeAssistant,
-) -> None:
-    """An older panel's reported privileged-route bit preserves API updates."""
-    entity, client = _entity(hass, install_capability=None)
-    entity.coordinator.async_request_refresh = AsyncMock()
-    entity._update_coordinator.async_request_refresh = AsyncMock()
-
-    assert entity.latest_version == entity.installed_version
-    await entity._async_refresh_route()
-    assert entity.latest_version == "0.9.10"
-    client.async_get_legacy_install_capability.assert_awaited()
-
-
-async def test_changed_health_invalidates_a_cached_legacy_api_route(
-    hass: HomeAssistant,
-) -> None:
-    """An older panel's proven route counts only for the panel it was proven on."""
-    entity, _ = _entity(hass, install_capability=None)
-    entity.coordinator.async_request_refresh = AsyncMock()
-    await entity._async_refresh_route()
-    assert entity.latest_version == "0.9.10"
-
-    data = entity.coordinator.data
-    entity.coordinator.data = replace(data, health=replace(data.health, build="1001"))
-
-    assert entity.latest_version == entity.installed_version
-
-
 def test_unparseable_versions_are_never_newer(hass: HomeAssistant) -> None:
     entity, _ = _entity(hass)
 
@@ -223,6 +202,8 @@ async def test_panel_update_that_starts_while_the_route_is_chosen_is_not_repeate
     entity, _ = _entity(hass)
     failure = AsyncMock()
     monkeypatch.setattr(panel_update, "async_record_update_failure", failure)
+    bundle = AsyncMock()
+    monkeypatch.setattr(panel_update, "async_record_update_bundle", bundle)
     choose_route = entity._async_install_route
 
     async def route_while_the_panel_starts_updating() -> str:
@@ -238,6 +219,7 @@ async def test_panel_update_that_starts_while_the_route_is_chosen_is_not_repeate
         await entity.async_install(None, backup=False)
 
     failure.assert_not_awaited()
+    bundle.assert_not_awaited()
     assert entity.in_progress is True
 
 
@@ -293,7 +275,10 @@ async def test_matching_update_health_requires_ready_home_proof(
 
     with pytest.raises(HomeAssistantError, match="did not complete"):
         await entity._delivery.async_wait_for_build(
-            hass, artifact, ("1000", "io.panelassistant.android")
+            hass,
+            artifact,
+            ("1000", "io.panelassistant.android"),
+            carrier=entity._delivery._carrier(hass),
         )
     client.async_get_status.assert_awaited()
 

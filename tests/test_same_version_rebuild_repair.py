@@ -50,7 +50,6 @@ async def test_verified_host_update_clears_repair_before_poll(
         ),
     )
     entity._installed_code = 101
-    entity._code_key = (entity.coordinator.data.health.version, "101")
     data = {CONF_ADDRESS: "panel.local"}
     if paired:
         data[CONF_TRANSPORT_USER_ID] = "owner"

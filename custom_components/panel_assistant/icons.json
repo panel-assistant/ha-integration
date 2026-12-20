@@ -1,0 +1,12 @@
+{
+  "entity": {
+    "switch": {
+      "microphone_mute": {
+        "default": "mdi:microphone",
+        "state": {
+          "on": "mdi:microphone-off"
+        }
+      }
+    }
+  }
+}

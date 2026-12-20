@@ -1,8 +1,8 @@
 """The device setup pass over the local command channel and on-panel approvals.
 
-In Hardened mode every local shell needs its own on-panel approval. An
-operation's unattended pass never waits for one and asks once, then leaves the
-Repair; the poll never asks at all.
+An older panel can require on-panel approval for each local shell. The
+unattended pass never waits for approval. It asks once and leaves the Repair.
+The poll never asks.
 """
 
 from __future__ import annotations
@@ -38,7 +38,8 @@ from .test_transport import DID, HEALTH, WsClientFactory, _receive
 PACKAGE = "io.panelassistant.android"
 HEALTH_LINE = (
     f"ha-paneld 1.0.0 panel=alpha build=2000 cfg=1a2b3c4d did={DID}"
-    f" identity=install vc=1200 proto=5-5 pkg={PACKAGE} setup_complete=1\n"
+    f" identity=install vc=1200 proto=5-5 pkg={PACKAGE}"
+    " setup_complete=1 home_pending=0\n"
 )
 
 
@@ -82,7 +83,13 @@ async def _panel(
     token: str,
     approve: bool,
 ) -> Any:
-    health = replace(HEALTH, discovery_id=DID, package=PACKAGE, setup_complete=True)
+    health = replace(
+        HEALTH,
+        discovery_id=DID,
+        package=PACKAGE,
+        setup_complete=True,
+        home_pending_known=True,
+    )
     with patch.multiple(
         HaPaneldClient,
         async_get_health=AsyncMock(return_value=health),
@@ -94,7 +101,11 @@ async def _panel(
 
     async def respond() -> None:
         while True:
-            event = (await _receive(panel.client))["event"]
+            message = await _receive(panel.client)
+            if message.get("type") != "event":
+                # The acknowledgement of an answer; replies read none.
+                continue
+            event = message["event"]
             if event.get("kind") != "manage":
                 continue
             op = event["op"]
@@ -105,13 +116,13 @@ async def _panel(
             elif op == "adb.shell":
                 shells.append(event["args"]["command"])
                 if not approve:
-                    await panel.answer(event, "pending_approval")
+                    await panel.reply(event, "pending_approval")
                     continue  # Nobody stands at the panel.
                 result = _shell_result(_answer_shell(event["args"]["command"]))
             else:
-                await panel.answer(event, "refused", code="unknown_command")
+                await panel.reply(event, "refused", code="unknown_command")
                 continue
-            await panel.answer(event, "applied", result=result)
+            await panel.reply(event, "applied", result=result)
 
     responder = asyncio.create_task(respond())
     return entry, shells, responder
@@ -163,7 +174,7 @@ async def test_an_operations_pass_stops_at_one_prompt_and_raises_the_repair(
     hass_read_only_access_token: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Hardened mode needs someone at the panel; the owner is asked once."""
+    """Ask the owner once when an older panel requires on-panel approval."""
     monkeypatch.setattr(device_setup, "SETUP_RETRY_SECONDS", 0)
     with patch.multiple(
         HaPaneldClient,

@@ -1,9 +1,12 @@
 """Shared pytest fixtures for ha-paneld."""
 
-from collections.abc import Generator
+from collections.abc import Callable, Generator, Sequence
+from copy import deepcopy
+from functools import cache
 from pathlib import Path
 from shutil import copytree, ignore_patterns
-from unittest.mock import AsyncMock
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pytest_homeassistant_custom_component.common import get_test_config_dir
@@ -18,6 +21,9 @@ from custom_components.panel_assistant import (
     browser_panel,
     config_flow,
     feed_coordinator,
+    profile_discovery_runtime,
+    profile_library,
+    repairs_failure,
     update_policy,
 )
 from custom_components.panel_assistant.client import (
@@ -25,6 +31,73 @@ from custom_components.panel_assistant.client import (
     PanelInstallStatus,
     PanelSetupState,
 )
+
+
+@pytest.fixture(autouse=True)
+def _no_multicast_sockets(mock_async_zeroconf: object) -> Generator[None]:
+    """Keep HA's zeroconf dependency at the declared test network boundary.
+
+    Discovery tests supply service announcements explicitly. Loading a panel
+    config flow must not bind a real multicast socket on the test runner.
+    """
+    browser = MagicMock()
+    browser.async_cancel = AsyncMock()
+    with patch(
+        "custom_components.panel_assistant.profile_discovery_runtime.AsyncServiceBrowser",
+        return_value=browser,
+    ):
+        yield
+
+
+_stock_profiles = cache(profile_library._stock)
+_real_document_rules = profile_discovery_runtime._document_rules
+
+
+def _rules_of(
+    documents: Sequence[dict[str, Any]],
+) -> tuple[list[profile_discovery_runtime.Rule], list[str]]:
+    """The real rules, parsed once per worker for each distinct set of documents.
+
+    The rules read only each document's label and YAML text, so those two are
+    the whole key; anything else goes to the real function unchanged.
+    """
+    if not all(isinstance(profile.get("yaml"), str) for profile in documents):
+        return _real_document_rules(documents)
+    key = tuple(
+        (
+            str(profile.get("display_name") or profile.get("key") or "Profile"),
+            profile["yaml"],
+        )
+        for profile in documents
+    )
+    return deepcopy(_cached_rules(key))
+
+
+@cache
+def _cached_rules(
+    documents: tuple[tuple[str, str], ...],
+) -> tuple[list[profile_discovery_runtime.Rule], list[str]]:
+    return _real_document_rules(
+        [{"display_name": label, "yaml": text} for label, text in documents]
+    )
+
+
+@pytest.fixture(autouse=True)
+def _stock_profiles_parsed_once(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    """Parse the shipped profiles and their discovery rules once per worker.
+
+    Every integration setup reads the same packaged YAML four times with the
+    pure-Python parser, which was a third of a loaded entry's setup. Each worker
+    still runs the real parser over the real files once and hands every test its
+    own copy, so a test that mutates what it gets cannot affect another. The
+    start-cost budget measures a real setup, so it parses every time.
+    """
+    if request.path.name == "test_startup_cost.py":
+        return
+    monkeypatch.setattr(profile_library, "_stock", lambda: deepcopy(_stock_profiles()))
+    monkeypatch.setattr(profile_discovery_runtime, "_document_rules", _rules_of)
 
 
 @pytest.fixture
@@ -47,6 +120,30 @@ def hass_config_dir(tmp_path_factory: pytest.TempPathFactory) -> str:
             ignore=ignore_patterns(".storage"),
         )
     return str(path)
+
+
+@pytest.fixture
+def hass_storage(hass_storage: dict[str, Any]) -> Generator[dict[str, Any]]:
+    """Keep conditional report saves on the fixture's in-memory backend.
+
+    That backend has no file to rename. The real storage tests override this
+    fixture to exercise the atomic rename in their own config directories.
+    """
+
+    async def save_if_current(
+        store: repairs_failure._AcknowledgedStore,
+        data: dict[str, Any],
+        when: Callable[[], bool],
+    ) -> bool:
+        if not when():
+            return False
+        await store.async_save(data)
+        return True
+
+    with patch.object(
+        repairs_failure._AcknowledgedStore, "async_save_if_current", save_if_current
+    ):
+        yield hass_storage
 
 
 @pytest.fixture(autouse=True)
@@ -80,6 +177,7 @@ def _no_stable_release_from_github(
     """
     if request.path.name not in (
         "test_lan_staged_update.py",
+        "test_session_first.py",
         "test_session_update.py",
     ) and request.node.name != (
         "test_coordinator_routes_by_package_and_ignores_the_old_app"
@@ -136,42 +234,6 @@ def _stub_panel_update_operation_in_lifecycle_tests(
     yield
 
 
-#: Tests of the update route itself, which serve or mock the panel's answer.
-_UPDATE_ROUTE_TESTS = frozenset(
-    {
-        "test_client.py",
-        "test_feed_update.py",
-        "test_install_executor.py",
-        "test_lan_staged_update.py",
-        "test_no_update_route_behaviour.py",
-        "test_no_update_route_repair.py",
-        "test_update.py",
-        "test_update_adb_route.py",
-        "test_update_candidate_selection.py",
-        "test_update_failure_repairs.py",
-    }
-)
-
-
-@pytest.fixture(autouse=True)
-def _panel_installs_its_own_updates(
-    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
-) -> Generator[None]:
-    """Answer the update entity's route check locally.
-
-    Every poll of a loaded panel asks whether it can install its own updates;
-    unanswered, that opens a real socket, and then an ADB probe, to a panel
-    that is not there.
-    """
-    if request.path.name not in _UPDATE_ROUTE_TESTS:
-        monkeypatch.setattr(
-            HaPaneldClient,
-            "async_get_legacy_install_capability",
-            AsyncMock(return_value=True),
-        )
-    yield
-
-
 @pytest.fixture(autouse=True)
 def _no_saved_foreign_account_unless_served(
     monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
@@ -191,6 +253,29 @@ def _no_saved_foreign_account_unless_served(
             HaPaneldClient,
             "async_get_configured_ha_url",
             AsyncMock(return_value=None),
+        )
+
+
+@pytest.fixture(autouse=True)
+def _profile_following_only_with_its_native_endpoint(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    """Keep automatic profile reads inside their declared panel boundary.
+
+    Protocol and profile transaction fixtures answer only the operations they
+    exercise. The background owner otherwise adds a catalogue request to every
+    managing session, consuming those fixtures' next expected request.
+    Runtime tests serve that catalogue and exercise the actual startup owner.
+    Worker tests construct their own real owner; only runtime construction is
+    replaced here, so their convergence and native Auto checks stay intact.
+    """
+    if request.path.name != "test_profile_runtime.py":
+        from custom_components.panel_assistant import profile_runtime
+
+        monkeypatch.setattr(
+            profile_runtime,
+            "ProfileConvergence",
+            MagicMock(return_value=MagicMock(spec=profile_runtime.ProfileConvergence)),
         )
 
 

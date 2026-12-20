@@ -9,12 +9,15 @@ the setup trigger tests use, with the intake answered by the HTTP mock.
 from __future__ import annotations
 
 import asyncio
+import re
+from collections.abc import Iterator
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
+from homeassistant.components.repairs import RepairsFlow
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -32,17 +35,39 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
 )
 from custom_components.panel_assistant.local_adb import ERR_APPROVAL_PENDING
+from custom_components.panel_assistant.repairs import async_create_fix_flow
 from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_MARKER,
     SUPPORT_REPORT_SEND_URL,
 )
 
-from .test_deferred_admin import DID, panel  # noqa: F401
-from .test_device_setup_trigger import _open_setup_repair, _prepare, sent  # noqa: F401
+from .repair_flow_helpers import bind_issue
+from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
+from .test_device_setup_trigger import _prepare, sent  # noqa: F401
 
 REFERENCE = "PA-482913"
 PROBE_REASON = "network ADB: the panel answered adb_unreachable"
 PANEL_ID = "kitchen7"
+
+
+@pytest.fixture(autouse=True)
+def no_tries_kept() -> Iterator[None]:
+    """Tries live in memory for the process: each test starts with none."""
+    device_setup._RECENT_TRIES.clear()
+    yield
+    device_setup._RECENT_TRIES.clear()
+
+
+async def _open_setup_repair(hass: HomeAssistant, entry: Any) -> RepairsFlow:
+    """Raise the setup Repair and open its flow as the Repairs dialog does."""
+    device_setup.async_raise_issue(hass, entry)
+    issue_id = device_setup.device_setup_issue_id(entry.entry_id)
+    flow = await async_create_fix_flow(hass, issue_id, {"entry_id": entry.entry_id})
+    flow.hass = hass
+    bind_issue(flow, issue_id)
+    flow.handler = DOMAIN
+    flow.flow_id = "fix"
+    return flow
 
 
 def _owe(hass: HomeAssistant, panel: Any) -> None:  # noqa: F811
@@ -66,7 +91,7 @@ async def _failed_repair(hass: HomeAssistant, panel: Any) -> Any:  # noqa: F811
     await flow.async_step_init()
     await flow.async_step_confirm_setup()
     result = await flow.async_step_confirm_setup({})
-    assert result["errors"] == {"base": "panel_not_ready"}
+    assert result["errors"] == {"base": "panel_connection_unavailable"}
     return flow
 
 
@@ -136,7 +161,7 @@ async def test_send_uploads_the_raw_reason_route_and_tries_unredacted(
     assert f"panel.health.discovery_id: {DID}" in body
     assert "panel.address.stored: 192.168.1.23" in body
     assert "panel.health.version: 1.0.0" in body
-    assert "panel.snapshot_age_seconds: " in body
+    assert re.search(r"^panel\.snapshot_age_seconds: \d+$", body, re.MULTILINE)
     assert f"events[0].reason: {PROBE_REASON}" in body
     assert "events[0].route: network" in body
     assert "events[0].trigger: repair" in body
@@ -450,3 +475,66 @@ async def test_a_try_that_outlives_its_pass_never_joins_the_next_report(
     assert await running is None
 
     assert device_setup.recent_tries(panel.entry.entry_id) == []
+
+
+async def test_a_refused_admin_claim_reaches_the_sent_report(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+) -> None:
+    """Android's answer to the newest try's device admin claim is sent."""
+    _prepare(panel, "no_record")
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+    _owe(hass, panel)
+    panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
+    await panel.coordinator.async_refresh()
+    panel.state.refused = True
+    panel.state.dpm_out = "Error: admin refused by policy"
+    panel.state.dpm_status = 255
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    result = await flow.async_step_confirm_setup({})
+    assert result["errors"] == {"base": "panel_admin_unconfirmed"}
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
+
+    await flow.async_step_send_report()
+    sent_report = await flow.async_step_send_report({})
+
+    assert sent_report["step_id"] == "report_sent"
+    body = aioclient_mock.mock_calls[0][2].decode("utf-8")
+    assert (
+        "device_setup.newest_attempt.admin.dpm_set_active_admin: "
+        "exit 255: Error: admin refused by policy"
+    ) in body
+
+
+async def test_a_try_that_keeps_failing_can_be_sent_from_its_failed_page(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    panel: Any,  # noqa: F811
+    sent: list[str],  # noqa: F811
+    unreachable_probe: None,
+) -> None:
+    """The owner whose Submit keeps failing sends the report from that page."""
+    flow = await _failed_repair(hass, panel)
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
+    again = await flow.async_step_confirm_setup({})
+    assert again["errors"] == {"base": "panel_connection_unavailable"}
+    # Submit alone, as Core passes it through the page's form, tries again.
+    assert again["data_schema"]({}) == {"after_failure": "try_again"}
+
+    confirm = await flow.async_step_confirm_setup(
+        again["data_schema"]({"after_failure": "send_report"})
+    )
+
+    assert confirm["step_id"] == "send_report"
+    assert aioclient_mock.mock_calls == []
+    result = await flow.async_step_send_report({})
+    assert result["step_id"] == "report_sent"
+    body = aioclient_mock.mock_calls[0][2].decode("utf-8")
+    assert "dialog_failures[0].step: confirm_setup" in body
+    assert "dialog_failures[0].error: panel_connection_unavailable" in body
+    assert "dialog_failures[0].count: 2" in body
+    # Each failed try is still listed with the reason and route it reached.
+    assert f"events[1].reason: {PROBE_REASON}" in body

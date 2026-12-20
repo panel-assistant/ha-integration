@@ -1,8 +1,9 @@
-"""Voice commands a panel answers itself, in every shipped locale.
+"""Voice commands a panel answers itself through the shipped sentence grammars.
 
 Saying "show the cameras page", "go to sleep" or "louder" to a panel acts on
 that panel, or on the panel the request names ("... on the attic panel").
-The sentences live in ``sentences/<language>.yaml``. Home Assistant
+The sentences live in ``sentences/<language>.yaml``, independently of the UI
+catalogues. Home Assistant
 compiles every sentence trigger into one set, whatever the request's language,
 and tries it before its built-in intents, so each command is registered once
 with every locale's sentences and answers in the request's language. A phrase

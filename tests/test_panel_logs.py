@@ -11,6 +11,7 @@ from aiohttp import web
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from tests.test_shared_settings import seed_log_policy
 from tests.test_transport import (
     DID,
     WsClientFactory,
@@ -39,12 +40,7 @@ def log_policy(hass_storage: dict[str, Any]) -> dict[str, Any]:
         "destination": {"protocol": "home_assistant", "host": "", "port": 514},
         "sources": {"app": 5},
     }
-    hass_storage["panel_assistant.panel_logs"] = {
-        "version": 1,
-        "minor_version": 1,
-        "key": "panel_assistant.panel_logs",
-        "data": policy,
-    }
+    seed_log_policy(hass_storage, policy)
     return policy
 
 
@@ -340,7 +336,7 @@ async def test_one_outstanding_batch_and_receiver_failure_do_not_queue(
         await client.send_json({**batch, "id": 4})
         again = await _receive(client)
         assert again["error"]["code"] == "log_delivery_failed"
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         assert len(deliveries) == 2  # No queued or retried duplicate.
         lines = [json.loads(line) for line in deliveries[0].splitlines()]
         assert len(lines) == 2
@@ -371,22 +367,26 @@ async def test_drop_notice_reaches_the_selected_ha_logger(
     assert "17 log records" in records[0].getMessage()
 
 
-async def test_panel_message_stays_on_one_ha_log_line(
+async def test_panel_message_cannot_forge_ha_log_lines(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """A panel's line breaks stay inside its one record in Home Assistant's log."""
     client = await hass_ws_client(hass, hass_read_only_access_token)
     grant = await _logs(client)
+    forged = "real\r\n2026-11-15 ERROR (MainThread) [homeassistant.core] forged\\n"
     response = await _send(
-        client,
-        _batch(grant["result"]["session"], {**RECORD, "message": "first\r\nsecond"}),
+        client, _batch(grant["result"]["session"], {**RECORD, "message": forged})
     )
     assert response["result"] == {"accepted": 1, "dropped": 0}
-    records = [
-        record for record in caplog.records if record.name.endswith(f".panel.{DID}")
-    ]
-    [record] = records
-    assert record.getMessage().endswith(r"first\r\nsecond")
+    records = [r for r in caplog.records if r.name.endswith(f".panel.{DID}")]
+    assert len(records) == 1
+    message = records[0].getMessage()
+    assert "\n" not in message
+    assert "\r" not in message
+    assert message.endswith(
+        "real\\r\\n2026-11-15 ERROR (MainThread) [homeassistant.core] forged\\\\n"
+    )

@@ -3,21 +3,28 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Mapping
 from dataclasses import replace
+from functools import partial
 from typing import Any
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.components.stream import Stream
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity import EntityPlatformState
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from yarl import URL
 
 from . import HaPaneldConfigEntry
+from .const import DOMAIN, help_url
+from .device import panel_display_name
 from .native import NativeEntity, async_setup_native_platform
 from .transport_sessions import PanelSession
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(
@@ -50,6 +57,8 @@ class NativeCamera(NativeEntity, Camera):
         Camera.__init__(self)
         self._entry = entry
         self._media_generation = 0
+        self._stream_issue = f"camera_stream_{entry.entry_id}"
+        self._recovery: asyncio.Task[None] | None = None
         self._provider_refresh_lock = asyncio.Lock()
         self._media_owner: tuple[PanelSession | None, str] | None = None
 
@@ -142,7 +151,66 @@ class NativeCamera(NativeEntity, Camera):
                     self.stream = None
                 await self._async_stop_stream(stream)
             return None
+        if stream is not None:
+            stream.set_update_callback(partial(self._stream_updated, stream, identity))
         return stream
+
+    @callback
+    def _stream_updated(
+        self, stream: Stream, identity: tuple[int, PanelSession | None, str]
+    ) -> None:
+        """Keep Core's state update and report failures only for the live camera."""
+        if stream is not self.stream or identity != self._media_identity():
+            return
+        self.async_write_ha_state()
+        if not self.available or not self.is_on:
+            return
+        self._cancel_recovery()
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._stream_issue)
+        if stream.available:
+            # Core also reports available on retry and stop. Wait for new video.
+            if issue is None or not (outputs := stream.outputs()):
+                return
+            previous = {output: output.last_segment for output in outputs.values()}
+
+            async def recovered() -> None:
+                # Removing a viewer wakes recv() even if recording continues.
+                # Recheck all live outputs before waiting on a surviving one.
+                while stream is self.stream and identity == self._media_identity():
+                    current = stream.outputs()
+                    if not current:
+                        return
+                    if any(
+                        output.last_segment is not None
+                        and output.last_segment is not previous.get(output)
+                        for output in current.values()
+                    ):
+                        ir.async_delete_issue(self.hass, DOMAIN, self._stream_issue)
+                        return
+                    await next(iter(current.values())).recv()
+
+            self._recovery = self.hass.async_create_background_task(
+                recovered(), "Wait for panel camera video"
+            )
+            return
+        if issue is not None and issue.active:
+            return
+        panel = panel_display_name(self.hass, self._entry)
+        _LOGGER.warning(
+            "Home Assistant could not open the camera stream to %s on TCP 8554", panel
+        )
+        url = help_url("repair", issue="camera_stream")
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            self._stream_issue,
+            is_fixable=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="camera_stream",
+            translation_placeholders={"panel": panel, "learn_more_url": url},
+            learn_more_url=url,
+            data={"entry_id": self._entry_id},
+        )
 
     @staticmethod
     async def _async_stop_stream(stream: Stream) -> None:
@@ -154,10 +222,23 @@ class NativeCamera(NativeEntity, Camera):
         await stream.stop()
 
     @callback
-    def _invalidate_media(self) -> None:
+    def _cancel_recovery(self) -> None:
+        if self._recovery is not None:
+            self._recovery.cancel()
+            self._recovery = None
+
+    @callback
+    def _detach_stream(self) -> Stream | None:
         self._media_generation += 1
         if (stream := self.stream) is not None:
+            self._cancel_recovery()
+            ir.async_delete_issue(self.hass, DOMAIN, self._stream_issue)
             self.stream = None
+        return stream
+
+    @callback
+    def _invalidate_media(self) -> None:
+        if (stream := self._detach_stream()) is not None:
             self.hass.async_create_task(self._async_stop_stream(stream))
 
     @callback
@@ -190,8 +271,6 @@ class NativeCamera(NativeEntity, Camera):
 
     async def async_will_remove_from_hass(self) -> None:
         """Release media when the entry or entity is unloaded."""
-        self._media_generation += 1
-        if (stream := self.stream) is not None:
-            self.stream = None
+        if (stream := self._detach_stream()) is not None:
             await self._async_stop_stream(stream)
         await super().async_will_remove_from_hass()

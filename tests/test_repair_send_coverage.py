@@ -46,11 +46,14 @@ STRINGS = json.loads(
 )["issues"]
 # Repairs that tell the owner something rather than report a failure.
 INFORMATIONAL = {
+    "renderer_below_floor",
     "another_home_assistant",
     "home_screen_kept",
-    "mqtt_panel_needs_090",
+    "managed_user_deleted",
     "old_app_needs_090",
     "panel_app_too_old",
+    # Clears by itself when the panel answers; there is nothing to report.
+    "panel_offline",
     "panel_proximity_setup",
     "permissions_turned_off",
     "remove_previous_apps",
@@ -58,13 +61,25 @@ INFORMATIONAL = {
     "volume_number_removed",
     "wake_word_kept",
 }
+# Repairs of this line that the report steps have not reached yet; they keep
+# the presentation they already had.
+NOT_YET_REPORTING = {
+    "entity_filter_not_converged",
+    "ha_certificate_untrusted",
+    "ha_certificate_untrusted_owner",
+    "panel_backup_reclaim_attention",
+    # A stalled Shelly update that recovery could not restart; not fixable.
+    "shelly_update_stuck",
+    "shelly_update_stuck_locked",
+    "shelly_update_stuck_unknown_file",
+}
 
 
 def test_every_failure_repair_in_the_catalogue_offers_both_report_steps() -> None:
-    assert set(STRINGS) >= INFORMATIONAL
+    assert set(STRINGS) >= INFORMATIONAL | NOT_YET_REPORTING
     for key, issue in STRINGS.items():
         steps = issue.get("fix_flow", {}).get("step", {})
-        if key in INFORMATIONAL:
+        if key in INFORMATIONAL | NOT_YET_REPORTING:
             assert "send_report" not in steps, key
             continue
         assert {"send_report", "report_sent", "support_report"} <= set(steps), key
@@ -137,7 +152,8 @@ async def test_every_failure_repair_opens_on_a_menu_with_send(
     assert {key for key, _, _ in flows} == {
         key
         for key in STRINGS
-        if key not in INFORMATIONAL and not key.startswith("installer_failure")
+        if key not in INFORMATIONAL | NOT_YET_REPORTING
+        and not key.startswith("installer_failure")
     }
     for key, issue_id, data in flows:
         ir.async_create_issue(

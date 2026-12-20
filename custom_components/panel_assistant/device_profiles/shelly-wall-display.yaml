@@ -1,0 +1,97 @@
+schema: 2
+id: shelly-wall-display
+version: 2.2.1
+display_name: Shelly Wall Display (legacy)
+soc_class: "Model-dependent (known: MT6580 / SC7731E)"
+metadata:
+  author: ha-paneld maintainers
+  source: https://panel-assistant.io/go/docs?page=hardware/shelly-wall-display
+  license: Apache-2.0
+  maturity: experimental
+  limitations:
+    - SoC, relay, proximity, Recents, and display details vary by model and still need live-hardware confirmation.
+    - One on-board relay is offered through /sys/devices/platform/leds/red_enable only when the app can open that node for writing, as reported on the Wall Display X2. Firmware that refuses the app that open shows no relay; whether other legacy models carry the node is unknown.
+requires:
+  min_core_version: 0.9.5-rc1
+  drivers:
+    - screen.brightness-zero
+    - relay.sysfs
+    - sensor.android
+match:
+  # Match values are derived from the legacy Shelly Wall Display firmware identity.
+  priority: 500
+  fallback: false
+  any:
+    - priority: 960
+      all:
+        - field: model
+          op: equals
+          values:
+            - stargate
+            - pegasus
+    - priority: 960
+      all:
+        - field: device
+          op: equals
+          values:
+            - stargate
+            - pegasus
+    - priority: 960
+      all:
+        - field: model
+          op: starts_with
+          values:
+            - sawd-0
+            - sawd-2
+    - priority: 960
+      all:
+        - field: device
+          op: starts_with
+          values:
+            - sawd-0
+            - sawd-2
+    - priority: 960
+      all:
+        - field: device
+          op: contains
+          values:
+            - k400_mt6580
+            - e500_7731e
+platform:
+  # The application UID is sandboxed; privileged operations use the helper route.
+  su_form: none
+  app_can_su: false
+  has_recents: true
+  # Stargate replaces Android's navigation bar on every Shelly Wall Display.
+  has_native_navbar: false
+  launcher:
+    # Shelly's Stargate registers as Home but offers no route to Android Settings.
+    # The Launcher button skips it and opens the admin launcher, which lists it as an app.
+    vendor_home_packages:
+      - cloud.shelly.stargate
+hardware:
+  led:
+    mechanism: none
+    transfer: identity
+  screen_off: brightness-zero
+  has_button_backlight: false
+  # The X2 has one relay; green_enable switches the same relay, so only red_enable is driven.
+  relay_base: /sys/devices/platform/leds
+  relay_count: 1
+sensors:
+  light_technology: Ambient light
+  cht8305: false
+  room_temp_offset_c: 0.0
+identity:
+  manufacturer: Shelly
+  model: Wall Display
+  model_label_strategy: display-name
+input:
+  evdev_buttons: []
+cpu: {}
+display: {}
+provisioning:
+  software: {}
+  display: {}
+  packages: []
+  recipes: []

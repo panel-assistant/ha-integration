@@ -1,23 +1,26 @@
 """Native transport WebSocket command tests."""
 
 import asyncio
+import json
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from copy import deepcopy
 from dataclasses import replace
 from datetime import timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from aiohttp import WSMsgType, web
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import load_der_public_key
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth import EVENT_USER_REMOVED
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import instance_id
@@ -33,10 +36,17 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
-from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
+from custom_components.panel_assistant.const import (
+    CONF_LOCAL_ACCOUNT_SETUP_DID,
+    CONF_REST_API_FALLBACK,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+)
 from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from custom_components.panel_assistant.install_jobs import InstallJobManager
+from custom_components.panel_assistant.rest_api_fallback import paired_session_required
 from custom_components.panel_assistant.session_loss import SESSION_LOST_GRACE
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_binding import (
@@ -155,31 +165,22 @@ async def _open(client: Any, **changes: Any) -> str:
 
 
 @pytest.mark.parametrize(
-    "pa_version,initial_opt_in,expected_initial,revoked",
-    [
-        ("1.0.0", False, False, True),
-        ("1.0.0", True, True, True),
-        ("1.0.0-rc1", False, True, False),
-    ],
+    "pa_version,expected",
+    [("1.0.0", False), ("1.0.0-rc1", True), ("unknown", False)],
 )
-async def test_panel_update_options_regrant_live_authenticated_policy(
+async def test_hello_policy_follows_loaded_version_and_ignores_legacy_entry_option(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     pa_version: str,
-    initial_opt_in: bool,
-    expected_initial: bool,
-    revoked: bool,
+    expected: bool,
 ) -> None:
-    """Changing the granted channel revokes its token; PA prerelease stays allowed."""
+    """Legacy options cannot widen the hello grant or close an active session."""
     hass.config_entries.async_update_entry(
-        entry,
-        options={"prerelease_panel_builds": initial_opt_in},
+        entry, options={"prerelease_panel_builds": True}
     )
     await hass.async_block_till_done()
-    data_before = dict(entry.data)
-    identity_before = entry.unique_id
     with patch(
         "custom_components.panel_assistant.update_policy.INTEGRATION_VERSION",
         pa_version,
@@ -190,48 +191,22 @@ async def test_panel_update_options_regrant_live_authenticated_policy(
         assert response["result"]["update_policy"] == {
             "protocolMin": 5,
             "protocolMax": 5,
-            "prerelease": expected_initial,
+            "prerelease": expected,
         }
-        old_token = response["result"]["session"]
-        opened = await hass.config_entries.options.async_init(entry.entry_id)
-        assert opened["type"] is FlowResultType.MENU
-        form = await hass.config_entries.options.async_configure(
-            opened["flow_id"], {"next_step_id": "updates"}
+        hass.config_entries.async_update_entry(
+            entry, options={"prerelease_panel_builds": False}
         )
-        assert form["type"] is FlowResultType.FORM
-        assert form["data_schema"]({}) == {"prerelease_panel_builds": initial_opt_in}
-        saved = await hass.config_entries.options.async_configure(
-            opened["flow_id"], {"prerelease_panel_builds": not initial_opt_in}
-        )
-        assert saved["type"] is FlowResultType.CREATE_ENTRY
         await hass.async_block_till_done()
-        assert entry.options == {"prerelease_panel_builds": not initial_opt_in}
-        assert dict(entry.data) == data_before
-        assert entry.unique_id == identity_before
-        if revoked:
-            closed = await _receive(client)
-            assert closed["event"] == {
-                "kind": "session_closed",
-                "reason": "update_policy_changed",
-            }
         reported = await _send(
             client,
             {
                 "type": "panel_assistant/report_state",
-                "session": old_token,
+                "session": response["result"]["session"],
                 "sync": "delta",
                 "observations": [],
             },
         )
-        assert reported["success"] is (not revoked)
-        reconnected = await hass_ws_client(hass, hass_read_only_access_token)
-        renewed = await _send(reconnected, _hello())
-        assert renewed["success"]
-        assert renewed["result"]["update_policy"] == {
-            "protocolMin": 5,
-            "protocolMax": 5,
-            "prerelease": "-" in pa_version or not initial_opt_in,
-        }
+        assert reported["success"], reported
 
 
 def _registry_digest(hass: HomeAssistant, entry_id: str) -> tuple[list[Any], list[Any]]:
@@ -899,6 +874,133 @@ async def test_report_state_validates_each_observation(
     assert session.rejected_observations == 6
 
 
+async def test_battery_entities_follow_native_full_sync_and_power_changes(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """Q8 Pro gets all five entities; batteryless and excluded channels create none."""
+    values = {
+        "battery_level": 94,
+        "battery_status": "full",
+        "external_power": True,
+        "battery_temperature": 24.6,
+        "battery_health": "good",
+    }
+    excluded_channels = (
+        "battery_voltage",
+        "battery_current",
+        "battery_power",
+        "power_source",
+    )
+    fixture = Path(__file__).parent / "fixtures" / "android_producer_v1.json"
+    all_descriptors = json.loads(fixture.read_text(encoding="utf-8"))[
+        "channelDescriptors"
+    ]
+    descriptors = [item for item in all_descriptors if item["channel"] in values]
+    assert {item["channel"] for item in descriptors} == set(values)
+    assert not any(item["channel"] in excluded_channels for item in all_descriptors)
+    registry = er.async_get(hass)
+
+    def entity_id(platform: str, channel: str) -> str:
+        result = registry.async_get_entity_id(platform, DOMAIN, f"{DID}_{channel}")
+        assert result is not None
+        return result
+
+    async def report(
+        ws_client: Any,
+        token: str,
+        sync: str,
+        observations: list[dict[str, Any]],
+    ) -> None:
+        response = await _send(
+            ws_client,
+            {
+                "type": "panel_assistant/report_state",
+                "session": token,
+                "sync": sync,
+                "observations": observations,
+            },
+        )
+        assert response["success"], response
+        assert response["result"]["rejected"] == []
+        await hass.async_block_till_done()
+
+    # Batteryless panels (Sonoff NSPanel 86, Android 14 desk panel, LineageOS
+    # test_battery) state the five channels unsupported and create no entities.
+    batteryless_client = await hass_ws_client(hass, hass_read_only_access_token)
+    await _open(batteryless_client, unsupported=sorted(values))
+    for descriptor in descriptors:
+        assert (
+            registry.async_get_entity_id(
+                descriptor["platform"], DOMAIN, f"{DID}_{descriptor['channel']}"
+            )
+            is None
+        )
+    await batteryless_client.close()
+    await hass.async_block_till_done()
+
+    # Q8 Pro-like panel describes the five battery channels; excluded channels
+    # are refused even if sent.
+    excluded_descriptors = [
+        {
+            "channel": ch,
+            "platform": "sensor",
+            "translation_key": ch,
+            "unique_suffix": ch,
+            "entity_category": "diagnostic",
+            "enabled_default": True,
+        }
+        for ch in excluded_channels
+    ]
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    token = await _open(
+        client,
+        channels=[*HELLO["channels"], *descriptors, *excluded_descriptors],
+        capabilities=[*HELLO["capabilities"], "unknown_state"],
+    )
+    await report(
+        client,
+        token,
+        "full_begin",
+        [
+            {"channel": channel, "state": "known", "value": value}
+            for channel, value in values.items()
+        ],
+    )
+    await report(client, token, "full_end", [])
+
+    for descriptor in descriptors:
+        assert hass.states.get(entity_id(descriptor["platform"], descriptor["channel"]))
+    for ch in excluded_channels:
+        assert registry.async_get_entity_id("sensor", DOMAIN, f"{DID}_{ch}") is None
+    assert hass.states.is_state(entity_id("sensor", "battery_level"), "94")
+    assert hass.states.is_state(entity_id("sensor", "battery_status"), "full")
+    assert hass.states.is_state(entity_id("binary_sensor", "external_power"), "on")
+    assert hass.states.is_state(entity_id("sensor", "battery_temperature"), "24.6")
+    assert hass.states.is_state(entity_id("sensor", "battery_health"), "good")
+
+    await report(
+        client,
+        token,
+        "delta",
+        [
+            {"channel": "external_power", "state": "known", "value": False},
+            {
+                "channel": "battery_temperature",
+                "state": "unknown",
+                "reason": "not_readable",
+            },
+        ],
+    )
+    assert hass.states.is_state(entity_id("binary_sensor", "external_power"), "off")
+    temp = hass.states.get(entity_id("sensor", "battery_temperature"))
+    assert temp is not None
+    assert temp.state == "unknown"
+    assert temp.attributes["unknown_reason"] == "not_readable"
+
+
 async def test_full_sync_must_begin_before_it_ends(
     hass: HomeAssistant,
     entry: MockConfigEntry,
@@ -1117,6 +1219,78 @@ async def test_removed_user_releases_its_panel_and_its_requests(
     assert _issue(hass, third_entry.entry_id) is not None
 
 
+@pytest.mark.parametrize(
+    "offer,capabilities",
+    [
+        ({}, ["management", "rest_api_optional"]),
+        ({"rest_api_fallback": 1}, ["management"]),
+        ({"rest_api_fallback": 1}, ["rest_api_optional"]),
+    ],
+)
+async def test_rest_fallback_key_requires_explicit_supported_hello(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    offer: dict[str, int],
+    capabilities: list[str],
+) -> None:
+    panel = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = await _send(panel, _hello(capabilities=capabilities, **offer))
+
+    assert hello["success"]
+    assert "rest_api_fallback_key" not in hello["result"]
+    assert CONF_REST_API_FALLBACK not in entry.data
+    assert not paired_session_required(entry)
+
+
+@pytest.mark.parametrize(
+    ("fallback", "local_adb", "certificate_feature", "deferred", "recovery"),
+    [
+        pytest.param(True, True, True, False, True, id="signed-recovery"),
+        pytest.param(True, True, False, False, False, id="older-panel"),
+        pytest.param(False, True, True, False, False, id="no-pairing-proof-key"),
+        pytest.param(True, False, True, False, False, id="no-adb-offer"),
+        pytest.param(True, True, True, True, False, id="adb-grant-deferred"),
+    ],
+)
+async def test_hello_advertises_signed_certificate_recovery_only_when_available(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    fallback: bool,
+    local_adb: bool,
+    certificate_feature: bool,
+    deferred: bool,
+    recovery: bool,
+) -> None:
+    """A panel should release its lease only when its pairing can recover TLS."""
+    if deferred:
+        monkeypatch.setattr(
+            InstallJobManager, "async_list", AsyncMock(side_effect=OSError)
+        )
+    panel = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = await _send(
+        panel,
+        _hello(
+            capabilities=["management", "rest_api_optional"]
+            + (["local_adb"] if local_adb else []),
+            features=["ha_trusted_certificates_v1"] if certificate_feature else [],
+            **({"rest_api_fallback": 1} if fallback else {}),
+        ),
+    )
+    assert hello["success"], hello
+    result = hello["result"]
+    assert ("rest_api_fallback_key" in result) is fallback
+    assert ("local_adb" in result["capabilities"]) is (local_adb and not deferred)
+    if recovery:
+        assert result["ha_certificate_recovery"] is True
+    else:
+        assert "ha_certificate_recovery" not in result
+
+
 async def test_diagnostics_show_the_session_without_identity(
     hass: HomeAssistant,
     entry: MockConfigEntry,
@@ -1124,9 +1298,28 @@ async def test_diagnostics_show_the_session_without_identity(
     hass_read_only_access_token: str,
     hass_read_only_user: Any,
 ) -> None:
-    """Diagnostics carry session facts but no token, identity or user."""
-    client = await hass_ws_client(hass, hass_read_only_access_token)
-    token = await _open(client)
+    """The hello publishes a stable verifier and diagnostics redact the signer."""
+    offer = _hello(
+        capabilities=["management", "rest_api_optional"], rest_api_fallback=1
+    )
+    panel = await hass_ws_client(hass, hass_read_only_access_token)
+    first = await _send(panel, offer)
+    assert first["success"], first
+    verifier = first["result"]["rest_api_fallback_key"]
+    assert len(verifier) == 182
+    public_key = load_der_public_key(bytes.fromhex(verifier))
+    assert isinstance(public_key, ec.EllipticCurvePublicKey)
+    assert isinstance(public_key.curve, ec.SECP256R1)
+    await panel.close()
+    assert paired_session_required(entry)
+
+    panel = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = await _send(panel, offer)
+    assert hello["success"], hello
+    assert hello["result"]["rest_api_fallback_key"] == verifier
+    token = hello["result"]["session"]
+    private = entry.data[CONF_REST_API_FALLBACK]["private_key"]
+    assert private not in repr(hello)
 
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
 
@@ -1134,8 +1327,9 @@ async def test_diagnostics_show_the_session_without_identity(
     assert transport["connected"] is True
     assert transport["channels"] == 3
     assert diagnostics["entry"][CONF_TRANSPORT_USER_ID] == "**REDACTED**"
+    assert diagnostics["entry"][CONF_REST_API_FALLBACK] == "**REDACTED**"
     rendered = repr(diagnostics)
-    for secret in (token, DID, hass_read_only_user.id):
+    for secret in (token, DID, hass_read_only_user.id, private):
         assert secret not in rendered
 
 
@@ -1537,17 +1731,19 @@ async def test_home_assistants_own_account_is_never_bound(
     assert _issue(hass, entry.entry_id) is None
 
 
+@pytest.mark.parametrize("setup_as_admin", [False, True], ids=["readonly", "admin"])
 async def test_a_usb_installed_panel_connects_with_nothing_to_confirm(
     hass: HomeAssistant,
     hass_client: Any,
     hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    hass_owner_user: Any,
     hass_read_only_user: Any,
+    setup_as_admin: bool,
 ) -> None:
     """The USB handover adds the panel; its own sign-in then connects it.
 
-    Driven through the browser installer's handover endpoint and the panel's
-    real hello, with only the panel's HTTP answers stubbed.
+    The address-only handover preserves the setup grant even when the panel
+    connects with a normal administrator grant and supports account handoff.
     """
     from custom_components.panel_assistant.browser_delivery import (
         async_register_browser_delivery,
@@ -1589,11 +1785,23 @@ async def test_a_usb_installed_panel_connects_with_nothing_to_confirm(
         (added,) = hass.config_entries.async_entries(DOMAIN)
         assert added.state is ConfigEntryState.LOADED
 
-        panel = await hass_ws_client(hass, hass_read_only_access_token)
-        response = await _send(panel, _hello())
+        assert added.unique_id == DID
+        assert CONF_LOCAL_ACCOUNT_SETUP_DID not in added.data
+
+        setup_user = hass_owner_user if setup_as_admin else hass_read_only_user
+        setup_grant = await hass.auth.async_create_refresh_token(
+            setup_user, "http://panel.local:8888/"
+        )
+        panel = await hass_ws_client(
+            hass, hass.auth.async_create_access_token(setup_grant)
+        )
+        response = await _send(panel, _hello(capabilities=["management"]))
+        await hass.async_block_till_done()
 
     assert response["success"], response
-    assert added.data.get(CONF_TRANSPORT_USER_ID) == hass_read_only_user.id
+    assert response["result"]["connection"]["user_id"] == setup_user.id
+    assert added.data[CONF_TRANSPORT_USER_ID] == setup_user.id
+    assert hass.auth.async_get_refresh_token(setup_grant.id) is setup_grant
     assert _issue(hass, added.entry_id) is None
 
 
@@ -1737,8 +1945,11 @@ async def test_administrator_rebinds_and_the_old_session_ends(
 ) -> None:
     """A rebind names both users, then ends the old user's session."""
     old = await hass_ws_client(hass, hass_read_only_access_token)
-    await old.send_json_auto_id(_hello())
-    old_hello = await _receive(old)
+    offer = _hello(
+        capabilities=["management", "rest_api_optional"], rest_api_fallback=1
+    )
+    old_hello = await _send(old, offer)
+    verifier = old_hello["result"]["rest_api_fallback_key"]
     new = await hass_ws_client(hass, hass_access_token)
     assert (await _send(new, _hello()))["error"]["code"] == "panel_user_mismatch"
     admin = await hass_client()
@@ -1760,8 +1971,11 @@ async def test_administrator_rebinds_and_the_old_session_ends(
         "event": {"kind": "session_closed", "reason": "binding_changed"},
     }
     assert entry.data[CONF_TRANSPORT_USER_ID] == hass_admin_user.id
-    await _open(new)
-    refused = await _send(old, _hello())
+    assert CONF_REST_API_FALLBACK not in entry.data
+    assert paired_session_required(entry)
+    new_hello = await _send(new, offer)
+    assert new_hello["result"]["rest_api_fallback_key"] != verifier
+    refused = await _send(old, offer)
     assert refused["error"]["code"] == "panel_user_mismatch"
 
 

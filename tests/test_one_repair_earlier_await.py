@@ -78,6 +78,9 @@ async def test_an_older_update_replaces_the_cleared_wait_only_once_delivered(
     assert panel.owed() == device_setup.OWED_UPDATE
     assert entry.data[CONF_DEVICE_SETUP_AWAITS] == awaited
 
-    await async_clear_update_failure_if_installed(hass, entry.entry_id, "0.9.11", 103)
+    current = entity.coordinator.data.health
+    await device_setup.async_confirm_awaited_update(
+        hass, entry, replace(current, version="0.9.11", version_code=103)
+    )
     await panel.settle()
     assert panel.visible() == {SETUP}

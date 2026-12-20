@@ -51,6 +51,11 @@ def status(value: dict[str, Any]) -> Any:
     )
 
 
+# A pending WebView the provider recovered has no app target, and Try again
+# recovers it the same way.
+@pytest.mark.parametrize(
+    "target", ["0.9.10 build 102", None], ids=["app-target", "provider-recovered"]
+)
 @pytest.mark.parametrize("provider_current", [False, True])
 @pytest.mark.parametrize("receipt", ["submitted_unknown", "downloading"])
 async def test_explicit_retry_recovers_uncertain_receipt(
@@ -58,6 +63,7 @@ async def test_explicit_retry_recovers_uncertain_receipt(
     hass_client: Any,
     receipt: str | None,
     provider_current: bool,
+    target: str | None,
 ) -> None:
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -84,7 +90,7 @@ async def test_explicit_retry_recovers_uncertain_receipt(
         hass,
         entry.entry_id,
         entry.title,
-        "0.9.10 build 102",
+        target,
         RuntimeError("provider interrupted"),
         webview_pending=True,
     )

@@ -1,4 +1,6 @@
-"""A held retry cannot erase an app target when the owner clears the error."""
+"""Clearing a long update history still waits for each unconfirmed build."""
+
+from dataclasses import replace
 
 import pytest
 
@@ -10,67 +12,59 @@ from custom_components.panel_assistant.repairs_failure import (
     panel_failure_issue_id,
 )
 
-from .test_one_repair_failed_update import (  # noqa: F401
+from .test_one_repair_failed_update import (
     SETUP,
     TARGET,
     UPDATE,
     Panel,
     _gone,
     _recovered_update_failed,
-    panel,
+    panel,  # noqa: F401
 )
 
 
-@pytest.mark.parametrize("held_retries", [15, 16], ids=["control", "history-full"])
-async def test_clear_keeps_failed_app_target_after_held_retries(
+@pytest.mark.parametrize("recovered", [False, True])
+async def test_clear_after_held_retries(
     panel: Panel,  # noqa: F811
-    held_retries: int,
+    recovered: bool,
 ) -> None:
-    await panel.fails_after_delivery()
+    if recovered:
+        await _recovered_update_failed(panel)
+    else:
+        await panel.fails_after_delivery()
     await _gone(panel)
-    for _ in range(held_retries):
+    for _ in range(16):
         menu = await panel._open(UPDATE)
         result = await panel._step(menu, {"next_step_id": "retry"})
         if result["type"] == "progress":
             await panel.hass.async_block_till_done()
             result = await panel._step(menu, {})
-        assert result["step_id"] == "retry_error"
         assert result["errors"] == {"base": "retry_update_unavailable"}
-        assert panel.visible() == {UPDATE}
         response = await panel.client.delete(
             f"/api/repairs/issues/fix/{menu['flow_id']}"
         )
         assert response.status == 200
-    issue_id = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
-    event_kinds = [
-        event["kind"] for event in await async_failure_events(panel.hass, issue_id)
-    ]
-    # Held Try agains are diagnostics: the history stays at its cap.
-    assert len(event_kinds) <= 16, event_kinds
+    issue = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
+    assert len(await async_failure_events(panel.hass, issue)) == 16
     await panel.clear_error()
-    await panel.panel_reports_old_build()
-    observed = (
-        panel.visible(),
-        panel.entry.data.get(CONF_DEVICE_SETUP_AWAITS),
-        panel.owed(),
-    )
-    assert observed == (
-        set(),
-        [{"target_version": TARGET}],
-        device_setup.OWED_UPDATE,
-    ), f"Reported event kinds before clear: {event_kinds}"
-    await panel.panel_reports_target()
+    await panel.poll()
+    assert panel.visible() == set()
+    assert panel.owed() == device_setup.OWED_UPDATE
+    panel.runs(TARGET)
+    await panel.poll()
     assert panel.visible() == {SETUP}
 
 
-@pytest.mark.parametrize("later_failures", [14, 16], ids=["control", "history-full"])
-async def test_clear_keeps_an_earlier_target_after_repeated_later_failures(
+@pytest.mark.parametrize("distinct", [False, True])
+async def test_clear_after_later_failures(
     panel: Panel,  # noqa: F811
-    later_failures: int,
+    distinct: bool,
 ) -> None:
     await panel.fails_after_delivery()
-    later = "1.0.8 build 1600"
-    for _ in range(later_failures):
+    targets = set()
+    for code in range(1401, 1417):
+        later = f"1.0.6 build {code if distinct else 1416}"
+        targets.add(later)
         await async_record_update_failure(
             panel.hass,
             panel.entry.entry_id,
@@ -79,47 +73,11 @@ async def test_clear_keeps_an_earlier_target_after_repeated_later_failures(
             RuntimeError("download failed"),
         )
     await panel.clear_error()
-    awaited = panel.entry.data.get(CONF_DEVICE_SETUP_AWAITS, [])
-    assert {build["target_version"] for build in awaited} == {TARGET, later}
-
-
-@pytest.mark.parametrize("held_retries", [15, 16], ids=["control", "history-full"])
-async def test_clear_keeps_recovered_update_proof_after_held_retries(
-    panel: Panel,  # noqa: F811
-    held_retries: int,
-) -> None:
-    await _recovered_update_failed(panel)
-    await _gone(panel)
-    for _ in range(held_retries):
-        menu = await panel._open(UPDATE)
-        result = await panel._step(menu, {"next_step_id": "retry"})
-        if result["type"] == "progress":
-            await panel.hass.async_block_till_done()
-            result = await panel._step(menu, {})
-        assert result["step_id"] == "retry_error"
-        assert result["errors"] == {"base": "retry_update_unavailable"}
-        assert panel.visible() == {UPDATE}
-        response = await panel.client.delete(
-            f"/api/repairs/issues/fix/{menu['flow_id']}"
-        )
-        assert response.status == 200
-
-    issue_id = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
-    event_kinds = [
-        event["kind"] for event in await async_failure_events(panel.hass, issue_id)
-    ]
-    await panel.clear_error()
-    await panel.panel_reports_old_build()
-    assert (
-        panel.visible(),
-        panel.entry.data.get(CONF_DEVICE_SETUP_AWAITS),
-        panel.owed(),
-        panel.attempt.await_count,
-    ) == (
-        set(),
-        [{"target_version": None, "observed_before": ["1.0.6", 1400]}],
-        device_setup.OWED_UPDATE,
-        0,
-    ), f"Reported event kinds before Clear error: {event_kinds}"
-    await panel.panel_reports_target()
+    awaited = panel.entry.data[CONF_DEVICE_SETUP_AWAITS]
+    assert {build["target_version"] for build in awaited} == targets | {TARGET}
+    panel.health = replace(panel.health, version_code=1416, build="1416")
+    await panel.poll()
+    assert panel.visible() == set()
+    panel.runs(TARGET)
+    await panel.poll()
     assert panel.visible() == {SETUP}

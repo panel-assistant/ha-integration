@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -20,7 +21,7 @@ from .removal import (
     async_read_firmware,
     async_remove_app,
 )
-from .repairs_send import SEND_STEPS, RepairReportFlow
+from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
 from .repairs_update_route import help_parameters
 from .status import PanelStatus
 
@@ -130,6 +131,8 @@ class RemoveFromPanelFlow(RepairReportFlow):
             ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
             async_dismiss_removal_notification(self.hass, self._entry_id)
             return self.async_create_entry(data={})
+        if (report := await async_report_choice(self, user_input)) is not None:
+            return report
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
         if user_input is not None:
@@ -159,7 +162,11 @@ class RemoveFromPanelFlow(RepairReportFlow):
             parameters["fw"] = firmware
         return self.async_show_form(
             step_id="confirm",
-            data_schema=vol.Schema({}),
+            data_schema=(
+                self.failed("confirm", errors["base"], placeholders)
+                if errors
+                else vol.Schema({})
+            ),
             description_placeholders={
                 "panel": panel_display_name(self.hass, entry),
                 "risks_url": help_url("removal-risks", **parameters),
@@ -189,6 +196,10 @@ class RemoveFromPanelFlow(RepairReportFlow):
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await self.async_step_confirm()
+        if not done:
+            report = await async_report_choice(self, user_input)
+            if report is not None:
+                return report
         form = await async_authorize_adb_form(
             self,
             entry,
@@ -196,6 +207,7 @@ class RemoveFromPanelFlow(RepairReportFlow):
             user_input,
             self._adb_authorization,
             done=done,
+            failed=partial(self.failed, "authorize_adb"),
         )
         if form is not None:
             return form

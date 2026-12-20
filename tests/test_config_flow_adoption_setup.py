@@ -21,15 +21,10 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
 )
 
-from . import config_flow_helpers
 from .config_flow_helpers import (
     DISCOVERY_HEALTH,
     _zeroconf_info,
 )
-
-# Bind the shared autouse fixtures here so pytest applies them to this module.
-install_release_catalog = config_flow_helpers.install_release_catalog
-install_network_pin = config_flow_helpers.install_network_pin
 
 
 @contextlib.contextmanager

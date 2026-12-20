@@ -184,7 +184,7 @@ _UPDATE_TIMEOUT_SECONDS = (
 _REMOTE_MODE = stat.S_IFREG | 0o644
 
 
-_JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$", flags=re.ASCII)
+_JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}\Z", flags=re.ASCII)
 
 
 # A vendor build number travels to a public help page, so only a short,
@@ -192,7 +192,9 @@ _JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$", flags=re.ASCII)
 _FIRMWARE_PATTERN = re.compile(r"[0-9A-Za-z][0-9A-Za-z ._+-]{0,79}", flags=re.ASCII)
 
 
-_APK_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?$", re.ASCII)
+_APK_NAME_PATTERN = re.compile(
+    r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?\Z", re.ASCII
+)
 
 
 class DefiniteCleanupReason(StrEnum):
@@ -1082,7 +1084,8 @@ async def async_update_installed_apk(
     descriptor: InstallDescriptor,
     local_apk: Path,
     *,
-    before_install: Callable[[], Awaitable[None]],
+    before_install: Callable[[], Awaitable[Callable[[], Awaitable[None]] | None]],
+    before_stage: Callable[[], None] | None = None,
 ) -> InstallOutcome:
     """Replace one already installed app using a fresh, pinned ADB target.
 
@@ -1090,7 +1093,8 @@ async def async_update_installed_apk(
     pushed to a random owned path, then both panel identity and exclusive
     ownership of the target package are re-proved before package mutation.
     Android's package manager enforces signer and version checks for ``-r``;
-    this integration never supplies its downgrade override.
+    this integration never supplies its downgrade override. The admission
+    can return a callback to retire its receipt after a proved refusal.
     """
     _validate_request(target, descriptor)
     if not isinstance(local_apk, Path):
@@ -1100,7 +1104,8 @@ async def async_update_installed_apk(
     device: AdbDeviceAsync | None = None
     stage_started = False
     install_started = False
-    install_definite = False
+    outcome: InstallOutcome | None = None
+    on_refusal: Callable[[], Awaitable[None]] | None = None
     admitted_root_mode: AdbRootMode | None = None
     try:
         async with asyncio.timeout(
@@ -1134,6 +1139,8 @@ async def async_update_installed_apk(
             if occupied:
                 raise InstallAdbError(InstallAdbErrorCode.STAGING_PATH_OCCUPIED)
             _validate_filesync_maxdata(device)
+            if before_stage is not None:
+                before_stage()
             stage_started = True
             await _async_push_apk(
                 device,
@@ -1159,7 +1166,7 @@ async def async_update_installed_apk(
                 nonce,
             )
             await _async_verify_remote_artifact(device, remote_path, descriptor)
-            await before_install()
+            on_refusal = await before_install()
             nonce = token_hex(16)
             install_started = True
             outcome = _parse_install_outcome(
@@ -1171,7 +1178,6 @@ async def async_update_installed_apk(
                 ),
                 nonce,
             )
-            install_definite = True
             nonce = token_hex(16)
             _parse_cleanup(
                 await _async_shell(
@@ -1193,7 +1199,7 @@ async def async_update_installed_apk(
         _LOGGER.warning("ADB operation failed: %s", type(err).__name__, exc_info=True)
         code = (
             InstallAdbErrorCode.CLEANUP_AMBIGUOUS
-            if install_definite
+            if outcome is not None
             else InstallAdbErrorCode.INSTALL_AMBIGUOUS
             if install_started
             else InstallAdbErrorCode.STAGE_AMBIGUOUS
@@ -1213,6 +1219,9 @@ async def async_update_installed_apk(
             await _async_close(device)
         finally:
             os.close(file_descriptor)
+            # A staging cleanup failure does not undo a proved refusal.
+            if outcome is InstallOutcome.REFUSED and on_refusal is not None:
+                await on_refusal()
 
 
 async def _async_repair_app_permissions(
@@ -1223,6 +1232,7 @@ async def _async_repair_app_permissions(
     *,
     deferred_setup: bool = False,
     report_denials: DenialReporter | None = None,
+    before_write: Callable[[], None] | None = None,
 ) -> str | None:
     """Repair grants, retaining the caller's authority for HOME acquisition.
 
@@ -1232,7 +1242,13 @@ async def _async_repair_app_permissions(
     """
     if target.local_commands is not None:
         return await _async_repair_typed(
-            device, target, package_id, launch_component, deferred_setup, report_denials
+            device,
+            target,
+            package_id,
+            launch_component,
+            deferred_setup,
+            report_denials,
+            before_write,
         )
     nonce = token_hex(16)
     _parse_package_present(
@@ -1245,6 +1261,8 @@ async def _async_repair_app_permissions(
     )
     notifications = "unsupported"
     if target.android_sdk >= _NOTIFICATIONS_RUNTIME_SDK:
+        if before_write is not None:
+            before_write()
         # Never a reason not to start: a refusal is reported, and the app
         # still runs without notification visibility.
         nonce = token_hex(16)
@@ -1259,6 +1277,8 @@ async def _async_repair_app_permissions(
         if notifications == "unknown":
             _warn_notifications(package_id)
     # The same rule as notifications: a refusal is reported, never fatal.
+    if before_write is not None:
+        before_write()
     nonce = token_hex(16)
     grant = _parse_permission_grant(
         await _async_shell(
@@ -1280,6 +1300,7 @@ async def _async_repair_app_permissions(
         deferred_setup,
         notifications=notifications,
         report_denials=report_denials,
+        before_write=before_write,
     )
 
 
@@ -1299,16 +1320,21 @@ async def _async_repair_typed(
     launch_component: str,
     deferred_setup: bool,
     report_denials: DenialReporter | None,
+    before_write: Callable[[], None] | None,
 ) -> str | None:
     """REPAIR then HOME, read back as the one grant the shell program prints."""
     launch = typed.launch_index(package_id, launch_component)
     # The helper re-checks whether the build asks for secure settings.
+    if before_write is not None:
+        before_write()
     repair = await _async_typed(target, typed.VERB_REPAIR, launch, "1")
     notifications = "unsupported"
     if target.android_sdk >= _NOTIFICATIONS_RUNTIME_SDK:
         notifications = typed.notifications_state(repair)
         if notifications == "unknown":
             _warn_notifications(package_id)
+    if before_write is not None:
+        before_write()
     try:
         home = await _async_typed(
             target, typed.VERB_HOME, launch, "deferred" if deferred_setup else "repair"
@@ -1328,6 +1354,7 @@ async def _async_repair_typed(
         deferred_setup,
         notifications=notifications,
         report_denials=report_denials,
+        before_write=before_write,
     )
 
 
@@ -1340,6 +1367,7 @@ async def _async_finish_grant(
     *,
     notifications: str,
     report_denials: DenialReporter | None,
+    before_write: Callable[[], None] | None,
 ) -> str | None:
     """Report a grant readback and finish vendor setup, on either route.
 
@@ -1358,6 +1386,8 @@ async def _async_finish_grant(
         and grant.chooser != "deferred"
         and (not deferred_setup or grant.home)
     ):
+        if before_write is not None:
+            before_write()
         await _async_vendor_setup(device, target)
     if not grant.granted:
         _LOGGER.warning(

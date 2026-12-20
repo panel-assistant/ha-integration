@@ -8,7 +8,6 @@ bytes, and every APK must match the size and SHA-256 the signed feed names.
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 import re
@@ -16,6 +15,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from aiohttp import ClientSession
+from homeassistant.core import HomeAssistant
 from yarl import URL
 
 from .app_identity import (
@@ -69,9 +69,9 @@ _BUILD_FIELDS = frozenset(
         "versionName",
     }
 )
-_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}\Z")
 _PUBLISHED_PATTERN = re.compile(
-    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\Z"
 )
 _FEED_HEADERS = {"Accept": "application/json", "Cache-Control": "no-cache"}
 _APK_HEADERS = {"Accept": "application/vnd.android.package-archive"}
@@ -212,7 +212,7 @@ def build_label(version_name: str, version_code: int) -> str:
     return f"{version_name} build {version_code}"
 
 
-_LABEL_PATTERN = re.compile(r"^(?:.* build )?([1-9][0-9]{0,9})$")
+_LABEL_PATTERN = re.compile(r"^(?:.* build )?([1-9][0-9]{0,9})\Z")
 
 
 def parse_build_request(value: str) -> int | None:
@@ -444,7 +444,7 @@ async def async_fetch_build_feed(session: ClientSession, feed_url: URL) -> Build
 
 
 async def async_download_build(
-    session: ClientSession, artifact: ReleaseArtifact
+    hass: HomeAssistant, session: ClientSession, artifact: ReleaseArtifact
 ) -> bytes:
     """Download one signed APK and prove it is exactly the signed size and hash.
 
@@ -472,7 +472,7 @@ async def async_download_build(
     # The fetch already refused anything longer than the signed size, and a
     # shorter body cannot carry the signed hash.
     # Hashed in the executor: a whole APK would hold the event loop.
-    digest = await asyncio.get_running_loop().run_in_executor(None, _sha256_hex, body)
+    digest = await hass.async_add_executor_job(_sha256_hex, body)
     if digest != artifact.sha256:
         raise BuildFeedError
     return body

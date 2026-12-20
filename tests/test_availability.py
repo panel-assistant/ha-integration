@@ -18,7 +18,9 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS, EVENT_STATE_CHANGED, STATE_UNAVAILABLE
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
@@ -37,11 +39,13 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
+from custom_components.panel_assistant import core_http_bindings, transport_protocol
 from custom_components.panel_assistant.address import (
     ISSUE_PANEL_ADDRESS_UNREACHABLE,
     ISSUE_PANEL_ADDRESS_UNVERIFIED,
     address_issue_id,
     session_candidate,
+    session_candidates,
 )
 from custom_components.panel_assistant.client import (
     CannotConnectError,
@@ -91,6 +95,7 @@ async def _load(
     user_id: str,
     unique_id: str | None = None,
     address: str = STORED,
+    health: Any = None,
 ) -> MockConfigEntry:
     """Load one bound panel entry whose stored address answers."""
     config_entry = MockConfigEntry(
@@ -106,7 +111,8 @@ async def _load(
     with (
         patch(
             "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
-            AsyncMock(return_value=HEALTH),
+            # Read at call time: a test may patch this module's HEALTH.
+            AsyncMock(return_value=HEALTH if health is None else health),
         ),
         patch(
             "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",
@@ -142,15 +148,27 @@ async def _connect(
     entry: MockConfigEntry,
     remote: str | None = MOVED,
     protocol: dict[str, int] | None = None,
+    *,
+    http_port: int | None = None,
 ) -> Any:
     """Open the panel's session, connecting from the given address."""
-    client = await hass_ws_client(hass, token)
-    await _open(client, **({"protocol": protocol} if protocol else {}))
+    # The test socket connects from loopback; the panel connects from wherever
+    # it is, which is what the address repair reads from the first hello on.
+    original_init = ActiveConnection.__init__
+
+    def _init(self: ActiveConnection, *args: Any, **kwargs: Any) -> None:
+        original_init(self, *args, **kwargs)
+        self.remote = remote
+
+    with patch.object(ActiveConnection, "__init__", _init):
+        client = await hass_ws_client(hass, token)
+    hello: dict[str, Any] = {"protocol": protocol} if protocol else {}
+    if http_port is not None:
+        hello["http_port"] = http_port
+    await _open(client, **hello)
     session = async_get_sessions(hass).get(entry.entry_id)
     assert session is not None
-    # The test socket connects from loopback; the panel connects from wherever
-    # it is, which is what the address repair reads.
-    session.remote = remote
+    assert session.remote == remote
     return client
 
 
@@ -474,21 +492,21 @@ async def test_session_opening_while_the_poll_fails_polls_at_once(
         patch.object(
             HaPaneldClient,
             "async_get_health",
-            _health_by_host({STORED: CannotConnectError(), "127.0.0.1": HEALTH}),
+            _health_by_host({STORED: CannotConnectError(), "192.0.2.80": HEALTH}),
         ),
         patch.object(
             HaPaneldClient, "async_get_status", AsyncMock(return_value=STATUS)
         ),
     ):
         await _connect(
-            hass, hass_ws_client, hass_read_only_access_token, entry, "127.0.0.1"
+            hass, hass_ws_client, hass_read_only_access_token, entry, "192.0.2.80"
         )
         await hass.async_block_till_done()
 
     # The session alone made the panel available; the poll it triggered then
     # adopted the address the panel connected from.
     assert entry.runtime_data.coordinator.last_update_success
-    assert entry.data[CONF_ADDRESS] == "127.0.0.1"
+    assert entry.data[CONF_ADDRESS] == "192.0.2.80"
     assert _state(hass, STATUS_ENTITY) == "online"
 
 
@@ -607,23 +625,34 @@ async def test_unverified_session_address_is_refused_and_reported(
     assert _state(hass, UPDATE_ENTITY) != STATE_UNAVAILABLE
 
 
+@pytest.mark.parametrize(
+    ("http_port", "checked_address"),
+    [(None, MOVED), (8890, STORED)],
+    ids=["other-host", "same-host-reported-port"],
+)
 async def test_a_blocked_panel_is_not_told_it_moved(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
+    http_port: int | None,
+    checked_address: str,
 ) -> None:
-    """Neither address answers: the Repair says so, and restoring access comes first.
+    """Tell the owner what was checked, even when only the port differs."""
+    with patch.object(
+        HaPaneldClient, "async_get_health", AsyncMock(side_effect=CannotConnectError())
+    ):
+        await _connect(
+            hass,
+            hass_ws_client,
+            hass_read_only_access_token,
+            entry,
+            http_port=http_port,
+        )
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
 
-    A firewall that lets the panel reach Home Assistant but not back looks like
-    this; the panel has not moved, and adding it again fails behind it.
-    """
-    await _connect(hass, hass_ws_client, hass_read_only_access_token, entry)
-
-    await _poll(
-        hass, entry, {STORED: CannotConnectError(), MOVED: CannotConnectError()}
-    )
-
+    assert _state(hass, STATUS_ENTITY) == "connected"
     issue = _issue(hass, entry)
     assert issue is not None
     assert issue.translation_key == ISSUE_PANEL_ADDRESS_UNVERIFIED
@@ -631,16 +660,20 @@ async def test_a_blocked_panel_is_not_told_it_moved(
     prefix = f"component.{DOMAIN}.issues.{issue.translation_key}"
     placeholders = issue.translation_placeholders or {}
     title = texts[f"{prefix}.title"].format(**placeholders)
-    steps = (
+    opening, steps = (
         texts[f"{prefix}.fix_flow.step.init.description"]
         .format(**placeholders)
-        .split("\n1. ")[1]
+        .split("\n1. ", 1)
     )
     assert "moved" not in title
-    assert STORED in title and MOVED in title
-    first, second = steps.split("\n2. ")
-    assert "reach" in first and STORED in first
-    assert "moved" in second and "add it again" in second
+    assert STORED in title and f"also checked {checked_address}" in title
+    assert STORED in opening and f"also checked {checked_address}" in opening
+    assert "same address with a different port" in opening
+    first, remaining = steps.split("\n2. ", 1)
+    firewall, readd = remaining.split("\n3. ", 1)
+    assert "powered on" in first and "current network address" in first
+    assert "Home Assistant to connect to the panel on TCP port 8888" in firewall
+    assert "If the address has changed" in readd and "add the panel again" in readd
 
 
 @pytest.mark.parametrize(
@@ -702,6 +735,11 @@ async def test_address_report_clears_when_the_stored_address_answers(
         ("192.0.2.9", "192.0.2.9:8888", None),
         ("8.8.8.8", "panel.local", None),
         ("fe80::1%eth0", "panel.local", None),
+        ("fe80::1", "panel.local", None),
+        ("127.0.0.1", "panel.local", None),
+        ("::1", "panel.local", None),
+        ("169.254.10.9", "panel.local", None),
+        ("::ffff:169.254.10.9", "panel.local", None),
         ("proxy.example", "panel.local", None),
         ("", "panel.local", None),
         (None, "panel.local", None),
@@ -717,6 +755,20 @@ def test_session_candidate(
     else:
         assert isinstance(candidate, PanelAddress)
         assert candidate.stored_value == expected
+
+
+@pytest.mark.parametrize(
+    "host", ["127.0.0.1", "::1", "169.254.10.9", "fe80::1", "0.0.0.0", "224.0.0.1"]
+)
+def test_unusable_address_rejected_by_every_caller(host: str) -> None:
+    """One rule: the session, the hello and Core's binds refuse the same addresses."""
+    stored = normalize_address("panel.local")
+    candidates = session_candidates(host, stored, (host, "192.0.2.9"))
+    assert [c.stored_value for c in candidates] == ["192.0.2.9"]
+    with pytest.raises(vol.Invalid):
+        transport_protocol._interface_address(host)
+    assert not core_http_bindings.is_private_panel_address(ip_address(host))
+    assert core_http_bindings.is_private_panel_address(ip_address("192.0.2.9"))
 
 
 async def _load_offline(
@@ -771,18 +823,18 @@ async def test_panel_connecting_after_a_restart_with_a_dead_address_recovers(
         patch.object(
             HaPaneldClient,
             "async_get_health",
-            _health_by_host({STORED: CannotConnectError(), "127.0.0.1": HEALTH}),
+            _health_by_host({STORED: CannotConnectError(), "192.0.2.80": HEALTH}),
         ),
         patch.object(
             HaPaneldClient, "async_get_status", AsyncMock(return_value=STATUS)
         ),
     ):
         await _connect(
-            hass, hass_ws_client, hass_read_only_access_token, entry, "127.0.0.1"
+            hass, hass_ws_client, hass_read_only_access_token, entry, "192.0.2.80"
         )
         await hass.async_block_till_done()
 
-    assert entry.data[CONF_ADDRESS] == "127.0.0.1"
+    assert entry.data[CONF_ADDRESS] == "192.0.2.80"
     assert entry.runtime_data.coordinator.data is not None
     assert _state(hass, STATUS_ENTITY) == "online"
     assert _state(hass, UPDATE_ENTITY) != STATE_UNAVAILABLE
@@ -790,7 +842,10 @@ async def test_panel_connecting_after_a_restart_with_a_dead_address_recovers(
 
 
 async def _hello_on_an_older_protocol(
-    hass: HomeAssistant, client: Any, entry: MockConfigEntry
+    hass: HomeAssistant,
+    client: Any,
+    entry: MockConfigEntry,
+    channels: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Send the hello of an app too old for a session, from wherever it now is."""
     old_health = replace(HEALTH, protocol=(4, 4))
@@ -802,7 +857,7 @@ async def _hello_on_an_older_protocol(
                 {
                     STORED: CannotConnectError(),
                     MOVED: old_health,
-                    "127.0.0.1": CannotConnectError(),
+                    "192.0.2.80": CannotConnectError(),
                 }
             ),
         ),
@@ -811,17 +866,34 @@ async def _hello_on_an_older_protocol(
         ),
     ):
         response = await _send(
-            client, _hello(protocol={"min": 4, "max": 4}, addresses=[MOVED])
+            client,
+            _hello(protocol={"min": 4, "max": 4}, addresses=[MOVED])
+            | ({} if channels is None else {"channels": channels}),
         )
         await hass.async_block_till_done()
     return response
 
 
+# Released 0.9.x apps on camera panels still describe the snapshot as an image.
+CAMERA_SNAPSHOT_IMAGE = {
+    "channel": "camera_snapshot",
+    "platform": "image",
+    "translation_key": "camera_snapshot",
+    "unique_suffix": "camera_snapshot",
+    "entity_category": None,
+    "enabled_default": True,
+}
+
+
+@pytest.mark.parametrize(
+    "channels", [None, [CAMERA_SNAPSHOT_IMAGE]], ids=["default", "image_snapshot"]
+)
 async def test_panel_too_old_for_a_session_is_followed_to_its_new_address(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     hass_read_only_user: Any,
+    channels: list[dict[str, Any]] | None,
 ) -> None:
     """A refused hello still says where the panel is, so the poll can reach it.
 
@@ -832,7 +904,7 @@ async def test_panel_too_old_for_a_session_is_followed_to_its_new_address(
     entry = await _load_offline(hass, hass_read_only_user.id, DID)
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
-    response = await _hello_on_an_older_protocol(hass, client, entry)
+    response = await _hello_on_an_older_protocol(hass, client, entry, channels)
 
     assert response["error"]["code"] == "protocol_unsupported"
     assert async_get_sessions(hass).get(entry.entry_id) is None
@@ -954,11 +1026,11 @@ async def test_panel_connecting_to_an_unread_entry_is_available_before_any_poll(
         HaPaneldClient,
         "async_get_health",
         _health_by_host(
-            {STORED: CannotConnectError(), "127.0.0.1": CannotConnectError()}
+            {STORED: CannotConnectError(), "192.0.2.80": CannotConnectError()}
         ),
     ):
         await _connect(
-            hass, hass_ws_client, hass_read_only_access_token, entry, "127.0.0.1"
+            hass, hass_ws_client, hass_read_only_access_token, entry, "192.0.2.80"
         )
         await hass.async_block_till_done()
 
@@ -1530,3 +1602,69 @@ async def test_address_edit_during_health_proof_is_not_overwritten(
         await hass.async_block_till_done()
     assert entry.data[CONF_ADDRESS] == chosen
     assert entry.runtime_data.client.address == normalize_address(chosen)
+
+
+async def test_a_panel_that_connects_while_its_first_read_hangs_is_never_unavailable(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Setup stops waiting for a hung first read; the session still counts.
+
+    A panel whose address accepts and never answers holds its entry only for
+    the bounded first-read wait. The session it opens then makes it available,
+    and nothing is written unavailable while that session is open.
+    """
+    import custom_components.panel_assistant as panel_assistant
+
+    monkeypatch.setattr(panel_assistant, "FIRST_ANSWER_WAIT_SECONDS", 0.05)
+    release = asyncio.Event()
+
+    async def hung(self: HaPaneldClient, *args: object, **kwargs: object) -> Any:
+        await release.wait()
+        raise CannotConnectError
+
+    config_entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="alpha",
+        data={
+            CONF_ADDRESS: STORED,
+            CONF_TRANSPORT_USER_ID: hass_read_only_user.id,
+            "installation_identity": True,
+        },
+        unique_id=DID,
+    )
+    config_entry.add_to_hass(hass)
+    written: list[str] = []
+
+    @callback
+    def record(event: Event[EventStateChangedData]) -> None:
+        if (state := event.data["new_state"]) is not None and state.entity_id in (
+            STATUS_ENTITY,
+            UPDATE_ENTITY,
+        ):
+            written.append(state.state)
+
+    with patch.object(HaPaneldClient, "_async_get_bounded", hung):
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        assert config_entry.state is ConfigEntryState.LOADED
+        await _connect(
+            hass,
+            hass_ws_client,
+            hass_read_only_access_token,
+            config_entry,
+            "192.0.2.80",
+        )
+        unsubscribe = hass.bus.async_listen(EVENT_STATE_CHANGED, record)
+        await hass.async_block_till_done()
+        assert _state(hass, STATUS_ENTITY) == "connected"
+        assert _state(hass, UPDATE_ENTITY) != STATE_UNAVAILABLE
+
+        release.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        unsubscribe()
+
+    assert _state(hass, STATUS_ENTITY) == "connected"
+    assert STATE_UNAVAILABLE not in written

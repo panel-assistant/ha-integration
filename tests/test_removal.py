@@ -14,7 +14,7 @@ import asyncio
 import os
 import stat
 import subprocess
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -27,6 +27,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from yarl import URL
 
@@ -202,6 +203,10 @@ class FakePanel:
         self.did = "a" * 64
         self.serial = "PANEL1"
         self.health_hook: Any = None
+        self.rest_challenge_hook: Callable[[web.Request], str] | None = None
+        self.hand_back_hook: (
+            Callable[[web.Request], Awaitable[web.Response | None]] | None
+        ) = None
         self.health_status = 200
         self.health_package = PACKAGE_ID
 
@@ -327,17 +332,28 @@ async def panel(
 ) -> AsyncIterator[tuple[FakePanel, TestServer]]:
     fake = FakePanel(tmp_path)
     app = web.Application()
-    app.router.add_post("/api/v1/hand-back-home", fake.hand_back_home)
 
-    async def health(_request: web.Request) -> web.Response:
+    async def hand_back(request: web.Request) -> web.Response:
+        if fake.hand_back_hook is not None:
+            response = await fake.hand_back_hook(request)
+            if response is not None:
+                return response
+        return await fake.hand_back_home(request)
+
+    app.router.add_post("/api/v1/hand-back-home", hand_back)
+
+    async def health(request: web.Request) -> web.Response:
         if fake.health_hook is not None:
             await fake.health_hook()
         if not fake.installed or fake.health_status != 200:
             return web.Response(status=fake.health_status if fake.installed else 503)
+        extra = ""
+        if fake.rest_challenge_hook is not None and request.query:
+            extra = fake.rest_challenge_hook(request)
         return web.Response(
             text=(
                 f"ha-paneld 1.0.0 panel=test build=100 cfg=abcd1234 did={fake.did} "
-                f"pkg={fake.health_package}"
+                f"pkg={fake.health_package}{extra}"
             )
         )
 
@@ -349,10 +365,12 @@ async def panel(
         # ADB refuses anything but a private LAN address; the shell is local.
         pinned=PanelAddress(host="192.168.1.30", port=8888),
     )
-    original_client = HaPaneldClient
 
-    def panel_client(session: Any, address: PanelAddress) -> HaPaneldClient:
-        return original_client(session, PanelAddress("127.0.0.1", server.port))
+    def panel_client(
+        session: Any, address: PanelAddress, **kwargs: Any
+    ) -> HaPaneldClient:
+        assert address == pin.pinned
+        return HaPaneldClient(session, PanelAddress("127.0.0.1", server.port), **kwargs)
 
     with (
         patch.object(removal, "HaPaneldClient", side_effect=panel_client),
@@ -588,7 +606,7 @@ async def test_the_risks_link_survives_a_panel_adb_cannot_reach(
     )
 
 
-async def test_hardened_approval_stops_with_nothing_removed_and_a_retry_finishes(
+async def test_legacy_approval_stops_with_nothing_removed_and_a_retry_finishes(
     hass: HomeAssistant, panel: tuple[FakePanel, TestServer]
 ) -> None:
     fake, server = panel
@@ -599,6 +617,10 @@ async def test_hardened_approval_stops_with_nothing_removed_and_a_retry_finishes
     result = await hass.config_entries.options.async_configure(form["flow_id"], {})
 
     assert result.get("errors") == {"base": "removal_approval_required"}
+    strings = await async_get_translations(hass, "en", "options", {DOMAIN})
+    message = strings[f"component.{DOMAIN}.options.error.removal_approval_required"]
+    assert "This panel requires approval to hand back its home screen." in message
+    assert "Approve the request on the panel, then submit again." in message
     assert fake.installed == [PACKAGE_ID]
     assert fake.read()["home"] == APP_HOME
 
@@ -1781,7 +1803,6 @@ async def test_an_unauthorized_panel_is_asked_to_allow_home_assistant_in_the_rep
     hass_ws_client: Any,
 ) -> None:
     """The Repair offers its own Allow step instead of naming one it lacks."""
-    from homeassistant.helpers.translation import async_get_translations
     from homeassistant.setup import async_setup_component
 
     from custom_components.panel_assistant.removal import REASON_ADB_AUTHORIZATION
@@ -1820,7 +1841,7 @@ async def test_an_unauthorized_panel_is_asked_to_allow_home_assistant_in_the_rep
 
     allow_response = asyncio.Event()
 
-    async def wait_for_panel(*args: Any) -> str:
+    async def wait_for_panel(*args: Any, **kwargs: Any) -> str:
         await allow_response.wait()
         return "adb_still_unauthorized"
 

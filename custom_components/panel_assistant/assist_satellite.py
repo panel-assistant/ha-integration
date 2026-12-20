@@ -43,10 +43,12 @@ from yarl import URL
 
 from . import HaPaneldConfigEntry
 from .browser_panel import STATIC_URL
-from .client import HaPaneldError
+from .client import HaPaneldError, PanelSessionRequiredError
 from .const import DOMAIN
 from .duck import RoomDuck
-from .transport_protocol import CAPABILITY_VOICE, MANAGE_SETTINGS
+from .rest_api_fallback import paired_session_required
+from .shared_settings import async_shared_settings
+from .transport_protocol import CAPABILITY_VOICE, ERR_PANEL_UNAVAILABLE, MANAGE_SETTINGS
 from .transport_sessions import (
     PanelSession,
     async_get_sessions,
@@ -58,6 +60,7 @@ from .voice import (
     EVENT_VOICE_ANNOUNCE,
     EVENT_VOICE_COLORS,
     OUTCOME_STOPPED,
+    PREFERRED_PIPELINE,
     VoiceConfiguration,
     VoiceRun,
     panel_url,
@@ -65,7 +68,12 @@ from .voice import (
     satellite_unique_id,
     satellites,
 )
-from .voice_stream import OUTCOME_FAILED, Listener, async_get_voice_stream
+from .voice_stream import (
+    OUTCOME_FAILED,
+    OUTCOME_PLAYED,
+    Listener,
+    async_get_voice_stream,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,6 +86,33 @@ TIMER_FINISHED_URL: Final = f"{STATIC_URL}/timer_finished.flac"
 # as long as the Voice Preview Edition rings, with a pause between rings.
 RING_FOR: Final = 15 * 60.0
 RING_PAUSE: Final = 2.0
+
+
+@callback
+def wake_word_pipeline(
+    hass: HomeAssistant,
+    voice: VoiceConfiguration | None,
+    wake_word_id: str | None = None,
+    *,
+    warn: bool = False,
+) -> str | None:
+    """Return the mapped pipeline, or None to use the preferred pipeline."""
+    if voice is None:
+        return None
+    if wake_word_id is None and voice.active:
+        wake_word_id = voice.active[0]
+    pipeline_id = voice.pipelines.get(wake_word_id or "", "")
+    if not pipeline_id:
+        return None
+    if any(pipeline.id == pipeline_id for pipeline in async_get_pipelines(hass)):
+        return pipeline_id
+    if warn:
+        _LOGGER.warning(
+            "Pipeline %s for wake word %s is gone; using the preferred one",
+            pipeline_id,
+            wake_word_id,
+        )
+    return None
 
 
 async def async_setup_entry(
@@ -114,6 +149,16 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._reply: asyncio.Task[None] | None = None
         # The turn's reply was streamed, so its drain finished it.
         self._reply_streamed = False
+        # A TTS reply starts at Core's tts_start_streaming, before TTS_END:
+        # the stream URL from RUN_START, whether a reply has started, and the
+        # listener whose follow-up INTENT_END decides.
+        self._stream_url: str | None = None
+        self._reply_started = False
+        self._reply_listener: Listener | None = None
+        # The reply started at tts_start_streaming, before INTENT_END.
+        self._reply_early = False
+        # The streamed reply has already ended for this run.
+        self._reply_ended = False
         self._reply_run: VoiceRun | None = None
         # The session the turn's reply went to: its end settles the reply.
         self._reply_session: str | None = None
@@ -275,7 +320,10 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         voice = self._voice
         if voice is None:
             return
-        pipelines = {word.id: self._pipeline_of(word.id) for word in voice.wake_words}
+        pipelines = {
+            word.id: wake_word_pipeline(self.hass, voice, word.id)
+            for word in voice.wake_words
+        }
         preferred = async_get_pipeline(self.hass).id
         by_pipeline = await pipeline_colors(self.hass).async_colors(
             pipeline_id or preferred for pipeline_id in pipelines.values()
@@ -320,7 +368,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 )
                 for word in voice.wake_words
             ],
-            active_wake_words=list(voice.active),
+            # A central wake word still installing is not one it can listen for.
+            active_wake_words=list(voice.listening),
             # Zero means no limit, but Core's selector compares against it, so
             # the limit is every wake word the panel has.
             max_active_wake_words=max(1, len(voice.wake_words)),
@@ -329,9 +378,17 @@ class PanelAssistSatellite(AssistSatelliteEntity):
     async def async_set_configuration(
         self, config: AssistSatelliteConfiguration
     ) -> None:
-        """Write the active wake words to the panel's own settings."""
+        """Write the active wake words to the panel's own settings.
+
+        Refused while Panel Assistant holds central voice settings: every panel
+        then listens for the words chosen in All panels.
+        """
         entry = self.platform.config_entry
         assert entry is not None
+        if (shared := async_shared_settings(self.hass)) is not None and shared.voice:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="voice_managed_centrally"
+            )
         wake_words = list(config.active_wake_words)
         session = async_get_sessions(self.hass).get(entry.entry_id)
         try:
@@ -344,51 +401,46 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                     settings={"voice_wake_words": json.dumps(wake_words)},
                 )
             else:
-                # A panel without management on its session takes it over HTTP.
                 await entry.runtime_data.coordinator.client.async_set_voice_wake_words(
                     wake_words
                 )
         except (HaPaneldError, HomeAssistantError) as err:
+            retry = isinstance(err, PanelSessionRequiredError) or (
+                isinstance(err, HomeAssistantError)
+                and err.translation_key == ERR_PANEL_UNAVAILABLE
+                and paired_session_required(entry)
+                and session is not None
+                and session.closed_at is not None
+            )
             raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="voice_wake_words_rejected"
+                translation_domain=DOMAIN,
+                translation_key=(
+                    "panel_session_required" if retry else "voice_wake_words_rejected"
+                ),
             ) from err
 
     @callback
     def _resolve_pipeline(self) -> str | None:
-        """Return the pipeline the panel named for this turn's wake word.
+        """Return the requested pipeline or the one mapped to the wake word.
 
-        With no wake word (an announcement, or a conversation Home Assistant
-        started), the first active wake word's pipeline speaks. A pipeline the
-        panel names that no longer exists falls back to the preferred one.
+        With neither selection nor wake word, the first active wake word's
+        pipeline speaks. A wake word's missing pipeline falls back to preferred.
         """
-        voice = self._voice
-        if voice is None:
-            return None
-        wake_word_id = self._run.wake_word_id if self._run is not None else None
-        if wake_word_id is None and voice.active:
-            wake_word_id = voice.active[0]
-        return self._pipeline_of(wake_word_id, warn=True)
+        if self._run is not None and (pipeline_id := self._run.pipeline_id) is not None:
+            return None if pipeline_id == PREFERRED_PIPELINE else pipeline_id
+        return wake_word_pipeline(
+            self.hass,
+            self._voice,
+            self._run.wake_word_id if self._run is not None else None,
+            warn=True,
+        )
 
     @callback
-    def _pipeline_of(
-        self, wake_word_id: str | None, *, warn: bool = False
-    ) -> str | None:
-        """Return the pipeline a wake word names, or None for the preferred one."""
-        voice = self._voice
-        pipeline_id = (
-            "" if voice is None else voice.pipelines.get(wake_word_id or "", "")
+    def has_pipeline(self, pipeline_id: str) -> bool:
+        """Return whether Home Assistant has this saved Assist pipeline."""
+        return any(
+            pipeline.id == pipeline_id for pipeline in async_get_pipelines(self.hass)
         )
-        if not pipeline_id:
-            return None
-        if any(p.id == pipeline_id for p in async_get_pipelines(self.hass)):
-            return pipeline_id
-        if warn:
-            _LOGGER.warning(
-                "Pipeline %s for wake word %s is gone; using the preferred one",
-                pipeline_id,
-                wake_word_id,
-            )
-        return None
 
     async def async_run(self, run: VoiceRun) -> None:
         """Run one conversation turn from the panel's audio."""
@@ -400,6 +452,11 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._reply_run = run
         self._reply_session = None
         self._reply_streamed = False
+        self._stream_url = None
+        self._reply_started = False
+        self._reply_listener = None
+        self._reply_early = False
+        self._reply_ended = False
         self._continue_conversation = False
         self._outcome = None
         self._code = None
@@ -419,17 +476,37 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         finally:
             if self._run is run:
                 self._run = None
+            left = False
             if (reply := self._reply) is not None:
                 self._reply = None
-                await reply
+                if not cancelled:
+                    try:
+                        await asyncio.wait({reply})
+                    except asyncio.CancelledError:
+                        # Left while Core's run was over but the reply not
+                        # yet started: it is still this turn's to stop.
+                        left = True
+                if cancelled or left:
+                    # A turn the panel left plays nothing more of its reply,
+                    # even audio Home Assistant has not finished speaking.
+                    self._reply_run = None
+                    reply.cancel()
+                    await asyncio.wait({reply})
             run.send(self._end_event())
             # A turn that speaks ends when its reply has played.
-            if cancelled or self.state != AssistSatelliteState.RESPONDING:
-                self._duck.end(follow_up=self._continue_conversation and not cancelled)
+            if cancelled or left or self.state != AssistSatelliteState.RESPONDING:
+                self._duck.end(
+                    follow_up=self._continue_conversation and not (cancelled or left)
+                )
+            if left:
+                raise asyncio.CancelledError
 
     def _end_event(self) -> dict[str, Any]:
         """The end of the turn, saying how it ended when that is known."""
         end: dict[str, Any] = {"kind": "end"}
+        if self._reply_early:
+            # The reply began before the agent said whether it asks a question.
+            end["continue_conversation"] = self._continue_conversation
         if self._outcome is not None:
             end["outcome"] = self._outcome
         if self._code is not None:
@@ -443,7 +520,13 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         if run is None:
             return
         data = event.data or {}
-        if event.type is PipelineEventType.STT_START:
+        if event.type is PipelineEventType.RUN_START:
+            tts_output = data.get("tts_output") or {}
+            if tts_output.get("stream_response") and isinstance(
+                url := tts_output.get("url"), str
+            ):
+                self._stream_url = url
+        elif event.type is PipelineEventType.STT_START:
             # After Core's duplicate-wake check, so only the panel that won
             # the wake word turns the room down.
             self._duck.duck(self.entity_id)
@@ -456,6 +539,13 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         elif event.type is PipelineEventType.INTENT_START:
             self._reply_text = ""
             self._reply_role = None
+        elif event.type is PipelineEventType.INTENT_PROGRESS and data.get(
+            "tts_start_streaming"
+        ):
+            # Core has started the spoken reply while the agent still writes:
+            # play it now, as ESPHome satellites do, rather than at TTS_END.
+            if self._stream_url is not None and not self._reply_started:
+                self._async_start_reply(run, self._stream_url, early=True)
         elif event.type is PipelineEventType.INTENT_PROGRESS:
             # As Core's pipeline does: a delta naming a role starts that
             # role's message, and only the assistant's words are the reply.
@@ -475,6 +565,9 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             self._continue_conversation = bool(
                 intent_output.get("continue_conversation")
             )
+            # A reply already streaming learns its follow-up before it drains.
+            if self._reply_listener is not None:
+                self._reply_listener.listen_after = self._continue_conversation
             response = intent_output.get("response") or {}
             if isinstance(response_type := response.get("response_type"), str):
                 self._outcome = response_type
@@ -486,35 +579,52 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             ).get("speech")
             if speech:
                 run.send({"kind": "reply", "text": speech, "final": True})
+        elif event.type is PipelineEventType.TTS_START:
+            if self._reply_ended:
+                # An early reply already ended: Core's TTS_START must not
+                # leave the satellite responding with nothing playing.
+                self._set_state(AssistSatelliteState.IDLE)
         elif event.type is PipelineEventType.TTS_END:
-            if tts_output := data.get("tts_output"):
-                play = {
-                    "kind": "play",
-                    "url": panel_url(self.hass, tts_output["url"]),
-                    "continue_conversation": self._continue_conversation,
-                }
-                session = self._session
-                voice_stream = async_get_voice_stream(self.hass)
-                if (
-                    session is not None
-                    and voice_stream is not None
-                    and voice_stream.ready(session.voice_stream_client_id)
-                ):
-                    self._reply_session = session.token
-                    self._reply = self.hass.async_create_task(
-                        self._async_stream_reply(run, play, tts_output["url"], session),
-                        f"{self.entity_id}_voice_reply",
-                    )
-                elif session is not None:
-                    self._reply_session = session.token
-                    run.send(play)
+            if (tts_output := data.get("tts_output")) and not self._reply_started:
+                self._async_start_reply(run, tts_output["url"], early=False)
         elif event.type is PipelineEventType.ERROR:
             code = str(data.get("code", "error"))
             self._code = code
             run.send({"kind": "error", "code": code})
 
+    def _play(self, url: str) -> dict[str, Any]:
+        return {
+            "kind": "play",
+            "url": panel_url(self.hass, url),
+            "continue_conversation": self._continue_conversation,
+        }
+
+    @callback
+    def _async_start_reply(self, run: VoiceRun, url: str, *, early: bool) -> None:
+        """Start the turn's reply: streamed where the panel can, else by URL.
+
+        An early start, at tts_start_streaming, comes before INTENT_END says
+        whether the agent asked a question: the turn's end carries it then.
+        """
+        session = self._session
+        if session is None:
+            return
+        self._reply_started = True
+        self._reply_early = early
+        self._reply_session = session.token
+        voice_stream = async_get_voice_stream(self.hass)
+        if voice_stream is not None and voice_stream.ready(
+            session.voice_stream_client_id
+        ):
+            self._reply = self.hass.async_create_task(
+                self._async_stream_reply(run, url, session),
+                f"{self.entity_id}_voice_reply",
+            )
+        else:
+            run.send(self._play(url))
+
     async def _async_stream_reply(
-        self, run: VoiceRun, play: dict[str, Any], url: str, session: PanelSession
+        self, run: VoiceRun, url: str, session: PanelSession
     ) -> None:
         """Stream the reply to this panel alone, or send it by URL as before.
 
@@ -531,23 +641,41 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             if self._reply_run is not run or self._session is not session:
                 return False
             self._reply_streamed = True
-            run.send(play | {"stream": True, "stream_id": stream_id})
+            # What INTENT_END has said by now; the stream's end and the
+            # turn's end say it again when it comes later.
+            run.send(
+                self._play(url)
+                | {
+                    "continue_conversation": listener.listen_after,
+                    "stream": True,
+                    "stream_id": stream_id,
+                }
+            )
             return True
+
+        def _ended(outcome: str) -> None:
+            if self._reply_run is run:
+                self._reply_ended = True
+                if outcome != OUTCOME_PLAYED:
+                    self._continue_conversation = False
+                self.tts_response_finished()
 
         listener = Listener(
             session.voice_stream_client_id,
             _play,
-            listen_after=play["continue_conversation"],
-            ended=lambda _outcome: (
-                self.tts_response_finished() if self._reply_run is run else None
-            ),
+            listen_after=self._continue_conversation,
+            ended=_ended,
         )
+        self._reply_listener = listener
         if (
-            voice_stream is None
-            or source is None
-            or not await voice_stream.async_play_reply(listener, source)
-        ) and self._session is session:
-            run.send(play)
+            voice_stream is not None
+            and source is not None
+            and await voice_stream.async_play_reply(listener, source)
+        ) or self._session is not session:
+            return
+        if self._reply_listener is listener:
+            self._reply_listener = None
+        run.send(self._play(url))
 
     @callback
     def tts_response_finished(self) -> None:
@@ -569,6 +697,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         if announce_id is None:
             # A streamed reply was finished at drain; a panel may still say so.
             if not self._reply_streamed:
+                # Played before Core's TTS_START: that must not reopen responding.
+                self._reply_ended = True
                 self.tts_response_finished()
             return
         pending = self._announcements.get(announce_id)

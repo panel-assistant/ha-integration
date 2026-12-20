@@ -6,7 +6,8 @@ import asyncio
 import json
 import logging
 import re
-from dataclasses import asdict, dataclass
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field, replace
 from ipaddress import ip_address
 from typing import TYPE_CHECKING, Any, NoReturn
 from urllib.parse import urlsplit
@@ -14,10 +15,12 @@ from urllib.parse import urlsplit
 from aiohttp import (
     ClientConnectorError,
     ClientError,
+    ClientRequest,
     ClientResponse,
     ClientSession,
     ClientTimeout,
 )
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from yarl import URL
 
 from .app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
@@ -33,6 +36,7 @@ from .const import (
     DEFAULT_TIMEOUT_SECONDS,
     DIAG_PATH,
     DISPLAY_PATH,
+    HAND_BACK_HOME_PATH,
     HEALTH_PATH,
     INSTALL_STATUS_PATH,
     MAX_ANDROID_INTEGER,
@@ -44,36 +48,46 @@ from .const import (
     STATUS_PATH,
 )
 from .release import (
-    VERSION_CODE_BODY,
-    VERSION_NAME_BODY,
     is_build_version_name,
     strict_json_hooks,
 )
+from .rest_api_fallback import HEX_32_BYTES, REST_CHALLENGE_FIELD, signed_headers
 
 if TYPE_CHECKING:
+    from aiohttp.connector import Connection
+    from homeassistant.core import HomeAssistant
+
     from .status import PanelStatus
 
-_CONFIG_HASH_PATTERN = re.compile(r"^[0-9a-f]{8}$")
-_DISCOVERY_ID_PATTERN = re.compile(r"^[0-9a-f]{64}$")
-_HEALTH_FIELD_KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
-_PANEL_ID_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9_]*[a-z0-9])?$")
+_CONFIG_HASH_PATTERN = re.compile(r"^[0-9a-f]{8}\Z")
+_DISCOVERY_ID_PATTERN = re.compile(r"^[0-9a-f]{64}\Z")
+_HEALTH_FIELD_KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*\Z")
+_PANEL_ID_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9_]*[a-z0-9])?\Z")
 _PACKAGE_NAME_PATTERN = re.compile(
-    r"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$"
+    r"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+\Z"
 )
 _VERSION_PATTERN = re.compile(
     r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
-    r"(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$"
+    r"(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?\Z"
 )
-_INSTALL_TIME_PATTERN = re.compile(r"^(0|[1-9][0-9]{0,18})$")
-_VERSION_CODE_PATTERN = re.compile(r"^[1-9][0-9]{0,9}$")
-_PROTOCOL_RANGE_PATTERN = re.compile(r"^([1-9][0-9]{0,2})-([1-9][0-9]{0,2})$")
+_INSTALL_TIME_PATTERN = re.compile(r"^(0|[1-9][0-9]{0,18})\Z")
+_VERSION_CODE_PATTERN = re.compile(r"^[1-9][0-9]{0,9}\Z")
+_PROTOCOL_RANGE_PATTERN = re.compile(r"^([1-9][0-9]{0,2})-([1-9][0-9]{0,2})\Z")
 _RESTART_PATTERN = re.compile(
-    r"^(app|panel),(update|settings|recovery|reboot),([1-9][0-9]{0,5})$"
+    r"^(app|panel),(update|settings|recovery|reboot),([1-9][0-9]{0,5})\Z"
 )
 # The panel's own network ADB name, as Android announces it (`adb-<serial>`).
-_ADB_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
+_ADB_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
 _MAX_VERSION_LENGTH = 63
 _MAX_ANDROID_LONG = 2**63 - 1
+_SAVED_ACCOUNT_QUERY = "saved_account=1"
+_SIGNED_READ_ROUTES = frozenset(
+    {
+        f"{CONFIG_PATH}?{_SAVED_ACCOUNT_QUERY}",
+        STATUS_PATH,
+        INSTALL_STATUS_PATH,
+    }
+)
 _KNOWN_HEALTH_FIELDS = frozenset(
     {
         "panel",
@@ -94,6 +108,8 @@ _KNOWN_HEALTH_FIELDS = frozenset(
         "ha_net_age",
         "pa_restarting",
         "adb",
+        "home_pending",
+        REST_CHALLENGE_FIELD,
     }
 )
 _LIFECYCLE_STATES = frozenset(
@@ -125,6 +141,10 @@ class CannotConnectError(HaPaneldError):
     """Raised when a panel cannot be reached."""
 
 
+class PanelSessionRequiredError(CannotConnectError):
+    """Raised when a paired panel needs its management session for a write."""
+
+
 class RequestRefusedError(CannotConnectError):
     """Raised when the panel answers a read with a refusal (HTTP 4xx).
 
@@ -137,6 +157,25 @@ class RequestRefusedError(CannotConnectError):
         super().__init__(f"HTTP {status} {reason}".rstrip())
         self.status = status
         self.reason = reason
+
+
+def home_proof_query(setup_foreground: bool) -> dict[str, str]:
+    """The status query that asks the app for a fresh HOME proof.
+
+    ``setup_foreground`` lets a fresh panel prove its setup screen is in front
+    instead of owning HOME; the app honours it only before setup.
+    """
+    query = {"home_proof": "1"}
+    if setup_foreground:
+        query["setup_foreground"] = "1"
+    return query
+
+
+def refused_as_rest_off(error: RequestRefusedError | None) -> bool:
+    """Recognize the panel's managed REST-off refusal in the bounded reason."""
+    return (
+        error is not None and error.status == 403 and '"rest_api_off"' in error.reason
+    )
 
 
 class NoAnswerError(CannotConnectError):
@@ -168,7 +207,7 @@ class UploadDisabledError(StagingUnavailableError):
 
 
 class UpdateApprovalRequiredError(UpdateRejectedError):
-    """Raised when Hardened mode requires physical panel approval before retry."""
+    """An older panel requires approval on its own screen before retry."""
 
 
 class HandBackRefusedError(UpdateRejectedError):
@@ -240,6 +279,19 @@ def check_vendor_brightness_restore(result: dict[str, Any]) -> None:
         raise HandBackRefusedError("vendor-brightness-unrestored")
 
 
+def handed_back_launcher(result: dict[str, Any]) -> str:
+    """Return the launcher an applied hand-back names as holding HOME now.
+
+    Whichever carrier brought the answer, a success that does not name that
+    launcher is a refusal.
+    """
+    check_vendor_brightness_restore(result)
+    handed = result.get("home_handed_to")
+    if not isinstance(handed, str) or _PACKAGE_NAME_PATTERN.fullmatch(handed) is None:
+        raise HandBackRefusedError.from_not_handed(result)
+    return handed
+
+
 def is_valid_discovery_id(value: str) -> bool:
     """Return whether an mDNS/health discovery token has the Android contract shape."""
     return _DISCOVERY_ID_PATTERN.fullmatch(value) is not None
@@ -293,12 +345,17 @@ class PanelHealth:
     # heard by the app from its own Android. Absent from builds before 1.0.3
     # and whenever the panel's network ADB is not announced.
     adb_serial: str | None = None
+    http_peer: tuple[str, str] | None = field(default=None, compare=False, repr=False)
+    # Passive completion needs a valid HOME report even when no claim is pending.
+    home_pending_known: bool = False
 
     def as_dict(
         self,
     ) -> dict[str, str | bool | int | tuple[int, int] | tuple[str, str, int] | None]:
         """Return a serializable diagnostics representation."""
-        return asdict(self)
+        result = asdict(self)
+        result.pop("http_peer")
+        return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -312,9 +369,13 @@ class PanelInstallStatus:
     awaiting_confirmation: bool = False
     # The finished operation's result line, such as "refused (<reason>)".
     message: str = ""
-    # An unreadable restore journal confirms neither interruption nor recovery.
+    # A finished restore that Android cut short; the app keeps reporting it
+    # until a restore completes. Legacy apps report it in the latest result.
     restore_interrupted: bool = False
     restore_recovered: bool = False
+    legacy_restore_status: bool = False
+    install_reason: str | None = None
+    attempt_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -473,6 +534,7 @@ def parse_health_response(body: str) -> PanelHealth:
         else None
     )
 
+    home_pending = fields.get("home_pending")
     return PanelHealth(
         version=tokens[1],
         panel_id=panel_id,
@@ -485,7 +547,8 @@ def parse_health_response(body: str) -> PanelHealth:
         package=package,
         version_code=version_code,
         setup_complete=fields.get("setup_complete") == "1",
-        home_pending=fields.get("home_pending") == "1",
+        home_pending=home_pending == "1",
+        home_pending_known=home_pending in ("0", "1"),
         protocol=protocol,
         restart=restart,
         # Discovery only, so an unusable value is dropped like `vc`.
@@ -560,6 +623,70 @@ def is_version_at_least(version: str, minimum: str) -> bool | None:
 
 
 _MAX_INSTALL_MESSAGE_LENGTH = 512
+_INSTALL_ATTEMPT_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+LEGACY_HELPER_FAILURE = "install failed: daemon install failed"
+PANEL_INSTALL_FAILURE_REASONS = frozenset(
+    {
+        "daemon_busy",
+        "no_space",
+        "staging_failed",
+        "upload_failed",
+        "signature_mismatch",
+        "version_downgrade",
+        "invalid_apk",
+        "pm_failed",
+        "unknown_reply",
+    }
+)
+_CONFIRMATION_CANCELLED = (
+    "update not installed: cancelled on the panel or refused by its package verifier"
+)
+# Android's installer uses these labels for terminal callbacks and known
+# refusals. It also uses generic "install failed:" after commit.
+_WRAPPED_INSTALL_FAILURE_LABELS = (
+    "install failed",
+    "install blocked on the panel",
+    "install failed: insufficient storage",
+    "install failed: could not open an installer session",
+    "refused",
+    _CONFIRMATION_CANCELLED,
+)
+_PRE_SUBMISSION_FAILURES = frozenset(
+    {
+        _CONFIRMATION_CANCELLED,
+        "blocked: Guard DB maintenance owns package mutations",
+        "install deferred: application state is still being saved",
+        "install failed: could not claim helper staging",
+        "install failed: daemon unreachable",
+        "install failed: invalid APK input",
+        "Panel Assistant must be online with update policy",
+        "skipped: no permitted installer",
+    }
+)
+
+
+def legacy_staged_install_refusal_label(message: str) -> str | None:
+    """Recognize the fixed part of a definite legacy APK install failure."""
+    if message in _PRE_SUBMISSION_FAILURES:
+        return message
+    if not message.endswith(")"):
+        return None
+    return next(
+        (
+            label
+            for label in _WRAPPED_INSTALL_FAILURE_LABELS
+            if message.startswith(f"{label} (")
+        ),
+        None,
+    )
+
+
+def _install_attempt_id(value: Any) -> str | None:
+    return (
+        value
+        if isinstance(value, str) and _INSTALL_ATTEMPT_ID.fullmatch(value)
+        else None
+    )
 
 
 def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
@@ -581,46 +708,66 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
         and presentation.get("code") == "install-awaiting-confirmation"
     )
     message = document.get("message")
-    if (
-        not isinstance(message, str)
-        or len(message) > _MAX_INSTALL_MESSAGE_LENGTH
-        or any(not " " <= character <= "~" for character in message)
-    ):
+    if not isinstance(message, str):
         message = ""
+    elif len(message) > _MAX_INSTALL_MESSAGE_LENGTH or any(
+        not " " <= character <= "~" for character in message
+    ):
+        label = (
+            legacy_staged_install_refusal_label(message)
+            if not running and component == "APK"
+            else None
+        )
+        message = f"{label} (see the panel for details)" if label else ""
     result = document.get("result")
     custody = document.get("restore_interrupted")
-    # Only legacy panels use the last operation as evidence of restore state.
-    legacy_result = (
-        result
-        if "restore_interrupted" not in document
-        and not running
-        and isinstance(result, dict)
-        else {}
+    interrupted = custody is True or (
+        not running and isinstance(result, dict) and result.get("interrupted") is True
     )
-    interrupted = custody is True or legacy_result.get("interrupted") is True
+    install_reason = None
+    if (
+        not running
+        and component == "APK"
+        and isinstance(presentation, dict)
+        and presentation.get("code")
+        in ("install-retryable-failure", "install-durable-rejection")
+        and isinstance(params := presentation.get("params"), dict)
+        and isinstance(reason := params.get("install_reason"), str)
+        and reason in PANEL_INSTALL_FAILURE_REASONS
+    ):
+        install_reason = reason
     return PanelInstallStatus(
         running=running,
         component=component,
         awaiting_confirmation=awaiting,
         message=message,
+        install_reason=install_reason,
+        attempt_id=_install_attempt_id(document.get("attempt_id")),
         restore_interrupted=interrupted,
-        restore_recovered=custody is False
-        or (
-            not interrupted
-            and component == "Restore"
-            and legacy_result.get("status") == "succeeded"
+        restore_recovered=not interrupted
+        and (
+            custody is False
+            or (
+                "restore_interrupted" not in document
+                and not running
+                and component == "Restore"
+                and isinstance(result, dict)
+                and result.get("status") == "succeeded"
+            )
         ),
+        legacy_restore_status="restore_interrupted" not in document,
     )
 
 
-def parse_update_start_response(body: bytes) -> None:
-    """Accept the panel's only successful start outcome without exposing prose."""
-    status = _load_json_object(body).get("status")
+def parse_update_start_response(body: bytes) -> str | None:
+    """Accept the only successful start outcome and its optional operation ID."""
+    document = _load_json_object(body)
+    status = document.get("status")
     if status == "started":
-        return
+        return _install_attempt_id(document.get("attempt_id"))
     if status == "busy":
         raise UpdateBusyError
-    raise UpdateRejectedError
+    raise InvalidResponseError
 
 
 @dataclass(frozen=True, slots=True)
@@ -651,15 +798,15 @@ def _optional_string(value: Any) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
-def parse_update_approval_response(body: bytes) -> NoReturn:
-    """Recognize the one non-success response that requires a physical retry."""
+def parse_update_approval_response(
+    body: bytes, *, unrecognized: type[HaPaneldError] = UpdateRejectedError
+) -> NoReturn:
+    """Recognize the legacy HTTP response that requires on-panel approval."""
     if _load_json_object(body).get("error") == "approval-required":
         raise UpdateApprovalRequiredError
-    raise UpdateRejectedError
+    raise unrecognized
 
 
-_MAX_DIAG_BYTES = 256 * 1024
-_MAX_LEGACY_INFO_BYTES = 256 * 1024
 _MAX_SETUP_BYTES = 64 * 1024
 _MAX_REFUSAL_REASON_BYTES = 256
 _MAX_REFUSAL_REASON_CHARS = 120
@@ -687,6 +834,11 @@ _STAGING_REFUSALS = {
     "not-an-apk": "the file it received is not an app",
     "upload-staging-failed": "it could not prepare storage for the update",
 }
+
+
+# A commit refusal Android answers before it claims the staged upload, so the
+# commit was not dispatched (commitApk: the token is unknown or was lost).
+COMMIT_NOT_DISPATCHED = frozenset({"stale-or-missing"})
 
 
 def refusal_code(body: object, key: str) -> str | None:
@@ -725,14 +877,11 @@ def _body_code(body: bytes, key: str) -> str | None:
 
 
 _MAX_DISPLAY_BYTES = 16 * 1024
+_MAX_DIAG_BYTES = 256 * 1024
 # The panel verifies the address it is handed before answering, with its own
 # bounded probe, so this waits out that probe rather than the default request.
 _HANDOVER_TIMEOUT_SECONDS = 20.0
-_DIAG_FIRST_LINE = re.compile(
-    rf"ha-paneld diagnostics \u2014 ({VERSION_NAME_BODY}) "
-    rf"\(build ({VERSION_CODE_BODY})\)"
-)
-_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9._~-]{1,256}$")
+_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9._~-]{1,256}\Z")
 
 
 @dataclass(frozen=True, slots=True)
@@ -743,22 +892,6 @@ class StagedApk:
     package: str
     version: str
     signer: str
-
-
-def parse_diag_version(body: bytes) -> tuple[str, int]:
-    """Read the version name and build number from the diagnostics header."""
-    first, _, _rest = body.partition(b"\n")
-    try:
-        line = first.decode("utf-8").rstrip("\r")
-    except UnicodeDecodeError as err:
-        raise InvalidResponseError from err
-    match = _DIAG_FIRST_LINE.fullmatch(line)
-    if match is None:
-        raise InvalidResponseError
-    code = int(match.group(2))
-    if code > _MAX_ANDROID_LONG:
-        raise InvalidResponseError
-    return match.group(1), code
 
 
 def parse_staged_apk(body: bytes) -> StagedApk:
@@ -782,15 +915,59 @@ def parse_staged_apk(body: bytes) -> StagedApk:
     return StagedApk(token=token, package=package, version=version, signer=signer)
 
 
+class _HealthPeerRequest(ClientRequest):
+    """Keep the actual health socket peer on its own response."""
+
+    async def send(self, conn: Connection) -> ClientResponse:
+        transport = conn.transport
+        peer = (
+            transport.get_extra_info("peername")
+            if transport is not None and self.url.path == HEALTH_PATH
+            else None
+        )
+        response = await super().send(conn)
+        if isinstance(peer, tuple) and peer and isinstance(peer[0], str):
+            response._panel_health_peer = peer[0]  # type: ignore[attr-defined]
+        return response
+
+
+def async_panel_clientsession(hass: HomeAssistant) -> ClientSession:
+    """Create a tracked entry session over Home Assistant's shared connector."""
+    return async_create_clientsession(
+        hass, connector_owner=False, request_class=_HealthPeerRequest
+    )
+
+
 class HaPaneldClient:
     """Bounded client for one ha-paneld panel's stable control-plane contracts."""
 
-    def __init__(self, session: ClientSession, address: PanelAddress) -> None:
+    def __init__(
+        self,
+        session: ClientSession,
+        address: PanelAddress,
+        *,
+        rest_api_fallback: Callable[[], tuple[str, str] | None] | None = None,
+        session_required: Callable[[], bool] | None = None,
+    ) -> None:
         """Initialize the client with Home Assistant's shared web session."""
         self._session = session
-        self.address = address
+        self._address = address
+        self._rest_api_fallback = rest_api_fallback
+        self._session_required = session_required
+        self.address_revision = 0
         self.health_peer: tuple[str, str] | None = None
-        self._health_response_peer: tuple[str, str] | None = None
+
+    @property
+    def address(self) -> PanelAddress:
+        """Return the current outbound endpoint."""
+        return self._address
+
+    @address.setter
+    def address(self, address: PanelAddress) -> None:
+        if address != self._address:
+            self._address = address
+            self.address_revision += 1
+            self.health_peer = None
 
     @property
     def health_url(self) -> URL:
@@ -807,41 +984,96 @@ class HaPaneldClient:
         """Return the panel-owned component-operation status endpoint."""
         return self.address.base_url.with_path(INSTALL_STATUS_PATH)
 
-    async def _async_get_bounded(self, url: URL, maximum_bytes: int) -> bytes:
+    async def _async_read_headers(self, url: URL) -> dict[str, str]:
+        """Use a fresh challenge for the allowed direct reads of a paired panel."""
+        headers = {"Cache-Control": "no-cache"}
+        credentials = self._rest_api_fallback
+        target = url.raw_path_qs
+        # Sign only the saved-account read on the config endpoint.
+        route = target if url.path == CONFIG_PATH else url.path
+        if (
+            route not in _SIGNED_READ_ROUTES
+            or credentials is None
+            or (paired := credentials()) is None
+        ):
+            return headers
+
+        revision = self.address_revision
+        challenge_body = await self._async_get_bounded(
+            url.with_path(HEALTH_PATH).with_query({REST_CHALLENGE_FIELD: "1"}),
+            MAX_HEALTH_RESPONSE_BYTES,
+        )
+        if self.address_revision != revision or credentials() != paired:
+            raise CannotConnectError
+
+        try:
+            body = challenge_body.decode("ascii")
+        except UnicodeDecodeError as err:
+            raise InvalidResponseError from err
+        challenge = next(
+            (
+                token.partition("=")[2]
+                for token in body.rstrip("\n").split(" ")
+                if token.startswith(f"{REST_CHALLENGE_FIELD}=")
+            ),
+            None,
+        )
+        did, private_key = paired
+        if parse_health_response(body).discovery_id != did:
+            raise InvalidResponseError
+        # The same panel can still answer the original request after a downgrade.
+        if challenge is None:
+            return headers
+        if HEX_32_BYTES.fullmatch(challenge) is None:
+            raise InvalidResponseError
+        try:
+            headers.update(signed_headers(private_key, challenge, "GET", target))
+        except ValueError as err:
+            raise InvalidResponseError from err
+        return headers
+
+    async def async_get_diag(self) -> str:
+        """Read the panel's diagnostics dump, as its own Diagnostics page shows it."""
+        body = await self._async_get_bounded(
+            self.address.base_url.with_path(DIAG_PATH), _MAX_DIAG_BYTES
+        )
+        return body.decode("utf-8", errors="replace")
+
+    async def _async_get_bounded(
+        self,
+        url: URL,
+        maximum_bytes: int,
+        *,
+        on_peer: Callable[[str], None] | None = None,
+        readd_setup_proof: str | None = None,
+    ) -> bytes:
+        headers = await self._async_read_headers(url)
+        if readd_setup_proof is not None:
+            if url != self.address.base_url.with_path(SETUP_PATH):
+                raise InvalidResponseError
+            headers["X-Panel-Readd-Setup-Proof"] = readd_setup_proof
         started = False
         try:
             async with self._session.get(
                 url,
                 allow_redirects=False,
-                headers={"Cache-Control": "no-cache"},
+                headers=headers,
                 timeout=ClientTimeout(total=DEFAULT_TIMEOUT_SECONDS),
             ) as response:
                 started = True
                 if response.status != 200:
                     if 400 <= response.status < 500:
                         raise RequestRefusedError(
-                            response.status, await _refusal_reason(response)
+                            response.status,
+                            await _refusal_reason(response)
+                            if readd_setup_proof is None
+                            else "",
                         )
                     raise CannotConnectError
-                if url == self.health_url:
-                    connection = response.connection
-                    transport = connection.transport if connection is not None else None
-                    if transport is None:
-                        # aiohttp releases a fully buffered short response before
-                        # entering this context; its response protocol still owns
-                        # the actual socket, unlike a fresh DNS lookup.
-                        protocol = getattr(response, "_protocol", None)
-                        transport = getattr(protocol, "transport", None)
-                    peer = (
-                        transport.get_extra_info("peername")
-                        if transport is not None
-                        else None
-                    )
-                    self._health_response_peer = (
-                        (str(url), peer[0])
-                        if isinstance(peer, tuple) and isinstance(peer[0], str)
-                        else None
-                    )
+                if on_peer is not None and isinstance(
+                    peer := getattr(response, "_panel_health_peer", None), str
+                ):
+                    on_peer(peer)
                 chunks: list[bytes] = []
                 size = 0
                 async for chunk in response.content.iter_chunked(maximum_bytes + 1):
@@ -869,6 +1101,11 @@ class HaPaneldClient:
         maximum_bytes: int,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     ) -> tuple[int, bytes]:
+        if (self._session_required is not None and self._session_required()) or (
+            self._rest_api_fallback is not None
+            and self._rest_api_fallback() is not None
+        ):
+            raise PanelSessionRequiredError
         try:
             async with self._session.post(
                 url,
@@ -894,12 +1131,22 @@ class HaPaneldClient:
     async def async_get_health(self) -> PanelHealth:
         """Fetch and parse the bounded health response."""
         self.health_peer = None
-        self._health_response_peer = None
-        body = await self._async_get_bounded(self.health_url, MAX_HEALTH_RESPONSE_BYTES)
+        url = self.health_url
+        revision = self.address_revision
+        peer: tuple[str, str] | None = None
+
+        def remember_peer(ip: str) -> None:
+            nonlocal peer
+            peer = (str(url), ip)
+
+        body = await self._async_get_bounded(
+            url, MAX_HEALTH_RESPONSE_BYTES, on_peer=remember_peer
+        )
         try:
             health = parse_health_response(body.decode("utf-8"))
-            self.health_peer = self._health_response_peer
-            return health
+            if self.address_revision == revision:
+                self.health_peer = peer
+            return replace(health, http_peer=peer) if peer is not None else health
         except UnicodeDecodeError as err:
             raise InvalidResponseError from err
 
@@ -913,11 +1160,10 @@ class HaPaneldClient:
         """
         from .status import parse_status_response
 
-        query = {"home_proof": "1"}
-        if setup_foreground:
-            query["setup_foreground"] = "1"
         body = await self._async_get_bounded(
-            self.status_url.with_query(query) if home_proof else self.status_url,
+            self.status_url.with_query(home_proof_query(setup_foreground))
+            if home_proof
+            else self.status_url,
             MAX_STATUS_RESPONSE_BYTES,
         )
         try:
@@ -925,49 +1171,12 @@ class HaPaneldClient:
         except UnicodeDecodeError as err:
             raise InvalidResponseError from err
 
-    async def async_get_legacy_install_capability(self) -> bool:
-        """Read the old panel's privileged-route bit until it reports a typed one.
-
-        Older Android builds use this same live bit for their self-installer and
-        the `shot` field on the dashboard hydration response. This compatibility
-        read lets those panels update into the explicit status contract.
-        """
-        body = await self._async_get_bounded(
-            self.address.base_url.with_path("/api/v1/info"),
-            _MAX_LEGACY_INFO_BYTES,
-        )
-        try:
-            payload = json.loads(body)
-        except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as err:
-            raise InvalidResponseError from err
-        if not isinstance(payload, dict) or type(payload.get("shot")) is not bool:
-            raise InvalidResponseError
-        return bool(payload["shot"])
-
     async def async_get_panel_install_status(self) -> PanelInstallStatus:
         """Read fixed operation progress while an accepted update restarts the panel."""
         body = await self._async_get_bounded(
             self.install_status_url, MAX_INSTALL_RESPONSE_BYTES
         )
         return parse_panel_install_status(body)
-
-    async def async_get_version_code(self) -> tuple[str, int]:
-        """Read the running app's version name and build number.
-
-        No JSON contract carries the build number; the diagnostics dump names it
-        on its first line, which is the same text the panel's own UI shows.
-        """
-        body = await self._async_get_bounded(
-            self.address.base_url.with_path(DIAG_PATH), _MAX_DIAG_BYTES
-        )
-        return parse_diag_version(body)
-
-    async def async_get_diag(self) -> str:
-        """Read the panel's diagnostics dump, as its own Diagnostics page shows it."""
-        body = await self._async_get_bounded(
-            self.address.base_url.with_path(DIAG_PATH), _MAX_DIAG_BYTES
-        )
-        return body.decode("utf-8", errors="replace")
 
     async def async_get_display(self) -> dict[str, Any]:
         """Read the panel's display geometry and its profile's sizing advice."""
@@ -1000,11 +1209,22 @@ class HaPaneldClient:
         """Whether the panel's own setup wizard reports itself finished."""
         return (await self.async_get_setup_state()).complete
 
+    async def async_get_readd_setup_complete(self, proof: str) -> bool:
+        """Read setup completion with the grant from the panel's new sign-in."""
+        body = await self._async_get_bounded(
+            self.address.base_url.with_path(SETUP_PATH),
+            _MAX_SETUP_BYTES,
+            readd_setup_proof=proof,
+        )
+        document = _load_json_object(body)
+        return document.keys() == {"complete"} and document["complete"] is True
+
     async def async_get_configured_ha_url(self) -> str | None:
         """Read the saved server only when the panel reports a configured account."""
-        body = await self._async_get_bounded(
-            self.address.base_url.with_path(CONFIG_PATH), _MAX_SETUP_BYTES
+        url = self.address.base_url.with_path(CONFIG_PATH).with_query(
+            _SAVED_ACCOUNT_QUERY
         )
+        body = await self._async_get_bounded(url, _MAX_SETUP_BYTES)
         document = _load_json_object(body)
         auth = document.get("ha_auth")
         settings = document.get("settings")
@@ -1048,7 +1268,11 @@ class HaPaneldClient:
         )
 
     async def async_hand_over_ha_url(
-        self, ha_url: str | None, alternates: list[str] | None = None
+        self,
+        ha_url: str | None,
+        alternates: list[str] | None = None,
+        *,
+        certificates: str | None = None,
     ) -> None:
         """Tell the panel Home Assistant set it up, and where Home Assistant is.
 
@@ -1062,6 +1286,8 @@ class HaPaneldClient:
         address key is omitted rather than sent empty, because the panel stores
         whatever value it is handed.
         """
+        from .transport_protocol import SETTING_HA_TRUSTED_CERTIFICATES
+
         form = {"ha_setup_handover": "true"}
         if ha_url is not None:
             form["ha_url_handover"] = ha_url
@@ -1069,6 +1295,12 @@ class HaPaneldClient:
         # it: the panel tries them all and keeps the first that answers.
         if ha_url is not None and alternates:
             form["ha_url_handover_alternates"] = " ".join(alternates)
+        if certificates is not None:
+            # In the same POST, so the panel's probe of an HTTPS address can
+            # already trust the certificate this Home Assistant serves. The
+            # only LAN write a panel takes it in; a configured panel leaves it
+            # out and says so, which is not a failure.
+            form[SETTING_HA_TRUSTED_CERTIFICATES] = certificates
         status, _ = await self._async_post_bounded(
             self.address.base_url.with_path(CONFIG_PATH),
             form,
@@ -1124,7 +1356,7 @@ class HaPaneldClient:
         app after it would leave the panel with no home screen.
         """
         status, body = await self._async_post_bounded(
-            self.address.base_url.with_path("/api/v1/hand-back-home"),
+            self.address.base_url.with_path(HAND_BACK_HOME_PATH),
             {},
             MAX_INSTALL_RESPONSE_BYTES,
         )
@@ -1139,15 +1371,7 @@ class HaPaneldClient:
             )
         if status != 200:
             raise UpdateRejectedError if 400 <= status < 500 else CannotConnectError
-        result = _load_json_object(body)
-        check_vendor_brightness_restore(result)
-        handed_to = result.get("home_handed_to")
-        if (
-            not isinstance(handed_to, str)
-            or _PACKAGE_NAME_PATTERN.fullmatch(handed_to) is None
-        ):
-            raise HandBackRefusedError.from_not_handed(result)
-        return handed_to
+        return handed_back_launcher(_load_json_object(body))
 
     async def async_stage_apk(self, apk: bytes) -> StagedApk:
         """Upload app bytes for the panel to inspect before anything installs."""
@@ -1178,18 +1402,17 @@ class HaPaneldClient:
             raise staging_refusal(code)
         raise CannotConnectError
 
-    async def async_commit_apk(self, token: str) -> None:
-        """Install exactly the staged upload the caller inspected."""
+    async def async_commit_apk(self, token: str) -> str | None:
+        """Install the inspected upload and return its operation ID when available."""
         status, body = await self._async_post_bounded(
             self.address.base_url.with_path(APK_COMMIT_PATH),
             {"token": token},
             MAX_INSTALL_RESPONSE_BYTES,
         )
         if status == 200:
-            parse_update_start_response(body)
-            return
+            return parse_update_start_response(body)
         if status == 202:
-            parse_update_approval_response(body)
+            parse_update_approval_response(body, unrecognized=InvalidResponseError)
         if status == 403:
             raise UploadDisabledError
         if 400 <= status < 500:

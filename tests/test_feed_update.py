@@ -5,11 +5,11 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import itertools
-import json
 import logging
 import stat
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from dataclasses import replace
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
@@ -24,7 +24,9 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import storage
 from homeassistant.setup import async_setup_component
+from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from yarl import URL
 
@@ -33,6 +35,7 @@ from custom_components.panel_assistant import (
     adb_protocol,
     async_setup,
     install_network,
+    panel_backup,
     update_progress,
     update_route,
     update_staging,
@@ -75,7 +78,12 @@ from custom_components.panel_assistant.feed_coordinator import (
 )
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.panel_backup import (
+    REMOVED_PANEL_DAYS,
+    STORE_KEY,
+    TRIGGER_BEFORE_UPDATE,
     PanelBackupInvalidError,
+    PanelBackupStore,
+    async_get_panel_backups,
     async_store_panel_backup,
 )
 from custom_components.panel_assistant.provisioning import (
@@ -85,12 +93,17 @@ from custom_components.panel_assistant.provisioning import (
 from custom_components.panel_assistant.release import (
     _RELEASE_SIGNER_CERTIFICATE_SHA256,
 )
+from custom_components.panel_assistant.repairs_failure import async_setup_update_pending
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateCoordinator,
     PanelUpdateSnapshot,
 )
+from tests.backup_helpers import archive_entries, kept_backups
+
+from .panel_client_double import PanelClientDouble
+from .test_panel_backup_store import _legacy
 
 
 def _archive(
@@ -165,10 +178,14 @@ def _preview(**replacements: str) -> StagedApk:
 
 
 def _health(
-    version: str, build: str = "1000", package: str | None = PACKAGE_ID
+    version: str,
+    build: str = "1000",
+    package: str | None = PACKAGE_ID,
+    version_code: int | None = 771,
 ) -> PanelHealth:
     return PanelHealth(
         version=version,
+        version_code=version_code,
         panel_id="alpha",
         build=build,
         config_hash="1a2b3c4d",
@@ -188,11 +205,10 @@ def _entity(
 ) -> tuple[HaPaneldUpdateEntity, SimpleNamespace]:
     """A panel on the app by default; pass `package` for another report."""
     staged_package = LEGACY_PACKAGE_ID if package is None else package
-    client = SimpleNamespace(
+    client = PanelClientDouble(
         async_get_panel_install_status=AsyncMock(
             return_value=PanelInstallStatus(running=True, component="APK")
         ),
-        async_get_version_code=AsyncMock(return_value=(version, installed_code)),
         async_get_status=AsyncMock(
             return_value=PanelStatus(
                 warning_count=0,
@@ -206,12 +222,12 @@ def _entity(
         ),
         async_backup_panel=AsyncMock(return_value=BACKUP),
         async_stage_apk=AsyncMock(return_value=_preview(package=staged_package)),
-        async_commit_apk=AsyncMock(),
+        async_commit_apk=AsyncMock(return_value=None),
         async_discard_apk=AsyncMock(),
     )
     health = HaPaneldDataUpdateCoordinator(hass, client)  # type: ignore[arg-type]
     health.data = PanelSnapshot(
-        health=_health(version, package=package),
+        health=_health(version, package=package, version_code=installed_code),
         status=PanelStatus(
             warning_count=0,
             capability_count=0,
@@ -236,12 +252,16 @@ def _entity(
             newest = coordinator.data.newest(package_id)
             if newest is not None:
                 coordinator._verified_apks[newest.apk_sha256] = APK
-    entity = HaPaneldUpdateEntity("entry-id", health, updates, coordinator)
+    entry_id = "entry-id"
+    if hass.config_entries.async_get_entry(entry_id) is None:
+        MockConfigEntry(
+            domain=DOMAIN, entry_id=entry_id, title="Test panel"
+        ).add_to_hass(hass)
+    entity = HaPaneldUpdateEntity(entry_id, health, updates, coordinator)
     entity.hass = hass
     entity.async_write_ha_state = MagicMock()
     if installed_code is not None:
         entity._installed_code = installed_code
-        entity._code_key = (version, "1000")
     return entity, client
 
 
@@ -293,6 +313,7 @@ def _restart_into(
         entity.coordinator.data = PanelSnapshot(
             health=PanelHealth(
                 version=NAME,
+                version_code=code,
                 panel_id="alpha",
                 build="2000",
                 config_hash="1a2b3c4d",
@@ -305,41 +326,25 @@ def _restart_into(
             status_error=None,
         )
 
-    async def diag() -> tuple[str, int]:
-        if calls is not None:
-            calls.append("diag")
-        return NAME, code
-
     entity.coordinator.async_request_refresh = AsyncMock(side_effect=refresh)
-    client.async_get_version_code = AsyncMock(side_effect=diag)
 
 
-async def test_unstarted_staged_commit_retry_rechecks_current_consent(
+async def test_unstarted_staged_commit_retry_rechecks_loaded_build_policy(
     hass: HomeAssistant, delivery: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Revocation after an unconnected commit discards the prepared upload."""
+    """A policy refusal after an unconnected commit discards the prepared upload."""
     from custom_components.panel_assistant import update_policy
-    from custom_components.panel_assistant.const import CONF_PRERELEASE_PANEL_BUILDS
 
     from .test_update import _connection_refused
 
-    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0")
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        data={},
-        options={CONF_PRERELEASE_PANEL_BUILDS: True},
-    )
-    entry.add_to_hass(hass)
+    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0-rc3")
     entity, client = _entity(hass, package=PACKAGE_ID)
     _restart_into(entity, client, 772, package=PACKAGE_ID)
     sent = []
 
     async def commit(token):
         sent.append(token)
-        hass.config_entries.async_update_entry(
-            entry, options={CONF_PRERELEASE_PANEL_BUILDS: False}
-        )
+        monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0")
         raise _connection_refused()
 
     client.async_commit_apk.side_effect = commit
@@ -356,7 +361,7 @@ async def test_unstarted_staged_commit_retry_rechecks_current_consent(
 async def test_without_a_feed_behaviour_is_unchanged(hass: HomeAssistant) -> None:
     """No feed: stable versions, no build numbers, no specific-version selector."""
     feed_entity, _ = _entity(hass)
-    stable, client = _entity(
+    stable, _client = _entity(
         hass, version="0.9.9", with_feed=False, installed_code=None
     )
 
@@ -367,7 +372,6 @@ async def test_without_a_feed_behaviour_is_unchanged(hass: HomeAssistant) -> Non
     assert stable.version_is_newer("0.9.10", "0.9.9") is True
     stable._refresh_installed_code()
     await hass.async_block_till_done()
-    client.async_get_version_code.assert_not_awaited()
 
 
 async def test_update_entity_orders_previews_before_the_rc(hass: HomeAssistant) -> None:
@@ -382,7 +386,7 @@ async def test_update_entity_orders_previews_before_the_rc(hass: HomeAssistant) 
 async def test_feed_with_unknown_installed_code_falls_back_to_stable(
     hass: HomeAssistant, delivery: SimpleNamespace
 ) -> None:
-    """A panel-cached offer cannot prove range compatibility while diagnostics load."""
+    """An unknown running build leaves the stable update behavior available."""
     entity, client = _entity(hass, version="0.9.9", installed_code=None)
 
     assert entity.installed_version == "0.9.9"
@@ -493,11 +497,10 @@ async def test_update_install_selects_the_installed_app_before_backup(
     client.async_backup_panel.assert_awaited_once()
     client.async_stage_apk.assert_awaited_once_with(expected_apk)
     delivery.download.assert_not_awaited()
-    backups = list(delivery.backups.glob("entry-id-*.zip"))
-    assert len(backups) == 1
-    assert backups[0].read_bytes() == BACKUP
-    receipt = json.loads(backups[0].with_name(f"{backups[0].name}.json").read_text())
-    assert receipt["sha256"] == hashlib.sha256(BACKUP).hexdigest()
+    kept = await kept_backups(hass, "entry-id")
+    assert len(kept) == 1
+    assert kept[0][1] == archive_entries(BACKUP)
+    assert kept[0][0].archive_sha256 == hashlib.sha256(BACKUP).hexdigest()
     client.async_commit_apk.assert_awaited_once()
 
 
@@ -510,6 +513,9 @@ async def test_rootless_panel_uses_its_existing_authorized_adb_route(
 ) -> None:
     """Only a matching installed package permits the authorized ADB offer."""
     entity, client = _entity(hass)
+    client.async_get_panel_install_status.return_value = PanelInstallStatus(
+        running=False, component=""
+    )
     client.address = normalize_address("192.168.1.10")
     entity.coordinator.data = PanelSnapshot(
         health=entity.coordinator.data.health,
@@ -556,8 +562,16 @@ async def test_rootless_panel_uses_its_existing_authorized_adb_route(
     monkeypatch.setattr(install_network, "HaPaneldClient", lambda *_args: pinned_client)
 
     async def install(
-        _target: Any, _signer: Any, _descriptor: Any, path: Path, *, before_install
+        _target: Any,
+        _signer: Any,
+        _descriptor: Any,
+        path: Path,
+        *,
+        before_install,
+        before_stage=None,
     ) -> InstallOutcome:
+        if before_stage is not None:
+            before_stage()
         await before_install()
         assert await hass.async_add_executor_job(path.read_bytes) == APK
         assert (
@@ -633,30 +647,25 @@ async def test_install_delivers_the_newest_build_in_order(
     """Backup, store, stage verified bytes, commit, then wait for exactly 772."""
     entity, client = _entity(hass)
     calls: list[Any] = []
-    stored: list[Path] = []
+    stored: list[Any] = []
 
     async def backup() -> bytes:
         calls.append("backup")
         return BACKUP
 
-    async def store(*args: Any) -> object:
+    async def store(*args: Any, **kwargs: Any) -> object:
         calls.append("store")
-        receipt = await async_store_panel_backup(*args)
-        stored.append(receipt.path)
-        return receipt
+        snapshot = await async_store_panel_backup(*args, **kwargs)
+        stored.append(snapshot)
+        return snapshot
 
     async def stage(apk: bytes) -> StagedApk:
-        assert len(stored) == 1
-        assert stored[0].read_bytes() == BACKUP
-        receipt_path = stored[0].with_name(f"{stored[0].name}.json")
-        receipt = json.loads(receipt_path.read_text())
-        assert receipt.pop("taken_at").endswith("Z")
-        assert receipt == {
-            "archive": stored[0].name,
-            "size": len(BACKUP),
-            "sha256": hashlib.sha256(BACKUP).hexdigest(),
-            "entries": 2,
-        }
+        kept = await kept_backups(hass, "entry-id")
+        assert [snapshot.id for snapshot, _ in kept] == [stored[0].id]
+        assert kept[0][1] == archive_entries(BACKUP)
+        assert kept[0][0].archive_sha256 == hashlib.sha256(BACKUP).hexdigest()
+        assert kept[0][0].archive_size == len(BACKUP)
+        assert kept[0][0].taken_at.endswith("Z")
         calls.append(("stage", apk))
         return _preview()
 
@@ -677,14 +686,11 @@ async def test_install_delivers_the_newest_build_in_order(
         ("stage", APK),
         ("commit", "tok-1"),
         "refresh",
-        "diag",
     ]
     delivery.download.assert_not_awaited()
     assert len(stored) == 1
-    assert stored[0].parent == Path(hass.config.path(DOMAIN, "backups"))
-    assert stored[0].name.startswith("entry-id-")
-    assert stored[0].name.endswith("-vc771.zip")
-    assert stored[0].read_bytes() == BACKUP
+    assert stored[0].version_code == 771
+    assert stored[0].trigger == "before_update"
     assert entity.installed_version == "0.9.7-rc4 build 772"
     assert entity.in_progress is False
     client.async_discard_apk.assert_not_awaited()
@@ -699,7 +705,7 @@ async def test_install_a_specific_older_build(
 
     await entity.async_install("770", False)
 
-    assert delivery.download.await_args.args[1].descriptor.version_code == 770
+    assert delivery.download.await_args.args[2].descriptor.version_code == 770
     client.async_commit_apk.assert_awaited_once_with("tok-1")
     assert entity.installed_version == "0.9.7-rc4 build 770"
     assert entity.in_progress is False
@@ -722,7 +728,7 @@ async def test_install_refreshes_the_feed_to_find_a_newly_published_build(
     await entity.async_install("0.9.7-rc4 build 773", False)
 
     feed.async_refresh.assert_awaited_once()
-    assert delivery.download.await_args.args[1].descriptor.version_code == 773
+    assert delivery.download.await_args.args[2].descriptor.version_code == 773
     assert entity.installed_version == "0.9.7-rc4 build 773"
 
 
@@ -741,7 +747,6 @@ async def test_install_refuses_a_build_still_missing_after_one_refresh(
     _assert_translated(error.value, "update_unavailable")
     feed.async_refresh.assert_awaited_once()
     client.async_backup_panel.assert_not_awaited()
-    client.async_get_version_code.assert_not_awaited()
     delivery.download.assert_not_awaited()
     assert entity.in_progress is False
 
@@ -794,7 +799,6 @@ async def test_install_refuses_without_contacting_anything(
     client.async_backup_panel.assert_not_awaited()
     client.async_stage_apk.assert_not_awaited()
     client.async_commit_apk.assert_not_awaited()
-    client.async_get_version_code.assert_not_awaited()
     delivery.download.assert_not_awaited()
     assert not delivery.backups.exists()
 
@@ -885,7 +889,7 @@ async def test_a_build_for_another_app_id_is_refused_before_backup(
     with pytest.raises(HomeAssistantError) as error:
         await entity.async_install(None, False)
 
-    _assert_translated(error.value, "update_unavailable")
+    _assert_translated(error.value, "old_app_needs_090")
     client.async_backup_panel.assert_not_awaited()
     delivery.download.assert_not_awaited()
     client.async_stage_apk.assert_not_awaited()
@@ -928,50 +932,140 @@ async def test_download_failure_never_stages(
     assert entity.in_progress is False
 
 
-async def test_backup_failure_never_downloads(
-    hass: HomeAssistant, delivery: SimpleNamespace
+@pytest.mark.parametrize(
+    ("capture_error", "archive", "fail_storage"),
+    [
+        pytest.param(CannotConnectError, BACKUP, False, id="unreachable-backup"),
+        pytest.param(UpdateApprovalRequiredError, BACKUP, False, id="backup-approval"),
+        pytest.param(None, b"not a zip at all", False, id="unreadable-archive"),
+        pytest.param(None, _archive(state_error=True), False, id="capture-failed"),
+        pytest.param(None, BACKUP, True, id="store-failed"),
+    ],
+)
+async def test_backup_failure_warns_and_the_signed_build_installs(
+    hass: HomeAssistant,
+    delivery: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: Any,
+    caplog: pytest.LogCaptureFixture,
+    capture_error: type[Exception] | None,
+    archive: bytes,
+    fail_storage: bool,
 ) -> None:
-    """No backup, no change: the download is never started."""
-    entity, client = _entity(hass)
-    client.async_backup_panel = AsyncMock(side_effect=CannotConnectError)
+    """Backup failures leave a dismissible warning and the exact build runs."""
+    assert await async_setup_component(hass, "websocket_api", {})
+    assert await async_setup_component(hass, "persistent_notification", {})
+    entity, client = _entity(hass, feed=_feed_data(2732), installed_code=2731)
+    client.async_backup_panel = AsyncMock(
+        return_value=archive, side_effect=capture_error
+    )
+    _restart_into(entity, client, 2732)
+    with monkeypatch.context() as backup_fault:
+        if fail_storage:
+            previous = await async_store_panel_backup(
+                hass, "removed-panel", 2730, _archive(entries=2)
+            )
+            store = async_get_panel_backups(hass)
+            assert store is not None
+            await store.async_mark_removed("removed-panel")
+            expires_at = panel_backup.dt_util.utcnow() + timedelta(
+                days=REMOVED_PANEL_DAYS, seconds=1
+            )
+            backup_fault.setattr(
+                panel_backup, "dt_util", SimpleNamespace(utcnow=lambda: expires_at)
+            )
+            write_attempts = 0
+            write_data = storage.Store._async_write_data
 
-    with pytest.raises(HomeAssistantError) as error:
+            async def fail_index_write(store, data):
+                nonlocal write_attempts
+                if store.key == STORE_KEY:
+                    write_attempts += 1
+                    raise WriteError("Backup index write failed")
+                await write_data(store, data)
+
+            backup_fault.setattr(storage.Store, "_async_write_data", fail_index_write)
         await entity.async_install(None, False)
 
-    _assert_translated(error.value, "panel_backup_failed")
-    delivery.download.assert_not_awaited()
+    client.async_backup_panel.assert_awaited_once()
+    client.async_stage_apk.assert_awaited_once_with(APK)
+    client.async_commit_apk.assert_awaited_once_with("tok-1")
+    assert entity.installed_version == f"{NAME} build 2732"
+    assert entity.in_progress is False
+    assert await kept_backups(hass, "entry-id") == []
+    if fail_storage:
+        assert write_attempts == 1
+        assert [
+            snapshot.id for snapshot, _ in await kept_backups(hass, "removed-panel")
+        ] == [previous.id]
+    assert any(
+        record.levelno == logging.WARNING
+        and "backup" in record.message.lower()
+        and "recovery" in record.message.lower()
+        for record in caplog.records
+    )
+
+    viewer = await hass_ws_client(hass)
+    notification_id = "panel_assistant_update_backup_failed_entry-id"
+    await viewer.send_json_auto_id({"type": "persistent_notification/get"})
+    notices = (await viewer.receive_json())["result"]
+    [notice] = [item for item in notices if item["notification_id"] == notification_id]
+    assert "backup" in notice["message"].lower()
+    assert "recovery" in notice["message"].lower()
+    await hass.services.async_call(
+        "persistent_notification", "dismiss", {"notification_id": notification_id}, True
+    )
+    await viewer.send_json_auto_id({"type": "persistent_notification/get"})
+    remaining = (await viewer.receive_json())["result"]
+    assert notification_id not in {item["notification_id"] for item in remaining}
+
+
+async def test_cancelling_during_backup_never_stages(
+    hass: HomeAssistant, delivery: SimpleNamespace
+) -> None:
+    """Cancelling the caller while capturing a backup cancels the update."""
+    entity, client = _entity(hass)
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def backup() -> bytes:
+        started.set()
+        await release.wait()
+        return BACKUP
+
+    client.async_backup_panel.side_effect = backup
+    install = asyncio.create_task(entity.async_install(None, False))
+    try:
+        async with asyncio.timeout(5):
+            await started.wait()
+        install.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await install
+    finally:
+        release.set()
+        install.cancel()
+        with suppress(asyncio.CancelledError):
+            await install
+
     client.async_stage_apk.assert_not_awaited()
+    client.async_commit_apk.assert_not_awaited()
     assert entity.in_progress is False
 
 
-async def test_backup_store_failure_never_downloads(
-    hass: HomeAssistant, delivery: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A backup Home Assistant could not keep counts as no backup."""
-    entity, _ = _entity(hass)
-    monkeypatch.setattr(
-        update_staging, "async_store_panel_backup", AsyncMock(side_effect=OSError)
-    )
-
-    with pytest.raises(HomeAssistantError) as error:
-        await entity.async_install(None, False)
-
-    _assert_translated(error.value, "panel_backup_failed")
-    delivery.download.assert_not_awaited()
-
-
-async def test_backup_needing_approval_asks_for_it(
+async def test_committing_an_apk_still_requires_panel_approval(
     hass: HomeAssistant, delivery: SimpleNamespace
 ) -> None:
-    """A Hardened panel's approval request is surfaced, not treated as a failure."""
+    """Only an approved APK commit can replace the running build."""
     entity, client = _entity(hass)
-    client.async_backup_panel = AsyncMock(side_effect=UpdateApprovalRequiredError)
+    client.async_commit_apk.side_effect = UpdateApprovalRequiredError
 
     with pytest.raises(HomeAssistantError) as error:
         await entity.async_install(None, False)
 
     _assert_translated(error.value, "update_approval_required")
-    delivery.download.assert_not_awaited()
+    client.async_commit_apk.assert_awaited_once_with("tok-1")
+    assert entity.installed_version == f"{NAME} build 771"
+    assert entity.in_progress is False
 
 
 async def test_upload_disabled_is_reported(
@@ -1019,7 +1113,9 @@ async def test_http_staging_refusal_names_the_panels_reason(
 ) -> None:
     """The HTTP route passes the panel's refusal code on as the session does."""
     entity, client = _entity(hass)
-    entity._title = "Example panel"
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert entry is not None
+    hass.config_entries.async_update_entry(entry, title="Example panel")
     http = HaPaneldClient(MagicMock(), normalize_address("panel.local"))
     if stage is not None:
         http._async_post_bounded = AsyncMock(return_value=stage)  # type: ignore[method-assign]
@@ -1075,7 +1171,9 @@ async def test_stage_503_refusal_reports_one_named_actionable_error(
 ) -> None:
     """A feed stage refusal stays translated and clean through both HA APIs."""
     entity, client = _entity(hass)
-    entity._title = "Example panel"
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert entry is not None
+    hass.config_entries.async_update_entry(entry, title="Example panel")
     staging = HaPaneldClient(MagicMock(), normalize_address("panel.local"))
     staging._async_post_bounded = AsyncMock(return_value=(503, b""))  # type: ignore[method-assign]
     client.async_stage_apk = staging.async_stage_apk
@@ -1153,53 +1251,6 @@ async def test_manual_update_also_rereads_the_feed(hass: HomeAssistant) -> None:
 
 
 # --- reading the running build number ---------------------------------------
-
-
-async def test_refresh_reads_diag_once_per_install(hass: HomeAssistant) -> None:
-    """The build number is read once per (version, build) and not on every poll."""
-    entity, client = _entity(hass, installed_code=None)
-    client.async_get_version_code = AsyncMock(return_value=(NAME, 771))
-
-    entity._refresh_installed_code()
-    entity._refresh_installed_code()
-    await hass.async_block_till_done()
-    entity._handle_coordinator_update()
-    entity._handle_coordinator_update()
-
-    assert client.async_get_version_code.await_count == 1
-    assert entity.installed_version == f"{NAME} build 771"
-
-    entity.coordinator.data = PanelSnapshot(
-        health=_health(NAME, build="2000"),
-        status=PanelStatus(
-            warning_count=0, capability_count=0, install_capability="api"
-        ),
-        status_error=None,
-    )
-    client.async_get_version_code.return_value = (NAME, 772)
-    entity._handle_coordinator_update()
-    await hass.async_block_till_done()
-
-    assert client.async_get_version_code.await_count == 2
-    assert entity.installed_version == f"{NAME} build 772"
-
-
-async def test_refresh_ignores_a_diag_for_another_version(
-    hass: HomeAssistant,
-) -> None:
-    """A build number read across a version change is not latched, and the
-    same app is not asked again on every poll."""
-    entity, client = _entity(hass, installed_code=None)
-    client.async_get_version_code = AsyncMock(return_value=("0.9.7-rc3", 707))
-
-    entity._refresh_installed_code()
-    await hass.async_block_till_done()
-
-    assert entity.installed_version == NAME
-    assert entity.latest_version == entity.installed_version
-    entity._refresh_installed_code()
-    await asyncio.sleep(0)
-    assert client.async_get_version_code.await_count == 1
 
 
 # --- coordinator and YAML ----------------------------------------------------
@@ -1296,7 +1347,7 @@ async def test_no_yaml_means_no_feed(
     fetch.assert_not_awaited()
 
 
-def _setup_patches(version_code: AsyncMock) -> Any:
+def _setup_patches() -> Any:
     executor = SimpleNamespace(
         async_reconcile_entry=AsyncMock(),
     )
@@ -1311,7 +1362,6 @@ def _setup_patches(version_code: AsyncMock) -> Any:
                 )
             ),
         ),
-        patch(f"{client}.async_get_version_code", version_code),
         patch(
             "custom_components.panel_assistant.async_resume_loaded_install_jobs",
             AsyncMock(return_value=()),
@@ -1336,8 +1386,7 @@ async def test_stable_setup_never_reads_a_feed(hass: HomeAssistant) -> None:
     """A panel set up without YAML never fetches a feed or reads diagnostics."""
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_ADDRESS: "panel.local"})
     entry.add_to_hass(hass)
-    version_code = AsyncMock(return_value=(NAME, 771))
-    patches = _setup_patches(version_code)
+    patches = _setup_patches()
     fetch = AsyncMock()
 
     with ExitStack() as stack:
@@ -1349,19 +1398,77 @@ async def test_stable_setup_never_reads_a_feed(hass: HomeAssistant) -> None:
         assert await hass.config_entries.async_unload(entry.entry_id)
 
     fetch.assert_not_awaited()
-    version_code.assert_not_awaited()
     assert state.attributes["installed_version"] == NAME
     assert not (
         state.attributes["supported_features"] & UpdateEntityFeature.SPECIFIC_VERSION
     )
 
 
+@pytest.mark.parametrize("maintenance", ["legacy-import", "retention"])
+async def test_update_entity_loads_after_backup_index_maintenance_fails(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, maintenance: str
+) -> None:
+    """Startup continues and retains backups after an index write fails."""
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_ADDRESS: "panel.local"})
+    entry.add_to_hass(hass)
+    old_archive = _archive(entries=2)
+    seed = PanelBackupStore(hass)
+    previous = await seed.async_add(
+        "previous-panel", old_archive, trigger=TRIGGER_BEFORE_UPDATE
+    )
+    directory = Path(hass.config.path(DOMAIN, "backups"))
+    loose_object = directory / "objects" / "ff" / ("f" * 64)
+    loose_object.parent.mkdir(parents=True)
+    loose_object.write_bytes(b"left by a previous interrupted write")
+    legacy = None
+    if maintenance == "legacy-import":
+        legacy = _legacy(directory, entry.entry_id, "20261118T030000Z", BACKUP)
+    else:
+        await seed.async_mark_removed("previous-panel")
+        expires_at = panel_backup.dt_util.utcnow() + timedelta(
+            days=REMOVED_PANEL_DAYS + 1
+        )
+
+    write_attempts = 0
+    write_data = storage.Store._async_write_data
+
+    async def fail_index_write(store, data):
+        nonlocal write_attempts
+        if store.key == STORE_KEY:
+            write_attempts += 1
+            raise WriteError("Backup index write failed during startup")
+        await write_data(store, data)
+
+    with monkeypatch.context() as backup_fault, ExitStack() as stack:
+        backup_fault.setattr(storage.Store, "_async_write_data", fail_index_write)
+        if maintenance == "retention":
+            backup_fault.setattr(
+                panel_backup, "dt_util", SimpleNamespace(utcnow=lambda: expires_at)
+            )
+        for context in _setup_patches():
+            stack.enter_context(context)
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert _update_state(hass, entry).attributes["installed_version"] == NAME
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+    assert write_attempts == 1
+    assert loose_object.exists()
+    if legacy is not None:
+        assert legacy.read_bytes() == BACKUP
+        assert legacy.with_name(f"{legacy.name}.json").exists()
+        assert await kept_backups(hass, entry.entry_id) == []
+    store = async_get_panel_backups(hass)
+    assert store is not None
+    rebuilt = await store.async_archive("previous-panel", previous.id)
+    assert archive_entries(rebuilt) == archive_entries(old_archive)
+
+
 async def test_yaml_feed_reaches_the_panel_update_entity(hass: HomeAssistant) -> None:
     """With the YAML feed, a set-up panel shows and offers builds by number."""
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_ADDRESS: "panel.local"})
     entry.add_to_hass(hass)
-    version_code = AsyncMock(return_value=(NAME, 771))
-    patches = _setup_patches(version_code)
+    patches = _setup_patches()
     fetch = AsyncMock(return_value=_feed_data(770, 771, 772))
     download = AsyncMock(return_value=APK)
 
@@ -1384,7 +1491,6 @@ async def test_yaml_feed_reaches_the_panel_update_entity(hass: HomeAssistant) ->
 
     fetch.assert_awaited()
     download.assert_awaited_once()
-    version_code.assert_awaited_once()
     assert state.attributes["installed_version"] == "0.9.7-rc4 build 771"
     assert state.attributes["latest_version"] == "0.9.7-rc4 build 772"
     assert state.state == "on"
@@ -1400,7 +1506,6 @@ async def test_yaml_feed_does_not_offer_an_unverified_build(
     """A missing or mismatched APK makes a signed feed entry unofferable."""
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_ADDRESS: "panel.local"})
     entry.add_to_hass(hass)
-    version_code = AsyncMock(return_value=(NAME, 771))
     fetch = AsyncMock(return_value=_feed_data(770, 771, 772))
     download = AsyncMock(side_effect=error)
 
@@ -1412,7 +1517,7 @@ async def test_yaml_feed_does_not_offer_an_unverified_build(
                 download,
                 create=True,
             ),
-            *_setup_patches(version_code),
+            *_setup_patches(),
         ):
             stack.enter_context(context)
         assert await async_setup_component(
@@ -1497,74 +1602,37 @@ async def test_unverified_feed_head_refuses_unversioned_install(
 # --- backup store ------------------------------------------------------------
 
 
-async def test_backup_store_keeps_the_newest_five_private_and_atomic(
+async def test_backup_store_keeps_its_files_private_and_whole(
     hass: HomeAssistant, tmp_path: Path
 ) -> None:
-    """Five newest per panel survive, files are 0600, no partial file remains."""
-    hass.config.config_dir = str(tmp_path)
-    directory = tmp_path / DOMAIN / "backups"
-    directory.mkdir(parents=True)
-    older = [
-        directory / f"entry-id-2000010{day}T000000Z-vc700.zip" for day in range(1, 6)
-    ]
-    for path in older:
-        path.write_bytes(b"old")
-    other = directory / "other-entry-20000101T000000Z-vc1.zip"
-    other.write_bytes(b"other")
-
-    receipt = await async_store_panel_backup(hass, "entry-id", 771, BACKUP)
-    path = receipt.path
-
-    assert path.parent == directory
-    assert path.name.endswith("-vc771.zip")
-    assert path.read_bytes() == BACKUP
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
-    kept = sorted(p.name for p in directory.glob("entry-id-*.zip"))
-    assert kept == sorted([p.name for p in older[1:]] + [path.name])
-    assert not older[0].exists()
-    assert other.exists()
-    assert not [p for p in directory.iterdir() if p.name.endswith(".partial")]
-
-
-async def test_backup_store_creates_a_private_directory(
-    hass: HomeAssistant, tmp_path: Path
-) -> None:
-    """The first backup creates an owner-only directory; unknown codes are named."""
+    """Objects are owner-only in an owner-only directory; no partial file remains."""
     hass.config.config_dir = str(tmp_path)
 
-    receipt = await async_store_panel_backup(hass, "entry-id", None, BACKUP)
-    path = receipt.path
+    snapshot = await async_store_panel_backup(hass, "entry-id", None, BACKUP)
 
-    assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
-    assert path.name.endswith("-vcunknown.zip")
-    assert sorted(p.name for p in path.parent.iterdir()) == sorted(
-        [path.name, f"{path.name}.json"]
-    )
+    objects = tmp_path / DOMAIN / "backups" / "objects"
+    files = [path for path in objects.rglob("*") if path.is_file()]
+    assert len(files) == 2
+    assert all(stat.S_IMODE(path.stat().st_mode) == 0o600 for path in files)
+    assert stat.S_IMODE(objects.stat().st_mode) == 0o700
+    assert not [p for p in objects.rglob("*") if p.name.endswith(".partial")]
+    assert snapshot.version_code is None
 
 
 async def test_a_backup_is_proved_readable_before_it_is_kept(
     hass: HomeAssistant, tmp_path: Path
 ) -> None:
-    """Existence is not proof: the receipt records what was actually checked."""
+    """Existence is not proof: the record says what was actually checked."""
     hass.config.config_dir = str(tmp_path)
 
-    receipt = await async_store_panel_backup(hass, "entry-id", 771, BACKUP)
+    snapshot = await async_store_panel_backup(hass, "entry-id", 771, BACKUP)
 
-    assert receipt.path.read_bytes() == BACKUP
-    assert receipt.size == len(BACKUP)
-    assert receipt.sha256 == hashlib.sha256(BACKUP).hexdigest()
-    assert receipt.entries == 2
-    assert receipt.taken_at.endswith("Z")
-    written = json.loads(
-        (receipt.path.parent / f"{receipt.path.name}.json").read_text()
-    )
-    assert written == {
-        "archive": receipt.path.name,
-        "size": len(BACKUP),
-        "sha256": hashlib.sha256(BACKUP).hexdigest(),
-        "entries": 2,
-        "taken_at": receipt.taken_at,
-    }
+    assert snapshot.archive_size == len(BACKUP)
+    assert snapshot.archive_sha256 == hashlib.sha256(BACKUP).hexdigest()
+    assert len(snapshot.entries) == 2
+    assert snapshot.taken_at.endswith("Z")
+    kept = await kept_backups(hass, "entry-id")
+    assert kept[0][1] == archive_entries(BACKUP)
 
 
 @pytest.mark.parametrize(
@@ -1585,8 +1653,9 @@ async def test_an_unusable_backup_is_never_written_or_counted(
     with pytest.raises(PanelBackupInvalidError):
         await async_store_panel_backup(hass, "entry-id", 771, data)
 
-    directory = tmp_path / DOMAIN / "backups"
-    assert not directory.exists() or not list(directory.iterdir()), why
+    objects = tmp_path / DOMAIN / "backups" / "objects"
+    assert not objects.exists() or not list(objects.rglob("*.*")), why
+    assert await kept_backups(hass, "entry-id") == [], why
 
 
 async def test_a_manifest_with_no_payload_is_still_a_backup(
@@ -1595,43 +1664,12 @@ async def test_a_manifest_with_no_payload_is_still_a_backup(
     """A panel with no file-backed state sends a manifest and nothing else."""
     hass.config.config_dir = str(tmp_path)
 
-    receipt = await async_store_panel_backup(hass, "entry-id", 771, _archive(entries=0))
+    snapshot = await async_store_panel_backup(
+        hass, "entry-id", 771, _archive(entries=0)
+    )
 
-    assert receipt.entries == 1
-    assert receipt.path.exists()
-
-
-async def test_an_unreadable_backup_stops_the_update_before_anything_downloads(
-    hass: HomeAssistant,
-    delivery: SimpleNamespace,
-) -> None:
-    """The app that holds the only copy of these settings is not replaced."""
-    entity, client = _entity(hass)
-    client.async_backup_panel = AsyncMock(return_value=b"not a zip at all")
-
-    with pytest.raises(HomeAssistantError) as caught:
-        await entity.async_install(None, False)
-
-    _assert_translated(caught.value, "panel_backup_failed")
-    delivery.download.assert_not_awaited()
-    client.async_stage_apk.assert_not_awaited()
-    client.async_commit_apk.assert_not_awaited()
-
-
-async def test_a_panel_state_capture_error_stops_the_update_before_download(
-    hass: HomeAssistant, delivery: SimpleNamespace
-) -> None:
-    """A readable ZIP with failed app-state capture cannot guard an update."""
-    entity, client = _entity(hass)
-    client.async_backup_panel = AsyncMock(return_value=_archive(state_error=True))
-
-    with pytest.raises(HomeAssistantError) as caught:
-        await entity.async_install(None, False)
-
-    _assert_translated(caught.value, "panel_backup_failed")
-    delivery.download.assert_not_awaited()
-    client.async_stage_apk.assert_not_awaited()
-    client.async_commit_apk.assert_not_awaited()
+    assert len(snapshot.entries) == 1
+    assert [s.id for s, _ in await kept_backups(hass, "entry-id")] == [snapshot.id]
 
 
 async def test_feed_skips_unknown_and_incompatible_heads_before_download(
@@ -1661,7 +1699,7 @@ async def test_feed_skips_unknown_and_incompatible_heads_before_download(
 
     assert entity.latest_version == _build(772).label
     assert [
-        call.args[1].descriptor.version_code for call in download.await_args_list
+        call.args[2].descriptor.version_code for call in download.await_args_list
     ] == [772]
 
 
@@ -1669,11 +1707,11 @@ async def test_feed_skips_unknown_and_incompatible_heads_before_download(
     ("pa_version", "opt_in", "expected_code"),
     [
         ("0.7.0", False, 772),
-        ("0.7.0", True, 773),
+        ("0.7.0", True, 772),
         ("0.7.0-rc3", False, 773),
     ],
 )
-async def test_feed_channel_follows_loaded_pa_and_entry_opt_in(
+async def test_feed_channel_follows_loaded_pa_despite_legacy_entry_option(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
     pa_version: str,
@@ -1681,13 +1719,12 @@ async def test_feed_channel_follows_loaded_pa_and_entry_opt_in(
     expected_code: int,
 ) -> None:
     from custom_components.panel_assistant import update_policy
-    from custom_components.panel_assistant.const import CONF_PRERELEASE_PANEL_BUILDS
 
     monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", pa_version)
     entry = MockConfigEntry(
         domain=DOMAIN,
         entry_id="entry-id",
-        options={CONF_PRERELEASE_PANEL_BUILDS: opt_in},
+        options={"prerelease_panel_builds": opt_in},
     )
     entry.add_to_hass(hass)
     final = replace(_build(772), version_name="0.9.10")
@@ -1762,7 +1799,7 @@ async def test_feed_coordinator_verifies_the_highest_code_of_a_renumbered_line(
         await coordinator.async_refresh()
     assert coordinator.verified_newest(PACKAGE_ID, allow_prerelease=True) == renamed
     assert [
-        call.args[1].descriptor.version_code for call in download.await_args_list
+        call.args[2].descriptor.version_code for call in download.await_args_list
     ] == [1199]
 
 
@@ -1867,21 +1904,28 @@ async def test_post_one_release_uses_native_version_code_without_feed_diagnostic
     client.async_backup_panel.assert_not_awaited()
     client.async_stage_apk.assert_not_awaited()
     delivery.download.assert_not_awaited()
-    client.async_get_version_code.assert_not_awaited()
 
     entity.coordinator.data = replace(
         snapshot,
         health=replace(snapshot.health, version_code=771),
     )
     assert entity.latest_version == "1.1.0"
-    client.async_get_version_code.assert_not_awaited()
 
 
-def _refuse_committed_install(client: SimpleNamespace, reason: str) -> None:
+_STAGED_ATTEMPT_ID = "d724ba94-07f1-4369-b519-19010b2b0f86"
+
+
+def _refuse_committed_install(
+    client: SimpleNamespace, reason: str, *, attempt_id: str | None = _STAGED_ATTEMPT_ID
+) -> None:
     """The panel takes the commit, then finishes the install by refusing it."""
+    client.async_commit_apk.return_value = attempt_id
     client.async_get_panel_install_status = AsyncMock(
         return_value=PanelInstallStatus(
-            running=False, component="APK", message=f"refused ({reason})"
+            running=False,
+            component="APK",
+            message=f"refused ({reason})",
+            attempt_id=attempt_id,
         )
     )
 
@@ -1932,8 +1976,16 @@ def _authorized_adb(
     monkeypatch.setattr(install_network, "HaPaneldClient", lambda *_args: pinned_client)
 
     async def install(
-        _target: Any, _signer: Any, _descriptor: Any, path: Path, *, before_install
+        _target: Any,
+        _signer: Any,
+        _descriptor: Any,
+        path: Path,
+        *,
+        before_install,
+        before_stage=None,
     ) -> InstallOutcome:
+        if before_stage is not None:
+            before_stage()
         await before_install()
         assert await hass_read(path) == APK
         _restart_into(entity, client, 772)
@@ -1994,16 +2046,48 @@ async def test_a_refused_older_build_is_never_forced_over_adb(
     adb_install.assert_not_awaited()
 
 
+@pytest.mark.parametrize(
+    "attempt_id",
+    [
+        pytest.param(_STAGED_ATTEMPT_ID, id="correlated"),
+        pytest.param(None, id="legacy"),
+    ],
+)
 async def test_a_panel_refusing_a_higher_build_as_a_downgrade_is_crossed_over_adb(
-    hass: HomeAssistant, delivery: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant,
+    delivery: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    attempt_id: str | None,
 ) -> None:
     """vc1246 (1.0.0-rc1) refused 1391 (1.0.0-preview1); Android orders by build."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        entry_id="entry-id",
+        title="Test panel",
+        data={CONF_ADDRESS: "192.168.1.10"},
+    )
+    entry.add_to_hass(hass)
     entity, client = _entity(hass)
-    _refuse_committed_install(client, "panel-app downgrades are not permitted")
+    _refuse_committed_install(
+        client, "panel-app downgrades are not permitted", attempt_id=attempt_id
+    )
     adb_install = _authorized_adb(entity, client, monkeypatch)
+    install = adb_install.side_effect
 
+    async def check_staged_receipt_then_install(
+        *args: Any, **kwargs: Any
+    ) -> InstallOutcome:
+        # The staged admission still gates Finish Setup when it could not be
+        # correlated to a refusal. This runs before the ADB admission callback.
+        assert await async_setup_update_pending(hass, entry.entry_id) is (
+            attempt_id is None
+        )
+        return await install(*args, **kwargs)
+
+    adb_install.side_effect = check_staged_receipt_then_install
     await entity.async_install(None, False)
 
+    assert not await async_setup_update_pending(hass, entry.entry_id)
     client.async_commit_apk.assert_awaited_once_with("tok-1")
     adb_install.assert_awaited_once()
     assert adb_install.await_args.args[2].version_code == 772
@@ -2060,8 +2144,9 @@ async def test_finished_staged_failure_preserves_the_panel_reason(
         hass
     )
     entity, client = _entity(hass, package=PACKAGE_ID)
+    client.async_commit_apk.return_value = _STAGED_ATTEMPT_ID
     client.async_get_panel_install_status.return_value = PanelInstallStatus(
-        running=False, component="APK", message=reason
+        running=False, component="APK", message=reason, attempt_id=_STAGED_ATTEMPT_ID
     )
     adb_install = _authorized_adb(entity, client, monkeypatch)
     record = AsyncMock()

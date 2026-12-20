@@ -18,7 +18,9 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Protocol
 
+from adb_shell import constants as adb_constants
 from adb_shell.adb_device_async import AdbDeviceAsync
+from adb_shell.adb_message import AdbMessage
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
 from adb_shell.exceptions import (
     AdbConnectionError,
@@ -32,6 +34,7 @@ from adb_shell.exceptions import (
     PushFailedError,
     TcpTimeoutException,
 )
+from adb_shell.hidden_helpers import _AdbTransactionInfo
 from adb_shell.transport.tcp_transport_async import TcpTransportAsync
 
 from .app_identity import (
@@ -94,6 +97,11 @@ _MAX_CONNECTION_WRITE_BYTES = _MAX_APK_BYTES + 4 * 1024 * 1024
 _MAX_SHELL_RESPONSE_BYTES = 32 * 1024
 
 
+# What the panel app answers a settings write: the saved configuration as JSON,
+# a few kilobytes. Bounded well under the connection's read bound.
+_MAX_LOOPBACK_ANSWER_BYTES = 512 * 1024
+
+
 _CONNECT_TIMEOUT_SECONDS = 5.0
 
 
@@ -109,10 +117,10 @@ _READ_TIMEOUT_SECONDS = 10.0
 _CLOSE_TIMEOUT_SECONDS = 2.0
 
 
-_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
+_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
 
 
-_ABI_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}$", flags=re.ASCII)
+_ABI_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}\Z", flags=re.ASCII)
 
 
 _ROOT_DATA_BASES = ("/data/user/0", "/data/data", "/data/user_de/0")
@@ -197,6 +205,7 @@ class InstallAdbError(Exception):
         probe: str | None = None,
     ) -> None:
         self.code = code
+        # Raised on the network route a local route's recovery opened.
         self.via_network_adb = via_network_adb
         self.probe = probe
         super().__init__(code.value)
@@ -1682,7 +1691,7 @@ def _parse_remote_artifact(
 # keeps that path out of shell syntax and rejects anything that is not an
 # ordinary installed application directory.
 _INSTALLED_APK_PATH_PATTERN = re.compile(
-    r"^/data/app/[A-Za-z0-9_./=+~-]+/base\.apk$", flags=re.ASCII
+    r"^/data/app/[A-Za-z0-9_./=+~-]+/base\.apk\Z", flags=re.ASCII
 )
 
 
@@ -1782,10 +1791,17 @@ async def _async_connect(
     """Connect with existing trust; offer the public key only when ``authorize``."""
     if target.local_shell is not None:
         return target.local_shell
+    return await async_connect_host(target.address.host, signer, authorize=authorize)
+
+
+async def async_connect_host(
+    host: str, signer: PythonRSASigner | None, *, authorize: bool
+) -> AdbDeviceAsync:
+    """Connect to the network ADB at one pinned address; the key only when asked."""
     if not isinstance(signer, PythonRSASigner):
         raise InstallAdbError(InstallAdbErrorCode.INVALID_REQUEST)
     device = AdbDeviceAsync(
-        _BoundedTcpTransportAsync(target.address.host, ADB_PORT),
+        _BoundedTcpTransportAsync(host, ADB_PORT),
         default_transport_timeout_s=_TRANSPORT_TIMEOUT_SECONDS,
         banner=_ADB_BANNER,
     )
@@ -1848,6 +1864,133 @@ async def _async_connect(
         )
         raise InstallAdbError(code)
     return device
+
+
+async def async_loopback_exchange(
+    device: AdbDeviceAsync, port: int, request: bytes
+) -> bytes | None:
+    """Send ``request`` to the panel's own TCP ``port`` and return what it answers.
+
+    adbd connects to ``127.0.0.1:<port>`` on the panel, so the app there sees a
+    loopback peer, as ``adb forward`` does. The stream opens, takes the whole
+    request, and is read until the app closes it. None when nothing listens on
+    the port. The answer is bounded like every other ADB read.
+    """
+    io = device._io_manager
+    async with device._local_id_lock:
+        # The library's own allocation: one past the last, never zero.
+        device._local_id = device._local_id % (2**32 - 1) + 1
+        info = _AdbTransactionInfo(
+            device._local_id, None, _TRANSPORT_TIMEOUT_SECONDS, _READ_TIMEOUT_SECONDS
+        )
+    await io.send(
+        AdbMessage(adb_constants.OPEN, info.local_id, 0, b"tcp:%d\0" % port), info
+    )
+    command, remote_id, _, _ = await io.read(
+        [adb_constants.OKAY, adb_constants.CLSE], info
+    )
+    if command == adb_constants.CLSE:
+        return None
+    info.remote_id = remote_id
+    answer = bytearray()
+
+    async def receive(expected: list[bytes]) -> bytes:
+        # A packet the library reads but was not asked for is dropped, so the
+        # answer and the close are always asked for alongside an OKAY.
+        command, _, _, data = await io.read(expected, info)
+        if command == adb_constants.WRTE:
+            if len(answer) + len(data) > _MAX_LOOPBACK_ANSWER_BYTES:
+                raise _MalformedAdbResponse
+            answer.extend(data)
+            await io.send(
+                AdbMessage(adb_constants.OKAY, info.local_id, remote_id), info
+            )
+        return command
+
+    # The smallest payload any adbd takes; the request is a few of them.
+    chunk = _MIN_ADB_MAXDATA
+    closed = False
+    for offset in range(0, len(request), chunk):
+        if closed:
+            # Closed before taking the whole request.
+            raise _MalformedAdbResponse
+        await io.send(
+            AdbMessage(
+                adb_constants.WRTE,
+                info.local_id,
+                remote_id,
+                request[offset : offset + chunk],
+            ),
+            info,
+        )
+        while (
+            command := await receive(
+                [adb_constants.OKAY, adb_constants.WRTE, adb_constants.CLSE]
+            )
+        ) == adb_constants.WRTE:
+            pass
+        closed = command == adb_constants.CLSE
+    while not closed:
+        closed = (
+            await receive([adb_constants.WRTE, adb_constants.CLSE])
+            == adb_constants.CLSE
+        )
+    await io.send(AdbMessage(adb_constants.CLSE, info.local_id, remote_id), info)
+    return bytes(answer)
+
+
+def http_ok_body(answer: bytes) -> bytes:
+    """Return the body of a successful response on the closed HTTP stream."""
+    head, separator, body = answer.partition(b"\r\n\r\n")
+    status = head.partition(b"\r\n")[0].split(maxsplit=2)
+    if (
+        not separator
+        or len(status) < 2
+        or status[0] not in (b"HTTP/1.1", b"HTTP/1.0")
+        or status[1] != b"200"
+    ):
+        raise ValueError
+    return body
+
+
+async def async_loopback_get(
+    target: AdbInstallTarget, signer: PythonRSASigner | None, port: int, path: str
+) -> bytes:
+    """GET ``path`` from the app on the panel's own ``port``, as a loopback peer.
+
+    The app serves loopback whatever its REST API setting, so this reads what a
+    managed panel refuses to a Home Assistant it has not recorded. Uses only
+    existing ADB trust. Any failure, or an answer other than 200, is
+    ``TARGET_UNREACHABLE``.
+    """
+    device: AdbDeviceAsync | None = None
+    try:
+        async with asyncio.timeout(_CONNECT_TIMEOUT_SECONDS + _READ_TIMEOUT_SECONDS):
+            device = await _async_connect(target, signer, authorize=False)
+            answer = await async_loopback_exchange(
+                device,
+                port,
+                (
+                    f"GET {path} HTTP/1.1\r\n"
+                    f"Host: 127.0.0.1:{port}\r\n"
+                    "Content-Length: 0\r\nConnection: close\r\n\r\n"
+                ).encode(),
+            )
+        if answer is None:
+            raise ValueError
+        return http_ok_body(answer)
+    except InstallAdbError:
+        raise
+    except (
+        ValueError,
+        TimeoutError,
+        _MalformedAdbResponse,
+        _UnsafeAdbPacket,
+        *_ADB_EXCEPTIONS,
+    ):
+        raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE) from None
+    finally:
+        await _async_close(device)
 
 
 async def _async_wait_for_completion[T](task: asyncio.Task[T]) -> bool:

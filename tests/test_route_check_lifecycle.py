@@ -84,8 +84,10 @@ async def _check_route_tcp_close(route, monkeypatch, close_failure):
         assert len(peers) == len(devices)
         # Waiting for EOF on the other side proves teardown, even when the
         # graceful device close never reached its own transport close call.
-        async with asyncio.timeout(1):
-            await asyncio.gather(*(asyncio.shield(peer) for peer in peers))
+        await asyncio.wait([asyncio.shield(peer) for peer in peers], timeout=1)
+        assert all(peer.done() for peer in peers), (
+            "the route check left a TCP peer open"
+        )
     finally:
         for writer in writers:
             writer.transport.abort()
@@ -111,8 +113,9 @@ async def test_hung_route_check_does_not_delay_entity_setup(route, hass, monkeyp
         await route.entity.async_internal_added_to_hass()
         await route.entity.async_added_to_hass()
         await asyncio.wait_for(started.wait(), 1)
-        async with asyncio.timeout(0.5):
-            await hass.async_block_till_done()
+        drained = asyncio.ensure_future(hass.async_block_till_done())
+        await asyncio.wait([drained], timeout=0.5)
+        assert drained.done(), "a hung route check held up Home Assistant's task drain"
         assert not release.is_set()
     finally:
         release.set()

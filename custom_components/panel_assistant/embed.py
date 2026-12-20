@@ -8,9 +8,12 @@ for its build, and its requests through the sidebar's relay (see
 ``ui_relay.py``). The panel never sees the browser's credential, and the
 integration gives the panel no credential of its own either.
 
-The token is good only from the address that opened it, as Core sees the
-client: its forwarded-header handling has already applied the trusted proxies
-by the time a request or the WebSocket reaches this module.
+The session records the WebSocket's client. While the sidebar is subscribed,
+the first admitted request may bind a different frame client, allowing the
+WebSocket and frame to use different address families. Once a request is
+admitted, later requests are restricted to the WebSocket client and that frame
+client, if one was bound. A client is an IPv4 address or an IPv6 /64 network,
+as Core resolves it after applying its trusted-proxy forwarded-header handling.
 
 Every request is checked again, and a request that fails the check is answered
 404 rather than 401: Core records each 401 as a failed login and notifies
@@ -19,6 +22,7 @@ about it, which an expired frame would do for every one of its subresources.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import secrets
@@ -39,17 +43,32 @@ from homeassistant.components.websocket_api.decorators import (
     websocket_command,
 )
 from homeassistant.components.websocket_api.messages import event_message
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntry,
+    ConfigEntryState,
+)
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.http import HomeAssistantView, current_request
 
 from .blob import async_get_blobs, receive, send
 from .const import DOMAIN
 from .device import panel_display_name
+from .repairs_restart import SIGNAL_RESTART_PENDING, restart_pending
+from .store_prerelease import STORE_DOMAINS, store_prerelease
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, OUTCOME_APPLIED
-from .transport_sessions import PanelSession
+from .transport_sessions import (
+    SIDEBAR_SESSION,
+    SIDEBAR_TOPICS,
+    SIGNAL_SIDEBAR,
+    PanelSession,
+    async_get_sessions,
+)
 from .ui_relay import (
     BROWSER_BLOB,
     async_get_bundles,
@@ -112,7 +131,9 @@ BASE_WINDOW: Final = 4096
 BASE_ELEMENT: Final = b'<base href="/">'
 
 # The API page is a developer page whose calls would escape the embed view.
-ALWAYS_HIDDEN: Final = ("api",)
+# Profile settings are managed by Panel Assistant, including for older panel apps,
+# and so are logs, on All panels' Logs tab.
+ALWAYS_HIDDEN: Final = ("api", "profiles", "logs")
 _TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 _LANGUAGE = re.compile(r"[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*")
 _MAX_LANGUAGE = 35
@@ -121,9 +142,7 @@ PAGES: Final = {
     "": "info",
     "configure": "configure",
     "setup": "setup",
-    "profiles": "profiles",
     "install": "install",
-    "logs": "logs",
     "entities": "entities",
 }
 # The bundle's files outside ``assets/``.
@@ -404,6 +423,45 @@ def _panel_device(hass: HomeAssistant, entry: ConfigEntry) -> dr.DeviceEntry | N
     )
 
 
+def _connection_evidence(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+    runtime = getattr(entry, "runtime_data", None)
+    if entry.state is not ConfigEntryState.LOADED or runtime is None:
+        return {}
+    coordinator = getattr(runtime, "coordinator", None)
+    if coordinator is None or live_ui_session(hass, entry.entry_id) is not None:
+        return {}
+    evidence = getattr(coordinator, "connection_evidence", None)
+    return {"connection": evidence} if isinstance(evidence, dict) else {}
+
+
+@callback
+def panel_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """The panels attached to Home Assistant, by display name, for the sidebar."""
+    sessions = async_get_sessions(hass)
+    entries = sorted(
+        hass.config_entries.async_entries(DOMAIN),
+        key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
+    )
+    return [
+        {
+            "entry_id": entry.entry_id,
+            "title": panel_display_name(hass, entry),
+            "state": panel_state(entry),
+            **_connection_evidence(hass, entry),
+            **(
+                {"reason": reason}
+                if (reason := panel_restart_reason(entry)) is not None
+                else {}
+            ),
+            "device_id": device.id if (device := _panel_device(hass, entry)) else None,
+            # Moves whenever the panel's profile catalogue may have changed, so
+            # the Profiles tab reads that panel again and no other.
+            "catalog": sessions.catalog_revision(entry.entry_id),
+        }
+        for entry in entries[:MAX_PANELS]
+    ]
+
+
 @require_admin
 @websocket_command({vol.Required("type"): "panel_assistant/embed_panels"})
 @callback
@@ -411,31 +469,177 @@ def ws_embed_panels(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """List the panels attached to Home Assistant, by display name."""
-    entries = sorted(
-        hass.config_entries.async_entries(DOMAIN),
-        key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
+    connection.send_result(msg["id"], {"panels": panel_rows(hass)})
+
+
+@require_admin
+@websocket_command({vol.Required("type"): "panel_assistant/sidebar_updates"})
+@callback
+def ws_sidebar_updates(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Push the panel list whenever it changes, and say when a tab's data changed.
+
+    The first event is the whole list, so a sidebar that subscribes again after
+    a reconnect has missed nothing. A list is pushed again only when a row
+    differs, except after a panel's session opened, closed or announced a
+    restart: the rows can read the same then (a panel that still answers polls
+    stays reachable), yet the sidebar must retry a refused open and reopen its
+    page's subscriptions. A burst of changes is sent as one event.
+
+    An `integration` event carries any pending restart and the store's
+    pre-release switch state. A subscription gets the current snapshot if
+    either exists, and a new snapshot only when what it shows changes.
+    """
+    msg_id = msg["id"]
+    sent: list[dict[str, Any]] | None = None
+    integration_sent: tuple[dict[str, Any] | None, dict[str, str] | None] = (
+        None,
+        None,
     )
-    connection.send_result(
-        msg["id"],
-        {
-            "panels": [
-                {
-                    "entry_id": entry.entry_id,
-                    "title": panel_display_name(hass, entry),
-                    "state": panel_state(entry),
-                    **(
-                        {"reason": reason}
-                        if (reason := panel_restart_reason(entry)) is not None
-                        else {}
-                    ),
-                    "device_id": device.id
-                    if (device := _panel_device(hass, entry))
-                    else None,
-                }
-                for entry in entries[:MAX_PANELS]
-            ]
-        },
+    switch_id: str | None = None
+    cancel_switch: Callable[[], None] | None = None
+    force = False
+    notices: set[str] = set()
+    handle: asyncio.Handle | None = None
+    unsubscribers: list[Callable[[], None]] = []
+
+    @callback
+    def close() -> None:
+        nonlocal handle, cancel_switch
+        if handle is not None:
+            handle.cancel()
+            handle = None
+        if cancel_switch is not None:
+            cancel_switch()
+            cancel_switch = None
+        while unsubscribers:
+            unsubscribers.pop()()
+
+    @callback
+    def push_integration() -> None:
+        nonlocal integration_sent, switch_id, cancel_switch
+        status = store_prerelease(hass)
+        if status["entity_id"] != switch_id:
+            if cancel_switch is not None:
+                cancel_switch()
+            switch_id = status["entity_id"]
+            cancel_switch = (
+                async_track_state_change_event(hass, switch_id, switch_changed)
+                if switch_id is not None
+                else None
+            )
+        pending = restart_pending(hass)
+        # An installed store can open its repository menu without a switch.
+        store = (
+            {
+                "store": status["store"],
+                "state": status["state"],
+                "url": status["url"],
+            }
+            if status["store"] is not None
+            else None
+        )
+        if (pending, store) != integration_sent:
+            integration_sent = (pending, store)
+            connection.send_message(
+                event_message(
+                    msg_id,
+                    {
+                        "kind": "integration",
+                        "pending": pending,
+                        "store_prerelease": store,
+                    },
+                )
+            )
+
+    def sidebar_signature(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        # A successful poll advances the timestamp without changing the panel's
+        # status. Keep the push quiet; embed_panels still answers with fresh data.
+        return [
+            {**row, "connection": {**row["connection"], "last_success": None}}
+            if row["state"] == "reachable" and "connection" in row
+            else row
+            for row in rows
+        ]
+
+    @callback
+    def flush() -> None:
+        nonlocal handle, sent, force
+        handle = None
+        if connection.subscriptions.get(msg_id) is not close:
+            close()
+            return
+        user = connection.user
+        # The list was admitted for an administrator; it stays one per event.
+        if user is None or not user.is_active or not user.is_admin:
+            connection.subscriptions.pop(msg_id, None)
+            close()
+            connection.send_error(msg_id, "unauthorized", "Administrator required")
+            return
+        rows = panel_rows(hass)
+        if force or sent is None or sidebar_signature(rows) != sidebar_signature(sent):
+            sent = rows
+            connection.send_message(
+                event_message(msg_id, {"kind": "panels", "panels": rows})
+            )
+        force = False
+        push_integration()
+        for topic in sorted(notices):
+            connection.send_message(
+                event_message(msg_id, {"kind": "changed", "topic": topic})
+            )
+        notices.clear()
+
+    @callback
+    def schedule(always: bool = False) -> None:
+        nonlocal handle, force
+        force |= always
+        if handle is None:
+            handle = hass.loop.call_soon(flush)
+
+    @callback
+    def changed(_entry_id: str | None, topic: str | None) -> None:
+        if topic in SIDEBAR_TOPICS:
+            notices.add(topic)
+        schedule(topic == SIDEBAR_SESSION)
+
+    @callback
+    def entry_changed(_change: Any, entry: ConfigEntry) -> None:
+        if entry.domain == DOMAIN or entry.domain in STORE_DOMAINS:
+            schedule()
+
+    @callback
+    def device_changed(_event: Event[Any]) -> None:
+        schedule()
+
+    @callback
+    def switch_changed(_event: Event[Any]) -> None:
+        schedule()
+
+    @callback
+    def registry_changed(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
+        if event.data["entity_id"].startswith("switch."):
+            schedule()
+
+    unsubscribers.append(async_dispatcher_connect(hass, SIGNAL_SIDEBAR, changed))
+    unsubscribers.append(
+        async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, entry_changed)
     )
+    unsubscribers.append(
+        hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, device_changed)
+    )
+    unsubscribers.append(
+        async_dispatcher_connect(hass, SIGNAL_RESTART_PENDING, schedule)
+    )
+    unsubscribers.append(
+        hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, registry_changed)
+    )
+    connection.subscriptions[msg_id] = close
+    connection.send_result(msg_id)
+    sent = panel_rows(hass)
+    connection.send_message(event_message(msg_id, {"kind": "panels", "panels": sent}))
+    push_integration()
 
 
 @require_admin
@@ -545,9 +749,46 @@ def _ready_script(page: str | None) -> bytes:
     )
 
 
+# A link a person follows from one of the panel's pages to another replaces the
+# frame's document instead of adding a frame history entry, and tells the
+# sidebar, which adds the one top-level entry Back returns through. A frame entry
+# goes dead once the sidebar replaces its frame (another panel, All panels, a
+# Home Assistant page and back), and Back then moves nothing on screen.
+# Modified clicks, new windows, downloads, in-page anchors and anything outside
+# the panel's pages keep the browser's own handling, and so does every link
+# until the sidebar has said it takes moves (an older sidebar, or the page open
+# in a tab of its own, never does).
+_MOVE_SCRIPT: Final = (
+    "<script>(function(){var ok=0;"
+    'addEventListener("message",function(e){if(e.source===parent&&parent!==window'
+    '&&e.data&&e.data.type==="panel-assistant-moves")ok=1});'
+    'addEventListener("click",function(e){'
+    'var p=e.composedPath?e.composedPath():[],a=null,i,u,b=%(prefix)s+"/",g;'
+    'for(i=0;i<p.length;i++)if(p[i].tagName==="A"&&p[i].hasAttribute("href")){a=p[i];break}'
+    "if(!ok||!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey"
+    '||a.hasAttribute("download")||(a.target&&a.target!=="_self"))return;'
+    "u=new URL(a.href);g=u.pathname.slice(b.length);"
+    "if(u.origin!==location.origin||u.pathname.indexOf(b)!==0||%(pages)s.indexOf(g)<0"
+    "||(u.hash&&u.pathname===location.pathname))return;"
+    "e.preventDefault();"
+    'parent.postMessage({type:"panel-assistant-move",page:g,anchor:u.hash.slice(1)},"*");'
+    "location.replace(u.href)})})()</script>"
+)
+
+
+def _move_script(prefix: str) -> bytes:
+    return (
+        _MOVE_SCRIPT
+        % {
+            "prefix": json.dumps(prefix),
+            "pages": json.dumps(list(PAGES), separators=(",", ":")),
+        }
+    ).encode()
+
+
 def _page_body(page: bytes, prefix: str, tab: str | None) -> bytes:
     """The page as the frame gets it: inside the embed view, and announcing itself."""
-    return _rebase(page, prefix) + _ready_script(tab)
+    return _rebase(page, prefix) + _ready_script(tab) + _move_script(prefix)
 
 
 def _rebase(page: bytes, prefix: str) -> bytes:
@@ -593,6 +834,9 @@ class EmbedView(HomeAssistantView):
         if (admitted := self._admit(request, token)) is None:
             return _respond(404)
         session, entry = admitted
+        if path in ("profiles", "logs"):
+            # A still-open frame can retain a link to a retired tab.
+            return _respond(302, headers={"Location": session.url})
         if (name := PAGES.get(path)) is not None:
             return await self._page(request, session, entry, name)
         if path in BUNDLE_FILES or path.startswith("assets/"):
@@ -716,6 +960,7 @@ def async_setup_embed(hass: HomeAssistant) -> None:
     async_get_embed_sessions(hass)
     websocket_api.async_register_command(hass, ws_embed_panels)
     websocket_api.async_register_command(hass, ws_embed_session)
+    websocket_api.async_register_command(hass, ws_sidebar_updates)
 
     @callback
     def _user_removed(event: Event[Any]) -> None:

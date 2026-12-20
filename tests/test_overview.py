@@ -1,0 +1,812 @@
+"""All panels' Overview tab: cards from a panel's session, controls sent over it."""
+# ruff: noqa: F811 -- imported pytest fixtures are also test arguments.
+
+import asyncio
+import base64
+from dataclasses import replace
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry as ir
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMockResponse,
+)
+
+from custom_components.panel_assistant.client import HaPaneldError
+from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.device import panel_display_name
+from custom_components.panel_assistant.hero_images import HERO_INDEX_URL, hero_images
+from custom_components.panel_assistant.overview import overview_cards
+from custom_components.panel_assistant.status import PanelDevice
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
+
+from .test_embed import (  # noqa: F401 (shared native session fixtures)
+    HELLO,
+    RELAY,
+    SessionPanel,
+    WsClientFactory,
+    _connect_panel,
+    entry,
+    panel,
+    session_panels,
+)
+from .test_native import DESCRIPTORS, _report
+
+
+@pytest.fixture(autouse=True)
+def hero_index(aioclient_mock: Any) -> Any:
+    """The image CMS's published snapshot, with no models unless a test adds some."""
+    aioclient_mock.get(HERO_INDEX_URL, json={"revision": "r", "models": []})
+    return aioclient_mock
+
+
+CHANNELS = [
+    descriptor
+    for descriptor in DESCRIPTORS
+    if descriptor["channel"]
+    in {"reload", "reboot", "screen", "diag_cpu", "diag_boot", "back"}
+]
+OBSERVATIONS = [
+    {"channel": "screen", "state": "known", "value": {"on": True, "brightness": 128}},
+    {"channel": "diag_cpu", "state": "known", "value": 22.5},
+    {"channel": "diag_boot", "state": "known", "value": "2026-11-20T10:00:00+00:00"},
+]
+
+
+@pytest.fixture
+async def live(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> SessionPanel:
+    """The entry's panel, describing a few controls and readings, fully synced."""
+    started = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        entry,
+        hass_read_only_user.id,
+        hass_read_only_access_token,
+        {**HELLO, "capabilities": [*RELAY, "commands"], "channels": CHANNELS},
+    )
+    for sync, observations in (("full_begin", []), ("full_end", OBSERVATIONS)):
+        await report(started, sync, observations)
+    await hass.async_block_till_done()
+    return started
+
+
+async def report(live: SessionPanel, sync: str, observations: list[Any]) -> None:
+    live.acknowledged.clear()
+    await live.ws.send_json_auto_id(_report(live.token, sync, observations))
+    async with asyncio.timeout(5):
+        await live.acknowledged.wait()
+
+
+async def _event(admin: Any) -> dict[str, Any]:
+    async with asyncio.timeout(5):
+        message = await admin.receive_json()
+    assert message["type"] == "event", message
+    event: dict[str, Any] = message["event"]
+    return event
+
+
+async def _subscribe(admin: Any) -> list[dict[str, Any]]:
+    await admin.send_json_auto_id({"type": f"{DOMAIN}/overview"})
+    result = await admin.receive_json()
+    assert result["success"], result
+    panels: list[dict[str, Any]] = (await _event(admin))["panels"]
+    return panels
+
+
+async def test_card_reads_the_session_and_follows_its_observations(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    admin = await hass_ws_client(hass)
+    [card] = await _subscribe(admin)
+    assert card["entry_id"] == entry.entry_id
+    assert card["title"] == panel_display_name(hass, entry)
+    assert card["state"] == "online"
+    assert card["status"] == "online"
+    assert card["controls"] == ["screen", "reload", "back", "reboot"]
+    assert card["preview"] is True
+    assert card["last_seen"] is not None, "the poll that loaded the entry answered"
+    # The update entity it names opens Home Assistant's update dialog.
+    assert card["update"]["entity_id"].startswith("update.")
+    assert card["screen"] == {"on": True, "brightness": 128}
+    assert card["readings"]["diag_cpu"] == {"value": 22.5, "unit": "%"}
+    assert card["readings"]["diag_boot"]["value"] == "2026-11-20T10:00:00+00:00"
+    # Channels this panel does not describe are absent, not shown as empty values.
+    assert card["readings"]["diag_memory"] is None
+    # This app predates 0.9.0, so its own Repair is already open; it is this panel's.
+    assert [issue["translation_key"] for issue in card["issues"]] == [
+        "old_app_needs_090"
+    ]
+
+    await report(
+        live, "delta", [{"channel": "diag_cpu", "state": "known", "value": 61.0}]
+    )
+    [card] = (await _event(admin))["panels"]
+    assert card["readings"]["diag_cpu"]["value"] == 61.0
+
+
+async def test_card_keeps_its_readings_while_the_panel_reconnects(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    """The held session's readings stay on the card; its controls go with it."""
+    sessions = async_get_sessions(hass)
+    ended = sessions.get(entry.entry_id)
+    assert ended is not None
+    sessions.close(ended, "test socket ended")
+    await hass.async_block_till_done()
+    [card] = overview_cards(hass)
+    assert card["readings"]["diag_cpu"] == {"value": 22.5, "unit": "%"}
+    assert card["screen"] == {"on": True, "brightness": 128}
+    assert card["controls"] == []
+    assert card["preview"] is False
+
+
+async def test_card_lists_only_its_own_open_repairs(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    admin = await hass_ws_client(hass)
+    [before] = await _subscribe(admin)
+    already = [issue["issue_id"] for issue in before["issues"]]
+    for issue_id, severity in (
+        (f"not_signed_in_{entry.entry_id}", ir.IssueSeverity.ERROR),
+        ("not_signed_in_another_entry", ir.IssueSeverity.ERROR),
+        (f"{entry.entry_id}_update", ir.IssueSeverity.WARNING),
+    ):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=severity,
+            translation_key="panel_not_signed_in",
+            translation_placeholders={"panel": "Kitchen"},
+        )
+    await hass.async_block_till_done()
+    [card] = (await _event(admin))["panels"]
+    ids = [
+        issue["issue_id"]
+        for issue in card["issues"]
+        if issue["issue_id"] not in already
+    ]
+    assert ids == [f"not_signed_in_{entry.entry_id}", f"{entry.entry_id}_update"], (
+        "errors before warnings, and never another panel's"
+    )
+    assert "not_signed_in_another_entry" not in [i["issue_id"] for i in card["issues"]]
+    signed = next(i for i in card["issues"] if i["issue_id"] == ids[0])
+    assert signed["placeholders"] == {"panel": "Kitchen"}
+
+
+async def test_a_control_is_sent_once_over_the_session(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    async def applied(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied"}
+
+    live.answers.update({"reload": applied, "screen": applied})
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/command",
+            "entry_id": entry.entry_id,
+            "channel": "reload",
+        }
+    )
+    reply = await admin.receive_json()
+    assert reply["success"], reply
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/command",
+            "entry_id": entry.entry_id,
+            "channel": "screen",
+            "value": {"on": True, "brightness": 204},
+        }
+    )
+    reply = await admin.receive_json()
+    assert reply["success"], reply
+    commands = [event for event in live.events if event.get("kind") == "command"]
+    assert [(event["channel"], event["value"]) for event in commands] == [
+        ("reload", None),
+        ("screen", {"on": True, "brightness": 204}),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("message", "code"),
+    [
+        ({"channel": "dashboard"}, "not_supported"),
+        ({"channel": "relay1"}, "invalid_format"),
+        (
+            {"channel": "screen", "value": {"on": True, "brightness": 900}},
+            "invalid_format",
+        ),
+        ({"channel": "screen", "value": {"brightness": 9}}, "invalid_format"),
+        ({"channel": "reload", "entry_id": "missing"}, "not_found"),
+    ],
+)
+async def test_a_control_the_panel_cannot_take_sends_nothing(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    message: dict[str, Any],
+    code: str,
+) -> None:
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id(
+        {"type": f"{DOMAIN}/overview/command", "entry_id": entry.entry_id, **message}
+    )
+    reply = await admin.receive_json()
+    assert not reply["success"]
+    assert reply["error"]["code"] == code
+    assert not [event for event in live.events if event.get("kind") == "command"]
+
+
+async def test_overview_is_for_administrators_only(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+    for message in (
+        {"type": f"{DOMAIN}/overview"},
+        {
+            "type": f"{DOMAIN}/overview/command",
+            "entry_id": entry.entry_id,
+            "channel": "reload",
+        },
+        {"type": f"{DOMAIN}/overview/screen", "entry_id": entry.entry_id},
+    ):
+        await user.send_json_auto_id(message)
+        reply = await user.receive_json()
+        assert not reply["success"], message
+        assert reply["error"]["code"] == "unauthorized"
+    assert not live.events
+
+
+async def test_screen_preview_returns_the_panels_screenshot_and_taps_once(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    png = b"\x89PNG\r\n\x1a\nscreen"
+
+    async def shot(event: dict[str, Any]) -> dict[str, Any]:
+        blob = await live.upload(event, png)
+        return {"outcome": "applied", "result": {"blob": {**blob, "type": "image/png"}}}
+
+    live.answers.update({"screenshot": shot, "input": shot})
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id(
+        {"type": f"{DOMAIN}/overview/screen", "entry_id": entry.entry_id}
+    )
+    reply = await admin.receive_json()
+    assert reply["success"], reply
+    assert base64.b64decode(reply["result"]["data"]) == png
+    assert reply["result"]["tapped"] is False
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/screen",
+            "entry_id": entry.entry_id,
+            "tap": {"x": 120, "y": 240},
+        }
+    )
+    reply = await admin.receive_json()
+    assert reply["success"], reply
+    assert reply["result"]["tapped"] is True
+    taps = [event for event in live.events if event.get("op") == "input"]
+    assert len(taps) == 1
+    assert {key: taps[0]["args"][key] for key in ("x", "y", "capture")} == {
+        "x": 120,
+        "y": 240,
+        "capture": 1,
+    }
+    assert taps[0]["deadline_ms"] == 60_000
+
+
+async def test_a_session_without_the_commands_grant_offers_no_controls(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    started = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        entry,
+        hass_read_only_user.id,
+        hass_read_only_access_token,
+        {**HELLO, "capabilities": ["state"], "channels": CHANNELS},
+    )
+    for sync, observations in (("full_begin", []), ("full_end", OBSERVATIONS)):
+        await report(started, sync, observations)
+    await hass.async_block_till_done()
+    admin = await hass_ws_client(hass)
+    [card] = await _subscribe(admin)
+    assert card["controls"] == [], "described, but the session cannot take commands"
+    assert card["preview"] is False, "no sidebar relay, no screen preview"
+    assert "last_seen" in card
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/command",
+            "entry_id": entry.entry_id,
+            "channel": "reload",
+        }
+    )
+    reply = await admin.receive_json()
+    assert reply["error"]["code"] == "not_supported"
+    assert not [event for event in started.events if event.get("kind") == "command"]
+
+
+ACCESS_CHANNELS = [
+    descriptor
+    for descriptor in DESCRIPTORS
+    if descriptor["channel"]
+    in {"dashboard", "launcher", "android_settings", "kiosk_lock", "back"}
+]
+
+
+async def _connect_stating(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    user: Any,
+    token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+    screen_access: dict[str, bool],
+) -> SessionPanel:
+    started = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        entry,
+        user.id,
+        token,
+        {
+            **HELLO,
+            "capabilities": [*RELAY, "commands"],
+            "channels": ACCESS_CHANNELS,
+            "screen_access": screen_access,
+        },
+    )
+    kiosk = {"channel": "kiosk_lock", "state": "known", "value": False}
+    for sync, observations in (("full_begin", []), ("full_end", [kiosk])):
+        await report(started, sync, observations)
+    await hass.async_block_till_done()
+    return started
+
+
+async def test_the_panel_states_what_its_screen_view_can_do(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    started = await _connect_stating(
+        hass,
+        hass_ws_client,
+        hass_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        session_panels,
+        entry,
+        {"view": True, "control": False},
+    )
+    admin = await hass_ws_client(hass)
+    [card] = await _subscribe(admin)
+    assert (card["preview"], card["preview_control"]) == (True, False)
+    assert card["controls"] == ["dashboard", "back", "launcher", "android_settings"]
+    # Kiosk lock keeps the panel on its dashboard, so it refuses Launcher and
+    # Android settings.
+    await report(
+        started, "delta", [{"channel": "kiosk_lock", "state": "known", "value": True}]
+    )
+    [card] = (await _event(admin))["panels"]
+    assert card["controls"] == ["dashboard", "back"]
+
+
+async def test_a_panel_without_screen_capture_offers_no_screen_view(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    await _connect_stating(
+        hass,
+        hass_ws_client,
+        hass_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        session_panels,
+        entry,
+        {"view": False, "control": True},
+    )
+    admin = await hass_ws_client(hass)
+    [card] = await _subscribe(admin)
+    assert (card["preview"], card["preview_control"]) == (False, False)
+
+
+async def test_one_dashboard_button_leaves_show_or_reload_to_the_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    started = await _connect_stating(
+        hass,
+        hass_ws_client,
+        hass_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        session_panels,
+        entry,
+        {"view": True, "control": True},
+    )
+
+    async def queued(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": "queued\n"}
+
+    started.answers.update({"action": queued})
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/command",
+            "entry_id": entry.entry_id,
+            "channel": "dashboard_or_reload",
+        }
+    )
+    reply = await admin.receive_json()
+    assert reply["success"], reply
+    actions = [event for event in started.events if event.get("op") == "action"]
+    assert [event["args"]["a"] for event in actions] == ["dashboard_or_reload"]
+    assert not [event for event in started.events if event.get("kind") == "command"]
+
+
+async def test_an_older_app_gets_its_dashboard_shown(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    started = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        entry,
+        hass_read_only_user.id,
+        hass_read_only_access_token,
+        {**HELLO, "capabilities": [*RELAY, "commands"], "channels": ACCESS_CHANNELS},
+    )
+    for sync in ("full_begin", "full_end"):
+        await report(started, sync, [])
+
+    async def applied(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied"}
+
+    started.answers.update({"dashboard": applied})
+    admin = await hass_ws_client(hass)
+    [card] = await _subscribe(admin)
+    assert (card["preview"], card["preview_control"]) == (True, True), (
+        "an app that states nothing keeps both"
+    )
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/command",
+            "entry_id": entry.entry_id,
+            "channel": "dashboard_or_reload",
+        }
+    )
+    reply = await admin.receive_json()
+    assert reply["success"], reply
+    commands = [event for event in started.events if event.get("kind") == "command"]
+    assert [event["channel"] for event in commands] == ["dashboard"]
+    assert not [event for event in started.events if event.get("op") == "action"]
+
+
+async def test_a_tap_is_refused_once_the_panel_says_it_cannot_take_taps(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    # A dialog opened earlier still offers taps; the panel's current hello says no.
+    started = await _connect_stating(
+        hass,
+        hass_ws_client,
+        hass_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        session_panels,
+        entry,
+        {"view": True, "control": False},
+    )
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/screen",
+            "entry_id": entry.entry_id,
+            "tap": {"x": 10, "y": 10},
+        }
+    )
+    reply = await admin.receive_json()
+    assert not reply["success"]
+    assert reply["error"]["code"] == "not_supported"
+    assert not [event for event in started.events if event.get("op") == "input"]
+
+
+async def test_a_card_shows_its_models_hero_from_the_image_cms(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hero_index: Any,
+) -> None:
+    picture = "https://assets.panel-assistant.io/published-images/" + "b" * 64 + ".png"
+    hero_index.clear_requests()
+    snapshot = {
+        "revision": "r",
+        "models": [
+            {
+                "id": "tuya/tpa10",
+                "title": "Tuya TPA10",
+                "heroImageId": "h",
+                "images": [
+                    {
+                        "id": "h",
+                        "alt": "Tuya TPA10",
+                        "credit": "",
+                        "thumb": picture,
+                        "large": picture,
+                        "width": 800,
+                        "height": 600,
+                    }
+                ],
+            }
+        ],
+    }
+    # The CMS answers only once both Overviews are open.
+    answer = asyncio.Event()
+
+    async def held(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        await answer.wait()
+        return AiohttpClientMockResponse(method, url, json=snapshot)
+
+    hero_index.get(HERO_INDEX_URL, side_effect=held)
+    registry = dr.async_get(hass)
+    [device] = dr.async_entries_for_config_entry(registry, entry.entry_id)
+    registry.async_update_device(device.id, manufacturer="Tuya", model="TPA10")
+    # Two Overviews open before the snapshot arrives share one read, and both follow it.
+    first, second = await hass_ws_client(hass), await hass_ws_client(hass)
+    cards = [(await _subscribe(admin))[0] for admin in (first, second)]
+    assert [card["hero"] for card in cards] == [None, None]
+    answer.set()
+    for index, admin in enumerate((first, second)):
+        while cards[index]["hero"] is None:
+            # The snapshot is read in the background; the card follows when it arrives.
+            [cards[index]] = (await _event(admin))["panels"]
+    assert [card["hero"] for card in cards] == [picture, picture]
+    assert hero_index.call_count == 1
+
+
+async def test_a_panel_whose_profile_covers_several_models_shows_its_own(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hero_index: Any,
+) -> None:
+    """The device card names the family; the stated variant picks the picture,
+    and its dark-background picture."""
+
+    def picture(n: str) -> str:
+        return f"https://assets.panel-assistant.io/published-images/{n * 64}.png"
+
+    def model(
+        model_id: str, title: str, n: str, dark: str | None = None
+    ) -> dict[str, Any]:
+        image = {
+            "id": "h",
+            "alt": title,
+            "credit": "",
+            "thumb": picture(n),
+            "large": picture(n),
+            "width": 800,
+            "height": 600,
+        }
+        published = {
+            "id": model_id,
+            "title": title,
+            "heroImageId": "h",
+            "images": [image],
+        }
+        if dark:
+            published["images"].append(image | {"id": "d", "thumb": picture(dark)})
+            published["heroDarkImageId"] = "d"
+        return published
+
+    hero_index.clear_requests()
+    hero_index.get(
+        HERO_INDEX_URL,
+        json={
+            "revision": "r",
+            "models": [
+                model("sonoff/nspanel-pro-86p", "Sonoff NSPanel Pro 86P", "8"),
+                model("sonoff/nspanel-pro-120p", "Sonoff NSPanel Pro 120P", "1", "2"),
+            ],
+        },
+    )
+    registry = dr.async_get(hass)
+    [device] = dr.async_entries_for_config_entry(registry, entry.entry_id)
+    registry.async_update_device(device.id, manufacturer="Sonoff", model="NSPanel Pro")
+    coordinator = entry.runtime_data.coordinator
+    snapshot = coordinator.data
+    assert snapshot.status is not None
+    hero_images(hass).refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    # Without a stated variant the family name fits two models: no guess.
+    [card] = overview_cards(hass)
+    assert card["hero"] is None
+    assert card["hero_dark"] is None
+    coordinator.data = replace(
+        snapshot,
+        status=replace(
+            snapshot.status,
+            panel_assistant_hardware={"model_variant": "NSPanel 120P"},
+        ),
+    )
+    [card] = overview_cards(hass)
+    assert card["hero"] == picture("1")
+    assert card["hero_dark"] == picture("2")
+    # The stated variant is published without a hero: the icon, not the family's.
+    hero_index.clear_requests()
+    hero_index.get(
+        HERO_INDEX_URL,
+        json={
+            "revision": "r2",
+            "models": [
+                model("sonoff/nspanel-pro", "Sonoff NSPanel Pro", "8"),
+                model("sonoff/nspanel-pro-120p", "Sonoff NSPanel Pro 120P", "1")
+                | {"heroImageId": None},
+            ],
+        },
+    )
+    holder = hero_images(hass)
+    holder._next_read = 0.0
+    holder.refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    [card] = overview_cards(hass)
+    assert card["hero"] is None
+
+
+async def test_an_offline_panel_keeps_the_picture_of_the_model_it_stated(
+    hass: HomeAssistant, entry: MockConfigEntry, hero_index: Any
+) -> None:
+    """A Sonoff NSPanel Pro's card names only the family, which three published
+    models share. The exact model it stated while it answered still picks its
+    picture and square icon after Home Assistant restarts with the panel away."""
+
+    def picture(n: str) -> str:
+        return f"https://assets.panel-assistant.io/published-images/{n * 64}.png"
+
+    def model(model_id: str, title: str, n: str, icon: str) -> dict[str, Any]:
+        return {
+            "id": model_id,
+            "title": title,
+            "heroImageId": "h",
+            "iconImageId": "h",
+            "images": [
+                {
+                    "id": "h",
+                    "alt": title,
+                    "credit": "",
+                    "thumb": picture(n),
+                    "large": picture(n),
+                    "icon": picture(icon),
+                    "width": 800,
+                    "height": 600,
+                }
+            ],
+        }
+
+    hero_index.clear_requests()
+    hero_index.get(
+        HERO_INDEX_URL,
+        json={
+            "revision": "r",
+            "models": [
+                model("sonoff/nspanel-pro-86p", "Sonoff NSPanel Pro 86P", "8", "a"),
+                model("sonoff/nspanel-pro-120p", "Sonoff NSPanel Pro 120P", "1", "b"),
+                model(
+                    "sonoff/nspanel-pro-gen2-86", "Sonoff NSPanel Pro Gen2 86", "2", "c"
+                ),
+            ],
+        },
+    )
+    hero_images(hass).refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    coordinator = entry.runtime_data.coordinator
+    snapshot = coordinator.data
+    assert snapshot.status is not None
+    # The panel answers, naming the family on its card and its exact model.
+    coordinator.async_set_updated_data(
+        replace(
+            snapshot,
+            status=replace(
+                snapshot.status,
+                panel_assistant_device=PanelDevice(
+                    name="Hall", manufacturer="Sonoff", model="NSPanel Pro"
+                ),
+                panel_assistant_hardware={"model_variant": "NSPanel 120P"},
+            ),
+        )
+    )
+    await hass.async_block_till_done()
+    [card] = overview_cards(hass)
+    assert (card["hero"], card["icon"]) == (picture("1"), picture("b"))
+    # Home Assistant restarts while the panel is away: nothing it said survives
+    # but its device card.
+    with (
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+            AsyncMock(side_effect=HaPaneldError("unreachable")),
+        ),
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",
+            AsyncMock(side_effect=HaPaneldError("unreachable")),
+        ),
+    ):
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    [card] = overview_cards(hass)
+    assert card["state"] == "offline"
+    assert (card["manufacturer"], card["model"]) == ("Sonoff", "NSPanel Pro")
+    assert (card["hero"], card["icon"]) == (picture("1"), picture("b"))

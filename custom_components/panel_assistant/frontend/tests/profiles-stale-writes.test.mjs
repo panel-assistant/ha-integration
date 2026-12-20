@@ -1,0 +1,710 @@
+// Every Profiles write names what the person sees when they press: a reply, a failed read or a change of
+// target in between never sends something else.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mount, fakeHass, tick } from './fixtures/sidebar-harness.mjs';
+import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
+
+const M=ENGLISH_MESSAGES.profiles;
+const ref=(id,c)=>({id,revision:c.repeat(64)});
+const stock={key:'stock:panel',ref:ref('panel','a'),display_name:'Panel hardware',content_version:'1',source:'stock',yaml:'schema: 2\nid: panel\n'};
+const settle=async()=>{for(let n=0;n<5;n++)await tick();};
+const calls=hass=>hass.ws.filter(m=>m.type==='panel_assistant/profiles');
+const writes=hass=>calls(hass).filter(m=>['assign','save','capture','delete','reconcile'].includes(m.action)).map(({type,...m})=>m);
+const click=($,id)=>$(`#pr-${id}`).fire('click');
+const type=($,text)=>{$('#pr-yaml').value=text;$('#pr-yaml').fire('input');};
+const all=el=>[el,...(el.children??[]).filter(c=>typeof c==='object').flatMap(all)];
+const text=el=>all(el).map(n=>n.textContent).filter(Boolean).join(' ');
+function fixture() {
+  const hass=fakeHass();
+  const state={generation:5,writable:true,storage_status:'ready',profiles:[stock],assignments:[],recovery:[],
+    panels:[{entry_id:'one',title:'Kitchen',online:true},{entry_id:'two',title:'Hall',online:true}]};
+  const hold={};let saved=0;
+  const catalog={catalog_revision:1,selection:{mode:'auto'},profiles:[{ref:stock.ref,display_name:stock.display_name,origin:'bundled',compatible:true,matches_this_device:true}],active:{ref:stock.ref,origin:'bundled'},activation:{state:'active'}};
+  hass.handlers['panel_assistant/profiles']=async m=>{
+    if(hold[m.action])return hold[m.action](m);
+    if(m.action==='list')return structuredClone(state);
+    if(m.action==='get'){const p=state.profiles.find(x=>x.key===m.key);if(!p)throw Error('gone');return {generation:state.generation,profile:p};}
+    if(m.action==='schema')return {fields:[]};
+    if(m.action==='report')return {facts:null};
+    if(m.action==='panel')return {catalog};
+    if(m.action==='desired')return {generation:state.generation,state:'unassigned',catalog};
+    if(m.action==='validate')return {outcome:'applied',result:{compatible:true,issues:[],diff_from_active:[{path:'x',from:1,to:2}]}};
+    if(m.action==='save'){
+      state.generation++;
+      if(m.edit_key){const head=state.profiles.find(p=>p.key===m.edit_key);const next={...head,key:`${head.key}+`,yaml:m.yaml,ref:ref('panel',String(++saved))};head.is_head=false;state.profiles.push(next);return {generation:state.generation,profile:next};}
+      const copy={key:`custom:${++saved}`,profile_id:`p${saved}`,is_head:true,source:'custom',ref:ref('panel',String(saved)),display_name:'Copy',yaml:m.yaml};state.profiles.push(copy);return {generation:state.generation,profile:copy};
+    }
+    if(m.action==='assign'){state.generation++;state.assignments=state.assignments.filter(a=>a.scope!==m.scope||a.target!==m.target);if(m.key!==null)state.assignments.push({scope:m.scope,target:m.target,key:m.key});return structuredClone(state);}
+    throw Error('Unexpected '+m.action);
+  };
+  return {hass,state,hold};
+}
+async function open(f){const mounted=await mount(f.hass,false,'/all/profiles');await settle();return mounted;}
+const pick=async($,key)=>{$('#pr-library').value=key;$('#pr-library').fire('change');await settle();};
+
+test('typing while a copy is saving keeps editing that copy: the next Save advances it, it does not make another',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);click($,'fork');type($,'schema: 2\nid: panel\n# one\n');
+  let release;f.hold.save=m=>{delete f.hold.save;return new Promise(resolve=>{release=()=>resolve(f.hass.handlers['panel_assistant/profiles'](m));});};
+  click($,'save');await tick();
+  type($,'schema: 2\nid: panel\n# two\n');
+  release();await settle();
+  assert.equal($('#pr-yaml').value,'schema: 2\nid: panel\n# two\n','the newer edit stays');
+  click($,'save');await settle();
+  const saves=writes(f.hass).filter(m=>m.action==='save');
+  assert.equal(saves.length,2);
+  assert.equal(saves[0].edit_key,undefined,'the first Save makes the copy');
+  assert.equal(saves[1].edit_key,'custom:1','the second Save advances that copy');
+  assert.equal(f.state.profiles.filter(p=>p.source==='custom'&&p.is_head!==false).length,1,'one custom profile, not two');
+});
+
+test('a shared edit typed while its save is on the way saves over the new latest revision, not the replaced one',async()=>{
+  const f=fixture();
+  const head={key:'custom:head',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','h'),display_name:'Shared',yaml:'schema: 2\nid: panel\n'};
+  f.state.profiles.push(head);const {$}=await open(f);
+  await pick($,head.key);type($,'schema: 2\nid: panel\n# a\n');
+  let release;f.hold.save=m=>{delete f.hold.save;return new Promise(resolve=>{release=()=>resolve(f.hass.handlers['panel_assistant/profiles'](m));});};
+  click($,'save');await tick();type($,'schema: 2\nid: panel\n# b\n');release();await settle();
+  click($,'save');await settle();
+  assert.deepEqual(writes(f.hass).filter(m=>m.action==='save').map(m=>m.edit_key),['custom:head','custom:head+']);
+});
+
+test('typing while a capture is on its way keeps the open profile: the next Save advances it, not the captured one',async()=>{
+  const f=fixture();
+  const mine={key:'custom:mine',profile_id:'mine',is_head:true,source:'custom',ref:ref('panel','m'),display_name:'Mine',yaml:'schema: 2\nid: panel\n'};
+  const panelOnly={ref:ref('local','e'),display_name:'Panel-only',origin:'imported',active:true};
+  f.state.profiles.push(mine);
+  const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='panel'||m.action==='desired'){const v=await base(m);const c={...v.catalog,profiles:[panelOnly]};return {...v,catalog:c};}
+    return base(m);
+  };
+  let release;f.hold.capture=()=>{delete f.hold.capture;return new Promise(resolve=>{release=()=>{f.state.generation++;const cap={key:'custom:captured',profile_id:'captured',is_head:true,source:'custom',ref:panelOnly.ref,display_name:'Panel-only',yaml:'captured'};f.state.profiles.push(cap);resolve({generation:f.state.generation,profile:cap});};});};
+  const {$}=await open(f);
+  await pick($,mine.key);
+  const capture=all($('#pr-installed')).find(n=>n.tagName==='button'&&n.textContent===M.copyToLibrary);
+  $('#pr-installed').fire('click',{target:capture});await tick();
+  type($,'schema: 2\nid: panel\n# mine edit\n');
+  release();await settle();
+  assert.equal($('#pr-yaml').value,'schema: 2\nid: panel\n# mine edit\n');
+  click($,'save');await settle();
+  assert.deepEqual(writes(f.hass).filter(m=>m.action==='save').map(m=>m.edit_key),['custom:mine']);
+  assert.equal(f.state.profiles.find(p=>p.key==='custom:captured').is_head,true,'the captured profile is untouched');
+  assert.equal(f.state.profiles.find(p=>p.key==='custom:mine').is_head,false,'Mine advanced');
+});
+
+test('Discard drops the copy even when reloading the profile fails, so Try on cannot send the profile it came from',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);click($,'fork');type($,'schema: 2\nid: panel\n# draft\n');
+  f.hold.get=()=>{throw Error('connection lost');};
+  click($,'discard');await settle();
+  assert.equal($('#pr-yaml').value,'','the draft is gone');
+  assert.doesNotMatch($('#pr-status').textContent+$('#pr-save-impact').textContent,/independent copy/);
+  assert.deepEqual(writes(f.hass),[]);
+});
+
+test('while a copy is being written, the Send type row waits for the save and cannot clear the source profile\'s default',async()=>{
+  const f=fixture();f.state.assignments=[{scope:'type',target:'panel',key:stock.key}];const {$}=await open(f);
+  await pick($,stock.key);
+  assert.equal($('#pr-assign-type').textContent,'Stop using for every Panel hardware');
+  click($,'fork');await settle();
+  assert.equal($('#pr-assign-type').disabled,true);
+  assert.equal($('#pr-assign-type-help').textContent,M.tryNeedsSave);
+  click($,'assign-type');await settle();
+  assert.deepEqual(writes(f.hass),[]);
+});
+
+test('Use this one on a supplied row assigns the supplied profile, never a custom twin with the same bytes',async()=>{
+  const f=fixture();
+  const twin={key:'custom:twin',profile_id:'twin',is_head:true,source:'custom',ref:stock.ref,display_name:'Twin',yaml:stock.yaml};
+  f.state.profiles=[twin,stock];
+  const {$}=await open(f);
+  const use=all($('#pr-installed')).find(n=>n.tagName==='button'&&n.textContent===M.useThis);
+  $('#pr-installed').fire('click',{target:use});await settle();
+  assert.deepEqual(writes(f.hass).map(m=>[m.scope,m.target,m.key]),[['panel','one',stock.key]]);
+});
+
+test('a Check result belongs to the panel it was made on: changing the Check panel clears it, and a late reply is dropped',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);
+  click($,'validate');await settle();
+  assert.match($('#pr-status').textContent,new RegExp(M.valid));
+  assert.match(text($('#pr-diff')),/x/);
+  $('#pr-target').value='two';$('#pr-target').fire('change');await settle();
+  assert.equal(text($('#pr-diff')),'','Kitchen\'s result is not shown for Hall');
+  let release;f.hold.validate=()=>new Promise(resolve=>{release=resolve;});
+  click($,'validate');await tick();
+  $('#pr-target').value='one';$('#pr-target').fire('change');await settle();
+  release({outcome:'applied',result:{compatible:true,issues:[],diff_from_active:[{path:'late',from:1,to:2}]}});await settle();
+  assert.doesNotMatch(text($('#pr-diff')),/late/,'Hall\'s late reply does not land on Kitchen');
+});
+
+test('a Check status goes with its target: Valid is not shown for an unchecked panel, and a dropped reply does not leave Validating',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);
+  click($,'validate');await settle();
+  assert.match($('#pr-status').textContent,new RegExp(M.valid));
+  $('#pr-target').value='two';$('#pr-target').fire('change');await settle();
+  assert.equal($('#pr-status').textContent,'','Hall was never checked');
+  let release;f.hold.validate=()=>new Promise(resolve=>{release=resolve;});
+  click($,'validate');await tick();
+  assert.match($('#pr-status').textContent,new RegExp(M.validating));
+  f.state.panels=[f.state.panels[0]];await f.hass.push(f.hass.panels.filter(p=>p.entry_id==='one'));await settle();
+  release({outcome:'applied',result:{compatible:true,issues:[],diff_from_active:[]}});await settle();
+  assert.doesNotMatch($('#pr-status').textContent,new RegExp(`${M.validating}|${M.valid}`));
+  assert.equal($('#pr-validate').disabled,false,'nothing is left busy');
+});
+
+test('Panel tools show the panel\'s newest catalogue, not one held from an earlier read, when the desired read fails',async()=>{
+  const f=fixture();
+  const beta={ref:ref('beta','b'),display_name:'Beta hardware',origin:'bundled',compatible:true,matches_this_device:true,active:true};
+  let now='alpha';
+  const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='panel'&&now==='beta')return {catalog:{catalog_revision:2,selection:{mode:'auto'},profiles:[beta],active:beta,activation:{state:'active'}}};
+    if(m.action==='desired'&&now==='beta')throw Error('desired unavailable');
+    if(m.action==='panel'||m.action==='desired'){const v=await base(m);const c={...v.catalog,profiles:[{...v.catalog.profiles[0],active:true}]};return {...v,catalog:c};}
+    return base(m);
+  };
+  const {$}=await open(f);
+  assert.match(text($('#pr-installed')),/Panel hardware Running/);
+  now='beta';
+  await f.hass.push(f.hass.panels.map(p=>({...p,catalog:2})));await f.hass.notice('profiles');await settle();
+  assert.match(text($('#pr-installed')),/Beta hardware Running/);
+  assert.doesNotMatch(text($('#pr-installed')),/Panel hardware/);
+});
+
+test('recovery is offered only against the catalogue revision the desired state was read at',async()=>{
+  const f=fixture();
+  let revision=1;
+  const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='panel'){const v=await base(m);return {catalog:{...v.catalog,catalog_revision:revision}};}
+    if(m.action==='desired'){const v=await base(m);return {...v,catalog:{...v.catalog,catalog_revision:1},recovery:{select_auto:true,rollback:true}};}
+    return base(m);
+  };
+  const {$}=await open(f);
+  assert.equal($('#pr-select_auto').disabled,false);
+  revision=2;f.hold.desired=()=>new Promise(()=>{});
+  await f.hass.push(f.hass.panels.map(p=>({...p,catalog:2})));await settle();
+  assert.equal($('#pr-select_auto').disabled,true,'the panel moved to revision 2; the desired state still describes revision 1');
+});
+
+test('a Refresh for a panel that left the list reports nothing on the panel Check moved to',async()=>{
+  const f=fixture();const {$}=await open(f);
+  let release;const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hold.panel=m=>{delete f.hold.panel;return new Promise(resolve=>{release=async()=>resolve(await base(m));});};
+  click($,'inspect');await tick();
+  f.state.panels=[f.state.panels[1]];await f.hass.push(f.hass.panels.filter(p=>p.entry_id==='two'));await settle();
+  await release();await settle();
+  assert.doesNotMatch($('#pr-status').textContent,new RegExp(M.refreshed));
+  assert.equal($('#pr-detail').textContent,'');
+});
+
+test('Send again on another panel\'s row never shows that panel\'s result in the Check card, not even while the list reloads',async()=>{
+  const f=fixture();
+  f.state.panels[0].convergence={state:'rejected',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
+  const base=f.hass.handlers['panel_assistant/profiles'];const seen=[];let $;
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='reconcile')return {generation:f.state.generation,results:[{entry_id:'one',state:'rejected',reason:'Alpha rejected it'}]};
+    if(m.action==='list'&&$)seen.push($('#pr-status').textContent+' '+$('#pr-detail').textContent);
+    return base(m);
+  };
+  ({$}=await open(f));
+  $('#pr-target').value='two';$('#pr-target').fire('change');await settle();
+  const again=all($('#pr-panels')).find(n=>n.tagName==='button'&&n.textContent===M.sendAgain);
+  seen.length=0;$('#pr-panels').fire('click',{target:again});await settle();
+  assert.ok(calls(f.hass).some(m=>m.action==='reconcile'));
+  for(const shown of [...seen,$('#pr-status').textContent+' '+$('#pr-detail').textContent])assert.doesNotMatch(shown,/rejected|Alpha rejected it|Kitchen/);
+});
+
+test('recovery permissions read before a reconnect are not reused after it, even at the same catalogue revision',async()=>{
+  const f=fixture();
+  const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='desired'){const v=await base(m);return {...v,recovery:{select_auto:true,rollback:true}};}
+    return base(m);
+  };
+  const {$}=await open(f);
+  assert.equal($('#pr-select_auto').disabled,false);
+  f.hold.desired=()=>new Promise(()=>{});
+  // Home Assistant pushes the panel list: Kitchen drops off and comes back; the library itself is unchanged.
+  f.state.panels[0]={...f.state.panels[0],online:false};await f.hass.push(f.hass.panels.map(p=>p.entry_id==='one'?{...p,state:'unreachable'}:p));await settle();
+  f.state.panels[0]={...f.state.panels[0],online:true};await f.hass.push(f.hass.panels.map(p=>p.entry_id==='one'?{...p,state:'reachable'}:p));await settle();
+  assert.equal($('#pr-select_auto').disabled,true,'the desired state for this online period has not been read yet');
+});
+
+test('a replaced panel session (marker moves, panel never offline) withdraws recovery, Panel tools\' Running and the Check result at once',async()=>{
+  const f=fixture();
+  const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    const running=c=>({...c,profiles:[{...c.profiles[0],active:true}]});
+    if(m.action==='desired'){const v=await base(m);return {...v,catalog:running(v.catalog),recovery:{select_auto:true,rollback:true}};}
+    if(m.action==='panel'){const v=await base(m);return {catalog:running(v.catalog)};}
+    return base(m);
+  };
+  const {$}=await open(f);
+  await pick($,stock.key);click($,'validate');await settle();
+  assert.equal($('#pr-select_auto').disabled,false);
+  assert.match(text($('#pr-installed')),/Panel hardware Running/);
+  assert.match($('#pr-status').textContent,new RegExp(M.valid));
+  // The new session's reads are held open: what was read from the old one must not stand meanwhile.
+  f.hold.desired=()=>new Promise(()=>{});f.hold.panel=()=>new Promise(()=>{});
+  await f.hass.push(f.hass.panels.map(p=>({...p,catalog:7})));await tick();
+  assert.equal($('#pr-select_auto').disabled,true,'old permissions do not carry over to the new session');
+  assert.match(text($('#pr-installed')),/Last seen running/);
+  assert.equal(text($('#pr-diff')),'');
+  assert.doesNotMatch($('#pr-status').textContent,new RegExp(M.valid));
+});
+
+test('a push that reports the Check panel unreachable takes effect at once, even if the list read is lost',async()=>{
+  const f=fixture();
+  const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='desired'){const v=await base(m);return {...v,recovery:{select_auto:true,rollback:true}};}
+    return base(m);
+  };
+  const {$}=await open(f);
+  assert.equal($('#pr-select_auto').disabled,false);
+  f.hold.list=()=>new Promise(()=>{});
+  await f.hass.push(f.hass.panels.map(p=>p.entry_id==='one'?{...p,state:'unreachable'}:p));await settle();
+  assert.equal($('#pr-select_auto').disabled,true);
+  assert.equal($('#pr-validate').disabled,true);
+});
+
+test('Refresh detail follows a newer read of the Check panel',async()=>{
+  const f=fixture();let phase='pending';
+  const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    const at=c=>({...c,catalog_revision:phase==='pending'?1:2,activation:{state:phase}});
+    if(m.action==='panel'){const v=await base(m);return {catalog:at(v.catalog)};}
+    if(m.action==='desired'){const v=await base(m);return {...v,catalog:at(v.catalog)};}
+    return base(m);
+  };
+  const {$}=await open(f);
+  click($,'inspect');await settle();
+  assert.match($('#pr-detail').textContent,/pending/);
+  phase='active';await f.hass.push(f.hass.panels.map(p=>({...p,catalog:9})));await settle();
+  assert.doesNotMatch($('#pr-detail').textContent,/pending/);
+  assert.match($('#pr-detail').textContent,/active/);
+});
+
+test('schema hints are read for the Check panel when it comes online, and dropped when Check moves',async()=>{
+  const f=fixture();f.state.panels[1]={...f.state.panels[1],online:false};
+  const {$}=await open(f);
+  $('#pr-target').value='two';$('#pr-target').fire('change');await settle();
+  const before=calls(f.hass).filter(m=>m.action==='schema'&&m.entry_id==='two').length;
+  f.state.panels[1]={...f.state.panels[1],online:true};await f.hass.push(f.hass.panels.map(p=>({...p,state:'reachable',catalog:3})));await settle();
+  assert.ok(calls(f.hass).filter(m=>m.action==='schema'&&m.entry_id==='two').length>before,'Hall\'s schema is read once it is online');
+});
+
+test('Send again on another panel\'s row shows no Working in the Check card while its reply is on the way',async()=>{
+  const f=fixture();
+  f.state.panels[1].convergence={state:'rejected',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
+  f.hold.reconcile=()=>new Promise(()=>{});
+  const {$}=await open(f);
+  const again=all($('#pr-panels')).find(n=>n.tagName==='button'&&n.textContent===M.sendAgain);
+  $('#pr-panels').fire('click',{target:again});await settle();
+  assert.doesNotMatch($('#pr-status').textContent,new RegExp(M.working));
+});
+
+test('the full window names a copy as a copy, as the page does',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);click($,'fork');await settle();
+  assert.match($('#pr-full-title').textContent,new RegExp(M.copyHelp.slice(0,30).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+});
+
+test('every Check-panel read is held to the session it was sent in: rows, Check, facts and schema after a marker move or disconnect',async()=>{
+  const f=fixture();
+  const base=f.hass.handlers['panel_assistant/profiles'];let held=null;
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    if(held&&['panel','desired','report','schema','validate'].includes(m.action))return new Promise(resolve=>held.push(async()=>resolve(await base(m))));
+    if(m.action==='report')return {facts:{model:'old-model',device:'d',product_version:'1'}};
+    return base(m);
+  };
+  const {$}=await open(f);
+  await pick($,stock.key);click($,'validate');await settle();
+  assert.match($('#pr-status').textContent,new RegExp(M.valid));
+  assert.match($('#pr-facts').textContent,/old-model/);
+  const use=()=>all($('#pr-installed')).find(n=>n.tagName==='button'&&n.textContent===M.useThis);
+  assert.equal(use().disabled,false);
+  // A replacement session: the marker moves and every read for it is held open.
+  held=[];
+  await f.hass.push(f.hass.panels.map(p=>({...p,catalog:11})));await settle();
+  assert.equal(use().disabled,true,'Use this one acts only on the current list');
+  $('#pr-installed').fire('click',{target:use()});await settle();
+  assert.equal(writes(f.hass).filter(m=>m.action==='assign').length,0);
+  assert.doesNotMatch($('#pr-status').textContent,new RegExp(M.valid));
+  assert.equal($('#pr-facts').hidden,true,'the old session\'s facts are not shown for the new one');
+  // A reply sent before the move lands now: it still changes nothing.
+  for(const release of held.splice(0))await release();await settle();
+  assert.equal($('#pr-facts').hidden,true);
+});
+
+test('Check is dropped when the panel disconnects at the same marker, and a reply landing after does not bring it back',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);
+  let release;f.hold.validate=()=>new Promise(resolve=>{release=resolve;});
+  click($,'validate');await tick();
+  f.state.panels[0]={...f.state.panels[0],online:false};
+  await f.hass.push(f.hass.panels.map(p=>p.entry_id==='one'?{...p,state:'unreachable'}:p));await settle();
+  release({outcome:'applied',result:{compatible:true,issues:[],diff_from_active:[{path:'late',from:1,to:2}]}});await settle();
+  assert.doesNotMatch($('#pr-status').textContent,new RegExp(M.valid));
+  assert.doesNotMatch(text($('#pr-diff')),/late/);
+});
+
+test('Discard after another admin saved the shared profile loads its current version',async()=>{
+  const f=fixture();
+  const old={key:'custom:old',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','o'),display_name:'Shared',yaml:'schema: 2\nid: panel\n# old\n'};
+  f.state.profiles.push(old);const {$}=await open(f);
+  await pick($,old.key);type($,'schema: 2\nid: panel\n# mine\n');
+  old.is_head=false;f.state.profiles.push({...old,key:'custom:current',is_head:true,ref:ref('panel','n'),yaml:'schema: 2\nid: panel\n# current\n'});f.state.generation++;
+  await f.hass.notice('profiles');await settle();
+  click($,'discard');await settle();
+  assert.equal($('#pr-yaml').value,'schema: 2\nid: panel\n# current\n');
+  assert.equal($('#pr-library').value,'custom:current');
+});
+
+test('an older list reply landing after a newer one cannot bring an unreachable panel back',async()=>{
+  const f=fixture();const {$}=await open(f);
+  const base=f.hass.handlers['panel_assistant/profiles'];const lists=[];
+  f.hass.handlers['panel_assistant/profiles']=m=>m.action==='list'?new Promise(resolve=>lists.push(resolve)):base(m);
+  await f.hass.push(f.hass.panels.map(p=>({...p,catalog:2})));await tick();
+  const onlineView=structuredClone(f.state);
+  f.state.panels[0]={...f.state.panels[0],online:false};
+  await f.hass.push(f.hass.panels.map(p=>p.entry_id==='one'?{...p,state:'unreachable',catalog:2}:{...p,catalog:2}));await tick();
+  lists[1](structuredClone(f.state));await settle();
+  lists[0](onlineView);await settle();
+  assert.equal($('#pr-inspect').disabled,true,'Kitchen stays offline');
+  assert.equal($('#pr-validate').disabled,true);
+});
+
+test('Send again, the row state and the recovery note come only from the current session',async()=>{
+  const f=fixture();
+  f.state.panels[0].convergence={state:'applied',desired_ref:stock.ref,applied_ref:stock.ref};
+  const base=f.hass.handlers['panel_assistant/profiles'];let refused=true;
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='desired'){const v=await base(m);return refused?{...v,convergence:{state:'refused',desired_ref:stock.ref,applied_ref:stock.ref},recovery:{managed:true}}:v;}
+    return base(m);
+  };
+  const {$}=await open(f);
+  assert.equal($('#pr-central-recovery-note').hidden,false);
+  refused=false;f.hold.desired=()=>new Promise(()=>{});
+  await f.hass.push(f.hass.panels.map(p=>({...p,catalog:4})));await settle();
+  assert.equal(all($('#pr-panels')).some(n=>n.tagName==='button'&&n.textContent===M.sendAgain&&!n.disabled),false,'no Send again from the old session\'s refusal');
+  assert.equal($('#pr-central-recovery-note').hidden,true);
+});
+
+test('Refresh detail and Used by are withdrawn when the panel goes offline',async()=>{
+  const f=fixture();const {$}=await open(f);
+  click($,'inspect');await settle();
+  assert.notEqual($('#pr-detail').textContent,'');
+  f.state.panels[0]={...f.state.panels[0],online:false};
+  await f.hass.push(f.hass.panels.map(p=>p.entry_id==='one'?{...p,state:'unreachable'}:p));await settle();
+  assert.equal($('#pr-detail').textContent,'');
+});
+
+test('a list read sent before an unreachable push cannot reopen the panel, even when it lands first',async()=>{
+  const f=fixture();
+  f.state.panels[0].convergence={state:'rejected',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
+  const {$}=await open(f);
+  const base=f.hass.handlers['panel_assistant/profiles'];const lists=[];
+  f.hass.handlers['panel_assistant/profiles']=m=>m.action==='list'?new Promise(resolve=>lists.push(resolve)):base(m);
+  await f.hass.notice('profiles');await tick();
+  const before=structuredClone(f.state);
+  f.state.panels[0]={...f.state.panels[0],online:false};
+  await f.hass.push(f.hass.panels.map(p=>p.entry_id==='one'?{...p,state:'unreachable'}:p));await tick();
+  lists[0](before);await settle();
+  assert.equal($('#pr-validate').disabled,true,'Check stays off');
+  assert.equal(all($('#pr-panels')).some(n=>n.tagName==='button'&&n.textContent===M.sendAgain&&!n.disabled),false);
+  for(const resolve of lists.slice(1))resolve(structuredClone(f.state));await settle();
+  assert.equal($('#pr-validate').disabled,true);
+});
+
+test('New after Check drops the Valid status with the result',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);click($,'validate');await settle();
+  assert.match($('#pr-status').textContent,new RegExp(M.valid));
+  click($,'new');await settle();
+  assert.doesNotMatch($('#pr-status').textContent,new RegExp(M.valid));
+  assert.doesNotMatch($('#pr-full-status').textContent,new RegExp(M.valid));
+});
+
+test('choosing a profile no panel uses keeps it under its own group, not Used by your panels',async()=>{
+  const f=fixture();
+  const spare={key:'custom:spare',profile_id:'spare',is_head:true,source:'custom',ref:ref('panel','s'),display_name:'Spare',yaml:'x'};
+  f.state.profiles.push(spare);const {$}=await open(f);
+  await pick($,spare.key);
+  const used=(all($('#pr-library')).find(n=>n.tagName==='optgroup'&&n.label===M.groupUsed)?.children??[]).map(o=>o.value);
+  assert.equal(used.includes(spare.key),false);
+  assert.equal($('#pr-library').value,spare.key);
+});
+
+const usedGroup=$=>(all($('#pr-library')).find(n=>n.tagName==='optgroup'&&n.label===M.groupUsed)?.children??[]).map(o=>o.value);
+
+test('Used by your panels counts panel choices and running revisions, not a type default no panel follows',async()=>{
+  const f=fixture();
+  const mine={key:'custom:mine',profile_id:'mine',is_head:true,source:'custom',ref:ref('mine','m'),display_name:'Mine',yaml:'x'};
+  f.state.profiles.push(mine);f.state.assignments=[{scope:'type',target:'other',key:mine.key}];
+  const {$}=await open(f);
+  assert.equal(usedGroup($).includes(mine.key),false,'no panel has that hardware');
+});
+
+test('a panel running an older supplied revision counts as using that supplied profile',async()=>{
+  const f=fixture();
+  const older={...stock,key:'stock:panel:old',ref:ref('panel','0'),is_head:false,profile_id:'stock:panel'};
+  f.state.profiles=[{...stock,profile_id:'stock:panel',is_head:true},older];
+  const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='panel'||m.action==='desired'){const v=await base(m);const run={ref:older.ref,display_name:'Panel hardware',origin:'bundled',compatible:true,matches_this_device:true,active:true};return {...v,catalog:{...v.catalog,profiles:[run],active:run}};}
+    return base(m);
+  };
+  const {$}=await open(f);
+  assert.deepEqual(usedGroup($),[stock.key]);
+});
+
+test('an earlier version says it is read-only in the Send help, and earlier versions are told apart',async()=>{
+  const f=fixture();
+  const head={key:'custom:h',profile_id:'s',is_head:true,source:'custom',ref:ref('panel','h'),content_version:'1.0',display_name:'S',yaml:'h'};
+  const a={...head,key:'custom:a',is_head:false,ref:ref('panel','a')},b={...head,key:'custom:b',is_head:false,ref:ref('panel','b')};
+  f.state.profiles.push(head,a,b);const {$}=await open(f);
+  await pick($,head.key);
+  const labels=all($('#pr-library')).filter(n=>n.tagName==='option'&&['custom:a','custom:b'].includes(n.value)).map(n=>n.textContent);
+  assert.equal(new Set(labels).size,2,labels.join(' | '));
+  await pick($,a.key);
+  assert.equal($('#pr-assign-panel-help').textContent,M.revisionHistory);
+  assert.equal($('#pr-assign-type-help').textContent,M.revisionHistory);
+});
+
+test('New says it adds a new profile and leaves no earlier status',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);click($,'validate');await settle();
+  click($,'new');await settle();
+  assert.equal($('#pr-status').textContent,'');
+  assert.equal($('#pr-save-impact').textContent,M.saveNew);
+  assert.doesNotMatch($('#pr-full-title').textContent,/independent copy/);
+});
+
+const reach=(f,state)=>f.hass.push(f.hass.panels.map(p=>p.entry_id==='one'?{...p,state}:p));
+
+test('a write reply sent while the panel was offline cannot take it offline again after a newer list brought it back',async()=>{
+  const f=fixture();const {$}=await open(f);
+  f.state.panels[0]={...f.state.panels[0],online:false};await reach(f,'unreachable');await settle();
+  let release;const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hass.handlers['panel_assistant/profiles']=m=>m.action==='assign'?new Promise(resolve=>{release=async()=>resolve(await base(m));}):base(m);
+  await pick($,stock.key);click($,'assign-type');await tick();
+  const offlineSnapshot=structuredClone(f.state);
+  const kitchenChip=()=>all($('#pr-panels').children[0]).find(n=>String(n.className).startsWith('pr-chip'))?.textContent;
+  f.state.panels[0]={...f.state.panels[0],online:true};await reach(f,'reachable');await settle();
+  assert.notEqual(kitchenChip(),M.offlineShort);
+  // The assign reply was computed while Kitchen was offline.
+  f.state.panels[0]={...f.state.panels[0],online:false};await release();f.state.panels[0]={...f.state.panels[0],online:true};await settle();
+  assert.notEqual(kitchenChip(),M.offlineShort,'Kitchen stays online');
+  assert.equal($('#pr-validate').disabled,false);
+  void offlineSnapshot;
+});
+
+test('a list sent before an unreachable push stays without effect even after a later reachable push',async()=>{
+  const f=fixture();const {$}=await open(f);
+  const base=f.hass.handlers['panel_assistant/profiles'];const lists=[];
+  f.hass.handlers['panel_assistant/profiles']=m=>m.action==='list'?new Promise(resolve=>lists.push(resolve)):base(m);
+  await f.hass.notice('profiles');await tick();
+  const early=structuredClone(f.state);
+  await reach(f,'unreachable');await tick();await reach(f,'reachable');await tick();
+  f.state.panels[0]={...f.state.panels[0],online:false};
+  lists[0](early);await settle();
+  assert.equal($('#pr-validate').disabled,true,'the early list cannot override the unreachable push');
+});
+
+test('a push during the first load is followed by a list of its own',async()=>{
+  const f=fixture();f.state.panels[0]={...f.state.panels[0],online:false};
+  const base=f.hass.handlers['panel_assistant/profiles'];const lists=[];
+  f.hass.handlers['panel_assistant/profiles']=m=>m.action==='list'?new Promise(resolve=>lists.push(()=>resolve(base(m)))):base(m);
+  const mounted=mount(f.hass,false,'/all/profiles');await tick();await tick();
+  f.state.panels[0]={...f.state.panels[0],online:true};
+  await reach(f,'reachable');await tick();
+  lists[0]();await settle();
+  assert.ok(lists.length>=2,'a second list follows the push');
+  lists[1]?.();await settle();
+  const {$}=await mounted;
+  assert.equal($('#pr-validate').disabled,false);
+});
+
+test('a recovery status goes when the panel goes offline',async()=>{
+  const f=fixture();
+  const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='desired'){const v=await base(m);return {...v,recovery:{select_auto:true,rollback:true}};}
+    if(m.action==='select_auto')return {outcome:'applied',result:{ok:true}};
+    return base(m);
+  };
+  const {$}=await open(f);const confirm=window.confirm;window.confirm=()=>true;
+  try{click($,'select_auto');await settle();}finally{window.confirm=confirm;}
+  assert.match($('#pr-status').textContent,new RegExp(M.activationRequested.slice(0,20)));
+  f.state.panels[0]={...f.state.panels[0],online:false};await reach(f,'unreachable');await settle();
+  assert.equal($('#pr-status').textContent,'');
+});
+
+test('after a Discard whose reload fails, Try on and Use for every send nothing, even when pressed',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);click($,'fork');type($,'schema: 2\nid: panel\n# draft\n');
+  f.hold.get=()=>{throw Error('connection lost');};
+  click($,'discard');await settle();
+  assert.equal($('#pr-assign-panel').disabled,true);
+  assert.equal($('#pr-assign-type').disabled,true);
+  assert.equal($('#pr-library').value,'','nothing is selected after the failed reload');
+  assert.equal($('#pr-delete').disabled,true);
+  assert.equal($('#pr-fork').disabled,true);
+  click($,'assign-panel');click($,'assign-type');click($,'delete');await settle();
+  assert.deepEqual(writes(f.hass),[]);
+});
+
+test('a GET reply that lands after the list made that revision history opens it read-only (list first, then GET)',async()=>{
+  const f=fixture();
+  const head={key:'custom:h',profile_id:'s',is_head:true,source:'custom',ref:ref('panel','h'),display_name:'S',yaml:'h'};
+  f.state.profiles.push(head);const {$}=await open(f);
+  let release;const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hold.get=m=>{delete f.hold.get;return new Promise(resolve=>{release=async()=>resolve(await base(m));});};
+  $('#pr-library').value=head.key;$('#pr-library').fire('change');await tick();
+  const replyHead={...head};
+  head.is_head=false;f.state.profiles.push({...head,key:'custom:h2',is_head:true,ref:ref('panel','2')});f.state.generation++;
+  await f.hass.notice('profiles');await settle();
+  f.hold.get=()=>({generation:f.state.generation,profile:replyHead});
+  await release();await settle();
+  assert.equal($('#pr-yaml').readOnly,true,'the newer list already made it history');
+  assert.equal($('#pr-save').disabled,true);
+  assert.equal($('#pr-assign-panel').disabled,true);
+});
+
+test('a GET reply for a profile the newest list deleted opens nothing, and Try on stays off',async()=>{
+  const f=fixture();
+  const bee={key:'custom:b',profile_id:'b',is_head:true,source:'custom',ref:ref('panel','b'),display_name:'Bee',yaml:'b'};
+  f.state.profiles.push(bee);const {$}=await open(f);
+  await pick($,stock.key);
+  let release;const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hold.get=m=>{delete f.hold.get;return new Promise(resolve=>{release=async()=>resolve(await base(m));});};
+  $('#pr-library').value=bee.key;$('#pr-library').fire('change');await tick();
+  f.state.profiles=f.state.profiles.filter(p=>p.key!==bee.key);f.state.generation++;
+  f.hold.get=()=>({generation:f.state.generation-1,profile:bee});
+  await f.hass.notice('profiles');await settle();
+  await release();await settle();
+  assert.notEqual($('#pr-yaml').value,'b');
+  // The profile still open is the one Try on names; the deleted one is never sent.
+  click($,'assign-panel');await settle();
+  assert.equal(writes(f.hass).some(m=>m.action==='assign'&&m.key==='custom:b'),false);
+});
+
+test('a Save reply the newest list already calls an earlier version opens read-only, and the generation never moves back',async()=>{
+  const f=fixture();
+  const bee={key:'custom:b',profile_id:'b',is_head:true,source:'custom',ref:ref('panel','b'),display_name:'Bee',yaml:'b'};
+  f.state.profiles.push(bee);const {$}=await open(f);
+  await pick($,bee.key);type($,'b2');
+  let release;const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hold.save=m=>{delete f.hold.save;return new Promise(resolve=>{release=async()=>resolve(await base(m));});};
+  click($,'save');await tick();
+  // Another admin saves over it; that list lands first.
+  const savedKey='custom:b+';
+  f.state.profiles.push({...bee,key:savedKey,is_head:false,ref:ref('panel','x')},{...bee,key:'custom:other-admin',is_head:true,ref:ref('panel','y')});
+  f.state.generation+=5;await f.hass.notice('profiles');await settle();
+  f.hold.list=()=>{throw Error('list failed');};
+  f.hold.save=null;delete f.hold.save;
+  await release();await settle();
+  assert.equal($('#pr-yaml').readOnly,true);
+  void savedKey;
+});
+
+test('edits typed during a Save stay a shared edit after another admin replaced it: the next Save conflicts instead of making a new profile',async()=>{
+  const f=fixture();
+  const bee={key:'custom:b',profile_id:'b',is_head:true,source:'custom',ref:ref('panel','b'),display_name:'Bee',yaml:'b'};
+  f.state.profiles.push(bee);const {$}=await open(f);
+  await pick($,bee.key);type($,'b2');
+  let release;const base=f.hass.handlers['panel_assistant/profiles'];
+  f.hold.save=m=>{delete f.hold.save;return new Promise(resolve=>{release=async()=>resolve(await base(m));});};
+  click($,'save');await tick();type($,'b3');
+  await release();await settle();
+  const saved=f.state.profiles.find(p=>p.key==='custom:b+');
+  // Another admin saves over the revision just saved.
+  saved.is_head=false;f.state.profiles.push({...saved,key:'custom:admin',is_head:true,ref:ref('panel','z')});f.state.generation++;
+  await f.hass.notice('profiles');await settle();
+  const before=f.state.profiles.filter(p=>p.is_head!==false&&p.source==='custom').length;
+  // As the backend does: an edit of a revision that is no longer the latest is refused as a conflict.
+  f.hold.save=m=>{if(m.edit_key&&f.state.profiles.find(p=>p.key===m.edit_key)?.is_head===false)throw Object.assign(Error('conflict'),{code:'profile_conflict'});return base(m);};
+  click($,'save');await settle();
+  const last=writes(f.hass).filter(m=>m.action==='save').at(-1);
+  assert.equal(last.edit_key,'custom:b+','the draft is still an edit of what was saved');
+  assert.match($('#pr-save-impact').textContent+$('#pr-status').textContent,/Edit a copy/);
+  assert.equal(f.state.profiles.filter(p=>p.is_head!==false&&p.source==='custom').length,before,'no silent new profile from the draft');
+});
+
+test('a GET that knows the revision is history keeps Try on off while the list is still older (reply first)',async()=>{
+  const f=fixture();
+  const bee={key:'custom:b',profile_id:'b',is_head:true,source:'custom',ref:ref('panel','b'),display_name:'Bee',yaml:'b'};
+  f.state.profiles.push(bee);const {$}=await open(f);
+  f.hold.get=()=>({generation:f.state.generation+1,profile:{...bee,is_head:false}});
+  $('#pr-library').value=bee.key;$('#pr-library').fire('change');await settle();
+  assert.equal($('#pr-assign-panel').disabled,true);
+  assert.equal($('#pr-assign-type').disabled,true);
+  assert.equal($('#pr-assign-panel-help').textContent,M.revisionHistory);
+  click($,'assign-panel');await settle();
+  assert.deepEqual(writes(f.hass).filter(m=>m.action==='assign'),[]);
+});
+
+test('a Save reply for a revision a newer list omits (deleted) opens read-only even when the refresh after it fails',async()=>{
+  const f=fixture();
+  const bee={key:'custom:b',profile_id:'b',is_head:true,source:'custom',ref:ref('panel','b'),display_name:'Bee',yaml:'b'};
+  f.state.profiles.push(bee);const {$}=await open(f);
+  await pick($,bee.key);type($,'b2');
+  let resolveSave;const sentAt=f.state.generation;
+  f.hold.save=()=>{delete f.hold.save;return new Promise(resolve=>{resolveSave=resolve;});};
+  click($,'save');await tick();
+  // Another admin deletes the profile; that newer list lands before the save reply, and the refresh after it fails.
+  f.state.profiles=f.state.profiles.filter(p=>p.profile_id!=='b');f.state.generation=sentAt+3;
+  await f.hass.notice('profiles');await settle();
+  f.hold.list=()=>{throw Error('refresh failed');};
+  resolveSave({generation:sentAt+1,profile:{...bee,key:'custom:b+',ref:ref('panel','1'),yaml:'b2'}});await settle();
+  assert.equal($('#pr-yaml').readOnly,true,'the saved revision is already gone from the newer list');
+  assert.equal($('#pr-assign-panel').disabled,true);
+});
+test('edits typed during a Delete stay a shared edit: the next Save is refused instead of making a new profile',async()=>{
+  const f=fixture();
+  const bee={key:'custom:b',profile_id:'b',is_head:true,source:'custom',can_delete:true,ref:ref('panel','b'),display_name:'Bee',yaml:'b'};
+  f.state.profiles.push(bee);const {$}=await open(f);
+  await pick($,bee.key);
+  const base=f.hass.handlers['panel_assistant/profiles'];let release;
+  f.hass.handlers['panel_assistant/profiles']=m=>{
+    if(m.action==='delete')return new Promise(resolve=>{release=()=>{f.state.profiles=f.state.profiles.filter(p=>p.key!==bee.key);f.state.generation++;resolve(structuredClone(f.state));};});
+    if(m.action==='save'&&m.edit_key&&!f.state.profiles.some(p=>p.key===m.edit_key))return Promise.reject(Error('No such profile revision.'));
+    return base(m);
+  };
+  const confirm=window.confirm;window.confirm=()=>true;
+  try{click($,'delete');await tick();}finally{window.confirm=confirm;}
+  type($,'b edited while deleting');
+  release();await settle();
+  assert.equal($('#pr-yaml').value,'b edited while deleting','the draft is kept');
+  const heads=f.state.profiles.filter(p=>p.source==='custom').length;
+  click($,'save');await settle();
+  const save=writes(f.hass).find(m=>m.action==='save');
+  assert.equal(save?.edit_key,'custom:b','still an edit of the deleted profile, so the backend refuses it');
+  assert.equal(f.state.profiles.filter(p=>p.source==='custom').length,heads,'no new profile');
+  assert.match($('#pr-status').textContent+$('#pr-save-impact').textContent,/Edit a copy/);
+});
+
+test('a clean latest revision that another save replaced turns read-only',async()=>{
+  const f=fixture();
+  const head={key:'custom:head',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','h'),display_name:'Shared',yaml:'schema: 2\nid: panel\n'};
+  f.state.profiles.push(head);const {$}=await open(f);
+  await pick($,head.key);
+  assert.equal($('#pr-yaml').readOnly,false);
+  head.is_head=false;f.state.profiles.push({...head,key:'custom:newer',is_head:true,ref:ref('panel','n')});f.state.generation++;
+  await f.hass.notice('profiles');await settle();
+  assert.equal($('#pr-yaml').readOnly,true);
+});
+
+test('Send again is locked while Profile storage is read-only',async()=>{
+  const f=fixture();f.state.panels[0].convergence={state:'rolled_back',desired_ref:stock.ref,applied_ref:stock.ref,error:'x'};f.state.writable=false;
+  const {$}=await open(f);
+  const again=all($('#pr-panels')).find(n=>n.tagName==='button'&&n.textContent===M.sendAgain);
+  assert.ok(again,'the row offers Send again');
+  assert.equal(again.disabled,true);
+});

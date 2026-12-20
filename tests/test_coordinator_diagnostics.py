@@ -12,7 +12,6 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
-    AiohttpClientMockResponse,
 )
 
 from custom_components.panel_assistant.client import (
@@ -49,7 +48,6 @@ async def test_health_poll_failure_log_identifies_panel(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
     caplog: pytest.LogCaptureFixture,
-    monkeypatch: pytest.MonkeyPatch,
     answer: dict[str, Any],
     unreachable: bool,
 ) -> None:
@@ -66,7 +64,6 @@ async def test_health_poll_failure_log_identifies_panel(
         data={"address": "192.0.2.1"},
     )
     entry.add_to_hass(hass)
-    monkeypatch.setattr(AiohttpClientMockResponse, "connection", None, raising=False)
     aioclient_mock.get(HEALTH_URL, **answer)
     client = HaPaneldClient(
         async_get_clientsession(hass), normalize_address("192.0.2.1")

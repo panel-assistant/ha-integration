@@ -129,7 +129,11 @@ export function receiveReleaseHandoff({ windowObject = window,
   }
   windowObject.addEventListener('message', receive);
   timer = setTimeout(cancel, timeoutMs);
-  try { reply('ha-paneld/usb-ready'); } catch { cancel(); }
+  // Announce WebView policy admission capability so Home Assistant never hands
+  // a bundle to an older installer copy that bypasses profile WebView caps.
+  try {
+    source.postMessage({ type: 'ha-paneld/usb-ready', nonce: options.nonce, webviewAdmit: 1 }, options.origin);
+  } catch { cancel(); }
   return Object.freeze({ completion, cancel });
 }
 
@@ -215,6 +219,58 @@ export function requestPanelAssistantKey({ windowObject = window, options, timeo
     try {
       source.postMessage({ type: 'ha-paneld/usb-adb-key', nonce: options.nonce }, options.origin);
     } catch { done(null); }
+  });
+}
+
+const DISCOVERY_ID = /^[0-9a-f]{64}$/;
+function isPanelIdentity(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value) &&
+    exactKeys(value, ['discovery_id', 'legacy_discovery_id']) &&
+    (value.discovery_id === null || (typeof value.discovery_id === 'string' && DISCOVERY_ID.test(value.discovery_id))) &&
+    (value.legacy_discovery_id === null || (typeof value.legacy_discovery_id === 'string' && DISCOVERY_ID.test(value.legacy_discovery_id))));
+}
+
+// Ask the Home Assistant window that opened this installer whether the panel's
+// observed WebView candidate passes its profile ABI, provider and Chromium cap.
+// Fails closed when Home Assistant is gone, older or refuses the candidate.
+export function requestWebViewAdmission({ windowObject = window, options, observation, identity, timeoutMs = 10000 } = {}) {
+  return new Promise(resolve => {
+    const source = windowObject.opener;
+    if (!options || !source || source.closed || !observation || typeof observation !== 'object' || !isPanelIdentity(identity)) {
+      resolve({ admitted: false, reason: 'policy_unavailable' });
+      return;
+    }
+    const requestId = newNonce(windowObject.crypto);
+    let timer;
+    const done = verdict => {
+      clearTimeout(timer);
+      windowObject.removeEventListener('message', receive);
+      resolve(verdict);
+    };
+    function receive(event) {
+      if (event.source !== source || event.origin !== options.origin ||
+          event.data?.nonce !== options.nonce ||
+          event.data?.type !== 'ha-paneld/usb-webview-admit-result' ||
+          event.data?.requestId !== requestId) return;
+      if (!exactKeys(event.data, ['type', 'nonce', 'requestId', 'admitted', 'reason']) ||
+          typeof event.data.admitted !== 'boolean') {
+        done({ admitted: false, reason: 'policy_unavailable' });
+        return;
+      }
+      if (event.data.admitted === true) {
+        done({ admitted: true, reason: null });
+        return;
+      }
+      const reason = typeof event.data.reason === 'string' && /^[a-z0-9_]{1,48}$/.test(event.data.reason)
+        ? event.data.reason : 'policy_unavailable';
+      done({ admitted: false, reason });
+    }
+    windowObject.addEventListener('message', receive);
+    timer = setTimeout(() => done({ admitted: false, reason: 'policy_unavailable' }), timeoutMs);
+    try {
+      source.postMessage({ type: 'ha-paneld/usb-webview-admit', nonce: options.nonce,
+        requestId, observation, identity }, options.origin);
+    } catch { done({ admitted: false, reason: 'policy_unavailable' }); }
   });
 }
 

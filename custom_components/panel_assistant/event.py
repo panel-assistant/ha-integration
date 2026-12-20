@@ -25,17 +25,21 @@ async def async_setup_entry(
 
 
 class NativeEvent(NativeEntity, EventEntity):
-    """A panel button press, fired once per event the session counts.
+    """A panel button press or gesture, fired once per event the session counts.
 
-    The wire carries lowercase codes (``keycode_home``); the entity shows the
-    Android key names (``KEYCODE_HOME``) the panel's MQTT button entity always
-    used, so automations matching them keep working after the move.
+    The wire carries lowercase codes (``keycode_home``). The button entity
+    shows the Android key names (``KEYCODE_HOME``) the panel's MQTT button
+    entity always used, so automations matching them keep working after the
+    move; every other event entity shows the codes as they are (``edge_top``).
     """
+
+    def _shown(self, code: str) -> str:
+        return code.upper() if self._channel == "button" else code
 
     @property
     def event_types(self) -> list[str]:
-        """Return the event types the panel declared, as Android key names."""
-        return [code.upper() for code in self.descriptor["options"] or ()]
+        """Return the event types the panel declared."""
+        return [self._shown(code) for code in self.descriptor["options"] or ()]
 
     @callback
     def async_entity_id_changed(self, old_entity_id: str) -> None:
@@ -55,7 +59,7 @@ class NativeEvent(NativeEntity, EventEntity):
     def _handle_event(self, channel: str, event_type: str) -> None:
         # The session counts an event only after its full sync, so only an
         # event type the panel did not declare needs refusing here.
-        name = event_type.upper()
+        name = self._shown(event_type)
         if channel != self._channel or name not in self.event_types:
             return
         self._trigger_event(name)

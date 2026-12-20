@@ -21,7 +21,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from .client import PanelHealth
 from .const import CONF_INSTALL_AREA_PENDING, DOMAIN
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
-from .transport_protocol import MANAGE_HA_AREA_REFRESH, MANAGE_SETTINGS
+from .transport_protocol import MANAGE_SETTINGS
 from .transport_sessions import async_get_sessions, async_manage, session_manages
 
 _LOGGER = logging.getLogger(__name__)
@@ -107,6 +107,10 @@ def panel_device_info(
             info["hw_version"] = " · ".join(str(part) for part in parts if part)
         if hardware.get("serial_number"):
             info["serial_number"] = str(hardware["serial_number"])
+        if hardware.get("model_variant"):
+            # The exact model, where the panel's profile covers several, so
+            # the Overview still knows it while the panel is away.
+            info["model_id"] = str(hardware["model_variant"])
         macs = hardware.get("network_macs")
         if isinstance(macs, list):
             info["connections"] = {(dr.CONNECTION_NETWORK_MAC, mac) for mac in macs}
@@ -140,16 +144,6 @@ def _software_version(
     if health.version_code is not None:
         return version_with_build(health.version, health.version_code)
     return health.version
-
-
-def _is_null_area_name(name: str) -> bool:
-    return name.strip().casefold() == "null"
-
-
-def is_literal_null_area(hass: HomeAssistant, area_id: str | None) -> bool:
-    """Identify the accidental area by its name, preserving every other area ID."""
-    area = ar.async_get(hass).async_get_area(area_id) if area_id else None
-    return area is not None and _is_null_area_name(area.name)
 
 
 def panel_reported_name(snapshot: PanelSnapshot | None) -> str | None:
@@ -191,13 +185,13 @@ def async_refresh_panel_device(
         in (
             "manufacturer",
             "model",
+            "model_id",
             "sw_version",
             "hw_version",
             "serial_number",
             "configuration_url",
         )
     }
-    area_id = device.area_id
     connections = fields.get("connections", device.connections)
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is not None and entry.data.get(CONF_INSTALL_AREA_PENDING):
@@ -205,18 +199,17 @@ def async_refresh_panel_device(
         # other devices agree on (found by MAC). A card that already has an Area,
         # or a valid report, settles it, so a later blank Area is the owner's.
         reported = fields.get("suggested_area")
-        if not isinstance(reported, str) or _is_null_area_name(reported):
+        if not isinstance(reported, str):
             reported = ""
-        valid_report = bool(reported)
-        if area_id is None and valid_report:
+        if device.area_id is None and reported:
             updates["area_id"] = ar.async_get(hass).async_get_or_create(reported).id
         elif (
-            area_id is None
+            device.area_id is None
             and connections
             and (sibling := _sibling_area(hass, registry, device.id, connections))
         ):
             updates["area_id"] = sibling
-        if area_id is not None or valid_report or connections:
+        if device.area_id is not None or reported or connections:
             _settle_install_area(hass, entry)
     if reported_name:
         updates["name"] = reported_name
@@ -267,8 +260,7 @@ def _sibling_area(
         owners = (hass.config_entries.async_get_entry(e) for e in other.config_entries)
         if any(owner is not None and owner.domain == DOMAIN for owner in owners):
             continue
-        if not is_literal_null_area(hass, other.area_id):
-            areas.add(other.area_id)
+        areas.add(other.area_id)
     if len(areas) == 1:
         return areas.pop()
     if areas:
@@ -277,28 +269,11 @@ def _sibling_area(
 
 
 @callback
-def async_follow_panel_area(
+def async_settle_install_area_on_edit(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> Callable[[], None]:
-    """Ask the panel to read its Area again when Home Assistant moves its device.
-
-    The panel owns the Area rule (its own choice, Home Assistant's or a write-back),
-    so no value is sent. A panel that does not know the request refuses it and keeps
-    its slower scheduled read.
-    """
+    """End the one-time install Area default when the owner edits the Area."""
     registry = dr.async_get(hass)
-
-    async def ask() -> None:
-        session = async_get_sessions(hass).get(entry.entry_id)
-        if not session_manages(session):
-            return
-        assert session is not None
-        try:
-            await async_manage(hass, session, MANAGE_HA_AREA_REFRESH)
-        except HomeAssistantError as err:
-            _LOGGER.debug(
-                "%s: the panel did not read its Area again: %s", entry.title, err
-            )
 
     @callback
     def registry_changed(event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
@@ -309,9 +284,6 @@ def async_follow_panel_area(
             # Any Area edit settles the one-time install default: an owner who
             # sets and then clears it before the panel's MAC is known keeps it blank.
             _settle_install_area(hass, entry)
-            hass.async_create_background_task(
-                ask(), f"{DOMAIN} area read {entry.entry_id}"
-            )
 
     return hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, registry_changed)
 

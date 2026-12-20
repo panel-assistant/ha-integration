@@ -470,9 +470,12 @@ async def test_panels_list_by_device_name_falling_back_to_title(
         "title",
         "state",
         "device_id",
+        "catalog",
+        "connection",
     }
     assert reply["result"]["panels"][1]["device_id"] is not None
     assert reply["result"]["panels"][2]["device_id"] is None
+    assert "connection" not in reply["result"]["panels"][2]
 
     device_registry = dr.async_get(hass)
     device = device_registry.async_get_device_by_identifier(
@@ -1069,15 +1072,18 @@ async def test_a_page_comes_over_the_session_with_its_base_rewritten(
     # Only the first base element, the page's own, is pointed at the view, and
     # the page says from its own load that it is a page: the sidebar shows the
     # frame on that message alone, in Chromium and WebKit alike.
-    assert await response.text() == PAGE.replace(
-        '<base href="/">', f'<base href="{url}">', 1
-    ) + (
-        '<script>addEventListener("load",function(){'
-        'parent.postMessage({"type":"panel-assistant-ready","page":""},"*")})</script>'
+    assert (
+        await response.text()
+        == PAGE.replace('<base href="/">', f'<base href="{url}">', 1)
+        + (
+            '<script>addEventListener("load",function(){'
+            'parent.postMessage({"type":"panel-assistant-ready","page":""},"*")})</script>'
+        )
+        + embed._move_script(url.rstrip("/")).decode()
     )
     request = await live.event("page.info")
     assert {k: v for k, v in request["args"].items() if k != "blob_token"} == {
-        "embed": "v=1;theme=dark;hide=api",
+        "embed": "v=1;theme=dark;hide=api,profiles,logs",
         "lang": "fr",
         "ha_lang": "de-CH",
         "theme": "light",
@@ -1182,21 +1188,21 @@ async def test_each_page_names_itself_to_its_own_frame_and_tells_the_sidebar_not
             "result": PAGE.replace(
                 '<a href="configure">c</a>',
                 '<div class="nav"><a class="active" href="configure">Configure</a>'
-                '<a href="logs">Logs</a></div>',
+                '<a href="entities">Entities</a></div>',
             ),
         }
 
-    async def logs(event: dict[str, Any]) -> dict[str, Any]:
+    async def entities(event: dict[str, Any]) -> dict[str, Any]:
         return {
             "outcome": "applied",
             "result": PAGE.replace(
                 '<a href="configure">c</a>',
                 '<div class="nav"><a href="configure">Configure</a>'
-                '<a class="active" href="logs">Logs</a></div>',
+                '<a class="active" href="entities">Entities</a></div>',
             ),
         }
 
-    live.answers.update({"page.configure": configure, "page.logs": logs})
+    live.answers.update({"page.configure": configure, "page.entities": entities})
     ws = await hass_ws_client(hass)
     _, url = await _open_session(ws, entry.entry_id)
     browser = await hass_client_no_auth()
@@ -1209,12 +1215,27 @@ async def test_each_page_names_itself_to_its_own_frame_and_tells_the_sidebar_not
     }
     await _hears_nothing(ws)
 
+    # The page's links to the panel's other pages replace the frame's document
+    # and tell the sidebar, instead of adding a frame history entry that goes
+    # dead with the frame (tests/browser/sidebar-back.mjs runs it in browsers).
+    assert f'b={json.dumps(url.rstrip("/"))}+"/",g;' in document
+    assert '["","configure","setup","install","entities"].indexOf(g)<0' in document
+    assert (
+        'parent.postMessage({type:"panel-assistant-move",page:g,anchor:u.hash.slice(1)},"*");'
+        in document
+    )
+    # Only once its own sidebar has said it takes moves: an older sidebar, or the
+    # page open in a tab of its own, keeps the browser's link handling.
+    assert '&&e.data.type==="panel-assistant-moves")ok=1' in document
+    assert "if(!ok||!a||" in document
+    assert document.endswith("location.replace(u.href)})})()</script>")
+
     # Follow the frame's own link; no sidebar command changes the selected tab.
-    link = re.search(r'<a href="([^"]+)">Logs</a>', document)
+    link = re.search(r'<a href="([^"]+)">Entities</a>', document)
     assert link is not None
     response = await browser.get(url + link.group(1))
     assert response.status == 200
-    assert _announced(await response.text())["page"] == "logs"
+    assert _announced(await response.text())["page"] == "entities"
     await _hears_nothing(ws)
 
 
@@ -1267,6 +1288,36 @@ async def test_one_link_holds_only_a_few_page_renders_at_once(
     failing = True
     for _ in range(embed.MAX_PAGES_IN_FLIGHT + 1):
         assert (await browser.get(url)).status == 503
+
+
+@pytest.mark.parametrize("page", ["profiles", "logs"])
+async def test_legacy_profile_frame_url_falls_back_without_requesting_profile_html(
+    page: str,
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    asked = []
+
+    async def profile(event: dict[str, Any]) -> dict[str, Any]:
+        asked.append(event)
+        return {"outcome": "applied", "result": PAGE}
+
+    live.answers[f"page.{page}"] = profile
+    ws = await hass_ws_client(hass)
+    _, url = await _open_session(ws, entry.entry_id)
+    browser = await hass_client_no_auth()
+
+    response = await browser.get(url + page, allow_redirects=False)
+
+    assert response.status == 302
+    assert response.headers["Location"] == url
+    response = await browser.get(response.headers["Location"])
+    assert response.status == 200
+    assert _announced(await response.text())["page"] == ""
+    assert not asked
 
 
 @pytest.mark.parametrize("missing", [False, True])

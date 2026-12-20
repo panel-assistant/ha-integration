@@ -1,14 +1,21 @@
 """A saved foreign account is an advisory, never permission to move a panel."""
 
 import asyncio
+from datetime import timedelta
 from ipaddress import ip_address
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, Mock, patch
 
 import psutil
 import pytest
 from aiohttp import ClientSession, CookieJar, web
 from aiohttp.test_utils import TestServer
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import load_der_public_key
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -20,7 +27,7 @@ from yarl import URL
 
 from custom_components.panel_assistant import foreign_ha as foreign_ha_module
 from custom_components.panel_assistant.client import HaPaneldClient, PanelAddress
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.foreign_ha import (
     async_connected_to_other_ha,
     async_raise_foreign_ha_issue,
@@ -42,10 +49,12 @@ from .config_flow_helpers import (
     install_release_catalog,  # noqa: F401
 )
 from .test_availability import STATUS_ENTITY, _connect, _load
+from .test_cannot_reach_home_assistant import SAVED, _repairs, _status, _warnings
+from .test_transport import DID, _hello, _open, _send
 
 OWN_ID = "1" * 32
 OTHER_ID = "2" * 32
-PANEL_CONFIG = "http://192.168.1.23:8888/api/v1/config"
+PANEL_CONFIG = "http://192.168.1.23:8888/api/v1/config?saved_account=1"
 OTHER_ORIGIN = "https://another-ha.example"
 IDENTITY = OTHER_ORIGIN + "/api/panel_assistant/instance"
 
@@ -445,3 +454,131 @@ async def test_delayed_adoption_probe_cannot_recreate_warning_after_local_contac
         is None
     )
     assert [request[0] for request in aioclient_mock.mock_calls] == ["GET", "GET"]
+
+
+async def test_a_panel_that_connected_once_and_then_cannot_is_told_what_to_allow(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    socket_enabled: None,
+    caplog: pytest.LogCaptureFixture,
+    hass_ws_client: Any,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+) -> None:
+    """After a session drops, a signed account read can name the route to allow."""
+    verifier: ec.EllipticCurvePublicKey | None = None
+    challenges: set[str] = set()
+    issued = 0
+    account_targets: list[str] = []
+    account_target = "/api/v1/config?saved_account=1"
+
+    def check_proof(request: web.Request) -> None:
+        challenge = request.headers.get("X-Panel-REST-Challenge", "")
+        if verifier is None or challenge not in challenges:
+            raise web.HTTPForbidden
+        challenges.remove(challenge)
+        try:
+            verifier.verify(
+                bytes.fromhex(request.headers.get("X-Panel-REST-Proof", "")),
+                f"rest-api-v1\n{challenge}\nGET\n{request.raw_path}".encode(),
+                ec.ECDSA(hashes.SHA256()),
+            )
+        except (InvalidSignature, ValueError) as err:
+            raise web.HTTPForbidden from err
+
+    async def health(request: web.Request) -> web.Response:
+        nonlocal issued
+        body = (
+            f"ha-paneld 1.1.0-rc1 panel=alpha build=1000 cfg=1a2b3c4d did={DID}"
+            " identity=install proto=5-5 pkg=io.panelassistant.android"
+        )
+        if request.query.get("rest_api_challenge") == "1" and verifier is not None:
+            issued += 1
+            challenge = f"{issued:064x}"
+            challenges.add(challenge)
+            body += f" rest_api_challenge={challenge}"
+        return web.Response(text=body + "\n")
+
+    async def status(request: web.Request) -> web.Response:
+        if verifier is not None:
+            check_proof(request)
+        return web.json_response(
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {"refusal": "route_unavailable"},
+            }
+        )
+
+    async def account(request: web.Request) -> web.Response:
+        account_targets.append(request.raw_path)
+        if request.raw_path != account_target:
+            raise web.HTTPNotFound
+        check_proof(request)
+        return web.json_response(
+            {"ha_auth": {"configured": True}, "settings": {"ha_url": SAVED + "/"}}
+        )
+
+    app = web.Application()
+    app.router.add_get("/api/v1/health", health)
+    app.router.add_get("/api/v1/status", status)
+    app.router.add_get("/api/v1/config", account)
+    async with TestServer(app, host="127.0.0.1") as server:
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            title="alpha",
+            unique_id=DID,
+            data={
+                CONF_ADDRESS: f"127.0.0.1:{server.port}",
+                "installation_identity": True,
+                CONF_TRANSPORT_USER_ID: hass_read_only_user.id,
+            },
+        )
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        client = await hass_ws_client(hass, hass_read_only_access_token)
+        response = await _send(
+            client,
+            _hello(
+                capabilities=["management", "rest_api_optional"], rest_api_fallback=1
+            ),
+        )
+        assert response["success"], response
+        key = load_der_public_key(
+            bytes.fromhex(response["result"]["rest_api_fallback_key"])
+        )
+        assert isinstance(key, ec.EllipticCurvePublicKey)
+        verifier = key
+        await hass.async_block_till_done()
+        # Let the original grace pass while the pair is connected.
+        freezer.tick(timedelta(minutes=5))
+        await client.close()
+        await hass.async_block_till_done()
+
+        # The account route stays on real TCP. Stub the separate HA identity probe.
+        with patch(
+            "custom_components.panel_assistant.foreign_ha.async_other_ha_serves",
+            AsyncMock(return_value=False),
+        ):
+            coordinator = entry.runtime_data.coordinator
+            freezer.tick(timedelta(seconds=90))
+            await coordinator.async_refresh()
+            assert _repairs(hass, entry) == set()
+            assert not account_targets
+            freezer.tick(timedelta(seconds=60))
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+
+        assert account_targets == [account_target]
+        assert _repairs(hass, entry) == {"cannot_reach_home_assistant"}
+        assert _status(hass, entry) == "cannot_reach_home_assistant"
+        (warning,) = _warnings(caplog)
+        assert "alpha" in warning and SAVED in warning
+
+        client = await hass_ws_client(hass, hass_read_only_access_token)
+        await _open(client)
+        await hass.async_block_till_done()
+        assert _repairs(hass, entry) == set()
+        assert _status(hass, entry) == "online"
+        await client.close()

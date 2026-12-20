@@ -14,7 +14,7 @@ import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -38,6 +38,7 @@ _HANDOFF = (
 def stored_key() -> Iterator[None]:
     """One durable key, as the credential store holds it, without its file."""
     store = MagicMock()
+    store.async_load = AsyncMock(return_value=None)
     store.path = "/not/read/by/this/test"
     with (
         patch.object(adb_credentials, "Store", return_value=store),

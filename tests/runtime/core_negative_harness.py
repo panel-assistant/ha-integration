@@ -205,12 +205,6 @@ class _PanelServer(AbstractContextManager["_PanelServer"]):
                         b'"handover":{"supported":true,"source":false,'
                         b'"url":"","reason":""}}'
                     )
-                elif self.path == "/api/v1/info":
-                    # This old panel's status carries no typed install capability,
-                    # so the update-route check falls back to the live `shot` bit a
-                    # real panel of that age serves here. No privileged route.
-                    mode = "info"
-                    body = b'{"shot":false}'
                 elif self.path == "/api/v1/display":
                     # Setup asks what text size to apply; this old panel sizes
                     # itself through a privileged route, so nothing is applied.
