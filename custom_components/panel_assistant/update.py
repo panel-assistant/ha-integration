@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
-from dataclasses import asdict
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
@@ -55,8 +54,9 @@ from .feed_coordinator import (
 )
 from .native import NativeEntity, async_setup_native_platform
 from .panel_operations import claim_panel_operation, release_panel_operation
-from .release import ReleaseArtifact, is_feed_build_tag
+from .release import ReleaseArtifact, artifact_record, is_feed_build_tag
 from .release_summaries import async_release_notes as async_app_release_notes
+from .renderer_order import RendererChoice
 from .repairs_failure import (
     RetrySafetyHold,
     async_clear_update_failure_if_installed,
@@ -998,7 +998,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             raise RetrySafetyHold("retry_release_changed")
         descriptor = repair_artifact.descriptor if repair_artifact else None
         failure_artifact = (
-            asdict(repair_artifact) if repair_artifact and descriptor else None
+            artifact_record(repair_artifact) if repair_artifact and descriptor else None
         )
         # Only WebView work the panel still holds keeps the Repair past the
         # target build; a read that failed before any submission does not.
@@ -1276,6 +1276,10 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._attr_extra_state_attributes = {ROUTE_ATTRIBUTE: route}
         _LOGGER.info("Updating %s to %s: %s", self.entity_id, tag, route)
 
+    def offered_choice(self) -> RendererChoice | None:
+        """Expose the same renderer decision to the menu and sensor."""
+        return self._offer.offered_choice()
+
     async def _async_select_feed_build(
         self, feed: BuildFeed, version: str | None
     ) -> FeedBuild:
@@ -1296,6 +1300,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 and self._offer.feed.data is not None
             ):
                 build = self._offer.feed.data.find(code, package_id)
+        if build is not None:
+            build, _ = self._offer.select_renderer(build)
         if (
             self.in_progress
             or build is None

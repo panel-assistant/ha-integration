@@ -507,7 +507,17 @@ class UpdateProgress:
                     else:
                         observation.home = status
                         observation.home_probe = "observed"
-                    if status is not None and home_ui_allows(status):
+                    # Both APKs share the same version code. Confirm the running
+                    # engine as well before declaring the replacement complete.
+                    if (
+                        status is not None
+                        and home_ui_allows(status)
+                        and (
+                            (status.webview.renderer_engine if status.webview else None)
+                            or "webview"
+                        )
+                        == artifact.renderer
+                    ):
                         if code is not None:
                             return code, (health.version, health.build)
                         return None

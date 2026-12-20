@@ -34,7 +34,7 @@ from .panel_storage import (
     async_get_panel_storage,
     storage_timestamp,
 )
-from .renderer_order import choose_renderer, resolve_renderers
+from .update_offer import renderer_choice
 
 
 async def async_setup_entry(
@@ -126,16 +126,7 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
             webview.dashboard_engine if webview is not None else ("chromium", None)
         )
         floor = modern_floor(self.coordinator.hass)
-        choice = (
-            choose_renderer(
-                resolve_renderers(
-                    self.coordinator.hass, self._entry_id, webview.profile_id
-                ),
-                webview,
-            )
-            if webview is not None
-            else None
-        )
+        choice = renderer_choice(self.coordinator, self._entry_id)
         return {
             **availability,
             "build": health.build,
@@ -154,6 +145,7 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
             # Assistant comes to on this panel, and why any before it were passed.
             "renderer_order": list(choice.order) if choice is not None else None,
             "renderer_choice": choice.chosen if choice is not None else None,
+            "renderer_blocked_reason": choice.blocked_reason if choice else None,
             "renderer_passed_over": dict(choice.passed_over)
             if choice is not None
             else None,

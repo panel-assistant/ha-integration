@@ -39,7 +39,7 @@ from .const import CONF_DEVICE_SETUP_AWAITS, CONF_TRANSPORT_USER_ID, DOMAIN, hel
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
 from .panel_operations import panel_operation_active
-from .release import is_install_release_tag
+from .release import artifact_record, is_install_release_tag
 from .status import PanelStatus, home_ui_allows
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, session_manages
@@ -822,7 +822,7 @@ async def async_record_apk_submission(
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
         "address": address,
         "target_version": target_version,
-        "artifact": asdict(artifact),
+        "artifact": artifact_record(artifact),
         "entry_id": entry_id,
         "reason": "The APK submission still needs verification",
         "apk_submission": True,
@@ -2253,6 +2253,7 @@ async def async_retry_install_job(
     )
     from .install_plan import _build_artifact, build_install_plan
     from .install_receipt import InstallPhase
+    from .install_renderer import InstallPanel
     from .provisioning import InstallTargetState, async_probe_install_target
     from .release_catalog import async_resolve_install_choice
 
@@ -2276,6 +2277,23 @@ async def async_retry_install_job(
             raise RetrySafetyHold("retry_target_changed")
         rc_tag = previous.artifact.release_tag
         release = await async_resolve_install_choice(hass, rc_tag)
+        entry = next(
+            (
+                item
+                for item in hass.config_entries.async_entries(DOMAIN)
+                if item.data.get(CONF_ADDRESS) == address.stored_value
+            ),
+            None,
+        )
+        # Honor a changed pin or storage constraint, but never retry different bytes.
+        release = InstallPanel(
+            probe.model or "",
+            probe.device_name,
+            (probe.primary_abi or "",),
+            probe.android_sdk,
+            probe.available_bytes,
+            entry,
+        ).select(hass, release)
         if (
             _build_artifact(
                 release, rc_tag, prerelease_opt_in=previous.artifact.prerelease_opt_in

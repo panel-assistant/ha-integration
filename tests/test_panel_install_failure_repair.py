@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Awaitable, Callable
-from dataclasses import asdict, replace
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -47,7 +47,7 @@ from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
 )
-from custom_components.panel_assistant.release import ReleaseArtifact
+from custom_components.panel_assistant.release import ReleaseArtifact, artifact_record
 from custom_components.panel_assistant.repairs_failure import (
     _DATA_KEY,
     RetrySafetyHold,
@@ -393,7 +393,7 @@ async def test_stable_retry_holds_if_admitted_offer_changes(
         PanelInstallFailureError(
             "Test panel", "no_space", "The panel ran out of space"
         ),
-        artifact=asdict(release),
+        artifact=artifact_record(release),
     )
     admin = await hass_client()
     response = await admin.post(
@@ -686,7 +686,7 @@ async def test_typed_failure_native_retry_requires_fresh_home_proof(
         entry.title,
         _build(772).label,
         PanelInstallFailureError(entry.title, "no_space", "The panel ran out of space"),
-        artifact=asdict(feed_release_artifact(_build(772))),
+        artifact=artifact_record(feed_release_artifact(_build(772))),
     )
     admin = await hass_client()
     response = await admin.post(
@@ -1305,7 +1305,7 @@ async def test_concrete_retry_refusal_keeps_earlier_unanswered_apk(
         PanelInstallFailureError(
             "Test panel", "no_space", "The panel ran out of space"
         ),
-        artifact=asdict(release),
+        artifact=artifact_record(release),
         apk_attempt_scoped=True,
     )
 
@@ -1351,11 +1351,11 @@ async def test_saved_proof_settles_its_signed_apk_with_legacy_receipt_fallback(
             raise_issue=False,
         )
 
-    await prove(asdict(release))
+    await prove(artifact_record(release))
     held = await async_unproven_app_builds(hass, ["entry-id"])
     (remaining,) = held["entry-id"]
     assert remaining.matches(distinct.version, distinct)
-    legacy = asdict(distinct)
+    legacy = artifact_record(distinct)
     del legacy["sha256"]
     await prove(legacy)
     assert not await async_unproven_app_builds(hass, ["entry-id"])

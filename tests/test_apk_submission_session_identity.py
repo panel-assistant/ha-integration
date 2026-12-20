@@ -1,7 +1,7 @@
 """Real native commit refusals and losses before legacy REST fallback."""
 
 import asyncio
-from dataclasses import asdict, replace
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -22,6 +22,7 @@ from custom_components.panel_assistant.identity import (
     adopt_moved_identity,
     reinstalled,
 )
+from custom_components.panel_assistant.release import artifact_record
 from custom_components.panel_assistant.repairs_failure import (
     _DATA_KEY,
     async_failure_events,
@@ -103,7 +104,7 @@ async def test_legacy_native_refusal_rechecks_identity_before_http(
         "Panel",
         original.version,
         PanelInstallFailureError("Panel", "no_space", "storage full"),
-        artifact=asdict(original),
+        artifact=artifact_record(original),
     )
     entity.async_write_ha_state = Entity.async_write_ha_state.__get__(entity)
     entity_id = await _with_service(hass, entity, added)

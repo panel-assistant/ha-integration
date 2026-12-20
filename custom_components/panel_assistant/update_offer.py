@@ -21,6 +21,13 @@ from .feed_coordinator import (
     newest_feed_build,
 )
 from .release import ReleaseArtifact, is_feed_build_tag
+from .renderer_order import (
+    RendererChoice,
+    choose_renderer,
+    resolve_renderers,
+    select_renderer_build,
+)
+from .renderer_preference import AUTOMATIC, renderer_preference
 from .status import PanelCachedUpdate
 from .update_errors import _update_error
 from .update_policy import (
@@ -71,7 +78,67 @@ class UpdateOffer:
         # The running build number as the entity last read it.
         self._installed_code = installed_code
 
-    def allowed(self, artifact: ReleaseArtifact) -> bool:
+    def select_renderer[T: (ReleaseArtifact, FeedBuild)](
+        self, build: T, *, staged: bool = False
+    ) -> tuple[T | None, RendererChoice]:
+        """Choose from the authenticated variants of one eligible build."""
+        coordinator = self._coordinator
+        snapshot = coordinator.data
+        status = snapshot.status if snapshot else None
+        webview = status.webview if status else None
+        order = resolve_renderers(
+            coordinator.hass, self._entry_id, webview.profile_id if webview else None
+        )
+        entry = coordinator.hass.config_entries.async_get_entry(self._entry_id)
+        storage = coordinator.reported_storage_usage if build.variants else None
+        return select_renderer_build(
+            build,
+            order,
+            status=webview,
+            preference=renderer_preference(entry) if entry else AUTOMATIC,
+            abis=webview.supported_abis if webview else (),
+            sdk=webview.android_sdk if webview else None,
+            available_bytes=storage.available_bytes if storage else None,
+            # After staging the panel already holds the download copy.
+            copies=1 if staged else 2,
+        )
+
+    def allowed(self, artifact: ReleaseArtifact, *, staged: bool = False) -> bool:
+        """Revalidate the pinned bytes against the current choice before delivery."""
+        if not self._version_allowed(artifact):
+            return False
+        default = artifact
+        if artifact.renderer == "gecko":
+            if is_feed_build_tag(artifact.tag):
+                feed = (
+                    self.feed.data
+                    if self.feed and self.feed.last_update_success
+                    else None
+                )
+                build = (
+                    feed.find(artifact.descriptor.version_code)
+                    if feed and artifact.descriptor
+                    else None
+                )
+                if build is None:
+                    return False
+                default = feed_release_artifact(build)
+            else:
+                candidates = (
+                    self.release.candidates_for(PACKAGE_ID) if self.release else ()
+                )
+                match = next(
+                    (item for item in candidates if item.tag == artifact.tag), None
+                )
+                if match is None:
+                    return False
+                default = match
+        selected, _ = self.select_renderer(
+            default, staged=staged and artifact.renderer == "gecko"
+        )
+        return selected == artifact
+
+    def _version_allowed(self, artifact: ReleaseArtifact) -> bool:
         """Recheck policy and prevent a post-1.0 downgrade before delivery."""
         if not build_allowed(
             artifact.version,
@@ -95,9 +162,11 @@ class UpdateOffer:
             feed=is_feed_build_tag(artifact.tag),
         )
 
-    async def async_admit(self, artifact: ReleaseArtifact) -> None:
+    async def async_admit(
+        self, artifact: ReleaseArtifact, *, staged: bool = False
+    ) -> None:
         """Check this exact candidate against current policy before a fresh command."""
-        if not self.allowed(artifact):
+        if not self.allowed(artifact, staged=staged):
             raise _update_error(
                 "update_unavailable", "The requested update is unavailable"
             )
@@ -110,15 +179,21 @@ class UpdateOffer:
         missed it catches up to the rest of the fleet rather than to a newer
         release of the app alone.
         """
+        candidate = self._candidate()
+        return self.select_renderer(candidate)[0] if candidate else None
+
+    def offered_choice(self) -> RendererChoice | None:
+        """Explain the next build even when an owner pin blocks it."""
+        candidate = self._candidate()
+        return self.select_renderer(candidate)[1] if candidate else None
+
+    def _candidate(self) -> ReleaseArtifact | None:
         eligible = self._eligible()
         pin = stable_retry_artifact.get()
-        if (
-            pin is not None
-            and pin[0] == self._entry_id
-            and pin[1] in eligible
-            and _declared(pin[1])
-        ):
-            return pin[1]
+        if pin is not None and pin[0] == self._entry_id and _declared(pin[1]):
+            for item in eligible:
+                if pin[1] == item or pin[1] in item.variants:
+                    return item
         return max(
             eligible,
             key=lambda artifact: (
@@ -130,7 +205,8 @@ class UpdateOffer:
 
     def paired_release(self) -> ReleaseArtifact | None:
         """The app build this Panel Assistant release declares, if offered."""
-        return next(filter(_declared, self._eligible()), None)
+        candidate = next(filter(_declared, self._eligible()), None)
+        return self.select_renderer(candidate)[0] if candidate else None
 
     def _eligible(self) -> list[ReleaseArtifact]:
         """Every authenticated artifact newer than the panel's app."""
@@ -160,7 +236,7 @@ class UpdateOffer:
                     snapshot.health.version,
                     installed_code,
                 )
-                and self.allowed(feed_release_artifact(build))
+                and self._version_allowed(feed_release_artifact(build))
             )
             if feed_offer is not None:
                 eligible.append(feed_release_artifact(feed_offer))
@@ -168,7 +244,7 @@ class UpdateOffer:
             self.release.candidates_for(package_id) if self.release is not None else ()
         )
         for artifact in candidates:
-            if not self.allowed(artifact):
+            if not self._version_allowed(artifact):
                 continue
             code = artifact.descriptor.version_code if artifact.descriptor else None
             candidate_key = _version_key(artifact.version)
@@ -231,8 +307,10 @@ class UpdateOffer:
         return next(
             (
                 build
-                for build in self.feed.data.builds
-                if feed_release_artifact(build) == artifact
+                for default in self.feed.data.builds
+                for build in (default, *default.variants)
+                if build.apk_sha256 == artifact.sha256
+                and feed_release_artifact(build) == artifact
             ),
             None,
         )
@@ -250,4 +328,25 @@ def _declared(artifact: ReleaseArtifact) -> bool:
     return not is_feed_build_tag(artifact.tag) and paired_app(
         artifact.version,
         artifact.descriptor.version_code if artifact.descriptor else None,
+    )
+
+
+def renderer_choice(
+    coordinator: HaPaneldDataUpdateCoordinator, entry_id: str
+) -> RendererChoice | None:
+    """Share the update entity's actual offer with diagnostics and the menu."""
+    from .panel_updates import async_get_panel_updates
+
+    updates = async_get_panel_updates(coordinator.hass)
+    if updates is not None and (choice := updates.offered_choice(entry_id)) is not None:
+        return choice
+    snapshot = coordinator.data
+    webview = snapshot.status.webview if snapshot and snapshot.status else None
+    if webview is None:
+        return None
+    entry = coordinator.hass.config_entries.async_get_entry(entry_id)
+    return choose_renderer(
+        resolve_renderers(coordinator.hass, entry_id, webview.profile_id),
+        webview,
+        preference=renderer_preference(entry) if entry else AUTOMATIC,
     )
