@@ -222,6 +222,11 @@ async def _settle_owner(hass: Any, service: Any) -> list[BaseException]:
             continue
         results = await asyncio.gather(*tasks, return_exceptions=True)
         failures.extend(r for r in results if isinstance(r, BaseException))
+        # A gather over tasks that had already finished completes without
+        # yielding. A finished task whose discard callback is still queued
+        # (the real debounce fired while the test awaited elsewhere) would
+        # then be held again on every pass, spinning the loop forever.
+        await asyncio.sleep(0)
 
 
 async def _begin(
