@@ -122,15 +122,15 @@
   "errors": {
     "installErrorGeneric": "Une erreur s’est produite. Gardez le panneau branché et appuyez sur « Réessayer ».",
     "installErrorUsbBusy": "Une autre application utilise la connexion USB. Fermez les autres applications qui utilisent la connexion USB du panneau, puis appuyez sur « Réessayer ».",
-    "installErrorBusy": "Le panneau est occupé par une autre installation. Attendez une minute, puis réessayez.",
-    "installErrorStorage": "Ce navigateur n’a pas pu enregistrer sa progression. Autorisez ce site à stocker des données, puis réessayez.",
-    "installErrorTarget": "Un autre panneau a été connecté. Branchez le même panneau et réessayez.",
+    "installErrorBusy": "Le programme d’installation est occupé. Attendez une minute, puis réessayez.",
+    "installErrorStorage": "Le programme d’installation n’a pas pu enregistrer ou utiliser les données de progression de l’installation dans ce navigateur. Vérifiez que ce site peut stocker des données, puis réessayez.",
+    "installErrorTarget": "Les informations du panneau ne correspondent pas à celles qu’attendait le programme d’installation. Vérifiez que le panneau d’origine est branché, puis réessayez.",
     "installErrorRootAmbiguous": "Le programme d’installation n’a pas pu vérifier l’accès root via USB et s’est donc arrêté.",
-    "installErrorArtifact": "Le téléchargement de l’application n’a pas pu être vérifié. Retournez dans Home Assistant et recommencez.",
-    "installErrorNotClean": "L’application est déjà sur ce panneau. Mettez-la plutôt à jour depuis Home Assistant.",
+    "installErrorArtifact": "Le programme d’installation n’a pas pu vérifier l’application. Retournez dans Home Assistant et recommencez.",
+    "installErrorNotClean": "Le programme d’installation a trouvé l’application ou des traces d’une installation précédente sur ce panneau. Vérifiez si le panneau est répertorié dans Home Assistant.",
     "installErrorIncompatible": "Ce panneau ne peut pas exécuter cette version de l’application.",
-    "installErrorConnection": "La connexion au panneau a été interrompue. Gardez-le branché et appuyez sur « Réessayer ».",
-    "installErrorHealth": "L’application est installée mais n’a pas encore démarré. Patientez un moment, puis réessayez.",
+    "installErrorConnection": "Le programme d’installation n’a pas pu terminer cette étape avec le panneau. Gardez le panneau branché et appuyez sur « Réessayer ».",
+    "installErrorHealth": "Le programme d’installation n’a pas pu confirmer que l’application est prête. Patientez un moment, puis réessayez.",
     "installErrorPermissions": "L’application est installée, mais ses autorisations n’ont pas pu être confirmées. Vous pouvez réessayer sans risque : gardez le panneau branché et appuyez sur « Réessayer »."
   },
   "journey": {

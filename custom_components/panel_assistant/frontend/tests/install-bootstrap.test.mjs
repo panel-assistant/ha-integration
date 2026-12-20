@@ -185,7 +185,7 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       assert.equal(node('retry').textContent, target.installer.tryAgain, 'the only error button matches the message: press Try again');
       const errorBefore = { ...calls };
       globalThis.location.search = '?lang=en'; handlers.get('languagechange')();
-      assert.equal(node('error-text').textContent, 'The connection to the panel dropped. Keep it plugged in and press Try again.');
+      assert.equal(node('error-text').textContent, 'The installer couldn’t complete this step with the panel. Keep it plugged in and press Try again.');
       assert.equal(node('retry').textContent, 'Try again');
       assert.match(node('support-log').textContent, /shell_timeout/);
       assert.deepEqual(calls, errorBefore);

@@ -92,9 +92,9 @@ test('the page offers one primary action per step and no consent checkboxes', ()
   }
 });
 
-test('uncertain ADB root access is distinct from connecting a different panel', () => {
+test('uncertain ADB root access is distinct from a mismatch in panel details', () => {
   assert.equal(ENGLISH_MESSAGES.errors[errorView('root_state_ambiguous')],
     "The installer couldn't verify root access over USB, so it stopped.");
   assert.equal(ENGLISH_MESSAGES.errors[errorView('target_changed')],
-    'A different panel was connected. Plug in the same panel and try again.');
+    'The panel details don’t match what the installer expected. Check that the original panel is connected, then try again.');
 });

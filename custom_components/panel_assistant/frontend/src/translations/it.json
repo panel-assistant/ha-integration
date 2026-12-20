@@ -122,15 +122,15 @@
   "errors": {
     "installErrorGeneric": "Si è verificato un problema. Lascia il pannello collegato e premi Riprova.",
     "installErrorUsbBusy": "Un’altra app sta usando la connessione USB. Chiudi le altre app che usano la connessione USB del pannello, poi premi Riprova.",
-    "installErrorBusy": "Il pannello è impegnato in un’altra installazione. Attendi un minuto, poi riprova.",
-    "installErrorStorage": "Questo browser non è riuscito a salvare l’avanzamento. Consenti a questo sito di memorizzare dati, poi riprova.",
-    "installErrorTarget": "È stato collegato un pannello diverso. Collega lo stesso pannello e riprova.",
+    "installErrorBusy": "Il programma di installazione è occupato. Attendi un minuto, poi riprova.",
+    "installErrorStorage": "Il programma di installazione non ha potuto salvare o usare i dati sullo stato di avanzamento dell’installazione in questo browser. Verifica che questo sito possa memorizzare dati, poi riprova.",
+    "installErrorTarget": "I dati del pannello non corrispondono a quelli previsti dal programma di installazione. Verifica che il pannello originale sia collegato, poi riprova.",
     "installErrorRootAmbiguous": "Il programma di installazione non ha potuto verificare l’accesso root tramite USB e quindi si è arrestato.",
-    "installErrorArtifact": "Non è stato possibile verificare il download dell’app. Torna a Home Assistant e ricomincia.",
-    "installErrorNotClean": "L’app è già presente su questo pannello. Aggiornala da Home Assistant.",
+    "installErrorArtifact": "Il programma di installazione non ha potuto verificare l’app. Torna a Home Assistant e ricomincia.",
+    "installErrorNotClean": "Il programma di installazione ha trovato l’app o tracce di un’installazione precedente su questo pannello. Controlla se il pannello è elencato in Home Assistant.",
     "installErrorIncompatible": "Questo pannello non può eseguire questa versione dell’app.",
-    "installErrorConnection": "La connessione al pannello si è interrotta. Lascialo collegato e premi Riprova.",
-    "installErrorHealth": "L’app è installata ma non si è ancora avviata. Attendi un momento, poi riprova.",
+    "installErrorConnection": "Il programma di installazione non ha potuto completare questo passaggio con il pannello. Lascia il pannello collegato e premi Riprova.",
+    "installErrorHealth": "Il programma di installazione non ha potuto confermare che l’app sia pronta. Attendi un momento, poi riprova.",
     "installErrorPermissions": "L’app è installata, ma non è stato possibile confermarne le autorizzazioni. Riprovare è sicuro: lascia il pannello collegato e premi Riprova."
   },
   "journey": {

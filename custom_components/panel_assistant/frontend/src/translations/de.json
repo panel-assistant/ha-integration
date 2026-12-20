@@ -122,15 +122,15 @@
   "errors": {
     "installErrorGeneric": "Etwas ist schiefgegangen. Lass das Panel angeschlossen und drücke „Erneut versuchen“.",
     "installErrorUsbBusy": "Eine andere App verwendet die USB-Verbindung. Schließe andere Apps, die die USB-Verbindung des Panels verwenden, und drücke dann „Erneut versuchen“.",
-    "installErrorBusy": "Das Panel ist mit einer anderen Installation beschäftigt. Warte eine Minute und versuche es dann erneut.",
-    "installErrorStorage": "Dieser Browser konnte den Fortschritt nicht speichern. Erlaube dieser Website, Daten zu speichern, und versuche es erneut.",
-    "installErrorTarget": "Ein anderes Panel wurde angeschlossen. Schließe dasselbe Panel an und versuche es erneut.",
+    "installErrorBusy": "Das Installationsprogramm ist beschäftigt. Warte eine Minute und versuche es dann erneut.",
+    "installErrorStorage": "Das Installationsprogramm konnte den Installationsfortschritt in diesem Browser nicht speichern oder verwenden. Prüfe, ob diese Website Daten speichern darf, und versuche es dann erneut.",
+    "installErrorTarget": "Die Angaben zum Panel stimmen nicht mit den Erwartungen des Installationsprogramms überein. Prüfe, ob das ursprüngliche Panel angeschlossen ist, und versuche es dann erneut.",
     "installErrorRootAmbiguous": "Das Installationsprogramm konnte den Root-Zugriff über USB nicht bestätigen und wurde deshalb beendet.",
-    "installErrorArtifact": "Die heruntergeladene App konnte nicht geprüft werden. Gehe zurück zu Home Assistant und beginne erneut.",
-    "installErrorNotClean": "Die App ist bereits auf diesem Panel. Aktualisiere sie über Home Assistant.",
+    "installErrorArtifact": "Das Installationsprogramm konnte die App nicht überprüfen. Gehe zurück zu Home Assistant und beginne von vorn.",
+    "installErrorNotClean": "Das Installationsprogramm hat auf diesem Panel die App oder Spuren einer früheren Installation gefunden. Prüfe, ob das Panel in Home Assistant aufgeführt ist.",
     "installErrorIncompatible": "Dieses Panel kann diese Version der App nicht ausführen.",
-    "installErrorConnection": "Die Verbindung zum Panel wurde unterbrochen. Lass es angeschlossen und drücke „Erneut versuchen“.",
-    "installErrorHealth": "Die App ist installiert, aber noch nicht gestartet. Warte einen Moment und versuche es dann erneut.",
+    "installErrorConnection": "Das Installationsprogramm konnte diesen Schritt mit dem Panel nicht abschließen. Lass das Panel angeschlossen und drücke „Erneut versuchen“.",
+    "installErrorHealth": "Das Installationsprogramm konnte nicht bestätigen, dass die App bereit ist. Warte einen Moment und versuche es dann erneut.",
     "installErrorPermissions": "Die App ist installiert, aber ihre Berechtigungen konnten nicht bestätigt werden. Ein erneuter Versuch ist sicher: Lass das Panel angeschlossen und drücke „Erneut versuchen“."
   },
   "journey": {

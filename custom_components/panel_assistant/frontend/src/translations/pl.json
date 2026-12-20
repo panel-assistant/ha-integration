@@ -122,15 +122,15 @@
   "errors": {
     "installErrorGeneric": "Coś poszło nie tak. Zostaw panel podłączony i naciśnij Spróbuj ponownie.",
     "installErrorUsbBusy": "Inna aplikacja używa połączenia USB. Zamknij inne aplikacje korzystające z połączenia USB panelu, a następnie naciśnij Spróbuj ponownie.",
-    "installErrorBusy": "Panel jest zajęty inną instalacją. Poczekaj minutę, a potem spróbuj ponownie.",
-    "installErrorStorage": "Przeglądarka nie mogła zapisać postępu. Zezwól tej stronie na zapisywanie danych, a potem spróbuj ponownie.",
-    "installErrorTarget": "Podłączono inny panel. Podłącz ten sam panel co wcześniej i spróbuj ponownie.",
+    "installErrorBusy": "Instalator jest zajęty. Poczekaj minutę, a potem spróbuj ponownie.",
+    "installErrorStorage": "Instalator nie mógł zapisać lub wykorzystać danych o postępie instalacji w tej przeglądarce. Sprawdź, czy ta witryna może zapisywać dane, a potem spróbuj ponownie.",
+    "installErrorTarget": "Dane panelu nie zgadzają się z tym, czego oczekiwał instalator. Sprawdź, czy podłączony jest ten sam panel co wcześniej, a potem spróbuj ponownie.",
     "installErrorRootAmbiguous": "Instalator nie mógł zweryfikować dostępu root przez USB, dlatego się zatrzymał.",
-    "installErrorArtifact": "Nie udało się sprawdzić pobranej aplikacji. Wróć do Home Assistant i zacznij od nowa.",
-    "installErrorNotClean": "Ten panel ma już aplikację. Zamiast instalować, zaktualizuj ją z Home Assistant.",
+    "installErrorArtifact": "Instalator nie mógł zweryfikować aplikacji. Wróć do Home Assistant i zacznij od nowa.",
+    "installErrorNotClean": "Instalator znalazł na tym panelu aplikację lub ślady poprzedniej instalacji. Sprawdź, czy panel jest na liście w Home Assistant.",
     "installErrorIncompatible": "Ten panel nie może uruchomić tej wersji aplikacji.",
-    "installErrorConnection": "Połączenie z panelem zostało przerwane. Zostaw go podłączonego i naciśnij Spróbuj ponownie.",
-    "installErrorHealth": "Aplikacja jest zainstalowana, ale jeszcze się nie uruchomiła. Poczekaj chwilę, a potem spróbuj ponownie.",
+    "installErrorConnection": "Instalator nie mógł ukończyć tego kroku z panelem. Zostaw panel podłączony i naciśnij Spróbuj ponownie.",
+    "installErrorHealth": "Instalator nie mógł potwierdzić, że aplikacja jest gotowa. Poczekaj chwilę, a potem spróbuj ponownie.",
     "installErrorPermissions": "Aplikacja jest zainstalowana, ale nie udało się potwierdzić jej uprawnień. Ponowna próba jest bezpieczna: zostaw panel podłączony i naciśnij Spróbuj ponownie."
   },
   "journey": {

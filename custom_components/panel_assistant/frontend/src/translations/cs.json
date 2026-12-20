@@ -122,15 +122,15 @@
   "errors": {
     "installErrorGeneric": "Něco se pokazilo. Nechte panel připojený a stiskněte Zkusit znovu.",
     "installErrorUsbBusy": "Připojení USB používá jiná aplikace. Zavřete ostatní aplikace používající připojení USB panelu a poté stiskněte Zkusit znovu.",
-    "installErrorBusy": "Panel je zaneprázdněný jinou instalací. Počkejte minutu a pak to zkuste znovu.",
-    "installErrorStorage": "Tento prohlížeč nedokázal uložit průběh. Povolte tomuto webu ukládání dat a pak to zkuste znovu.",
-    "installErrorTarget": "Byl připojen jiný panel. Připojte stejný panel a zkuste to znovu.",
+    "installErrorBusy": "Instalační program je zaneprázdněný. Počkejte minutu a pak to zkuste znovu.",
+    "installErrorStorage": "Instalační program nedokázal v tomto prohlížeči uložit nebo použít údaje o průběhu instalace. Zkontrolujte, zda tento web může ukládat data, a pak to zkuste znovu.",
+    "installErrorTarget": "Údaje o panelu neodpovídají tomu, co instalační program očekával. Zkontrolujte, zda je připojen původní panel, a pak to zkuste znovu.",
     "installErrorRootAmbiguous": "Instalační program nedokázal ověřit přístup uživatele root přes USB, a proto se zastavil.",
-    "installErrorArtifact": "Staženou aplikaci se nepodařilo ověřit. Vraťte se do Home Assistant a začněte znovu.",
-    "installErrorNotClean": "Tento panel už aplikaci má. Aktualizujte ji z Home Assistant.",
+    "installErrorArtifact": "Instalační program nedokázal ověřit aplikaci. Vraťte se do Home Assistant a začněte znovu.",
+    "installErrorNotClean": "Instalační program na tomto panelu našel aplikaci nebo pozůstatky předchozí instalace. Zkontrolujte, zda je panel uveden v seznamu v Home Assistant.",
     "installErrorIncompatible": "Tento panel nedokáže spustit tuto verzi aplikace.",
-    "installErrorConnection": "Spojení s panelem se přerušilo. Nechte ho připojený a stiskněte Zkusit znovu.",
-    "installErrorHealth": "Aplikace je nainstalovaná, ale ještě se nespustila. Chvíli počkejte a pak to zkuste znovu.",
+    "installErrorConnection": "Instalační program nedokázal dokončit tento krok s panelem. Nechte panel připojený a stiskněte Zkusit znovu.",
+    "installErrorHealth": "Instalační program nedokázal potvrdit, že je aplikace připravená. Chvíli počkejte a pak to zkuste znovu.",
     "installErrorPermissions": "Aplikace je nainstalovaná, ale její oprávnění se nepodařilo ověřit. Zkusit to znovu je bezpečné: nechte panel připojený a stiskněte Zkusit znovu."
   },
   "journey": {

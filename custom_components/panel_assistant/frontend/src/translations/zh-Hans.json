@@ -122,15 +122,15 @@
   "errors": {
     "installErrorGeneric": "发生了错误。请保持面板连接，然后点击“重试”。",
     "installErrorUsbBusy": "另一个应用正在使用 USB 连接。请关闭其他使用面板 USB 连接的应用，然后点击“重试”。",
-    "installErrorBusy": "面板正在进行另一项安装。请等待一分钟后重试。",
-    "installErrorStorage": "此浏览器无法保存进度。请允许此网站存储数据，然后重试。",
-    "installErrorTarget": "连接了另一个面板。请连接原来的面板后重试。",
+    "installErrorBusy": "安装程序正忙。请等待一分钟，然后重试。",
+    "installErrorStorage": "安装程序无法在此浏览器中保存或使用安装进度。请检查此网站是否可以存储数据，然后重试。",
+    "installErrorTarget": "面板信息与安装程序的预期不符。请检查连接的是否为原来的面板，然后重试。",
     "installErrorRootAmbiguous": "安装程序无法通过 USB 验证 root 权限，因此已停止运行。",
-    "installErrorArtifact": "无法校验下载的应用。请返回 Home Assistant 重新开始。",
-    "installErrorNotClean": "此面板上已有该应用。请通过 Home Assistant 更新。",
+    "installErrorArtifact": "安装程序无法验证应用。请返回 Home Assistant，重新开始。",
+    "installErrorNotClean": "安装程序在此面板上找到了应用或之前安装留下的痕迹。请检查 Home Assistant 中是否列出了此面板。",
     "installErrorIncompatible": "此面板无法运行此版本的应用。",
-    "installErrorConnection": "与面板的连接已中断。请保持面板连接，然后点击“重试”。",
-    "installErrorHealth": "应用已安装，但尚未启动。请稍候再重试。",
+    "installErrorConnection": "安装程序无法在此面板上完成此步骤。请保持面板连接，然后点击“重试”。",
+    "installErrorHealth": "安装程序无法确认应用是否已就绪。请稍等片刻，然后重试。",
     "installErrorPermissions": "应用已安装，但无法确认其权限。可以放心重试：请保持面板连接，然后点击“重试”。"
   },
   "journey": {

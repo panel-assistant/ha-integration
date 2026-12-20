@@ -122,15 +122,15 @@
   "errors": {
     "installErrorGeneric": "Er ging iets mis. Laat het paneel aangesloten en druk op Opnieuw proberen.",
     "installErrorUsbBusy": "Een andere app gebruikt de USB-verbinding. Sluit andere apps die de USB-verbinding van het paneel gebruiken en druk daarna op Opnieuw proberen.",
-    "installErrorBusy": "Het paneel is bezig met een andere installatie. Wacht een minuut en probeer het opnieuw.",
-    "installErrorStorage": "Deze browser kon de voortgang niet opslaan. Sta toe dat deze site gegevens opslaat en probeer het opnieuw.",
-    "installErrorTarget": "Er is een ander paneel aangesloten. Sluit hetzelfde paneel aan en probeer het opnieuw.",
+    "installErrorBusy": "Het installatieprogramma is bezig. Wacht een minuut en probeer het dan opnieuw.",
+    "installErrorStorage": "Het installatieprogramma kon de voortgang van de installatie in deze browser niet opslaan of gebruiken. Controleer of deze site gegevens mag opslaan en probeer het dan opnieuw.",
+    "installErrorTarget": "De gegevens van het paneel komen niet overeen met wat het installatieprogramma verwachtte. Controleer of het oorspronkelijke paneel is aangesloten en probeer het dan opnieuw.",
     "installErrorRootAmbiguous": "Het installatieprogramma kon de roottoegang via USB niet verifiëren en is daarom gestopt.",
-    "installErrorArtifact": "De app-download kon niet worden gecontroleerd. Ga terug naar Home Assistant en begin opnieuw.",
-    "installErrorNotClean": "De app staat al op dit paneel. Werk de app in plaats daarvan bij vanuit Home Assistant.",
+    "installErrorArtifact": "Het installatieprogramma kon de app niet verifiëren. Ga terug naar Home Assistant en begin opnieuw.",
+    "installErrorNotClean": "Het installatieprogramma heeft de app of sporen van een eerdere installatie op dit paneel gevonden. Controleer of het paneel in Home Assistant staat.",
     "installErrorIncompatible": "Dit paneel kan deze versie van de app niet uitvoeren.",
-    "installErrorConnection": "De verbinding met het paneel is verbroken. Laat het aangesloten en druk op Opnieuw proberen.",
-    "installErrorHealth": "De app is geïnstalleerd, maar nog niet gestart. Wacht even en probeer het opnieuw.",
+    "installErrorConnection": "Het installatieprogramma kon deze stap met het paneel niet voltooien. Laat het paneel aangesloten en druk op Opnieuw proberen.",
+    "installErrorHealth": "Het installatieprogramma kon niet bevestigen dat de app klaar is voor gebruik. Wacht even en probeer het dan opnieuw.",
     "installErrorPermissions": "De app is geïnstalleerd, maar de machtigingen konden niet worden bevestigd. Opnieuw proberen is veilig: laat het paneel aangesloten en druk op Opnieuw proberen."
   },
   "journey": {
