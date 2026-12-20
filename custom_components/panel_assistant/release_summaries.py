@@ -45,6 +45,12 @@ def full_notes_url(version: str) -> str:
     )
 
 
+def discussion_link(version: str) -> str:
+    """Link the update dialog to the release announcement."""
+    url = URL("https://panel-assistant.io/go/discuss").with_query(v=version)
+    return f"[Discuss this release]({url})"
+
+
 def _valid_summaries(document: Any) -> dict[str, str] | None:
     """Bounded tag-to-summary pairs, or None for a document of another shape."""
     if not isinstance(document, dict) or document.get("schema") != 1:
@@ -198,7 +204,10 @@ async def async_release_notes(
     else:
         notes = "\n\n".join(f"## {version}\n\n{text}" for version, text in releases)
     link = full_notes_url(offered)
-    if link in notes:
-        return notes
-    more = f"[Full release notes]({link})"
-    return f"{notes}\n\n{more}" if notes else more
+    discussion = discussion_link(offered)
+    parts = [notes] if notes else []
+    if link not in notes:
+        parts.append(f"[Full release notes]({link})")
+    if discussion not in notes:
+        parts.append(discussion)
+    return "\n\n".join(parts)

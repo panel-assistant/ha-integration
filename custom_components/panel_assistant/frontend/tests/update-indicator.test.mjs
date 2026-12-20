@@ -173,6 +173,21 @@ test('a build waiting for a restart shows both builds and restarts only after a 
   assert.equal(visible($), false, 'the build is running: nothing to say');
 });
 
+test('discussion follows the offered version even without store notes and clears on restart', async () => {
+  const hass = withStore(fakeHass());
+  const { panel, $ } = await open(hass);
+  const discuss = $('#update-discuss');
+  assert.equal(discuss.hidden, false);
+  assert.equal(discuss.getAttribute('href'), 'https://panel-assistant.io/go/discuss?v=1.1.0');
+  changed(panel, hass, { [STORE_ID]: storeState('on', { latest_version: 'v1.2.0-rc.1+42', release_url: null }) });
+  assert.equal($('#update-link').hidden, true);
+  assert.equal(discuss.hidden, false);
+  assert.equal(discuss.getAttribute('href'), 'https://panel-assistant.io/go/discuss?v=1.2.0-rc.1%2B42');
+  await pending(hass);
+  assert.equal(discuss.hidden, true);
+  assert.equal(discuss.getAttribute('href'), null);
+});
+
 test('a store release shows its version, notes and Home Assistant\'s own update dialog', async () => {
   markup.length = 0;
   const hass = withStore(fakeHass());
@@ -250,7 +265,7 @@ test('a hover opens the card for a moment; a click keeps it open and Escape clos
 
 test('every indicator string renders, in the owner\'s language', async () => {
   const seen = new Set();
-  const read = $ => { for (const id of ['#update-title', '#update-detail', '#update-link', '#update-prerelease', '#update-store-link', '#update-action', '#update-cancel', '#update-restart']) seen.add($(id).textContent); seen.add($('#update-button').getAttribute('aria-label')); };
+  const read = $ => { for (const id of ['#update-title', '#update-detail', '#update-link', '#update-discuss', '#update-prerelease', '#update-store-link', '#update-action', '#update-cancel', '#update-restart']) seen.add($(id).textContent); seen.add($('#update-button').getAttribute('aria-label')); };
   const restart = withStore(fakeHass(), storeState('off'));
   const one = await open(restart);
   await pending(restart);

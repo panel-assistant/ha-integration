@@ -206,7 +206,9 @@ def test_a_summary_with_its_own_link_is_shown_as_published(
     with patch.object(
         rs, "_async_summaries", AsyncMock(return_value={"v" + offered: own})
     ):
-        assert asyncio.run(rs.async_release_notes(None, offered)) == own
+        notes = asyncio.run(rs.async_release_notes(None, offered))
+    assert notes.count(rs.full_notes_url(offered)) == 1
+    assert notes.startswith(own)
 
 
 @given(

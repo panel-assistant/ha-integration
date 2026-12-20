@@ -41,7 +41,7 @@ export const UPDATE_CSS = `
       #update-pop .pbtn,#update-pop a{font-size:.875rem}
       [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}`;
 
-export const UPDATE_MARKUP = `<span id="update" hidden><button id="update-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="update-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="update-icon"/></svg><span id="update-dot"></span></button><div id="update-pop" role="dialog" aria-labelledby="update-title" hidden><p id="update-title"></p><p id="update-detail"></p><ul id="update-notes"></ul><div id="update-store" hidden><p id="update-prerelease"></p><a id="update-store-link"></a></div><div id="update-actions"><a id="update-link" target="_blank" rel="noopener"></a><button id="update-action" class="pbtn primary" type="button"></button></div><div id="update-confirm" hidden><button id="update-cancel" class="pbtn" type="button"></button><button id="update-restart" class="pbtn primary" type="button"></button></div></div></span>`;
+export const UPDATE_MARKUP = `<span id="update" hidden><button id="update-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="update-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="update-icon"/></svg><span id="update-dot"></span></button><div id="update-pop" role="dialog" aria-labelledby="update-title" hidden><p id="update-title"></p><p id="update-detail"></p><ul id="update-notes"></ul><div id="update-store" hidden><p id="update-prerelease"></p><a id="update-store-link"></a></div><div id="update-actions"><a id="update-link" target="_blank" rel="noopener"></a><a id="update-discuss" target="_blank" rel="noopener"></a><button id="update-action" class="pbtn primary" type="button"></button></div><div id="update-confirm" hidden><button id="update-cancel" class="pbtn" type="button"></button><button id="update-restart" class="pbtn primary" type="button"></button></div></div></span>`;
 
 const version = value => typeof value === 'string' && VERSION.test(value) ? value : null;
 // A store may show a release tag with its leading v (v1.0.4) where the manifest says 1.0.4.
@@ -218,6 +218,11 @@ export class UpdateIndicator {
     link.textContent = messages.updateNotes;
     link.hidden = state.kind !== 'update' || !state.releaseUrl;
     if (!link.hidden) link.setAttribute('href', state.releaseUrl); else link.removeAttribute('href');
+    const discuss = $('update-discuss');
+    discuss.textContent = messages.updateDiscuss;
+    discuss.hidden = state.kind !== 'update';
+    if (discuss.hidden) discuss.removeAttribute('href');
+    else discuss.setAttribute('href', `https://panel-assistant.io/go/discuss?v=${encodeURIComponent(state.latest.replace(/^v/i, ''))}`);
     const action = $('update-action');
     action.textContent = state.kind === 'restart' ? messages.updateRestart : messages.updateInstall;
     action.hidden = state.kind === 'status' || (state.kind === 'update' && state.installing);
