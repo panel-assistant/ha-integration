@@ -85,6 +85,7 @@ from .update_offer import stable_retry_artifact
 
 if TYPE_CHECKING:
     from .release import ReleaseArtifact
+    from .renderer_order import RendererChoice
     from .repairs_failure import UnprovenAppBuild
     from .update import HaPaneldUpdateEntity
 
@@ -181,6 +182,11 @@ class PanelUpdates:
         for entity in list(self._entities.values()):
             entity.set_auto_update(enabled)
         self.poke()
+
+    def offered_choice(self, entry_id: str) -> RendererChoice | None:
+        """Return the active entity's update choice, if one is available."""
+        entity = self._entities.get(entry_id)
+        return entity.offered_choice() if entity else None
 
     @callback
     def add(self, entry_id: str, entity: HaPaneldUpdateEntity) -> None:

@@ -23,7 +23,7 @@ from .install_artifacts import (
     _verify_directory_binding,
     _verify_private_directory,
 )
-from .release import ReleaseArtifact
+from .release import _MAX_RENDERER_APK_BYTES, ReleaseArtifact
 
 
 def _directory(hass: HomeAssistant) -> str:
@@ -65,7 +65,7 @@ def _read_artifact(directory: str, bundle_id: str, expected: InstallArtifact) ->
         expected.job_id != bundle_id
         or expected.path != str(Path(directory, name))
         or isinstance(expected.size, bool)
-        or not 1 <= expected.size <= 64 * 1024 * 1024
+        or not 1 <= expected.size <= _MAX_RENDERER_APK_BYTES
     ):
         raise ArtifactCustodyError(ArtifactErrorCode.READY_INVALID)
     directory_fd = _verify_private_directory(directory, create=False)

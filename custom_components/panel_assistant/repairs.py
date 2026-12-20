@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-from dataclasses import asdict
 from functools import partial
 from typing import Any
 from urllib.parse import urlencode
@@ -57,7 +56,12 @@ from .install_executor import async_get_install_executor
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
 from .panel_operations import claim_panel_operation, release_panel_operation
-from .release import ReleaseArtifact, ReleaseResolutionError, is_feed_build_tag
+from .release import (
+    ReleaseArtifact,
+    ReleaseResolutionError,
+    artifact_record,
+    is_feed_build_tag,
+)
 from .release_catalog import async_resolve_install_choice
 from .repairs_failure import (
     ISSUE_ADB_AUTHORIZATION,
@@ -80,6 +84,7 @@ from .repairs_failure import (
     requires_app_completion_proof,
     saved_apk_update,
     saved_panel_install_reason,
+    saved_target_renderer,
     update_failure_entry_id,
     updates_reached,
 )
@@ -1040,7 +1045,11 @@ class InstallerFailureFlow(RepairsFlow):
             ):
                 if previous.get("webview_pending"):
                     return "retry_cannot_prove_safe"
-                if requires_app_completion_proof(self.hass, self.issue_id, previous):
+                # An identical version label can belong to the other APK.
+                if (
+                    requires_app_completion_proof(self.hass, self.issue_id, previous)
+                    or saved_target_renderer(previous.get("artifact")) is not None
+                ):
                     entry = self.hass.config_entries.async_get_entry(entry_id)
                     coordinator = getattr(
                         getattr(entry, "runtime_data", None), "coordinator", None
@@ -1090,12 +1099,23 @@ class InstallerFailureFlow(RepairsFlow):
                     current = await async_resolve_install_choice(self.hass, tag)
                 except ReleaseResolutionError as err:
                     raise RetrySafetyHold("retry_release_changed") from err
-                if json.dumps(asdict(current), sort_keys=True) != json.dumps(
+                # Retry only the approved digest, even if the release now
+                # advertises additional renderer builds.
+                current = next(
+                    (
+                        candidate
+                        for candidate in current.variants
+                        if candidate.sha256 == saved_artifact.get("sha256")
+                    ),
+                    current,
+                )
+                if json.dumps(artifact_record(current), sort_keys=True) != json.dumps(
                     saved_artifact, sort_keys=True
                 ):
                     raise RetrySafetyHold("retry_release_changed")
-                if not is_feed_build_tag(tag):
-                    pin = (entry_id, current)
+                # One feed version can identify several APKs. Keep the exact
+                # reviewed artifact through the update service as well.
+                pin = (entry_id, current)
             service_data = {"entity_id": entity_id}
             # Stable-only update entities accept their authenticated current
             # offer through HA's versionless install service.
@@ -1103,7 +1123,7 @@ class InstallerFailureFlow(RepairsFlow):
             # one; a stable-only entity installs its current offer instead.
             if (
                 not current_retry
-                and pin is None
+                and (pin is None or is_feed_build_tag(pin[1].tag))
                 and isinstance(target, str)
                 and (
                     state is None

@@ -208,16 +208,20 @@ test('picker default never invents prerelease consent when running PA policy cha
     });
   };
   try {
-    send('ready', { webviewAdmit: 1 });
+    send('ready', { webviewAdmit: 1, rendererAdmit: 1 });
     await tick(); await tick();
     assert.equal(posts[0].type, 'ha-paneld/usb-bundle');
     assert.equal(posts[0].bundle.tag, rc.tag);
     send('verified');
     await tick();
+    const panel = { model: 'test', device: 'test', abis: ['arm64-v8a'], sdk: 30,
+      available_bytes: null, discovery_id: null, legacy_discovery_id: null };
+    send('renderer', { requestId: 'e'.repeat(32), panel });
+    await tick(); await tick();
     testing = false;
     send('admission', { requestId: 'c'.repeat(32), tag: rc.tag, apkSha256: 'b'.repeat(64) });
     await tick(); await tick();
-    assert.deepEqual(requests, [{}, {}]);
+    assert.deepEqual(requests, [{}, { panel }, { panel }]);
     assert.equal(posts.at(-1).type, 'ha-paneld/usb-admission-result');
     assert.equal(posts.at(-1).admitted, false);
   } finally {
@@ -298,7 +302,7 @@ test('the page says the install is finished once the installer hands the panel o
   f.element('start').listeners.click();
   const nonce = new URLSearchParams(opened.hash.slice(1)).get('nonce');
   const send = data => { for (const listener of listeners) listener({ source: child, origin: 'https://installer.example', data: { nonce, ...data } }); };
-  send({ type: 'ha-paneld/usb-ready', webviewAdmit: 1 });
+  send({ type: 'ha-paneld/usb-ready', webviewAdmit: 1, rendererAdmit: 1 });
   await tick(); await tick();
   send({ type: 'ha-paneld/usb-verified' });
   await tick(); await tick();
@@ -340,7 +344,7 @@ test('a replaced install\'s late handover answer does not report the new one fin
   f.element('start').listeners.click();
   const nonce = new URLSearchParams(opened.hash.slice(1)).get('nonce');
   const send = data => { for (const listener of listeners) listener({ source: child, origin: 'https://installer.example', data: { nonce, ...data } }); };
-  send({ type: 'ha-paneld/usb-ready', webviewAdmit: 1 });
+  send({ type: 'ha-paneld/usb-ready', webviewAdmit: 1, rendererAdmit: 1 });
   await tick(); await tick();
   send({ type: 'ha-paneld/usb-verified' });
   await tick(); await tick();

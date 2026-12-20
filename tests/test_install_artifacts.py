@@ -1145,7 +1145,7 @@ async def test_reconcile_rejects_unsafe_metadata_before_deletion(
         unsafe.write_bytes(b"unsafe")
         unsafe.chmod(0o644 if unsafe_metadata == "mode" else 0o600)
         if unsafe_metadata == "oversized":
-            os.truncate(unsafe, install_artifacts._MAX_APK_BYTES + 1)
+            os.truncate(unsafe, install_artifacts._MAX_RENDERER_APK_BYTES + 1)
 
     with pytest.raises(ArtifactCustodyError) as captured:
         await async_reconcile_install_artifacts(fake_hass, set())
@@ -1869,3 +1869,41 @@ def test_cleanup_io_failures_are_stable(
     with pytest.raises(ArtifactCustodyError) as captured:
         install_artifacts._remove_owned_files(str(directory), _JOB_ID, False)
     assert captured.value.code is ArtifactErrorCode.IO_FAILED
+
+
+async def test_large_renderer_download_and_cleanup(fake_hass: _FakeHass) -> None:
+    """Cross the default APK limit with an ABI-specific signed descriptor."""
+    from custom_components.panel_assistant.app_identity import (
+        LAUNCH_COMPONENTS,
+        PACKAGE_ID,
+    )
+
+    chunks = [b"x" * (1024 * 1024)] * 65
+    digest = hashlib.sha256()
+    for chunk in chunks:
+        digest.update(chunk)
+    size = sum(map(len, chunks))
+    default = _release()
+    assert default.descriptor
+    name = "ha-paneld-v1.2.3-arm64-v8a.gecko.bin"
+    descriptor = replace(
+        default.descriptor,
+        package_id=PACKAGE_ID,
+        launch_component=LAUNCH_COMPONENTS[PACKAGE_ID][0],
+        supported_abis=("arm64-v8a",),
+        apk_name=name,
+        apk_size=size,
+        apk_sha256=digest.hexdigest(),
+    )
+    url = _APK_URL.replace(_APK_NAME, name)
+    selected = _release(
+        apk_name=name, apk_url=url, descriptor=descriptor, sha256=digest.hexdigest()
+    )
+    response = _FakeResponse(body=chunks, declared_length=size, url=URL(url))
+    ready = await async_download_install_artifact(
+        fake_hass, FakeSession([response]), selected, _JOB_ID
+    )
+    assert ready.size == size
+    assert ready.sha256 == digest.hexdigest()
+    await async_reconcile_install_artifacts(fake_hass, set())
+    assert not await asyncio.to_thread(Path(ready.path).exists)

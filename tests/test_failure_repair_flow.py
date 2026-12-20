@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, replace
+from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -29,6 +29,7 @@ from custom_components.panel_assistant.const import (
     update_unique_id,
 )
 from custom_components.panel_assistant.install_jobs import InstallJobManager
+from custom_components.panel_assistant.release import artifact_record
 from custom_components.panel_assistant.repairs_failure import (
     RetrySafetyHold,
     async_clear_update_failure_if_installed,
@@ -342,7 +343,7 @@ async def test_update_retry_preserves_saved_feed_artifact_across_storage_reload(
         entry.title,
         "0.9.7-rc4 build 102",
         RuntimeError("staging failed"),
-        artifact=asdict(original),
+        artifact=artifact_record(original),
     )
     issue = next(
         item
@@ -441,7 +442,7 @@ async def test_superseded_update_repair_retries_current_offer(
         entry.title,
         "0.9.7-rc4 build 102",
         RuntimeError("staging failed"),
-        artifact=asdict(old),
+        artifact=artifact_record(old),
     )
     issue_id = next(
         issue_id for (domain, issue_id) in ir.async_get(hass).issues if domain == DOMAIN

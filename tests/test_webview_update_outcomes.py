@@ -614,6 +614,34 @@ def _app_current(entity: Any, document: dict[str, Any] | None) -> None:
     )
 
 
+@pytest.mark.parametrize("engine", ["webview", "gecko"])
+async def test_provider_install_after_failed_app_transfer(
+    hass: HomeAssistant, engine: str
+) -> None:
+    entity, _, entry, issue = _native(hass)
+    renderer = {"renderer": {"engine": engine, "version": "151.0"}}
+
+    async def manage(_hass: Any, _session: Any, operation: str, **_: Any) -> Any:
+        if operation == "webview.observe":
+            return observation() | renderer
+        return observation("installed", eligible=False) | renderer
+
+    deliver = entity._delivery.async_deliver_build
+    deliver.side_effect = RuntimeError("transfer interrupted")
+    with pytest.raises((RuntimeError, HomeAssistantError)):
+        await _install(hass, entity, entry, manage)
+    deliver.assert_awaited_once()
+    deliver.reset_mock()
+    _app_current(entity, observation() | renderer)
+    assert entity.latest_version.endswith(" + WebView")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue) is not None
+    await _install(hass, entity, entry, manage)
+    deliver.assert_not_awaited()
+    pending = engine == "gecko"
+    assert (ir.async_get(hass).async_get_issue(DOMAIN, issue) is not None) is pending
+    assert bool(await async_failure_events(hass, issue)) is pending
+
+
 async def test_app_updated_first_is_offered_the_webview_alone(
     hass: HomeAssistant,
 ) -> None:

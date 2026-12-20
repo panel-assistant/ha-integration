@@ -6,7 +6,7 @@ import asyncio
 import secrets
 from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from time import monotonic
 from typing import Any
@@ -21,7 +21,13 @@ from .browser_artifacts import (
 )
 from .build_feed import FeedInstallBundle
 from .install_artifacts import InstallArtifact
-from .release import _MAX_APK_BYTES, InstallReleaseBundle
+from .install_renderer import InstallPanel
+from .release import (
+    _MAX_APK_BYTES,
+    _MAX_RENDERER_APK_BYTES,
+    InstallReleaseBundle,
+    ReleaseArtifact,
+)
 from .release_catalog import async_resolve_install_bundle_choice
 from .update_policy import build_allowed, prereleases_allowed
 
@@ -54,6 +60,7 @@ class BrowserReleaseRecord:
     id: str
     bundle: InstallReleaseBundle | FeedInstallBundle
     artifact: InstallArtifact
+    default_release: ReleaseArtifact | None = None
 
 
 @dataclass(slots=True)
@@ -131,7 +138,11 @@ class BrowserReleaseCache:
             await self._cleanup(min(idle)[2])
 
     async def async_prepare(
-        self, user_id: str, *, rc_tag: str | None = None
+        self,
+        user_id: str,
+        *,
+        rc_tag: str | None = None,
+        panel: InstallPanel | None = None,
     ) -> BrowserReleaseRecord:
         """Return a cached selection or prepare one without queuing downloads."""
         self._check_available()
@@ -148,7 +159,10 @@ class BrowserReleaseCache:
                     allow_prerelease=prereleases_allowed() or rc_tag is not None,
                 )
             ):
-                return entry.record
+                default = entry.record.default_release or entry.record.bundle.artifact
+                selected = panel.select(self._hass, default) if panel else default
+                if selected.sha256 == entry.record.bundle.artifact.sha256:
+                    return entry.record
         if self._busy:
             raise BrowserReleaseCacheError(BrowserReleaseCacheErrorCode.BUSY)
         self._busy = True
@@ -174,15 +188,23 @@ class BrowserReleaseCache:
             while reservation in self._entries:
                 reservation = secrets.token_hex(16)
             bundle = await async_resolve_install_bundle_choice(self._hass, rc_tag)
+            default = bundle.artifact
+            if panel:
+                bundle = replace(bundle, artifact=panel.select(self._hass, default))
             descriptor = bundle.artifact.descriptor
-            if descriptor is None or not 0 < descriptor.apk_size <= _MAX_APK_BYTES:
+            limit = (
+                _MAX_RENDERER_APK_BYTES
+                if bundle.artifact.renderer_manifest
+                else _MAX_APK_BYTES
+            )
+            if descriptor is None or not 0 < descriptor.apk_size <= limit:
                 raise BrowserReleaseCacheError(
                     BrowserReleaseCacheErrorCode.PREPARE_FAILED
                 )
             artifact = await async_download_browser_artifact(
                 self._hass, self._session, bundle.artifact, reservation
             )
-            record = BrowserReleaseRecord(reservation, bundle, artifact)
+            record = BrowserReleaseRecord(reservation, bundle, artifact, default)
             self._entries[reservation] = _Entry(
                 record, user_id, rc_tag, monotonic() + _TTL_SECONDS
             )

@@ -1,6 +1,5 @@
 """The native Repair stays usable when HA cannot save its update report."""
 
-from dataclasses import asdict
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -12,6 +11,7 @@ from homeassistant.helpers.translation import async_get_translations
 from custom_components.panel_assistant import repairs
 from custom_components.panel_assistant.build_feed import feed_release_artifact
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.release import artifact_record
 from custom_components.panel_assistant.repairs_failure import (
     _failure_store,
     async_record_update_failure,
@@ -51,7 +51,7 @@ async def test_read_only_update_report_keeps_repair_and_support_report_available
         "Test panel",
         build.label,
         PanelInstallFailureError("Test panel", "no_space", "Panel storage was full"),
-        artifact=asdict(artifact),
+        artifact=artifact_record(artifact),
     )
     issue_id = panel_failure_issue_id("update:entry-id")
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)

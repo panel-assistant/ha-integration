@@ -1,3 +1,4 @@
+import { apkLimit } from './release-identity.mjs';
 import {parseStagedFile, StagingError} from './staging-contract.mjs';
 import { hex } from './shared.mjs';
 
@@ -8,7 +9,7 @@ export async function verifyStagedPrefix(body, nonce, jobId, release) {
   const fail = () => {throw new StagingError('staged_prefix_mismatch');};
   if (release?.kind !== 'authenticated-apk-bytes' || !(release.apk instanceof Blob)) fail();
   const size = Object.getOwnPropertyDescriptor(Blob.prototype, 'size').get.call(release.apk);
-  if (size !== release.descriptor?.apkSize || size < 1 || size > 67108864) fail();
+  if (size !== release.descriptor?.apkSize || size < 1 || size > apkLimit(release.descriptor)) fail();
   const observed = parseStagedFile(body, nonce, jobId);
   if (observed.size > size) fail();
   const prefix = Blob.prototype.slice.call(release.apk, 0, observed.size);

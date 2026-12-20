@@ -23,7 +23,6 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
-from dataclasses import asdict
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -54,7 +53,7 @@ from custom_components.panel_assistant.panel_operations import (
     panel_operation_active,
     release_panel_operation,
 )
-from custom_components.panel_assistant.release import ReleaseArtifact
+from custom_components.panel_assistant.release import ReleaseArtifact, artifact_record
 from custom_components.panel_assistant.repairs_failure import (
     _failure_store,
     async_clear_failure,
@@ -339,7 +338,7 @@ class Panel:
             self.entry.title,
             TARGET,
             RuntimeError("The app is installed; its WebView update is unfinished"),
-            artifact=asdict(APK),
+            artifact=artifact_record(APK),
             webview_pending=True,
             app_verified=True,
         )
@@ -384,7 +383,7 @@ class Panel:
             self.entry.title,
             TARGET,
             PanelInstallFailureError(self.entry.title, "no_space", "No space left"),
-            artifact=asdict(APK),
+            artifact=artifact_record(APK),
         )
         await self.settle()
 
@@ -1472,7 +1471,7 @@ async def test_an_apk_proof_never_confirms_another_update_build(panel: Panel) ->
         panel.entry.title,
         TARGET,
         RuntimeError("The app is installed; its WebView update is unfinished"),
-        artifact=asdict(APK),
+        artifact=artifact_record(APK),
         webview_pending=True,
         app_verified=True,
     )
@@ -1516,7 +1515,7 @@ async def test_an_apk_proof_never_confirms_a_later_update_build(panel: Panel) ->
         panel.entry.title,
         TARGET,
         RuntimeError("The app is installed; its WebView update is unfinished"),
-        artifact=asdict(APK),
+        artifact=artifact_record(APK),
         webview_pending=True,
         app_verified=True,
     )

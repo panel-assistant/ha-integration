@@ -22,6 +22,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.json import prepare_save_json
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import UNDEFINED, UndefinedType
 from homeassistant.util.file import WriteError
 
 from .app_identity import PACKAGE_ID, reports_package
@@ -39,8 +40,8 @@ from .const import CONF_DEVICE_SETUP_AWAITS, CONF_TRANSPORT_USER_ID, DOMAIN, hel
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
 from .panel_operations import panel_operation_active
-from .release import is_install_release_tag
-from .status import PanelStatus, home_ui_allows
+from .release import artifact_record, is_install_release_tag, renderer_for_abis
+from .status import PanelStatus, home_ui_allows, running_renderer
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, session_manages
 from .transport_sessions import async_manage as async_observe_management
@@ -822,7 +823,7 @@ async def async_record_apk_submission(
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
         "address": address,
         "target_version": target_version,
-        "artifact": asdict(artifact),
+        "artifact": artifact_record(artifact),
         "entry_id": entry_id,
         "reason": "The APK submission still needs verification",
         "apk_submission": True,
@@ -1165,6 +1166,7 @@ def requires_app_completion_proof(
             event.get("apk_submission") is True
             or _verified_app_bundle(event)
             or saved_panel_install_reason(event) is not None
+            or saved_target_renderer(event.get("artifact")) == "gecko"
         )
     )
 
@@ -1189,6 +1191,13 @@ def _saved_target_code(target: str, artifact: object) -> int | None:
     ):
         return code
     return parse_build_request(target)
+
+
+def saved_target_renderer(artifact: object) -> str | None:
+    """A staging failure can name either APK before a submission is saved."""
+    descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
+    abis = descriptor.get("supported_abis") if isinstance(descriptor, dict) else None
+    return renderer_for_abis(abis) if isinstance(abis, (list, tuple)) and abis else None
 
 
 def _saved_target_package(artifact: object) -> str:
@@ -1532,6 +1541,7 @@ async def async_clear_update_failure_if_installed(
     verified_stable_code: int | None = None,
     read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
     installed_artifact: ReleaseArtifact | None = None,
+    observed_renderer: str | UndefinedType | None = UNDEFINED,
 ) -> None:
     """Resolve a saved failure only after this panel reaches its failed build."""
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
@@ -1542,6 +1552,29 @@ async def async_clear_update_failure_if_installed(
     apk_delivered = False
     proved_record: dict[str, Any] | None = None
     store = _failure_store(hass)
+
+    # Recovery and provider-only operations report a label, not a delivered
+    # APK. Only a matching panel snapshot can supply their missing identity.
+    if (
+        observed_renderer is UNDEFINED
+        and read_home_proof is None
+        and installed_artifact is None
+        and (verified_success or webview_completed)
+    ):
+        observed_renderer = None
+        entry = hass.config_entries.async_get_entry(entry_id)
+        coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+        snapshot = getattr(coordinator, "data", None)
+        if snapshot is not None:
+            health = snapshot.health
+            if health.version == installed_version and installed_code in (
+                None,
+                health.version_code,
+            ):
+                installed_package = health.package
+                installed_code = health.version_code
+                if snapshot.status is not None:
+                    observed_renderer = running_renderer(snapshot.status)
 
     def matches(
         event: dict[str, Any], record: dict[str, Any], *, successor: bool
@@ -1618,10 +1651,12 @@ async def async_clear_update_failure_if_installed(
             ):
                 return
             try:
-                if not home_ui_allows(await read_home_proof()):
-                    return
+                status = await read_home_proof()
             except HaPaneldError:
                 return
+            if not home_ui_allows(status):
+                return
+            observed_renderer = running_renderer(status)
             proved_record = record
 
     caller = asyncio.current_task()
@@ -1649,6 +1684,27 @@ async def async_clear_update_failure_if_installed(
             for event in events
             if isinstance(event, dict) and event.get("kind") == "update"
         ]
+        # Decide which receipts need engine proof by version and code alone.
+        # A different package or digest cannot turn an exact build into a successor.
+        engine = (
+            installed_artifact.renderer if installed_artifact else observed_renderer
+        )
+        if engine is not UNDEFINED:
+            for event in updates:
+                artifact = event.get("artifact")
+                expected = saved_target_renderer(artifact)
+                target = event.get("target_version")
+                if not expected or not isinstance(target, str):
+                    continue
+                saved = _saved_app_build(target, artifact)
+                if saved.version != installed_version:
+                    continue
+                if installed_code is not None and saved.code != installed_code:
+                    continue
+                if engine != expected or not reports_package(
+                    installed_package, saved.package
+                ):
+                    return False
         if requires_app_completion_proof(hass, issue_id, previous):
             if not app_completed:
                 proved = record is proved_record and not panel_operation_active(
@@ -2253,6 +2309,7 @@ async def async_retry_install_job(
     )
     from .install_plan import _build_artifact, build_install_plan
     from .install_receipt import InstallPhase
+    from .install_renderer import InstallPanel
     from .provisioning import InstallTargetState, async_probe_install_target
     from .release_catalog import async_resolve_install_choice
 
@@ -2276,6 +2333,23 @@ async def async_retry_install_job(
             raise RetrySafetyHold("retry_target_changed")
         rc_tag = previous.artifact.release_tag
         release = await async_resolve_install_choice(hass, rc_tag)
+        entry = next(
+            (
+                item
+                for item in hass.config_entries.async_entries(DOMAIN)
+                if item.data.get(CONF_ADDRESS) == address.stored_value
+            ),
+            None,
+        )
+        # Honor a changed pin or storage constraint, but never retry different bytes.
+        release = InstallPanel(
+            probe.model or "",
+            probe.device_name,
+            (probe.primary_abi or "",),
+            probe.android_sdk,
+            probe.available_bytes,
+            entry,
+        ).select(hass, release)
         if (
             _build_artifact(
                 release, rc_tag, prerelease_opt_in=previous.artifact.prerelease_opt_in

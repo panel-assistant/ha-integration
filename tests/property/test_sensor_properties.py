@@ -285,6 +285,7 @@ def test_storage_available_with_any_history(latest):
 
 def _status_sensor(**fields):
     sensor = object.__new__(HaPaneldStatusSensor)
+    sensor._entry_id = "entry"
     sensor.coordinator = SimpleNamespace(**fields)
     return sensor
 

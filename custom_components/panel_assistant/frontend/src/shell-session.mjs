@@ -101,3 +101,15 @@ export function readSections(lines, nonce, prefix, names, fail) {
   if (offset !== lines.length - 1) fail();
   return sections;
 }
+
+// Android df -k reports available space in 1 KiB blocks. A failed or
+// unrecognised observation cannot establish room for a bundled engine.
+export async function rendererPanel(adb, target, identity) {
+  const output = await readShell(adb, 'getprop ro.product.device; df -k /data');
+  const [device, ...lines] = output.trimEnd().split(/\r?\n/);
+  const match = /(?:^|\s)\d+\s+\d+\s+(\d+)\s+\d+%\s+\/data$/.exec(lines.at(-1));
+  const available = match ? Number(match[1]) * 1024 : null;
+  return { model: target.model, device, abis: [target.primaryAbi], sdk: target.androidSdk,
+    available_bytes: Number.isSafeInteger(available) ? available : null,
+    discovery_id: identity?.discovery_id ?? null, legacy_discovery_id: identity?.legacy_discovery_id ?? null };
+}

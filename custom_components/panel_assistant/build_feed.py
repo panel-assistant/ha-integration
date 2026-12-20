@@ -29,12 +29,14 @@ from .release import (
     _MAX_ANDROID_VERSION_CODE,
     _MAX_APK_BYTES,
     _MAX_PROTOCOL_METADATA_BYTES,
+    _MAX_RENDERER_BYTES,
     _RELEASE_SIGNER_CERTIFICATE_SHA256,
     _SHA256_PATTERN,
     _SUPPORTED_ABIS,
     _VERSION_NAME_PATTERN,
     InstallDescriptor,
     ReleaseArtifact,
+    ReleaseNotFoundError,
     ReleaseResolutionError,
     ReleaseTooLargeError,
     _async_fetch_bounded,
@@ -44,6 +46,8 @@ from .release import (
     feed_build_tag,
     is_trusted_download_url,
     parse_protocol_metadata,
+    parse_renderer_manifest,
+    renderer_variants,
     strict_json_hooks,
 )
 
@@ -123,6 +127,11 @@ class FeedBuild:
     launch_component: str
     protocol_min: int | None = None
     protocol_max: int | None = None
+    variants: tuple[FeedBuild, ...] = ()
+    renderer: str = "webview"
+    abi: str | None = None
+    renderer_manifest: bytes = field(default=b"", repr=False)
+    renderer_signature: bytes = field(default=b"", repr=False)
 
     @property
     def label(self) -> str:
@@ -141,6 +150,10 @@ class BuildFeed:
     builds: tuple[FeedBuild, ...]
     raw: bytes = field(default=b"", repr=False)
     signature: bytes = field(default=b"", repr=False)
+
+    def contains(self, build: FeedBuild) -> bool:
+        """A selected build must still belong to the current authenticated feed."""
+        return any(build == b or build in b.variants for b in self.builds)
 
     def newest(self, package_id: str | None = PACKAGE_ID) -> FeedBuild | None:
         """Return the build with the highest version code."""
@@ -189,6 +202,9 @@ def feed_release_artifact(build: FeedBuild) -> ReleaseArtifact:
         sha256=build.apk_sha256,
         protocol_min=build.protocol_min,
         protocol_max=build.protocol_max,
+        variants=tuple(feed_release_artifact(v) for v in build.variants),
+        renderer_manifest=build.renderer_manifest,
+        renderer_signature=build.renderer_signature,
         descriptor=InstallDescriptor(
             schema=INSTALL_DESCRIPTOR_SCHEMAS[0],
             release_tag=tag,
@@ -200,7 +216,7 @@ def feed_release_artifact(build: FeedBuild) -> ReleaseArtifact:
             package_id=build.package_id,
             signer_certificate_sha256=_RELEASE_SIGNER_CERTIFICATE_SHA256,
             min_sdk=build.min_sdk,
-            supported_abis=_SUPPORTED_ABIS,
+            supported_abis=(build.abi,) if build.abi else _SUPPORTED_ABIS,
             database_compatibility=build.database_compatibility,
             launch_component=build.launch_component,
         ),
@@ -393,7 +409,9 @@ def bind_build_feed_protocol(
     )
 
 
-async def async_fetch_build_feed(session: ClientSession, feed_url: URL) -> BuildFeed:
+async def async_fetch_build_feed(
+    session: ClientSession, feed_url: URL, *, renderers: bool = False
+) -> BuildFeed:
     """Fetch V1 feed and signed protocol companion from configured siblings."""
     signature_url = feed_url.with_name(f"{feed_url.name}.sig")
     protocol_url = feed_url.with_name(
@@ -440,7 +458,62 @@ async def async_fetch_build_feed(session: ClientSession, feed_url: URL) -> Build
         )
     except ReleaseResolutionError as err:
         raise BuildFeedError from err
-    return bind_build_feed_protocol(feed, protocol_body, protocol_signature)
+    feed = bind_build_feed_protocol(feed, protocol_body, protocol_signature)
+    if not renderers:
+        return feed
+    name = "beta.renderers.json" if feed.channel == "beta" else "renderers.json"
+    try:
+        body = await _async_fetch_bounded(
+            session,
+            feed_url.with_name(name),
+            _MAX_RENDERER_BYTES,
+            allow_release_redirects=False,
+            headers=_FEED_HEADERS,
+        )
+    except ReleaseNotFoundError:
+        return feed
+    except ReleaseResolutionError as err:
+        raise BuildFeedError from err
+    try:
+        signature = await _async_fetch_bounded(
+            session,
+            feed_url.with_name(name + ".sig"),
+            _MAX_SIGNATURE_BYTES,
+            allow_release_redirects=False,
+            headers=_FEED_HEADERS,
+        )
+        groups = parse_renderer_manifest(body, signature, feed.channel)
+        builds = []
+        for build in feed.builds:
+            group = groups.get(build.apk_sha256)
+            if group is not None:
+                descriptor = feed_release_artifact(build).descriptor
+                if descriptor is None or group["commit"] != build.commit:
+                    raise BuildFeedError
+                variants = renderer_variants(group, descriptor)
+                build = replace(
+                    build,
+                    variants=tuple(
+                        replace(
+                            build,
+                            renderer="gecko",
+                            abi=v["abi"],
+                            apk_url=feed_url.join(URL(v["apkPath"])),
+                            apk_sha256=v["apkSha256"],
+                            apk_size=v["apkSize"],
+                            min_sdk=v["minSdk"],
+                            protocol_min=v["protocolMin"],
+                            protocol_max=v["protocolMax"],
+                            renderer_manifest=body,
+                            renderer_signature=signature,
+                        )
+                        for v in variants
+                    ),
+                )
+            builds.append(build)
+        return replace(feed, builds=tuple(builds))
+    except ReleaseResolutionError as err:
+        raise BuildFeedError from err
 
 
 async def async_download_build(
@@ -469,8 +542,8 @@ async def async_download_build(
         )
     except ReleaseResolutionError as err:
         raise BuildDownloadError from err
-    # The fetch already refused anything longer than the signed size, and a
-    # shorter body cannot carry the signed hash.
+    if len(body) != maximum_bytes:
+        raise BuildFeedError
     # Hashed in the executor: a whole APK would hold the event loop.
     digest = await hass.async_add_executor_job(_sha256_hex, body)
     if digest != artifact.sha256:

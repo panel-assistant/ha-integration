@@ -1,3 +1,4 @@
+import { rendererPanel } from './shell-session.mjs';
 import { verifyApkBundle } from './apk-verifier.mjs';
 import { displaySizing } from './display-provisioning.mjs';
 import { MAX_FEED_BYTES, MAX_TAG_LENGTH, isBuildTag, isGithubTag } from './release-identity.mjs';
@@ -49,6 +50,8 @@ export function receiveReleaseHandoff({ windowObject = window,
   verificationKey = undefined } = {}) {
   if (!options || !windowObject.opener || !windowObject.isSecureContext ||
       !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000) fail();
+  // An older opener has only the default APK and rejects unknown ready fields.
+  const rendererAware = new URLSearchParams(windowObject.location.search).get('renderer') === '1';
   const source = windowObject.opener;
   let stopped = false, received = false, timer, rejectCompletion, pending;
   const cleanup = () => { clearTimeout(timer); windowObject.removeEventListener('message', receive); };
@@ -68,6 +71,13 @@ export function receiveReleaseHandoff({ windowObject = window,
   async function receive(event) {
     if (stopped || event.source !== source || event.origin !== options.origin ||
         event.data?.nonce !== options.nonce) return;
+    if (pending?.choosing) {
+      if (event.data?.type !== 'ha-paneld/usb-renderer-result' || event.data.requestId !== pending.requestId) return;
+      clearTimeout(timer);
+      pending.resolve(event.data.variant);
+      pending = undefined;
+      return;
+    }
     if (event.data?.type === 'ha-paneld/usb-admission-result') {
       if (!pending || event.data.requestId !== pending.requestId) return;
       const current = pending;
@@ -92,6 +102,29 @@ export function receiveReleaseHandoff({ windowObject = window,
         return release;
       };
       const release = await verify();
+      const chooseRenderer = async (adb, target, identity) => {
+        if (source.closed || pending || stopped) fail();
+        const panel = await rendererPanel(adb, target, identity);
+        const requestId = newNonce(windowObject.crypto);
+        const variant = await new Promise((resolve, reject) => {
+          pending = { requestId, resolve, reject, choosing: true };
+          timer = setTimeout(() => {
+            pending = undefined;
+            reject(new Error('handoff_invalid'));
+          }, timeoutMs);
+          source.postMessage({ type: 'ha-paneld/usb-renderer', nonce: options.nonce,
+            requestId, panel }, options.origin);
+        });
+        if (variant === null) return release;
+        if (!exactKeys(variant, ['rendererManifest', 'rendererSignature', 'rendererAbi', 'apk']) ||
+            variant.rendererAbi !== target.primaryAbi) fail();
+        const { apk, ...companion } = variant;
+        selected.bundle = { ...selected.bundle, ...companion };
+        selected.apk = apk;
+        const verified = await verify();
+        if (verified.descriptor.minSdk > target.androidSdk) fail();
+        return verified;
+      };
       const authenticate = async () => {
         const verified = await verify();
         if (source.closed || pending) fail();
@@ -118,7 +151,7 @@ export function receiveReleaseHandoff({ windowObject = window,
       if (stopped) return;
       clearTimeout(timer);
       reply('ha-paneld/usb-verified');
-      resolveCompletion(Object.freeze({ release, authenticate }));
+      resolveCompletion(Object.freeze({ release, authenticate, ...(rendererAware ? { chooseRenderer } : {}) }));
     } catch {
       if (stopped) return;
       stopped = true;
@@ -132,7 +165,8 @@ export function receiveReleaseHandoff({ windowObject = window,
   // Announce WebView policy admission capability so Home Assistant never hands
   // a bundle to an older installer copy that bypasses profile WebView caps.
   try {
-    source.postMessage({ type: 'ha-paneld/usb-ready', nonce: options.nonce, webviewAdmit: 1 }, options.origin);
+    source.postMessage({ type: 'ha-paneld/usb-ready', nonce: options.nonce, webviewAdmit: 1,
+      ...(rendererAware ? { rendererAdmit: 1 } : {}) }, options.origin);
   } catch { cancel(); }
   return Object.freeze({ completion, cancel });
 }

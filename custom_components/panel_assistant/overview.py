@@ -42,6 +42,9 @@ from .const import DOMAIN, update_unique_id
 from .device import panel_display_name
 from .hero_images import SIGNAL_HERO_IMAGES, HeroImages, hero_images
 from .panel_status import panel_status
+from .panel_updates import async_get_panel_updates
+from .renderer_order import resolve_renderers
+from .renderer_preference import AUTOMATIC, renderer_preference, set_renderer_preference
 from .transport_protocol import (
     CAPABILITY_COMMANDS,
     CAPABILITY_UI_BUNDLE,
@@ -51,6 +54,7 @@ from .transport_sessions import (
     SIGNAL_SIDEBAR,
     async_get_sessions,
     async_send_command,
+    async_sidebar_changed,
     signal_observations,
     signal_session_changed,
 )
@@ -176,6 +180,29 @@ def _hero(
     return heroes.lookup(device.manufacturer, device.model, role)
 
 
+def _renderer_order(hass: HomeAssistant, entry: ConfigEntry) -> tuple[str, ...]:
+    status = getattr(getattr(_coordinator(entry), "data", None), "status", None)
+    webview = getattr(status, "webview", None)
+    if webview is None:
+        return ()
+    return resolve_renderers(hass, entry.entry_id, webview.profile_id)
+
+
+def _renderer_menu(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | None:
+    order = _renderer_order(hass, entry)
+    preference = renderer_preference(entry)
+    if preference == AUTOMATIC and order in ((), ("webview",)):
+        return None
+    updates = async_get_panel_updates(hass)
+    choice = updates.offered_choice(entry.entry_id) if updates else None
+    return {
+        "order": order,
+        "preference": preference,
+        "blocked": choice.blocked_reason if choice else None,
+        "chosen": choice.chosen if choice else None,
+    }
+
+
 def _card(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -238,6 +265,7 @@ def _card(
         "version": getattr(health, "version", None),
         "version_code": getattr(health, "version_code", None),
         "update": _update(hass, entry.entry_id),
+        "renderer": _renderer_menu(hass, entry),
         "address": getattr(address, "host", None),
         "readings": {channel: _reading(shown, channel) for channel in READINGS},
         "screen": {
@@ -433,7 +461,7 @@ def _screen_value(value: Any) -> dict[str, Any]:
     {
         vol.Required("type"): f"{DOMAIN}/overview/command",
         vol.Required("entry_id"): str,
-        vol.Required("channel"): vol.In((*CONTROLS, DASHBOARD_OR_RELOAD)),
+        vol.Required("channel"): vol.In((*CONTROLS, DASHBOARD_OR_RELOAD, "renderer")),
         vol.Optional("value"): object,
     }
 )
@@ -447,6 +475,20 @@ async def ws_overview_command(
         connection.send_error(msg["id"], "not_found", "No such panel.")
         return
     channel = msg["channel"]
+    if channel == "renderer":
+        preference = msg.get("value")
+        try:
+            if not isinstance(preference, str):
+                raise ValueError
+            set_renderer_preference(
+                hass, entry, preference, _renderer_order(hass, entry)
+            )
+        except ValueError:
+            connection.send_error(msg["id"], "invalid_renderer", "Unavailable renderer")
+            return
+        async_sidebar_changed(hass, "renderer")
+        connection.send_result(msg["id"], _renderer_menu(hass, entry))
+        return
     session = async_get_sessions(hass).get(entry.entry_id)
     if channel == DASHBOARD_OR_RELOAD and session is not None:
         # An app that states its screen access also takes the combined action;

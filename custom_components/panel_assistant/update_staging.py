@@ -198,7 +198,12 @@ class BuildDelivery:
         )
 
     async def _record_admitted_submission(
-        self, hass: HomeAssistant, artifact: ReleaseArtifact, target: _PanelTarget
+        self,
+        hass: HomeAssistant,
+        artifact: ReleaseArtifact,
+        target: _PanelTarget,
+        *,
+        staged: bool = False,
     ) -> ApkSubmission:
         submission = await async_record_apk_submission(
             hass, self._entry_id, self._offer.label(artifact), artifact
@@ -206,7 +211,7 @@ class BuildDelivery:
         # The durable write and consent check can yield while Home Assistant
         # withdraws or rekeys the panel's installation at the same address.
         try:
-            await self._offer.async_admit(artifact)
+            await self._offer.async_admit(artifact, staged=staged)
             if not self._panel_target_current(hass, target):
                 raise _update_error(
                     "panel_changed_during_update",
@@ -275,6 +280,7 @@ class BuildDelivery:
                 )
             if retry_guard is not None:
                 retry_guard()
+            await self._offer.async_admit(artifact)
             staged = await carrier.async_stage_apk(apk, before_dispatch=retry_guard)
             if retry_guard is not None:
                 retry_guard()
@@ -319,7 +325,7 @@ class BuildDelivery:
                 nonlocal refuse_submission, attempt_id
                 try:
                     submission = await self._record_admitted_submission(
-                        hass, artifact, panel
+                        hass, artifact, panel, staged=True
                     )
                 except HomeAssistantError, asyncio.CancelledError:
                     await discard_staged()
@@ -670,7 +676,7 @@ class BuildDelivery:
                         "update_busy", "The panel is busy with another operation"
                     )
             submission = await self._record_admitted_submission(
-                hass, artifact, rechecked_panel
+                hass, artifact, rechecked_panel, staged=True
             )
             if retry_guard is not None:
                 try:

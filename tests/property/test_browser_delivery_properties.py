@@ -115,7 +115,7 @@ def test_json_object_refuses_wrong_framing(content_type, encoding, with_query):
 @given(
     st.dictionaries(
         st.text(alphabet="abcdefgh_", min_size=1, max_size=8).filter(
-            lambda k: k != "release_candidate"
+            lambda k: k not in {"release_candidate", "panel"}
         ),
         json_scalars,
         min_size=1,
@@ -124,17 +124,19 @@ def test_json_object_refuses_wrong_framing(content_type, encoding, with_query):
     st.booleans(),
 )
 def test_selection_refuses_unknown_keys(extra, with_tag):
-    """Any key besides release_candidate is refused (_selection)."""
+    """Any key besides release_candidate and panel is refused (_selection)."""
     value = dict(extra)
     if with_tag:
         value["release_candidate"] = "v1.2.3-rc1"
     with pytest.raises(ValueError):
-        asyncio.run(bd._selection(make_request(json.dumps(value).encode())))
+        asyncio.run(
+            bd._selection(make_request(json.dumps(value).encode()), make_hass())
+        )
 
 
 def test_selection_empty_object_means_no_choice():
     """An empty object selects nothing, so the default release (_selection)."""
-    assert asyncio.run(bd._selection(make_request(b"{}"))) is None
+    assert asyncio.run(bd._selection(make_request(b"{}"), make_hass())) == (None, None)
 
 
 @given(st.integers(1, 9), st.integers(0, 9), st.integers(0, 9), st.integers(1, 5))
@@ -142,11 +144,34 @@ def test_selection_returns_valid_tags_and_refuses_garbage(a, b, c, rc):
     """A canonical release tag is returned as is; others raise (_selection)."""
     tag = f"v{a}.{b}.{c}-rc{rc}"
     body = json.dumps({"release_candidate": tag}).encode()
-    assert asyncio.run(bd._selection(make_request(body))) == tag
+    assert asyncio.run(bd._selection(make_request(body), make_hass())) == (tag, None)
     for bad in (tag + " ", tag.upper(), None, 5, tag + "/../x"):
         body = json.dumps({"release_candidate": bad}).encode()
         with pytest.raises(ValueError):
-            asyncio.run(bd._selection(make_request(body)))
+            asyncio.run(bd._selection(make_request(body), make_hass()))
+
+
+@given(space=st.none() | st.integers(0, 2**63 - 1), with_tag=st.booleans())
+def test_selection_keeps_observed_space_independent_of_tag(space, with_tag):
+    """USB preflight passes the available bytes on even without a version pin."""
+    value = {
+        "panel": {
+            "model": "KFTRWI",
+            "device": "trona",
+            "abis": ["arm64-v8a"],
+            "sdk": 28,
+            "available_bytes": space,
+            "discovery_id": None,
+            "legacy_discovery_id": None,
+        }
+    }
+    if with_tag:
+        value["release_candidate"] = "v1.2.3-rc1"
+    tag, panel = asyncio.run(
+        bd._selection(make_request(json.dumps(value).encode()), make_hass())
+    )
+    assert tag == value.get("release_candidate")
+    assert panel is not None and panel.available_bytes == space
 
 
 lan_hosts = st.one_of(

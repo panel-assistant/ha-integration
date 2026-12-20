@@ -670,6 +670,11 @@ async def test_download_returns_exact_signed_bytes(hass: Any) -> None:
             id="too-few-bytes",
         ),
         pytest.param(
+            FakeResponse(200, APK, APK_URL),
+            _download_build(apk_size=len(APK) + 1),
+            id="correct-digest-wrong-signed-length",
+        ),
+        pytest.param(
             FakeResponse(302, b"", APK_URL), _download_build(), id="redirect-status"
         ),
         pytest.param(

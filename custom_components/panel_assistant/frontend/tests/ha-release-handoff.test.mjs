@@ -27,7 +27,7 @@ function fixture(responses = [json(metadata()), new Response('apk')], options = 
     windowObject, onState: (state) => states.push(state), ...options,
   });
   const send = (type, overrides = {}, additions = {}) => {
-    const capability = type === 'ready' && !('webviewAdmit' in additions) ? { webviewAdmit: 1 } : {};
+    const capability = type === 'ready' && !('webviewAdmit' in additions) ? { webviewAdmit: 1, rendererAdmit: 1 } : {};
     const event = { source: child, origin: 'https://installer.example',
       data: { type: `ha-paneld/usb-${type}`, nonce: opened.url.hash && new URLSearchParams(opened.url.hash.slice(1)).get('nonce'), ...capability, ...additions }, ...overrides };
     for (const listener of listeners) listener(event);
@@ -228,4 +228,13 @@ test('refuses a build tag outside the grammar before opening', async () => {
     const handle = startReleaseHandoff({ fetchWithAuth() {} }, 'https://installer.example/', { windowObject, rcTag });
     await assert.rejects(handle.completion, { code: 'invalid_request' });
   }
+});
+
+test('an older popup with WebView admission alone cannot fetch the default before renderer selection', async () => {
+  const f = fixture();
+  assert.equal(f.opened.url.searchParams.get('renderer'), '1');
+  f.send('ready', {}, { webviewAdmit: 1 });
+  await assert.rejects(f.handle.completion, { code: 'unavailable' });
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.posts.length, 0);
 });

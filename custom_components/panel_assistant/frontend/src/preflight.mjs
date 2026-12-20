@@ -1,3 +1,4 @@
+import { isRendererAbi } from './release-identity.mjs';
 /** Fixed read-only inventory. A clean result is not permission to install. */
 export const MAX_PREFLIGHT_BYTES = 32 * 1024;
 import { LEGACY_PACKAGE_ID, PACKAGE_ID } from './app-identity.mjs';
@@ -107,8 +108,10 @@ export function parsePreflight(body, nonce, descriptor) {
   checkNonce(nonce);
   if (!descriptor || !Number.isSafeInteger(descriptor.minSdk) ||
       descriptor.minSdk < 1 || descriptor.minSdk > 100 ||
-      !Array.isArray(descriptor.supportedAbis) || descriptor.supportedAbis.length !== 2 ||
-      descriptor.supportedAbis[0] !== 'arm64-v8a' || descriptor.supportedAbis[1] !== 'armeabi-v7a') {
+      !Array.isArray(descriptor.supportedAbis) || (descriptor.renderer === 'gecko'
+        ? descriptor.supportedAbis.length !== 1 || !isRendererAbi(descriptor.supportedAbis[0])
+        : descriptor.supportedAbis.length !== 2 ||
+      descriptor.supportedAbis[0] !== 'arm64-v8a' || descriptor.supportedAbis[1] !== 'armeabi-v7a')) {
     fail('invalid_request');
   }
   const s = readSections(decodeLines(body, MAX_PREFLIGHT_BYTES, fail), nonce, 'PREFLIGHT', NAMES, fail);

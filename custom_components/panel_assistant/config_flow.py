@@ -136,6 +136,7 @@ from .install_receipt import (
     InstallPhase,
     InstallResultCode,
 )
+from .install_renderer import InstallPanel
 from .provisioning import (
     InstallTargetProbe,
     InstallTargetState,
@@ -264,6 +265,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     _pending_probe: InstallTargetProbe | None = None
     _pending_probe_state: str | None = None
     _pending_release: ReleaseArtifact | None = None
+    _default_release: ReleaseArtifact | None = None
     _pending_rc_tag: str | None = None
     _pending_install_target: PinnedPanelTarget | None = None
     _pending_job_id: str | None = None
@@ -1397,9 +1399,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return self._show_choose_version({"base": "release_selection_required"})
         self._pending_rc_tag = tag or None
         try:
-            self._pending_release = await async_resolve_install_choice(
+            self._default_release = await async_resolve_install_choice(
                 self.hass, self._pending_rc_tag
             )
+            self._pending_release = self._default_release
         except ReleaseResolutionError:
             return self._show_choose_version({"base": "cannot_resolve_release"})
         except Exception:
@@ -1600,6 +1603,18 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             )
 
+        if self._default_release is not None:
+            try:
+                selected = self._install_build(probe)
+            except ReleaseResolutionError as err:
+                self._refusal_cause = err
+                return self._show_choose_version({"base": "cannot_resolve_release"})
+            if selected.sha256 != self._pending_release.sha256:
+                self._pending_probe = probe
+                return await self._async_show_install_candidate_preview(
+                    {"base": "install_candidate_changed"}
+                )
+
         if probe.state is InstallTargetState.INSTALLED:
             adb_target = probe.adb_target(target.pinned)
             assert adb_target is not None
@@ -1671,6 +1686,18 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self._pending_job_id = receipt.job_id
         return await self._async_show_install_progress(receipt)
 
+    def _install_build(self, probe: InstallTargetProbe) -> ReleaseArtifact:
+        assert self._default_release is not None
+        panel = InstallPanel(
+            probe.model or "",
+            probe.device_name,
+            (probe.primary_abi or "",),
+            probe.android_sdk,
+            probe.available_bytes,
+            self._pending_reinstall_entry,
+        )
+        return panel.select(self.hass, self._default_release)
+
     async def _async_show_install_candidate_preview(
         self, errors: dict[str, str] | None = None
     ) -> ConfigFlowResult:
@@ -1678,12 +1705,19 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._pending_address is not None
         assert self._pending_probe is not None
         assert self._pending_release is not None
+        if self._default_release is not None:
+            try:
+                self._pending_release = self._install_build(self._pending_probe)
+            except ReleaseResolutionError as err:
+                self._refusal_cause = err
+                return self._show_choose_version({"base": "cannot_resolve_release"})
         placeholders = _install_candidate_placeholders(self._pending_probe)
         assert placeholders is not None
         placeholders.update(
             {
                 "address": self._pending_address.stored_value,
-                "version": self._pending_release.version,
+                "version": self._pending_release.version
+                + (" (GeckoView)" if self._pending_release.renderer == "gecko" else ""),
                 "tag": self._pending_release.tag,
                 "sha256": self._pending_release.sha256,
                 "portal_note": await self._async_portal_note(),

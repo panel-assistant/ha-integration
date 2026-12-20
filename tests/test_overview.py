@@ -810,3 +810,38 @@ async def test_an_offline_panel_keeps_the_picture_of_the_model_it_stated(
     assert card["state"] == "offline"
     assert (card["manufacturer"], card["model"]) == ("Sonoff", "NSPanel Pro")
     assert (card["hero"], card["icon"]) == (picture("1"), picture("b"))
+
+
+async def test_renderer_is_bound_to_the_current_profile(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    admin = await hass_ws_client(hass)
+
+    async def choose(value: str) -> dict[str, Any]:
+        await admin.send_json_auto_id(
+            {
+                "type": f"{DOMAIN}/overview/command",
+                "entry_id": entry.entry_id,
+                "channel": "renderer",
+                "value": value,
+            }
+        )
+        response: dict[str, Any] = await admin.receive_json()
+        return response
+
+    with patch(
+        "custom_components.panel_assistant.overview._renderer_order",
+        return_value=("webview", "gecko"),
+    ):
+        assert (await choose("gecko"))["result"]["preference"] == "gecko"
+    with patch(
+        "custom_components.panel_assistant.overview._renderer_order",
+        return_value=("webview",),
+    ):
+        assert (await choose("gecko"))["error"]["code"] == "invalid_renderer"
+        assert overview_cards(hass)[0]["renderer"]["preference"] == "gecko"
+        assert (await choose("automatic"))["result"] is None
+        assert overview_cards(hass)[0]["renderer"] is None

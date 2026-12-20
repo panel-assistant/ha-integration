@@ -54,10 +54,18 @@ export const githubApkNames = tag => [githubApkName(tag), githubApkName(tag) + U
 export function descriptorIdentityValid(descriptor, tag, apkSha256) {
   if (isGithubTag(tag)) {
     return descriptor.releaseTag === tag && descriptor.versionName === tag.slice(1) &&
-      githubApkNames(tag).includes(descriptor.apkName);
+      (descriptor.renderer === 'gecko'
+        ? descriptor.apkName === geckoName(tag, descriptor.supportedAbis[0])
+        : githubApkNames(tag).includes(descriptor.apkName));
   }
   const code = buildTagVersionCode(tag);
   return code !== null && descriptor.releaseTag === tag && descriptor.versionCode === code &&
     descriptor.packageId === buildTagPackageId(tag) &&
     isBuildVersionName(descriptor.versionName) && descriptor.apkName === `${apkSha256}.apk`;
 }
+
+export const MAX_RENDERER_BYTES = 1024 * 1024;
+export const MAX_GECKO_APK = 256 * 1024 * 1024;
+export const apkLimit = descriptor => descriptor?.renderer === 'gecko' ? MAX_GECKO_APK : 64 * 1024 * 1024;
+export const isRendererAbi = abi => abi === 'arm64-v8a' || abi === 'armeabi-v7a';
+export const geckoName = (tag, abi) => `ha-paneld-${tag}-${abi}.gecko.bin`;

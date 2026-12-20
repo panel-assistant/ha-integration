@@ -1160,7 +1160,16 @@ async def test_valid_feed_update_failure_before_commit_creates_repair(
     )
     assert isinstance(repairs.record.await_args.args[4], HomeAssistantError)
     frozen = repairs.record.await_args.kwargs["artifact"]
-    assert frozen == asdict(feed_release_artifact(selected))
+    expected = asdict(feed_release_artifact(selected))
+    for metadata in (
+        "variants",
+        "renderer_manifest",
+        "renderer_signature",
+        "renderer",
+        "abi",
+    ):
+        expected.pop(metadata)
+    assert frozen == expected
     assert frozen["sha256"] == selected.apk_sha256
     assert frozen["version"] == selected.version_name
     assert frozen["descriptor"]["package_id"] == selected.package_id

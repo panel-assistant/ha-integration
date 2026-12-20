@@ -1,3 +1,4 @@
+import { apkLimit } from './release-identity.mjs';
 import { PACKAGE_ID } from './app-identity.mjs';
 import { decodeLines, readShell } from './shell-session.mjs';
 import { newNonce } from './shared.mjs';
@@ -38,7 +39,7 @@ export function buildInstalledObservation(nonce, packageId) {
 
 export function parseInstalledObservation(body, nonce, descriptor) {
   validNonce(nonce);
-  if (!Number.isSafeInteger(descriptor?.apkSize) || descriptor.apkSize < 1 || descriptor.apkSize > 67108864 ||
+  if (!Number.isSafeInteger(descriptor?.apkSize) || descriptor.apkSize < 1 || descriptor.apkSize > apkLimit(descriptor) ||
       typeof descriptor.apkSha256 !== 'string' || descriptor.apkSha256.length !== 64 ||
       !/^[0-9a-f]{64}$/.test(descriptor.apkSha256)) throw new InstalledObservationError('invalid_request');
   const lines = decodeLines(body, 32768, fail, 'ascii');

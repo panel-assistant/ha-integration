@@ -1,3 +1,4 @@
+import { MAX_GECKO_APK } from './release-identity.mjs';
 import {discardPreviousHome} from './previous-home.mjs';
 import {stagingPath, StagingError} from './staging-contract.mjs';
 const valid = value => typeof value === 'string' && /^[a-f0-9]{32}$/.test(value) && value.length === 32;
@@ -8,7 +9,7 @@ const ownFile = path => [`[ ! -L ${path} ]`, `[ -f ${path} ]`, `[ "$(stat -c %h 
   `{ [ "$(stat -c %u ${path})" = 0 ] || [ "$(stat -c %u ${path})" = 2000 ]; }`];
 export function buildPrefixCleanup(nonce, jobId, observation) {
   if (!valid(nonce) || !Number.isSafeInteger(observation?.size) || observation.size < 0 ||
-      observation.size > 67108864 || typeof observation.sha256 !== 'string' ||
+      observation.size > MAX_GECKO_APK || typeof observation.sha256 !== 'string' ||
       !/^[a-f0-9]{64}$/.test(observation.sha256) || observation.sha256.length !== 64) throw new StagingError('invalid_request');
   const path = stagingPath(jobId);
   // Only a task-scoped temporary file. No recursive removal, overwrite, package
@@ -37,7 +38,7 @@ export function buildSetAsideRemoval(nonce, jobId) {
     `if ! { ${PARENTS.join(' && ')}; }; then echo not_removable`,
     `elif [ -L ${path} ]; then echo symlink`,
     `elif [ ! -e ${path} ]; then echo absent`,
-    `elif ${[...ownFile(path), `[ "$(stat -c %s ${path})" -le 67108864 ]`].join(' && ')}; then ` +
+    `elif ${[...ownFile(path), `[ "$(stat -c %s ${path})" -le ${MAX_GECKO_APK} ]`].join(' && ')}; then ` +
       `rm ${path}; if [ ! -e ${path} ] && [ ! -L ${path} ]; then echo removed; else echo failed; fi`,
     // The shell service merges stderr into the answer: the checks decide it.
     'else echo not_removable; fi 2>/dev/null',

@@ -34,6 +34,7 @@ from .install_network import (
 from .release import (
     _MAX_ANDROID_SDK,
     _MAX_APK_BYTES,
+    _MAX_RENDERER_APK_BYTES,
     _RELEASE_SIGNER_CERTIFICATE_SHA256,
     _SHA256_PATTERN,
     _SUPPORTED_ABIS,
@@ -51,7 +52,7 @@ _HEX_32 = re.compile(r"^[0-9a-f]{32}\Z")
 _ADB_SERIAL = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
 _ABI = re.compile(r"^[A-Za-z0-9_.-]{1,64}\Z", flags=re.ASCII)
 _SUBCODE = re.compile(r"^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*\Z", flags=re.ASCII)
-_APK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?\Z")
+_APK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.(?:apk(?:\.bin)?|gecko\.bin)\Z")
 _PREFLIGHT_ROOT_MODES = frozenset({"root_adbd", "rootless", "root_su"})
 
 
@@ -584,7 +585,7 @@ def _parse_artifact(value: object) -> InstallArtifact:
         )
         or signer != _RELEASE_SIGNER_CERTIFICATE_SHA256
         or not isinstance(abis, (list, tuple))
-        or tuple(abis) != _SUPPORTED_ABIS
+        or tuple(abis) not in (_SUPPORTED_ABIS, *((abi,) for abi in _SUPPORTED_ABIS))
         or not artifact_identity_matches(
             release_tag,
             version_name,
@@ -592,6 +593,7 @@ def _parse_artifact(value: object) -> InstallArtifact:
             apk_name,
             apk_sha256,
             package_id,
+            tuple(abis),
         )
         or _APK_NAME.fullmatch(apk_name) is None
         or _SHA256_PATTERN.fullmatch(apk_sha256) is None
@@ -605,11 +607,15 @@ def _parse_artifact(value: object) -> InstallArtifact:
         version_code=_integer(value["version_code"], 1, 2**31 - 1),
         apk_name=apk_name,
         apk_sha256=apk_sha256,
-        apk_size=_integer(value["apk_size"], 1, _MAX_APK_BYTES),
+        apk_size=_integer(
+            value["apk_size"],
+            1,
+            _MAX_APK_BYTES if len(abis) > 1 else _MAX_RENDERER_APK_BYTES,
+        ),
         package_id=package_id,
         signer_certificate_sha256=signer,
         min_sdk=_integer(value["min_sdk"], 1, _MAX_ANDROID_SDK),
-        supported_abis=_SUPPORTED_ABIS,
+        supported_abis=tuple(abis),
         database_compatibility=database,
         launch_component=value["launch_component"],
         protocol_min=protocol_min,
@@ -734,7 +740,7 @@ def _parse_receipt(value: object) -> InstallJobReceipt:
         raise InstallJobStoreError
     actual = value["actual_apk_bytes"]
     if actual is not None:
-        actual = _integer(actual, 1, _MAX_APK_BYTES)
+        actual = _integer(actual, 1, _MAX_RENDERER_APK_BYTES)
     health = value["health_checked_at"]
     if health is not None:
         health = _timestamp(health)

@@ -57,7 +57,9 @@ from .previous_home import (
     transfer_previous_home,
 )
 from .release import (
-    _MAX_APK_BYTES,
+    _MAX_RENDERER_APK_BYTES as _MAX_APK_BYTES,
+)
+from .release import (
     InstallDescriptor,
 )
 from .vendor_provisioning import (
