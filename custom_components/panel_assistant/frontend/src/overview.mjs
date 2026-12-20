@@ -72,6 +72,9 @@ export const OVERVIEW_CSS = `
   .all .ov-info .ov-v>span{white-space:nowrap}
   .all .ov-info .ov-v small{color:var(--fg-warn);font-weight:600;font-size:.72rem;margin-left:6px;white-space:nowrap}
   .all .ov-go{color:var(--dim);font-size:.75rem;opacity:.6}
+  .all .ov-renderer:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:8px}
+  .all .ov-renderer select{max-width:100%}
+  .all .ov-renderer small{width:100%;overflow-wrap:anywhere}
   .all .ov-diag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding:8px 0 0;border-top:1px solid var(--config-divider)}
   .all .ov-diag a{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:6px;text-decoration:none;color:var(--text);min-width:0}
   .all .ov-diag .ov-k{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}
@@ -480,6 +483,7 @@ export class PanelOverview {
 // open confirmation or a button's feedback.
 class CardView {
   #owner; #entryId; #card = null; #parts = {}; #buttons = new Map(); #state = new Map(); #timers = new Map();
+  #menuKey = null;
   #report = null;
   #dragging = false; #held = null; #confirming = false; #error = null; #messages = {}; #heroFailed = new Set();
 
@@ -520,6 +524,11 @@ class CardView {
       info.append(row);
       rows[key] = { row, k, v: text, note };
     }
+    const renderer = el('label', 'ov-renderer');
+    const caption = el('span', 'ov-k'), menu = el('select', 'pkgsel'), detail = el('small');
+    detail.setAttribute('role', 'status');
+    renderer.append(caption, menu, detail);
+    menu.addEventListener('change', () => this.#saveRenderer(menu.value));
     const diag = el('div', 'ov-diag');
     const cells = {};
     for (const [channel] of READINGS) {
@@ -572,9 +581,9 @@ class CardView {
     const lines = el('div');
     lines.append(where, info);
     top.append(hero, lines);
-    card.append(head, band, top, diag, ctl);
+    card.append(head, band, top, renderer, diag, ctl);
     this.element = card;
-    this.#parts = { name, chip, where, hero, picture, band, bandText, fix, rows, cells, screen, screenLabel, toggle, range, pct, buttons, cancel, why, error, live };
+    this.#parts = { renderer, caption, menu, detail, name, chip, where, hero, picture, band, bandText, fix, rows, cells, screen, screenLabel, toggle, range, pct, buttons, cancel, why, error, live };
   }
 
   #openUpdate(event) {
@@ -599,6 +608,49 @@ class CardView {
     this.#timers.set(key, setTimeout(() => { this.#timers.delete(key); fn(); }, ms));
   }
 
+  async #saveRenderer(value) {
+    if (this.busy('renderer')) return;
+    this.#state.set('renderer', 'busy');
+    setDisabled(this.#parts.menu, true);
+    try {
+      const renderer = await this.#owner.command(this.#entryId, 'renderer', value);
+      this.#card = { ...this.#card, renderer };
+      this.#state.delete('renderer');
+    } catch {
+      this.#state.set('renderer', 'fail');
+    }
+    this.#rerender();
+  }
+
+  #renderMenu(view, messages) {
+    const { renderer, caption, menu, detail } = this.#parts;
+    setHidden(renderer, !view);
+    if (!view || this.busy('renderer')) return;
+    setDisabled(menu, false);
+    setText(caption, messages.renderer);
+    const names = { automatic: messages.automatic, webview: 'WebView', gecko: 'GeckoView' };
+    const { order, preference, chosen, blocked } = view;
+    const values = [...new Set(['automatic', ...order, preference])];
+    const key = JSON.stringify([values, messages.automatic, order]);
+    if (this.#menuKey !== key) {
+      menu.replaceChildren(...values.map(value => {
+        const option = el('option', null, names[value]);
+        option.value = value;
+        option.disabled = value !== 'automatic' && !order.includes(value);
+        return option;
+      }));
+      this.#menuKey = key;
+    }
+    if (menu.value !== preference) menu.value = preference;
+    const reason = blocked || (preference !== 'automatic' && !order.includes(preference));
+    const note = reason ? (reason === 'insufficient_storage' ? messages.rendererSpace : messages.rendererUnavailable)
+      : chosen && preference === 'automatic' ? names[chosen] : '';
+    const gecko = (preference === 'automatic' ? chosen : preference) === 'gecko';
+    setText(detail, this.#state.get('renderer') === 'fail' ? messages.commandFailed
+      : [note, gecko && messages.geckoNotifications].filter(Boolean).join(' · '));
+    setHidden(detail, !detail.textContent);
+  }
+
   update(card, messages, bandText) {
     this.#card = card;
     this.#messages = messages;
@@ -620,6 +672,7 @@ class CardView {
     setText(p.fix, messages.fix);
     setHidden(p.fix, !card.issues?.length);
     const version = [card.version, card.version_code].filter(value => value !== null && value !== undefined && value !== '').join(' · ');
+    this.#renderMenu(card.renderer, messages);
     setText(p.rows.app.k, messages.app);
     setText(p.rows.app.v, version || '—');
     const update = card.update?.available && card.update.latest ? formatFrontendMessage(messages.update, { version: card.update.latest }) : '';

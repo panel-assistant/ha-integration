@@ -533,3 +533,35 @@ test('the mounted Overview selects optional Polish panel count forms and falls b
   await tick();
   assert.equal(show(22), '22 panels');
 });
+
+test('a renderer pin stays visible when blocked and Automatic clears it on this panel only', async () => {
+  const { $, hass, sub } = await open();
+  const renderer = { preference: 'automatic', order: ['webview', 'gecko'], chosen: 'webview' };
+  sub.callback({ panels: [card('one', { renderer }), card('two')] });
+  const panel = cardFor($, 'one');
+  const menu = all(panel).find(item => item.tagName === 'select');
+  assert.deepEqual(menu.children.map(item => item.value), ['automatic', 'webview', 'gecko']);
+  const saved = [];
+  hass.handlers['panel_assistant/overview/command'] = message => {
+    saved.push(message);
+    return message.value === 'automatic' ? renderer : { ...renderer, preference: message.value, blocked: 'insufficient_storage' };
+  };
+  menu.value = 'gecko';
+  menu.fire('change');
+  await tick();
+  assert.equal(menu.value, 'gecko');
+  assert.ok(text(panel).includes('Not enough space'));
+  assert.ok(text(panel).includes('GeckoView disables notifications.'));
+  menu.value = 'automatic';
+  menu.fire('change');
+  await tick();
+  assert.equal(menu.value, 'automatic');
+  assert.deepEqual(saved, ['gecko', 'automatic'].map(value => ({
+    type: 'panel_assistant/overview/command', entry_id: 'one', channel: 'renderer', value,
+  })));
+  hass.handlers['panel_assistant/overview/command'] = () => { throw new Error('profile changed'); };
+  menu.value = 'gecko';
+  menu.fire('change');
+  await tick();
+  assert.equal(menu.value, 'automatic');
+});
