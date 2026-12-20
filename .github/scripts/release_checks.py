@@ -43,13 +43,17 @@ def passed(branch: str, sha: str) -> set[str]:
             "per_page=100",
         ]
     )
-    return {
-        run["name"]
-        for run in json.loads(response)["workflow_runs"]
+    latest = {
+        run["name"]: run
+        for run in sorted(json.loads(response)["workflow_runs"], key=lambda r: r["id"])
         if run["head_branch"] == branch
         and run["head_sha"] == sha
         and run["event"] == "push"
-        and run["conclusion"] == "success"
+    }
+    return {
+        name
+        for name, run in latest.items()
+        if run["status"] == "completed" and run["conclusion"] == "success"
     }
 
 

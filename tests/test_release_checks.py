@@ -25,6 +25,7 @@ import yaml
         ("1.2.0-rc1", "release/1.2", "wrong_sha", False),
         ("1.2.0-rc1", "release/1.2", "manual", False),
         ("1.2.0-rc1", "release/1.2", "failed", False),
+        ("1.2.0-rc1", "release/1.2", "stale", False),
     ],
 )
 def test_tag_checks(tmp_path, monkeypatch, tag, branch, change, allowed):
@@ -59,7 +60,9 @@ def test_tag_checks(tmp_path, monkeypatch, tag, branch, change, allowed):
 
     runs = [
         dict(
+            id=10,
             name=name,
+            status="completed",
             head_branch=branch,
             head_sha=sha,
             event="push",
@@ -78,6 +81,8 @@ def test_tag_checks(tmp_path, monkeypatch, tag, branch, change, allowed):
                 "failed": {"conclusion": "failure"},
             }.get(change, {})
         )
+    if change == "stale":
+        runs.insert(0, dict(runs[-1], id=11, conclusion="failure"))
     Path("runs.json").write_text(json.dumps({"workflow_runs": runs}))
     Path("gh").write_text("#!/bin/sh\ncat runs.json\n")
     Path("gh").chmod(0o755)
@@ -99,7 +104,7 @@ def test_tag_checks(tmp_path, monkeypatch, tag, branch, change, allowed):
     guard = next(step["run"] for step in steps if "RELEASE_TAG" in step.get("env", {}))
     result = subprocess.run(["bash", "-ec", guard], env=env)
     assert (result.returncode == 0) == allowed
-    if change in ("wrong_branch", "wrong_sha") or (allowed and not change):
+    if change in ("wrong_branch", "wrong_sha", "stale") or (allowed and not change):
         steps = yaml.safe_load(Path(".github/workflows/hacs.yml").read_text())["jobs"][
             "validate"
         ]["steps"]
