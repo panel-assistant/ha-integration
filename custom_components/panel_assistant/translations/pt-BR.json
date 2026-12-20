@@ -3054,7 +3054,6 @@
         "menu_options": {
           "onboarding": "Continuar configuração",
           "authorize_adb": "Permitir atualizações",
-          "updates": "Atualizações do painel",
           "remove_app": "Remover deste painel",
           "panel_logs": "Logs dos painéis (todos os painéis)",
           "owner_report": "Relato de hardware do proprietário",
@@ -3073,16 +3072,6 @@
       "authorize_adb": {
         "title": "Permitir o Home Assistant no painel",
         "description": "Selecione Enviar e olhe a tela de {panel}: marque **Sempre permitir a partir deste computador** e toque em **Permitir**. O Android pode descrever o Home Assistant como um computador."
-      },
-      "updates": {
-        "title": "Atualizações do painel",
-        "description": "Escolha quais compilações do aplicativo do painel este painel pode receber. Todas devem ser compatíveis com o Panel Assistant em execução.",
-        "data": {
-          "prerelease_panel_builds": "Permitir compilações de pré-lançamento do painel"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Uma versão de pré-lançamento do Panel Assistant já permite compilações de pré-lançamento do painel."
-        }
       },
       "remove_app": {
         "title": "Remover Panel Assistant de {panel}",

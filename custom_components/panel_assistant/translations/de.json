@@ -3054,7 +3054,6 @@
         "menu_options": {
           "onboarding": "Einrichtung fortsetzen",
           "authorize_adb": "Updates erlauben",
-          "updates": "Panel-Updates",
           "remove_app": "Von diesem Panel entfernen",
           "panel_logs": "Panelprotokolle (alle Panels)",
           "owner_report": "Hardwarebericht des Besitzers",
@@ -3073,16 +3072,6 @@
       "authorize_adb": {
         "title": "Home Assistant auf dem Panel zulassen",
         "description": "Wähle „OK“ und sieh dann auf den Bildschirm von {panel}: Setze das Häkchen bei **Immer von diesem Computer aus zulassen** und tippe auf **Zulassen**. Android bezeichnet Home Assistant möglicherweise als Computer."
-      },
-      "updates": {
-        "title": "Panel-Updates",
-        "description": "Wähle, welche Builds der Panel-App dieses Panel erhalten darf. Jeder Build muss mit dem laufenden Panel Assistant kompatibel sein.",
-        "data": {
-          "prerelease_panel_builds": "Vorabversionen der Panel-App zulassen"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Eine Vorabversion von Panel Assistant erlaubt bereits Vorabversionen der Panel-App."
-        }
       },
       "remove_app": {
         "title": "Panel Assistant von {panel} entfernen",

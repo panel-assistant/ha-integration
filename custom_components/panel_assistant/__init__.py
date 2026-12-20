@@ -84,7 +84,7 @@ from .repairs_upgrade import (
 )
 from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_protocol import REASON_ENTRY_UNLOADED
-from .transport_sessions import async_apply_update_policy, async_get_sessions
+from .transport_sessions import async_get_sessions
 from .ui_relay import async_setup_ui_relay
 from .update_coordinator import PanelUpdateCoordinator
 from .voice import (
@@ -389,7 +389,6 @@ async def _async_entry_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     the running client simply polls from now on, so the panel's session
     survives its own repair.
     """
-    async_apply_update_policy(hass, entry)
     runtime_data = getattr(entry, "runtime_data", None)
     if runtime_data is None:
         return

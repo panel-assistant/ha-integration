@@ -3054,7 +3054,6 @@
         "menu_options": {
           "onboarding": "继续设置",
           "authorize_adb": "允许更新",
-          "updates": "面板更新",
           "remove_app": "从此面板移除",
           "panel_logs": "面板日志（所有面板）",
           "owner_report": "设备所有者硬件报告",
@@ -3073,16 +3072,6 @@
       "authorize_adb": {
         "title": "在面板上允许 Home Assistant",
         "description": "选择“提交”，然后查看 {panel} 的屏幕：勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。Android 可能会将 Home Assistant 称为一台计算机。"
-      },
-      "updates": {
-        "title": "面板更新",
-        "description": "选择此面板可以接收的面板应用构建版本。每个构建版本都必须与正在运行的 Panel Assistant 兼容。",
-        "data": {
-          "prerelease_panel_builds": "允许面板应用预发布版本"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "预发布版 Panel Assistant 已允许面板应用预发布版本。"
-        }
       },
       "remove_app": {
         "title": "从 {panel} 移除 Panel Assistant",

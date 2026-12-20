@@ -3054,7 +3054,6 @@
         "menu_options": {
           "onboarding": "Continua la configurazione",
           "authorize_adb": "Consenti aggiornamenti",
-          "updates": "Aggiornamenti del pannello",
           "remove_app": "Rimuovi da questo pannello",
           "panel_logs": "Log dei pannelli (tutti i pannelli)",
           "owner_report": "Rapporto hardware del proprietario",
@@ -3073,16 +3072,6 @@
       "authorize_adb": {
         "title": "Consenti Home Assistant sul pannello",
         "description": "Seleziona Invia, poi guarda lo schermo di {panel}: seleziona **Consenti sempre da questo computer**, poi tocca **Consenti**. Android potrebbe descrivere Home Assistant come un computer."
-      },
-      "updates": {
-        "title": "Aggiornamenti del pannello",
-        "description": "Scegli quali build dell’app del pannello può ricevere questo pannello. Ogni build deve essere compatibile con il Panel Assistant in esecuzione.",
-        "data": {
-          "prerelease_panel_builds": "Consenti versioni preliminari dell’app del pannello"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Una versione preliminare di Panel Assistant consente già versioni preliminari dell’app del pannello."
-        }
       },
       "remove_app": {
         "title": "Rimuovi Panel Assistant da {panel}",

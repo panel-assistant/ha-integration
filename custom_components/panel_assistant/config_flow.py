@@ -70,7 +70,6 @@ from .client import (
     normalize_address,
 )
 from .const import (
-    CONF_PRERELEASE_PANEL_BUILDS,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     INSTALL_RECOVERY_PLACEHOLDERS,
@@ -2064,11 +2063,6 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=result.health.panel_id,
             data=data,
-            options=(
-                {CONF_PRERELEASE_PANEL_BUILDS: True}
-                if receipt.artifact.prerelease_opt_in
-                else {}
-            ),
         )
 
     def _show_install_result_retry(
@@ -2699,7 +2693,7 @@ class HaPaneldOptionsFlow(OptionsFlow):
         """Offer this panel's setup, updates and available ADB consent."""
         if self.context.get("source") == "onboarding":
             return await self.async_step_onboarding()
-        options = ["updates", "panel_logs", "send_report", "support_report"]
+        options = ["panel_logs", "send_report", "support_report"]
         options.append("owner_report")
         if self._current_panel_health() is not None:
             options.append("authorize_adb")
@@ -2912,33 +2906,6 @@ class HaPaneldOptionsFlow(OptionsFlow):
                     vol.Optional(
                         "also_home_assistant", default=defaults["also_home_assistant"]
                     ): BooleanSelector(),
-                }
-            ),
-        )
-
-    async def async_step_updates(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Allow prerelease panel builds for this panel, retaining other options."""
-        if user_input is not None:
-            return self.async_create_entry(
-                data={
-                    **self.config_entry.options,
-                    CONF_PRERELEASE_PANEL_BUILDS: user_input[
-                        CONF_PRERELEASE_PANEL_BUILDS
-                    ],
-                }
-            )
-        return self.async_show_form(
-            step_id="updates",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_PRERELEASE_PANEL_BUILDS,
-                        default=self.config_entry.options.get(
-                            CONF_PRERELEASE_PANEL_BUILDS, False
-                        ),
-                    ): BooleanSelector()
                 }
             ),
         )

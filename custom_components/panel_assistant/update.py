@@ -677,8 +677,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         return version
 
     def _allow_prerelease(self) -> bool:
-        entry = self.hass.config_entries.async_get_entry(self._entry_id)
-        return prereleases_allowed(entry)
+        return prereleases_allowed()
 
     @property
     def latest_version(self) -> str | None:

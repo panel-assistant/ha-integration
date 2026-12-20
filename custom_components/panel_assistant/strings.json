@@ -3054,7 +3054,6 @@
         "menu_options": {
           "onboarding": "Continue setup",
           "authorize_adb": "Allow updates",
-          "updates": "Panel updates",
           "remove_app": "Remove from this panel",
           "panel_logs": "Panel logs (all panels)",
           "owner_report": "Owner hardware report",
@@ -3073,16 +3072,6 @@
       "authorize_adb": {
         "title": "Allow Home Assistant on the panel",
         "description": "Select Submit, then look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer."
-      },
-      "updates": {
-        "title": "Panel updates",
-        "description": "Choose which panel app builds this panel may receive. Every build must be compatible with the running Panel Assistant.",
-        "data": {
-          "prerelease_panel_builds": "Allow prerelease panel builds"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "A prerelease Panel Assistant already allows prerelease panel builds."
-        }
       },
       "remove_app": {
         "title": "Remove Panel Assistant from {panel}",

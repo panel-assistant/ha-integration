@@ -3054,7 +3054,6 @@
         "menu_options": {
           "onboarding": "Pokračovat v nastavení",
           "authorize_adb": "Povolit aktualizace",
-          "updates": "Aktualizace panelu",
           "remove_app": "Odebrat z tohoto panelu",
           "panel_logs": "Protokoly panelů (všechny panely)",
           "owner_report": "Hlášení vlastníka o hardwaru",
@@ -3073,16 +3072,6 @@
       "authorize_adb": {
         "title": "Povolit Home Assistant na panelu",
         "description": "Zvolte Odeslat a podívejte se na obrazovku panelu {panel}: zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**. Android může Home Assistant označovat jako počítač."
-      },
-      "updates": {
-        "title": "Aktualizace panelu",
-        "description": "Vyberte, která sestavení aplikace pro panely smí tento panel přijímat. Každé sestavení musí být kompatibilní s běžící integrací Panel Assistant.",
-        "data": {
-          "prerelease_panel_builds": "Povolit předběžná sestavení pro panely"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Předběžná verze Panel Assistant už předběžná sestavení pro panely povoluje."
-        }
       },
       "remove_app": {
         "title": "Odebrat Panel Assistant z panelu {panel}",

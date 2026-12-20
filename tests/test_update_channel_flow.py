@@ -99,10 +99,10 @@ async def test_default_install_recommendation_follows_pa_catalogue_first_row(
 
 
 @pytest.mark.parametrize("opt_in", [False, True])
-async def test_completed_install_preserves_its_per_panel_prerelease_choice(
+async def test_completed_install_never_opts_the_panel_into_prereleases(
     hass: HomeAssistant, opt_in: bool
 ) -> None:
-    """A fresh entry carries its durable receipt's explicit channel consent."""
+    """Installing a release candidate admits that install only, not later ones."""
     version = "0.9.7-rc3" if opt_in else "0.9.7"
     receipt = replace(
         _receipt(InstallPhase.HEALTHY_UNCLAIMED),
@@ -128,6 +128,4 @@ async def test_completed_install_preserves_its_per_panel_prerelease_choice(
         result = await flow.async_step_install_result()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {CONF_ADDRESS: TARGET.address}
-    assert result["options"] == {
-        **({"prerelease_panel_builds": True} if opt_in else {}),
-    }
+    assert result["options"] == {}

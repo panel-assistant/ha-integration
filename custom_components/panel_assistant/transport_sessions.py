@@ -20,7 +20,6 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.messages import event_message
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -45,9 +44,7 @@ from .transport_protocol import (
     OUTCOME_APPLIED,
     OUTCOMES_WITH_CODE,
     REASON_SUPERSEDED,
-    REASON_UPDATE_POLICY_CHANGED,
 )
-from .update_policy import prereleases_allowed
 from .voice_stream import async_get_voice_stream
 
 if TYPE_CHECKING:
@@ -149,8 +146,6 @@ class PanelSession:
     closed_at: datetime | None = None
     # Why it ended: a reason sent to the panel, or the connection closing.
     close_reason: str | None = None
-    # The channel granted for this live session. A changed option revokes it.
-    prerelease_panel_builds: bool | None = None
     # The sidebar subscriptions relayed on this session, by the panel's
     # subscription ID (see ``ui_relay.py``). Each ends with the session.
     ui_relays: dict[str, list[Any]] = field(default_factory=dict)
@@ -487,23 +482,6 @@ class TransportSessions:
     @callback
     def _changed(self, entry_id: str) -> None:
         async_dispatcher_send(self._hass, signal_session_changed(entry_id))
-
-
-@callback
-def async_apply_update_policy(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """End a live session whose update grant is no longer current.
-
-    Every change to an entry calls this, binding writes included, so it acts
-    only on a real change. The panel sends hello again and is granted anew.
-    """
-    sessions = async_get_sessions(hass)
-    session = sessions.get(entry.entry_id)
-    if (
-        session is not None
-        and session.prerelease_panel_builds is not None
-        and session.prerelease_panel_builds != prereleases_allowed(entry)
-    ):
-        sessions.close(session, REASON_UPDATE_POLICY_CHANGED)
 
 
 def _iso(moment: datetime | None) -> str | None:

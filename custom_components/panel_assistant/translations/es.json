@@ -3054,7 +3054,6 @@
         "menu_options": {
           "onboarding": "Continuar la configuración",
           "authorize_adb": "Permitir actualizaciones",
-          "updates": "Actualizaciones del panel",
           "remove_app": "Quitar de este panel",
           "panel_logs": "Registros de paneles (todos los paneles)",
           "owner_report": "Informe de hardware del propietario",
@@ -3073,16 +3072,6 @@
       "authorize_adb": {
         "title": "Permitir Home Assistant en el panel",
         "description": "Selecciona Enviar y mira la pantalla de {panel}: marca **Permitir siempre desde este ordenador** y toca **Permitir**. Android puede describir Home Assistant como un ordenador."
-      },
-      "updates": {
-        "title": "Actualizaciones del panel",
-        "description": "Elige qué compilaciones de la app del panel puede recibir este panel. Cada compilación debe ser compatible con el Panel Assistant en ejecución.",
-        "data": {
-          "prerelease_panel_builds": "Permitir versiones preliminares de la app del panel"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Una versión preliminar de Panel Assistant ya permite versiones preliminares de la app del panel."
-        }
       },
       "remove_app": {
         "title": "Quitar Panel Assistant de {panel}",

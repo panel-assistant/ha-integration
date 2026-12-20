@@ -3054,7 +3054,6 @@
         "menu_options": {
           "onboarding": "Installatie voortzetten",
           "authorize_adb": "Updates toestaan",
-          "updates": "Paneelupdates",
           "remove_app": "Van dit paneel verwijderen",
           "panel_logs": "Paneellogboeken (alle panelen)",
           "owner_report": "Hardwarerapport van de eigenaar",
@@ -3073,16 +3072,6 @@
       "authorize_adb": {
         "title": "Geef Home Assistant toestemming op het paneel",
         "description": "Gebruik de verzendknop en kijk dan naar het scherm van {panel}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android kan Home Assistant een computer noemen."
-      },
-      "updates": {
-        "title": "Paneelupdates",
-        "description": "Kies welke builds van de paneelapp dit paneel mag ontvangen. Elke build moet compatibel zijn met de draaiende Panel Assistant.",
-        "data": {
-          "prerelease_panel_builds": "Voorlopige versies van de paneelapp toestaan"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Een voorlopige versie van Panel Assistant staat voorlopige versies van de paneelapp al toe."
-        }
       },
       "remove_app": {
         "title": "Panel Assistant van {panel} halen",

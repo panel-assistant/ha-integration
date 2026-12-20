@@ -18,23 +18,16 @@ from custom_components.panel_assistant.update_policy import (
 
 
 @pytest.mark.parametrize("pa_version", ["1.0.0", "1.0.0-rc1"])
-@pytest.mark.parametrize("override", [False, True])
-def test_channel_defaults_to_running_pa_with_per_panel_opt_in(
-    pa_version: str, override: bool
-) -> None:
-    entry = MockConfigEntry(
-        domain=DOMAIN, options={"prerelease_panel_builds": override}
-    )
+def test_channel_follows_only_the_running_panel_assistant(pa_version: str) -> None:
     with patch(
         "custom_components.panel_assistant.update_policy.INTEGRATION_VERSION",
         pa_version,
     ):
         assert prereleases_allowed() is ("-" in pa_version)
-        assert prereleases_allowed(entry) is (override or "-" in pa_version)
-        assert policy_for(entry) == {
+        assert policy_for() == {
             "protocolMin": 5,
             "protocolMax": 5,
-            "prerelease": override or "-" in pa_version,
+            "prerelease": "-" in pa_version,
         }
 
 
@@ -95,57 +88,31 @@ def test_only_bounded_ordered_native_ranges_are_admitted(
     assert build_allowed("1.0.0", low, high, allow_prerelease=True) is expected
 
 
-@pytest.mark.parametrize("override", ["true", 1, None, False])
-def test_prerelease_opt_in_must_be_explicit_boolean(override: object) -> None:
-    entry = MockConfigEntry(
-        domain=DOMAIN, options={"prerelease_panel_builds": override}
-    )
-    with patch(
-        "custom_components.panel_assistant.update_policy.INTEGRATION_VERSION", "1.0.0"
-    ):
-        assert not prereleases_allowed(entry)
-
-
 def test_unproven_pa_channel_never_widens_admission() -> None:
-    entry = MockConfigEntry(domain=DOMAIN, options={"prerelease_panel_builds": True})
     with patch(
         "custom_components.panel_assistant.update_policy.INTEGRATION_VERSION", "unknown"
     ):
-        assert not prereleases_allowed(entry)
+        assert not prereleases_allowed()
 
 
-async def test_offline_panel_options_default_off_and_remain_per_panel(
-    hass: HomeAssistant,
-) -> None:
-    """The option is available without native entities and never edits another panel."""
+async def test_panel_options_offer_no_build_channel(hass: HomeAssistant) -> None:
+    """The channel is Panel Assistant's own; a panel has no setting to widen it."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="a" * 64,
         data={CONF_ADDRESS: "panel.local"},
-    )
-    other = MockConfigEntry(
-        domain=DOMAIN,
-        unique_id="b" * 64,
-        data={CONF_ADDRESS: "other.local"},
+        # Written by releases before 1.0.12; it must not widen the channel.
+        options={"prerelease_panel_builds": True},
     )
     entry.add_to_hass(hass)
-    other.add_to_hass(hass)
     menu = await hass.config_entries.options.async_init(entry.entry_id)
     assert menu["type"] is FlowResultType.MENU
-    assert "updates" in menu["menu_options"]
-    form = await hass.config_entries.options.async_configure(
-        menu["flow_id"], {"next_step_id": "updates"}
-    )
-    assert form["type"] is FlowResultType.FORM
-    assert form["data_schema"]({}) == {"prerelease_panel_builds": False}
-    saved = await hass.config_entries.options.async_configure(
-        menu["flow_id"], {"prerelease_panel_builds": True}
-    )
-    assert saved["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {"prerelease_panel_builds": True}
-    assert entry.data == {CONF_ADDRESS: "panel.local"}
-    assert entry.unique_id == "a" * 64
-    assert dict(other.options) == {}
+    assert "updates" not in menu["menu_options"]
+    with patch(
+        "custom_components.panel_assistant.update_policy.INTEGRATION_VERSION", "1.0.0"
+    ):
+        assert not prereleases_allowed()
+        assert policy_for()["prerelease"] is False
 
 
 @pytest.mark.parametrize(

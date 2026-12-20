@@ -3054,7 +3054,6 @@
         "menu_options": {
           "onboarding": "Poursuivre la configuration",
           "authorize_adb": "Autoriser les mises à jour",
-          "updates": "Mises à jour du panneau",
           "remove_app": "Retirer de ce panneau",
           "panel_logs": "Journaux des panneaux (tous les panneaux)",
           "owner_report": "Rapport matériel du propriétaire",
@@ -3073,16 +3072,6 @@
       "authorize_adb": {
         "title": "Autoriser Home Assistant sur le panneau",
         "description": "Sélectionnez Valider, puis regardez l’écran de {panel} : cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**. Android peut décrire Home Assistant comme un ordinateur."
-      },
-      "updates": {
-        "title": "Mises à jour du panneau",
-        "description": "Choisissez les versions de l’application du panneau que ce panneau peut recevoir. Chaque version doit être compatible avec le Panel Assistant en cours d’exécution.",
-        "data": {
-          "prerelease_panel_builds": "Autoriser les préversions de l’application du panneau"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Une préversion de Panel Assistant autorise déjà les préversions de l’application du panneau."
-        }
       },
       "remove_app": {
         "title": "Retirer Panel Assistant de {panel}",
