@@ -4,17 +4,22 @@ All notable changes to this project will be documented in this file.
 
 Each section is what Home Assistant shows in its update dialog: a short, friendly summary, a few highlights and a link to the full notes on [panel-assistant.io](https://panel-assistant.io/go/release-notes). The full notes, including every pre-release, are kept on the website. From 1.0.0 onward; earlier sections are the full notes as they were released.
 
-## 1.1.0-rc1
+## 1.1.0-rc1 - 2026-12-20
 
-- **Battery entities for battery-backed panels (thanks, deadlypantsd).** Panels with a real battery expose level, charging status, external power, temperature and health in Home Assistant; wall-mounted panels without a real battery stay clean.
+Panel Assistant 1.1.0-rc1 is a release candidate for testing. It brings your own gestures and kept backups to your panels, more control over voice, and an All panels page in the sidebar. Please report anything that goes wrong before the stable release.
 
-- **Panel logs resume after a Home Assistant restart.** Compatible panels can retain pending logs and replay them after reconnecting. Panel Assistant remembers accepted batches across restarts so a lost acknowledgement does not write those records again.
-- **The sidebar shows when Panel Assistant has an update.** An icon beside the version in the sidebar's title says when a new release is available, or when an installed update is waiting for Home Assistant to restart, with a button to install it or restart.
-- **Two more panel settings as entities.** Each panel offers Hide Android system bars (a switch) and Touch inactivity delay (a number, in seconds) as configuration entities, created disabled.
-- **Auto sleep asks less of Home Assistant.** Panel Assistant works out each room's presence sensors and their week of history once for every panel, instead of each panel reading Home Assistant's registries and history itself after almost every change.
-- **Send a report from a Repair that keeps failing.** When a Repair's Submit fails, the same page offers Send to the developer and Support report beside trying again, and the report lists what failed.
+- **One entity filter for every panel.** Panel Assistant works out which entities each panel needs from the dashboards it shows, follows your dashboard edits, and shares what one panel finds missing with the rest. You can review it on the All panels Entities tab, with no YAML to edit.
+- **Gestures you choose.** Swipes, held corners and a wave can open a dashboard, step between views, run a script or switch the room's lights.
+- **Backups kept in Home Assistant.** Each panel is backed up when its settings change, and a replacement panel can start from the old one's backup.
+- **More control over voice.** A Microphone mute switch stops all listening, and replies can be softer in a quiet room. Thank you to @Ste05.
+- **Battery entities** for panels with a real battery: level, charging, external power, temperature and health. Thank you to @deadlypantsd (b20acb3, f11e2d2, 2ffa11a, b0331b4).
+- **Set once in Home Assistant.** Settings your panels share, their backups and their hardware profiles now live in Panel Assistant on the new All panels page, so nothing is repeated panel by panel. It can also update every panel automatically.
+
+Thank you once more to everyone who has sent a report from a Repair. Those reports have let me fix bugs I might never have found, and they have far exceeded my expectations.
 
 To receive pre-release updates, [open Panel Assistant in Marketplace or HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=panel-assistant&repository=ha-integration) and enable pre-releases for the repository.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.1.0-rc1)
 
 ## 1.0.10 - 2026-12-16
 

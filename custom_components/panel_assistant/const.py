@@ -28,7 +28,7 @@ REQUIRED_APP_VERSION = "1.0.0-rc1"
 # The app build released with this Panel Assistant (version name, versionCode),
 # which "Update panels automatically" installs. Set by the release that pairs
 # the two; None, as between releases, installs nothing automatically.
-PAIRED_APP: tuple[str, int] | None = None
+PAIRED_APP: tuple[str, int] | None = ("1.1.0-rc1", 93305)
 
 # Every outward link goes through the site's own redirect rather than a page
 # path, so pages can move. The version and build travel with it, so a later
