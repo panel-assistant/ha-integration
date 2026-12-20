@@ -236,9 +236,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle an ha-paneld config flow."""
 
     VERSION = 1
-    # 2: the authority option is gone (see ``async_migrate_entry``).
-    # 3: the device setup record (``CONF_DEVICE_SETUP``) is kept.
-    MINOR_VERSION = 3
+    # See async_migrate_entry for the minor version history.
+    MINOR_VERSION = 4
 
     @staticmethod
     @callback

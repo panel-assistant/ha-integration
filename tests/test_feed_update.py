@@ -1346,9 +1346,27 @@ async def test_stable_setup_never_reads_a_feed(hass: HomeAssistant) -> None:
     )
 
 
-async def test_yaml_feed_reaches_the_panel_update_entity(hass: HomeAssistant) -> None:
-    """With the YAML feed, a set-up panel shows and offers builds by number."""
-    entry = MockConfigEntry(domain=DOMAIN, data={CONF_ADDRESS: "panel.local"})
+@pytest.mark.parametrize(
+    ("pa_version", "latest", "state_value"),
+    [("1.0.12", 771, "off"), ("1.1.0-rc1", 772, "on")],
+)
+async def test_yaml_feed_reaches_the_panel_update_entity(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    pa_version: str,
+    latest: int,
+    state_value: str,
+) -> None:
+    """An old RC install cannot opt a panel into the next RC build."""
+    from custom_components.panel_assistant import update_policy
+
+    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", pa_version)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        minor_version=3,
+        data={CONF_ADDRESS: "panel.local"},
+        options={"prerelease_panel_builds": True, "duck_players": False},
+    )
     entry.add_to_hass(hass)
     version_code = AsyncMock(return_value=(NAME, 771))
     patches = _setup_patches(version_code)
@@ -1376,8 +1394,10 @@ async def test_yaml_feed_reaches_the_panel_update_entity(hass: HomeAssistant) ->
     download.assert_awaited_once()
     version_code.assert_awaited_once()
     assert state.attributes["installed_version"] == "0.9.7-rc4 build 771"
-    assert state.attributes["latest_version"] == "0.9.7-rc4 build 772"
-    assert state.state == "on"
+    assert state.attributes["latest_version"] == f"0.9.7-rc4 build {latest}"
+    assert state.state == state_value
+    assert entry.options == {"duck_players": False}
+    assert entry.minor_version == 4
     assert state.attributes["supported_features"] & (
         UpdateEntityFeature.SPECIFIC_VERSION
     )

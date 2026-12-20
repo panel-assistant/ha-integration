@@ -61,10 +61,8 @@ def _enable_custom_integrations(
 def _prerelease_panel_assistant(monkeypatch: pytest.MonkeyPatch) -> None:
     """Run as a pre-release Panel Assistant unless a test says otherwise.
 
-    The update fixtures offer pre-release panel builds, which a stable Panel
-    Assistant admits only on a panel's opt-in. Pinning the channel here keeps the
-    suite independent of the release being numbered; the stable channel has its
-    own tests that set the version explicitly.
+    The update fixtures offer pre-release panel builds. Pin the channel
+    independently of the manifest and set a stable version in channel tests.
     """
     monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.0.0-test")
 
