@@ -10,8 +10,13 @@ import pytest
 from aiohttp import WSMsgType
 from aiohttp._websocket.writer import WebSocketWriter
 from homeassistant.components.websocket_api.connection import ActiveConnection
-from homeassistant.const import EVENT_CALL_SERVICE, EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import (
+    EVENT_CALL_SERVICE,
+    EVENT_HOMEASSISTANT_STARTED,
+    SIGNAL_BOOTSTRAP_INTEGRATIONS,
+)
 from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -127,6 +132,54 @@ async def test_blocked_writer_never_holds_core_shutdown(
     assert entered.is_set()
     assert not never.is_set()
     await client.close()
+
+
+async def test_starting_integrations_follow_core_setup(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+) -> None:
+    """Hello and updates show the longest waits, without periodic clock refreshes."""
+    hass.set_state(CoreState.starting)
+    async for _entry in entry.__wrapped__(hass, hass_read_only_user):
+        client = await hass_ws_client(hass, hass_read_only_access_token)
+        waits = {
+            "other": 1.0,
+            "local_bridge": 8.0,
+            "websocket_api": 10.0,
+            "x" * 80: 2.0,
+        }
+        async_dispatcher_send(hass, SIGNAL_BOOTSTRAP_INTEGRATIONS, waits)
+        hello = (await _send(client, _hello()))["result"]["lifecycle"]
+        assert hello["starting_integrations"] == [
+            "Home Assistant WebSocket API",
+            "Local Bridge",
+            "X" + "x" * 47,
+        ]
+        for pending in (
+            {domain: wait + 5 for domain, wait in waits.items()},
+            {"local_bridge": 18.0},
+            {},
+            {"other": 1.0},
+        ):
+            async_dispatcher_send(hass, SIGNAL_BOOTSTRAP_INTEGRATIONS, pending)
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+        await hass.async_block_till_done()
+        async_dispatcher_send(hass, SIGNAL_BOOTSTRAP_INTEGRATIONS, {"late": 5.0})
+        await asyncio.wait_for(hass.async_stop(force=True), 2)
+        for names in (["Local Bridge"], [], ["Other"]):
+            update = (await client.receive_json())["event"]
+            assert update == {
+                "kind": "lifecycle",
+                **hello,
+                "starting_integrations": names,
+            }
+        for phase in ("ready", "shutting_down"):
+            event = (await client.receive_json())["event"]
+            assert event["phase"] == phase
+            assert "starting_integrations" not in event
+        await client.close()
 
 
 async def test_loaded_stamp_starting_ready_and_next_stop_measurement(

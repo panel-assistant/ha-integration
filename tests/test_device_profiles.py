@@ -16,7 +16,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_profiles import async_get_profile_library
+from custom_components.panel_assistant.profile_library import ProfileLibrary, _profile
 
+from .test_device_profile_parity import PROFILES
 from .test_embed import (  # noqa: F401 (shared native session fixtures)
     HELLO,
     SessionPanel,
@@ -33,6 +35,20 @@ YAML = (
     "schema: 2\r\nid: owner-test\r\nversion: 1.0.0\r\n"
     "display_name: Owner panel\r\nmatch:\r\n  any: []\r\nhardware: {}\r\n"
 )
+
+
+async def test_bundled_profiles_match_restored_revisions(hass: HomeAssistant) -> None:
+    """Discovery must see the same bytes and metadata as recovery for every file."""
+    library = ProfileLibrary(hass)
+    await library.async_load()
+
+    def restored() -> list[dict[str, Any]]:
+        return [
+            _profile(path.read_bytes().decode("utf-8"), "stock")
+            for path in sorted(PROFILES.glob("*.yaml"))
+        ]
+
+    assert library.discovery_documents() == await hass.async_add_executor_job(restored)
 
 
 def _ref(document: str = YAML) -> dict[str, str]:
