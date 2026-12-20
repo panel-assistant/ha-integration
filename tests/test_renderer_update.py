@@ -4,15 +4,24 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 
+from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.renderer_preference import (
     set_renderer_preference,
 )
+from custom_components.panel_assistant.repairs_failure import (
+    async_failure_events,
+    async_unproven_app_builds,
+    panel_failure_issue_id,
+)
 
 from .test_feed_update import (
+    APK,
     BACKUP,
     _build,
     _entity,
@@ -27,15 +36,7 @@ from .test_renderer_order import _webview
 GECKO_APK = b"verified gecko apk"
 
 
-@pytest.mark.parametrize(
-    "request_kind", ["automatic_install", "specific_version", "pin_changed"]
-)
-async def test_bound_renderer_reaches_staging(
-    hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
-    delivery: SimpleNamespace,
-    request_kind: str,
-) -> None:
+def _renderer_panel(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch):
     gecko = replace(
         _build(772),
         renderer="gecko",
@@ -46,7 +47,6 @@ async def test_bound_renderer_reaches_staging(
     default = replace(_build(772), variants=(gecko,), renderer_manifest=b"signed")
     entity, client = _entity(hass, feed=replace(_feed_data(772), builds=(default,)))
     entry = hass.config_entries.async_get_entry("entry-id")
-    set_renderer_preference(hass, entry, "gecko", ("webview", "gecko"))
     coordinator = entity.coordinator
     webview = replace(
         _webview(profile_id="tpa10"), supported_abis=("arm64-v8a",), android_sdk=30
@@ -54,18 +54,43 @@ async def test_bound_renderer_reaches_staging(
     coordinator.data = replace(
         coordinator.data, status=replace(coordinator.data.status, webview=webview)
     )
-    storage = SimpleNamespace(available_bytes=2 * len(GECKO_APK) - 1)
+    entity._offer.feed._verified_apks[gecko.apk_sha256] = GECKO_APK
+    storage = SimpleNamespace(available_bytes=2 * len(GECKO_APK))
     monkeypatch.setattr(
         HaPaneldDataUpdateCoordinator,
         "reported_storage_usage",
         property(lambda _: storage),
     )
+    return entity, client, entry, default, webview, storage
+
+
+def _restart_into_gecko(entity, client, webview):
+    _restart_into(entity, client, 772)
+    client.async_get_status.return_value = replace(
+        client.async_get_status.return_value,
+        webview=replace(webview, renderer_engine="gecko"),
+    )
+
+
+@pytest.mark.parametrize(
+    "request_kind", ["automatic_install", "specific_version", "pin_changed"]
+)
+async def test_bound_renderer_reaches_staging(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    delivery: SimpleNamespace,
+    request_kind: str,
+) -> None:
+    entity, client, entry, default, webview, storage = _renderer_panel(
+        hass, monkeypatch
+    )
+    set_renderer_preference(hass, entry, "gecko", ("webview", "gecko"))
+    storage.available_bytes -= 1
     assert entity.offered_choice().blocked_reason == "insufficient_storage"
     with pytest.raises(HomeAssistantError):
         await entity.async_install(default.label, False)
     client.async_stage_apk.assert_not_awaited()
     storage.available_bytes += 1
-    entity._offer.feed._verified_apks[gecko.apk_sha256] = GECKO_APK
     assert entity.offered_choice().chosen == "gecko"
     if request_kind == "pin_changed":
 
@@ -78,14 +103,40 @@ async def test_bound_renderer_reaches_staging(
             await entity.async_install(None, False)
         client.async_stage_apk.assert_not_awaited()
         return
-    _restart_into(entity, client, 772)
-    client.async_get_status.return_value = replace(
-        client.async_get_status.return_value,
-        webview=replace(webview, renderer_engine="gecko"),
-    )
+    _restart_into_gecko(entity, client, webview)
     await entity.async_install(
         default.label if request_kind == "specific_version" else None, False
     )
     client.async_stage_apk.assert_awaited_once_with(GECKO_APK)
     client.async_commit_apk.assert_awaited_once()
     delivery.download.assert_not_awaited()
+
+
+@pytest.mark.parametrize("submitted", [False, True])
+async def test_renderer_switch_after_interruption(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    delivery: SimpleNamespace,
+    submitted: bool,
+) -> None:
+    entity, client, entry, default, webview, _ = _renderer_panel(hass, monkeypatch)
+    hass.config_entries.async_update_entry(entry, data={CONF_ADDRESS: "panel.local"})
+    set_renderer_preference(hass, entry, "webview", ("webview", "gecko"))
+    interrupted = client.async_commit_apk if submitted else client.async_stage_apk
+    interrupted.side_effect = RuntimeError("interrupted")
+    with pytest.raises(RuntimeError, match="interrupted"):
+        await entity.async_install(default.label, False)
+    interrupted.side_effect = None
+    client.async_stage_apk.assert_awaited_once_with(APK)
+    issue = panel_failure_issue_id("update:entry-id")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue) is not None
+    assert bool(await async_unproven_app_builds(hass, [entry.entry_id])) is submitted
+
+    set_renderer_preference(hass, entry, "gecko", ("webview", "gecko"))
+    _restart_into_gecko(entity, client, webview)
+    await entity.async_install(default.label, False)
+    client.async_stage_apk.assert_awaited_with(GECKO_APK)
+    assert client.async_commit_apk.await_count == (2 if submitted else 1)
+    assert (ir.async_get(hass).async_get_issue(DOMAIN, issue) is not None) is submitted
+    assert bool(await async_failure_events(hass, issue)) is submitted
+    assert bool(await async_unproven_app_builds(hass, [entry.entry_id])) is submitted
