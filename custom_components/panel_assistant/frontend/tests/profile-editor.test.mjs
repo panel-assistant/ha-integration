@@ -13,7 +13,7 @@ test('every served editor file is the app file it names, unedited', () => {
   for (const [name, sha256] of Object.entries(PROFILE_EDITOR_SOURCE.sha256)) {
     const bytes = readFileSync(new URL(`../../static/profile-editor/${name}`, import.meta.url));
     assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256,
-      `static/profile-editor/${name} differs from the app commit it names; run sync-profile-editor.mjs instead of editing it`);
+      `static/profile-editor/${name} differs from the app commit it names; run sync-widgets.mjs instead of editing it`);
   }
 });
 

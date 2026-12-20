@@ -341,7 +341,7 @@ export class PanelAssistantSidebar extends HTMLElement {
           <button id="send-report" type="button" class="report-button" data-message="reportSend" disabled></button>
         </div>
       </dialog>`;
-    // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node pickles/sync.mjs <pickles checkout> <commit>
+    // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node sync-widgets.mjs <android checkout> <commit>
     const root = this.shadowRoot;
     this.#update = new UpdateIndicator(root, { host: this, hass: () => this.#hass, running: () => this.#panel?.config?.version, navigate });
     // All panels Settings shares the Configure page's Descriptions choice: one stored view for both.
