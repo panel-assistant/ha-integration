@@ -24,11 +24,23 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      actions: read
     steps:
       - name: Check out the release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+      - name: Verify release branch and push checks
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+          GH_TOKEN: ${{ github.token }}
+        # A manual repair can target a tag older than the gate. Run the
+        # workflow revision's checks against the checked-out release.
+        run: |
+          git archive "$WORKFLOW_SHA" .github/scripts | tar -x -C "$RUNNER_TEMP"
+          python3 "$RUNNER_TEMP/.github/scripts/release_checks.py" "$RELEASE_TAG"
       - name: Build and attach the asset
         env:
           GH_TOKEN: ${{ github.token }}

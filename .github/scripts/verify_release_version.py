@@ -10,7 +10,7 @@ from pathlib import Path
 
 DEFAULT_MANIFEST = Path("custom_components/panel_assistant/manifest.json")
 RELEASE_VERSION = re.compile(
-    r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:b(?:0|[1-9][0-9]*)|-(?:rc|preview)[1-9][0-9]*)?"
+    r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(b(?:0|[1-9][0-9]*)|-(?:rc|preview)[1-9][0-9]*)?"
 )
 
 
