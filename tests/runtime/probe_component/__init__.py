@@ -259,8 +259,9 @@ async def _seed(hass: HomeAssistant) -> dict[str, Any]:
     ambiguous = await _advance_to(manager, ambiguous, InstallPhase.INSTALLING)
     custody_path = Path(
         hass.config.path(
-            ".storage",
-            "panel_assistant.install_artifacts",
+            ".cache",
+            "panel_assistant",
+            "install_artifacts",
             f"{_execution_id(ambiguous)}.apk",
         )
     )

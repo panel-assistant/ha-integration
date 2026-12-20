@@ -18,7 +18,6 @@ import stat
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
-from unittest import mock
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -32,7 +31,10 @@ _APK = st.binary(max_size=2048)
 class _Hass:
     """A stand-in whose executor jobs run on the loop's default executor."""
 
-    def __init__(self) -> None:
+    def __init__(self, directory: str) -> None:
+        self.config = SimpleNamespace(
+            path=lambda *parts: os.path.join(directory, *parts)
+        )
         self.jobs: list[asyncio.Future] = []
 
     def async_add_executor_job(self, func, *args):
@@ -56,8 +58,7 @@ def test_write_update_apk_holds_exact_bytes_privately(apk: bytes) -> None:
     Promised by ``_write_update_apk`` ("new private temporary file").
     """
     with tempfile.TemporaryDirectory() as directory:
-        with mock.patch.object(tempfile, "tempdir", directory):
-            path = update_staging._write_update_apk(apk)
+        path = update_staging._write_update_apk(apk, directory)
         assert path.parent == Path(directory)
         assert path.name.startswith("panel-assistant-update-")
         assert path.suffix == ".apk"
@@ -73,8 +74,7 @@ def test_write_update_apk_paths_are_distinct(apks: list[bytes]) -> None:
     Promised by ``_write_update_apk`` ("a new ... temporary file").
     """
     with tempfile.TemporaryDirectory() as directory:
-        with mock.patch.object(tempfile, "tempdir", directory):
-            paths = [update_staging._write_update_apk(a) for a in apks]
+        paths = [update_staging._write_update_apk(a, directory) for a in apks]
         assert len(set(paths)) == len(paths)
         assert [p.read_bytes() for p in paths] == apks
 
@@ -88,11 +88,15 @@ def test_apk_file_exists_inside_and_is_removed_after(apk: bytes, fail: bool) -> 
     """
 
     async def scenario(directory: str) -> None:
-        hass = _Hass()
+        hass = _Hass(directory)
         inside: Path | None = None
         try:
             async with update_staging._async_update_apk_file(hass, apk) as path:
                 inside = path
+                assert (
+                    path.parent
+                    == Path(directory) / ".cache" / "panel_assistant" / "updates"
+                )
                 assert path.read_bytes() == apk
                 if fail:
                     raise RuntimeError("delivery failed")
@@ -100,12 +104,9 @@ def test_apk_file_exists_inside_and_is_removed_after(apk: bytes, fail: bool) -> 
             assert fail
         assert inside is not None
         assert not inside.exists()
-        assert os.listdir(directory) == []
+        assert not await asyncio.to_thread(lambda: any(Path(directory).rglob("*.apk")))
 
-    with (
-        tempfile.TemporaryDirectory() as directory,
-        mock.patch.object(tempfile, "tempdir", directory),
-    ):
+    with tempfile.TemporaryDirectory() as directory:
         asyncio.run(scenario(directory))
 
 
@@ -119,7 +120,7 @@ def test_cancelled_caller_leaves_no_file_behind(apk: bytes, steps: int) -> None:
     """
 
     async def scenario(directory: str) -> None:
-        hass = _Hass()
+        hass = _Hass(directory)
 
         async def caller() -> None:
             async with update_staging._async_update_apk_file(hass, apk):
@@ -132,12 +133,9 @@ def test_cancelled_caller_leaves_no_file_behind(apk: bytes, steps: int) -> None:
         with contextlib.suppress(asyncio.CancelledError):
             await task
         await hass.settle()
-        assert os.listdir(directory) == []
+        assert not await asyncio.to_thread(lambda: any(Path(directory).rglob("*.apk")))
 
-    with (
-        tempfile.TemporaryDirectory() as directory,
-        mock.patch.object(tempfile, "tempdir", directory),
-    ):
+    with tempfile.TemporaryDirectory() as directory:
         asyncio.run(scenario(directory))
 
 

@@ -21,6 +21,7 @@ from homeassistant.helpers.typing import ConfigType
 
 # Loaded with the package: the coordinator imports it inside a function (a cycle).
 from . import vendor_recovery as vendor_recovery
+from .artifact_cache import sweep_artifact_cache
 from .blob import async_get_blobs
 from .browser_delivery import async_register_browser_delivery
 from .browser_panel import async_register_browser_panel
@@ -77,7 +78,7 @@ from .panel_backup import async_get_panel_backups, async_setup_panel_backups
 from .panel_backup_reclaim import async_follow_reclaim
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
 from .panel_backup_ws import async_setup_panel_backup_ws
-from .panel_logs import async_setup_panel_logs
+from .panel_logs import DATA_PANEL_LOGS, async_setup_panel_logs
 from .panel_storage import async_get_panel_storage, async_setup_panel_storage
 from .presence_sources import (
     async_get_presence_sources,
@@ -203,6 +204,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         async_at_started(hass, _log_setup_time)
     # Read once per run, before any panel's status sensor reports against it.
     await async_load_modern_floor(hass, config)
+    await hass.async_add_executor_job(sweep_artifact_cache, hass)
     if CONF_NATIVE_ENTITIES in config.get(DOMAIN, {}):
         _LOGGER.warning(
             "%s: %s is no longer used and can be removed: every panel talks to"
@@ -696,6 +698,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     from .entity_filter_documents import DATA_DOCUMENTS
     from .entity_filter_runtime import async_get_filter_runtime
     from .local_account import async_local_accounts
+    from .profile_library import DATA_PROFILES
     from .transport import _panel_did
     from .transport_binding import async_discard_binding_request
 
@@ -718,6 +721,14 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     async_dismiss_removal_notification(hass, entry.entry_id)
     async_delete_merged_identity_issue(hass, entry)
     async_get_sessions(hass).forget_entry(entry.entry_id)
+    domain = hass.data.get(DOMAIN, {})
+    if (logs := domain.get(DATA_PANEL_LOGS)) is not None:
+        logs.prune_receipts()
+    if (library := domain.get(DATA_PROFILES)) is not None:
+        try:
+            await library.async_remove_panel(entry)
+        except Exception:
+            _LOGGER.exception("Could not prune the removed panel's profile data")
     from .bluetooth_proxy import async_get_bluetooth_proxies
 
     async_get_bluetooth_proxies(hass).remove(entry.entry_id)

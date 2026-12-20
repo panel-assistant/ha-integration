@@ -25,12 +25,10 @@ from .install_artifacts import (
 )
 from .release import ReleaseArtifact
 
-_STORAGE_DIRECTORY = f"{DOMAIN}.browser_artifacts"
-
 
 def _directory(hass: HomeAssistant) -> str:
     """Never accept storage paths or namespaces from a browser request."""
-    return hass.config.path(".storage", _STORAGE_DIRECTORY)
+    return hass.config.path(".cache", DOMAIN, "browser_artifacts")
 
 
 async def async_download_browser_artifact(

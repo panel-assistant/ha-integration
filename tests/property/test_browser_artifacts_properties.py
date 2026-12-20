@@ -67,14 +67,14 @@ def _code(
 
 
 @given(root=_ROOTS)
-def test_directory_is_fixed_under_storage(root: str) -> None:
-    """The custody directory is always the integration's own folder in .storage.
+def test_directory_is_fixed_under_cache(root: str) -> None:
+    """The custody directory is always the integration's own folder in .cache.
 
     Promised by the ``_directory`` docstring: never accept storage paths or
     namespaces from a browser request.
     """
     assert browser._directory(_fake_hass(root)) == (  # type: ignore[arg-type]
-        f"{root}/.storage/panel_assistant.browser_artifacts"
+        f"{root}/.cache/panel_assistant/browser_artifacts"
     )
 
 

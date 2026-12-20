@@ -362,9 +362,21 @@ class AdbCredentialManager:
                         )
                         self._credential = await self._async_persist_locked(credential)
                     else:
-                        self._credential = await self._hass.async_add_executor_job(
+                        # Check the private file before Core can quarantine or
+                        # migrate it. A preload may be empty or stale.
+                        verified = await self._hass.async_add_executor_job(
                             _read_durable_credential, self._store.path
                         )
+                        data = await self._store.async_load()
+                        if data is None:
+                            self._credential = verified
+                        elif data == _serialize_credential(verified):
+                            self._credential = _StoredCredential(
+                                private_key=data["private_key_pkcs8_pem"],
+                                public_key=data["public_key_adb"],
+                            )
+                        else:
+                            raise AdbCredentialError
 
                 return AdbCredential(
                     signer=PythonRSASigner(

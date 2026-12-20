@@ -157,6 +157,26 @@ async def test_manager_constructs_private_atomic_store(
     )
 
 
+async def test_cold_load_rejects_store_identity_disagreeing_with_disk(
+    hass: HomeAssistant,
+) -> None:
+    """A preloaded key must agree with the private file before use."""
+    manager = AdbCredentialManager(hass)
+    path = Path(manager._store.path)
+    credential = _generate_credential()
+    _write_store(path, credential)
+    with (
+        patch.object(
+            manager._store,
+            "async_load",
+            return_value=_serialized(_generate_credential()),
+        ),
+        pytest.raises(AdbCredentialError),
+    ):
+        await manager.async_get_credential()
+    assert adb_credentials._read_durable_credential(str(path)) == credential
+
+
 async def test_manager_persists_and_reuses_one_credential(
     hass: HomeAssistant,
 ) -> None:
@@ -173,6 +193,7 @@ async def test_manager_persists_and_reuses_one_credential(
 
     initial_store.async_save = AsyncMock(side_effect=save)
     restarted_store = MagicMock()
+    restarted_store.async_load = AsyncMock(side_effect=persisted.copy)
     restarted_store.path = "/not/read/by/this/test"
 
     def counted_generate() -> _StoredCredential:
@@ -569,6 +590,7 @@ async def test_process_wide_accessor_reuses_one_manager(
     """Independent callers receive signers backed by the process-wide authority."""
     credential = _generate_credential()
     store = MagicMock()
+    store.async_load = AsyncMock(return_value=_serialized(credential))
     store.path = "/not/read/by/this/test"
     with (
         patch.object(adb_credentials, "Store", return_value=store),

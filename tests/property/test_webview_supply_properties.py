@@ -25,7 +25,6 @@ from custom_components.panel_assistant.webview_supply import (
     MAX_WEBVIEW_BYTES,
     SupplyError,
     WebViewSupply,
-    _File,
     _Writer,
     webview_url,
 )
@@ -108,40 +107,6 @@ def test_matches_only_the_exact_size_and_hash(
 
 
 @given(
-    st.lists(HEX, unique=True, min_size=1, max_size=4),
-    st.lists(HEX, unique=True, min_size=0, max_size=4),
-)
-def test_prepare_clears_only_unheld_files_once(
-    held: list[str], stale: list[str]
-) -> None:
-    """The first run clears a previous run's files but keeps ones in use.
-
-    Promised by ``WebViewSupply._prepare``: "clear a previous run's files",
-
-    """
-    stale = [s for s in stale if s not in held]
-    with tempfile.TemporaryDirectory() as tmp:
-        directory = os.path.join(tmp, "d")
-        supply = _supply(directory)
-        supply.files = {h: _File() for h in held}
-        os.makedirs(directory)
-        for name in held:
-            for suffix in (".apk", ".apk.part"):
-                open(os.path.join(directory, name + suffix), "wb").close()
-        for name in stale:
-            for suffix in (".apk", ".apk.part"):
-                open(os.path.join(directory, name + suffix), "wb").close()
-        supply._prepare()
-        left = set(os.listdir(directory))
-        assert left == {h + s for h in held for s in (".apk", ".apk.part")}
-        # The sweep happens once: a file added later survives a second call.
-        late = os.path.join(directory, stale[0] + ".apk" if stale else "z.apk")
-        open(late, "wb").close()
-        supply._prepare()
-        assert os.path.exists(late)
-
-
-@given(
     st.one_of(st.integers(max_value=0), st.integers(min_value=MAX_WEBVIEW_BYTES + 1))
 )
 def test_fetch_refuses_sizes_outside_the_limit(size: int) -> None:
@@ -220,7 +185,6 @@ def test_fetch_reuses_a_matching_file_without_downloading(data: bytes) -> None:
     try:
         with tempfile.TemporaryDirectory() as tmp:
             supply = _supply(os.path.join(tmp, "d"))
-            supply.swept = True
             os.makedirs(supply.directory)
             sha = _sha(data)
             with open(supply._path(sha), "wb") as file:

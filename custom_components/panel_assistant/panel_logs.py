@@ -23,13 +23,12 @@ from homeassistant.components.websocket_api.decorators import (
     websocket_command,
 )
 from homeassistant.components.websocket_api.messages import event_message
-from homeassistant.core import CoreState, HomeAssistant, callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
-from homeassistant.util.file import WriteError
 from yarl import URL
 
 from .const import DOMAIN
@@ -43,7 +42,7 @@ if TYPE_CHECKING:
     from .transport_sessions import PanelSession
 
 DATA_PANEL_LOGS = "panel_logs"
-_LOGGER = logging.getLogger(__name__)
+_RECEIPT_SAVE_DELAY = 5 * 60
 _LEVELS = {
     2: logging.DEBUG,
     3: logging.DEBUG,
@@ -228,55 +227,16 @@ def _http_url(destination: dict[str, Any]) -> URL:
         raise vol.Invalid("expected an HTTP endpoint") from err
 
 
-class _ReceiptStore(Store[dict[str, Any]]):
-    """Confirm a completed atomic write instead of Store's best-effort save."""
-
-    confirmed: dict[str, Any] | None = None
-
-    async def _async_write_data(self, data: dict[str, Any]) -> None:
-        await super()._async_write_data(data)
-        self.confirmed = data["data"]
-
-    async def _save_immediate(self, data: dict[str, Any]) -> None:
-        # Store defers stopping writes and swallows disk errors/read-only skips.
-        # Neither is custody of a batch, so neither can authorize its ACK.
-        if self.hass.state in {CoreState.stopping, CoreState.final_write}:
-            raise OSError("Receipt storage is stopping")
-        try:
-            await super().async_save(data)
-        except WriteError as err:
-            # Core 2027.1 (#195133) raises a failed write instead of logging it.
-            raise OSError(str(err)) from err
-        if self.confirmed is not data:
-            raise OSError("Receipt storage did not complete the write")
-
-    async def async_save(self, data: dict[str, Any]) -> None:
-        # Keep the router's receipt lock until an already submitted executor
-        # write finishes. Cancellation must not let an older write race a retry.
-        task = self.hass.async_create_task(
-            self._save_immediate(data), f"{DOMAIN} log receipt write", eager_start=False
-        )
-        cancellation = None
-        while not task.done():
-            try:
-                await asyncio.shield(task)
-            except asyncio.CancelledError as err:
-                cancellation = err
-        task.result()
-        if cancellation is not None:
-            raise cancellation
-
-
 class PanelLogRouter:
     """Deliver panel log batches; delivery tasks retain no queue or retry state."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
-        self.receipt_store = _ReceiptStore(
-            hass, 1, f"{DOMAIN}.panel_log_receipts", atomic_writes=True
+        self.receipt_store = Store[dict[str, Any]](
+            hass, 1, f"{DOMAIN}.panel_log_receipts"
         )
         self.receipts: dict[str, Any] = {}
-        self._receipt_lock = asyncio.Lock()
+        self._save_pending = False
         self.busy: set[str] = set()
         # Reception order, independent of panel clocks, lets each viewer keep Clear
         # local and bounded across backlog replay. A new router starts a new epoch.
@@ -294,8 +254,32 @@ class PanelLogRouter:
         self._newest: dict[tuple[str, str], tuple[datetime, frozenset[Any]]] = {}
 
     async def async_load(self) -> None:
-        """Restore durable receipts; policy remains a shared setting."""
+        """Restore receipts for configured panels, including disabled entries."""
         self.receipts = await self.receipt_store.async_load() or {}
+        self.prune_receipts()
+
+    @callback
+    def prune_receipts(self) -> None:
+        """Discard stale identities on startup and when an entry is removed."""
+        entries = self.hass.config_entries.async_entries(DOMAIN)
+        attached = {_panel_did(entry) for entry in entries}
+        if stale := self.receipts.keys() - attached:
+            for did in stale:
+                del self.receipts[did]
+            self._schedule_save()
+
+    def _schedule_save(self) -> None:
+        # Repeated async_delay_save calls would defer the write indefinitely
+        # under continuous traffic. Core also flushes this on clean shutdown.
+        if self._save_pending:
+            return
+        self._save_pending = True
+
+        def snapshot() -> dict[str, Any]:
+            self._save_pending = False
+            return self.receipts.copy()
+
+        self.receipt_store.async_delay_save(snapshot, _RECEIPT_SAVE_DELAY)
 
     @property
     def policy(self) -> dict[str, Any]:
@@ -679,19 +663,6 @@ class PanelLogRouter:
                     ),
                 },
             ]
-        reply_timer = None
-        failed = False
-
-        def fail() -> None:
-            nonlocal failed
-            if not failed and self._current(session):
-                failed = True
-                session.connection.send_error(
-                    msg["id"],
-                    "log_delivery_failed",
-                    "Log delivery could not be confirmed.",
-                )
-
         try:
             if not reliable and self._current(session):
                 self.remember(session.entry_id, session.did, delivery_records)
@@ -710,31 +681,19 @@ class PanelLogRouter:
                     ):
                         return
             if reliable:
-                # Destination submission cannot be atomic with this Store. Persist
-                # before ACK even when delivery completed after the socket closed.
-                # After up to 10 s of delivery, reserve 2 s of the panel's 15 s
-                # wait for transport. Bound the reply, not the atomic write:
-                # keep the panel busy until it is safe to check for duplicates.
-                reply_timer = self.hass.loop.call_later(3, fail)
-                async with self._receipt_lock:
-                    receipts = {
-                        **self.receipts,
-                        session.did: {
-                            "stream": session.log_stream,
-                            "sequence": msg["sequence"],
-                        },
-                    }
-                    started = self.hass.loop.time()
-                    try:
-                        await self.receipt_store.async_save(receipts)
-                    finally:
-                        if self.receipt_store.confirmed is receipts:
-                            self.receipts = receipts
-                        elapsed = self.hass.loop.time() - started
-                        if elapsed >= 3:
-                            _LOGGER.debug("Panel log receipt save took %.2f s", elapsed)
+                # Remember successful delivery even after socket loss, unless
+                # the panel was removed or replaced while forwarding. A crash
+                # before the next save may replay an unacknowledged batch.
+                entry = self.hass.config_entries.async_get_entry(session.entry_id)
+                if entry is None or _panel_did(entry) != session.did:
+                    return
+                self.receipts[session.did] = {
+                    "stream": session.log_stream,
+                    "sequence": msg["sequence"],
+                }
+                self._schedule_save()
                 self.remember(session.entry_id, session.did, delivery_records)
-            if not failed and self._current(session):
+            if self._current(session):
                 result: dict[str, Any] = {
                     "accepted": len(records),
                     "dropped": msg["dropped"],
@@ -744,10 +703,13 @@ class PanelLogRouter:
                 session.connection.send_result(msg["id"], result)
         except Exception:
             # The target may include credentials; never log its URL or exception.
-            fail()
+            if self._current(session):
+                session.connection.send_error(
+                    msg["id"],
+                    "log_delivery_failed",
+                    "Log delivery could not be confirmed.",
+                )
         finally:
-            if reply_timer is not None:
-                reply_timer.cancel()
             self.busy.discard(session.did)
 
     def _write_ha(self, session: PanelSession, records: list[dict[str, Any]]) -> None:

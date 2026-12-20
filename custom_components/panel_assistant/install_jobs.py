@@ -539,7 +539,9 @@ class InstallJobManager:
             and receipt.executor_generation == generation
         }
 
-    async def _async_read_details(self) -> dict[_DetailKey, _ReceiptDetail]:
+    async def _async_read_details(
+        self, *, cold: bool = False
+    ) -> dict[_DetailKey, _ReceiptDetail]:
         existed, corrupt = await self._hass.async_add_executor_job(
             _store_presence, self._detail_store.path
         )
@@ -547,9 +549,14 @@ class InstallJobManager:
             raise InstallJobStoreError
         if not existed:
             return {}
-        return await self._hass.async_add_executor_job(
+        verified = await self._hass.async_add_executor_job(
             _read_durable_details, self._detail_store.path
         )
+        if cold and (data := await self._detail_store.async_load()) is not None:
+            if (entries := _parse_detail_document(data)) != verified:
+                raise InstallJobStoreError
+            return entries
+        return verified
 
     async def _async_load_locked(
         self, *, refresh: bool = False
@@ -568,7 +575,18 @@ class InstallJobManager:
                 loaded = await self._hass.async_add_executor_job(
                     _read_durable_jobs, self._store.path
                 )
-            loaded = _join_details(loaded, await self._async_read_details())
+            # Validate private files before Core can quarantine or migrate them.
+            # Cold loads may see an empty preload for an existing legacy file.
+            cold = refresh and self._jobs is None
+            if (
+                cold
+                and existed
+                and (data := await self._store.async_load()) is not None
+            ):
+                if (jobs := _parse_document(data)) != loaded:
+                    raise InstallJobStoreError
+                loaded = jobs
+            loaded = _join_details(loaded, await self._async_read_details(cold=cold))
             if self._jobs is not None and any(
                 loaded.get(job_id) != self._jobs.get(job_id)
                 for job_id in self._claimed_jobs
