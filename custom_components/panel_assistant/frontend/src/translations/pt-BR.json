@@ -125,6 +125,7 @@
     "installErrorBusy": "O painel está ocupado com outra instalação. Aguarde um minuto e tente novamente.",
     "installErrorStorage": "Este navegador não conseguiu salvar o progresso. Permita que este site armazene dados e tente novamente.",
     "installErrorTarget": "Outro painel foi conectado. Conecte o mesmo painel e tente novamente.",
+    "installErrorRootAmbiguous": "O instalador não conseguiu verificar o acesso root via USB e por isso parou.",
     "installErrorArtifact": "Não foi possível verificar o download do aplicativo. Volte ao Home Assistant e recomece.",
     "installErrorNotClean": "Este painel já tem o aplicativo. Atualize-o pelo Home Assistant.",
     "installErrorIncompatible": "Este painel não consegue executar esta versão do aplicativo.",

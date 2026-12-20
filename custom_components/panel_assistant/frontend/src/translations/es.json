@@ -125,6 +125,7 @@
     "installErrorBusy": "El panel está ocupado con otra instalación. Espera un minuto y vuelve a intentarlo.",
     "installErrorStorage": "Este navegador no pudo guardar el progreso. Permite que este sitio almacene datos y vuelve a intentarlo.",
     "installErrorTarget": "Se conectó un panel diferente. Conecta el mismo panel y vuelve a intentarlo.",
+    "installErrorRootAmbiguous": "El instalador no pudo verificar el acceso root por USB, así que se detuvo.",
     "installErrorArtifact": "No se pudo comprobar la descarga de la aplicación. Vuelve a Home Assistant y empieza de nuevo.",
     "installErrorNotClean": "Este panel ya tiene la aplicación. Actualízala desde Home Assistant.",
     "installErrorIncompatible": "Este panel no puede ejecutar esta versión de la aplicación.",

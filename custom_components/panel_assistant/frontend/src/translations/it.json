@@ -125,6 +125,7 @@
     "installErrorBusy": "Il pannello è impegnato in un’altra installazione. Attendi un minuto, poi riprova.",
     "installErrorStorage": "Questo browser non è riuscito a salvare l’avanzamento. Consenti a questo sito di memorizzare dati, poi riprova.",
     "installErrorTarget": "È stato collegato un pannello diverso. Collega lo stesso pannello e riprova.",
+    "installErrorRootAmbiguous": "Il programma di installazione non ha potuto verificare l’accesso root tramite USB e quindi si è arrestato.",
     "installErrorArtifact": "Non è stato possibile verificare il download dell’app. Torna a Home Assistant e ricomincia.",
     "installErrorNotClean": "L’app è già presente su questo pannello. Aggiornala da Home Assistant.",
     "installErrorIncompatible": "Questo pannello non può eseguire questa versione dell’app.",

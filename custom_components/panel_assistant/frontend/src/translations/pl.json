@@ -125,6 +125,7 @@
     "installErrorBusy": "Panel jest zajęty inną instalacją. Poczekaj minutę, a potem spróbuj ponownie.",
     "installErrorStorage": "Przeglądarka nie mogła zapisać postępu. Zezwól tej stronie na zapisywanie danych, a potem spróbuj ponownie.",
     "installErrorTarget": "Podłączono inny panel. Podłącz ten sam panel co wcześniej i spróbuj ponownie.",
+    "installErrorRootAmbiguous": "Instalator nie mógł zweryfikować dostępu root przez USB, dlatego się zatrzymał.",
     "installErrorArtifact": "Nie udało się sprawdzić pobranej aplikacji. Wróć do Home Assistant i zacznij od nowa.",
     "installErrorNotClean": "Ten panel ma już aplikację. Zamiast instalować, zaktualizuj ją z Home Assistant.",
     "installErrorIncompatible": "Ten panel nie może uruchomić tej wersji aplikacji.",
