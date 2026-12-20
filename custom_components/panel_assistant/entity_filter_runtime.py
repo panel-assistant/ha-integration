@@ -53,8 +53,10 @@ class EntityFilterRuntime:
         hass: HomeAssistant,
         *,
         enabled: bool = False,
-        enrolled: frozenset[str] = frozenset(),
+        enrolled: frozenset[str] | None = frozenset(),
     ) -> None:
+        # None enrolls every panel entry: a panel that offers the capability is
+        # served centrally and one that does not keeps its own filter.
         self._hass = hass
         self._enabled = enabled
         self._enrolled = enrolled
@@ -68,8 +70,11 @@ class EntityFilterRuntime:
             EVENT_HOMEASSISTANT_STOP, self.async_stop
         )
 
+    def _enrolls(self, entry_id: str) -> bool:
+        return self._enrolled is None or entry_id in self._enrolled
+
     def _selects(self, entry_id: str) -> bool:
-        return entry_id in self._enrolled or (
+        return self._enrolls(entry_id) or (
             self._enabled if self._selected is None else entry_id in self._selected
         )
 
@@ -105,7 +110,7 @@ class EntityFilterRuntime:
         )
         self._entries[entry.entry_id] = slot
         try:
-            if entry.entry_id in self._enrolled:
+            if self._enrolls(entry.entry_id):
                 from .entity_filter_transport import (
                     async_register_native_filter_commands,
                 )
@@ -131,13 +136,13 @@ class EntityFilterRuntime:
     @callback
     def enrollment_configured(self, entry_id: str) -> bool:
         """Return the durable household selection, including transient disconnects."""
-        return entry_id in self._enrolled
+        return self._enrolls(entry_id)
 
     @callback
     def enrollment_active(self, entry_id: str) -> bool:
         """Grant native filtering only while the enrolled entry has a current owner."""
         slot = self._entries.get(entry_id)
-        return entry_id in self._enrolled and slot is not None and self._current(slot)
+        return self._enrolls(entry_id) and slot is not None and self._current(slot)
 
     @callback
     def consumption_selected(self, entry_id: str) -> bool:
@@ -145,7 +150,7 @@ class EntityFilterRuntime:
         slot = self._entries.get(entry_id)
         return (
             (
-                entry_id in self._enrolled
+                self._enrolls(entry_id)
                 or (self._selected is not None and entry_id in self._selected)
             )
             and slot is not None
@@ -536,9 +541,9 @@ def async_setup_filter_runtime(
     hass: HomeAssistant,
     *,
     enabled: bool = False,
-    enrolled: frozenset[str] = frozenset(),
+    enrolled: frozenset[str] | None = frozenset(),
 ) -> EntityFilterRuntime:
-    """Create the owner once, with the installation's configured entry IDs."""
+    """Create the owner once; ``enrolled=None`` enrolls every panel entry."""
     domain = hass.data.setdefault(DOMAIN, {})
     owner = async_get_filter_runtime(hass)
     if owner is None:
