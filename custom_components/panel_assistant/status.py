@@ -456,6 +456,11 @@ _PROXIMITY_FIELDS: dict[str, FieldValidator] = {
 }
 
 
+def running_renderer(status: PanelStatus) -> str:
+    """Panels predating renderer reporting run the system WebView."""
+    return (status.webview.renderer_engine if status.webview else None) or "webview"
+
+
 def home_ui_allows(status: PanelStatus, *, setup: bool = False) -> bool:
     """Accept only a fresh, complete HOME proof for this completion path.
 

@@ -136,6 +136,11 @@ class ReleaseNotFoundError(ReleaseDownloadError):
     """Optional companion is unavailable on older sources."""
 
 
+def renderer_for_abis(abis: Collection[str]) -> str:
+    """Only Gecko APKs are distributed for a single ABI."""
+    return "gecko" if len(abis) == 1 else "webview"
+
+
 @dataclass(frozen=True, slots=True)
 class InstallDescriptor:
     """Signed installation and compatibility facts for one exact APK."""
@@ -157,7 +162,7 @@ class InstallDescriptor:
     @property
     def renderer(self) -> str:
         """Bundled builds are always single-ABI."""
-        return "gecko" if len(self.supported_abis) == 1 else "webview"
+        return renderer_for_abis(self.supported_abis)
 
 
 @dataclass(frozen=True, slots=True)

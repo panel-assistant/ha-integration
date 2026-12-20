@@ -34,7 +34,7 @@ from .coordinator import HaPaneldDataUpdateCoordinator
 from .device import panel_display_name
 from .release import ReleaseArtifact
 from .session_carrier import SessionFirst
-from .status import PanelStatus, home_ui_allows
+from .status import PanelStatus, home_ui_allows, running_renderer
 from .transport_sessions import async_get_sessions
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
@@ -512,11 +512,7 @@ class UpdateProgress:
                     if (
                         status is not None
                         and home_ui_allows(status)
-                        and (
-                            (status.webview.renderer_engine if status.webview else None)
-                            or "webview"
-                        )
-                        == artifact.renderer
+                        and running_renderer(status) == artifact.renderer
                     ):
                         if code is not None:
                             return code, (health.version, health.build)

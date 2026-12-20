@@ -39,8 +39,8 @@ from .const import CONF_DEVICE_SETUP_AWAITS, CONF_TRANSPORT_USER_ID, DOMAIN, hel
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
 from .panel_operations import panel_operation_active
-from .release import artifact_record, is_install_release_tag
-from .status import PanelStatus, home_ui_allows
+from .release import artifact_record, is_install_release_tag, renderer_for_abis
+from .status import PanelStatus, home_ui_allows, running_renderer
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, session_manages
 from .transport_sessions import async_manage as async_observe_management
@@ -1165,6 +1165,7 @@ def requires_app_completion_proof(
             event.get("apk_submission") is True
             or _verified_app_bundle(event)
             or saved_panel_install_reason(event) is not None
+            or _saved_target_renderer(event.get("artifact")) == "gecko"
         )
     )
 
@@ -1189,6 +1190,12 @@ def _saved_target_code(target: str, artifact: object) -> int | None:
     ):
         return code
     return parse_build_request(target)
+
+
+def _saved_target_renderer(artifact: object) -> str:
+    descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
+    abis = descriptor.get("supported_abis") if isinstance(descriptor, dict) else None
+    return renderer_for_abis(abis) if isinstance(abis, (list, tuple)) else "webview"
 
 
 def _saved_target_package(artifact: object) -> str:
@@ -1618,9 +1625,16 @@ async def async_clear_update_failure_if_installed(
             ):
                 return
             try:
-                if not home_ui_allows(await read_home_proof()):
-                    return
+                status = await read_home_proof()
             except HaPaneldError:
+                return
+            if not home_ui_allows(status):
+                return
+            # Same-code APKs share a version but can run different engines.
+            # A verified successor may legitimately switch engines.
+            if running_renderer(status) != _saved_target_renderer(
+                previous.get("artifact")
+            ) and matches(previous, record, successor=False):
                 return
             proved_record = record
 

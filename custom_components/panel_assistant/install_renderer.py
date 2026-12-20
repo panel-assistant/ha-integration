@@ -42,6 +42,7 @@ class InstallPanel:
         selected, choice = select_renderer_build(
             release,
             order,
+            status=webview,
             preference=renderer_preference(self.entry) if self.entry else AUTOMATIC,
             abis=self.abis,
             sdk=self.sdk,

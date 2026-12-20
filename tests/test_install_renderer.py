@@ -23,6 +23,7 @@ from custom_components.panel_assistant.release import (
 )
 
 from . import config_flow_helpers as flow
+from .test_renderer_order import _webview
 
 install_release_catalog = flow.install_release_catalog
 install_network_pin = flow.install_network_pin
@@ -43,19 +44,22 @@ GECKO = replace(
 RELEASE = replace(flow.RELEASE, variants=(GECKO,))
 
 
-def _configured_panel(hass):
+def _configured_panel(hass, *, reason="current", pinned=True):
     # An existing panel can report a supplied profile without having a
     # profile library assignment or a cached device catalog.
+    data = {CONF_ADDRESS: "panel.local"}
+    if pinned:
+        data["renderer_preference"] = "gecko"
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="a" * 64,
-        data={CONF_ADDRESS: "panel.local", "renderer_preference": "gecko"},
+        data=data,
     )
     entry.add_to_hass(hass)
     entry.runtime_data = SimpleNamespace(
         coordinator=SimpleNamespace(
             data=SimpleNamespace(
-                status=SimpleNamespace(webview=SimpleNamespace(profile_id="tpa10"))
+                status=SimpleNamespace(webview=_webview(reason, profile_id="tpa10"))
             )
         )
     )
@@ -74,6 +78,18 @@ def _configured_panel(hass):
 async def test_network_preview(hass, monkeypatch, device, space, expected):
     if device == "tpa10":
         _configured_panel(hass)
+    await _check_preview(hass, monkeypatch, device, space, expected)
+
+
+@pytest.mark.parametrize(
+    ("reason", "expected"), [("current", RELEASE), ("signer_mismatch", GECKO)]
+)
+async def test_automatic_reinstall_preview(hass, monkeypatch, reason, expected):
+    _configured_panel(hass, reason=reason, pinned=False)
+    await _check_preview(hass, monkeypatch, "tpa10", 2 * SIZE, expected)
+
+
+async def _check_preview(hass, monkeypatch, device, space, expected):
     probe = flow._probe(
         "install_candidate",
         model="TPA10" if device == "tpa10" else "KFTRWI",
