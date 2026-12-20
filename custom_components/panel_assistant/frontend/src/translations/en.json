@@ -89,6 +89,7 @@
     "updateInstalling": "Installing Panel Assistant {version}…",
     "updateCurrent": "You have {version}.",
     "updateNotes": "Release notes",
+    "updateDiscuss": "Discuss this release",
     "updateInstall": "Install…",
     "updateRestartTitle": "Restart Home Assistant to finish updating",
     "updateRestartDetail": "{installed} is installed, but {loaded} keeps running until Home Assistant restarts.",

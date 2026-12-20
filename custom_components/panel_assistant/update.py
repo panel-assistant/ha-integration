@@ -56,6 +56,7 @@ from .native import NativeEntity, async_setup_native_platform
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .release import ReleaseArtifact, artifact_record, is_feed_build_tag
 from .release_summaries import async_release_notes as async_app_release_notes
+from .release_summaries import discussion_link
 from .renderer_order import RendererChoice
 from .repairs_failure import (
     RetrySafetyHold,
@@ -585,9 +586,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     @property
     def release_summary(self) -> str | None:
-        """Tell the owner to finish an update waiting on the panel's prompt."""
+        """Show the announcement unless an install needs attention."""
         if self._awaiting_confirmation():
             return _AWAITING_CONFIRMATION_SUMMARY
+        if not self.in_progress and self._has_install_route():
+            artifact = self._offer.host_release()
+            if artifact is not None and not is_feed_build_tag(artifact.tag):
+                return discussion_link(artifact.version)
         return super().release_summary
 
     @property
@@ -759,8 +764,14 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         if not self._has_install_route():
             return None
         artifact = self._offer.host_release()
+        # The dialog task does not inherit a catch-up install's release pin.
+        attempt = self._progress.attempt
+        if attempt and artifact and self._offer.label(artifact) != attempt.latest:
+            artifact = self._offer.paired_release()
+            if artifact and self._offer.label(artifact) != attempt.latest:
+                artifact = None
         if artifact is None:
-            return None
+            return self.release_summary
         snapshot: PanelSnapshot | None = self.coordinator.data
         notes = await async_app_release_notes(
             self.hass,

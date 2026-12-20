@@ -89,6 +89,7 @@
     "updateInstalling": "Asennetaan Panel Assistantin versiota {version}…",
     "updateCurrent": "Asennettu versio: {version}.",
     "updateNotes": "Julkaisutiedot",
+    "updateDiscuss": "Discuss this release",
     "updateInstall": "Asenna…",
     "updateRestartTitle": "Viimeistele päivitys käynnistämällä Home Assistant uudelleen",
     "updateRestartDetail": "Versio {installed} on asennettu, mutta versio {loaded} pysyy käytössä, kunnes Home Assistant käynnistetään uudelleen.",

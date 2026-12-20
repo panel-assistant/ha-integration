@@ -102,6 +102,7 @@ var n = Object.freeze({
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
 			updateNotes: "Release notes",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Install…",
 			updateRestartTitle: "Restart Home Assistant to finish updating",
 			updateRestartDetail: "{installed} is installed, but {loaded} keeps running until Home Assistant restarts.",
@@ -507,6 +508,7 @@ var n = Object.freeze({
 			updateInstalling: "Instaluje se Panel Assistant {version}…",
 			updateCurrent: "Máte verzi {version}.",
 			updateNotes: "Poznámky k vydání",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Instalovat…",
 			updateRestartTitle: "Dokončete aktualizaci restartováním Home Assistant",
 			updateRestartDetail: "Verze {installed} je nainstalována. Až do restartu Home Assistant poběží verze {loaded}.",
@@ -905,6 +907,7 @@ var n = Object.freeze({
 			updateInstalling: "Installerer Panel Assistant {version}…",
 			updateCurrent: "Du har {version}.",
 			updateNotes: "Versionsnoter",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Installér…",
 			updateRestartTitle: "Genstart Home Assistant for at færdiggøre opdateringen",
 			updateRestartDetail: "{installed} er installeret, men {loaded} kører videre, indtil Home Assistant genstarter.",
@@ -1303,6 +1306,7 @@ var n = Object.freeze({
 			updateInstalling: "Panel Assistant {version} wird installiert…",
 			updateCurrent: "Installiert ist {version}.",
 			updateNotes: "Versionshinweise",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Installieren…",
 			updateRestartTitle: "Home Assistant neu starten, um das Update abzuschließen",
 			updateRestartDetail: "{installed} ist installiert. Bis zum Neustart von Home Assistant läuft weiterhin {loaded}.",
@@ -1701,6 +1705,7 @@ var n = Object.freeze({
 			updateInstalling: "Instalando Panel Assistant {version}…",
 			updateCurrent: "Tienes la versión {version}.",
 			updateNotes: "Notas de la versión",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Instalar…",
 			updateRestartTitle: "Reinicia Home Assistant para terminar la actualización",
 			updateRestartDetail: "La versión {installed} está instalada, pero la versión {loaded} seguirá en ejecución hasta que se reinicie Home Assistant.",
@@ -2099,6 +2104,7 @@ var n = Object.freeze({
 			updateInstalling: "Asennetaan Panel Assistantin versiota {version}…",
 			updateCurrent: "Asennettu versio: {version}.",
 			updateNotes: "Julkaisutiedot",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Asenna…",
 			updateRestartTitle: "Viimeistele päivitys käynnistämällä Home Assistant uudelleen",
 			updateRestartDetail: "Versio {installed} on asennettu, mutta versio {loaded} pysyy käytössä, kunnes Home Assistant käynnistetään uudelleen.",
@@ -2497,6 +2503,7 @@ var n = Object.freeze({
 			updateInstalling: "Installation de Panel Assistant {version}…",
 			updateCurrent: "Vous avez la version {version}.",
 			updateNotes: "Notes de version",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Installer…",
 			updateRestartTitle: "Redémarrez Home Assistant pour terminer la mise à jour",
 			updateRestartDetail: "La version {installed} est installée. La version {loaded} reste active jusqu’au redémarrage de Home Assistant.",
@@ -2895,6 +2902,7 @@ var n = Object.freeze({
 			updateInstalling: "A Panel Assistant {version} telepítése…",
 			updateCurrent: "Telepített verzió: {version}.",
 			updateNotes: "Kiadási megjegyzések",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Telepítés…",
 			updateRestartTitle: "A frissítés befejezéséhez indítsa újra a Home Assistant rendszert",
 			updateRestartDetail: "A(z) {installed} verzió telepítve van, de a Home Assistant újraindításáig a(z) {loaded} verzió fut tovább.",
@@ -3293,6 +3301,7 @@ var n = Object.freeze({
 			updateInstalling: "Installazione di Panel Assistant {version} in corso…",
 			updateCurrent: "Hai la versione {version}.",
 			updateNotes: "Note di rilascio",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Installa…",
 			updateRestartTitle: "Riavvia Home Assistant per completare l’aggiornamento",
 			updateRestartDetail: "La versione {installed} è installata, ma la versione {loaded} rimane in esecuzione fino al riavvio di Home Assistant.",
@@ -3691,6 +3700,7 @@ var n = Object.freeze({
 			updateInstalling: "Installerer Panel Assistant {version} …",
 			updateCurrent: "Du har {version}.",
 			updateNotes: "Versjonsmerknader",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Installer …",
 			updateRestartTitle: "Start Home Assistant på nytt for å fullføre oppdateringen",
 			updateRestartDetail: "{installed} er installert, men {loaded} kjører videre til Home Assistant starter på nytt.",
@@ -4089,6 +4099,7 @@ var n = Object.freeze({
 			updateInstalling: "Panel Assistant {version} wordt geïnstalleerd…",
 			updateCurrent: "Je hebt versie {version}.",
 			updateNotes: "Opmerkingen bij deze versie",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Installeren…",
 			updateRestartTitle: "Start Home Assistant opnieuw om de update te voltooien",
 			updateRestartDetail: "{installed} is geïnstalleerd. {loaded} blijft draaien totdat Home Assistant opnieuw wordt gestart.",
@@ -4487,6 +4498,7 @@ var n = Object.freeze({
 			updateInstalling: "Trwa instalowanie Panel Assistant {version}…",
 			updateCurrent: "Masz wersję {version}.",
 			updateNotes: "Informacje o wydaniu",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Zainstaluj…",
 			updateRestartTitle: "Uruchom ponownie Home Assistant, aby dokończyć aktualizację",
 			updateRestartDetail: "Wersja {installed} jest zainstalowana. Wersja {loaded} będzie działać do ponownego uruchomienia Home Assistant.",
@@ -4885,6 +4897,7 @@ var n = Object.freeze({
 			updateInstalling: "A instalar o Panel Assistant {version}…",
 			updateCurrent: "Tem a versão {version}.",
 			updateNotes: "Notas da versão",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Instalar…",
 			updateRestartTitle: "Reinicie o Home Assistant para concluir a atualização",
 			updateRestartDetail: "A versão {installed} está instalada, mas a versão {loaded} continua em execução até reiniciar o Home Assistant.",
@@ -5283,6 +5296,7 @@ var n = Object.freeze({
 			updateInstalling: "Instalando o Panel Assistant {version}…",
 			updateCurrent: "Você tem a versão {version}.",
 			updateNotes: "Notas da versão",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Instalar…",
 			updateRestartTitle: "Reinicie o Home Assistant para concluir a atualização",
 			updateRestartDetail: "A versão {installed} está instalada. A versão {loaded} continuará em execução até o Home Assistant reiniciar.",
@@ -5681,6 +5695,7 @@ var n = Object.freeze({
 			updateInstalling: "Se instalează Panel Assistant {version}…",
 			updateCurrent: "Ai versiunea {version}.",
 			updateNotes: "Note de versiune",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Instalează…",
 			updateRestartTitle: "Repornește Home Assistant pentru a finaliza actualizarea",
 			updateRestartDetail: "Versiunea {installed} este instalată, dar {loaded} continuă să ruleze până la repornirea Home Assistant.",
@@ -6079,6 +6094,7 @@ var n = Object.freeze({
 			updateInstalling: "Installerar Panel Assistant {version}…",
 			updateCurrent: "Du har {version}.",
 			updateNotes: "Versionsinformation",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Installera…",
 			updateRestartTitle: "Starta om Home Assistant för att slutföra uppdateringen",
 			updateRestartDetail: "{installed} är installerad, men {loaded} fortsätter att köras tills Home Assistant startar om.",
@@ -6477,6 +6493,7 @@ var n = Object.freeze({
 			updateInstalling: "Встановлюється Panel Assistant {version}…",
 			updateCurrent: "У вас версія {version}.",
 			updateNotes: "Примітки до випуску",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "Встановити…",
 			updateRestartTitle: "Перезапустіть Home Assistant, щоб завершити оновлення",
 			updateRestartDetail: "Версію {installed} встановлено, але версія {loaded} працюватиме до перезапуску Home Assistant.",
@@ -6875,6 +6892,7 @@ var n = Object.freeze({
 			updateInstalling: "正在安装 Panel Assistant {version}…",
 			updateCurrent: "当前版本为 {version}。",
 			updateNotes: "发行说明",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "安装…",
 			updateRestartTitle: "重启 Home Assistant 以完成更新",
 			updateRestartDetail: "已安装 {installed}，但在重启 Home Assistant 之前，仍将运行 {loaded}。",
@@ -7273,6 +7291,7 @@ var n = Object.freeze({
 			updateInstalling: "正在安裝 Panel Assistant {version}…",
 			updateCurrent: "你目前使用的是 {version}。",
 			updateNotes: "發行說明",
+			updateDiscuss: "Discuss this release",
 			updateInstall: "安裝…",
 			updateRestartTitle: "重新啟動 Home Assistant 以完成更新",
 			updateRestartDetail: "已安裝 {installed}，但在 Home Assistant 重新啟動前，仍會繼續執行 {loaded}。",
@@ -7662,7 +7681,7 @@ var T = `${p}${m}
 `, E = /* @__PURE__ */ new Set(["marketplace", "hacs"]), D = /\/panel_assistant\/icon\.png(?:[?#]|$)/, O = /^[0-9A-Za-z.+-]{1,32}$/, k = 5, A = 200, j = {
 	update: "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22M11,10.83V16H13V10.83L15.59,13.41L17,12L12,7L7,12L8.41,13.41L11,10.83Z",
 	restart: "M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"
-}, ee = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--primary-color,#03a9f4);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}", te = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", ne = (e) => typeof e == "string" && O.test(e) ? e : null, re = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, ie = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
+}, ee = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--primary-color,#03a9f4);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}", te = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><a id=\"update-discuss\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", ne = (e) => typeof e == "string" && O.test(e) ? e : null, re = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, ie = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
 function ae(e) {
 	if (!e || typeof e != "object") return null;
 	let t = {
@@ -7798,8 +7817,10 @@ var de = (e, t, n) => f(u("sidebar", e).versionLabel, {
 		r("update-title").textContent = n;
 		let i = r("update-link");
 		i.textContent = t.updateNotes, i.hidden = e.kind !== "update" || !e.releaseUrl, i.hidden ? i.removeAttribute("href") : i.setAttribute("href", e.releaseUrl);
-		let a = r("update-action");
-		a.textContent = e.kind === "restart" ? t.updateRestart : t.updateInstall, a.hidden = e.kind === "status" || e.kind === "update" && e.installing, r("update-cancel").textContent = t.updateCancel, r("update-restart").textContent = t.updateRestartNow, this.#x(!1), this.#_(t), this.#v();
+		let a = r("update-discuss");
+		a.textContent = t.updateDiscuss, a.hidden = e.kind !== "update", a.hidden ? a.removeAttribute("href") : a.setAttribute("href", `https://panel-assistant.io/go/discuss?v=${encodeURIComponent(e.latest.replace(/^v/i, ""))}`);
+		let o = r("update-action");
+		o.textContent = e.kind === "restart" ? t.updateRestart : t.updateInstall, o.hidden = e.kind === "status" || e.kind === "update" && e.installing, r("update-cancel").textContent = t.updateCancel, r("update-restart").textContent = t.updateRestartNow, this.#x(!1), this.#_(t), this.#v();
 	}
 	#_(e) {
 		let t = (e) => this.#e.querySelector(`#${e}`), { state: n, url: r } = this.#s ?? {};

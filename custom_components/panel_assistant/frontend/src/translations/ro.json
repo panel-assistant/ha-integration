@@ -89,6 +89,7 @@
     "updateInstalling": "Se instalează Panel Assistant {version}…",
     "updateCurrent": "Ai versiunea {version}.",
     "updateNotes": "Note de versiune",
+    "updateDiscuss": "Discuss this release",
     "updateInstall": "Instalează…",
     "updateRestartTitle": "Repornește Home Assistant pentru a finaliza actualizarea",
     "updateRestartDetail": "Versiunea {installed} este instalată, dar {loaded} continuă să ruleze până la repornirea Home Assistant.",

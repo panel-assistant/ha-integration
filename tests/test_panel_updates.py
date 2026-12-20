@@ -10,6 +10,7 @@ on whether the install already had panels.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
@@ -509,6 +510,25 @@ async def test_a_returning_panel_catches_up_to_the_declared_build(
     offer = entity.auto_install_offer()
     assert offer is not None and offer[0] == "1.1.0"
     _restart_for_install(entity, client, "1.1.0", 900)
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.release_summaries._async_summaries",
+        AsyncMock(return_value={}),
+    )
+
+    async def staging(apk: bytes) -> Any:
+        # The dialog runs outside the task that pinned the catch-up release.
+        assert entity.latest_version == "1.1.0"
+        notes = await asyncio.create_task(
+            entity.async_release_notes(), context=contextvars.Context()
+        )
+        assert (
+            "[Discuss this release](https://panel-assistant.io/go/discuss?v=1.1.0)"
+            in notes
+        )
+        assert "1.2.0" not in notes
+        return client.async_stage_apk.return_value
+
+    client.async_stage_apk.side_effect = staging
     token = stable_retry_artifact.set((entity._entry_id, offer[1]))
     try:
         await entity.async_install(None, False)

@@ -89,6 +89,7 @@
     "updateInstalling": "Встановлюється Panel Assistant {version}…",
     "updateCurrent": "У вас версія {version}.",
     "updateNotes": "Примітки до випуску",
+    "updateDiscuss": "Discuss this release",
     "updateInstall": "Встановити…",
     "updateRestartTitle": "Перезапустіть Home Assistant, щоб завершити оновлення",
     "updateRestartDetail": "Версію {installed} встановлено, але версія {loaded} працюватиме до перезапуску Home Assistant.",
