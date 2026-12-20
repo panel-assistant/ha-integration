@@ -472,7 +472,7 @@
     },
     "sensor": {
       "diag_app_exit": {
-        "name": "Motivul ultimei închideri a aplicației",
+        "name": "Last app exit reason",
         "state_attributes": {
           "unknown_reason": {
             "name": "Motiv",
@@ -488,7 +488,7 @@
         }
       },
       "diag_app_start": {
-        "name": "Ora pornirii aplicației",
+        "name": "App start time",
         "state_attributes": {
           "unknown_reason": {
             "name": "Motiv",

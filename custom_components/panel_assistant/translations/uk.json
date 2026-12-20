@@ -249,7 +249,7 @@
         "name": "Версія Panel Assistant"
       },
       "diag_app_exit": {
-        "name": "Причина останнього завершення роботи застосунку",
+        "name": "Last app exit reason",
         "state_attributes": {
           "unknown_reason": {
             "name": "Причина",
@@ -265,7 +265,7 @@
         }
       },
       "diag_app_start": {
-        "name": "Час запуску застосунку",
+        "name": "App start time",
         "state_attributes": {
           "unknown_reason": {
             "name": "Причина",

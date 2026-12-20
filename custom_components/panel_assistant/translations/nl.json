@@ -249,7 +249,7 @@
         "name": "Panel Assistant-versie"
       },
       "diag_app_exit": {
-        "name": "Reden waarom de app voor het laatst is afgesloten",
+        "name": "Last app exit reason",
         "state_attributes": {
           "unknown_reason": {
             "name": "Reden",
@@ -265,7 +265,7 @@
         }
       },
       "diag_app_start": {
-        "name": "Starttijd van de app",
+        "name": "App start time",
         "state_attributes": {
           "unknown_reason": {
             "name": "Reden",

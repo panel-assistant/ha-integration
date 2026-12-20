@@ -249,7 +249,7 @@
         }
       },
       "diag_app_exit": {
-        "name": "Motivo del último cierre de la aplicación",
+        "name": "Last app exit reason",
         "state_attributes": {
           "unknown_reason": {
             "name": "Motivo",
@@ -265,7 +265,7 @@
         }
       },
       "diag_app_start": {
-        "name": "Hora de inicio de la aplicación",
+        "name": "App start time",
         "state_attributes": {
           "unknown_reason": {
             "name": "Motivo",
