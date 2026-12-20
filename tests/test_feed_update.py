@@ -200,6 +200,7 @@ def _entity(
     version: str = NAME,
     feed: BuildFeed | None = None,
     with_feed: bool = True,
+    entry_id: str = "entry-id",
     installed_code: int | None = 771,
     package: str | None = PACKAGE_ID,
 ) -> tuple[HaPaneldUpdateEntity, SimpleNamespace]:
@@ -252,7 +253,6 @@ def _entity(
             newest = coordinator.data.newest(package_id)
             if newest is not None:
                 coordinator._verified_apks[newest.apk_sha256] = APK
-    entry_id = "entry-id"
     if hass.config_entries.async_get_entry(entry_id) is None:
         MockConfigEntry(
             domain=DOMAIN, entry_id=entry_id, title="Test panel"
