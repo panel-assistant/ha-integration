@@ -23,6 +23,7 @@ from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
     async_dispatcher_send,
 )
+from homeassistant.helpers.typing import UNDEFINED, UndefinedType
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     TimestampDataUpdateCoordinator,
@@ -92,7 +93,7 @@ from .repairs_webview import async_reconcile_webview_issue
 from .saved_account import SavedAccount
 from .session_carrier import SessionCarrier
 from .session_loss import SessionLossLog
-from .status import PanelStatus, parse_status_response
+from .status import PanelStatus, parse_status_response, running_renderer
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
 from .transport_sessions import (
     SIGNAL_SIDEBAR,
@@ -953,7 +954,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             ):
                 # A snapshot deadline also covers optional diagnostics. Keep the
                 # health this same panel just answered, without another request.
-                await self._async_clear_update_failure(health, is_current=probe_current)
+                await self._async_clear_update_failure(
+                    health, is_current=probe_current, observed_renderer=None
+                )
                 if probe_current():
                     self.identity_mismatch = False
                     snapshot = PanelSnapshot(
@@ -1163,6 +1166,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             await self._async_clear_update_failure(
                 health,
                 webview_completed=_webview_done(status),
+                observed_renderer=running_renderer(status),
                 read_home_proof=partial(
                     carrier.async_get_status, home_proof=True, session=session
                 ),
@@ -1398,7 +1402,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             )
 
         if self._entry_id is not None:
-            await self._async_clear_update_failure(health, is_current=proof_current)
+            await self._async_clear_update_failure(
+                health, is_current=proof_current, observed_renderer=None
+            )
             async_delete_address_issue(self.hass, self._entry_id)
             if not self.connected:
                 sessions = async_get_sessions(self.hass)
@@ -1428,6 +1434,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             health,
             is_current=proof_current,
             webview_completed=_webview_done(status),
+            observed_renderer=running_renderer(status),
             read_home_proof=partial(self.client.async_get_status, home_proof=True),
             setup_revision=setup_revision if entry is setup_entry else None,
         )
@@ -1483,6 +1490,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         *,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
+        observed_renderer: str | UndefinedType | None = UNDEFINED,
         read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
         setup_revision: int | None = None,
     ) -> None:
@@ -1495,6 +1503,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             health,
             is_current=is_current,
             webview_completed=webview_completed,
+            observed_renderer=observed_renderer,
             read_home_proof=read_home_proof,
             setup_revision=setup_revision,
         )
@@ -1509,6 +1518,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         *,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
+        observed_renderer: str | UndefinedType | None = UNDEFINED,
         read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
         setup_revision: int | None = None,
     ) -> None:
@@ -1604,6 +1614,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             verified_current_code=current_code,
             is_current=is_current,
             webview_completed=webview_completed,
+            observed_renderer=observed_renderer,
             installed_package=health.package,
             verified_successor=verified_successor,
             verified_stable_code=verified_stable_code,

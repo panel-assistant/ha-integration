@@ -22,6 +22,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.json import prepare_save_json
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import UNDEFINED, UndefinedType
 from homeassistant.util.file import WriteError
 
 from .app_identity import PACKAGE_ID, reports_package
@@ -1165,7 +1166,7 @@ def requires_app_completion_proof(
             event.get("apk_submission") is True
             or _verified_app_bundle(event)
             or saved_panel_install_reason(event) is not None
-            or _saved_target_renderer(event.get("artifact")) is not None
+            or saved_target_renderer(event.get("artifact")) == "gecko"
         )
     )
 
@@ -1192,7 +1193,7 @@ def _saved_target_code(target: str, artifact: object) -> int | None:
     return parse_build_request(target)
 
 
-def _saved_target_renderer(artifact: object) -> str | None:
+def saved_target_renderer(artifact: object) -> str | None:
     """A staging failure can name either APK before a submission is saved."""
     descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
     abis = descriptor.get("supported_abis") if isinstance(descriptor, dict) else None
@@ -1540,6 +1541,7 @@ async def async_clear_update_failure_if_installed(
     verified_stable_code: int | None = None,
     read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
     installed_artifact: ReleaseArtifact | None = None,
+    observed_renderer: str | UndefinedType | None = UNDEFINED,
 ) -> None:
     """Resolve a saved failure only after this panel reaches its failed build."""
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
@@ -1633,7 +1635,7 @@ async def async_clear_update_failure_if_installed(
                 return
             # Same-code APKs share a version but can run different engines.
             # A verified successor may legitimately switch engines.
-            expected = _saved_target_renderer(previous.get("artifact")) or "webview"
+            expected = saved_target_renderer(previous.get("artifact")) or "webview"
             if running_renderer(status) != expected and matches(
                 previous, record, successor=False
             ):
@@ -1682,6 +1684,16 @@ async def async_clear_update_failure_if_installed(
             updates = updates[:at] + [
                 event for event in updates[at + 1 :] if "artifact" not in event
             ]
+        elif observed_renderer is not UNDEFINED:
+            # A failed transfer has no submission to prove. During refresh,
+            # health alone cannot distinguish the two APKs at this build.
+            expected = saved_target_renderer(previous.get("artifact"))
+            if (
+                expected
+                and observed_renderer != expected
+                and matches(previous, record, successor=False)
+            ):
+                return False
         # Every build the report's updates named, not the newest alone.
         return updates_reached(
             updates,

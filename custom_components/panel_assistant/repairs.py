@@ -84,6 +84,7 @@ from .repairs_failure import (
     requires_app_completion_proof,
     saved_apk_update,
     saved_panel_install_reason,
+    saved_target_renderer,
     update_failure_entry_id,
     updates_reached,
 )
@@ -1044,7 +1045,11 @@ class InstallerFailureFlow(RepairsFlow):
             ):
                 if previous.get("webview_pending"):
                     return "retry_cannot_prove_safe"
-                if requires_app_completion_proof(self.hass, self.issue_id, previous):
+                # An identical version label can belong to the other APK.
+                if (
+                    requires_app_completion_proof(self.hass, self.issue_id, previous)
+                    or saved_target_renderer(previous.get("artifact")) is not None
+                ):
                     entry = self.hass.config_entries.async_get_entry(entry_id)
                     coordinator = getattr(
                         getattr(entry, "runtime_data", None), "coordinator", None
