@@ -3610,7 +3610,7 @@
     },
     "panel_offline": {
       "title": "{panel} has been offline for at least 24 hours",
-      "description": "Check that the panel has power and a network connection. This warning clears when the panel responds again."
+      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. Wait for the panel to answer again. This warning then clears by itself.\n\n[Learn more]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} non si è connesso a Home Assistant",
