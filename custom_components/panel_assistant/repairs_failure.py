@@ -1557,6 +1557,7 @@ async def async_clear_update_failure_if_installed(
     # APK. Only a matching panel snapshot can supply their missing identity.
     if (
         observed_renderer is UNDEFINED
+        and read_home_proof is None
         and installed_artifact is None
         and (verified_success or webview_completed)
     ):
