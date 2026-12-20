@@ -65,10 +65,10 @@ def _configured_panel(hass):
 @pytest.mark.parametrize(
     ("device", "space", "expected"),
     [
-        ("tpa10", 2 * SIZE, GECKO),
         ("trona", 2 * SIZE, GECKO),
         ("trona", 2 * SIZE - 1, RELEASE),
         ("other", 2 * SIZE, RELEASE),
+        ("tpa10", 2 * SIZE, GECKO),
     ],
 )
 async def test_network_preview(hass, monkeypatch, device, space, expected):
