@@ -81,6 +81,7 @@ def test_supplied_profiles_carry_the_measured_orders_and_the_rest_name_none() ->
         if "renderers:" in path.read_text()
     }
     assert declared == {
+        "amazon-fire-hd-10-trona": ("gecko", "webview"),
         "meta-portal-10-gen1": ("webview", "gecko"),
         "meta-portal-10-gen2": ("webview", "gecko"),
         "nspanel-pro": ("webview", "gecko"),
