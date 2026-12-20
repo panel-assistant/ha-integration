@@ -177,15 +177,15 @@
   "errors": {
     "installErrorGeneric": "Noe gikk galt. La panelet være tilkoblet og trykk på Prøv igjen.",
     "installErrorUsbBusy": "En annen app bruker USB-tilkoblingen. Lukk andre apper som bruker panelets USB-tilkobling, og trykk på Prøv igjen.",
-    "installErrorBusy": "The panel is busy with another install. Wait a minute, then try again.",
-    "installErrorStorage": "This browser couldn’t save its progress. Allow this site to store data, then try again.",
-    "installErrorTarget": "A different panel was connected. Plug in the same panel and try again.",
+    "installErrorBusy": "Installasjonsprogrammet er opptatt. Vent et minutt og prøv igjen.",
+    "installErrorStorage": "Installasjonsprogrammet kunne ikke lagre eller bruke opplysninger om fremdriften i installasjonen i denne nettleseren. Sjekk at dette nettstedet har lov til å lagre data, og prøv igjen.",
+    "installErrorTarget": "Opplysningene om panelet stemmer ikke med det installasjonsprogrammet forventet. Sjekk at det opprinnelige panelet er tilkoblet, og prøv igjen.",
     "installErrorRootAmbiguous": "Installasjonsprogrammet kunne ikke bekrefte root-tilgang via USB og stoppet derfor.",
-    "installErrorArtifact": "The app download couldn’t be checked. Go back to Home Assistant and start again.",
-    "installErrorNotClean": "This panel already has the app. Update it from Home Assistant instead.",
+    "installErrorArtifact": "Installasjonsprogrammet kunne ikke verifisere appen. Gå tilbake til Home Assistant og start på nytt.",
+    "installErrorNotClean": "Installasjonsprogrammet fant appen eller spor etter en tidligere installasjon på dette panelet. Sjekk om panelet står på listen i Home Assistant.",
     "installErrorIncompatible": "Dette panelet kan ikke kjøre denne versjonen av appen.",
-    "installErrorConnection": "The connection to the panel dropped. Keep it plugged in and press Try again.",
-    "installErrorHealth": "The app is installed but hasn’t started yet. Wait a moment, then try again.",
+    "installErrorConnection": "Installasjonsprogrammet kunne ikke fullføre dette trinnet med panelet. La panelet være tilkoblet og trykk på Prøv igjen.",
+    "installErrorHealth": "Installasjonsprogrammet kunne ikke bekrefte at appen er klar. Vent et øyeblikk og prøv igjen.",
     "installErrorPermissions": "Appen er installert, men tillatelsene kunne ikke bekreftes. Det er trygt å prøve igjen. La panelet være tilkoblet og trykk på Prøv igjen."
   },
   "journey": {

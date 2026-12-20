@@ -177,15 +177,15 @@
   "errors": {
     "installErrorGeneric": "Ceva nu a funcționat. Lasă panoul conectat și apasă pe Încearcă din nou.",
     "installErrorUsbBusy": "Altă aplicație folosește conexiunea USB. Închide celelalte aplicații care folosesc conexiunea USB a panoului, apoi apasă pe Încearcă din nou.",
-    "installErrorBusy": "The panel is busy with another install. Wait a minute, then try again.",
-    "installErrorStorage": "This browser couldn’t save its progress. Allow this site to store data, then try again.",
-    "installErrorTarget": "A different panel was connected. Plug in the same panel and try again.",
+    "installErrorBusy": "Programul de instalare este ocupat. Așteaptă un minut, apoi încearcă din nou.",
+    "installErrorStorage": "Programul de instalare nu a putut salva sau folosi datele despre progresul instalării în acest browser. Verifică dacă acest site poate stoca date, apoi încearcă din nou.",
+    "installErrorTarget": "Datele panoului nu corespund celor așteptate de programul de instalare. Verifică dacă panoul inițial este conectat, apoi încearcă din nou.",
     "installErrorRootAmbiguous": "Programul de instalare nu a putut verifica accesul root prin USB, așa că s-a oprit.",
-    "installErrorArtifact": "The app download couldn’t be checked. Go back to Home Assistant and start again.",
-    "installErrorNotClean": "This panel already has the app. Update it from Home Assistant instead.",
+    "installErrorArtifact": "Programul de instalare nu a putut verifica aplicația. Revino la Home Assistant și ia-o de la capăt.",
+    "installErrorNotClean": "Programul de instalare a găsit pe acest panou aplicația sau urme ale unei instalări anterioare. Verifică dacă panoul apare în lista din Home Assistant.",
     "installErrorIncompatible": "Această versiune a aplicației nu poate rula pe panou.",
-    "installErrorConnection": "The connection to the panel dropped. Keep it plugged in and press Try again.",
-    "installErrorHealth": "The app is installed but hasn’t started yet. Wait a moment, then try again.",
+    "installErrorConnection": "Programul de instalare nu a putut finaliza acest pas cu panoul. Lasă panoul conectat și apasă pe Încearcă din nou.",
+    "installErrorHealth": "Programul de instalare nu a putut confirma că aplicația este gata de utilizare. Așteaptă puțin, apoi încearcă din nou.",
     "installErrorPermissions": "Aplicația este instalată, dar permisiunile ei nu au putut fi confirmate. Poți reîncerca în siguranță. Lasă panoul conectat și apasă pe Încearcă din nou."
   },
   "journey": {

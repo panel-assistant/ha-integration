@@ -177,15 +177,15 @@
   "errors": {
     "installErrorGeneric": "發生問題。請保持面板接著傳輸線，然後按「再試一次」。",
     "installErrorUsbBusy": "其他應用程式正在使用此 USB 連線。請關閉正在使用面板 USB 連線的其他應用程式，然後按「再試一次」。",
-    "installErrorBusy": "The panel is busy with another install. Wait a minute, then try again.",
-    "installErrorStorage": "This browser couldn’t save its progress. Allow this site to store data, then try again.",
-    "installErrorTarget": "A different panel was connected. Plug in the same panel and try again.",
+    "installErrorBusy": "安裝程式忙碌中。請稍候一分鐘再試一次。",
+    "installErrorStorage": "安裝程式無法在此瀏覽器中儲存或使用安裝進度。請檢查這個網站是否可以儲存資料，然後再試一次。",
+    "installErrorTarget": "面板資訊與安裝程式的預期不符。請確認連接的是原來的面板，然後再試一次。",
     "installErrorRootAmbiguous": "安裝程式無法透過 USB 驗證 root 權限，因此已停止執行。",
-    "installErrorArtifact": "The app download couldn’t be checked. Go back to Home Assistant and start again.",
-    "installErrorNotClean": "This panel already has the app. Update it from Home Assistant instead.",
+    "installErrorArtifact": "安裝程式無法驗證應用程式。請返回 Home Assistant，從頭開始。",
+    "installErrorNotClean": "安裝程式在這台面板上找到應用程式或先前安裝留下的痕跡。請檢查 Home Assistant 中是否列出這台面板。",
     "installErrorIncompatible": "此面板無法執行這個版本的應用程式。",
-    "installErrorConnection": "The connection to the panel dropped. Keep it plugged in and press Try again.",
-    "installErrorHealth": "The app is installed but hasn’t started yet. Wait a moment, then try again.",
+    "installErrorConnection": "安裝程式無法在這台面板上完成此步驟。請保持面板接著傳輸線，然後按「再試一次」。",
+    "installErrorHealth": "安裝程式無法確認應用程式是否已就緒。請稍候片刻再試一次。",
     "installErrorPermissions": "應用程式已安裝，但無法確認其權限。可以安全地重試：請保持面板接著傳輸線，然後按「再試一次」。"
   },
   "journey": {

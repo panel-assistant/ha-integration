@@ -177,15 +177,15 @@
   "errors": {
     "installErrorGeneric": "Något gick fel. Låt panelen vara ansluten och välj Försök igen.",
     "installErrorUsbBusy": "En annan app använder USB-anslutningen. Stäng andra appar som använder panelens USB-anslutning och välj sedan Försök igen.",
-    "installErrorBusy": "The panel is busy with another install. Wait a minute, then try again.",
-    "installErrorStorage": "This browser couldn’t save its progress. Allow this site to store data, then try again.",
-    "installErrorTarget": "A different panel was connected. Plug in the same panel and try again.",
+    "installErrorBusy": "Installationsprogrammet är upptaget. Vänta en minut och försök igen.",
+    "installErrorStorage": "Installationsprogrammet kunde inte spara eller använda uppgifter om hur långt installationen kommit i den här webbläsaren. Kontrollera att den här webbplatsen får lagra data och försök igen.",
+    "installErrorTarget": "Uppgifterna om panelen stämmer inte överens med vad installationsprogrammet förväntade sig. Kontrollera att den ursprungliga panelen är ansluten och försök igen.",
     "installErrorRootAmbiguous": "Installationsprogrammet kunde inte bekräfta rootåtkomst via USB och stannade därför.",
-    "installErrorArtifact": "The app download couldn’t be checked. Go back to Home Assistant and start again.",
-    "installErrorNotClean": "This panel already has the app. Update it from Home Assistant instead.",
+    "installErrorArtifact": "Installationsprogrammet kunde inte verifiera appen. Gå tillbaka till Home Assistant och börja om.",
+    "installErrorNotClean": "Installationsprogrammet hittade appen eller spår av en tidigare installation på den här panelen. Kontrollera om panelen finns med i listan i Home Assistant.",
     "installErrorIncompatible": "Den här panelen kan inte köra den här versionen av appen.",
-    "installErrorConnection": "The connection to the panel dropped. Keep it plugged in and press Try again.",
-    "installErrorHealth": "The app is installed but hasn’t started yet. Wait a moment, then try again.",
+    "installErrorConnection": "Installationsprogrammet kunde inte slutföra det här steget med panelen. Låt panelen vara ansluten och välj Försök igen.",
+    "installErrorHealth": "Installationsprogrammet kunde inte bekräfta att appen är redo. Vänta en stund och försök igen.",
     "installErrorPermissions": "Appen är installerad, men det gick inte att bekräfta behörigheterna. Du kan försöka igen utan risk. Låt panelen vara ansluten och välj Försök igen."
   },
   "journey": {

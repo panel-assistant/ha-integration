@@ -177,15 +177,15 @@
   "errors": {
     "installErrorGeneric": "Hiba történt. Hagyja csatlakoztatva a panelt, és válassza a Próbálja újra lehetőséget.",
     "installErrorUsbBusy": "Az USB-kapcsolatot másik alkalmazás használja. Zárja be a panel USB-kapcsolatát használó többi alkalmazást, majd válassza a Próbálja újra lehetőséget.",
-    "installErrorBusy": "The panel is busy with another install. Wait a minute, then try again.",
-    "installErrorStorage": "This browser couldn’t save its progress. Allow this site to store data, then try again.",
-    "installErrorTarget": "A different panel was connected. Plug in the same panel and try again.",
+    "installErrorBusy": "A telepítő foglalt. Várjon egy percet, majd próbálja újra.",
+    "installErrorStorage": "A telepítő nem tudta menteni vagy felhasználni a telepítés állapotára vonatkozó adatokat ebben a böngészőben. Ellenőrizze, hogy a webhely tárolhat-e adatokat, majd próbálja újra.",
+    "installErrorTarget": "A panel adatai nem egyeznek a telepítő által várt adatokkal. Ellenőrizze, hogy az eredeti panel van-e csatlakoztatva, majd próbálja újra.",
     "installErrorRootAmbiguous": "A telepítő nem tudta ellenőrizni a root hozzáférést USB-n keresztül, ezért leállt.",
-    "installErrorArtifact": "The app download couldn’t be checked. Go back to Home Assistant and start again.",
-    "installErrorNotClean": "This panel already has the app. Update it from Home Assistant instead.",
+    "installErrorArtifact": "A telepítő nem tudta ellenőrizni az alkalmazást. Térjen vissza a Home Assistant felületére, és kezdje elölről.",
+    "installErrorNotClean": "A telepítő megtalálta az alkalmazást vagy egy korábbi telepítés nyomait ezen a panelen. Ellenőrizze, hogy a panel szerepel-e a Home Assistant listáján.",
     "installErrorIncompatible": "Ezen a panelen nem futtatható az alkalmazás ezen verziója.",
-    "installErrorConnection": "The connection to the panel dropped. Keep it plugged in and press Try again.",
-    "installErrorHealth": "The app is installed but hasn’t started yet. Wait a moment, then try again.",
+    "installErrorConnection": "A telepítő nem tudta befejezni ezt a lépést a panellel. Hagyja csatlakoztatva a panelt, és nyomja meg a Próbálja újra gombot.",
+    "installErrorHealth": "A telepítő nem tudta megerősíteni, hogy az alkalmazás használatra kész. Várjon egy pillanatot, majd próbálja újra.",
     "installErrorPermissions": "Az alkalmazás telepítve van, de az engedélyeit nem sikerült ellenőrizni. Biztonságosan újrapróbálkozhat: hagyja csatlakoztatva a panelt, majd válassza a Próbálja újra lehetőséget."
   },
   "journey": {

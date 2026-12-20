@@ -177,15 +177,15 @@
   "errors": {
     "installErrorGeneric": "Ocorreu um problema. Mantenha o painel ligado ao computador e selecione Tentar novamente.",
     "installErrorUsbBusy": "Outra aplicação está a usar a ligação USB. Feche as outras aplicações que usam a ligação USB do painel e selecione Tentar novamente.",
-    "installErrorBusy": "The panel is busy with another install. Wait a minute, then try again.",
-    "installErrorStorage": "This browser couldn’t save its progress. Allow this site to store data, then try again.",
-    "installErrorTarget": "A different panel was connected. Plug in the same panel and try again.",
+    "installErrorBusy": "O instalador está ocupado. Aguarde um minuto e tente novamente.",
+    "installErrorStorage": "O instalador não conseguiu guardar ou utilizar os dados sobre o progresso da instalação neste navegador. Verifique se este site pode armazenar dados e tente novamente.",
+    "installErrorTarget": "Os dados do painel não correspondem aos que o instalador esperava. Verifique se o painel original está ligado ao computador e tente novamente.",
     "installErrorRootAmbiguous": "O instalador não conseguiu verificar o acesso root por USB e, por isso, parou.",
-    "installErrorArtifact": "The app download couldn’t be checked. Go back to Home Assistant and start again.",
-    "installErrorNotClean": "This panel already has the app. Update it from Home Assistant instead.",
+    "installErrorArtifact": "O instalador não conseguiu verificar a aplicação. Volte ao Home Assistant e recomece.",
+    "installErrorNotClean": "O instalador encontrou neste painel a aplicação ou vestígios de uma instalação anterior. Verifique se o painel aparece na lista do Home Assistant.",
     "installErrorIncompatible": "Este painel não consegue executar esta versão da aplicação.",
-    "installErrorConnection": "The connection to the panel dropped. Keep it plugged in and press Try again.",
-    "installErrorHealth": "The app is installed but hasn’t started yet. Wait a moment, then try again.",
+    "installErrorConnection": "O instalador não conseguiu concluir este passo com o painel. Mantenha o painel ligado ao computador e selecione Tentar novamente.",
+    "installErrorHealth": "O instalador não conseguiu confirmar se a aplicação está pronta. Aguarde um momento e tente novamente.",
     "installErrorPermissions": "A aplicação está instalada, mas não foi possível confirmar as suas permissões. É seguro tentar novamente: mantenha o painel ligado ao computador e selecione Tentar novamente."
   },
   "journey": {
