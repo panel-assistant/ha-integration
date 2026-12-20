@@ -3612,6 +3612,10 @@
       "title": "{panel} este offline de cel puțin 24 de ore",
       "description": "Panel Assistant nu a primit niciun răspuns de la {panel} de cel puțin 24 de ore.\n\n1. Verifică dacă panoul este alimentat cu energie electrică și conectat la rețea.\n2. Așteaptă ca panoul să răspundă din nou. Avertismentul va dispărea automat.\n\n[Află mai multe]({learn_more_url})"
     },
+    "managed_user_deleted": {
+      "title": "{panel} needs a new sign-in",
+      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+    },
     "not_signed_in": {
       "title": "{panel} nu s-a conectat încă la Home Assistant",
       "fix_flow": {

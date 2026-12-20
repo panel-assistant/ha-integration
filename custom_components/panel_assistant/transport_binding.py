@@ -237,6 +237,7 @@ def async_bind_user(
 ) -> None:
     """Bind an entry to a user, preserving eligibility on its fresh setup bind."""
     from .local_account_transport import async_release_local_account
+    from .repairs_not_signed_in import managed_user_deleted_issue_id
 
     bound = entry.data.get(CONF_TRANSPORT_USER_ID)
     if release_local_account or (
@@ -247,6 +248,9 @@ def async_bind_user(
         )
     ):
         async_release_local_account(hass, entry)
+        ir.async_delete_issue(
+            hass, DOMAIN, managed_user_deleted_issue_id(entry.entry_id)
+        )
     sessions = async_get_sessions(hass)
     session = sessions.get(entry.entry_id)
     if session is not None and session.user_id != user_id:

@@ -18,16 +18,59 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from yarl import URL
 
-from .const import DOMAIN, help_url
+from .const import (
+    CONF_LOCAL_ACCOUNT_REFRESH_ID,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+    help_url,
+)
 from .device import panel_display_name
 from .foreign_ha import foreign_ha_issue_id
 from .ha_certificate_recovery import async_get_certificate_recovery
 
+ISSUE_MANAGED_USER_DELETED = "managed_user_deleted"
 ISSUE_NOT_SIGNED_IN = "not_signed_in"
 ISSUE_CANNOT_REACH_HOME_ASSISTANT = "cannot_reach_home_assistant"
 ISSUE_CERTIFICATE_UNTRUSTED = "ha_certificate_untrusted"
 # The same Repair once Panel Assistant cannot hand the certificate over itself.
 ISSUE_CERTIFICATE_UNTRUSTED_OWNER = "ha_certificate_untrusted_owner"
+
+
+def managed_user_deleted_issue_id(entry_id: str) -> str:
+    return f"{ISSUE_MANAGED_USER_DELETED}_{entry_id}"
+
+
+async def async_check_managed_users(hass: HomeAssistant) -> None:
+    """Recover missing accounts on startup and on deletion, even for offline panels."""
+    from .local_account import async_local_accounts
+
+    accounts = await async_local_accounts(hass)
+    await accounts.async_reconcile_deleted_user()
+    users = {user.id for user in await hass.auth.async_get_users()}
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if (
+            entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is None
+            or (bound := entry.data.get(CONF_TRANSPORT_USER_ID)) is None
+            or bound in users
+        ):
+            continue
+        ir.async_delete_issue(hass, DOMAIN, not_signed_in_issue_id(entry.entry_id))
+        url = help_url("repair", issue=ISSUE_MANAGED_USER_DELETED)
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            managed_user_deleted_issue_id(entry.entry_id),
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_MANAGED_USER_DELETED,
+            translation_placeholders={
+                "panel": panel_display_name(hass, entry),
+                "learn_more_url": url,
+            },
+            learn_more_url=url,
+            data={"entry_id": entry.entry_id},
+        )
 
 
 def not_signed_in_issue_id(entry_id: str) -> str:
@@ -125,7 +168,13 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
         ir.async_delete_issue(
             hass, DOMAIN, cannot_reach_home_assistant_issue_id(entry.entry_id)
         )
-    if not coordinator.not_signed_in:
+    if (
+        not coordinator.not_signed_in
+        or ir.async_get(hass).async_get_issue(
+            DOMAIN, managed_user_deleted_issue_id(entry.entry_id)
+        )
+        is not None
+    ):
         ir.async_delete_issue(hass, DOMAIN, not_signed_in_issue_id(entry.entry_id))
         return
     ir.async_create_issue(

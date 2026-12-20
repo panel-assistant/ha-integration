@@ -3612,6 +3612,10 @@
       "title": "{panel} не в мережі щонайменше 24 години",
       "description": "Panel Assistant не отримує відповіді від панелі {panel} щонайменше 24 години.\n\n1. Перевірте, чи підключено панель до живлення та мережі.\n2. Зачекайте, доки панель знову відповість. Тоді це попередження зникне автоматично.\n\n[Докладніше]({learn_more_url})"
     },
+    "managed_user_deleted": {
+      "title": "{panel} needs a new sign-in",
+      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+    },
     "not_signed_in": {
       "title": "{panel} не підключилася до Home Assistant",
       "fix_flow": {

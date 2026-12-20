@@ -14,7 +14,7 @@ from uuid import uuid4
 
 from homeassistant.auth.const import GROUP_ID_USER
 from homeassistant.auth.models import TOKEN_TYPE_NORMAL, RefreshToken, User
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import STORAGE_VERSION_MINOR, ConfigEntry
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
@@ -60,7 +60,7 @@ class _Enrollment:
     did: str | None = None
 
 
-def _read_store(path: Path, key: str, maximum: int) -> dict[str, Any]:
+def _read_store(path: Path, key: str, maximum: int, minor: int = 1) -> dict[str, Any]:
     with path.open("rb") as file:
         raw = file.read(maximum + 1)
     if len(raw) > maximum:
@@ -69,7 +69,7 @@ def _read_store(path: Path, key: str, maximum: int) -> dict[str, Any]:
     if (
         envelope["key"] != key
         or envelope["version"] != 1
-        or envelope.get("minor_version", 1) != 1
+        or envelope.get("minor_version", 1) != minor
         or not isinstance(data := envelope["data"], dict)
     ):
         raise ValueError("Unsupported storage")
@@ -202,6 +202,29 @@ def _observe_auth(
                 )
             )
             for row in users
+        )
+    except OSError, ValueError, AttributeError, KeyError, TypeError, RecursionError:
+        return False
+
+
+def _deletion_saved(auth_path: Path, user_id: str, active: set[str]) -> bool:
+    """Do not lose custody if Core restarts before its delayed writes settle."""
+    try:
+        auth = _read_store(auth_path, "auth", _MAX_AUTH_BYTES)
+        if any(user["id"] == user_id for user in auth["users"]) or any(
+            grant["user_id"] == user_id for grant in auth["refresh_tokens"]
+        ):
+            return False
+        if not active:
+            return True
+        key = "core.config_entries"
+        entries = _read_store(
+            auth_path.with_name(key), key, _MAX_AUTH_BYTES, STORAGE_VERSION_MINOR
+        )
+        return all(
+            entry["data"].get(CONF_LOCAL_ACCOUNT_SETUP_DID) is None
+            for entry in entries["entries"]
+            if entry["entry_id"] in active
         )
     except OSError, ValueError, AttributeError, KeyError, TypeError, RecursionError:
         return False
@@ -406,12 +429,52 @@ class LocalAccounts:
             return False
         return True
 
+    async def async_reconcile_deleted_user(self) -> None:
+        """Complete interrupted activation before reporting lost sign-ins."""
+        async with self._lock:
+            if (
+                self._user_id
+                and await self.hass.auth.async_get_user(self._user_id) is None
+            ):
+                self._restore_custody(self._user_id)
+
+    def _restore_custody(self, user_id: str) -> set[str]:
+        from .local_account_transport import async_bind_local_account
+
+        active = set()
+        for entry_id, row in self._bindings.items():
+            entry = self.hass.config_entries.async_get_entry(entry_id)
+            if row.status == "active" and entry is not None:
+                active.add(entry_id)
+                if entry.data.get(CONF_LOCAL_ACCOUNT_SETUP_DID) is not None:
+                    async_bind_local_account(self.hass, entry, user_id, row.refresh_id)
+        return active
+
+    async def _can_retire(self, user_id: str) -> bool:
+        active = self._restore_custody(user_id)
+        for entry_id, row in self._bindings.items():
+            if (
+                row.did is not None
+                and self.hass.config_entries.async_get_entry(entry_id) is None
+                and not await self._async_record_removal(row.did)
+            ):
+                return False
+        try:
+            async with asyncio.timeout(_AUTH_TIMEOUT):
+                while not await self.hass.async_add_executor_job(  # noqa: ASYNC110 - Core has no post-save event
+                    _deletion_saved, self._auth_path, user_id, active
+                ):
+                    await asyncio.sleep(0.1)
+        except TimeoutError:
+            return False
+        return True
+
     async def _async_user(self) -> User | None:
         auth = self.hass.auth
         if self._user_id is not None:
             if (user := await auth.async_get_user(self._user_id)) is not None:
                 return await self._async_name_managed_user(user)
-            if self._bindings:
+            if not await self._can_retire(self._user_id):
                 return None
 
         users = await auth.async_get_users()
@@ -521,30 +584,35 @@ class LocalAccounts:
                 )
             ):
                 return None
-            if row is None and len(self._bindings) >= _MAX_BINDINGS:
-                return None
             if (client_id := await self._durable_setup_client(old_refresh)) is None:
                 return None
-            if row is not None and (
-                row.status == "discarding"
-                or row.previous_refresh_id != old_refresh.id
-                or (
-                    row.refresh_id is not None
-                    and self.hass.auth.async_get_refresh_token(row.refresh_id) is None
+            if row is not None:
+                needs_retirement = (
+                    row.status == "discarding"
+                    or row.previous_refresh_id != old_refresh.id
+                    or (
+                        row.refresh_id is not None
+                        and self.hass.auth.async_get_refresh_token(row.refresh_id)
+                        is None
+                    )
                 )
-            ):
                 # Retire the old offer before replacing a missing grant or
                 # preparing one for a new setup sign-in. Keep the setup grants.
-                if not await self._discard(entry_id, row) or (
-                    self.hass.auth.async_get_refresh_token(old_refresh.id)
+                if needs_retirement and (
+                    not await self._discard(entry_id, row)
+                    or self.hass.auth.async_get_refresh_token(old_refresh.id)
                     is not old_refresh
                 ):
                     return None
-                row = None
             if (user := await self._async_user()) is None:
                 return None
 
+            # Replacing a deleted user clears the old enrollment journal.
+            row = self._bindings.get(entry_id)
             if row is None:
+                # A replacement account starts with an empty enrollment journal.
+                if len(self._bindings) >= _MAX_BINDINGS:
+                    return None
                 row = _Enrollment(
                     old_user_id,
                     old_refresh.id,

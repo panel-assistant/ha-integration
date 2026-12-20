@@ -3612,6 +3612,10 @@
       "title": "{panel} ist seit mindestens 24 Stunden offline",
       "description": "Panel Assistant hat seit mindestens 24 Stunden keine Antwort von {panel} erhalten.\n\n1. Prüfe, ob das Panel mit Strom versorgt wird und mit dem Netzwerk verbunden ist.\n2. Warte, bis das Panel wieder antwortet. Diese Warnung verschwindet dann von selbst.\n\n[Mehr erfahren]({learn_more_url})"
     },
+    "managed_user_deleted": {
+      "title": "{panel} needs a new sign-in",
+      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+    },
     "not_signed_in": {
       "title": "{panel} hat sich nicht mit Home Assistant verbunden",
       "fix_flow": {

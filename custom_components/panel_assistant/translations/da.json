@@ -3612,6 +3612,10 @@
       "title": "{panel} har været offline i mindst 24 timer",
       "description": "Panel Assistant har ikke hørt fra {panel} i mindst 24 timer.\n\n1. Kontrollér, at panelet har strøm og forbindelse til netværket.\n2. Vent, til panelet svarer igen. Så forsvinder denne advarsel af sig selv.\n\n[Læs mere]({learn_more_url})"
     },
+    "managed_user_deleted": {
+      "title": "{panel} needs a new sign-in",
+      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+    },
     "not_signed_in": {
       "title": "{panel} har ikke oprettet forbindelse til Home Assistant",
       "fix_flow": {

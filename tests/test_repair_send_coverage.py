@@ -49,6 +49,7 @@ INFORMATIONAL = {
     "renderer_below_floor",
     "another_home_assistant",
     "home_screen_kept",
+    "managed_user_deleted",
     "old_app_needs_090",
     "panel_app_too_old",
     # Clears by itself when the panel answers; there is nothing to report.

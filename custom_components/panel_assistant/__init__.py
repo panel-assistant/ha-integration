@@ -89,6 +89,7 @@ from .removed_panels import (
 )
 from .repairs_microphone import async_delete_microphone_issue
 from .repairs_not_signed_in import (
+    async_check_managed_users,
     async_delete_not_signed_in_issue,
     async_evaluate_not_signed_in,
 )
@@ -244,9 +245,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         hass,
         enrolled=frozenset(config.get(DOMAIN, {}).get(CONF_ENTITY_FILTER_ENTRIES, ())),
     )
-    from .local_account import async_local_accounts
-
-    await async_local_accounts(hass)
+    await async_check_managed_users(hass)
     async_setup_transport(hass)
     async_setup_notification_callbacks(hass)
     async_setup_presence_commands(hass)

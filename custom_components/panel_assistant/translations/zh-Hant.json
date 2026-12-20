@@ -3612,6 +3612,10 @@
       "title": "{panel} 已離線至少 24 小時",
       "description": "Panel Assistant 已有至少 24 小時未收到 {panel} 的回應。\n\n1. 檢查面板是否已接通電源並連上網路。\n2. 等待面板再次回應。屆時此警告會自動消失。\n\n[瞭解詳情]({learn_more_url})"
     },
+    "managed_user_deleted": {
+      "title": "{panel} needs a new sign-in",
+      "description": "The shared Panel Assistant user was deleted from Home Assistant. This panel keeps its settings.\n\n1. On the panel, open Configure and sign in with the Home Assistant account you want it to use.\n2. Ask a Home Assistant administrator to review the account change in Repairs and approve it if the panel and account match.\n\n[Learn more]({learn_more_url})"
+    },
     "not_signed_in": {
       "title": "{panel} 尚未連線到 Home Assistant",
       "fix_flow": {
