@@ -81,6 +81,7 @@
     "updateInstalling": "Instaluje se Panel Assistant {version}…",
     "updateCurrent": "Máte verzi {version}.",
     "updateNotes": "Poznámky k vydání",
+    "updateDiscuss": "Discuss this release",
     "updateInstall": "Instalovat…",
     "updateRestartTitle": "Dokončete aktualizaci restartováním Home Assistant",
     "updateRestartDetail": "Verze {installed} je nainstalována. Až do restartu Home Assistant poběží verze {loaded}.",

@@ -81,6 +81,7 @@
     "updateInstalling": "Trwa instalowanie Panel Assistant {version}…",
     "updateCurrent": "Masz wersję {version}.",
     "updateNotes": "Informacje o wydaniu",
+    "updateDiscuss": "Discuss this release",
     "updateInstall": "Zainstaluj…",
     "updateRestartTitle": "Uruchom ponownie Home Assistant, aby dokończyć aktualizację",
     "updateRestartDetail": "Wersja {installed} jest zainstalowana. Wersja {loaded} będzie działać do ponownego uruchomienia Home Assistant.",

@@ -81,6 +81,7 @@
     "updateInstalling": "A Panel Assistant {version} telepítése…",
     "updateCurrent": "Telepített verzió: {version}.",
     "updateNotes": "Kiadási megjegyzések",
+    "updateDiscuss": "Discuss this release",
     "updateInstall": "Telepítés…",
     "updateRestartTitle": "A frissítés befejezéséhez indítsa újra a Home Assistant rendszert",
     "updateRestartDetail": "A(z) {installed} verzió telepítve van, de a Home Assistant újraindításáig a(z) {loaded} verzió fut tovább.",

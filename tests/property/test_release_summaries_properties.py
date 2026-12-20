@@ -207,8 +207,10 @@ def test_a_summary_with_its_own_link_is_shown_as_published(
         rs, "_async_summaries", AsyncMock(return_value={"v" + offered: own})
     ):
         notes = asyncio.run(rs.async_release_notes(None, offered))
-    assert notes.count(rs.full_notes_url(offered)) == 1
-    assert notes.startswith(own)
+    assert (
+        notes
+        == f"{own}\n\n[Discuss this release](https://panel-assistant.io/go/discuss?v={offered})"
+    )
 
 
 @given(

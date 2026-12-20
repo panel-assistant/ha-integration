@@ -81,6 +81,7 @@
     "updateInstalling": "Installerer Panel Assistant {version}…",
     "updateCurrent": "Du har {version}.",
     "updateNotes": "Versionsnoter",
+    "updateDiscuss": "Discuss this release",
     "updateInstall": "Installér…",
     "updateRestartTitle": "Genstart Home Assistant for at færdiggøre opdateringen",
     "updateRestartDetail": "{installed} er installeret, men {loaded} kører videre, indtil Home Assistant genstarter.",
