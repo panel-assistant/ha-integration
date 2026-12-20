@@ -586,25 +586,29 @@ class LocalAccounts:
                 return None
             if (client_id := await self._durable_setup_client(old_refresh)) is None:
                 return None
-            if row is not None and (
-                row.status == "discarding"
-                or row.previous_refresh_id != old_refresh.id
-                or (
-                    row.refresh_id is not None
-                    and self.hass.auth.async_get_refresh_token(row.refresh_id) is None
+            if row is not None:
+                needs_retirement = (
+                    row.status == "discarding"
+                    or row.previous_refresh_id != old_refresh.id
+                    or (
+                        row.refresh_id is not None
+                        and self.hass.auth.async_get_refresh_token(row.refresh_id)
+                        is None
+                    )
                 )
-            ):
                 # Retire the old offer before replacing a missing grant or
                 # preparing one for a new setup sign-in. Keep the setup grants.
-                if not await self._discard(entry_id, row) or (
-                    self.hass.auth.async_get_refresh_token(old_refresh.id)
+                if needs_retirement and (
+                    not await self._discard(entry_id, row)
+                    or self.hass.auth.async_get_refresh_token(old_refresh.id)
                     is not old_refresh
                 ):
                     return None
-                row = None
             if (user := await self._async_user()) is None:
                 return None
 
+            # Replacing a deleted user clears the old enrollment journal.
+            row = self._bindings.get(entry_id)
             if row is None:
                 # A replacement account starts with an empty enrollment journal.
                 if len(self._bindings) >= _MAX_BINDINGS:

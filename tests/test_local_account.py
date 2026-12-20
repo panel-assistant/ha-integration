@@ -92,9 +92,11 @@ async def test_shared_user_and_entry_credentials_survive_store_reload(
     assert hass.auth.async_get_refresh_token(bootstrap.id) is bootstrap
 
 
+@pytest.mark.parametrize("delete_user", [False, True])
 async def test_failed_pa_write_never_admits_and_grant_is_reused_on_retry(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
+    delete_user: bool,
 ) -> None:
     owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
     bootstrap = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
@@ -111,15 +113,29 @@ async def test_failed_pa_write_never_admits_and_grant_is_reused_on_retry(
 
     with monkeypatch.context() as fault:
         fault.setattr(Store, "_async_write_data", refuse_recording_grant)
-        refused = await accounts.async_prepare(entry.entry_id, bootstrap) is None
-        assert refused
+        assert await accounts.async_prepare(entry.entry_id, bootstrap) is None
         assert accounts.binding(entry.entry_id) is None
+        if delete_user:
+            # The first grant exists in Core but its ID never reached the journal.
+            [deleted] = [
+                u
+                for u in await hass.auth.async_get_users()
+                if accounts.manages_user(u.id)
+            ]
+            await hass.auth.async_remove_user(deleted)
+            assert await accounts.async_prepare(entry.entry_id, bootstrap) is None
+            assert accounts.binding(entry.entry_id) is None
 
+    [managed] = [
+        u for u in await hass.auth.async_get_users() if accounts.manages_user(u.id)
+    ]
+    [issued] = managed.refresh_tokens.values()
     reloaded = LocalAccounts(hass)
     await reloaded.async_load()
     candidate = await reloaded.async_prepare(entry.entry_id, bootstrap)
     assert candidate is not None and reloaded.binding(entry.entry_id) is not None
     assert list(candidate.user.refresh_tokens) == [candidate.id]
+    assert candidate is issued
     assert hass.auth.async_get_refresh_token(bootstrap.id) is bootstrap
 
 
