@@ -57,11 +57,13 @@ def fence_report(details: str) -> str:
     return f"{fence}text\n{details}\n{fence}"
 
 
-def render_support_report(details: dict[str, Any], *, for_upload: bool = False) -> str:
+def render_support_report(
+    details: dict[str, Any], *, for_upload: bool = False, include_versions: bool = True
+) -> str:
     """Render versioned details and add the intake marker for uploads."""
-    report = fence_report(
-        "\n".join(report_detail_lines("", {**support_report_header(), **details}))
-    )
+    if include_versions:
+        details = {**support_report_header(), **details}
+    report = fence_report("\n".join(report_detail_lines("", details)))
     return f"{SUPPORT_REPORT_MARKER}\n\n{report}" if for_upload else report
 
 
@@ -175,18 +177,27 @@ def compact_support_report(context: dict[str, Any], events: list[Any]) -> str:
     return fence_report(details)
 
 
-async def async_upload_support_report(hass: HomeAssistant, body: str) -> str | None:
+async def async_upload_support_report(
+    hass: HomeAssistant, body: str, *, include_versions: bool = True
+) -> str | None:
     """Send a confirmed report to the developer's intake."""
+    headers = {"Content-Type": "text/markdown; charset=utf-8"}
+    if include_versions:
+        headers.update(
+            {
+                "X-Panel-Assistant-Version": INTEGRATION_VERSION,
+                "X-Panel-Assistant-Build": str(INTEGRATION_BUILD),
+                "X-Home-Assistant-Version": ha_version,
+            }
+        )
+    else:
+        # Home Assistant's default user agent also carries its version.
+        headers["User-Agent"] = "Panel Assistant"
     try:
         async with async_get_clientsession(hass).post(
             SUPPORT_REPORT_SEND_URL,
             data=body.encode("utf-8"),
-            headers={
-                "Content-Type": "text/markdown; charset=utf-8",
-                "X-Panel-Assistant-Version": INTEGRATION_VERSION,
-                "X-Panel-Assistant-Build": str(INTEGRATION_BUILD),
-                "X-Home-Assistant-Version": ha_version,
-            },
+            headers=headers,
             timeout=_SEND_TIMEOUT,
             # The confirmation names this endpoint; a redirect could hand the
             # unredacted report to another host.

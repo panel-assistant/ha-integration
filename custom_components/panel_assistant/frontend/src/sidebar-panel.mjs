@@ -4,6 +4,7 @@ import { appRem } from './page-base.mjs';
 import { BRAND_ICON, versionText } from './wizard-look.mjs';
 import { UPDATE_CSS, UPDATE_MARKUP, UpdateIndicator } from './update-indicator.mjs';
 import { AllPanels, ALL, ALL_TABS, ALL_PANELS_CSS, ALL_PANELS_MARKUP, DEFAULT_ALL_TAB, allTabPath } from './all-panels.mjs';
+import { feedbackCss, feedbackMarkup, setupFeedback } from './feedback.mjs';
 import { panelPath } from './overview.mjs';
 // The Panel Assistant sidebar: a top menu owned by the integration above a
 // sandboxed frame of the selected panel's own interface, served by Home
@@ -163,6 +164,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   // The panel list subscription (Home Assistant pushes the list), on its connection.
   #list = null;
   #connectionAge = null;
+  #feedback;
   #report = null;
   #feedbackDismissed;
   #onDisconnected = () => this.#closeReport();
@@ -274,6 +276,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       .state .title{font-size:1.5rem;font-weight:300;line-height:1.25;overflow-wrap:anywhere}
       .state .dim{color:var(--dim)}
       #connection-details{max-width:100%;overflow-wrap:anywhere}
+      ${feedbackCss}
       #setup-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:8px 12px;max-height:40%;overflow:auto;color:var(--text)}
       #setup-feedback h2{margin:0;margin-inline-end:auto}
       #report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}
@@ -312,6 +315,9 @@ export class PanelAssistantSidebar extends HTMLElement {
       [data-narrow] #add{order:2}
       [data-narrow] #settings{order:3}
       [data-narrow] #github{order:4}
+      #feedback{gap:6px;padding:0 8px}
+      #feedback .item-label{display:inline}
+      [data-narrow] #feedback{order:5}
       #backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:1}${UPDATE_CSS}
     </style><div class="root" id="root"><header>
       <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg><span id="dot"></span></button>
@@ -323,6 +329,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
+      <button id="feedback" type="button" aria-controls="feedback-form" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v14H9l-6 5V3zm2 2v13l3-3h11V5H5zm2 3h10v2H7zm0 4h7v1H7z"/></svg><span class="item-label" data-message="feedback"></span></button>
       <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GH_ICON}"/></svg><span class="item-label" data-message="community"></span></button>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
@@ -335,6 +342,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       </div>
       <div id="slot"></div>
     </header>
+    ${feedbackMarkup}
     <section id="setup-feedback" class="card" aria-labelledby="setup-title" hidden>
       <h2 id="setup-title" data-message="setupQuestion"></h2>
       <a id="setup-share" class="pbtn" target="_blank" rel="noopener noreferrer" data-message="setupShare"></a>
@@ -364,6 +372,11 @@ export class PanelAssistantSidebar extends HTMLElement {
       </dialog>`;
     // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node sync-widgets.mjs <android checkout> <commit>
     const root = this.shadowRoot;
+    this.#feedback = setupFeedback(root, this, () => this.#messages);
+    root.querySelector('#feedback').addEventListener('click', () => {
+      this.#showMenu();
+      if (this.#admin()) this.#feedback.open();
+    });
     this.#update = new UpdateIndicator(root, { host: this, hass: () => this.#hass, running: () => this.#panel?.config?.version, navigate });
     // All panels Settings shares the Configure page's Descriptions choice: one stored view for both.
     this.#allPanels = new AllPanels(root, {
@@ -484,6 +497,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (previous?.localize !== value?.localize || Boolean(previous?.themes?.darkMode) !== Boolean(dark)) this.#allPanels.localized();
     if (previous?.connection !== value?.connection || previous?.user?.id !== value?.user?.id ||
       previous?.user?.is_admin !== value?.user?.is_admin) { this.#restart(); return; }
+    if (previous?.devices !== value?.devices) this.#feedback.showDetails();
     if (previous?.language !== value?.language || Boolean(previous?.themes?.darkMode) !== Boolean(value?.themes?.darkMode)) {
       this.#endSession();
       this.#reconcile();
@@ -492,6 +506,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   get panel() { return this.#panel; }
   set panel(value) {
     this.#panel = value;
+    this.#feedback.showDetails();
     this.shadowRoot.querySelector('#version').textContent = versionText(value?.config, this.#hass?.language);
     this.#update.refresh();
   }
@@ -550,7 +565,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     // The same links are inline on a wide screen and menu items on a phone.
     const more = root.querySelector('#more');
     if (this.#narrow) more.setAttribute('role', 'menu'); else more.removeAttribute('role');
-    for (const id of ['device', 'github', 'add', 'settings']) {
+    for (const id of ['device', 'github', 'add', 'settings', 'feedback']) {
       const link = root.querySelector(`#${id}`);
       if (this.#narrow) link.setAttribute('role', 'menuitem'); else link.removeAttribute('role');
     }
@@ -603,6 +618,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   }
   disconnectedCallback() {
     window.removeEventListener('message', this.#onMessage);
+    this.#feedback.reset();
     this.#closeReport();
     this.#update.close();
     clearTimeout(this.#connectionAge);
@@ -623,6 +639,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#connection = undefined;
   }
   #restart() {
+    this.#feedback.reset();
     this.#closeReport();
     this.#detach();
     this.#endSession();
@@ -1166,7 +1183,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (this.isConnected) this.setAttribute?.('lang', frontendLocale(language));
     const messages = this.#messages;
     for (const node of root.querySelectorAll('[data-message]')) node.textContent = messages[node.dataset.message];
-    for (const [id, key] of [['menu', 'menu'], ['overflow', 'more'], ['settings', 'integrationSettings'], ['github', 'community'], ['device', 'device'], ['add', 'addPanel']]) {
+    for (const [id, key] of [['menu', 'menu'], ['overflow', 'more'], ['settings', 'integrationSettings'], ['github', 'community'], ['feedback', 'feedback'], ['device', 'device'], ['add', 'addPanel']]) {
       root.querySelector(`#${id}`).setAttribute('aria-label', messages[key]);
       root.querySelector(`#${id}`).setAttribute('title', messages[key]);
     }
@@ -1202,6 +1219,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     select.value = this.#selected ?? '';
     root.querySelector('#picker').hidden = panels.length === 0;
     const panel = panels.find(row => row.entry_id === this.#selected);
+    root.querySelector('#feedback').hidden = !this.#admin();
+    this.#feedback.update(panel ?? (panels.length === 1 ? panels[0] : null), panels.length > 1);
     const device = root.querySelector('#device');
     device.hidden = !panel?.device_id;
     if (panel?.device_id) device.setAttribute('href', `/config/devices/device/${encodeURIComponent(panel.device_id)}`);

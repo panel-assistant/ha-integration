@@ -445,3 +445,76 @@ async def test_report_excludes_late_warnings_from_the_retired_installation(
         unsubscribe()
         finish_delivery.set()
         await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("include_integration", [True, False])
+async def test_sends_only_selected_fields_in_feedback(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    unreachable_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    include_integration: bool,
+) -> None:
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
+    client = await hass_ws_client(hass)
+    request = {
+        "type": "panel_assistant/feedback",
+        "message": "Better contrast please\n```\nevents[1].kind: literal",
+        "include_integration": include_integration,
+        **(
+            {"model": "Example 7"}
+            if include_integration
+            else {"app_version": "1.2 (34)"}
+        ),
+    }
+    reply = await _send(client, request)
+    assert reply["success"], reply
+    assert reply["result"] == {"reference": REFERENCE}
+    [(method, url, body, headers)] = aioclient_mock.mock_calls
+    assert method == "POST" and str(url) == SUPPORT_REPORT_SEND_URL
+    report = body.decode()
+    assert report.startswith(f"{SUPPORT_REPORT_MARKER}\n\n````text\n")
+    assert "events[0].kind: feedback\n" in report
+    assert (
+        "events[0].reason:\n  Better contrast please\n  ```\n  events[1].kind: literal"
+        in report
+    )
+    assert ("events[0].panel.model: Example 7" in report) == include_integration
+    assert ("events[0].app_version: 1.2 (34)" in report) != include_integration
+    assert ("panel_assistant.version:" in report) == include_integration
+    assert ("panel_assistant.build:" in report) == include_integration
+    assert "home_assistant" not in report
+    assert headers["User-Agent"] == "Panel Assistant"
+    assert "alpha" not in report and "panel.local" not in report
+    assert not any(
+        key.lower().startswith(("x-panel-assistant-", "x-home-assistant-"))
+        for key in headers
+    )
+
+
+async def test_rejects_invalid_requests_and_reports_failure_for_feedback(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    unreachable_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    request = {
+        "type": "panel_assistant/feedback",
+        "message": "Hi",
+        "include_integration": False,
+    }
+    reader = await hass_ws_client(hass, hass_read_only_access_token)
+    _error(await _send(reader, request), "unauthorized")
+    client = await hass_ws_client(hass)
+    for invalid in (
+        {"message": "  "},
+        {"message": "x" * 4001},
+        {"include_integration": "false"},
+        {"address": "panel.local"},
+    ):
+        _error(await _send(client, {**request, **invalid}), "invalid_format")
+    assert not aioclient_mock.mock_calls
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=503)
+    _error(await _send(client, request), "send_failed")
+    assert len(aioclient_mock.mock_calls) == 1
