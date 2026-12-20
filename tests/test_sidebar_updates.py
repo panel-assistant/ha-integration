@@ -660,3 +660,42 @@ async def test_a_catalogue_change_the_worker_reads_moves_that_panels_revision(
     assert [e["panels"][0]["catalog"] for e in events if e["kind"] == "panels"] == [
         before + 1
     ]
+
+
+async def test_sidebar_setup_drafts(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """Only a completed panel offers a discussion and the existing owner draft."""
+    from urllib.parse import parse_qs, urlsplit
+
+    from custom_components.panel_assistant.const import INTEGRATION_VERSION
+    from custom_components.panel_assistant.owner_report import owner_report_issue_url
+    from custom_components.panel_assistant.status import PanelDevice
+
+    ws = await _subscribe(hass, hass_ws_client)
+    assert "setup_feedback" not in _only_panels(await _events(hass, ws))[0]
+    coordinator = entry.runtime_data.coordinator
+    coordinator.data = replace(
+        coordinator.data,
+        status=replace(
+            STATUS,
+            device_setup_complete=True,
+            panel_assistant_device=PanelDevice(name="Kitchen", model="Pro & XL"),
+        ),
+    )
+    with patch.object(type(coordinator), "reports_device_setup_complete", True):
+        coordinator.async_update_listeners()
+        links = _only_panels(await _events(hass, ws))[0]["setup_feedback"]
+    assert links["report"] == owner_report_issue_url(coordinator.data)
+    url = urlsplit(links["discussion"])
+    assert url._replace(query="").geturl() == (
+        "https://github.com/panel-assistant/ha-integration/discussions/new"
+    )
+    assert parse_qs(url.query) == {
+        "category": ["general"],
+        "title": ["My Pro & XL setup"],
+        "body": [
+            f"Panel model: Pro & XL\nPanel Assistant: {INTEGRATION_VERSION}"
+            f"\nApp: {HEALTH.version}"
+        ],
+    }

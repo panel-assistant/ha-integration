@@ -59,6 +59,7 @@ from homeassistant.helpers.http import HomeAssistantView, current_request
 from .blob import async_get_blobs, receive, send
 from .const import DOMAIN
 from .device import panel_display_name
+from .owner_report import setup_feedback
 from .repairs_restart import SIGNAL_RESTART_PENDING, restart_pending
 from .store_prerelease import STORE_DOMAINS, store_prerelease
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, OUTCOME_APPLIED
@@ -442,7 +443,8 @@ def panel_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
         hass.config_entries.async_entries(DOMAIN),
         key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
     )
-    return [
+    entries = entries[:MAX_PANELS]
+    rows: list[dict[str, Any]] = [
         {
             "entry_id": entry.entry_id,
             "title": panel_display_name(hass, entry),
@@ -458,8 +460,20 @@ def panel_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
             # the Profiles tab reads that panel again and no other.
             "catalog": sessions.catalog_revision(entry.entry_id),
         }
-        for entry in entries[:MAX_PANELS]
+        for entry in entries
     ]
+    # Offer one draft pair, preferring the earliest attached completed panel
+    # regardless of how the owner renames or sorts the panels.
+    for entry, row in sorted(
+        zip(entries, rows, strict=True), key=lambda pair: pair[0].created_at
+    ):
+        if row["state"] != STATE_REACHABLE:
+            continue
+        coordinator = entry.runtime_data.coordinator
+        if coordinator.reports_device_setup_complete:
+            row["setup_feedback"] = setup_feedback(coordinator.data)
+            break
+    return rows
 
 
 @require_admin

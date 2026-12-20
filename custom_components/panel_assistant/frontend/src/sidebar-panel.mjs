@@ -14,6 +14,7 @@ import { panelPath } from './overview.mjs';
 
 // Same Octocat path and repo-link convention as the panel's own on-device shell (PaneldServer.kt).
 const REPO_URL = 'https://github.com/panel-assistant/ha-integration';
+const SETUP_PROMPT_KEY = 'panel_assistant_setup_feedback';
 const GH_ICON = 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12';
 
 export const RELAY_TYPE = 'panel-assistant-ui';
@@ -108,7 +109,11 @@ export function parsePanels(value) {
     ids.add(row.entry_id);
     // `catalog` moves whenever the panel's profile catalogue may have changed (the Profiles tab reads it then).
     const connection = parseConnection(row.connection);
+    const feedback = row.setup_feedback;
+    const drafts = typeof feedback?.discussion === 'string' && feedback.discussion.startsWith(REPO_URL + '/discussions/new?') &&
+      typeof feedback.report === 'string' && feedback.report.startsWith(REPO_URL + '/issues/new?');
     return { entry_id: row.entry_id, title: row.title, state: row.state, device_id: row.device_id ?? null,
+      ...(drafts ? { feedback } : {}),
       catalog: row.catalog ?? 0, ...(connection ? { connection } : {}), ...(row.state === 'restarting' ? { reason: row.reason } : {}) };
   });
 }
@@ -159,6 +164,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   #list = null;
   #connectionAge = null;
   #report = null;
+  #feedbackDismissed;
   #onDisconnected = () => this.#closeReport();
   // A panel that never serves a page must not erase the tab carried by the picker.
   #servedPage;
@@ -268,6 +274,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       .state .title{font-size:1.5rem;font-weight:300;line-height:1.25;overflow-wrap:anywhere}
       .state .dim{color:var(--dim)}
       #connection-details{max-width:100%;overflow-wrap:anywhere}
+      #setup-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:8px 12px;max-height:40%;overflow:auto;color:var(--text)}
+      #setup-feedback h2{margin:0;margin-inline-end:auto}
       #report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}
       #report-dialog::backdrop{background:#0008}
       #report-dialog h2{margin:0}
@@ -320,7 +328,14 @@ export class PanelAssistantSidebar extends HTMLElement {
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>
+    </header>
+    <section id="setup-feedback" class="card" aria-labelledby="setup-title" hidden>
+      <h2 id="setup-title" data-message="setupQuestion"></h2>
+      <a id="setup-share" class="pbtn" target="_blank" rel="noopener noreferrer" data-message="setupShare"></a>
+      <a id="setup-report" class="linkbtn" target="_blank" rel="noopener noreferrer" data-message="setupReport"></a>
+      <button id="setup-dismiss" type="button" class="linkbtn" data-message="setupDismiss"></button>
+    </section>
+    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>
       <dialog id="report-dialog" aria-labelledby="report-title" aria-describedby="report-disclosure">
         <h2 id="report-title" data-message="reportOpen"></h2>
         <p id="report-disclosure" data-message="reportDisclosure"></p>
@@ -357,6 +372,11 @@ export class PanelAssistantSidebar extends HTMLElement {
       },
     });
     for (const element of root.querySelectorAll('[data-message]')) element.textContent = this.#messages[element.dataset.message];
+    for (const id of ['setup-share', 'setup-report', 'setup-dismiss']) {
+      const action = root.querySelector('#' + id);
+      action.addEventListener('click', () => this.#dismissFeedback());
+      action.addEventListener('auxclick', event => { if (event.button === 1) this.#dismissFeedback(); });
+    }
     root.querySelector('#open-report').addEventListener('click', () => this.#openReport());
     root.querySelector('#close-report').addEventListener('click', () => this.#closeReport());
     root.querySelector('#send-report').addEventListener('click', () => this.#sendReport());
@@ -597,6 +617,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#endSession();
     this.#endList(true);
     this.#panels = null;
+    this.#feedbackDismissed = undefined;
     this.#signature = '';
     this.#listState = 'loading';
     if (this.#admin() && this.#hass.connection) {
@@ -995,6 +1016,39 @@ export class PanelAssistantSidebar extends HTMLElement {
     }
   }
 
+  #showFeedback(panels) {
+    const card = this.shadowRoot.querySelector('#setup-feedback');
+    const drafts = panels.find(panel => panel.feedback)?.feedback;
+    card.hidden = !drafts || this.#feedbackDismissed !== false;
+    if (!drafts || this.#feedbackDismissed) return;
+    if (this.#feedbackDismissed === undefined) {
+      // Keep the invitation hidden until HA has read this owner's choice.
+      this.#feedbackDismissed = true;
+      const generation = this.#listGeneration;
+      this.#hass.callWS({ type: 'frontend/get_user_data', key: SETUP_PROMPT_KEY }).then(({ value }) => {
+        if (value || generation !== this.#listGeneration || !this.#admin()) return;
+        this.#feedbackDismissed = false;
+        // Retry a choice made just as the previous connection went away.
+        try {
+          if (localStorage.getItem(SETUP_PROMPT_KEY + '.' + this.#hass.user.id)) return this.#dismissFeedback();
+        } catch { /* HA still holds the cross-browser preference. */ }
+        this.#showFeedback(this.#panels ?? []);
+      }).catch(() => { /* No invitation if the preference is unavailable. */ });
+      return;
+    }
+    this.shadowRoot.querySelector('#setup-share').setAttribute('href', drafts.discussion);
+    this.shadowRoot.querySelector('#setup-report').setAttribute('href', drafts.report);
+  }
+
+  #dismissFeedback() {
+    if (this.#feedbackDismissed !== false) return;
+    this.#feedbackDismissed = true;
+    this.shadowRoot.querySelector('#setup-feedback').hidden = true;
+    try { localStorage.setItem(SETUP_PROMPT_KEY + '.' + this.#hass.user.id, '1'); } catch { /* Storage unavailable. */ }
+    this.#hass.callWS({ type: 'frontend/set_user_data', key: SETUP_PROMPT_KEY, value: true })
+      .catch(() => { /* Retry from local storage on the next visit. */ });
+  }
+
   async #openReport() {
     const root = this.shadowRoot;
     if (!this.isConnected || this.#report || root.querySelector('#open-report').hidden || !this.#selected) return;
@@ -1109,6 +1163,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     root.querySelector('#version').textContent = versionText(this.#panel?.config, language);
     const select = root.querySelector('#panels');
     const panels = this.#admin() ? this.#panels ?? [] : [];
+    this.#showFeedback(panels);
     const signature = JSON.stringify([panels.map(({ entry_id, title, state, reason }) => [entry_id, title, state, reason]), frontendLocale(language)]);
     if (signature !== this.#signature) {
       this.#signature = signature;
