@@ -471,6 +471,38 @@
       }
     },
     "sensor": {
+      "diag_app_exit": {
+        "name": "Last app exit reason",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Syy",
+            "state": {
+              "waiting": "Odotetaan ensimmäistä lukemaa",
+              "not_shared": "Paneeli ei jaa tietoa",
+              "not_readable": "Paneeli ei pysty lukemaan tietoa",
+              "not_on_wifi": "Wi-Fi-yhteyttä ei ole",
+              "turned_off": "Pois käytöstä",
+              "not_ready": "Ei valmis"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "App start time",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Syy",
+            "state": {
+              "waiting": "Odotetaan ensimmäistä lukemaa",
+              "not_shared": "Paneeli ei jaa tietoa",
+              "not_readable": "Paneeli ei pysty lukemaan tietoa",
+              "not_on_wifi": "Wi-Fi-yhteyttä ei ole",
+              "turned_off": "Pois käytöstä",
+              "not_ready": "Ei valmis"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Viimeisin käynnistysaika",
         "state_attributes": {

@@ -471,6 +471,38 @@
       }
     },
     "sensor": {
+      "diag_app_exit": {
+        "name": "Last app exit reason",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Ok",
+            "state": {
+              "waiting": "Várakozás az első leolvasásra",
+              "not_shared": "A panel nem osztja meg",
+              "not_readable": "A panel nem tudja beolvasni",
+              "not_on_wifi": "Nem csatlakozik Wi-Fi-n",
+              "turned_off": "Kikapcsolva",
+              "not_ready": "Nem áll készen"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "App start time",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Ok",
+            "state": {
+              "waiting": "Várakozás az első leolvasásra",
+              "not_shared": "A panel nem osztja meg",
+              "not_readable": "A panel nem tudja beolvasni",
+              "not_on_wifi": "Nem csatlakozik Wi-Fi-n",
+              "turned_off": "Kikapcsolva",
+              "not_ready": "Nem áll készen"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Utolsó rendszerindítás ideje",
         "state_attributes": {

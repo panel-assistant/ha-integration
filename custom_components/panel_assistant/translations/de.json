@@ -248,6 +248,38 @@
           "not_signed_in": "Nicht bei Home Assistant angemeldet"
         }
       },
+      "diag_app_exit": {
+        "name": "Last app exit reason",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Grund",
+            "state": {
+              "waiting": "Warten auf den ersten Messwert",
+              "not_shared": "Vom Panel nicht freigegeben",
+              "not_readable": "Das Panel kann den Wert nicht lesen",
+              "not_on_wifi": "Nicht über Wi-Fi verbunden",
+              "turned_off": "Ausgeschaltet",
+              "not_ready": "Nicht bereit"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "App start time",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Grund",
+            "state": {
+              "waiting": "Warten auf den ersten Messwert",
+              "not_shared": "Vom Panel nicht freigegeben",
+              "not_readable": "Das Panel kann den Wert nicht lesen",
+              "not_on_wifi": "Nicht über Wi-Fi verbunden",
+              "turned_off": "Ausgeschaltet",
+              "not_ready": "Nicht bereit"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Zeitpunkt des letzten Systemstarts",
         "state_attributes": {

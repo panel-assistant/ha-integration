@@ -248,6 +248,38 @@
           "not_signed_in": "Sin iniciar sesión en Home Assistant"
         }
       },
+      "diag_app_exit": {
+        "name": "Last app exit reason",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Motivo",
+            "state": {
+              "waiting": "Esperando la primera lectura",
+              "not_shared": "El panel no lo comparte",
+              "not_readable": "El panel no puede leerlo",
+              "not_on_wifi": "No conectado por Wi-Fi",
+              "turned_off": "Desactivado",
+              "not_ready": "No está listo"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "App start time",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Motivo",
+            "state": {
+              "waiting": "Esperando la primera lectura",
+              "not_shared": "El panel no lo comparte",
+              "not_readable": "El panel no puede leerlo",
+              "not_on_wifi": "No conectado por Wi-Fi",
+              "turned_off": "Desactivado",
+              "not_ready": "No está listo"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Hora del último arranque",
         "state_attributes": {

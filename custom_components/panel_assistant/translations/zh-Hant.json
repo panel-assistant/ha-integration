@@ -471,6 +471,38 @@
       }
     },
     "sensor": {
+      "diag_app_exit": {
+        "name": "Last app exit reason",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "原因",
+            "state": {
+              "waiting": "等待第一筆讀數",
+              "not_shared": "面板未分享這項資料",
+              "not_readable": "面板無法讀取",
+              "not_on_wifi": "未透過 Wi-Fi 連線",
+              "turned_off": "已關閉",
+              "not_ready": "尚未就緒"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "App start time",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "原因",
+            "state": {
+              "waiting": "等待第一筆讀數",
+              "not_shared": "面板未分享這項資料",
+              "not_readable": "面板無法讀取",
+              "not_on_wifi": "未透過 Wi-Fi 連線",
+              "turned_off": "已關閉",
+              "not_ready": "尚未就緒"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "上次開機時間",
         "state_attributes": {

@@ -248,6 +248,38 @@
       "panel_assistant_version": {
         "name": "Wersja Panel Assistant"
       },
+      "diag_app_exit": {
+        "name": "Last app exit reason",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Powód",
+            "state": {
+              "waiting": "Oczekiwanie na pierwszy odczyt",
+              "not_shared": "Panel tego nie udostępnia",
+              "not_readable": "Panel nie może tego odczytać",
+              "not_on_wifi": "Brak połączenia przez Wi-Fi",
+              "turned_off": "Wyłączone",
+              "not_ready": "Niegotowe"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "App start time",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Powód",
+            "state": {
+              "waiting": "Oczekiwanie na pierwszy odczyt",
+              "not_shared": "Panel tego nie udostępnia",
+              "not_readable": "Panel nie może tego odczytać",
+              "not_on_wifi": "Brak połączenia przez Wi-Fi",
+              "turned_off": "Wyłączone",
+              "not_ready": "Niegotowe"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Czas ostatniego uruchomienia",
         "state_attributes": {

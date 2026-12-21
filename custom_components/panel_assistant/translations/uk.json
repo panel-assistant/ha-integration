@@ -248,6 +248,38 @@
       "panel_assistant_version": {
         "name": "Версія Panel Assistant"
       },
+      "diag_app_exit": {
+        "name": "Last app exit reason",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Причина",
+            "state": {
+              "waiting": "Очікування першого вимірювання",
+              "not_shared": "Панель не надає цих даних",
+              "not_readable": "Панель не може це зчитати",
+              "not_on_wifi": "Не підключено через Wi-Fi",
+              "turned_off": "Вимкнено",
+              "not_ready": "Не готово"
+            }
+          }
+        }
+      },
+      "diag_app_start": {
+        "name": "App start time",
+        "state_attributes": {
+          "unknown_reason": {
+            "name": "Причина",
+            "state": {
+              "waiting": "Очікування першого вимірювання",
+              "not_shared": "Панель не надає цих даних",
+              "not_readable": "Панель не може це зчитати",
+              "not_on_wifi": "Не підключено через Wi-Fi",
+              "turned_off": "Вимкнено",
+              "not_ready": "Не готово"
+            }
+          }
+        }
+      },
       "diag_boot": {
         "name": "Час останнього завантаження",
         "state_attributes": {
