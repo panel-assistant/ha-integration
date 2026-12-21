@@ -172,10 +172,13 @@ def setup_step_times(
 def slow_setup_steps(
     samples: list[dict[tuple[str, str], float]], budget: int
 ) -> list[tuple[str, str, float]]:
-    """Return (job, step, median seconds) for each set-up step over budget.
+    """Return (job, step, median seconds, runs) for each set-up step over budget.
 
     The median across the sampled runs, so one cold-cache run cannot fail the
-    weekly check on its own; a single sample is judged as it stands.
+    weekly check on its own; a single sample is judged as it stands. A step
+    seen in no more than half the sampled runs has no median yet: after a job
+    is renamed, its first push rebuilds every cache, and that cold run would
+    otherwise be judged against one or two warm ones.
     """
     by_step: dict[tuple[str, str], list[float]] = {}
     for sample in samples:
@@ -183,9 +186,11 @@ def slow_setup_steps(
             by_step.setdefault(key, []).append(seconds)
     rows = []
     for (job, step), values in sorted(by_step.items()):
+        if len(samples) > 1 and 2 * len(values) <= len(samples):
+            continue
         seconds = statistics.median(values)
         if seconds > budget:
-            rows.append((job, step, seconds))
+            rows.append((job, step, seconds, len(values)))
     return rows
 
 
@@ -266,7 +271,7 @@ def check_this_run(args: argparse.Namespace) -> int:
             times = setup_step_times(_jobs(api, run_id, token), rule)
             warnings += [
                 setup_step_warning(job, step, seconds, rule["budget_seconds"])
-                for job, step, seconds in slow_setup_steps(
+                for job, step, seconds, _ in slow_setup_steps(
                     [times], rule["budget_seconds"]
                 )
             ]
@@ -379,10 +384,12 @@ def main(argv: list[str] | None = None) -> int:
     rule = config.get("setup_step")
     for workflow, runs in by_workflow.items() if rule else ():
         samples = [setup_step_times(jobs_of(run), rule) for run in runs]
-        for job, step, seconds in slow_setup_steps(samples, rule["budget_seconds"]):
+        for job, step, seconds, runs in slow_setup_steps(
+            samples, rule["budget_seconds"]
+        ):
             print(
                 f"SETUP    {workflow} / {job} / {step}: median {seconds:.0f}s "
-                f"> {rule['budget_seconds']}s per step ({len(samples)} runs)"
+                f"> {rule['budget_seconds']}s per step ({runs}/{len(samples)} runs)"
             )
             over = True
     for state, workflow, seconds, budget in verdicts(measured, budgets):
