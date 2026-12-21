@@ -45,13 +45,15 @@ _INTENT_RECEIPT_FIELDS = ("intent_id", "sequence", "ref")
 _RETAINED_REVISION = "This revision is retained by profile history or panel recovery."
 
 
-def _profile(document: str, source: str) -> dict[str, Any]:
+def _profile(
+    document: str, source: str, *, loader: type = yaml.SafeLoader
+) -> dict[str, Any]:
     """Check storage bounds and YAML structure; panels validate compatibility."""
     data = document.encode("utf-8")
     if not data or len(data) > MAX_DOCUMENT_BYTES:
         raise ValueError("A profile must contain at most 128 KiB of UTF-8 YAML.")
     depth = 0
-    for event in yaml.parse(document, Loader=yaml.SafeLoader):
+    for event in yaml.parse(document, Loader=loader):
         if isinstance(event, yaml.AliasEvent) or getattr(event, "anchor", None):
             raise ValueError("YAML anchors and aliases are not supported.")
         if isinstance(event, yaml.CollectionStartEvent):
@@ -60,7 +62,7 @@ def _profile(document: str, source: str) -> dict[str, Any]:
                 raise ValueError("YAML nesting exceeds 20 levels.")
         elif isinstance(event, yaml.CollectionEndEvent):
             depth -= 1
-    node = yaml.compose(document, Loader=yaml.SafeLoader)
+    node = yaml.compose(document, Loader=loader)
 
     def check(value: yaml.Node) -> None:
         if isinstance(value, yaml.MappingNode):
@@ -82,7 +84,7 @@ def _profile(document: str, source: str) -> dict[str, Any]:
     if not isinstance(node, yaml.MappingNode):
         raise ValueError("A profile must be one YAML mapping.")
     check(node)
-    metadata = yaml.safe_load(document)
+    metadata = yaml.load(document, Loader=loader)
     profile_id = metadata.get("id")
     if type(metadata.get("schema")) is not int or metadata["schema"] != 2:
         raise ValueError("This library accepts schema 2 profiles.")
@@ -108,8 +110,10 @@ def _profile(document: str, source: str) -> dict[str, Any]:
 
 
 def _stock() -> list[dict[str, Any]]:
+    # Only accelerate packaged files. Restored stock revisions also use "stock".
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     return [
-        _profile(path.read_bytes().decode("utf-8"), "stock")
+        _profile(path.read_bytes().decode("utf-8"), "stock", loader=loader)
         for path in sorted(Path(__file__).with_name("device_profiles").glob("*.yaml"))
     ]
 

@@ -6,9 +6,14 @@ import asyncio
 from statistics import median
 from typing import Any
 
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import (
+    EVENT_HOMEASSISTANT_STARTED,
+    SIGNAL_BOOTSTRAP_INTEGRATIONS,
+)
 from homeassistant.core import CoreState, Event, HassJob, HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
+from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
@@ -31,6 +36,35 @@ class CoreLifecycle:
         self.reason = "unknown"
         self.phase = "ready" if hass.state is CoreState.running else "starting"
         self.started_at: float | None = None
+        self._starting_integrations: list[str] = []
+        self._unsubscribe = (
+            async_dispatcher_connect(
+                hass, SIGNAL_BOOTSTRAP_INTEGRATIONS, self._setup_progress
+            )
+            if self.phase == "starting"
+            else None
+        )
+
+    @callback
+    def _setup_progress(self, waits: dict[str, float]) -> None:
+        """Core reports aggregate setup seconds per domain on each tick."""
+        names = []
+        for domain in sorted(waits, key=waits.__getitem__, reverse=True)[:3]:
+            try:
+                name = async_get_loaded_integration(self.hass, domain).name
+            except IntegrationNotLoaded:
+                name = domain.replace("_", " ").title()
+            names.append(" ".join(name.split())[:48])
+        if names != self._starting_integrations:
+            self._starting_integrations = names
+            self._broadcast()
+
+    @callback
+    def _stop_tracking(self) -> None:
+        if self._unsubscribe is not None:
+            self._unsubscribe()
+            self._unsubscribe = None
+            self._starting_integrations = []
 
     async def async_load(self) -> None:
         """Restore only plausible, recent measured samples and a shutdown stamp."""
@@ -99,7 +133,7 @@ class CoreLifecycle:
             for sample in self.history.get(self.reason, [])
             if 0 <= now - sample["at"] <= _MAX_AGE
         ]
-        return {
+        snapshot: dict[str, Any] = {
             "phase": self.phase,
             "reason": self.reason,
             "elapsed_ms": (
@@ -113,6 +147,10 @@ class CoreLifecycle:
                 else None
             ),
         }
+
+        if self.phase == "starting":
+            snapshot["starting_integrations"] = self._starting_integrations
+        return snapshot
 
     @callback
     def _broadcast(self) -> None:
@@ -138,6 +176,7 @@ class CoreLifecycle:
 
     async def async_shutdown(self) -> None:
         """Enqueue every notice, then give Core's writers one scheduler turn."""
+        self._stop_tracking()
         self.reason = self._stop_reason()
         self.phase = "shutting_down"
         self.started_at = self.hass.loop.time()
@@ -150,6 +189,7 @@ class CoreLifecycle:
     @callback
     def started(self, _event: Event[Any]) -> None:
         """Measure shutdown-to-STARTED once and announce actual Core readiness."""
+        self._stop_tracking()
         now = dt_util.utcnow().timestamp()
         if self.pending is not None:
             duration = int((now - self.pending["at"]) * 1000)
