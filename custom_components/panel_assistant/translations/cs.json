@@ -322,6 +322,9 @@
       "reload": {
         "name": "Znovu načíst ovládací panel"
       },
+      "restart_app": {
+        "name": "Restartovat aplikaci nástěnky"
+      },
       "android_settings": {
         "name": "Nastavení systému Android"
       },

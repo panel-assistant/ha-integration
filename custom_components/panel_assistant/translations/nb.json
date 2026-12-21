@@ -322,6 +322,9 @@
       "reload": {
         "name": "Last inn dashbordet på nytt"
       },
+      "restart_app": {
+        "name": "Start dashbordappen på nytt"
+      },
       "android_settings": {
         "name": "Android-innstillinger"
       },

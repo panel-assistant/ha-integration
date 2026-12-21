@@ -322,6 +322,9 @@
       "reload": {
         "name": "Irányítópult újratöltése"
       },
+      "restart_app": {
+        "name": "Az irányítópult alkalmazás újraindítása"
+      },
       "android_settings": {
         "name": "Android-beállítások"
       },

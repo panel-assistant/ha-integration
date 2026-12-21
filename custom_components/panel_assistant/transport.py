@@ -198,7 +198,7 @@ def async_remove_unsupported_channels(
             continue
         # Their routes come and go (a root probe that timed out, an accessibility
         # service not yet bound after an update), so the entity is kept, unavailable.
-        if channel in {"reboot", "reload", "back"}:
+        if channel in {"reboot", "reload", "back", "restart_app"}:
             continue
         registry.async_remove(entity_id)
         removed.add(unique_id)

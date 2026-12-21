@@ -322,6 +322,9 @@
       "reload": {
         "name": "Genindlæs betjeningspanelet"
       },
+      "restart_app": {
+        "name": "Genstart betjeningspanelappen"
+      },
       "android_settings": {
         "name": "Android-indstillinger"
       },

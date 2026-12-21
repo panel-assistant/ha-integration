@@ -189,6 +189,12 @@ class PanelUpdates:
         return entity.offered_choice() if entity else None
 
     @callback
+    def in_progress(self, entry_id: str) -> bool:
+        """Return whether a panel update is still being observed."""
+        entity = self._entities.get(entry_id)
+        return entity is not None and entity.in_progress
+
+    @callback
     def add(self, entry_id: str, entity: HaPaneldUpdateEntity) -> None:
         """A panel's update entity was added."""
         self._entities[entry_id] = entity

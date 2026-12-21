@@ -62,6 +62,14 @@
       "attributes": []
     },
     {
+      "channel": "restart_app",
+      "family": null,
+      "platform": "button",
+      "translation_key": "restart_app",
+      "unique_suffix": "restart_app",
+      "attributes": []
+    },
+    {
       "channel": "android_settings",
       "family": null,
       "platform": "button",

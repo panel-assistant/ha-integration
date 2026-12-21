@@ -258,6 +258,7 @@ def test_remove_app_claims_one_operation_and_always_releases(entry_id, held, fai
     """
     hass = SimpleNamespace(
         data={},
+        verify_event_loop_thread=lambda name: None,
         config_entries=SimpleNamespace(async_get_entry=lambda eid: entry),
     )
     entry = SimpleNamespace(entry_id=entry_id)
