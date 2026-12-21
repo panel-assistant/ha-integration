@@ -402,6 +402,12 @@
       }
     },
     "number": {
+      "dashboard_zoom": {
+        "name": "Dashboard zoom"
+      },
+      "auto_brightness_maximum_percent": {
+        "name": "Maximum automatic brightness"
+      },
       "dashboard_idle_return": {
         "name": "Tilbage til startsiden ved inaktivitet"
       },
@@ -432,6 +438,13 @@
           "performance": "Ydeevne",
           "efficiency": "Effektivitet",
           "auto": "Automatisk"
+        }
+      },
+      "home_dashboard_picker": {
+        "name": "Choose home dashboard",
+        "state": {
+          "account_default": "Account default",
+          "custom": "Custom path"
         }
       },
       "dashboard_theme": {

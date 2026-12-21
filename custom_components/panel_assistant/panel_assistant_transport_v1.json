@@ -179,6 +179,22 @@
       "attributes": []
     },
     {
+      "channel": "dashboard_zoom",
+      "family": null,
+      "platform": "number",
+      "translation_key": "dashboard_zoom",
+      "unique_suffix": "dashboard_zoom",
+      "attributes": []
+    },
+    {
+      "channel": "auto_brightness_maximum_percent",
+      "family": null,
+      "platform": "number",
+      "translation_key": "auto_brightness_maximum_percent",
+      "unique_suffix": "auto_brightness_maximum_percent",
+      "attributes": []
+    },
+    {
       "channel": "dashboard_idle_return",
       "family": null,
       "platform": "number",

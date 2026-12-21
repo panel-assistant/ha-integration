@@ -273,7 +273,7 @@ class NativeEntity(Entity):
         await async_send_command(self.hass, self.session, self._channel, value)
 
 
-type NativeFactory = Callable[[str, PanelSession, Mapping[str, Any]], Entity]
+type NativeFactory = Callable[[str, PanelSession, Mapping[str, Any]], Entity | None]
 
 
 @callback
@@ -306,8 +306,9 @@ def async_setup_native_platform(
             unique_id = native_unique_id(session.did, descriptor["unique_suffix"])
             if unique_id in added:
                 continue
-            added.add(unique_id)
-            new.append(factory(entry.entry_id, session, descriptor))
+            if (entity := factory(entry.entry_id, session, descriptor)) is not None:
+                added.add(unique_id)
+                new.append(entity)
         if new:
             async_add_entities(new)
 
