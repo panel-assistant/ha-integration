@@ -1036,6 +1036,12 @@
       }
     },
     "number": {
+      "dashboard_zoom": {
+        "name": "Dashboard zoom"
+      },
+      "auto_brightness_maximum_percent": {
+        "name": "Maximum automatic brightness"
+      },
       "dashboard_idle_return": {
         "name": "闲置后返回主仪表盘"
       },
@@ -1066,6 +1072,13 @@
           "performance": "性能",
           "efficiency": "能效",
           "auto": "自动"
+        }
+      },
+      "home_dashboard_picker": {
+        "name": "Choose home dashboard",
+        "state": {
+          "account_default": "Account default",
+          "custom": "Custom path"
         }
       },
       "dashboard_theme": {

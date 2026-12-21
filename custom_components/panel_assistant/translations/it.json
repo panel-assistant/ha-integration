@@ -1036,6 +1036,12 @@
       }
     },
     "number": {
+      "dashboard_zoom": {
+        "name": "Dashboard zoom"
+      },
+      "auto_brightness_maximum_percent": {
+        "name": "Maximum automatic brightness"
+      },
       "dashboard_idle_return": {
         "name": "Ritorno a Home per inattività"
       },
@@ -1066,6 +1072,13 @@
           "performance": "Prestazioni",
           "efficiency": "Efficienza",
           "auto": "Automatico"
+        }
+      },
+      "home_dashboard_picker": {
+        "name": "Choose home dashboard",
+        "state": {
+          "account_default": "Account default",
+          "custom": "Custom path"
         }
       },
       "dashboard_theme": {

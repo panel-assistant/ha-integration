@@ -79,6 +79,8 @@ PANEL_REPORT: dict[str, Any] = json.loads(
 # Values for the catalogue channels the panel does not report yet.
 EXTRA_OBSERVATIONS = [
     {"channel": "auto_sleep_activity", "state": "known", "value": False},
+    {"channel": "dashboard_zoom", "state": "known", "value": 100},
+    {"channel": "auto_brightness_maximum_percent", "state": "known", "value": 90},
     {"channel": "dashboard_idle_return", "state": "known", "value": 15},
     {"channel": "dashboard_theme", "state": "known", "value": "ambient"},
     {"channel": "screen_off_timeout", "state": "known", "value": 300},
