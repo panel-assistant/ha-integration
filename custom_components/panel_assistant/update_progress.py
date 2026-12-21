@@ -319,7 +319,7 @@ class UpdateProgress:
                 operation.message or "See the update status on the panel for details.",
             )
         legacy_reason = _LEGACY_HELPER_REASONS.get(operation.message)
-        if legacy_reason is not None:
+        if legacy_reason is not None and not operation.unrecognized_install_reason:
             raise PanelInstallFailureError(panel, legacy_reason, operation.message)
         if terminal_refusal:
             raise StagedInstallRefusedError(panel, operation.message)

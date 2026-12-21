@@ -1954,6 +1954,8 @@ def _authorized_adb(
     entity: HaPaneldUpdateEntity,
     client: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
+    *,
+    sdk: int = 30,
 ) -> AsyncMock:
     """An authorized ADB peer for this panel; returns the ADB install call."""
     client.address = normalize_address("192.168.1.10")
@@ -1964,7 +1966,7 @@ def _authorized_adb(
         serial="serial-a",
         model="model-a",
         primary_abi="arm64-v8a",
-        android_sdk=30,
+        android_sdk=sdk,
     )
     monkeypatch.setattr(
         update_route,

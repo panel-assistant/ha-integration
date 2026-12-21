@@ -42,6 +42,7 @@ from .client import (
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
+    PanelHealth,
     PanelSessionRequiredError,
     UpdateApprovalRequiredError,
     UpdateBusyError,
@@ -419,7 +420,65 @@ class BuildDelivery:
                 )
             ):
                 await refuse_submission()
-            raise
+
+            # The old helper must verify the very APK that fixes it. Keep the
+            # legacy ERR receipt until replacement, since ERR is ambiguous.
+            installed_code = snapshot.health.version_code
+            if (
+                not isinstance(failure, PanelInstallFailureError)
+                or not failure.verifier_unavailable(snapshot.health.version)
+                or installed_code is None
+                or not 0 < installed_code < descriptor.version_code
+                or (snapshot.status and snapshot.status.network_adb_managed)
+            ):
+                raise
+
+            def guard_upgrade() -> None:
+                if retry_guard is not None:
+                    retry_guard()
+                current = self._coordinator.data
+                if (
+                    not self._panel_target_current(hass, panel)
+                    or current is None
+                    or current.health.app_build != snapshot.health.app_build
+                    or current.health.package != snapshot.health.package
+                    or current.health.discovery_id != snapshot.health.discovery_id
+                    or current.health.panel_id != snapshot.health.panel_id
+                    or (current.status and current.status.network_adb_managed)
+                ):
+                    raise _BackupTargetChangedError
+
+            # A working session does not prove the stored address. Never
+            # reopen network ADB for this retry, even for an explicit install.
+            if (carrier.requires_session or self._coordinator.connected) and not (
+                await self._coordinator.async_verify_address()
+            ):
+                raise
+            guard_upgrade()
+            adb = await async_adb_route(
+                hass,
+                self._entry_id,
+                self._coordinator,
+                self._offer,
+                self._panel_name,
+                expected_build=snapshot.health,
+            )
+            if adb is None or adb[0].android_sdk < 29:
+                raise
+            _LOGGER.info(
+                "%s reported %s; retrying %s over ADB",
+                self._panel_name(),
+                failure.install_message,
+                artifact.tag,
+            )
+            await self.async_deliver_adb(
+                hass,
+                artifact,
+                *adb,
+                apk=apk,
+                verified_backup_guard=guard_upgrade,
+                expected_build=snapshot.health,
+            )
         except UpdateRejectedError as refusal:
             if not self._panel_target_current(hass, panel):
                 raise
@@ -574,6 +633,7 @@ class BuildDelivery:
         *,
         apk: bytes | None = None,
         verified_backup_guard: Callable[[], None] | None = None,
+        expected_build: PanelHealth | None = None,
     ) -> None:
         """Send one signed replacement through the already-authorized ADB peer."""
         descriptor = artifact.descriptor
@@ -640,7 +700,12 @@ class BuildDelivery:
             )
 
         fresh = await async_adb_route(
-            hass, self._entry_id, self._coordinator, self._offer, self._panel_name
+            hass,
+            self._entry_id,
+            self._coordinator,
+            self._offer,
+            self._panel_name,
+            expected_build=expected_build,
         )
         fresh_target, fresh_credential = fresh if fresh else (None, None)
         if (

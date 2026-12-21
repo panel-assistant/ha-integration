@@ -349,6 +349,11 @@ class PanelHealth:
     # Passive completion needs a valid HOME report even when no claim is pending.
     home_pending_known: bool = False
 
+    @property
+    def app_build(self) -> tuple[str, str, int | None]:
+        """The installed app identity that must stay fixed across an update retry."""
+        return self.version, self.build, self.version_code
+
     def as_dict(
         self,
     ) -> dict[str, str | bool | int | tuple[int, int] | tuple[str, str, int] | None]:
@@ -376,6 +381,7 @@ class PanelInstallStatus:
     legacy_restore_status: bool = False
     install_reason: str | None = None
     attempt_id: str | None = None
+    unrecognized_install_reason: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -725,23 +731,32 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
         not running and isinstance(result, dict) and result.get("interrupted") is True
     )
     install_reason = None
+    unrecognized_install_reason = False
     if (
         not running
         and component == "APK"
         and isinstance(presentation, dict)
-        and presentation.get("code")
-        in ("install-retryable-failure", "install-durable-rejection")
         and isinstance(params := presentation.get("params"), dict)
-        and isinstance(reason := params.get("install_reason"), str)
-        and reason in PANEL_INSTALL_FAILURE_REASONS
+        and "install_reason" in params
     ):
-        install_reason = reason
+        reason = params["install_reason"]
+        if (
+            presentation.get("code")
+            in ("install-retryable-failure", "install-durable-rejection")
+            and isinstance(reason, str)
+            and reason in PANEL_INSTALL_FAILURE_REASONS
+        ):
+            install_reason = reason
+        else:
+            # Never reinterpret an unknown typed failure as a legacy helper ERR.
+            unrecognized_install_reason = True
     return PanelInstallStatus(
         running=running,
         component=component,
         awaiting_confirmation=awaiting,
         message=message,
         install_reason=install_reason,
+        unrecognized_install_reason=unrecognized_install_reason,
         attempt_id=_install_attempt_id(document.get("attempt_id")),
         restore_interrupted=interrupted,
         restore_recovered=not interrupted

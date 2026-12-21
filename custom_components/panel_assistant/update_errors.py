@@ -12,7 +12,7 @@ from aiohttp.web import HTTPBadRequest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from .client import UpdateRejectedError
+from .client import LEGACY_HELPER_FAILURE, UpdateRejectedError
 from .const import DOMAIN
 from .release import ReleaseArtifact, is_feed_build_tag
 from .repairs_failure import async_request_adb_authorization
@@ -87,6 +87,19 @@ class PanelInstallFailureError(_KeyedUpdateRefusalError):
             {"panel": panel, "reason": message},
         )
         self.install_reason = reason
+        self.install_message = message
+
+    def verifier_unavailable(self, installed_version: str) -> bool:
+        """Only 1.0.10 and 1.0.11 reported the verifier failure as a bare ERR."""
+        return (
+            self.install_reason == "staging_failed"
+            and self.install_message
+            == "install failed: the root helper could not run APK verification"
+        ) or (
+            self.install_reason == "helper_failure"
+            and self.install_message == LEGACY_HELPER_FAILURE
+            and installed_version in {"1.0.10", "1.0.11"}
+        )
 
 
 class PanelInstallOutcomeUnknownError(PanelInstallFailureError):
