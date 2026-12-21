@@ -283,7 +283,38 @@ def test_device_setup_complete_needs_both_explicit_booleans(
         device_setup={"admin_active": admin, "vendor_setup_required": vendor}
     )
     assert status.device_setup_complete == (admin is True and vendor is False)
+    assert status.device_admin_active == (admin if isinstance(admin, bool) else None)
+    assert status.device_admin_required is None
     assert _parse().device_setup_complete is False
+
+
+@given(admin=_SETUP_FLAG, required=_SETUP_FLAG, vendor=_SETUP_FLAG)
+def test_device_setup_complete_respects_admin_required(
+    admin: object, required: object, vendor: object
+) -> None:
+    """When admin_required is present, admin_active must equal it as strict booleans."""
+    status = _parse(
+        device_setup={
+            "admin_active": admin,
+            "admin_required": required,
+            "vendor_setup_required": vendor,
+        }
+    )
+    expected = (
+        isinstance(admin, bool)
+        and isinstance(required, bool)
+        and vendor is False
+        and admin is required
+    )
+    assert status.device_setup_complete is expected
+    assert status.device_admin_active == (admin if isinstance(admin, bool) else None)
+    assert status.device_admin_required == (
+        required if isinstance(required, bool) else None
+    )
+    assert status.as_dict()["device_admin"] == {
+        "active": status.device_admin_active,
+        "required": status.device_admin_required,
+    }
 
 
 @given(

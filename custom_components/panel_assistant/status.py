@@ -74,6 +74,8 @@ class PanelStatus:
     #: Digest of what a restore of this panel would put back; None when the
     #: app does not report one (apps before Panel Assistant kept its backups).
     backup_fingerprint: str | None = None
+    device_admin_active: bool | None = None
+    device_admin_required: bool | None = None
     device_setup_complete: bool = False
     #: Why the panel's ADB recovery is unavailable: the helper's fixed code (app
     #: 1.0.9 on); None when it is ready or the app does not say.
@@ -97,6 +99,10 @@ class PanelStatus:
             "screen_lock_secure": self.screen_lock_secure,
             "transport_refusal": self.transport_refusal,
             "backup_fingerprint": self.backup_fingerprint,
+            "device_admin": {
+                "active": self.device_admin_active,
+                "required": self.device_admin_required,
+            },
             "adb_recovery_unavailable": self.adb_recovery_unavailable,
             "zigbee_gateway": _copy_component(self.zigbee_gateway),
             "storage_health": _copy_component(self.storage_health),
@@ -640,12 +646,29 @@ def parse_backup_fingerprint(value: object) -> str | None:
     return None
 
 
-def _device_setup_complete(value: object) -> bool:
-    # Completion needs both explicit JSON booleans from the app.
+def _parse_device_setup(value: object) -> tuple[bool | None, bool | None, bool]:
+    """Parse ``device_setup`` commissioning facts into (active, required, complete).
+
+    Completion needs explicit JSON booleans from the app: vendor setup not
+    required, and device admin matching whether the profile's screen-off route
+    can use it (older apps omit ``admin_required`` and require active).
+    """
+    if not isinstance(value, dict):
+        return None, None, False
+    raw_active = value.get("admin_active")
+    raw_required = value.get("admin_required")
+    raw_vendor = value.get("vendor_setup_required")
+    admin_active = raw_active if isinstance(raw_active, bool) else None
+    admin_required = raw_required if isinstance(raw_required, bool) else None
+    if "admin_required" in value and admin_required is None:
+        return admin_active, None, False
+    if admin_active is None or not isinstance(raw_vendor, bool):
+        return admin_active, admin_required, False
+    expected_admin = True if admin_required is None else admin_required
     return (
-        isinstance(value, dict)
-        and value.get("admin_active") is True
-        and value.get("vendor_setup_required") is False
+        admin_active,
+        admin_required,
+        raw_vendor is False and admin_active is expected_admin,
     )
 
 
@@ -668,6 +691,10 @@ def parse_status_response(body: str) -> PanelStatus:
     if install_capability not in (None, "api", "none"):
         raise InvalidResponseError
 
+    admin_active, admin_required, setup_complete = _parse_device_setup(
+        parsed.get("device_setup")
+    )
+
     return PanelStatus(
         warning_count=warning_count,
         capability_count=capability_count,
@@ -681,7 +708,9 @@ def parse_status_response(body: str) -> PanelStatus:
         ),
         **_network_adb(parsed.get("network_adb")),
         backup_fingerprint=parse_backup_fingerprint(parsed.get("backup")),
-        device_setup_complete=_device_setup_complete(parsed.get("device_setup")),
+        device_admin_active=admin_active,
+        device_admin_required=admin_required,
+        device_setup_complete=setup_complete,
         zigbee_gateway=_sanitize_component(
             parsed,
             "zigbee_gateway",

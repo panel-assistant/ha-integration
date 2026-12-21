@@ -34,7 +34,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
-from typing import Any
+from typing import Any, Final
 
 import voluptuous as vol
 from adb_shell.adb_device_async import AdbDeviceAsync
@@ -807,6 +807,132 @@ def _record_try(
     )
 
 
+_ADMIN_SCREEN_OFF_ROUTES: Final = frozenset(
+    {"screen-timeout", "device-admin", "accessibility-lock", "vendor-rpc"}
+)
+_KNOWN_SCREEN_OFF_ROUTES: Final = _ADMIN_SCREEN_OFF_ROUTES | frozenset(
+    {"brightness-zero", "su-blpower", "daemon-blpower", "keyevent"}
+)
+
+
+def _profile_screen_off(document: str) -> str | None:
+    """Return ``hardware.screen_off`` from a profile YAML document, if known."""
+    import yaml  # type: ignore[import-untyped]
+
+    try:
+        parsed = yaml.safe_load(document)
+    except yaml.YAMLError:
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    hardware = parsed.get("hardware")
+    if not isinstance(hardware, dict):
+        return None
+    route = hardware.get("screen_off")
+    return (
+        route if isinstance(route, str) and route in _KNOWN_SCREEN_OFF_ROUTES else None
+    )
+
+
+def _needs_device_admin(hass: HomeAssistant, entry_id: str, status: Any) -> bool:
+    """Whether this panel's screen-off route can use Android's device admin.
+
+    Prefers the app's own ``device_setup.admin_required`` (authoritative for
+    live and custom profiles). Falls back to the panel's confirmed active
+    profile YAML (never pending assignments or intents) when the app is older
+    or status came over unauthenticated HTTP, and defaults to True when
+    uncertain.
+    """
+    if status is not None and isinstance(
+        required := getattr(status, "device_admin_required", None), bool
+    ):
+        return required
+    from .profile_library import DATA_PROFILES, ProfileLibrary
+    from .webview import supplied_profile_yaml
+
+    webview = None if status is None else getattr(status, "webview", None)
+    profile_id = None if webview is None else getattr(webview, "profile_id", None)
+    library = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
+    if isinstance(library, ProfileLibrary):
+        document = library.active_yaml_for_entry(entry_id, profile_id)
+    else:
+        document = supplied_profile_yaml(profile_id)
+    if document is not None and (route := _profile_screen_off(document)) is not None:
+        return route in _ADMIN_SCREEN_OFF_ROUTES
+    return True
+
+
+async def async_admin_release(
+    device: AdbDeviceAsync, target: Any, package: str
+) -> AdminClaim:
+    """Release an unneeded device admin if listed and return the HOME seen.
+
+    Over the typed helper route, reads HOME with ``PA_OBSERVE move`` without
+    invoking ``PA_ADMIN`` (the updated app releases an unneeded admin itself at
+    startup). Over a shell route, broadcasts ``ReleaseDeviceAdminReceiver``
+    only when Android currently lists the admin, then reads back status and
+    HOME.
+    """
+    from secrets import token_hex
+
+    from . import adb_protocol as adb
+    from . import local_commands as typed
+    from .app_identity import DEVICE_ADMIN_RECEIVER
+    from .home_chooser import HOME_QUERY
+    from .install_adb import _async_typed
+
+    if target.local_commands is not None:
+        fields = await _async_typed(target, typed.VERB_OBSERVE, "move")
+        return AdminClaim(
+            False,
+            fields.get("home", ""),
+            {"route": _ROUTE_HELPER, "readback": "admin not needed"},
+        )
+    route = _ROUTE_LOCAL_SHELL if target.local_shell is not None else _ROUTE_NETWORK
+    listed = f"{package}/{DEVICE_ADMIN_RECEIVER.removeprefix(package)}:"
+
+    def command(nonce: str) -> str:
+        return "; ".join(
+            (
+                f"echo HAPANELD_ADMIN_BEGIN:{nonce}",
+                adb.device_admin_release_command(package),
+                # Capture exit status with stdout; keep stderr off the framed reply.
+                "policy=$(dumpsys device_policy 2>/dev/null); result=$?",
+                f'case "$result:$policy" in 0:*"{listed}"*) echo active ;; '
+                "0:*) echo inactive ;; *) echo unknown ;; esac",
+                f'echo "home:$({HOME_QUERY})"',
+                f"echo HAPANELD_ADMIN_END:{nonce}:0",
+            )
+        )
+
+    nonce = token_hex(16)
+    lines, status = adb._parse_single_section(
+        await adb._async_shell(
+            device, command(nonce), read_timeout=adb._READ_TIMEOUT_SECONDS
+        ),
+        prefix="ADMIN",
+        nonce=nonce,
+    )
+    if status != 0 or len(lines) != 2 or not lines[1].startswith("home:"):
+        raise adb._MalformedAdbResponse("incomplete admin release reply")
+    readback = lines[0]
+    still_active = readback != "inactive"
+    return AdminClaim(
+        still_active,
+        lines[1].removeprefix("home:"),
+        {
+            "route": route,
+            "readback": (
+                "admin not listed"
+                if readback == "inactive"
+                else "admin still listed"
+                if readback == "active"
+                else "admin readback unknown"
+            ),
+        },
+    )
+
+
 async def async_admin_claim(
     device: AdbDeviceAsync, target: Any, package: str
 ) -> AdminClaim:
@@ -1317,10 +1443,55 @@ async def async_attempt(
                     before_write=require_current_attempt,
                 )
                 require_current_attempt()
-            claiming = True
-            claim = await async_admin_claim(device, target, package)
-            claiming = False
-            admin, home = claim.active, claim.home
+            current_snapshot = coordinator.data
+            if coordinator.identity_mismatch:
+                raise _SetupAttemptObsolete(
+                    "panel_identity_changed",
+                    "the panel reports a different identity",
+                )
+            current_health = (
+                None
+                if current_snapshot is None
+                else getattr(current_snapshot, "health", None)
+            )
+            if current_health is None or not coordinator.last_update_success:
+                needs_admin = True
+            else:
+                if (
+                    current_health.discovery_id != health.discovery_id
+                    or current_health.package != package
+                ):
+                    raise _SetupAttemptObsolete(
+                        "panel_identity_changed",
+                        "the panel changed while checked",
+                    )
+                if (
+                    current_health.version != health.version
+                    or current_health.build != health.build
+                    or current_health.version_code != health.version_code
+                ):
+                    raise _SetupAttemptObsolete(
+                        "panel_build_changed",
+                        "the running app build changed while checked",
+                    )
+                needs_admin = _needs_device_admin(
+                    hass, entry_id, getattr(current_snapshot, "status", None)
+                )
+            if needs_admin:
+                claiming = True
+                claim = await async_admin_claim(device, target, package)
+                claiming = False
+                admin, home = claim.active, claim.home
+            else:
+                claim = await async_admin_release(device, target, package)
+                admin, home = True, claim.home
+                if claim.active:
+                    _LOGGER.warning(
+                        "Device setup on %s could not confirm release of an unneeded "
+                        "device admin (%s)",
+                        entry.title,
+                        claim.details.get("readback", "unknown"),
+                    )
             own_homes = {
                 home
                 for launch in LAUNCH_COMPONENTS[package]
@@ -1394,6 +1565,13 @@ async def async_attempt(
         ):
             return blocked(
                 "panel_build_changed", "the running app build changed after the claim"
+            )
+        if not needs_admin and _needs_device_admin(
+            hass, entry_id, getattr(fresh, "status", None)
+        ):
+            return blocked(
+                "panel_admin_unconfirmed",
+                "the panel requires device admin after status refresh",
             )
         # Older apps omit home_pending. ADB can still prove that the app
         # owns HOME if the panel never confirmed the flag during this pass.
