@@ -26,7 +26,7 @@ _OPS = st.lists(st.tuples(st.sampled_from(["claim", "release"]), _IDS), max_size
 
 
 def _hass():
-    return SimpleNamespace(data={})
+    return SimpleNamespace(data={}, verify_event_loop_thread=lambda name: None)
 
 
 @given(_OPS)
