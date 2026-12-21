@@ -1739,6 +1739,71 @@ class ProfileLibrary:
             None,
         )
 
+    def active_yaml_for_entry(
+        self,
+        entry_id: str | None,
+        profile_id: str | None = None,
+    ) -> str | None:
+        """Return YAML only for the panel's confirmed, current active revision.
+
+        Unlike ``yaml_for_entry``, pending panel/type assignments and intents
+        are never consulted, and cached catalog entries behind newer recorded
+        observations or with pending uncertainty/mutations are rejected:
+        releasing a device admin must reflect what is confirmed running on the
+        panel now, never stale or unproven state.
+        """
+        if self._load_error or self._catalog_evidence_load_error:
+            return None
+        if entry_id and (
+            entry_id in self._catalog_uncertain
+            or entry_id in self._catalog_read_pending
+            or entry_id in self._catalog_evidence["pending"]
+            or any(
+                eid == entry_id and (state.active > 0 or bool(state.prepared))
+                for (eid, _), state in self._catalog_mutations.items()
+            )
+        ):
+            return None
+        catalog = self._catalogs.get(entry_id) if entry_id else None
+        observation = self._catalog_observations.get(entry_id) if entry_id else None
+        if isinstance(observation, dict):
+            obs_rev = observation.get("revision")
+            cached_rev = (
+                catalog.get("catalog_revision") if isinstance(catalog, dict) else None
+            )
+            if type(obs_rev) is int and (
+                type(cached_rev) is not int or cached_rev < obs_rev
+            ):
+                return None
+        if isinstance(catalog, dict):
+            activation = catalog.get("activation")
+            if isinstance(activation, dict) and activation.get("state") == "applying":
+                return None
+            active = catalog.get("active")
+            active_ref = active.get("ref") if isinstance(active, dict) else None
+            if isinstance(active_ref, dict):
+                if profile_id is not None and active_ref.get("id") != profile_id:
+                    return None
+                matched = next(
+                    (
+                        p
+                        for p in (*self._custom, *self._retained, *self._stock)
+                        if p["ref"] == active_ref
+                    ),
+                    None,
+                )
+                return str(matched["yaml"]) if matched is not None else None
+            return None
+        if profile_id:
+            if any(
+                p["ref"]["id"] == profile_id for p in (*self._custom, *self._retained)
+            ):
+                return None
+            for profile in self._stock:
+                if profile["ref"]["id"] == profile_id:
+                    return str(profile["yaml"])
+        return None
+
     def yaml_for_entry(
         self,
         entry_id: str | None,

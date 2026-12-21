@@ -46,6 +46,7 @@ from .app_identity import (
     LEGACY_PACKAGE_ID,
     OBSOLETE_ACCESSIBILITY_COMPONENTS,
     PACKAGE_ID,
+    RELEASE_DEVICE_ADMIN_RECEIVER,
 )
 from .client import PanelAddress
 from .home_chooser import CHOOSER_OUTCOMES, home_claim_command
@@ -783,10 +784,9 @@ def _secure_settings_grant_command(package_id: str) -> str:
 def device_admin_claim_command(package_id: str) -> str:
     """Make the app a device admin unless Android already lists it as one.
 
-    The admin only locks the screen, the screen-off's fallback where Android's
-    screen timeout does not take. It is asked for only when missing, so an
-    update does not reset it. Android lists an admin by its short name. The
-    browser installer's permission contract asks for the same admin.
+    The admin only locks the screen, the screen-off fallback on profiles whose
+    screen-off chain can call ``lockNow()``. It is asked for only when missing,
+    so an update does not reset it. Android lists an admin by its short name.
 
     Android's answer is kept for the caller: ``dpm_status`` is ``listed`` when
     no claim was needed, else dpm's exit status, and ``dpm_out`` its output.
@@ -797,6 +797,29 @@ def device_admin_claim_command(package_id: str) -> str:
         "dpm_status=listed; dpm_out= ;; "
         f"*) dpm_out=$(dpm set-active-admin {package_id}/{DEVICE_ADMIN_RECEIVER} "
         "2>&1); dpm_status=$? ;; esac"
+    )
+
+
+def device_admin_release_command(package_id: str) -> str:
+    """Release the app's device admin if Android currently lists it.
+
+    Used on panels whose screen-off route never calls ``lockNow()``. Android
+    refuses ``dpm remove-active-admin`` for a non-testOnly admin, so only the
+    app itself can give it up through its DUMP-guarded
+    ``ReleaseDeviceAdminReceiver``. Checks ``dumpsys device_policy`` first so
+    panels without the admin do no broadcast at all.
+    """
+    # Redirect stderr so shell noise cannot break the caller's framed reply;
+    # the caller verifies the result with its own dumpsys exit-status readback.
+    listed = f"{package_id}/{DEVICE_ADMIN_RECEIVER.removeprefix(package_id)}:"
+    return (
+        f'case "$(dumpsys device_policy 2>/dev/null)" in *"{listed}"*) '
+        "am broadcast --include-stopped-packages "
+        f"-n {package_id}/{RELEASE_DEVICE_ADMIN_RECEIVER} >/dev/null 2>&1; "
+        "for n in 1 2 3 4 5; do "
+        f'case "$(dumpsys device_policy 2>/dev/null)" in '
+        f'*"{listed}"*) sleep 1 ;; *) break ;; esac; done ;; '
+        "esac"
     )
 
 
