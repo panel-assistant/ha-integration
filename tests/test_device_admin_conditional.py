@@ -913,3 +913,105 @@ async def test_diagnostics_download_reports_device_admin_state(
     assert response.status == HTTPStatus.OK
     payload = await response.json()
     assert payload["data"]["status"]["device_admin"] == expected
+
+
+async def test_refresh_to_admin_profile_during_setup_keeps_force_lock(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A profile switch refreshed during ADB setup must never release force-lock."""
+    _prepare(panel, "updated_elsewhere")
+    panel.state.health = replace(
+        panel.state.health, version="1.1.0-rc1", version_code=93000
+    )
+    _install_shell_standin(monkeypatch, panel, panel.directory)
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+    admin = panel.directory / "admin"
+    admin.touch()
+    status = AsyncMock(return_value=_status_with(profile_id="generic"))
+    monkeypatch.setattr(HaPaneldClient, "async_get_status", status)
+
+    entry = panel.entry
+    await _set_up(hass, entry)
+    try:
+        coordinator = entry.runtime_data.coordinator
+        actual_identity_root = install_adb._async_identity_root
+
+        async def observe(*args: Any, **kwargs: Any) -> Any:
+            result = await actual_identity_root(*args, **kwargs)
+            assert coordinator.data.status.webview.profile_id == "generic"
+            status.return_value = _status_with(profile_id="meta-portal")
+            await coordinator.async_refresh()
+            assert coordinator.last_update_success
+            assert coordinator.data.status.webview.profile_id == "meta-portal"
+            return result
+
+        monkeypatch.setattr(install_adb, "_async_identity_root", observe)
+        device_setup.async_request(hass, entry, device_setup.OWED_UPDATE)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+        for _ in range(3):
+            panel.state.now += 3601
+            await coordinator.async_refresh()
+            assert coordinator.last_update_success
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+        calls = panel.directory / "calls"
+        recorded = calls.read_text() if calls.exists() else ""
+        assert "ReleaseDeviceAdminReceiver" not in recorded
+        assert entry.data[CONF_DEVICE_SETUP]["version_code"] == 93000
+        assert CONF_DEVICE_SETUP_OWED not in entry.data
+        assert _issue(hass, entry) is None
+        assert admin.exists()
+    finally:
+        await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_post_release_refresh_to_admin_profile_retries_and_reclaims_admin(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """If the panel switches to an admin profile during release, retry and reclaim."""
+    _prepare(panel, "updated_elsewhere")
+    panel.state.health = replace(
+        panel.state.health, version="1.1.0-rc1", version_code=93000
+    )
+    _install_shell_standin(monkeypatch, panel, panel.directory)
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+    admin = panel.directory / "admin"
+    admin.touch()
+    status = AsyncMock(return_value=_status_with(profile_id="generic"))
+    monkeypatch.setattr(HaPaneldClient, "async_get_status", status)
+    monkeypatch.setattr(device_setup, "SETUP_RETRY_SECONDS", 0)
+
+    actual_release = device_setup.async_admin_release
+    release_calls = 0
+
+    async def release_then_switch(*args: Any, **kwargs: Any) -> Any:
+        nonlocal release_calls
+        release_calls += 1
+        result = await actual_release(*args, **kwargs)
+        # Panel switches to meta-portal before post-write status readback.
+        status.return_value = _status_with(profile_id="meta-portal")
+        return result
+
+    monkeypatch.setattr(device_setup, "async_admin_release", release_then_switch)
+
+    entry = panel.entry
+    await _set_up(hass, entry)
+    try:
+        device_setup.async_request(hass, entry, device_setup.OWED_UPDATE)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+        calls = (panel.directory / "calls").read_text()
+        assert release_calls == 1
+        assert "ReleaseDeviceAdminReceiver" in calls
+        assert "dpm set-active-admin" in calls
+        assert entry.data[CONF_DEVICE_SETUP]["version_code"] == 93000
+        assert CONF_DEVICE_SETUP_OWED not in entry.data
+        assert _issue(hass, entry) is None
+        assert admin.exists()
+    finally:
+        await hass.config_entries.async_unload(entry.entry_id)

@@ -1443,9 +1443,40 @@ async def async_attempt(
                     before_write=require_current_attempt,
                 )
                 require_current_attempt()
-            needs_admin = _needs_device_admin(
-                hass, entry_id, getattr(snapshot, "status", None)
+            current_snapshot = coordinator.data
+            if coordinator.identity_mismatch:
+                raise _SetupAttemptObsolete(
+                    "panel_identity_changed",
+                    "the panel reports a different identity",
+                )
+            current_health = (
+                None
+                if current_snapshot is None
+                else getattr(current_snapshot, "health", None)
             )
+            if current_health is None or not coordinator.last_update_success:
+                needs_admin = True
+            else:
+                if (
+                    current_health.discovery_id != health.discovery_id
+                    or current_health.package != package
+                ):
+                    raise _SetupAttemptObsolete(
+                        "panel_identity_changed",
+                        "the panel changed while checked",
+                    )
+                if (
+                    current_health.version != health.version
+                    or current_health.build != health.build
+                    or current_health.version_code != health.version_code
+                ):
+                    raise _SetupAttemptObsolete(
+                        "panel_build_changed",
+                        "the running app build changed while checked",
+                    )
+                needs_admin = _needs_device_admin(
+                    hass, entry_id, getattr(current_snapshot, "status", None)
+                )
             if needs_admin:
                 claiming = True
                 claim = await async_admin_claim(device, target, package)
@@ -1534,6 +1565,13 @@ async def async_attempt(
         ):
             return blocked(
                 "panel_build_changed", "the running app build changed after the claim"
+            )
+        if not needs_admin and _needs_device_admin(
+            hass, entry_id, getattr(fresh, "status", None)
+        ):
+            return blocked(
+                "panel_admin_unconfirmed",
+                "the panel requires device admin after status refresh",
             )
         # Older apps omit home_pending. ADB can still prove that the app
         # owns HOME if the panel never confirmed the flag during this pass.
