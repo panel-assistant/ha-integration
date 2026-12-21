@@ -193,6 +193,7 @@ class _SetupTimes:
         probe: asyncio.Future[float] | None = None
         sent = 0.0
         samples = 0
+        timer: asyncio.TimerHandle
 
         def collect() -> None:
             nonlocal dispatch, probe
