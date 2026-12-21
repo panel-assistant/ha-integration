@@ -413,7 +413,7 @@ def test_a_slow_setup_step_is_reported_with_its_job() -> None:
         _RULE,
     )
     assert check_ci_budget.slow_setup_steps([times], 10) == [
-        ("tests · 1/2", "Set up Python", 12.0)
+        ("tests · 1/2", "Set up Python", 12.0, 1)
     ]
 
 
@@ -462,8 +462,24 @@ def test_one_cold_cache_run_does_not_fail_the_weekly_check() -> None:
     samples.append({("tests", "Set up Python"): 30.0})
     samples.append({("tests", "Set up Python"): 30.0})
     assert check_ci_budget.slow_setup_steps(samples, 10) == [
-        ("tests", "Set up Python", 30.0)
+        ("tests", "Set up Python", 30.0, 5)
     ]
+
+
+def test_a_renamed_job_is_not_judged_on_its_first_cold_run() -> None:
+    """A step seen in 2 of 10 runs, one of them a cold rebuild, has no median yet.
+
+    The shape of the 2026-12-21 weekly failure: shards renamed from n/2 to
+    n/12 left one cold and one warm sample, and their mean failed the step.
+    """
+    renamed = ("tests · 1/12", "Build the test environment")
+    samples: list[dict[tuple[str, str], float]] = [{renamed: 71.0}, {renamed: 0.0}]
+    samples += [{("tests · 1/2", "Build the test environment"): 0.0}] * 8
+    assert check_ci_budget.slow_setup_steps(samples, 10) == []
+    # Once it is in most of the sampled runs, it is judged again.
+    assert check_ci_budget.slow_setup_steps(
+        [{renamed: 71.0}] * 6 + samples[2:6], 10
+    ) == [(*renamed, 71.0, 6)]
 
 
 def test_an_unfinished_job_is_left_out() -> None:
