@@ -28,7 +28,7 @@ from .adb_protocol import (
     InstallAdbErrorCode,
     LaunchOutcome,
 )
-from .client import HaPaneldError, is_valid_discovery_id
+from .client import HaPaneldError, PanelHealth, is_valid_discovery_id
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .install_adb import (
     async_installed_artifact_size,
@@ -129,6 +129,8 @@ async def async_adb_route(
     coordinator: HaPaneldDataUpdateCoordinator,
     offer: UpdateOffer,
     panel_name: Callable[[], str],
+    *,
+    expected_build: PanelHealth | None = None,
 ) -> tuple[AdbInstallTarget, AdbCredential] | None:
     """Admit the authorized ADB route, whatever route the panel offers itself."""
     artifact = offer.adb_artifact()
@@ -140,7 +142,13 @@ async def async_adb_route(
         except AdbCredentialMissingError:
             credential = None
         admitted = await async_admit_adb_target(
-            hass, entry_id, coordinator, artifact, credential, panel_name
+            hass,
+            entry_id,
+            coordinator,
+            artifact,
+            credential,
+            panel_name,
+            expected_build=expected_build,
         )
         if admitted is None:
             return None
@@ -322,6 +330,8 @@ async def async_admit_adb_target(
     artifact: ReleaseArtifact,
     credential: AdbCredential | None,
     panel_name: Callable[[], str],
+    *,
+    expected_build: PanelHealth | None = None,
 ) -> tuple[AdbInstallTarget, AdbCredential, AdbRootMode] | None:
     """Bind an ADB target to the live HTTP identity and exact signed artifact."""
     snapshot = coordinator.data
@@ -333,6 +343,10 @@ async def async_admit_adb_target(
             "ADB for %s refused: the panel at its address is not this entry's",
             panel_name(),
         )
+        return None
+    # The panel can finish upgrading while the coordinator still
+    # reports the old build. Use the health reply from this exact address.
+    if expected_build is not None and pinned.observed_build != expected_build.app_build:
         return None
     if credential is None:
         # Only an already-open peer permits install admission to create a key.

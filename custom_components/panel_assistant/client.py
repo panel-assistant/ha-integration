@@ -294,6 +294,11 @@ class PanelHealth:
     # and whenever the panel's network ADB is not announced.
     adb_serial: str | None = None
 
+    @property
+    def app_build(self) -> tuple[str, str, int | None]:
+        """The installed app identity that must stay fixed across an update retry."""
+        return self.version, self.build, self.version_code
+
     def as_dict(
         self,
     ) -> dict[str, str | bool | int | tuple[int, int] | tuple[str, str, int] | None]:

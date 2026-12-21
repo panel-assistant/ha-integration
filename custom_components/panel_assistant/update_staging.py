@@ -39,6 +39,7 @@ from .client import (
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
+    PanelHealth,
     UpdateApprovalRequiredError,
     UpdateBusyError,
     UpdateRejectedError,
@@ -316,15 +317,18 @@ class BuildDelivery:
                     and current.health.discovery_id == snapshot.health.discovery_id
                     and current.health.panel_id == snapshot.health.panel_id
                     and current.health.package == snapshot.health.package
-                    and current.health.build == snapshot.health.build
-                    and current.health.version == snapshot.health.version
-                    and current.health.version_code == snapshot.health.version_code
+                    and current.health.app_build == snapshot.health.app_build
                 )
 
             if helper and not retry_guard():
                 raise
             adb = await async_adb_route(
-                hass, self._entry_id, coordinator, self._offer, self._panel_name
+                hass,
+                self._entry_id,
+                coordinator,
+                self._offer,
+                self._panel_name,
+                expected_build=snapshot.health if helper else None,
             )
             if adb is None or (
                 helper and (adb[0].android_sdk < 29 or not retry_guard())
@@ -342,6 +346,7 @@ class BuildDelivery:
                 *adb,
                 apk=apk,
                 verified_backup_guard=retry_guard if helper else None,
+                expected_build=snapshot.health if helper else None,
             )
 
     async def _async_backup_panel(self, hass: HomeAssistant) -> None:
@@ -379,6 +384,7 @@ class BuildDelivery:
         *,
         apk: bytes | None = None,
         verified_backup_guard: Callable[[], bool] | None = None,
+        expected_build: PanelHealth | None = None,
     ) -> None:
         """Send one signed replacement through the already-authorized ADB peer."""
         descriptor = artifact.descriptor
@@ -415,7 +421,12 @@ class BuildDelivery:
         # credential immediately before replacing its installed package.
         stored_address = self._coordinator.client.address.stored_value
         fresh = await async_adb_route(
-            hass, self._entry_id, self._coordinator, self._offer, self._panel_name
+            hass,
+            self._entry_id,
+            self._coordinator,
+            self._offer,
+            self._panel_name,
+            expected_build=expected_build,
         )
         fresh_target, fresh_credential = fresh if fresh else (None, None)
         if (

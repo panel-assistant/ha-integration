@@ -185,3 +185,60 @@ async def test_keep_adb_off_prevents_even_a_probe(
     recover.assert_not_awaited()
     update_route.async_probe_install_target.assert_not_awaited()
     install.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("read", "change"),
+    [
+        pytest.param(1, {"version_code": 772}, id="already-installed"),
+        pytest.param(2, {"version_code": 772}, id="installed-between-pins"),
+        pytest.param(1, {"version_code": 770}, id="different-older-code"),
+        pytest.param(2, {"version_code": 773}, id="newer-code"),
+        pytest.param(1, {"version_code": None}, id="missing-code"),
+        pytest.param(2, {"build": "changed"}, id="different-build"),
+        pytest.param(1, {"version": "1.0.10"}, id="different-version"),
+    ],
+)
+@pytest.mark.usefixtures("delivery")
+async def test_retry_requires_the_original_build_at_both_pins(
+    hass, monkeypatch, read, change
+):
+    """A pinned health reply can be newer than the coordinator's snapshot."""
+    entity, client, install = _failed_upgrade(hass, monkeypatch, "1.0.11", None, LEGACY)
+    original = entity.coordinator.data.health
+    changed = replace(original, **change)
+    health = AsyncMock(side_effect=[changed if read == 1 else original, changed])
+    monkeypatch.setattr(
+        feed.install_network,
+        "HaPaneldClient",
+        lambda *_: SimpleNamespace(async_get_health=health),
+    )
+
+    with pytest.raises(HomeAssistantError) as error:
+        await entity.async_install(None, False)
+
+    assert error.value.translation_key == (
+        "update_refused_by_panel" if read == 1 else "update_unavailable"
+    )
+    client.async_commit_apk.assert_awaited_once()
+    assert entity.coordinator.data.health.version_code == 771
+    assert health.await_count == read
+    assert update_route.async_probe_install_target.await_count == read - 1
+    install.assert_not_awaited()
+
+
+@pytest.mark.usefixtures("delivery")
+async def test_retry_ignores_unrelated_health_changes(hass, monkeypatch):
+    """Both existing pins suffice even if the panel has refreshed its settings."""
+    entity, _, install = _failed_upgrade(hass, monkeypatch, "1.0.11", None, LEGACY)
+    health = AsyncMock(
+        return_value=replace(entity.coordinator.data.health, config_hash="updated")
+    )
+    monkeypatch.setattr(
+        feed.install_network,
+        "HaPaneldClient",
+        lambda *_: SimpleNamespace(async_get_health=health),
+    )
+    await entity.async_install(None, False)
+    assert health.await_count == 2
+    install.assert_awaited_once()
