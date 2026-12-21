@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Iterable
 from datetime import timedelta
@@ -84,6 +85,7 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
         )
         self.feed_url = feed_url
         self._verified_apks: dict[str, bytes] = {}
+        self._downloads: dict[str, asyncio.Task[bytes | None]] = {}
 
     def verified_newest(
         self, package_id: str | None, *, allow_prerelease: bool | None = None
@@ -116,6 +118,26 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
         apk = self.verified_apk(build)
         if apk is not None:
             return apk
+        digest = build.apk_sha256
+        task = self._downloads.get(digest)
+        if task is None:
+            task = self.hass.async_create_background_task(
+                self._async_download(build),
+                f"{DOMAIN} verify build {build.version_code}",
+                eager_start=False,
+            )
+            self._downloads[digest] = task
+            task.add_done_callback(lambda _: self._downloads.pop(digest))
+        # Unloading a panel must not cancel verification for the others.
+        apk = await asyncio.shield(task)
+        if apk is None or len(apk) != build.apk_size:
+            return None
+        if self.data is None or not self.data.contains(build):
+            return None
+        return apk
+
+    async def _async_download(self, build: FeedBuild) -> bytes | None:
+        """Fetch the bytes once for all panels waiting on this digest."""
         try:
             apk = await async_download_build(
                 self.hass,

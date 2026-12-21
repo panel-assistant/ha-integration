@@ -1684,12 +1684,10 @@ async def async_clear_update_failure_if_installed(
             for event in events
             if isinstance(event, dict) and event.get("kind") == "update"
         ]
-        # Decide which receipts need engine proof by version and code alone.
-        # A different package or digest cannot turn an exact build into a successor.
-        engine = (
-            installed_artifact.renderer if installed_artifact else observed_renderer
-        )
-        if engine is not UNDEFINED:
+        # Update proved the APK it delivered. Only indirect observations
+        # need the failed transfer's engine. The store checks outstanding
+        # submissions separately against the delivered digest.
+        if installed_artifact is not None or observed_renderer is not UNDEFINED:
             for event in updates:
                 artifact = event.get("artifact")
                 expected = saved_target_renderer(artifact)
@@ -1701,9 +1699,9 @@ async def async_clear_update_failure_if_installed(
                     continue
                 if installed_code is not None and saved.code != installed_code:
                     continue
-                if engine != expected or not reports_package(
-                    installed_package, saved.package
-                ):
+                if not reports_package(installed_package, saved.package):
+                    return False
+                if installed_artifact is None and observed_renderer != expected:
                     return False
         if requires_app_completion_proof(hass, issue_id, previous):
             if not app_completed:

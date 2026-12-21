@@ -1476,7 +1476,7 @@ const capable = startReleaseHandoff(
 );
 const popupWindow = {{
   isSecureContext: true, crypto: webcrypto, opener: openerProxy,
-  location: {{ hash: openedUrl.hash }},
+  location: {{ search: openedUrl.search, hash: openedUrl.hash }},
   addEventListener: (_, fn) => popupListeners.add(fn),
   removeEventListener: (_, fn) => popupListeners.delete(fn),
 }};
@@ -1485,9 +1485,7 @@ const receiver = receiveReleaseHandoff({{
   options: handoffOptions(openedUrl.hash),
 }});
 receiver.completion.catch(() => {{}});
-// receiveReleaseHandoff already sent usb-ready with webviewAdmit: 1 synchronously;
-// stop receiver before dummy-signature verification posts usb-error.
-receiver.cancel();
+receiver.cancel(); // Stop after usb-ready, before checking the dummy signature.
 await tick(); await tick();
 const capableNonce = new URLSearchParams(openedUrl.hash.slice(1)).get('nonce');
 openerProxy.postMessage({{ type: 'ha-paneld/usb-verified', nonce: capableNonce }});
@@ -1763,7 +1761,9 @@ const handoff = startReleaseHandoff(
   {{ windowObject: haWindow }},
 );
 const nonce = new URLSearchParams(openedUrl.hash.slice(1)).get('nonce');
-openerProxy.postMessage({{ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1 }});
+openerProxy.postMessage({{
+  type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1, rendererAdmit: 1,
+}});
 await tick(); await tick();
 openerProxy.postMessage({{ type: 'ha-paneld/usb-verified', nonce }});
 await handoff.completion;

@@ -1,10 +1,11 @@
 {
-  "$comment": "Topic names and the Repair section map mirrored from worker/topics.json in panel-assistant.io. Topics are permanent; the site may re-point their destinations. Keep every bundled issue key in the repair map. Before a public integration release, the release workflow checks the live topic redirects.",
+  "$comment": "Topic names and the Repair section map from panel-assistant.io. The Worker resolves discuss directly and reads the other topics from worker/topics.json. Topics are permanent and the site may change their destinations. Keep every bundled issue key in the repair map. Before a public integration release, the release workflow checks the live topic redirects.",
   "topics": [
     "add-a-panel",
     "connect-a-panel",
     "custom-wake-words",
     "discord",
+    "discuss",
     "getting-started",
     "how-it-works",
     "install-integration",

@@ -11275,7 +11275,7 @@ var on = class {
 	}
 	async #v(e) {
 		if (!this.busy("renderer")) {
-			this.#a.set("renderer", "busy"), F(this.#r.menu, !0);
+			clearTimeout(this.#o.get("renderer")), this.#a.set("renderer", "busy"), F(this.#r.menu, !0);
 			try {
 				let t = await this.#e.command(this.#t, "renderer", e);
 				this.#n = {
@@ -11283,7 +11283,9 @@ var on = class {
 					renderer: t
 				}, this.#a.delete("renderer");
 			} catch {
-				this.#a.set("renderer", "fail");
+				this.#a.set("renderer", "fail"), this.#_("renderer", () => {
+					this.#a.delete("renderer"), this.#x();
+				}, Wt);
 			}
 			this.#x();
 		}
