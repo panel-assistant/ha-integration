@@ -8,6 +8,8 @@ test_device_setup_trigger.py run the real one).
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -65,6 +67,18 @@ from .test_transport import WsClientFactory, _hello, _send
 RECORD = {"did": PANEL_DID, "package": "p", "version_code": 1, "root": False}
 SETUP = "custom_components.panel_assistant.async_setup_entry"
 DISCOVERY = "custom_components.panel_assistant.discovery"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _join_setup_workers() -> Iterator[None]:
+    """Let idle workers pass the shutdown sentinel on before Core checks cleanup."""
+    # Core can interrupt a slow worker between receiving and forwarding the
+    # sentinel, leaving its peers asleep. Keep the same pool size and let the
+    # loop join every worker normally. The pytest timeout still bounds a hang.
+    with patch(
+        "homeassistant.runner.InterruptibleThreadPoolExecutor", ThreadPoolExecutor
+    ):
+        yield
 
 
 @pytest.fixture
