@@ -40,6 +40,7 @@ from tests.test_entity_filter_handover import (
     _unicode_config,
 )
 from tests.test_entity_filter_handover_delivery import _quiet
+from tests.test_entity_filter_publication import PublicationClock
 from tests.test_entity_filter_reconciliation import _BASELINE
 from tests.test_entity_filter_runtime import _edit, _prepare_first
 from tests.test_entity_filter_runtime import (
@@ -188,22 +189,40 @@ async def _settled(peer: HandoverPeer) -> None:
     await peer.finish(settling)
 
 
-async def _drive(*peers: AutoPeer) -> dict[int, list[dict[str, Any]]]:
-    """Answer every panel until Core is idle; return the sets each was offered."""
+async def _drive(
+    *peers: AutoPeer,
+    expect_offer: AutoPeer | None = None,
+    clock: PublicationClock | None = None,
+) -> dict[int, list[dict[str, Any]]]:
+    """Serve until Core is idle and any expected offer has arrived."""
     offers: dict[int, list[dict[str, Any]]] = {id(peer): [] for peer in peers}
-    settling = asyncio.create_task(peers[0].hass.async_block_till_done())
+
+    async def settle() -> None:
+        await peers[0].hass.async_block_till_done()
+        if clock is not None:
+            # Keep the same receive pending across the publication delay.
+            clock.advance(20)
+            await peers[0].hass.async_block_till_done()
+
+    settling = asyncio.create_task(settle())
 
     async def serve(peer: AutoPeer) -> None:
-        while not settling.done():
-            request = asyncio.create_task(peer.panel.manage())
-            ready, _ = await asyncio.wait(
-                (settling, request), return_when=asyncio.FIRST_COMPLETED
-            )
-            if request not in ready:
-                request.cancel()
-                await asyncio.gather(request, return_exceptions=True)
+        while True:
+            # Core can go idle while the offer is still on the websocket.
+            if peer is expect_offer and not offers[id(peer)]:
+                event = await peer.panel.manage()
+            elif settling.done():
                 return
-            event = request.result()
+            else:
+                request = asyncio.create_task(peer.panel.manage())
+                ready, _ = await asyncio.wait(
+                    (settling, request), return_when=asyncio.FIRST_COMPLETED
+                )
+                if request not in ready:
+                    request.cancel()
+                    await asyncio.gather(request, return_exceptions=True)
+                    return
+                event = request.result()
             if event["op"] == "snapshot":
                 result = {"health": HEALTH_LINE, "status": STATUS_BODY}
             elif event["op"] == "entity_filter.apply":
@@ -350,9 +369,7 @@ async def test_a_reported_miss_reaches_a_panel_handed_over_with_runtime_addition
     await peer.report_applied(hash=filter_hash(needed), count=len(needed))
     # Excluding it afterwards takes it out of the served set again.
     await _edit(peer, "light.needed", "excluded")
-    offers = (await _drive(peer))[id(peer)]
-    clock.advance(20)
-    offers += (await _drive(peer))[id(peer)]
+    offers = (await _drive(peer, expect_offer=peer, clock=clock))[id(peer)]
     assert [offer["entity_ids"] for offer in offers] == [list(_BASELINE)]
 
 
@@ -408,7 +425,7 @@ async def test_a_fresh_panel_is_served_its_first_set_without_enrolment(
     assert "entity_filter" in peer.panel.result["capabilities"]
     _configure_first_set(peer, "held")
     peer.first_set = True
-    offers = (await _drive(peer))[id(peer)]
+    offers = (await _drive(peer, expect_offer=peer))[id(peer)]
     wanted = ("light.first", _ORPHAN)
     assert [offer["entity_ids"] for offer in offers] == [list(wanted)]
     assert offers[0]["hash"] == filter_hash(wanted)
@@ -450,7 +467,7 @@ async def test_a_local_exclusion_of_a_shown_entity_is_served_until_activated(
     await peer.report_applied()
     await _drive(peer)
     clock.advance(20)
-    offers = (await _drive(peer))[id(peer)]
+    offers = (await _drive(peer, expect_offer=peer))[id(peer)]
     document = await peer.service.async_get_document("lovelace")
     assert "light.second" in document["inactive_exclusions"]
     assert "light.second" not in document["exclusions"]
@@ -524,7 +541,7 @@ async def test_a_miss_reported_by_one_panel_reaches_it_when_another_seeded_it(
     await second.report_applied()
     await _drive(first, second)
     clock.advance(20)
-    offers = await _drive(first, second)
+    offers = await _drive(first, second, expect_offer=second)
     own = ("light.first", _ORPHAN)
     assert [offer["entity_ids"] for offer in offers[id(second)]] == [list(own)]
     await second.report_applied(authority="server", hash=filter_hash(own), count=2)
@@ -550,7 +567,7 @@ async def test_a_miss_reported_by_one_panel_reaches_it_when_another_seeded_it(
     assert response["success"], response
     await _drive(first, second)
     clock.advance(20)
-    offers = await _drive(first, second)
+    offers = await _drive(first, second, expect_offer=second)
     assert [offer["entity_ids"] for offer in offers[id(second)]] == [
         ["light.first", "light.second", _ORPHAN]
     ]
