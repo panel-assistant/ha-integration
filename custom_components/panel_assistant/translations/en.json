@@ -1095,6 +1095,9 @@
       "relay": {
         "name": "Relay {index}"
       },
+      "output": {
+        "name": "Output {index}"
+      },
       "self_update": {
         "name": "Panel Assistant auto-update"
       },

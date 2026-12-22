@@ -1103,6 +1103,9 @@
       "relay": {
         "name": "Przekaźnik {index}"
       },
+      "output": {
+        "name": "Wyjście {index}"
+      },
       "self_update": {
         "name": "Automatyczne aktualizacje Panel Assistant"
       },
