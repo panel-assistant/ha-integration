@@ -9,7 +9,8 @@
     "frontend",
     "intent",
     "lovelace",
-    "recorder"
+    "recorder",
+    "voice_support"
   ],
   "categories": ["ai_voice.voice_assistants", "sensors.motion_presence"],
   "codeowners": ["@maxlyth"],
