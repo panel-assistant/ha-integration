@@ -25,18 +25,19 @@ from homeassistant.util.file import WriteError
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .identity_records import _panel_did
-from .panel_backup import async_get_panel_backups
 from .panel_names import panel_display_name
-from .profile_migration import _catalog as _migration_catalog
-from .profile_migration import _ref as _migration_ref
+from .profile_catalog import ProfileConflict
+from .profile_catalog import _catalog as _migration_catalog
+from .profile_catalog import _ref as _migration_ref
+from .runtime import async_get_panel_backups
 from .transport_protocol import REASON_SUPERSEDED
 from .transport_sessions import (
     REASON_CONNECTION_CLOSED,
     PanelSession,
     async_get_sessions,
     async_sidebar_changed,
+    live_ui_session,
 )
-from .ui_relay import live_ui_session
 
 _LOGGER = logging.getLogger(__name__)
 MAX_DOCUMENT_BYTES = 128 * 1024
@@ -116,10 +117,6 @@ def _stock() -> list[dict[str, Any]]:
         _profile(path.read_bytes().decode("utf-8"), "stock", loader=loader)
         for path in sorted(Path(__file__).with_name("device_profiles").glob("*.yaml"))
     ]
-
-
-class ProfileConflict(ValueError):
-    """A concurrent operation prevents the requested library edit."""
 
 
 @dataclass(frozen=True)

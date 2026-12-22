@@ -24,7 +24,6 @@ from hypothesis import strategies as st
 
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_BEFORE_UPDATE,
-    PanelBackupInvalidError,
     PanelBackupSnapshot,
     _clear_reclaim_dispatch,
     _mark_removed,
@@ -33,6 +32,9 @@ from custom_components.panel_assistant.panel_backup import (
     _split,
     _write_object,
     retained_snapshot_ids,
+)
+from custom_components.panel_assistant.panel_backup_archive import (
+    PanelBackupInvalidError,
     verify_panel_backup,
 )
 

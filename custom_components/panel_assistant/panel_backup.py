@@ -35,7 +35,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, Final
 from uuid import uuid4
-from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from aiohttp import web
 from homeassistant.components.http.decorators import require_admin
@@ -48,21 +48,29 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.file import WriteError
 
 from .const import DOMAIN
+from .panel_backup_archive import (
+    _MANIFEST_ENTRY,
+    PanelBackupInvalidError,
+    PanelBackupNotFoundError,
+    PanelBackupPinnedError,
+    PanelRawRecoveryUnavailableError,
+    ReclaimArtifact,
+    ReclaimIntent,
+    _finish_write,
+    verify_panel_backup,
+)
+from .panel_backup_durability import sync_recovery_point, verify_recovery_archive
+from .panel_backup_reclaim import async_wake_reclaim
 from .panel_backup_recovery import (
     PanelRecoveryDownloadView,
     RecoveryCustody,
     RecoveryInvalidError,
 )
+from .runtime import DATA_PANEL_BACKUPS, async_get_panel_backups
 from .transport_sessions import async_sidebar_changed
 
 _LOGGER = logging.getLogger(__name__)
 
-# The panel's archive is one manifest plus a small, deliberately bounded set of
-# file-backed payloads. The app writes at most PanelBackup.MAX_ARCHIVE_ENTRIES
-# (9: manifest, entity filter and overrides, profiles, app state, three
-# Companion files, imported wake words); this is the same contract, read back.
-_MANIFEST_ENTRY = "manifest.json"
-_MAX_ARCHIVE_ENTRIES = 9
 
 TRIGGER_BEFORE_UPDATE: Final = "before_update"
 TRIGGER_BEFORE_RESTORE: Final = "before_restore"
@@ -72,7 +80,6 @@ TRIGGER_MANUAL: Final = "manual"
 
 STORE_KEY: Final = f"{DOMAIN}.panel_backups"
 STORE_VERSION: Final = 1
-DATA_PANEL_BACKUPS: Final = "panel_backups"
 
 # Retention tiers (design note "Panel backups in Panel Assistant", agreed by the
 # maintainer on 2026-11-18): every snapshot for a week, then the newest of each
@@ -92,40 +99,6 @@ _LEGACY_ARCHIVE = re.compile(
     r"^(?P<entry>[^-./]+)-(?P<stamp>\d{8}T\d{6}Z)-vc(?P<code>\d+|unknown)\.zip\Z"
 )
 _FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
-
-
-class PanelBackupInvalidError(Exception):
-    """The bytes returned by the panel are not a usable settings backup."""
-
-
-class PanelBackupNotFoundError(Exception):
-    """No such snapshot is held for that panel."""
-
-
-class PanelBackupPinnedError(Exception):
-    """A pending panel reclaim still relies on the snapshot."""
-
-
-class PanelRawRecoveryUnavailableError(Exception):
-    """The exact raw recovery copy is missing or failed verification."""
-
-
-@dataclass(frozen=True, slots=True)
-class ReclaimArtifact:
-    id: str
-    sha256: str
-    size: int
-
-    @property
-    def version(self) -> int:
-        return int(self.id.split("-")[1][1:])
-
-
-@dataclass(frozen=True, slots=True)
-class ReclaimIntent:
-    did: str
-    snapshot_id: str
-    artifact: ReclaimArtifact
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,41 +150,6 @@ class PanelBackupSnapshot:
             "fingerprint": self.fingerprint,
             "profile": self.profile,
         }
-
-
-def verify_panel_backup(data: bytes) -> tuple[int, str]:
-    """Prove these bytes are a readable panel archive; return entries and digest.
-
-    Existence is not proof: a copy can fail, truncate, or arrive empty while
-    still producing a file. Every check here is on the bytes about to be kept,
-    before anything upgrades or replaces the app that produced them.
-    """
-    if not data:
-        raise PanelBackupInvalidError
-    try:
-        with ZipFile(BytesIO(data)) as archive:
-            if archive.testzip() is not None:
-                raise PanelBackupInvalidError
-            names = archive.namelist()
-            if (
-                not names
-                or len(names) > _MAX_ARCHIVE_ENTRIES
-                or len(set(names)) != len(names)
-                or _MANIFEST_ENTRY not in names
-                or not archive.read(_MANIFEST_ENTRY)
-            ):
-                raise PanelBackupInvalidError
-            manifest = json.loads(archive.read(_MANIFEST_ENTRY))
-            if not isinstance(manifest, dict):
-                raise PanelBackupInvalidError
-            state = manifest.get("state")
-            if state is not None and (not isinstance(state, dict) or "error" in state):
-                # A failed app_state read makes the backup unusable for recovery,
-                # even when the surrounding ZIP is valid.
-                raise PanelBackupInvalidError
-    except (BadZipFile, OSError, ValueError) as err:
-        raise PanelBackupInvalidError from err
-    return len(names), sha256(data).hexdigest()
 
 
 def _split(
@@ -277,21 +215,6 @@ def retained_snapshot_ids(
 
 
 type _Panels = dict[str, dict[str, Any]]
-
-
-async def _finish_write[T](job: asyncio.Future[T]) -> T:
-    """Keep the store lock until a submitted write settles, even on cancellation."""
-    cancellation = None
-    while not job.done():
-        try:
-            await asyncio.wait((job,))
-        except asyncio.CancelledError as err:
-            cancellation = err
-    try:
-        return job.result()
-    finally:
-        if cancellation is not None:
-            raise cancellation
 
 
 def _stage_conditional_backup_index(path: str, data: dict[str, Any]) -> str:
@@ -798,10 +721,6 @@ class PanelBackupStore:
         self, record: dict[str, Any], did: str
     ) -> bytes:
         """Verify and sync settings referenced by an immutable snapshot record."""
-        from .panel_backup_durability import (
-            sync_recovery_point,
-            verify_recovery_archive,
-        )
 
         def _verify() -> bytes:
             archive = self._rebuild(record["entries"])
@@ -1474,18 +1393,12 @@ async def async_setup_panel_backups(hass: HomeAssistant) -> PanelBackupStore:
     store = PanelBackupStore(hass)
     await store.async_load()
     hass.data.setdefault(DOMAIN, {})[DATA_PANEL_BACKUPS] = store
-    from .panel_backup_reclaim import async_wake_reclaim
 
     store.on_change = lambda: async_sidebar_changed(hass, "backups")
     store.on_backup = lambda entry_id: async_wake_reclaim(hass, entry_id)
     if getattr(hass, "http", None) is not None:
         hass.http.register_view(PanelBackupDownloadView(store))
         hass.http.register_view(PanelRecoveryDownloadView(hass, store.recovery_custody))
-    return store
-
-
-def async_get_panel_backups(hass: HomeAssistant) -> PanelBackupStore | None:
-    store: PanelBackupStore | None = hass.data.get(DOMAIN, {}).get(DATA_PANEL_BACKUPS)
     return store
 
 

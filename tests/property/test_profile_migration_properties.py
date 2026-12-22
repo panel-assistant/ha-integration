@@ -23,17 +23,19 @@ from homeassistant.exceptions import HomeAssistantError
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant import profile_migration as pm
-from custom_components.panel_assistant.profile_migration import (
+from custom_components.panel_assistant import profile_catalog, profile_migration
+from custom_components.panel_assistant.profile_catalog import (
     _catalog,
     _effective_configuration,
     _ref,
     _selection,
-    async_inventory,
 )
+from custom_components.panel_assistant.profile_migration import async_inventory
 
 _ALNUM = "abcdefghijklmnopqrstuvwxyz0123456789"
-_ids = st.from_regex(pm._ID, fullmatch=True).filter(lambda s: ".." not in s)
+_ids = st.from_regex(profile_catalog._ID, fullmatch=True).filter(
+    lambda s: ".." not in s
+)
 _shas = st.binary(min_size=1, max_size=8).map(lambda b: hashlib.sha256(b).hexdigest())
 _refs = st.builds(lambda i, r: {"id": i, "revision": r}, _ids, _shas)
 _origins = st.sampled_from(["imported", "bundled"])
@@ -98,7 +100,7 @@ def _catalogs(draw):
 def test_ref_accepts_well_formed_reference(ref):
     """A valid id and 64-hex revision come back as an (id, revision) pair.
 
-    Promised by ``_ref`` in profile_migration.py (accepts only the two-key shape).
+    Promised by ``_ref`` in profile_catalog.py (accepts only the two-key shape).
     """
     assert _ref(ref) == (ref["id"], ref["revision"])
 
@@ -126,7 +128,7 @@ _bad_revs = st.one_of(
 def test_ref_refuses_bad_id(ref, bad):
     """An id outside the lowercase slug shape, or containing '..', is refused.
 
-    Promised by ``_ref`` in profile_migration.py.
+    Promised by ``_ref`` in profile_catalog.py.
     """
     with pytest.raises(ValueError):
         _ref({**ref, "id": bad})
@@ -136,7 +138,7 @@ def test_ref_refuses_bad_id(ref, bad):
 def test_ref_refuses_bad_revision(ref, bad):
     """A revision that is not exactly 64 lowercase hex digits is refused.
 
-    Promised by ``_ref`` in profile_migration.py.
+    Promised by ``_ref`` in profile_catalog.py.
     """
     with pytest.raises(ValueError):
         _ref({**ref, "revision": bad})
@@ -146,7 +148,7 @@ def test_ref_refuses_bad_revision(ref, bad):
 def test_ref_refuses_wrong_key_set(ref, extra):
     """Extra or missing keys, and non-dict values, are refused.
 
-    Promised by ``_ref`` in profile_migration.py (key set must be exact).
+    Promised by ``_ref`` in profile_catalog.py (key set must be exact).
     """
     with pytest.raises(ValueError):
         _ref({**ref, "x" + extra: 1})
@@ -160,7 +162,7 @@ def test_ref_refuses_wrong_key_set(ref, extra):
 def test_selection_modes(ref):
     """Auto means None, pinned returns its reference, other shapes are refused.
 
-    Promised by ``_selection`` in profile_migration.py.
+    Promised by ``_selection`` in profile_catalog.py.
     """
     assert _selection({"mode": "auto"}) is None
     assert _selection({"mode": "pinned", "ref": ref}) == _ref(ref)
@@ -178,7 +180,7 @@ def test_selection_modes(ref):
 def test_effective_configuration_is_independent_copy(eff):
     """Valid metadata comes back equal but is a separate object; absent is None.
 
-    Promised by ``_effective_configuration`` in profile_migration.py (deepcopy).
+    Promised by ``_effective_configuration`` in profile_catalog.py (deepcopy).
     """
     summary = {"schema": 2, "compatible": True, "effective_configuration": eff}
     out = _effective_configuration(summary)
@@ -196,7 +198,7 @@ def test_effective_configuration_is_independent_copy(eff):
 def test_effective_configuration_refuses_contract_breaks(eff, which):
     """Wrong schema, incompatibility, version, hash or key set is refused.
 
-    Promised by ``_effective_configuration`` in profile_migration.py.
+    Promised by ``_effective_configuration`` in profile_catalog.py.
     """
     summary = {"schema": 2, "compatible": True, "effective_configuration": dict(eff)}
     if which == "schema":
@@ -217,7 +219,7 @@ def test_effective_configuration_refuses_contract_breaks(eff, which):
 def test_catalog_accepts_valid_and_returns_independent_copy(cat):
     """A valid catalogue is returned equal, unmodified in the input, and indexed.
 
-    Promised by ``_catalog`` in profile_migration.py (validate, then deepcopy).
+    Promised by ``_catalog`` in profile_catalog.py (validate, then deepcopy).
     """
     before = deepcopy(cat)
     out, indexed = _catalog(cat)
@@ -235,7 +237,7 @@ def test_catalog_accepts_valid_and_returns_independent_copy(cat):
 def test_catalog_refuses_duplicate_revision(cat, data):
     """Two summaries with the same immutable (id, revision) are refused.
 
-    Promised by ``_catalog`` in profile_migration.py (duplicate revisions).
+    Promised by ``_catalog`` in profile_catalog.py (duplicate revisions).
     """
     s = data.draw(_summary())
     cat["profiles"] = [*cat["profiles"], s, deepcopy(s)]
@@ -247,7 +249,7 @@ def test_catalog_refuses_duplicate_revision(cat, data):
 def test_catalog_refuses_ambiguous_rollback(cat, ref):
     """Rollback cannot be both automatic and name a reference.
 
-    Promised by ``_catalog`` in profile_migration.py (ambiguous rollback).
+    Promised by ``_catalog`` in profile_catalog.py (ambiguous rollback).
     """
     cat["rollback_auto"] = True
     cat["rollback_ref"] = ref
@@ -260,7 +262,7 @@ def test_catalog_refuses_ambiguous_rollback(cat, ref):
 def test_catalog_import_limit(cat, extra):
     """More than 128 imported revisions is refused; exactly 128 is accepted.
 
-    Promised by ``_catalog`` in profile_migration.py (128 imported revisions).
+    Promised by ``_catalog`` in profile_catalog.py (128 imported revisions).
     """
 
     def many(n):
@@ -301,7 +303,7 @@ def test_catalog_import_limit(cat, extra):
 def test_catalog_refuses_malformed_fields(cat, which):
     """Wrong-typed or out-of-range metadata fields are refused.
 
-    Promised by ``_catalog`` in profile_migration.py.
+    Promised by ``_catalog`` in profile_catalog.py.
     """
     if which == "revision_negative":
         cat["catalog_revision"] = -1
@@ -350,7 +352,9 @@ def _run_inventory(catalog, blobs, drift=None):
 
     with ExitStack() as stack:
         stack.enter_context(
-            patch.object(pm, "live_ui_session", lambda hass, entry: session)
+            patch.object(
+                profile_migration, "live_ui_session", lambda hass, entry: session
+            )
         )
         return asyncio.run(
             async_inventory(
@@ -366,7 +370,7 @@ def _run_inventory(catalog, blobs, drift=None):
 def test_inventory_captures_every_imported_revision_exactly(blobs):
     """Each imported revision is captured once, as its decoded exported text.
 
-    Promised by ``async_inventory`` in profile_migration.py (exact bytes, fenced
+    Promised by ``async_inventory`` in profile_catalog.py (exact bytes, fenced
     by hash).
     """
     texts = [b.decode("utf-8", "replace").encode() for b in blobs]
@@ -405,7 +409,7 @@ def test_inventory_captures_every_imported_revision_exactly(blobs):
 def test_inventory_refuses_bytes_not_matching_revision(real, other):
     """Bytes whose SHA-256 differs from the requested revision are refused.
 
-    Promised by ``async_inventory`` in profile_migration.py.
+    Promised by ``async_inventory`` in profile_catalog.py.
     """
     if real == other:
         other = real + b"x"
@@ -436,7 +440,7 @@ def test_inventory_refuses_bytes_not_matching_revision(real, other):
 def test_inventory_incomplete_when_anything_retained(rev, severity):
     """A missing export or a catalogue error makes the result incomplete.
 
-    Promised by ``async_inventory`` in profile_migration.py (``complete`` is
+    Promised by ``async_inventory`` in profile_catalog.py (``complete`` is
     true only when nothing is retained locally).
     """
     cat = {
@@ -469,7 +473,7 @@ def test_inventory_incomplete_when_anything_retained(rev, severity):
 def test_inventory_refuses_catalogue_changed_during_read(rev, bump):
     """A catalogue that differs between the first and last read is refused.
 
-    Promised by ``async_inventory`` in profile_migration.py (fenced by catalogue).
+    Promised by ``async_inventory`` in profile_catalog.py (fenced by catalogue).
     """
     cat = {
         "catalog_revision": rev,

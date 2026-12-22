@@ -31,7 +31,7 @@ from .support_report import (
     render_support_report,
     support_report_header,
 )
-from .ui_relay import live_ui_session
+from .transport_sessions import live_ui_session
 
 if TYPE_CHECKING:
     from .coordinator import HaPaneldDataUpdateCoordinator

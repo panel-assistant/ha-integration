@@ -69,14 +69,9 @@ from .transport_sessions import (
     SIGNAL_SIDEBAR,
     PanelSession,
     async_get_sessions,
-)
-from .ui_relay import (
-    BROWSER_BLOB,
-    async_get_bundles,
-    async_manage,
-    content_type,
     live_ui_session,
 )
+from .ui_relay import BROWSER_BLOB, async_get_bundles, async_manage, content_type
 
 DATA_EMBED: Final = "embed"
 EMBED_PREFIX: Final = "/api/panel_assistant/embed"

@@ -25,6 +25,8 @@ from custom_components.panel_assistant.client_errors import (
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_BEFORE_RESTORE,
     TRIGGER_MANUAL,
+)
+from custom_components.panel_assistant.panel_backup_archive import (
     PanelBackupInvalidError,
     PanelBackupNotFoundError,
     PanelBackupPinnedError,

@@ -89,7 +89,7 @@ from .notifications import (
     async_setup_notification_callbacks,
 )
 from .overview import async_setup_overview
-from .panel_backup import async_get_panel_backups, async_setup_panel_backups
+from .panel_backup import async_setup_panel_backups
 from .panel_backup_reclaim import async_follow_reclaim
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
 from .panel_backup_ws import async_setup_panel_backup_ws
@@ -129,6 +129,7 @@ from .runtime import (
     HaPaneldRuntimeData,
     PanelSnapshot,
     async_get_filter_runtime,
+    async_get_panel_backups,
 )
 from .session_carrier import SessionCarrier
 from .sidebar_report import async_setup_sidebar_report

@@ -13,11 +13,9 @@ from homeassistant.helpers import storage
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.device_profiles import async_get_profile_library
-from custom_components.panel_assistant.panel_backup import (
-    TRIGGER_MANUAL,
-    async_get_panel_backups,
-)
+from custom_components.panel_assistant.panel_backup import TRIGGER_MANUAL
 from custom_components.panel_assistant.profile_library import ProfileLibrary
+from custom_components.panel_assistant.runtime import async_get_panel_backups
 from tests.test_device_profiles import YAML, _ok, admin, library
 from tests.test_embed import SessionPanel, entry, live, panel, session_panels
 from tests.test_entity_filter_documents import hass_storage

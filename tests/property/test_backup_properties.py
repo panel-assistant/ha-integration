@@ -17,7 +17,7 @@ from hypothesis import strategies as st
 
 from custom_components.panel_assistant import backup
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.panel_backup import DATA_PANEL_BACKUPS
+from custom_components.panel_assistant.runtime import DATA_PANEL_BACKUPS
 
 _ERRORS = st.sampled_from(
     [RuntimeError("x"), OSError("disk"), ValueError("v"), TimeoutError(), KeyError("k")]

@@ -1310,7 +1310,7 @@ async def test_busy_backup_retains_target_until_adb_filesync(
     from adb_shell.auth.sign_pythonrsa import PythonRSASigner
 
     from custom_components.panel_assistant import install_adb
-    from custom_components.panel_assistant.panel_backup import async_get_panel_backups
+    from custom_components.panel_assistant.runtime import async_get_panel_backups
 
     from .install_adb_fakes import (
         NONCES,

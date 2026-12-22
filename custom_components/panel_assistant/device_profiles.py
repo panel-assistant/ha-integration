@@ -20,17 +20,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
+from .profile_catalog import ProfileConflict
 from .profile_convergence import follow_target_supported
-from .profile_library import (
-    MAX_DOCUMENT_BYTES,
-    ProfileConflict,
-    ProfileLibrary,
-    _profile,
-)
+from .profile_library import MAX_DOCUMENT_BYTES, ProfileLibrary, _profile
 from .profile_migration import async_inventory
 from .runtime import DATA_PROFILES
-from .transport_sessions import CommandOutcome
-from .ui_relay import async_browser_manage, live_ui_session
+from .transport_sessions import CommandOutcome, live_ui_session
+from .ui_relay import async_browser_manage
 
 
 async def async_get_profile_library(hass: HomeAssistant) -> ProfileLibrary:

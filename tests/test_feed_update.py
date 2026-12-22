@@ -79,10 +79,11 @@ from custom_components.panel_assistant.panel_backup import (
     REMOVED_PANEL_DAYS,
     STORE_KEY,
     TRIGGER_BEFORE_UPDATE,
-    PanelBackupInvalidError,
     PanelBackupStore,
-    async_get_panel_backups,
     async_store_panel_backup,
+)
+from custom_components.panel_assistant.panel_backup_archive import (
+    PanelBackupInvalidError,
 )
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
@@ -95,6 +96,7 @@ from custom_components.panel_assistant.repairs_failure import async_setup_update
 from custom_components.panel_assistant.runtime import (
     PanelSnapshot,
     async_get_feed_coordinator,
+    async_get_panel_backups,
 )
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity

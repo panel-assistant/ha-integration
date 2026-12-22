@@ -21,7 +21,7 @@ from datetime import timedelta
 
 from homeassistant.core import HomeAssistant
 
-from .panel_backup import async_get_panel_backups
+from .runtime import async_get_panel_backups
 
 _LOGGER = logging.getLogger(__name__)
 

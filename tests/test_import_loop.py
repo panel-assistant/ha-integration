@@ -31,8 +31,6 @@ DEFERRED: dict[str, set[str]] = {
     "device_setup": {"config_flow", "install_jobs", "repairs_failure"},
     "discovery": {"install_jobs"},
     "options_flow": {"panel_report", "repairs"},
-    "panel_backup": {"panel_backup_durability", "panel_backup_reclaim"},
-    "panel_backup_durability": {"panel_backup"},
     "repairs": {"device_setup"},
     "repairs_failure": {
         "device_setup",
@@ -45,7 +43,6 @@ DEFERRED: dict[str, set[str]] = {
     "repairs_root": {"coordinator"},
     "repairs_send": {"repairs"},
     "repairs_webview": {"repairs_failure"},
-    "ui_relay": {"profile_library", "profile_migration"},
     "update_offer": {"update_route"},
 }
 
@@ -59,12 +56,7 @@ LOOP: set[str] = {
     "install_executor",
     "install_jobs",
     "options_flow",
-    "panel_backup",
-    "panel_backup_durability",
-    "panel_backup_reclaim",
     "panel_report",
-    "profile_library",
-    "profile_migration",
     "repairs",
     "repairs_failure",
     "repairs_floor",
@@ -72,7 +64,6 @@ LOOP: set[str] = {
     "repairs_root",
     "repairs_send",
     "repairs_webview",
-    "ui_relay",
     "update_errors",
     "update_offer",
     "update_panel_install",

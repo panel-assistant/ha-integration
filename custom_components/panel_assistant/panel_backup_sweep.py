@@ -32,8 +32,9 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .panel_backup import TRIGGER_CHANGE, TRIGGER_SCHEDULED, async_get_panel_backups
+from .panel_backup import TRIGGER_CHANGE, TRIGGER_SCHEDULED
 from .panel_backup_reclaim import async_wake_reclaim
+from .runtime import async_get_panel_backups
 from .session_carrier import SessionCarrier
 
 _LOGGER = logging.getLogger(__name__)

@@ -14,7 +14,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import panel_backup_reclaim as reclaim
-from custom_components.panel_assistant.panel_backup import ReclaimArtifact
+from custom_components.panel_assistant.panel_backup_archive import ReclaimArtifact
 
 _HEX = "0123456789abcdef"
 _DIGESTS = st.text(alphabet=_HEX, min_size=64, max_size=64)

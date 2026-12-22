@@ -74,6 +74,7 @@ from custom_components.panel_assistant.update_errors import _UpdateRefusalError
 from tests.backup_helpers import archive_entries, kept_backups
 from tests.loop_io_guard import LoopIoGuard
 
+from .patch_bindings import set_everywhere
 from .test_apk_submission_storage import _atomic_writer
 from .test_availability import UPDATE_ENTITY, _load, _load_offline
 from .test_lan_staged_update import (  # noqa: F401
@@ -873,7 +874,7 @@ async def test_busy_backup_retry_cannot_keep_archive_after_retarget_during_inges
         assert release.wait(10)
         return verify(data)
 
-    monkeypatch.setattr(panel_backup, "verify_panel_backup", pause_verification)
+    set_everywhere(monkeypatch, panel_backup, "verify_panel_backup", pause_verification)
     install = asyncio.create_task(_install(entity))
     try:
         async with asyncio.timeout(5):

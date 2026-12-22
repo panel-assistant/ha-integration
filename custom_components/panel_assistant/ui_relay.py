@@ -49,9 +49,9 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .blob import BLOB_PATH, async_get_blobs
 from .const import DOMAIN
+from .profile_catalog import ProfileConflict, _ref
 from .runtime import async_get_filter_runtime, async_get_profile_library
 from .transport_protocol import (
-    CAPABILITY_UI_BUNDLE,
     CAPABILITY_UI_SUBSCRIBE,
     ERR_INVALID_VALUE,
     ERR_PANEL_UNAVAILABLE,
@@ -67,6 +67,7 @@ from .transport_sessions import (
     PanelSession,
     async_deliver,
     async_get_sessions,
+    live_ui_session,
     writes_catalog,
 )
 from .wake_clips import WAKE_CLIP_OPS, async_answer_wake_clip_op
@@ -200,14 +201,6 @@ def content_type(path: str) -> str:
 
 # ---------------------------------------------------------------------------
 # One request on the panel's session.
-
-
-def live_ui_session(hass: HomeAssistant, entry_id: str) -> PanelSession | None:
-    """Return the entry's live session when it can serve the sidebar."""
-    session = async_get_sessions(hass).get(entry_id)
-    if session is None or CAPABILITY_UI_BUNDLE not in session.capabilities:
-        return None
-    return session
 
 
 async def async_manage(
@@ -385,8 +378,6 @@ def _managed_profile_unchanged(args: dict[str, Any], result: dict[str, Any]) -> 
 
     ref = receipt["ref"]
     if ref is not None:
-        from .profile_migration import _ref
-
         try:
             _, revision = _ref(ref)
             body = args.get("body")
@@ -1172,8 +1163,6 @@ async def ws_ui(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Relay one request from a sidebar's frame to its panel."""
-    from .profile_library import ProfileConflict
-
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
     if entry is None or entry.domain != DOMAIN:
         connection.send_error(msg["id"], ERR_NOT_FOUND, "No such panel.")

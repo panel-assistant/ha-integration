@@ -130,10 +130,8 @@ async def test_removing_an_entry_keeps_its_backups_for_a_replacement(
     hass: HomeAssistant, hass_read_only_user: Any, freezer: Any
 ) -> None:
     """A removed panel's backups stay 30 days, so they can go onto its replacement."""
-    from custom_components.panel_assistant.panel_backup import (
-        async_get_panel_backups,
-        async_store_panel_backup,
-    )
+    from custom_components.panel_assistant.panel_backup import async_store_panel_backup
+    from custom_components.panel_assistant.runtime import async_get_panel_backups
 
     freezer.move_to("2026-11-01T00:00:00Z")
     entry = _entry(hass, hass_read_only_user.id)

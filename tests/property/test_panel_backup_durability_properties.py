@@ -20,7 +20,9 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.panel_backup import PanelBackupInvalidError
+from custom_components.panel_assistant.panel_backup_archive import (
+    PanelBackupInvalidError,
+)
 from custom_components.panel_assistant.panel_backup_durability import (
     sync_recovery_point,
     verify_recovery_archive,

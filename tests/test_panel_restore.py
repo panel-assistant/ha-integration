@@ -9,9 +9,9 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.panel_backup import (
+from custom_components.panel_assistant.panel_backup import async_store_panel_backup
+from custom_components.panel_assistant.panel_backup_archive import (
     PanelBackupInvalidError,
-    async_store_panel_backup,
 )
 
 PAYLOAD = b"panel settings payload " * 8

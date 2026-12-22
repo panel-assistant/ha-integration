@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from .entity_filter_runtime import EntityFilterRuntime
     from .feed_coordinator import BuildFeedCoordinator
     from .local_account import LocalAccounts
+    from .panel_backup import PanelBackupStore
     from .panel_logs import PanelLogRouter
     from .panel_updates import PanelUpdates
     from .profile_library import ProfileLibrary
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
 DATA_BUILD_FEED: Final = "build_feed"
 DATA_FILTER_RUNTIME: Final = "entity_filter_runtime"
 DATA_LOCAL_ACCOUNTS: HassKey[LocalAccounts] = HassKey(f"{DOMAIN}.local_account")
+DATA_PANEL_BACKUPS: Final = "panel_backups"
 DATA_PANEL_LOGS: Final = "panel_logs"
 DATA_PANEL_UPDATES: Final = "panel_updates"
 DATA_PROFILES: Final = "device_profiles"
@@ -90,6 +92,12 @@ def async_get_log_router(hass: HomeAssistant) -> PanelLogRouter:
     """Return the installation-wide router initialized during domain setup."""
     router: PanelLogRouter = hass.data[DOMAIN][DATA_PANEL_LOGS]
     return router
+
+
+def async_get_panel_backups(hass: HomeAssistant) -> PanelBackupStore | None:
+    """Return the kept panel backups, once Panel Assistant is set up."""
+    store: PanelBackupStore | None = hass.data.get(DOMAIN, {}).get(DATA_PANEL_BACKUPS)
+    return store
 
 
 @callback

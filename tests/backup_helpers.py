@@ -7,10 +7,8 @@ from zipfile import ZipFile
 
 from homeassistant.core import HomeAssistant
 
-from custom_components.panel_assistant.panel_backup import (
-    PanelBackupSnapshot,
-    async_get_panel_backups,
-)
+from custom_components.panel_assistant.panel_backup import PanelBackupSnapshot
+from custom_components.panel_assistant.runtime import async_get_panel_backups
 
 
 def archive_entries(data: bytes) -> dict[str, bytes]:

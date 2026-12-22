@@ -32,6 +32,7 @@ from .panel_operations import restart_app_blocked
 from .transport_protocol import (
     CAPABILITY_COMMANDS,
     CAPABILITY_MANAGEMENT,
+    CAPABILITY_UI_BUNDLE,
     COMMAND_DEADLINE_MS,
     COMMAND_TIMEOUT,
     ERR_APPROVAL_PENDING,
@@ -975,3 +976,11 @@ async def async_deliver(
             raise _command_error(ERR_PANEL_UNAVAILABLE)
         raise _no_answer_error()
     return result
+
+
+def live_ui_session(hass: HomeAssistant, entry_id: str) -> PanelSession | None:
+    """Return the entry's live session when it can serve the sidebar."""
+    session = async_get_sessions(hass).get(entry_id)
+    if session is None or CAPABILITY_UI_BUNDLE not in session.capabilities:
+        return None
+    return session

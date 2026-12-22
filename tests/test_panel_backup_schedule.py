@@ -38,11 +38,13 @@ from custom_components.panel_assistant import (
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_SCHEDULED,
-    PanelBackupPinnedError,
     PanelBackupStore,
+    async_setup_panel_backups,
+)
+from custom_components.panel_assistant.panel_backup_archive import (
+    PanelBackupPinnedError,
     ReclaimArtifact,
     ReclaimIntent,
-    async_setup_panel_backups,
 )
 from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
@@ -169,8 +171,8 @@ async def test_authoritative_empty_inventory_settles_busy_cleanup(
         await hass.async_add_executor_job(staged.write_bytes, raw)
         await store.async_keep_reclaim(entry.entry_id, held, staged)
         # The HA fixture persists its index in memory. Raw custody still uses SQLite.
-        monkeypatch.setattr(
-            panel_backup_durability, "sync_recovery_point", lambda *_: None
+        set_everywhere(
+            monkeypatch, panel_backup_durability, "sync_recovery_point", lambda *_: None
         )
 
     entry.add_to_hass(hass)

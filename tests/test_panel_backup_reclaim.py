@@ -42,16 +42,18 @@ from custom_components.panel_assistant import (
 from custom_components.panel_assistant.blob import BLOB_PATH, async_get_blobs
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.panel_backup import (
-    DATA_PANEL_BACKUPS,
     REMOVED_PANEL_DAYS,
     STORE_KEY,
     TRIGGER_MANUAL,
-    PanelBackupPinnedError,
     async_setup_panel_backups,
+)
+from custom_components.panel_assistant.panel_backup_archive import (
+    PanelBackupPinnedError,
 )
 from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
 )
+from custom_components.panel_assistant.runtime import DATA_PANEL_BACKUPS
 from tests.test_repair_links import assert_repair_links
 from tests.test_transport import entry as entry
 
@@ -346,8 +348,8 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             capabilities=frozenset({"management"}),
         )
         sessions = SimpleNamespace(get=lambda entry_id: session)
-        set_everywhere(
-            monkeypatch, transport_sessions, "async_get_sessions", lambda _: sessions
+        monkeypatch.setattr(
+            transport_sessions, "async_get_sessions", lambda _: sessions
         )
         monkeypatch.setattr(
             panel_backup_reclaim, "async_get_sessions", lambda _: sessions
@@ -419,8 +421,11 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         elif interruption == "newer-settings-replacement-preview-ha-backup-freeze":
             monkeypatch.setattr(store, "_rebuild", slow_preview_rebuild)
         else:
-            monkeypatch.setattr(
-                panel_backup_durability, "sync_recovery_point", slow_settings_sync
+            set_everywhere(
+                monkeypatch,
+                panel_backup_durability,
+                "sync_recovery_point",
+                slow_settings_sync,
             )
         monkeypatch.setattr(store, "async_hold", observe_hold)
         # The hold should be available immediately while the worker is paused.
@@ -455,7 +460,9 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         def fail_sync(*_args: Any) -> None:
             raise OSError("backup directory cannot be synchronized")
 
-        monkeypatch.setattr(panel_backup_durability, "sync_recovery_point", fail_sync)
+        set_everywhere(
+            monkeypatch, panel_backup_durability, "sync_recovery_point", fail_sync
+        )
     if interruption == "save-failed":
         write_data = store._store._async_write_data
 
@@ -632,8 +639,8 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                 raise OSError("index could not be synchronized")
             sync_recovery_point(index, objects, digests)
 
-        monkeypatch.setattr(
-            panel_backup_durability, "sync_recovery_point", fail_retry_sync
+        set_everywhere(
+            monkeypatch, panel_backup_durability, "sync_recovery_point", fail_retry_sync
         )
 
     async def ask(
