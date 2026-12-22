@@ -142,11 +142,16 @@ class Panel:
         self.token: str = hello["result"]["session"]
         # Every voice_colors event, in order; the other tests read past them.
         self.colors: list[dict[str, str]] = []
+        self.verification: list[dict[str, str]] = []
 
     async def receive(self) -> dict[str, Any]:
         while True:
             message = await _receive(self.client)
             event = message.get("event") or {}
+            if event.get("kind") == "voice_verification":
+                assert message["id"] == self.subscription
+                self.verification.append(event["wake_words"])
+                continue
             if message.get("type") != "event" or event.get("kind") != "voice_colors":
                 return message
             self.colors.append(event["colors"])
@@ -562,6 +567,114 @@ async def test_a_reply_by_url_starts_while_the_agent_is_still_speaking(
     ]
 
 
+async def test_only_verifiable_listening_words_request_audio(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    pipeline: FakePipeline,
+) -> None:
+    support = pytest.importorskip("homeassistant.components.voice_support")
+    client = MagicMock()
+    client.supports_wake_word.side_effect = {"Okay Nabu"}.__contains__
+    hass.data[support.DATA_CLIENT] = client
+    panel, _ = await _ready(hass, hass_ws_client, hass_read_only_access_token, entry)
+
+    async def drain(active: list[str] | None = None) -> None:
+        if active is not None:
+            assert (await panel.configure(active=active, missing=["installing"]))[
+                "success"
+            ]
+        await hass.async_block_till_done()
+        # Drain preceding events, including any duplicate subscription.
+        assert (
+            await panel.send(
+                {"type": "panel_assistant/voice_played", "session": panel.token}
+            )
+        )["success"]
+
+    await drain(["okay_nabu"])
+    assert panel.verification == []  # Labs off
+    wanted = {"okay_nabu": "Okay Nabu"}
+    with patch.object(support, "async_is_enabled", return_value=True):
+        support._async_wake_words_changed(hass)
+        await drain()
+        assert panel.verification == [wanted]
+        await drain(["okay_nabu", "installing"])
+        assert panel.verification == [wanted]
+        await drain(["okay_nabu", "hey_jarvis"])
+        assert panel.verification == [wanted, {}]
+        await drain(["okay_nabu"])
+        assert panel.verification == [wanted, {}, wanted]
+        await panel.client.close()
+        panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+        await drain(["okay_nabu"])
+        assert panel.verification == [wanted]
+    support._async_wake_words_changed(hass)
+    await drain()
+    assert panel.verification == [wanted, {}]
+
+
+async def test_rejected_wake_returns_quietly_to_idle(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    pipeline: FakePipeline,
+) -> None:
+    pytest.importorskip("homeassistant.components.voice_support")
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    pipeline.events = [
+        PipelineEvent(PipelineEventType.WAKE_WORD_REJECTED),
+        PipelineEvent(PipelineEventType.RUN_END),
+    ]
+    # Even if support switches off in flight, Core needs the boundary to
+    # skip the wake audio before speech-to-text.
+    run_id, handler = await _run(panel, "hey_jarvis", wake_word_audio_ms=3000)
+    pre_roll = b"\x01\x02" * 48000
+    command = b"\x03\x04" * 160
+    for frame in (pre_roll, command, b""):
+        await panel.client.send_bytes(bytes([handler]) + frame)
+    assert await _turn_events(panel, run_id) == [
+        {"kind": "end", "outcome": "wake_word_rejected"}
+    ]
+    assert pipeline.calls[-1]["wake_word_audio_ms"] == 3000
+    assert pipeline.calls[-1]["wake_word_phrase"] == "Hey Jarvis"
+    assert pipeline.audio == [pre_roll, command]
+    assert hass.states.get(entity_id).state == "idle"
+
+
+async def test_invalid_wake_audio_is_refused_before_streaming(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    pipeline: FakePipeline,
+) -> None:
+    panel, _ = await _ready(hass, hass_ws_client, hass_read_only_access_token, entry)
+    for fields in [
+        {"wake_word_audio_ms": 0},
+        {"wake_word_audio_ms": 3001},
+        {"wake_word_audio_ms": True},
+        {"continued": True},
+        {"wake_word_id": None},
+        {"wake_word_id": "unknown"},
+    ]:
+        result = await panel.send(
+            {
+                "type": "panel_assistant/voice_run",
+                "session": panel.token,
+                "wake_word_id": "hey_jarvis",
+                "wake_word_audio_ms": 1500,
+                **fields,
+            }
+        )
+        assert not result["success"], fields
+    assert not pipeline.calls
+
+
 async def test_a_wake_word_turn_streams_to_the_pipeline_the_panel_named(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -582,6 +695,7 @@ async def test_a_wake_word_turn_streams_to_the_pipeline_the_panel_named(
     call = pipeline.calls[-1]
     assert call["pipeline_id"] == "pipeline_b"
     assert call["wake_word_phrase"] == "Hey Jarvis"
+    assert call.get("wake_word_audio_ms") is None
     assert pipeline.audio == [b"\x01\x02" * 160, b"\x03\x04" * 160]
     assert events == [
         {"kind": "listen_end"},

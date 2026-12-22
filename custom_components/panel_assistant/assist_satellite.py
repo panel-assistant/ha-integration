@@ -59,6 +59,7 @@ from .transport_sessions import (
 from .voice import (
     EVENT_VOICE_ANNOUNCE,
     EVENT_VOICE_COLORS,
+    EVENT_VOICE_VERIFICATION,
     OUTCOME_STOPPED,
     PREFERRED_PIPELINE,
     VoiceConfiguration,
@@ -74,6 +75,12 @@ from .voice_stream import (
     Listener,
     async_get_voice_stream,
 )
+
+# Remove this fallback when the minimum Core version reaches 2026.12.
+try:
+    from homeassistant.components import voice_support  # type: ignore[attr-defined]
+except ImportError:
+    voice_support = None
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -173,7 +180,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         # latest chat log delta carries.
         self._reply_text = ""
         self._reply_role: str | None = None
-        # The colours last sent, and the session they were sent on.
+        # Last verification request and colours sent on the session.
+        self._verification_sent: tuple[str, dict[str, str]] | None = None
         self._colors_sent: tuple[str, dict[str, str]] | None = None
         self._unregister_timers: Callable[[], None] | None = None
         # Set when the owner stops the timer ringing now, and the task ringing it.
@@ -219,9 +227,16 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 self.hass, signal_session_changed(self._entry_id), self._session_changed
             )
         )
+        if voice_support is not None:
+            self.async_on_remove(
+                voice_support.async_on_wake_words_changed(
+                    self.hass, self._sync_verification
+                )
+            )
         self.async_on_remove(self._stop_timers)
         self._sync_timers()
         self._schedule_colors()
+        self._sync_verification()
 
     async def async_will_remove_from_hass(self) -> None:
         """Stop answering for the panel."""
@@ -243,6 +258,34 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self.async_write_ha_state()
         self._sync_timers()
         self._schedule_colors()
+        self._sync_verification()
+
+    @callback
+    def _sync_verification(self) -> None:
+        """Request wake audio only if Core can verify every listening word."""
+        session = self._session
+        if voice_support is None or session is None or session.voice is None:
+            return
+        voice = session.voice
+        listening = voice.listening if voice.enabled else ()
+        words = {w.id: w.phrase for w in voice.wake_words if w.id in listening}
+        if not all(
+            voice_support.async_verifies_wake_word(self.hass, phrase)
+            for phrase in words.values()
+        ):
+            words = {}
+        previous = self._verification_sent
+        if previous == (session.token, words) or (
+            not words and (previous is None or previous[0] != session.token)
+        ):
+            return
+        self._verification_sent = (session.token, words)
+        session.connection.send_message(
+            event_message(
+                session.subscription_id,
+                {"kind": EVENT_VOICE_VERIFICATION, "wake_words": words},
+            )
+        )
 
     @callback
     def _sync_timers(self) -> None:
@@ -444,7 +487,6 @@ class PanelAssistSatellite(AssistSatelliteEntity):
 
     async def async_run(self, run: VoiceRun) -> None:
         """Run one conversation turn from the panel's audio."""
-        voice = self._voice
         # The owner speaking to the panel answers a ringing timer.
         if self._ring_stopped is not None:
             self._ring_stopped.set()
@@ -462,13 +504,13 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._code = None
         cancelled = False
         try:
+            # Core still needs the boundary to skip the prefix if verification
+            # switched off while the panel was starting the turn.
+            options: dict[str, Any] = {}
+            if voice_support is not None and run.wake_word_audio_ms is not None:
+                options["wake_word_audio_ms"] = run.wake_word_audio_ms
             await self.async_accept_pipeline_from_satellite(
-                run.stream(),
-                wake_word_phrase=(
-                    None
-                    if voice is None or run.continued
-                    else voice.phrase(run.wake_word_id)
-                ),
+                run.stream(), wake_word_phrase=run.wake_word_phrase, **options
             )
         except asyncio.CancelledError:
             cancelled = True
@@ -526,6 +568,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 url := tts_output.get("url"), str
             ):
                 self._stream_url = url
+        elif event.type is getattr(PipelineEventType, "WAKE_WORD_REJECTED", None):
+            self._outcome = "wake_word_rejected"
         elif event.type is PipelineEventType.STT_START:
             # After Core's duplicate-wake check, so only the panel that won
             # the wake word turns the room down.

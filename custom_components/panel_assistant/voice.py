@@ -5,7 +5,7 @@ streams 16 kHz mono PCM16 after a wake word and plays what it is handed. Home
 Assistant runs the pipeline through the satellite entity
 (``assist_satellite.py``), exactly as it does for every other satellite.
 
-Three requests and one event kind carry it, all on the panel's session:
+These requests and events carry it, all on the panel's session:
 
 - ``voice_configuration``: the panel reports its wake words, which are active,
   and the pipeline each one runs. Sent after hello and whenever they change.
@@ -25,6 +25,11 @@ Three requests and one event kind carry it, all on the panel's session:
   ``outcome: "stopped"`` when the owner stopped it.
 - ``voice_announce`` events on the hello subscription ask the panel to play an
   announcement, and optionally to listen afterwards.
+- ``voice_verification`` on the hello subscription maps listening wake word
+  IDs to phrases in ``wake_words``. While requested, a wake turn starts with
+  the wake audio and reports its duration as ``wake_word_audio_ms``. A false
+  detection ends quietly with outcome ``wake_word_rejected``. An empty map
+  withdraws the request.
 - ``voice_colors`` events on the hello subscription give the colour of each
   wake word's pipeline, which the panel's listening overlay takes. Home
   Assistant hands every pipeline one colour, kept for all panels, so a
@@ -82,6 +87,7 @@ from .transport_protocol import (
     _code,
     _plain_string,
     _session_token,
+    _strict_int,
 )
 from .transport_sessions import (
     async_get_sessions,
@@ -105,6 +111,7 @@ COMMAND_VOICE_STREAM_RESET: Final = f"{DOMAIN}/voice_stream_reset"
 COMMAND_VOICE_STREAM_READY: Final = f"{DOMAIN}/voice_stream_ready"
 COMMAND_VOICE_STREAM_STOP: Final = f"{DOMAIN}/voice_stream_stop"
 EVENT_VOICE_ANNOUNCE: Final = "voice_announce"
+EVENT_VOICE_VERIFICATION: Final = "voice_verification"
 EVENT_VOICE_COLORS: Final = "voice_colors"
 
 ERR_VOICE_UNAVAILABLE: Final = "voice_unavailable"
@@ -281,6 +288,7 @@ VOICE_RUN_SCHEMA: Final = vol.Schema(
         # The wake word that started this turn; null when it continues a
         # conversation or follows an announcement.
         vol.Optional("wake_word_id", default=None): vol.Any(None, _code),
+        vol.Optional("wake_word_audio_ms"): _strict_int(1, 3000),
         # A later turn of the same conversation repeats its pipeline selection
         # or wake word ID without speaking the wake phrase again.
         vol.Optional("continued", default=False): bool,
@@ -422,9 +430,10 @@ class VoiceRun:
     connection: ActiveConnection
     msg_id: int
     wake_word_id: str | None
-    continued: bool
+    wake_word_phrase: str | None
     audio: asyncio.Queue[bytes | None]
     pipeline_id: str | None = None
+    wake_word_audio_ms: int | None = None
 
     @callback
     def send(self, event: dict[str, Any]) -> None:
@@ -528,6 +537,16 @@ def ws_voice_run(
             msg["id"], ERR_PIPELINE_NOT_FOUND, "No such Assist pipeline."
         )
         return
+    phrase = None
+    session = async_get_sessions(hass).get(entry.entry_id)
+    if not msg["continued"] and session is not None and session.voice is not None:
+        phrase = session.voice.phrase(msg["wake_word_id"])
+    duration = msg.get("wake_word_audio_ms")
+    if duration is not None and not phrase:
+        connection.send_error(
+            msg["id"], "invalid_format", "Wake audio requires a wake phrase."
+        )
+        return
     audio: asyncio.Queue[bytes | None] = asyncio.Queue(MAX_QUEUED_FRAMES)
 
     @callback
@@ -562,9 +581,10 @@ def ws_voice_run(
         connection,
         msg["id"],
         msg["wake_word_id"],
-        msg["continued"],
+        phrase,
         audio,
         pipeline_id=pipeline_id,
+        wake_word_audio_ms=duration,
     )
     task = entry.async_create_background_task(
         hass, satellite.async_run(run), f"{satellite.entity_id}_voice_run"
