@@ -455,10 +455,12 @@ class EntityFilterObservations:
                 raise AnalysisUnavailable("Snapshot unavailable or superseded")
             doc = self.documents.documents.get(dashboard)
             if doc is not None and (
-                dashboard in self.documents._retired_contexts
+                dashboard in self.documents.retirement._retired_contexts
                 or doc["identity"] != metadata["identity"]
             ):
-                await self.documents._retire_document(dashboard, doc, dt_util.utcnow())
+                await self.documents.retirement._retire_document(
+                    dashboard, doc, dt_util.utcnow()
+                )
                 if (
                     metadata
                     != evidence.dashboard_metadata(self.documents, user, dashboard)

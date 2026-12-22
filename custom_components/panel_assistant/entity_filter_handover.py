@@ -23,7 +23,6 @@ from .entity_filter_consumption import ConsumptionReceipt
 from .entity_filter_delivery import EntityFilterDelivery, FilterDeliveryResult
 from .entity_filter_delivery_plan import PanelFilterPlan, async_plan_panel_filter
 from .entity_filter_document_schema import SCOPE_LIMIT
-from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_evidence import dashboard_metadata
 from .entity_filter_observations import ObservationError, validate_applied
 from .entity_filter_seed_schema import (
@@ -35,6 +34,7 @@ from .entity_filter_seed_schema import (
 )
 from .entity_filter_shadow import filter_hash
 from .entity_filter_source import source_identity
+from .entity_filter_store import DATA_DOCUMENTS
 from .runtime import async_get_filter_runtime
 from .transport_sessions import (
     DATA_TRANSPORT,
@@ -1041,7 +1041,7 @@ async def _prepare(
             document = await capture.service.async_get_document(dashboard)
             if document is None:
                 raise _Unavailable("document_unavailable")
-        seeded = await capture.service.async_seed_panel(
+        seeded = await capture.service.seeds.async_seed_panel(
             dashboard,
             entry_id,
             SeedInventory((snapshot,)),

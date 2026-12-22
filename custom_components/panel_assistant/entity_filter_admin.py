@@ -35,14 +35,12 @@ from .entity_filter_admin_pages import (
 )
 from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
 from .entity_filter_discovery import discovery_summary
-from .entity_filter_documents import (
-    DATA_DOCUMENTS,
-    EntityFilterDocuments,
-    inactive_exclusion_snapshot,
-)
+from .entity_filter_documents import EntityFilterDocuments
 from .entity_filter_finding_sets import FINDING_SETS, finding_sets
+from .entity_filter_manual import inactive_exclusion_snapshot
 from .entity_filter_retired_admin import async_setup_entity_filter_retired_admin
 from .entity_filter_seed_schema import ManualEditError
+from .entity_filter_store import DATA_DOCUMENTS
 from .entity_filter_volume import async_entity_volume
 from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
 
@@ -371,7 +369,7 @@ async def _read(
                             document,
                             _unavailable(service, key),
                             _registration(
-                                document, registry, service._retired_contexts
+                                document, registry, service.retirement._retired_contexts
                             ),
                             copy.deepcopy(service.config_reads.get(key)),
                         )
@@ -394,19 +392,19 @@ async def _read(
                     clear_observed_confirmation = {}
                     if document is not None:
                         clear_observed_confirmation = (
-                            service.clear_observed_confirmation(document)
+                            service.manual.clear_observed_confirmation(document)
                         )
                         registration = _registration(
-                            document, registry, service._retired_contexts
+                            document, registry, service.retirement._retired_contexts
                         )
-                        document["findings"] = service.finding_rows(document)
+                        document["findings"] = service.manual.finding_rows(document)
                         ids = _ordered_ids(document, msg, volume)
                         page_ids = ids[msg["offset"] : msg["offset"] + msg["limit"]]
                         static = set(document["static"])
                         confirmation_ids = static.intersection(page_ids)
                         if static:
                             confirmation_ids.add(min(static))
-                        confirmations = service.manual_exclusion_confirmations(
+                        confirmations = service.manual.manual_exclusion_confirmations(
                             document, sorted(confirmation_ids)
                         )
                         if static:
@@ -686,7 +684,7 @@ async def ws_set_mode(
         hass,
         connection,
         msg,
-        lambda service, authorized: service.async_set_manual_mode(
+        lambda service, authorized: service.manual.async_set_manual_mode(
             msg["dashboard"],
             msg["entity_id"],
             msg["mode"],
@@ -735,7 +733,7 @@ async def ws_set_modes(
         hass,
         connection,
         msg,
-        lambda service, authorized: service.async_set_manual_modes(
+        lambda service, authorized: service.manual.async_set_manual_modes(
             msg["dashboard"],
             msg["entity_ids"],
             msg["mode"],
@@ -773,7 +771,7 @@ async def ws_activate_exclusion(
         hass,
         connection,
         msg,
-        lambda service, authorized: service.async_set_manual_mode(
+        lambda service, authorized: service.manual.async_set_manual_mode(
             msg["dashboard"],
             msg["entity_id"],
             "excluded",
@@ -890,7 +888,7 @@ async def ws_clear_observed(
             error = "analysis_unavailable"
         else:
             try:
-                result = await service.async_clear_observed(
+                result = await service.manual.async_clear_observed(
                     msg["dashboard"],
                     incarnation=msg["incarnation"],
                     edit_revision=msg["edit_revision"],
@@ -994,7 +992,7 @@ async def _set_finding(
             error = "analysis_unavailable"
         else:
             try:
-                result = await service.async_set_finding_action(
+                result = await service.manual.async_set_finding_action(
                     msg["dashboard"],
                     msg.get("finding_id"),
                     msg["action"],

@@ -12,6 +12,7 @@ from homeassistant.helpers import storage
 from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from tests.test_entity_filter_documents import hass_storage as hass_storage
 from tests.test_entity_filter_documents import service as service
 from tests.test_entity_filter_findings import _action, _broad, _current
@@ -64,7 +65,7 @@ async def _selection(service: Any) -> dict[str, Any]:
         return {
             "incarnation": before["incarnation"],
             "edit_revision": before["edit_revision"],
-            "observed_snapshot": service.clear_observed_confirmation(before)[
+            "observed_snapshot": service.manual.clear_observed_confirmation(before)[
                 "snapshot"
             ],
             "authorize": _yes,
@@ -72,7 +73,7 @@ async def _selection(service: Any) -> dict[str, Any]:
 
 
 async def _clear(service: Any, **changes: Any) -> dict[str, Any]:
-    return await service.async_clear_observed(
+    return await service.manual.async_clear_observed(
         "lovelace", **(await _selection(service) | changes)
     )
 
@@ -89,7 +90,7 @@ async def test_clear_preserves_raw_manual_source_and_days_through_refresh_and_re
     ] == 1
     await core.service.async_refresh()
     current = await core.service.async_get_document("lovelace")
-    await core.service.async_set_manual_mode(
+    await core.service.manual.async_set_manual_mode(
         "lovelace",
         "sensor.pin",
         "pinned",
@@ -101,7 +102,7 @@ async def test_clear_preserves_raw_manual_source_and_days_through_refresh_and_re
     # Actual owner actions retain independent exclusion and finding attribution.
     core.hass.states.async_set("light.first", "1")
     current, finding = await _broad(core.hass, core.service)
-    await core.service.async_set_manual_mode(
+    await core.service.manual.async_set_manual_mode(
         "lovelace",
         "sensor.broad_000",
         "excluded",
@@ -277,7 +278,7 @@ async def test_unsafe_returned_counter_refuses_before_any_write(
 
     monkeypatch.setattr(service, "_save_index", unexpected_write)
     monkeypatch.setattr(Store, "async_save", unexpected_write)
-    with pytest.raises(documents.ManualEditError, match="result_limit"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="result_limit"):
         await _clear(service)
     assert await service.async_get_document("lovelace") == before
     assert await _disk(hass) == saved
@@ -298,7 +299,7 @@ async def test_required_counter_increment_is_preflighted_before_index_assurance(
 
     monkeypatch.setattr(service, "_save_index", unexpected_write)
     monkeypatch.setattr(Store, "async_save", unexpected_write)
-    with pytest.raises(documents.ManualEditError, match="result_limit"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="result_limit"):
         await _clear(service)
     assert await service.async_get_document("lovelace") == before
     assert await _disk(hass) == before
@@ -334,7 +335,9 @@ async def test_actual_write_refusal_has_no_publication_or_live_mutation(
     path = Store(hass, 1, documents.storage_key("lovelace")).path
     with monkeypatch.context() as patch:
         _fail_file_write(patch, path)
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
             await _clear(service)
     assert await service.async_get_document("lovelace") == before
     assert await _disk(hass) == before
@@ -375,7 +378,7 @@ async def test_cancelled_clear_retains_custody_through_confirmation_and_stale_wr
         patch.setattr(Store, "async_load", suspended_load)
         try:
             first = asyncio.create_task(
-                service.async_clear_observed("lovelace", **selected)
+                service.manual.async_clear_observed("lovelace", **selected)
             )
             async with asyncio.timeout(5):
                 await entered.wait()
@@ -387,14 +390,16 @@ async def test_cancelled_clear_retains_custody_through_confirmation_and_stale_wr
             await asyncio.wait({first}, timeout=0.05)
             assert not first.done()
             second = asyncio.create_task(
-                service.async_clear_observed("lovelace", **selected)
+                service.manual.async_clear_observed("lovelace", **selected)
             )
             await asyncio.wait({second}, timeout=0.05)
             assert not second.done()
             release.set()
             with pytest.raises(asyncio.CancelledError):
                 await asyncio.wait_for(first, 3)
-            with pytest.raises(documents.ManualEditError, match="conflict"):
+            with pytest.raises(
+                entity_filter_seed_schema.ManualEditError, match="conflict"
+            ):
                 await asyncio.wait_for(second, 3)
         finally:
             release.set()
@@ -430,21 +435,27 @@ async def test_persistent_failed_confirmation_fences_stale_clear_until_replaceme
 
     with monkeypatch.context() as patch:
         patch.setattr(storage.json_util, "open", denied, raising=False)
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
-            await service.async_clear_observed("lovelace", **selected)
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
+            await service.manual.async_clear_observed("lovelace", **selected)
         assert len(read_calls) == 2
         assert await service.async_get_document("lovelace") == before
         assert publications == []
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
-            await service.async_clear_observed("lovelace", **selected)
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
+            await service.manual.async_clear_observed("lovelace", **selected)
     committed = await _disk(hass)
     assert committed["observed"] == {}
     assert committed["edit_revision"] == before["edit_revision"] + 1
     recovered = documents.EntityFilterDocuments(hass)
     await recovered.async_load()
     assert await recovered.async_get_document("lovelace") == committed
-    with pytest.raises(documents.ManualEditError, match="storage_error"):
-        await service.async_clear_observed("lovelace", **selected)
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="storage_error"
+    ):
+        await service.manual.async_clear_observed("lovelace", **selected)
 
 
 async def test_report_queued_after_clear_cannot_restore_promoted_rows(
@@ -466,7 +477,7 @@ async def test_report_queued_after_clear_cannot_restore_promoted_rows(
     queued: asyncio.Task[Any] | None = None
     try:
         first = asyncio.create_task(
-            service.async_clear_observed(
+            service.manual.async_clear_observed(
                 "lovelace", **(selected | {"authorize": authorized})
             )
         )

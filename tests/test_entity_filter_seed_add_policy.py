@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from tests.test_entity_filter_documents import _settle
 from tests.test_entity_filter_seed import (
     _disk,
@@ -102,7 +103,9 @@ async def test_absent_pair_legacy_compatibility_and_invalid_reseed_leave_disk_in
         replace(known, auto_static=None),
         replace(known, auto_static=1),
     ):
-        with pytest.raises(documents.ManualEditError, match="invalid_seed"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="invalid_seed"
+        ):
             await _seed(hass, peer, snapshot)
     assert await _disk(hass) == before
 

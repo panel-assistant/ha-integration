@@ -15,6 +15,10 @@ from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_document_schema as schema
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import (
+    entity_filter_retirement,
+    entity_filter_seed_schema,
+)
 from custom_components.panel_assistant.const import DOMAIN
 from tests.test_entity_filter_documents import _dashboard
 from tests.test_entity_filter_manual_conflict import WsFactory, _setup
@@ -45,13 +49,13 @@ class Retired:
 
     async def adopt(self, **changes: Any) -> dict[str, Any]:
         args = {
-            "retired_snapshot": documents.retired_snapshot(self.archive),
+            "retired_snapshot": entity_filter_retirement.retired_snapshot(self.archive),
             "incarnation": self.current["incarnation"],
             "edit_revision": self.current["edit_revision"],
             "actor_id": "adopting-admin",
             "authorize": _yes,
         } | changes
-        return await self.service.async_adopt_retired_pins(
+        return await self.service.retirement.async_adopt_retired_pins(
             PATH, self.archive["incarnation"], **args
         )
 
@@ -62,7 +66,7 @@ class Retired:
 
     async def source(self) -> dict[str, Any]:
         async with self.service.lock:
-            return await self.service.async_get_retired(
+            return await self.service.retirement.async_get_retired(
                 PATH, self.archive["incarnation"]
             )
 
@@ -94,8 +98,8 @@ async def retired(
     await hass.data[LOVELACE_DATA].dashboards[PATH].async_save(config)
     await service.async_refresh()
     before = await service.async_get_document(PATH)
-    finding = service.finding_rows(before)[0]
-    await service.async_set_finding_action(
+    finding = service.manual.finding_rows(before)[0]
+    await service.manual.async_set_finding_action(
         PATH,
         finding["id"],
         "acknowledge",
@@ -108,7 +112,9 @@ async def retired(
     await _dashboard(client, "delete", dashboard_id=created["id"])
     await service.async_refresh()
     async with service.lock:
-        archive = await service.async_get_retired(PATH, before["incarnation"])
+        archive = await service.retirement.async_get_retired(
+            PATH, before["incarnation"]
+        )
     created = await _named_dashboard(hass, client, service, PATH, original)
     await service.async_refresh()
     await _named_edit(client, PATH, "sensor.already", "pinned")
@@ -187,7 +193,7 @@ async def test_retired_reads_copy_only_and_archive_snapshot_covers_hidden_state(
 ) -> None:
     before_index = await Store[Any](retired.hass, 1, documents.INDEX_KEY).async_load()
     async with retired.service.lock:
-        rows = await retired.service.async_list_retired()
+        rows = await retired.service.retirement.async_list_retired()
         assert rows == [
             {
                 k: retired.archive[k]
@@ -195,13 +201,13 @@ async def test_retired_reads_copy_only_and_archive_snapshot_covers_hidden_state(
             }
         ]
         rows[0]["identity"] = "changed-copy"
-        archive = await retired.service.async_get_retired(
+        archive = await retired.service.retirement.async_get_retired(
             PATH, retired.archive["incarnation"]
         )
     archive["finding_acknowledgements"].clear()
-    assert documents.retired_snapshot(archive) != documents.retired_snapshot(
-        retired.archive
-    )
+    assert entity_filter_retirement.retired_snapshot(
+        archive
+    ) != entity_filter_retirement.retired_snapshot(retired.archive)
     assert await retired.source() == retired.archive
     assert (
         await Store[Any](retired.hass, 1, documents.INDEX_KEY).async_load()
@@ -222,7 +228,7 @@ async def test_retired_reads_copy_only_and_archive_snapshot_covers_hidden_state(
 async def test_stale_adoption_never_changes_current_or_archive(
     retired: Retired, changes: dict[str, Any], code: str
 ) -> None:
-    with pytest.raises(documents.ManualEditError, match=code):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match=code):
         await retired.adopt(**changes)
     assert await retired.disk() == retired.current
     assert await retired.source() == retired.archive
@@ -233,10 +239,12 @@ async def test_untrusted_retired_storage_refuses_without_following_foreign_keys(
     retired: Retired, fault: str
 ) -> None:
     archive_store = Store[Any](
-        retired.hass, 1, retired.service.retired[0]["storage_key"]
+        retired.hass, 1, retired.service.retirement.retired[0]["storage_key"]
     )
     if fault == "locator":
-        retired.service.retired[0]["storage_key"] = documents.storage_key(PATH)
+        retired.service.retirement.retired[0]["storage_key"] = documents.storage_key(
+            PATH
+        )
     elif fault == "missing":
         await archive_store.async_remove()
     else:
@@ -244,7 +252,7 @@ async def test_untrusted_retired_storage_refuses_without_following_foreign_keys(
         archive["identity" if fault == "identity" else "retired_at"] = "corrupt"
         await archive_store.async_save(archive)
     with pytest.raises(
-        documents.ManualEditError,
+        entity_filter_seed_schema.ManualEditError,
         match="retired_not_found" if fault == "missing" else "invalid_document",
     ):
         await retired.adopt()
@@ -257,11 +265,13 @@ async def test_retry_archive_timestamp_does_not_require_locator_timestamp_equali
     archive = copy.deepcopy(retired.archive)
     archive["retired_at"] = "2026-11-15T01:02:03+00:00"
     await Store[Any](
-        retired.hass, 1, retired.service.retired[0]["storage_key"]
+        retired.hass, 1, retired.service.retirement.retired[0]["storage_key"]
     ).async_save(archive)
-    assert (await retired.adopt(retired_snapshot=documents.retired_snapshot(archive)))[
-        "added"
-    ] == 2
+    assert (
+        await retired.adopt(
+            retired_snapshot=entity_filter_retirement.retired_snapshot(archive)
+        )
+    )["added"] == 2
 
 
 @pytest.mark.parametrize("change", ["revoke", "recreate"])
@@ -285,7 +295,7 @@ async def test_final_authorization_wait_cannot_commit_revoked_or_recreated_targe
         return change != "revoke"
 
     with pytest.raises(
-        documents.ManualEditError,
+        entity_filter_seed_schema.ManualEditError,
         match="unauthorized" if change == "revoke" else "stale_incarnation",
     ):
         await retired.adopt(authorize=authorize)
@@ -305,7 +315,9 @@ async def test_swallowed_store_failure_preserves_old_state_then_retries(
             _fail_file_write(
                 patch, Store[Any](retired.hass, 1, documents.storage_key(PATH)).path
             )
-            with pytest.raises(documents.ManualEditError, match="storage_error"):
+            with pytest.raises(
+                entity_filter_seed_schema.ManualEditError, match="storage_error"
+            ):
                 await retired.adopt()
         assert await retired.disk() == retired.current and hints == []
         assert (await retired.adopt())["added"] == 2 and hints == [True]
@@ -351,7 +363,7 @@ async def test_double_cancel_retains_write_custody_and_confirmed_publication(
     current = await retired.service.async_get_document(PATH)
     assert current == await retired.disk() and "sensor.dormant" in current["pins"]
     assert hints == [True] and await retired.source() == retired.archive
-    with pytest.raises(documents.ManualEditError, match="conflict"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="conflict"):
         await retired.adopt()
 
 
@@ -367,9 +379,13 @@ async def test_unconfirmed_adoption_quarantines_until_validated_replacement(
 
     with monkeypatch.context() as patch:
         patch.setattr(storage.json_util, "open", unreadable, raising=False)
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
             await retired.adopt()
-        with pytest.raises(documents.ManualEditError, match="storage_error"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="storage_error"
+        ):
             await retired.adopt()
     assert await retired.service.async_get_document(PATH) == retired.current
     disk = await retired.disk()
@@ -382,7 +398,7 @@ async def test_unconfirmed_adoption_quarantines_until_validated_replacement(
         "analysis_available": False,
     }
     retired.service = replacement
-    with pytest.raises(documents.ManualEditError, match="conflict"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="conflict"):
         await retired.adopt()
 
 
@@ -397,7 +413,9 @@ async def test_result_limit_refuses_whole_batch(
         # Both input documents fit; their combined effective set does not.
         patch.setattr(documents, "MAX_ENTITY_IDS", 5)
         patch.setattr(schema, "MAX_ENTITY_IDS", 5)
-        with pytest.raises(documents.ManualEditError, match="result_limit"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="result_limit"
+        ):
             await retired.adopt()
     assert await retired.disk() == retired.current
     assert (await retired.adopt())["added"] == 2
@@ -447,12 +465,16 @@ async def test_incomplete_retirement_cannot_reimport_its_own_archive(
         with pytest.raises(OSError):
             await service.async_refresh()
     async with service.lock:
-        archive = await service.async_get_retired(PATH, before["incarnation"])
-    with pytest.raises(documents.ManualEditError, match="retirement_pending"):
-        await service.async_adopt_retired_pins(
+        archive = await service.retirement.async_get_retired(
+            PATH, before["incarnation"]
+        )
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="retirement_pending"
+    ):
+        await service.retirement.async_adopt_retired_pins(
             PATH,
             before["incarnation"],
-            retired_snapshot=documents.retired_snapshot(archive),
+            retired_snapshot=entity_filter_retirement.retired_snapshot(archive),
             incarnation=before["incarnation"],
             edit_revision=before["edit_revision"],
             actor_id="current-admin",

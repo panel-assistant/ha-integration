@@ -16,6 +16,7 @@ from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from custom_components.panel_assistant.entity_filter_source import source_identity
 from custom_components.panel_assistant.entity_filter_streamline import StreamlineInputs
 from custom_components.panel_assistant.lovelace_adapter import LoadedDashboard
@@ -24,6 +25,8 @@ from tests.test_entity_filter_findings import _action, _current, _yes
 from tests.test_entity_filter_observations import Core, _report
 from tests.test_entity_filter_observations import core as core
 from tests.test_entity_filter_observations import hass_storage as hass_storage
+
+from .patch_bindings import set_everywhere
 
 
 def _definitions(title: str = "C") -> dict[str, Any]:
@@ -76,7 +79,7 @@ class DependencyCaller:
     async def finding(self) -> tuple[dict[str, Any], dict[str, Any]]:
         document = await self.document()
         async with self.core.service.lock:
-            rows = self.core.service.finding_rows(document)
+            rows = self.core.service.manual.finding_rows(document)
         return document, next(row for row in rows if row["type"] == "broad_selector")
 
 
@@ -107,7 +110,7 @@ async def dependency(core: Core, monkeypatch: pytest.MonkeyPatch) -> DependencyC
             return caller.loaded
         return await load(hass, dashboard, **kwargs)
 
-    monkeypatch.setattr(documents, "async_load_dashboard", snapshot)
+    set_everywhere(monkeypatch, documents, "async_load_dashboard", snapshot)
     await _save(core.hass, config)
     await core.service.async_refresh()
     document, finding = await caller.finding()
@@ -123,7 +126,7 @@ async def _exclude(
     *,
     authorize: Callable[[], Awaitable[bool]] = _yes,
 ) -> dict[str, Any]:
-    return await caller.core.service.async_set_manual_mode(
+    return await caller.core.service.manual.async_set_manual_mode(
         "lovelace",
         "light.static",
         "excluded",
@@ -142,7 +145,7 @@ async def test_dependency_only_refresh_changes_review_basis_and_preserves_raw_so
     assert (await _report(caller.core.admin, read=["light.static"]))["accepted"] == 1
     await owner.async_refresh()
     before, finding = await caller.finding()
-    exclusion = owner.manual_exclusion_confirmation(before, "light.static")
+    exclusion = owner.manual.manual_exclusion_confirmation(before, "light.static")
     assert exclusion is not None
     assert before["raw_observations"]["ids"]
 
@@ -164,16 +167,20 @@ async def test_dependency_only_refresh_changes_review_basis_and_preserves_raw_so
     assert changed == await caller.disk()
 
     with pytest.raises(
-        documents.ManualEditError, match="exclusion_confirmation_required"
+        entity_filter_seed_schema.ManualEditError,
+        match="exclusion_confirmation_required",
     ):
         await _exclude(caller, changed, exclusion)
     with pytest.raises(
-        documents.ManualEditError, match="acceptance_confirmation_required"
+        entity_filter_seed_schema.ManualEditError,
+        match="acceptance_confirmation_required",
     ):
         await _action(owner, changed, finding, "accept")
     assert await caller.disk() == changed
 
-    fresh_exclusion = owner.manual_exclusion_confirmation(changed, "light.static")
+    fresh_exclusion = owner.manual.manual_exclusion_confirmation(
+        changed, "light.static"
+    )
     assert fresh_exclusion is not None and fresh_exclusion != exclusion
     assert (
         current_finding["acceptance_confirmation"] != finding["acceptance_confirmation"]
@@ -198,13 +205,15 @@ async def test_manual_action_reloads_external_basis_before_accepting_old_review(
 ) -> None:
     caller, owner = dependency, dependency.core.service
     before, finding = await caller.finding()
-    exclusion = owner.manual_exclusion_confirmation(before, "light.static")
+    exclusion = owner.manual.manual_exclusion_confirmation(before, "light.static")
     assert exclusion is not None
     disk = await caller.disk()
     caller.replace(_definitions("D"))
     # No refresh or change callback: this action's own source reload must detect
     # changed external inputs even though saved Core source and STATIC match.
-    with pytest.raises(documents.ManualEditError, match="analysis_unavailable"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="analysis_unavailable"
+    ):
         if action == "exclude":
             await _exclude(caller, before, exclusion)
         else:
@@ -218,7 +227,7 @@ async def test_unavailable_external_input_preserves_last_good_and_manual_attribu
 ) -> None:
     caller, owner = dependency, dependency.core.service
     before, finding = await caller.finding()
-    token = owner.manual_exclusion_confirmation(before, "light.static")
+    token = owner.manual.manual_exclusion_confirmation(before, "light.static")
     assert token is not None
     await _exclude(caller, before, token)
     edited, finding = await caller.finding()
@@ -228,7 +237,7 @@ async def test_unavailable_external_input_preserves_last_good_and_manual_attribu
     await owner.async_refresh()
     failed = await caller.document()
     assert failed["analysis_available"] is False
-    assert owner.manual_exclusion_confirmation(failed, "light.static") is None
+    assert owner.manual.manual_exclusion_confirmation(failed, "light.static") is None
     _, failed_finding = await caller.finding()
     assert "acceptance_confirmation" not in failed_finding
     for field in (
@@ -322,7 +331,7 @@ async def test_result_with_different_dependency_cannot_publish_fresh_static(
     assert failed["analysis_available"] is False
     for field in ("static", "source_hash", "source_revision", "source_binding"):
         assert failed[field] == before[field], field
-    assert owner.manual_exclusion_confirmation(failed, "light.static") is None
+    assert owner.manual.manual_exclusion_confirmation(failed, "light.static") is None
     _, finding = await caller.finding()
     assert "acceptance_confirmation" not in finding
     assert failed == await caller.disk()
@@ -333,7 +342,7 @@ async def test_resource_change_during_authorization_refuses_old_exclusion(
 ) -> None:
     caller, owner = dependency, dependency.core.service
     before = await caller.document()
-    token = owner.manual_exclusion_confirmation(before, "light.static")
+    token = owner.manual.manual_exclusion_confirmation(before, "light.static")
     assert token is not None
     entered, release = asyncio.Event(), asyncio.Event()
 
@@ -352,15 +361,22 @@ async def test_resource_change_during_authorization_refuses_old_exclusion(
         await resources.async_create_item(
             {"res_type": "module", "url": "/local/dependency-fixture.js"}
         )
-        assert owner.manual_exclusion_confirmation(before, "light.static") is None
+        assert (
+            owner.manual.manual_exclusion_confirmation(before, "light.static") is None
+        )
         release.set()
-        with pytest.raises(documents.ManualEditError, match="analysis_unavailable"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="analysis_unavailable"
+        ):
             await asyncio.wait_for(task, 3)
         assert await caller.disk() == before
         assert await caller.document() == before
         await owner.async_refresh()
         current = await caller.document()
-        assert owner.manual_exclusion_confirmation(current, "light.static") is not None
+        assert (
+            owner.manual.manual_exclusion_confirmation(current, "light.static")
+            is not None
+        )
         assert current["exclusions"] == []
         assert current["source_hash"] != before["source_hash"]
     finally:

@@ -374,7 +374,7 @@ async def test_context_invalidated_during_final_authorization_does_not_clear(
     current = await _get(client)
     before = await service.async_get_document("lovelace")
     entered, release = asyncio.Event(), asyncio.Event()
-    original = service.async_clear_observed
+    original = service.manual.async_clear_observed
 
     async def held(dashboard: str, **kwargs: Any) -> dict[str, Any]:
         authorize = kwargs["authorize"]
@@ -387,7 +387,7 @@ async def test_context_invalidated_during_final_authorization_does_not_clear(
         kwargs["authorize"] = final_authorize
         return await original(dashboard, **kwargs)
 
-    monkeypatch.setattr(service, "async_clear_observed", held)
+    monkeypatch.setattr(service.manual, "async_clear_observed", held)
     request = asyncio.create_task(
         _request(client, "clear_observed", **_payload(current))
     )
@@ -416,7 +416,7 @@ async def test_real_delete_recreate_during_final_authorization_keeps_old_evidenc
     before = await service.async_get_document(PATH)
     other_admin = await hass_ws_client(hass)
     entered, release = asyncio.Event(), asyncio.Event()
-    original = service.async_clear_observed
+    original = service.manual.async_clear_observed
 
     async def held(dashboard: str, **kwargs: Any) -> dict[str, Any]:
         authorize = kwargs["authorize"]
@@ -429,7 +429,7 @@ async def test_real_delete_recreate_during_final_authorization_keeps_old_evidenc
         kwargs["authorize"] = final_authorize
         return await original(dashboard, **kwargs)
 
-    monkeypatch.setattr(service, "async_clear_observed", held)
+    monkeypatch.setattr(service.manual, "async_clear_observed", held)
     request = asyncio.create_task(
         _request(client, "clear_observed", **_payload(current))
     )

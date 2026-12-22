@@ -14,6 +14,7 @@ from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_admin as admin_api
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.entity_filter_analyzer import MAX_ENTITY_IDS
 from tests.test_entity_filter_admin import WsFactory, _request, _success
@@ -48,7 +49,7 @@ async def _owner_bulk(
     owner: Any, entity_ids: list[str], mode: str, **changes: Any
 ) -> dict[str, Any]:
     current = await owner.async_get_document("lovelace")
-    return await owner.async_set_manual_modes(
+    return await owner.manual.async_set_manual_modes(
         "lovelace",
         entity_ids,
         mode,
@@ -231,7 +232,9 @@ async def test_unknown_id_after_authorization_refuses_the_whole_edit(
         er.async_get(hass).async_remove(known[-1])
         return True
 
-    with pytest.raises(documents.ManualEditError, match="unknown_entity"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="unknown_entity"
+    ):
         await _owner_bulk(service, known, "pinned", authorize=remove_last)
     assert await service.async_get_document("lovelace") == before
 
@@ -344,7 +347,7 @@ async def test_named_static_id_needs_its_token_even_when_already_excluded(
     """set_mode needs the token for an excluded static ID, and so does bulk."""
     current = await service.async_get_document("lovelace")
     async with service.lock:
-        token = service.manual_exclusion_confirmation(current, "light.first")
+        token = service.manual.manual_exclusion_confirmation(current, "light.first")
     await _owner_bulk(
         service,
         ["light.first"],
@@ -353,7 +356,7 @@ async def test_named_static_id_needs_its_token_even_when_already_excluded(
     )
     before = await service.async_get_document("lovelace")
     for edit in (
-        lambda: service.async_set_manual_mode(
+        lambda: service.manual.async_set_manual_mode(
             "lovelace",
             "light.first",
             "excluded",
@@ -365,7 +368,8 @@ async def test_named_static_id_needs_its_token_even_when_already_excluded(
         lambda: _owner_bulk(service, ["light.first", "light.second"], "excluded"),
     ):
         with pytest.raises(
-            documents.ManualEditError, match="exclusion_confirmation_required"
+            entity_filter_seed_schema.ManualEditError,
+            match="exclusion_confirmation_required",
         ):
             await edit()
     assert await service.async_get_document("lovelace") == before
@@ -378,7 +382,8 @@ async def test_bulk_exclusion_never_activates_dormant_intent(
     before = await restored.async_get_document("lovelace")
     assert before["inactive_exclusions"] == {"light.second": HISTORICAL}
     with pytest.raises(
-        documents.ManualEditError, match="inactive_confirmation_required"
+        entity_filter_seed_schema.ManualEditError,
+        match="inactive_confirmation_required",
     ):
         await _owner_bulk(restored, ["light.second"], "excluded")
     assert await restored.async_get_document("lovelace") == before
@@ -426,7 +431,7 @@ async def test_id_count_is_bounded_by_the_document_entity_limit(
     assert at["result"]["skipped"] == MAX_ENTITY_IDS
     assert at["result"]["changed"] == 0
     service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
-    with pytest.raises(documents.ManualEditError, match="invalid_edit"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="invalid_edit"):
         await _owner_bulk(service, ids, "pinned")
 
 

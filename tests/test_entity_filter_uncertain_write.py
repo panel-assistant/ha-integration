@@ -16,6 +16,7 @@ from homeassistant.helpers import storage
 from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from tests.test_entity_filter_documents import _dashboard
 from tests.test_entity_filter_documents import hass_storage as hass_storage
 from tests.test_entity_filter_documents import service as service
@@ -157,7 +158,7 @@ async def test_cancelled_committed_edit_survives_failed_confirmation_and_stale_e
     assert durable["pins"] == ["light.second"]
     assert durable["edit_revision"] == before["edit_revision"] + 1
     assert durable["manual_entries"]["light.second"]["actor"] == "independent-admin"
-    assert isinstance(outcomes[1], documents.ManualEditError)
+    assert isinstance(outcomes[1], entity_filter_seed_schema.ManualEditError)
     assert outcomes[1].code in {"conflict", "storage_error"}
     assert live == durable
     # Loading a new owner retains the durable facts as last-good until refresh.
@@ -311,11 +312,11 @@ async def test_persistent_confirmation_failure_fences_writers_until_validated_re
         )
     )
     assert controls["count"] >= 2
-    assert isinstance(competing_result, documents.ManualEditError)
+    assert isinstance(competing_result, entity_filter_seed_schema.ManualEditError)
     assert competing_result.code == "storage_error"
     assert isinstance(refresh_result, (OSError, HomeAssistantError))
     assert isinstance(replacement_result, (OSError, HomeAssistantError))
-    assert isinstance(old_retry_result, documents.ManualEditError)
+    assert isinstance(old_retry_result, entity_filter_seed_schema.ManualEditError)
     assert old_retry_result.code == "storage_error"
     assert (
         after_competitor
@@ -329,11 +330,13 @@ async def test_persistent_confirmation_failure_fences_writers_until_validated_re
     assert recovered_document["analysis_available"] is False
     assert recovered_document == {**committed, "analysis_available": False}
     assert isinstance(missing_index_result, OSError)
-    assert isinstance(old_after_missing_index, documents.ManualEditError)
+    assert isinstance(
+        old_after_missing_index, entity_filter_seed_schema.ManualEditError
+    )
     assert old_after_missing_index.code == "storage_error"
-    assert isinstance(old_after_recovery, documents.ManualEditError)
+    assert isinstance(old_after_recovery, entity_filter_seed_schema.ManualEditError)
     assert old_after_recovery.code in {"storage_error", "conflict"}
-    assert isinstance(recovered_stale, documents.ManualEditError)
+    assert isinstance(recovered_stale, entity_filter_seed_schema.ManualEditError)
     assert recovered_stale.code == "conflict"
     assert isinstance(next_edit, dict) and next_edit["changed"]
     assert next_edit["edit_revision"] == committed["edit_revision"] + 1
@@ -384,7 +387,7 @@ async def test_uncertain_retirement_key_blocks_other_writes_until_reload(
         async def authorized() -> bool:
             return True
 
-        return await owner.async_set_manual_mode(
+        return await owner.manual.async_set_manual_mode(
             "lovelace",
             "sensor.destination",
             "pinned",
@@ -446,11 +449,11 @@ async def test_uncertain_retirement_key_blocks_other_writes_until_reload(
     )
     assert controls["count"] >= 2
     assert isinstance(first_result, (OSError, HomeAssistantError))
-    assert isinstance(unrelated_result, documents.ManualEditError)
+    assert isinstance(unrelated_result, entity_filter_seed_schema.ManualEditError)
     assert unrelated_result.code == "storage_error"
     assert isinstance(retry_result, (OSError, HomeAssistantError))
     assert isinstance(replacement_result, (OSError, HomeAssistantError))
-    assert isinstance(second_manual_result, documents.ManualEditError)
+    assert isinstance(second_manual_result, entity_filter_seed_schema.ManualEditError)
     assert second_manual_result.code == "storage_error"
     assert active_bytes == after_first_active == after_retry_active
     assert default_bytes == after_unrelated == after_failed_replacement

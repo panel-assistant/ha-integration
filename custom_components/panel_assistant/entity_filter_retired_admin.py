@@ -27,13 +27,10 @@ from .entity_filter_admin_pages import (
     _integer,
     _page,
 )
-from .entity_filter_documents import (
-    DATA_DOCUMENTS,
-    EntityFilterDocuments,
-    retired_catalogue_snapshot,
-    retired_snapshot,
-)
+from .entity_filter_documents import EntityFilterDocuments
+from .entity_filter_retirement import retired_catalogue_snapshot, retired_snapshot
 from .entity_filter_seed_schema import ManualEditError
+from .entity_filter_store import DATA_DOCUMENTS
 
 _PREFIX = "panel_assistant/entity_filter/document/retired/"
 _DATA_REGISTERED = "entity_filter_retired_admin_registered"
@@ -119,7 +116,7 @@ async def _handle(
         else:
             try:
                 if action == "remove":
-                    result = await service.async_remove_retired(
+                    result = await service.retirement.async_remove_retired(
                         msg["dashboard"],
                         msg["retired_incarnation"],
                         retired_snapshot=msg["retired_snapshot"],
@@ -128,7 +125,7 @@ async def _handle(
                     )
                     result |= {"stored": True, "serving": False}
                 elif action == "adopt_pins":
-                    result = await service.async_adopt_retired_pins(
+                    result = await service.retirement.async_adopt_retired_pins(
                         msg["dashboard"],
                         msg["retired_incarnation"],
                         retired_snapshot=msg["retired_snapshot"],
@@ -141,9 +138,9 @@ async def _handle(
                 else:
                     async with service.lock:
                         if action == "list":
-                            snapshot = await service.async_list_retired()
+                            snapshot = await service.retirement.async_list_retired()
                         else:
-                            snapshot = await service.async_get_retired(
+                            snapshot = await service.retirement.async_get_retired(
                                 msg["dashboard"], msg["retired_incarnation"]
                             )
                     project = _list_page if action == "list" else _archive_page

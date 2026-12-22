@@ -89,7 +89,7 @@ async def test_filtered_panel_receives_newly_eligible_dynamic_member(
     await _save(hass, _dynamic_config(), _DASHBOARD)
     initial_static = sorted((_FIRST, _DENIED))
     document = await _wait_static(hass, panel.service, _DASHBOARD, initial_static)
-    await panel.service.async_set_manual_mode(
+    await panel.service.manual.async_set_manual_mode(
         _DASHBOARD,
         _CENTRAL,
         "pinned",

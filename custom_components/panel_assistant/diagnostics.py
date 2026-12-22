@@ -21,9 +21,9 @@ from .const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
-from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_observations import native_filter_transport_selected
 from .entity_filter_shadow import async_collect_shadow
+from .entity_filter_store import DATA_DOCUMENTS
 from .panel_storage import async_get_panel_storage
 from .presence_sources import DATA_PRESENCE, PresenceSources
 from .repairs_restart import restart_pending

@@ -57,8 +57,9 @@ from .embed import (
     panel_state,
 )
 from .entity_filter_admin import async_setup_filter_admin
-from .entity_filter_documents import DATA_DOCUMENTS, async_setup_filter_documents
+from .entity_filter_documents import async_setup_filter_documents
 from .entity_filter_runtime import async_setup_filter_runtime
+from .entity_filter_store import DATA_DOCUMENTS
 from .entry_issues import async_delete_entry_issues, async_reconcile_issues
 from .feed_coordinator import CONF_BUILD_FEED, BuildFeedCoordinator
 from .frontend_floor import async_load_modern_floor

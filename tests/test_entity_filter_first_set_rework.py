@@ -8,6 +8,7 @@ from homeassistant.helpers import instance_id
 from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from custom_components.panel_assistant.entity_filter_handover import (
     PanelHandoverPreparation,
 )
@@ -419,7 +420,7 @@ async def test_legacy_shared_pin_requires_observed_owner_edit_before_both_withdr
             stream="held",
             custody_hash="c" * 64,
         )
-        with pytest.raises(documents.LegacyPinOwnershipError) as held:
+        with pytest.raises(entity_filter_seed_schema.LegacyPinOwnershipError) as held:
             await _seed(peer.hass, peer.native, withdrawal)
         assert held.value.owner_entry_ids == (other.entry.entry_id,)
         after_hold, stored = await _document_and_store(peer)

@@ -74,7 +74,10 @@ async def test_retirement_preserves_attributed_intent_after_recovery(
     await service.async_refresh()
     disk_index = await index.async_load()
     assert sum(row["storage_key"] == archive.key for row in disk_index["retired"]) == 1
-    assert sum(row["storage_key"] == archive.key for row in service.retired) == 1
+    assert (
+        sum(row["storage_key"] == archive.key for row in service.retirement.retired)
+        == 1
+    )
     assert await service.async_get_document(dashboard) is None
     assert await active.async_load() is None
     retained = await archive.async_load()

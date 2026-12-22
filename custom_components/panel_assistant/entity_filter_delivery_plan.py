@@ -12,10 +12,10 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .entity_filter_consumption import ConsumptionReceipt
 from .entity_filter_document_schema import SCOPE_LIMIT
-from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_evidence import dashboard_metadata
 from .entity_filter_shadow import filter_hash
 from .entity_filter_source import SOURCE_IDENTITY_VERSION
+from .entity_filter_store import DATA_DOCUMENTS
 from .lovelace_adapter import AnalysisUnavailable
 from .transport_sessions import DATA_TRANSPORT, async_get_sessions
 

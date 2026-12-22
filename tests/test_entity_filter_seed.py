@@ -17,6 +17,10 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import entity_filter_document_schema as schema
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import (
+    entity_filter_seed_schema,
+    entity_filter_seeds,
+)
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests.test_entity_filter_documents import _config, _save, _settle
@@ -45,7 +49,7 @@ async def _ready(hass: HomeAssistant, peer: ShadowPeer, user: Any) -> None:
 def _panel(hass: HomeAssistant, peer: ShadowPeer, **changes: Any) -> Any:
     session = async_get_sessions(hass).get(peer.entry.entry_id)
     assert session is not None
-    return documents.SeedPanelSnapshot(
+    return entity_filter_seed_schema.SeedPanelSnapshot(
         entry_id=peer.entry.entry_id,
         session=session,
         token=session.token,
@@ -81,9 +85,9 @@ async def _arguments(service: Any, inventory: Any, **changes: Any) -> dict[str, 
 async def _seed(
     hass: HomeAssistant, peer: ShadowPeer, snapshot: Any, **changes: Any
 ) -> Any:
-    inventory = documents.SeedInventory((snapshot,))
+    inventory = entity_filter_seed_schema.SeedInventory((snapshot,))
     args = await _arguments(peer.service, inventory, **changes)
-    return await peer.service.async_seed_panel(
+    return await peer.service.seeds.async_seed_panel(
         "lovelace", peer.entry.entry_id, inventory, **args
     )
 
@@ -108,10 +112,10 @@ async def _edit(service: Any, entity_id: str, mode: str) -> dict[str, Any]:
     kwargs: dict[str, Any] = {}
     if mode == "excluded":
         async with service.lock:
-            proof = service.manual_exclusion_confirmation(current, entity_id)
+            proof = service.manual.manual_exclusion_confirmation(current, entity_id)
         if proof is not None:
             kwargs["exclusion_confirmation"] = proof
-    return await service.async_set_manual_mode(
+    return await service.manual.async_set_manual_mode(
         "lovelace",
         entity_id,
         mode,
@@ -175,9 +179,9 @@ async def test_filtered_baseline_orphan_intent_and_noop_retry_survive_actual_rel
         lambda: hints.append(True), lambda: None
     )
     try:
-        inventory = documents.SeedInventory((snapshot,))
+        inventory = entity_filter_seed_schema.SeedInventory((snapshot,))
         original_args = await _arguments(peer.service, inventory)
-        result = await peer.service.async_seed_panel(
+        result = await peer.service.seeds.async_seed_panel(
             "lovelace", peer.entry.entry_id, inventory, **original_args
         )
         after = await peer.service.async_get_document("lovelace")
@@ -207,8 +211,8 @@ async def test_filtered_baseline_orphan_intent_and_noop_retry_survive_actual_rel
         assert hints == [True]
         path = Path(hass.config.path(".storage", documents.storage_key("lovelace")))
         durable_bytes = await hass.async_add_executor_job(path.read_bytes)
-        with pytest.raises(documents.ManualEditError, match="conflict"):
-            await peer.service.async_seed_panel(
+        with pytest.raises(entity_filter_seed_schema.ManualEditError, match="conflict"):
+            await peer.service.seeds.async_seed_panel(
                 "lovelace", peer.entry.entry_id, inventory, **original_args
             )
         saves = []
@@ -334,7 +338,7 @@ async def test_imported_group_ack_is_unknown_attributed_and_restore_does_not_res
     await _settle(hass)
     before = await peer.service.async_get_document("lovelace")
     async with peer.service.lock:
-        rows = peer.service.finding_rows(before)
+        rows = peer.service.manual.finding_rows(before)
     finding = next(row for row in rows if row["type"] == "runtime_coverage")
     snapshot = _panel(
         hass,
@@ -347,12 +351,14 @@ async def test_imported_group_ack_is_unknown_attributed_and_restore_does_not_res
     seeded = await peer.service.async_get_document("lovelace")
     async with peer.service.lock:
         row = next(
-            r for r in peer.service.finding_rows(seeded) if r["id"] == finding["id"]
+            r
+            for r in peer.service.manual.finding_rows(seeded)
+            if r["id"] == finding["id"]
         )
     assert row["acknowledged"] is True and row["accepted"] is False
     assert row["acknowledgement"] == {"actor": None, "at": None}
     assert seeded["finding_acknowledgements"] == {}
-    await peer.service.async_set_finding_action(
+    await peer.service.manual.async_set_finding_action(
         "lovelace",
         row["id"],
         "restore",
@@ -365,7 +371,9 @@ async def test_imported_group_ack_is_unknown_attributed_and_restore_does_not_res
     after = await peer.service.async_get_document("lovelace")
     async with peer.service.lock:
         row = next(
-            r for r in peer.service.finding_rows(after) if r["id"] == finding["id"]
+            r
+            for r in peer.service.manual.finding_rows(after)
+            if r["id"] == finding["id"]
         )
     assert row["acknowledged"] is False
     assert after["static"] == before["static"]
@@ -390,7 +398,9 @@ async def test_uncommandable_target_never_seeds_manual_or_baseline(
 ) -> None:
     await _ready(hass, peer, hass_read_only_user)
     before = await peer.service.async_get_document("lovelace")
-    with pytest.raises(documents.ManualEditError, match="not_commandable"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="not_commandable"
+    ):
         await _seed(
             hass,
             peer,
@@ -423,7 +433,7 @@ async def test_denied_ids_refuse_whole_transaction_including_orphan_flags(
         else (),
     )
     before = await peer.service.async_get_document("lovelace")
-    with pytest.raises(documents.ManualEditError, match="unauthorized"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="unauthorized"):
         await _seed(hass, peer, snapshot)
     assert (
         await peer.service.async_get_document("lovelace") == before == await _disk(hass)
@@ -459,7 +469,7 @@ async def test_final_authorization_rechecks_actual_custody_before_any_seed_publi
         await peer.service.async_set_panel_scope("unavailable-peer", "lovelace", None)
         await _settle(hass)
     snapshot = _panel(hass, peer)
-    inventory = documents.SeedInventory((snapshot,))
+    inventory = entity_filter_seed_schema.SeedInventory((snapshot,))
     entered, release = asyncio.Event(), asyncio.Event()
 
     async def held() -> bool:
@@ -469,7 +479,7 @@ async def test_final_authorization_rechecks_actual_custody_before_any_seed_publi
 
     args = await _arguments(peer.service, inventory, authorize=held)
     call = asyncio.create_task(
-        peer.service.async_seed_panel(
+        peer.service.seeds.async_seed_panel(
             "lovelace", peer.entry.entry_id, inventory, **args
         )
     )
@@ -514,7 +524,7 @@ async def test_final_authorization_rechecks_actual_custody_before_any_seed_publi
             assert "unavailable-peer" not in peer.service.panels
         expected = await peer.service.async_get_document("lovelace")
         release.set()
-        with pytest.raises(documents.ManualEditError):
+        with pytest.raises(entity_filter_seed_schema.ManualEditError):
             await asyncio.wait_for(call, 5)
         after = await peer.service.async_get_document("lovelace")
         assert after == expected and after["seeded"] == []
@@ -557,12 +567,12 @@ async def test_final_authentication_await_cannot_outlive_native_custody_authoriz
         return native_current
 
     snapshot = _panel(hass, peer)
-    inventory = documents.SeedInventory((snapshot,))
+    inventory = entity_filter_seed_schema.SeedInventory((snapshot,))
     args = await _arguments(peer.service, inventory, authorize=authorize_native)
     before = await peer.service.async_get_document("lovelace")
     monkeypatch.setattr(hass.auth, "async_get_user", held_auth)
     call = asyncio.create_task(
-        peer.service.async_seed_panel(
+        peer.service.seeds.async_seed_panel(
             "lovelace", peer.entry.entry_id, inventory, **args
         )
     )
@@ -572,7 +582,9 @@ async def test_final_authentication_await_cannot_outlive_native_custody_authoriz
         # The actual authentication read yielded while the caller's capture changed.
         native_current = False
         release.set()
-        with pytest.raises(documents.ManualEditError, match="unauthorized"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="unauthorized"
+        ):
             await asyncio.wait_for(call, 5)
         assert authorized and authorized[-1] is False
         assert await peer.service.async_get_document("lovelace") == before
@@ -643,7 +655,9 @@ async def test_matching_central_acceptance_precedes_imported_group_acknowledgeme
     assert after.get("imported_finding_acknowledgements", {}) == {}
     async with peer.service.lock:
         row = next(
-            r for r in peer.service.finding_rows(after) if r["id"] == finding["id"]
+            r
+            for r in peer.service.manual.finding_rows(after)
+            if r["id"] == finding["id"]
         )
     assert row["accepted"] is True and row["acknowledged"] is False
     assert row["acceptance"]["actor"] == "finding-admin"
@@ -689,7 +703,9 @@ async def test_central_restore_survives_seed_cohort_that_forgot_group_provenance
     after = await peer.service.async_get_document("lovelace")
     async with peer.service.lock:
         row = next(
-            r for r in peer.service.finding_rows(after) if r["id"] == finding["id"]
+            r
+            for r in peer.service.manual.finding_rows(after)
+            if r["id"] == finding["id"]
         )
     assert row["acknowledged"] is False and row["accepted"] is False
     assert after.get("imported_finding_acknowledgements", {}) == {}
@@ -698,7 +714,7 @@ async def test_central_restore_survives_seed_cohort_that_forgot_group_provenance
     current = await restored.async_get_document("lovelace")
     async with restored.lock:
         row = next(
-            r for r in restored.finding_rows(current) if r["id"] == finding["id"]
+            r for r in restored.manual.finding_rows(current) if r["id"] == finding["id"]
         )
     assert row["acknowledged"] is False and row["accepted"] is False
 
@@ -730,20 +746,22 @@ async def test_partial_peers_keep_baseline_and_pins_but_never_active_exclusions(
         if coverage in {"offline", "stale"}:
             await second.panel.client.close()
             await hass.async_block_till_done()
-        inventory = documents.SeedInventory(
+        inventory = entity_filter_seed_schema.SeedInventory(
             (target, other) if coverage in {"complete", "stale"} else (target,)
         )
         before = await peer.service.async_get_document("lovelace")
         args = await _arguments(peer.service, inventory)
         if coverage == "stale":
-            with pytest.raises(documents.ManualEditError, match="inventory_changed"):
-                await peer.service.async_seed_panel(
+            with pytest.raises(
+                entity_filter_seed_schema.ManualEditError, match="inventory_changed"
+            ):
+                await peer.service.seeds.async_seed_panel(
                     "lovelace", peer.entry.entry_id, inventory, **args
                 )
             assert await peer.service.async_get_document("lovelace") == before
             assert await _disk(hass) == before
             return
-        result = await peer.service.async_seed_panel(
+        result = await peer.service.seeds.async_seed_panel(
             "lovelace", peer.entry.entry_id, inventory, **args
         )
         after = await peer.service.async_get_document("lovelace")
@@ -805,21 +823,25 @@ async def test_unreadable_peer_default_home_is_incomplete_and_never_authenticate
             ),
         )
         other = _panel(hass, second, subscribed=())
-        inventory = documents.SeedInventory((target, other) if supplied else (target,))
+        inventory = entity_filter_seed_schema.SeedInventory(
+            (target, other) if supplied else (target,)
+        )
         args = await _arguments(peer.service, inventory)
         before = await peer.service.async_get_document("lovelace")
         monkeypatch.setattr(
             storage, "async_system_store", AsyncMock(side_effect=error("unreadable"))
         )
         if supplied:
-            with pytest.raises(documents.ManualEditError, match="inventory_changed"):
-                await peer.service.async_seed_panel(
+            with pytest.raises(
+                entity_filter_seed_schema.ManualEditError, match="inventory_changed"
+            ):
+                await peer.service.seeds.async_seed_panel(
                     "lovelace", peer.entry.entry_id, inventory, **args
                 )
             assert await peer.service.async_get_document("lovelace") == before
             assert await _disk(hass) == before
             return
-        await peer.service.async_seed_panel(
+        await peer.service.seeds.async_seed_panel(
             "lovelace", peer.entry.entry_id, inventory, **args
         )
         after = await peer.service.async_get_document("lovelace")
@@ -857,8 +879,8 @@ async def test_peer_only_change_demotes_earlier_exclusion_and_identical_retry_is
             manual=(documents.SeedManualIntent("sensor.exclude", False, True),),
         )
         other = _panel(hass, second, subscribed=())
-        original = documents.SeedInventory((target, other))
-        await peer.service.async_seed_panel(
+        original = entity_filter_seed_schema.SeedInventory((target, other))
+        await peer.service.seeds.async_seed_panel(
             "lovelace",
             peer.entry.entry_id,
             original,
@@ -867,12 +889,12 @@ async def test_peer_only_change_demotes_earlier_exclusion_and_identical_retry_is
         before = await peer.service.async_get_document("lovelace")
         assert before["exclusions"] == ["sensor.exclude"]
         # The target native capture is identical; only peer coverage/data changes.
-        later = documents.SeedInventory(
+        later = entity_filter_seed_schema.SeedInventory(
             (target,)
             if change == "omitted"
             else (target, replace(other, subscribed=("sensor.exclude",)))
         )
-        result = await peer.service.async_seed_panel(
+        result = await peer.service.seeds.async_seed_panel(
             "lovelace",
             peer.entry.entry_id,
             later,
@@ -897,7 +919,7 @@ async def test_peer_only_change_demotes_earlier_exclusion_and_identical_retry_is
             await public_save(store, data)
 
         monkeypatch.setattr(Store, "async_save", record_save)
-        retry = await peer.service.async_seed_panel(
+        retry = await peer.service.seeds.async_seed_panel(
             "lovelace",
             peer.entry.entry_id,
             later,
@@ -943,9 +965,9 @@ async def test_complete_peer_custody_blocks_unsafe_imported_exclusion(
             else (),
             stream=other if other in {"unfiltered", "held"} else "filtered",
         )
-        inventory = documents.SeedInventory((target, contradiction))
+        inventory = entity_filter_seed_schema.SeedInventory((target, contradiction))
         args = await _arguments(peer.service, inventory)
-        await peer.service.async_seed_panel(
+        await peer.service.seeds.async_seed_panel(
             "lovelace", peer.entry.entry_id, inventory, **args
         )
         current = await peer.service.async_get_document("lovelace")
@@ -1010,13 +1032,13 @@ async def test_legacy_central_rename_into_imported_orphan_keeps_central_exclusio
         hass, peer, hass_read_only_user, hass_ws_client, hass_read_only_access_token
     )
     try:
-        inventory = documents.SeedInventory(
+        inventory = entity_filter_seed_schema.SeedInventory(
             (
                 replace(snapshot, custody_hash="b" * 64),
                 _panel(hass, second, subscribed=(new,)),
             )
         )
-        await peer.service.async_seed_panel(
+        await peer.service.seeds.async_seed_panel(
             "lovelace",
             peer.entry.entry_id,
             inventory,
@@ -1075,8 +1097,8 @@ async def test_renamed_imported_exclusion_is_demoted_on_later_peer_conflict(
             manual=(documents.SeedManualIntent(new, False, True),),
         )
         other = _panel(hass, second, subscribed=(new,))
-        inventory = documents.SeedInventory((target, other))
-        await peer.service.async_seed_panel(
+        inventory = entity_filter_seed_schema.SeedInventory((target, other))
+        await peer.service.seeds.async_seed_panel(
             "lovelace",
             peer.entry.entry_id,
             inventory,
@@ -1114,8 +1136,8 @@ async def test_later_target_baseline_demotes_an_earlier_peer_imported_exclusion(
             manual=(documents.SeedManualIntent("sensor.shared", False, True),),
         )
         other = _panel(hass, second, subscribed=())
-        initial = documents.SeedInventory((original, other))
-        await peer.service.async_seed_panel(
+        initial = entity_filter_seed_schema.SeedInventory((original, other))
+        await peer.service.seeds.async_seed_panel(
             "lovelace",
             peer.entry.entry_id,
             initial,
@@ -1124,13 +1146,13 @@ async def test_later_target_baseline_demotes_an_earlier_peer_imported_exclusion(
         assert (await peer.service.async_get_document("lovelace"))["exclusions"] == [
             "sensor.shared"
         ]
-        later = documents.SeedInventory(
+        later = entity_filter_seed_schema.SeedInventory(
             (
                 original,
                 replace(other, custody_hash="b" * 64, subscribed=("sensor.shared",)),
             )
         )
-        await peer.service.async_seed_panel(
+        await peer.service.seeds.async_seed_panel(
             "lovelace",
             second.entry.entry_id,
             later,
@@ -1181,7 +1203,7 @@ async def test_malformed_or_stale_seed_refuses_without_document_mutation(
         panel = replace(panel, custody_hash="not-a-native-input-digest")
     elif case == "bool_flag":
         panel = replace(panel, filtering_enabled=1)
-    inventory = documents.SeedInventory(
+    inventory = entity_filter_seed_schema.SeedInventory(
         (panel, panel) if case == "duplicate_panels" else (panel,)
     )
     args = await _arguments(peer.service, inventory)
@@ -1190,8 +1212,8 @@ async def test_malformed_or_stale_seed_refuses_without_document_mutation(
     elif case == "stale_counter":
         args["edit_revision"] += 1
     before = await peer.service.async_get_document("lovelace")
-    with pytest.raises(documents.ManualEditError, match=code):
-        await peer.service.async_seed_panel(
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match=code):
+        await peer.service.seeds.async_seed_panel(
             "lovelace", peer.entry.entry_id, inventory, **args
         )
     assert await peer.service.async_get_document("lovelace") == before
@@ -1275,7 +1297,9 @@ async def test_new_accepted_connection_with_reused_token_is_a_reseed_not_a_retry
         assert snapshot.token == first.token
         assert snapshot.session is not first.session
         assert snapshot.connection is not first.connection
-        with pytest.raises(documents.ManualEditError, match="inventory_changed"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="inventory_changed"
+        ):
             await _seed(hass, peer, first)
         result = await _seed(hass, peer, snapshot)
         after = await peer.service.async_get_document("lovelace")
@@ -1296,7 +1320,7 @@ async def test_aggregate_input_limit_refuses_before_any_store_call(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     await _ready(hass, peer, hass_read_only_user)
-    monkeypatch.setattr(documents, "MAX_ENTITY_IDS", 2)
+    monkeypatch.setattr(entity_filter_seeds, "MAX_ENTITY_IDS", 2)
     monkeypatch.setattr(schema, "MAX_ENTITY_IDS", 2)
     before = await peer.service.async_get_document("lovelace")
     snapshot = _panel(
@@ -1315,7 +1339,7 @@ async def test_aggregate_input_limit_refuses_before_any_store_call(
         await public_save(store, data)
 
     monkeypatch.setattr(Store, "async_save", record_save)
-    with pytest.raises(documents.ManualEditError, match="result_limit"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="result_limit"):
         await _seed(hass, peer, snapshot)
     assert saves == []
     assert await peer.service.async_get_document("lovelace") == before
@@ -1333,7 +1357,9 @@ async def test_real_document_write_failure_publishes_no_seed_or_intent(
     _fail_file_write(
         monkeypatch, hass.config.path(".storage", documents.storage_key("lovelace"))
     )
-    with pytest.raises(documents.ManualEditError, match="storage_error"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="storage_error"
+    ):
         await _seed(
             hass,
             peer,

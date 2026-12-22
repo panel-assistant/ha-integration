@@ -14,6 +14,7 @@ from homeassistant.util.file import WriteError
 
 from custom_components.panel_assistant import entity_filter_document_schema as schema
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from custom_components.panel_assistant.const import DOMAIN
 from tests.test_entity_filter_documents import _config, _save, _settle
 from tests.test_entity_filter_documents import hass_storage as hass_storage
@@ -46,7 +47,7 @@ async def _broad(
     await service.async_refresh(reason="refresh")
     document = await service.async_get_document("lovelace")
     async with service.lock:
-        rows = service.finding_rows(document)
+        rows = service.manual.finding_rows(document)
     finding = next(row for row in rows if row["type"] == "broad_selector")
     assert finding["size"] == 251 and finding["present"]
     assert len(finding["acceptance_confirmation"]) == 64
@@ -61,7 +62,7 @@ async def _action(
     action: str,
     **kwargs: Any,
 ) -> dict[str, Any]:
-    return await service.async_set_finding_action(
+    return await service.manual.async_set_finding_action(
         "lovelace",
         finding["id"],
         action,
@@ -77,7 +78,7 @@ async def _action(
 async def _current(service: Any, fid: str) -> tuple[dict[str, Any], dict[str, Any]]:
     document = await service.async_get_document("lovelace")
     async with service.lock:
-        rows = service.finding_rows(document)
+        rows = service.manual.finding_rows(document)
     return document, next(row for row in rows if row["id"] == fid)
 
 
@@ -135,7 +136,7 @@ async def test_accept_expands_server_members_exclusions_win_and_restore_uses_pro
 ) -> None:
     before, finding = await _broad(hass, service)
     # One exclusion that is not yet in static needs no special static confirmation.
-    await service.async_set_manual_mode(
+    await service.manual.async_set_manual_mode(
         "lovelace",
         "sensor.broad_000",
         "excluded",
@@ -216,12 +217,14 @@ async def test_absent_finding_intent_remains_visible_and_restorable(
     await service.async_refresh(reason="refresh")
     absent, row = await _current(service, finding["id"])
     assert not row["present"] and row["acknowledged"] and row["acceptance_stale"]
-    with pytest.raises(documents.ManualEditError, match="finding_not_acceptable"):
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="finding_not_acceptable"
+    ):
         await _action(service, absent, row, "accept")
     await _action(service, absent, row, "restore")
     current = await service.async_get_document("lovelace")
     assert current["finding_acceptances"] == current["finding_acknowledgements"] == {}
-    assert service.finding_rows(current) == []
+    assert service.manual.finding_rows(current) == []
     assert current == await _disk(hass)
 
 
@@ -268,7 +271,7 @@ async def test_final_authorization_await_cannot_admit_stale_acceptance(
         elif fault == "stop":
             service.async_stop()
         release.set()
-        with pytest.raises(documents.ManualEditError) as refused:
+        with pytest.raises(entity_filter_seed_schema.ManualEditError) as refused:
             await asyncio.wait_for(task, 3)
         assert (
             refused.value.code
@@ -326,7 +329,7 @@ async def test_double_cancel_keeps_confirmed_finding_intent_and_notifies_other_r
             remove()
     current, row = await _current(service, finding["id"])
     assert current == await _disk(hass) and row["accepted"] and hints == [True]
-    with pytest.raises(documents.ManualEditError, match="conflict"):
+    with pytest.raises(entity_filter_seed_schema.ManualEditError, match="conflict"):
         await _action(service, before, finding, "restore")
 
 
@@ -343,7 +346,9 @@ async def test_failed_actual_store_does_not_publish_finding_intent(
     try:
         with monkeypatch.context() as patch:
             patch.setattr(storage, "write_utf8_file_atomic", failed)
-            with pytest.raises(documents.ManualEditError, match="storage_error"):
+            with pytest.raises(
+                entity_filter_seed_schema.ManualEditError, match="storage_error"
+            ):
                 await _action(service, before, finding, "accept")
         assert (
             await service.async_get_document("lovelace") == before == await _disk(hass)
@@ -391,7 +396,9 @@ async def test_finding_metadata_limits_refuse_without_replacing_live_or_disk(
         else:
             patch.setattr(documents, "MAX_ENTITY_IDS", 250)
             patch.setattr(schema, "MAX_ENTITY_IDS", 250)
-        with pytest.raises(documents.ManualEditError, match="result_limit"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="result_limit"
+        ):
             await _action(service, before, finding, "accept")
     assert await service.async_get_document("lovelace") == before == await _disk(hass)
     assert (await _action(service, before, finding, "accept"))["changed"]
@@ -490,6 +497,8 @@ async def test_corrupt_persisted_finding_intent_is_unavailable_after_actual_stor
         assert (
             replacement.diagnostics()["unavailable"]["lovelace"] == "invalid_document"
         )
-        with pytest.raises(documents.ManualEditError, match="not_found"):
+        with pytest.raises(
+            entity_filter_seed_schema.ManualEditError, match="not_found"
+        ):
             await _action(replacement, acknowledged, finding, "restore")
     assert await hass.async_add_executor_job(path.read_bytes) == disk_bytes

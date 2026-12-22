@@ -8,8 +8,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import instance_id
 from homeassistant.helpers.storage import Store
 
-from custom_components.panel_assistant.entity_filter_documents import storage_key
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
+from custom_components.panel_assistant.entity_filter_store import storage_key
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests import test_entity_filter_first_set as first
 from tests import test_entity_filter_first_set_mixed_owner as mixed
@@ -116,7 +116,7 @@ async def test_first_union_uses_current_linked_pin_ownership(
         assert report["success"], report
         if intent == "central":
             document = (await _snapshots(owner))["second-dashboard"]
-            await owner.service.async_set_manual_mode(
+            await owner.service.manual.async_set_manual_mode(
                 "second-dashboard",
                 _PIN,
                 "pinned",

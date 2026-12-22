@@ -303,10 +303,10 @@ async def test_first_offer_keeps_saved_member_used_only_on_second_dashboard(
     else:
         secondary = await peer.service.async_get_document("second-dashboard")
         async with peer.service.lock:
-            confirmed = peer.service.manual_exclusion_confirmation(
+            confirmed = peer.service.manual.manual_exclusion_confirmation(
                 secondary, "sensor.temperature"
             )
-        await peer.service.async_set_manual_mode(
+        await peer.service.manual.async_set_manual_mode(
             "second-dashboard",
             "sensor.temperature",
             "excluded",

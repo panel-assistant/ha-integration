@@ -16,13 +16,13 @@ from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
 from .entity_filter_delivery import FilterApplyOutcome, FilterDeliveryResult
-from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_handover import (
     PanelHandoverPreparation,
     async_prepare_panel_handover,
     async_prepare_server_reconciliation,
 )
 from .entity_filter_reconciliation import PanelFilterReconciler
+from .entity_filter_store import DATA_DOCUMENTS
 from .repairs_entity_filter import EntityFilterConvergenceRepair
 from .transport_sessions import PanelSession
 

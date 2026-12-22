@@ -128,7 +128,7 @@ async def test_remove_strict_schema_rejects_client_authority_and_bad_selectors(
     response = await _call(client, "remove", **(selected | override))
     assert response["error"]["code"] == "invalid_format" and "result" not in response
     assert await _disk(hass, documents.INDEX_KEY) == before
-    assert await _disk(hass, service.retired[0]["storage_key"]) is not None
+    assert await _disk(hass, service.retirement.retired[0]["storage_key"]) is not None
 
 
 @pytest.mark.parametrize(
@@ -167,7 +167,7 @@ async def test_remove_refuses_unselected_or_invalid_source_without_writes(
 ) -> None:
     client, service, archive = await _retired(hass, hass_ws_client, monkeypatch)
     selected = await _selection(client, archive)
-    key = service.retired[0]["storage_key"]
+    key = service.retirement.retired[0]["storage_key"]
     store = Store[dict[str, Any]](hass, 1, key)
     if change == "stale":
         selected["retired_snapshot"] = "0" * 64
@@ -229,7 +229,7 @@ async def test_auth_or_disconnect_during_archive_read_prevents_removal(
     client, service, archive = await _retired(hass, hass_ws_client, monkeypatch)
     selected = await _selection(client, archive)
     index_before = await _disk(hass, documents.INDEX_KEY)
-    key = service.retired[0]["storage_key"]
+    key = service.retirement.retired[0]["storage_key"]
     archive_before = await _disk(hass, key)
     entered, release = asyncio.Event(), asyncio.Event()
     load = Store.async_load
@@ -268,7 +268,7 @@ async def test_revocation_during_final_index_write_suppresses_success_after_remo
 ) -> None:
     client, service, archive = await _retired(hass, hass_ws_client, monkeypatch)
     selected = await _selection(client, archive)
-    key = service.retired[0]["storage_key"]
+    key = service.retirement.retired[0]["storage_key"]
     entered, release = asyncio.Event(), threading.Event()
     index = Store[dict[str, Any]](hass, 1, documents.INDEX_KEY)
     _pause_replacement(
@@ -305,7 +305,7 @@ async def test_pending_removal_is_safe_visible_and_retryable_by_another_admin(
     adoption = await _adoption(client, service, archive)
     catalogue = await _success(client, "list")
     current = await service.async_get_document(_DASHBOARD)
-    key = service.retired[0]["storage_key"]
+    key = service.retirement.retired[0]["storage_key"]
     path = Store[dict[str, Any]](hass, 1, key).path
     unlink = storage.os.unlink
 

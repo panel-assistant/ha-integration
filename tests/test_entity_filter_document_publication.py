@@ -15,6 +15,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from tests.test_entity_filter_documents import _config
 from tests.test_entity_filter_documents import hass_storage as hass_storage
 from tests.test_entity_filter_documents import service as service
@@ -117,7 +118,7 @@ async def test_refused_or_unknown_manual_write_never_announces_success(
                     return builtins.open(filename, *args, **kwargs)
 
                 patch.setattr(storage.json_util, "open", refused_read, raising=False)
-            with pytest.raises(documents.ManualEditError) as refused:
+            with pytest.raises(entity_filter_seed_schema.ManualEditError) as refused:
                 await _edit(service, before)
             assert refused.value.code == "storage_error"
             assert notifications == []
@@ -127,7 +128,7 @@ async def test_refused_or_unknown_manual_write_never_announces_success(
             assert notifications == ["changed"]
         else:
             # Unknown disk outcome stays fenced; retry cannot announce or overwrite.
-            with pytest.raises(documents.ManualEditError) as refused:
+            with pytest.raises(entity_filter_seed_schema.ManualEditError) as refused:
                 await _edit(service, before)
             assert refused.value.code == "storage_error"
             assert notifications == []

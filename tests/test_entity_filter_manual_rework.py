@@ -17,6 +17,7 @@ from homeassistant.util import file as file_util
 from homeassistant.util.file import WriteError
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from tests.test_entity_filter_documents import _dashboard
 from tests.test_entity_filter_manual_conflict import (
     WsFactory,
@@ -124,7 +125,7 @@ async def test_cancelled_refresh_cannot_overwrite_a_later_successful_writer(
 
     async def next_write() -> Any:
         if successor == "manual":
-            return await core.service.async_set_manual_mode(
+            return await core.service.manual.async_set_manual_mode(
                 dashboard,
                 r,
                 "pinned",
@@ -414,7 +415,7 @@ async def test_unindexed_document_cannot_accept_a_manual_pin_before_index_recove
         return True
 
     async def pin() -> dict[str, Any]:
-        return await core.service.async_set_manual_mode(
+        return await core.service.manual.async_set_manual_mode(
             dashboard,
             entity_id,
             "pinned",
@@ -428,7 +429,7 @@ async def test_unindexed_document_cannot_accept_a_manual_pin_before_index_recove
         _fail_file_write(patch, index.path)
         with pytest.raises(OSError):
             await core.service.async_refresh()
-        with pytest.raises(documents.ManualEditError) as refused:
+        with pytest.raises(entity_filter_seed_schema.ManualEditError) as refused:
             await pin()
         assert refused.value.code == "storage_error"
     current = await core.service.async_get_document(dashboard)
@@ -475,7 +476,7 @@ async def test_replacement_load_waits_for_stopped_service_index_commit(
         return True
 
     async def pin(service: Any, actor: str) -> dict[str, Any]:
-        return await service.async_set_manual_mode(
+        return await service.manual.async_set_manual_mode(
             dashboard,
             entity_id,
             "pinned",
@@ -511,7 +512,7 @@ async def test_replacement_load_waits_for_stopped_service_index_commit(
             if replacement is not None:
                 await replacement
     assert replacement_waited
-    assert isinstance(manual_result, documents.ManualEditError)
+    assert isinstance(manual_result, entity_filter_seed_schema.ManualEditError)
     assert manual_result.code == "storage_error"
     restored = await core.service.async_get_document(dashboard)
     assert restored["incarnation"] == before["incarnation"]

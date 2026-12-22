@@ -135,7 +135,7 @@ async def _edit(peer: HandoverPeer, entity_id: str, mode: str) -> None:
     async def authorized() -> bool:
         return True
 
-    await peer.service.async_set_manual_mode(
+    await peer.service.manual.async_set_manual_mode(
         "lovelace",
         entity_id,
         mode,

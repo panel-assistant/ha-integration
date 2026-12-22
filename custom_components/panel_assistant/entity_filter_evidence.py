@@ -254,7 +254,7 @@ async def async_record_observation(
         elif doc["identity"] != metadata["identity"]:
             # Keep manual state until the normal retirement path archives it.
             # Raw evidence cannot affect either incarnation's effective set.
-            documents._retired_contexts.add(dashboard)
+            documents.retirement._retired_contexts.add(dashboard)
         await async_expire_evidence(documents, dt_util.utcnow())
         previous = doc.get("raw_observations")
         all_raw = [

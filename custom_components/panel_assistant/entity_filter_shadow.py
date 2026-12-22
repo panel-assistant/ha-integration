@@ -17,7 +17,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
-from .entity_filter_documents import DATA_DOCUMENTS
+from .entity_filter_store import DATA_DOCUMENTS
 from .transport_sessions import async_get_sessions, async_manage, session_manages
 
 COLLECTION_TIMEOUT = 20.0

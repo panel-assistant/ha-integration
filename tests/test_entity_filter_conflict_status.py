@@ -14,6 +14,7 @@ from homeassistant.helpers import storage
 from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from tests.test_entity_filter_documents import _dashboard
 from tests.test_entity_filter_manual_conflict import (
     WsFactory,
@@ -408,8 +409,10 @@ async def test_unreadable_committed_conflict_is_recovered_by_validated_replaceme
     } == before
     assert await service.async_get_document("lovelace") == before
     # A new stale writer cannot run while actual durable outcome is unresolved.
-    with pytest.raises(documents.ManualEditError, match="storage_error"):
-        await service.async_set_manual_mode(
+    with pytest.raises(
+        entity_filter_seed_schema.ManualEditError, match="storage_error"
+    ):
+        await service.manual.async_set_manual_mode(
             "lovelace",
             original,
             "automatic",

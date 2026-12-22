@@ -16,6 +16,7 @@ from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import entity_filter_seed_schema
 from custom_components.panel_assistant.const import CONF_LOCAL_ACCOUNT_SETUP_DID, DOMAIN
 from custom_components.panel_assistant.failure_store import (
     UpdateReportStorageError,
@@ -81,7 +82,7 @@ async def test_a_manual_edit_is_judged_by_what_the_disk_holds(
         patch.setattr(Store, "async_save", raising)
         try:
             await _edit(service, original)
-        except documents.ManualEditError as err:
+        except entity_filter_seed_schema.ManualEditError as err:
             outcome = err.code
         else:
             outcome = "accepted"

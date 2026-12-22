@@ -21,7 +21,7 @@ from homeassistant.core import HomeAssistant, callback
 from .const import DOMAIN
 from .entity_filter_analyzer import is_entity_id
 from .entity_filter_consumption import CARD_LIBRARY, CARD_SLOT, READ_POLICY
-from .entity_filter_documents import DATA_DOCUMENTS, EntityFilterDocuments
+from .entity_filter_documents import EntityFilterDocuments
 from .entity_filter_observations import (
     _DATA_NATIVE_ENTRIES,
     MAX_REPORT_BYTES,
@@ -29,6 +29,7 @@ from .entity_filter_observations import (
     _enrollment_active,
     validate_applied,
 )
+from .entity_filter_store import DATA_DOCUMENTS
 from .transport_protocol import (
     REASON_SUPERSEDED,
     _bounded_list,

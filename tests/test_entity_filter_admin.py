@@ -147,7 +147,7 @@ async def test_effective_membership_and_raw_diagnostics_remain_separate(
         }
         document["audits"] = {"room": {"lease": "private-lease"}}
         document["source_binding"]["lease"] = "private-binding-lease"
-        service.retired.append({"storage_key": "private-retired-key"})
+        service.retirement.retired.append({"storage_key": "private-retired-key"})
     before = copy.deepcopy(document)
     result = await _success(admin, "get", dashboard="lovelace")
     rows = {row["entity_id"]: row for row in result["entities"]["items"]}

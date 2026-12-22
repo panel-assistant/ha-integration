@@ -71,7 +71,7 @@ class _Admission:
             and document["identity"] == self._metadata["identity"]
             and not document.get("diagnostic_only")
             and dashboard not in documents.invalid
-            and dashboard not in documents._retired_contexts
+            and dashboard not in documents.retirement._retired_contexts
             and dashboard_metadata(documents, self._user, dashboard) == self._metadata
         )
 
