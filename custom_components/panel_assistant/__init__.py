@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from time import monotonic
 
@@ -167,6 +168,71 @@ class _SetupTimes:
     entries: dict[str, float] = field(default_factory=dict)
     # Entries whose panel had not answered within FIRST_ANSWER_WAIT_SECONDS.
     unanswered: set[str] = field(default_factory=set)
+    slowest_await: str = ""
+    await_seconds: float = 0.0
+    scheduling: str = ""
+
+    async def wait(self, stage: str, job: Awaitable[object]) -> None:
+        """Measure wall time, including scheduling, only across this await."""
+        start = monotonic()
+        await job
+        elapsed = monotonic() - start
+        if elapsed > self.await_seconds:
+            self.slowest_await = stage
+            self.await_seconds = elapsed
+
+    @contextmanager
+    def sample_scheduling(self, loop: asyncio.AbstractEventLoop) -> Iterator[None]:
+        """Sample contention once a second through Core's ten-second warning.
+
+        One outstanding clock read at most. Never await it or add it to Core's
+        tracked startup jobs. The samples overlap the awaits and each other.
+        """
+        lag = 0.0
+        dispatch: float | None = None
+        probe: asyncio.Future[float] | None = None
+        sent = 0.0
+        samples = 0
+        timer: asyncio.TimerHandle
+
+        def collect() -> None:
+            nonlocal dispatch, probe
+            if probe is not None and probe.done():
+                if not probe.cancelled() and probe.exception() is None:
+                    dispatch = max(dispatch or 0.0, probe.result() - sent)
+                probe = None
+
+        def sample() -> None:
+            nonlocal lag, probe, sent, samples, timer
+            lag = max(lag, loop.time() - timer.when())
+            samples += 1
+            collect()
+            if probe is None:
+                sent = monotonic()
+                probe = loop.run_in_executor(None, monotonic)
+            if samples < 10:
+                timer = loop.call_later(1, sample)
+
+        timer = loop.call_later(1, sample)
+        try:
+            yield
+        finally:
+            timer.cancel()
+            if samples < 10:
+                lag = max(lag, loop.time() - timer.when())
+            collect()
+            if samples or lag:
+                delay = "unmeasured" if dispatch is None else f"{dispatch:.2f} s"
+                if probe is not None:
+                    probe.cancel()
+                    delay += (
+                        " (sample pending)"
+                        if dispatch is None
+                        else " (another sample pending)"
+                    )
+                self.scheduling = (
+                    f", peak sampled loop lag {lag:.2f} s, executor dispatch {delay}"
+                )
 
 
 def _setup_times(hass: HomeAssistant) -> _SetupTimes | None:
@@ -183,13 +249,17 @@ def _log_setup_time(hass: HomeAssistant) -> None:
     slowest = max(times.entries.values(), default=0.0)
     _LOGGER.info(
         "Panel Assistant set up in %.2f s (shared %.2f s, panels %d set up side by"
-        " side, slowest panel %.2f s, not answered within %.1f s: %d)",
+        " side, slowest panel %.2f s, not answered within %.1f s: %d,"
+        " slowest shared await %s %.2f s%s)",
         times.shared + slowest,
         times.shared,
         len(times.entries),
         slowest,
         FIRST_ANSWER_WAIT_SECONDS,
         len(times.unanswered),
+        times.slowest_await,
+        times.await_seconds,
+        times.scheduling,
     )
 
 
@@ -202,9 +272,22 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         # to a running instance is not a start.
         hass.data.setdefault(DOMAIN, {})[DATA_SETUP_TIMES] = times
         async_at_started(hass, _log_setup_time)
+        with times.sample_scheduling(hass.loop):
+            await _async_setup_shared(hass, config, times)
+        times.shared = monotonic() - began
+    else:
+        await _async_setup_shared(hass, config, times)
+    return True
+
+
+async def _async_setup_shared(
+    hass: HomeAssistant, config: ConfigType, times: _SetupTimes
+) -> None:
     # Read once per run, before any panel's status sensor reports against it.
-    await async_load_modern_floor(hass, config)
-    await hass.async_add_executor_job(sweep_artifact_cache, hass)
+    await times.wait("frontend floor", async_load_modern_floor(hass, config))
+    await times.wait(
+        "artifact sweep", hass.async_add_executor_job(sweep_artifact_cache, hass)
+    )
     if CONF_NATIVE_ENTITIES in config.get(DOMAIN, {}):
         _LOGGER.warning(
             "%s: %s is no longer used and can be removed: every panel talks to"
@@ -215,21 +298,21 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # Before the saved Repairs return, so a restored update Repair folds in
     # the setup Repair of the same panel.
     async_follow_update_repairs(hass)
-    await async_reconcile_issues(hass)
+    await times.wait("repairs", async_reconcile_issues(hass))
     # Before the commands exist, so no hello is answered without them.
-    await async_load_removed_panels(hass)
-    await async_setup_panel_storage(hass)
-    await async_setup_panel_backups(hass)
+    await times.wait("removed panels", async_load_removed_panels(hass))
+    await times.wait("panel storage", async_setup_panel_storage(hass))
+    await times.wait("panel backups", async_setup_panel_backups(hass))
     async_setup_panel_backup_ws(hass)
     # Once started, so Home Assistant's own backup schedule can be read.
     async_at_started(hass, async_setup_panel_backup_sweep)
     from .wake_clips import async_setup_wake_clips
 
     async_setup_wake_clips(hass)
-    await async_setup_connection_info(hass)
-    await async_setup_lifecycle(hass)
-    await async_setup_voice_stream(hass)
-    await async_setup_panel_logs(hass)
+    await times.wait("connection info", async_setup_connection_info(hass))
+    await times.wait("lifecycle", async_setup_lifecycle(hass))
+    await times.wait("voice stream", async_setup_voice_stream(hass))
+    await times.wait("panel logs", async_setup_panel_logs(hass))
     from .gesture_actions import async_setup_gestures
 
     async_setup_gestures(hass)
@@ -243,17 +326,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .entity_filter_admin import async_setup_filter_admin
     from .entity_filter_documents import async_setup_filter_documents
 
-    await async_setup_filter_documents(hass)
-    await async_setup_filter_admin(hass)
+    await times.wait("filter documents", async_setup_filter_documents(hass))
+    await times.wait("filter admin", async_setup_filter_admin(hass))
     from .entity_filter_runtime import async_setup_filter_runtime
 
     async_setup_filter_runtime(hass, enrolled=None)
-    await async_check_managed_users(hass)
+    await times.wait("managed users", async_check_managed_users(hass))
     async_setup_transport(hass)
     async_setup_notification_callbacks(hass)
     async_setup_presence_commands(hass)
     async_setup_voice(hass)
-    await async_setup_voice_commands(hass)
+    await times.wait("voice commands", async_setup_voice_commands(hass))
     async_setup_embed(hass)
     async_setup_sidebar_report(hass)
     async_setup_ui_relay(hass)
@@ -261,18 +344,18 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .device_profiles import async_setup_device_profiles
     from .profile_runtime import async_setup_profile_runtime
 
-    await async_setup_device_profiles(hass)
-    await async_setup_profile_runtime(hass)
+    await times.wait("device profiles", async_setup_device_profiles(hass))
+    await times.wait("profile runtime", async_setup_profile_runtime(hass))
     async_register_browser_delivery(hass)
     async_get_blobs(hass)
-    await async_register_browser_panel(hass)
-    await async_setup_restart_check(hass)
+    await times.wait("browser panel", async_register_browser_panel(hass))
+    await times.wait("restart check", async_setup_restart_check(hass))
     from .known_panel_search import async_setup_known_panel_search
 
-    await async_setup_known_panel_search(hass)
+    await times.wait("panel search", async_setup_known_panel_search(hass))
     from .panel_updates import async_setup_panel_updates
 
-    await async_setup_panel_updates(hass)
+    await times.wait("panel updates", async_setup_panel_updates(hass))
     feed = config.get(DOMAIN, {}).get(CONF_BUILD_FEED)
     if feed is not None:
         try:
@@ -291,13 +374,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 coordinator.async_refresh(), f"{DOMAIN} first build feed read"
             )
     if config.get(DOMAIN, {}).get(CONF_LOCAL_HTTPS, False):
-        await async_setup_local_https(hass)
+        await times.wait("local HTTPS", async_setup_local_https(hass))
     # Last, so a resumed install downloads from the feed configured above. With
     # or without a configured panel: a first install a restart interrupted is
     # otherwise looked at by nothing until someone adds a panel.
-    await _async_resume_install_jobs(hass)
-    times.shared = monotonic() - began
-    return True
+    await times.wait("install jobs", _async_resume_install_jobs(hass))
 
 
 @dataclass(slots=True)

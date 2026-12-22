@@ -187,9 +187,14 @@ def test_setup_log_total_is_shared_plus_slowest_panel(shared, entries, unanswere
 
     Promised by the log text of ``_log_setup_time`` ("set up side by side").
     """
-    records = _run_log(_SetupTimes(shared, entries, unanswered))
+    times = _SetupTimes(shared, entries, unanswered)
+    times.slowest_await = "panel logs"
+    times.await_seconds = shared / 2
+    records = _run_log(times)
     assert len(records) == 1
-    total, logged_shared, count, slowest, wait, missed = records[0].args
+    total, logged_shared, count, slowest, wait, missed = records[0].args[:6]
+    message = records[0].getMessage()
+    assert message.endswith(f"slowest shared await panel logs {shared / 2:.2f} s)")
     assert total == pytest.approx(shared + max(entries.values(), default=0.0))
     assert logged_shared == shared
     assert slowest == max(entries.values(), default=0.0)
