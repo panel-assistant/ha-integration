@@ -750,3 +750,15 @@ async def test_a_request_names_the_panel_to_act_on(
     result = await _say(hass, "wake up the attic panel", "en", device_id)
     assert _speech(result) == replies["panel_ambiguous"].format(panel="attic panel")
     await panel.nothing_sent()
+
+
+def test_a_fixed_slot_spells_each_value_once() -> None:
+    """A list named in many templates gives each of its words one set of arcs.
+
+    Dutch 2026.12 names cover_classes_the 199 times; collecting its values once
+    per reference made that locale's check take 7 GB and 24 s.
+    """
+    for language in LANGUAGES:
+        intents = voice_grammar.builtin_intents(language)
+        for slot, values in voice_grammar._slot_vocabulary(intents).items():
+            assert len(values) == len(set(values)), (language, slot)

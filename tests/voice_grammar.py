@@ -345,7 +345,13 @@ def _slot_vocabulary(intents: Intents) -> dict[str, list[str]]:
                 walk(sentence.expression)
     for rule in intents.expansion_rules.values():
         walk(rule.expression)
-    return vocabulary
+    # Every reference to a list adds its values again: Dutch 2026.12 names
+    # cover_classes_the 199 times, 21492 values for 108 words, and each copy
+    # became its own arcs (6.7 GB and 24 s for one locale's check).
+    return {
+        slot: values if values is _NUMBER else list(dict.fromkeys(values))
+        for slot, values in vocabulary.items()
+    }
 
 
 def _automata(intents: Intents, slot_is_wild: bool) -> dict[str, _Automaton]:
