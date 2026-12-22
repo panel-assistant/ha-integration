@@ -164,13 +164,13 @@ class _SetupTimes:
     """Panel Assistant's own setup time at this start, for its one log line."""
 
     shared: float | None = None
-    slowest_await: str = ""
-    await_seconds: float = 0.0
-    scheduling: str = ""
     # Entry ID -> seconds its setup took; entries set up side by side.
     entries: dict[str, float] = field(default_factory=dict)
     # Entries whose panel had not answered within FIRST_ANSWER_WAIT_SECONDS.
     unanswered: set[str] = field(default_factory=set)
+    slowest_await: str = ""
+    await_seconds: float = 0.0
+    scheduling: str = ""
 
     async def wait(self, stage: str, job: Awaitable[object]) -> None:
         """Measure wall time, including scheduling, only across this await."""
