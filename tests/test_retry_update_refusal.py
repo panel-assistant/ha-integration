@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import EntityPlatform
 
-from custom_components.panel_assistant.client import UpdateRejectedError
+from custom_components.panel_assistant.client_errors import UpdateRejectedError
 from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
 )

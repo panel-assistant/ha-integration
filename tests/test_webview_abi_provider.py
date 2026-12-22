@@ -24,11 +24,9 @@ from homeassistant.setup import async_setup_component
 from custom_components.panel_assistant.client import HaPaneldClient, normalize_address
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.profile_convergence import ProfileConvergence
-from custom_components.panel_assistant.profile_library import (
-    DATA_PROFILES,
-    ProfileLibrary,
-)
+from custom_components.panel_assistant.profile_library import ProfileLibrary
 from custom_components.panel_assistant.repairs_webview import async_update_webview
+from custom_components.panel_assistant.runtime import DATA_PROFILES
 from custom_components.panel_assistant.status import parse_status_response
 from custom_components.panel_assistant.update import (
     WEBVIEW_ONLY_SUFFIX,
@@ -1548,7 +1546,7 @@ async def test_usb_webview_admit_enforces_panel_scoped_policy_by_identity(
     from custom_components.panel_assistant.browser_delivery import (
         async_register_browser_delivery,
     )
-    from custom_components.panel_assistant.identity import CONF_LEGACY_DID
+    from custom_components.panel_assistant.identity_records import CONF_LEGACY_DID
 
     assert await async_setup_component(hass, "http", {})
     async_register_browser_delivery(hass)

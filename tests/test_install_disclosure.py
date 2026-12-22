@@ -7,7 +7,7 @@ import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.install_receipt import InstallPhase
 
 from . import config_flow_helpers

@@ -61,6 +61,7 @@ from .frontend_floor import async_load_modern_floor
 from .ha_certificate import async_get_ha_certificates
 from .ha_facts import async_get_ha_facts
 from .ha_url import async_setup_connection_info
+from .identity_records import _panel_did
 from .install_artifacts import register_feed_download_host
 from .install_executor import (
     async_get_install_executor,
@@ -105,6 +106,7 @@ from .repairs_upgrade import (
     async_evaluate_old_app,
 )
 from .rest_api_fallback import current_fallback_credentials, paired_session_required
+from .runtime import DATA_PROFILES
 from .sidebar_report import async_setup_sidebar_report
 from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_protocol import REASON_ENTRY_UNLOADED
@@ -785,8 +787,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     from .entity_filter_documents import DATA_DOCUMENTS
     from .entity_filter_runtime import async_get_filter_runtime
     from .local_account import async_local_accounts
-    from .profile_library import DATA_PROFILES
-    from .transport import _panel_did
     from .transport_binding import async_discard_binding_request
 
     accounts = await async_local_accounts(hass)

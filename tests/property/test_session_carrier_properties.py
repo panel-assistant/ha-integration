@@ -20,7 +20,7 @@ from hypothesis import strategies as st
 from custom_components.panel_assistant import session_carrier as sc
 from custom_components.panel_assistant import transport_protocol as tp
 from custom_components.panel_assistant import transport_sessions as ts
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client_errors import (
     InvalidResponseError,
     RequestRefusedError,
     UpdateApprovalRequiredError,

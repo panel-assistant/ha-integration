@@ -19,7 +19,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import foreign_ha
-from custom_components.panel_assistant.client import HaPaneldError
+from custom_components.panel_assistant.client_errors import HaPaneldError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.foreign_ha import (
     async_connected_to_other_ha,

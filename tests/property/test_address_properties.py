@@ -14,15 +14,17 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant.address import (
-    canonical_peer,
     corroborated_listener,
     managed_endpoint,
-    normalize_interface_address,
     session_candidate,
     session_candidates,
 )
 from custom_components.panel_assistant.client import PanelAddress
 from custom_components.panel_assistant.core_http_bindings import usable_panel_address
+from custom_components.panel_assistant.wire_values import (
+    canonical_peer,
+    normalize_interface_address,
+)
 
 v4 = st.integers(0, 2**32 - 1).map(ipaddress.IPv4Address)
 v6 = st.integers(0, 2**128 - 1).map(ipaddress.IPv6Address)

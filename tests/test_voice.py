@@ -22,10 +22,10 @@ from pytest_homeassistant_custom_component.common import (
     flush_store,
 )
 
-from custom_components.panel_assistant.client import HaPaneldError
+from custom_components.panel_assistant.client_errors import HaPaneldError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device import panel_display_name
-from custom_components.panel_assistant.identity import CONF_INSTALL_IDENTITY
+from custom_components.panel_assistant.identity_records import CONF_INSTALL_IDENTITY
 from custom_components.panel_assistant.shared_settings import async_get_shared_settings
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.voice import (

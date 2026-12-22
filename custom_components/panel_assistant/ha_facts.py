@@ -27,12 +27,8 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .address import normalize_interface_address
-from .client import (
-    InvalidAddressError,
-    PanelAddress,
-    normalize_address,
-)
+from .client import PanelAddress, normalize_address
+from .client_errors import InvalidAddressError
 from .const import DOMAIN
 from .transport_protocol import (
     FEATURE_HA_FACTS_PANELS,
@@ -48,6 +44,7 @@ from .transport_sessions import (
     async_manage,
     session_manages,
 )
+from .wire_values import normalize_interface_address
 
 _LOGGER = logging.getLogger(__name__)
 

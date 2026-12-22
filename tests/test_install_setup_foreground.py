@@ -26,10 +26,8 @@ from custom_components.panel_assistant import (
 )
 from custom_components.panel_assistant.adb_protocol import AdbInstallTarget, AdbRootMode
 from custom_components.panel_assistant.app_identity import HOME_COMPONENTS, PACKAGE_ID
-from custom_components.panel_assistant.client import (
-    NoAnswerError,
-    PanelSetupState,
-)
+from custom_components.panel_assistant.client import PanelSetupState
+from custom_components.panel_assistant.client_errors import NoAnswerError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_executor import (
     FinalizationOutcome,

@@ -56,7 +56,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util.ssl import client_context_no_verify
 
-from .const import DOMAIN
+from .const import DOMAIN, SETTING_HA_TRUSTED_CERTIFICATES
 from .core_http_bindings import (
     core_bound_addresses,
     core_panel_addresses,
@@ -68,7 +68,6 @@ from .transport_protocol import (
     ERR_PANEL_UNAVAILABLE,
     FEATURE_HA_TRUSTED_CERTIFICATES,
     MANAGE_SETTINGS,
-    SETTING_HA_TRUSTED_CERTIFICATES,
 )
 from .transport_sessions import (
     PanelSession,

@@ -38,23 +38,24 @@ from .address import (
     async_delete_address_issue,
     async_probe_addresses,
     async_raise_address_issue,
-    canonical_peer,
     corroborated_listener,
     managed_endpoint,
     session_candidates,
 )
 from .app_identity import LAUNCH_COMPONENTS
 from .client import (
-    CannotConnectError,
     HaPaneldClient,
+    PanelAddress,
+    PanelHealth,
+    normalize_address,
+    parse_health_response,
+)
+from .client_errors import (
+    CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
     NoAnswerError,
-    PanelAddress,
-    PanelHealth,
     RequestRefusedError,
-    normalize_address,
-    parse_health_response,
 )
 from .const import (
     CONF_DEVICE_SETUP,
@@ -71,12 +72,8 @@ from .feed_coordinator import (
     async_get_feed_coordinator,
 )
 from .ha_facts import async_get_ha_facts
-from .identity import (
-    accept_health,
-    has_local_account_custody,
-    is_installation,
-    reinstalled,
-)
+from .identity import accept_health, reinstalled
+from .identity_records import _panel_did, has_local_account_custody, is_installation
 from .local_account_transport import panel_auth_matches
 from .panel_operations import idle_panel_operation_revision
 from .panel_storage import StorageUsage, async_get_panel_storage
@@ -108,6 +105,7 @@ from .transport_sessions import (
     signal_session_changed,
 )
 from .update_policy import prereleases_allowed
+from .wire_values import canonical_peer
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -562,7 +560,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         has its own Repair and is left to it.
         """
         from .repairs_upgrade import runs_old_app, speaks_this_protocol
-        from .transport import _panel_did
         from .transport_binding import async_binding_request
 
         since = self._no_session_since

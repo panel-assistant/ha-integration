@@ -17,9 +17,9 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import update_coordinator
 
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
-    HaPaneldClient,
     NoAnswerError,
     RequestRefusedError,
 )

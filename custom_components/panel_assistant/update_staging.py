@@ -37,18 +37,16 @@ from .adb_protocol import (
 )
 from .app_identity import reports_package
 from .build_feed import BuildDownloadError, BuildFeedError, async_download_build
-from .client import (
-    PANEL_INSTALL_FAILURE_REASONS,
+from .client import PANEL_INSTALL_FAILURE_REASONS, PanelHealth, normalize_address
+from .client_errors import (
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
-    PanelHealth,
     PanelSessionRequiredError,
     UpdateApprovalRequiredError,
     UpdateBusyError,
     UpdateRejectedError,
     UploadDisabledError,
-    normalize_address,
 )
 from .const import DOMAIN
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot

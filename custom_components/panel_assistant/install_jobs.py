@@ -25,7 +25,8 @@ from typing import Any
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers.storage import Store
 
-from .client import InvalidAddressError, normalize_address
+from .client import normalize_address
+from .client_errors import InvalidAddressError
 from .const import DOMAIN
 from .install_network import (
     InstallNetworkError,

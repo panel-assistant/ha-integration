@@ -210,10 +210,8 @@ async def test_a_reload_keeps_the_wait_counted_from_start(
     await clock.advance(START_DELAY / 2)
 
     assert await hass.config_entries.async_unload(entry.entry_id)
-    from custom_components.panel_assistant.client import (
-        CannotConnectError,
-        HaPaneldClient,
-    )
+    from custom_components.panel_assistant.client import HaPaneldClient
+    from custom_components.panel_assistant.client_errors import CannotConnectError
 
     from .test_availability import HEALTH, STATUS
 
@@ -326,10 +324,8 @@ async def test_search_skips_added_panels_and_runs_once(
     clock,
 ) -> None:
     """An added panel's address is never contacted; one search per start."""
-    from custom_components.panel_assistant.client import (
-        CannotConnectError,
-        HaPaneldClient,
-    )
+    from custom_components.panel_assistant.client import HaPaneldClient
+    from custom_components.panel_assistant.client_errors import CannotConnectError
 
     _owner_chose(hass_storage, True)
     _known_panels(hass, adb_open)
@@ -446,10 +442,8 @@ async def test_stopping_while_the_idle_probe_runs_stops_the_search(
     measured: float,
 ) -> None:
     """A stop that lands during the busy test leaves nothing to search or retry."""
-    from custom_components.panel_assistant.client import (
-        CannotConnectError,
-        HaPaneldClient,
-    )
+    from custom_components.panel_assistant.client import HaPaneldClient
+    from custom_components.panel_assistant.client_errors import CannotConnectError
 
     _owner_chose(hass_storage, True)
     _known_panels(hass, adb_open)

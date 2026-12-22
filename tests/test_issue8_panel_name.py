@@ -19,7 +19,8 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
+from custom_components.panel_assistant.client import PanelHealth
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.foreign_ha import (
     async_raise_foreign_ha_issue,

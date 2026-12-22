@@ -37,6 +37,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from .adb_protocol import http_ok_body as _http_body
+from .client_errors import HaPaneldError, InvalidResponseError
 from .const import CONFIG_PATH, DOMAIN
 from .ha_certificate import CHECK_INTERVAL, async_get_ha_certificates
 from .panel_operations import claim_panel_operation, release_panel_operation
@@ -318,7 +319,7 @@ class CertificateRecovery:
             AdbCredentialError,
             async_get_durable_adb_credential,
         )
-        from .client import HaPaneldError, InvalidResponseError, parse_health_response
+        from .client import parse_health_response
         from .install_jobs import async_get_install_job_manager
         from .install_network import InstallNetworkError, async_pin_entry_target
         from .install_receipt import InstallJobError

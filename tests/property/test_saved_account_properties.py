@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, patch
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.client import HaPaneldError
+from custom_components.panel_assistant.client_errors import HaPaneldError
 from custom_components.panel_assistant.saved_account import _UNREACHED, SavedAccount
 
 LOGGER = "custom_components.panel_assistant.saved_account"

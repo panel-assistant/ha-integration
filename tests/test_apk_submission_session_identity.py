@@ -16,11 +16,13 @@ from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.identity import (
-    CONF_INSTALL_IDENTITY,
-    CONF_LEGACY_DID,
     accept_health,
     adopt_moved_identity,
     reinstalled,
+)
+from custom_components.panel_assistant.identity_records import (
+    CONF_INSTALL_IDENTITY,
+    CONF_LEGACY_DID,
 )
 from custom_components.panel_assistant.release import artifact_record
 from custom_components.panel_assistant.repairs_failure import (

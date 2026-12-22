@@ -43,7 +43,7 @@ from yarl import URL
 
 from . import HaPaneldConfigEntry
 from .browser_panel import STATIC_URL
-from .client import HaPaneldError, PanelSessionRequiredError
+from .client_errors import HaPaneldError, PanelSessionRequiredError
 from .const import DOMAIN
 from .duck import RoomDuck
 from .rest_api_fallback import paired_session_required

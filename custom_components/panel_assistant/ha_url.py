@@ -59,7 +59,8 @@ from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from yarl import URL
 
-from .client import HaPaneldClient, HaPaneldError
+from .client import HaPaneldClient
+from .client_errors import HaPaneldError
 from .const import DOMAIN
 from .ha_certificate import async_handover_address
 from .local_https import async_local_https

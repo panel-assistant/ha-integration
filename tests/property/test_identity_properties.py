@@ -22,16 +22,18 @@ from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_SETUP_DID,
 )
 from custom_components.panel_assistant.identity import (
+    has_historical_owner,
+    migration_candidate,
+    reinstalled,
+)
+from custom_components.panel_assistant.identity_records import (
     CONF_IDENTITY_PENDING,
     CONF_INSTALL_IDENTITY,
     CONF_LEGACY_DID,
     CONF_PREVIOUS_IDENTITY,
-    has_historical_owner,
     has_local_account_custody,
     identity_available,
     is_installation,
-    migration_candidate,
-    reinstalled,
 )
 
 dids = st.text(alphabet="0123456789abcdef", min_size=64, max_size=64)

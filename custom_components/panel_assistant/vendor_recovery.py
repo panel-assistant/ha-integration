@@ -32,7 +32,7 @@ from homeassistant.helpers.storage import Store
 from . import adb_protocol as adb
 from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
 from .app_identity import EQUIVALENT_HOME_COMPONENTS, LAUNCH_COMPONENTS
-from .client import CannotConnectError, HaPaneldError
+from .client_errors import CannotConnectError, HaPaneldError
 from .const import DOMAIN, help_url
 from .home_chooser import HOME_QUERY
 from .install_jobs import async_get_install_job_manager

@@ -7,7 +7,10 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import update_coordinator
 
-from custom_components.panel_assistant.client import CannotConnectError, NoAnswerError
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    NoAnswerError,
+)
 
 from .test_permission_repairs import HEALTH, _panel
 from .test_update_failure_repairs import _entity

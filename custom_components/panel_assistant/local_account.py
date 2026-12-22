@@ -20,12 +20,13 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 from homeassistant.util.hass_dict import HassKey
 
-from .client import is_valid_discovery_id
 from .const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_LOCAL_ACCOUNT_SETUP_DID,
     DOMAIN,
 )
+from .identity_records import _panel_did
+from .wire_values import is_valid_discovery_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -730,7 +731,6 @@ class LocalAccounts:
     async def async_remove_panel(self, entry: ConfigEntry) -> bool:
         """Save the panel's recovery record before revoking its exact grant."""
         from .removed_panels import async_remember_removed_panel
-        from .transport import _panel_did
 
         async with self._lock:
             entry_id = entry.entry_id

@@ -306,7 +306,7 @@ async def test_timeout_distinguishes_failed_home_probe_from_last_observation(
     observed_first: bool,
 ) -> None:
     """A later failed proof does not erase or invent the last HOME observation."""
-    from custom_components.panel_assistant.client import CannotConnectError
+    from custom_components.panel_assistant.client_errors import CannotConnectError
 
     wait = _waiting_update(
         hass, monkeypatch, confirmation_clock, lambda _: None, installed_at=0

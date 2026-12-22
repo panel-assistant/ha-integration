@@ -15,14 +15,15 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.loader import async_get_dhcp
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     SOURCE_USB_INSTALL,
 )
-from custom_components.panel_assistant.identity import (
+from custom_components.panel_assistant.identity_records import (
     CONF_INSTALL_IDENTITY,
     CONF_LEGACY_DID,
 )

@@ -20,7 +20,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant import panel_backup_sweep
-from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_CHANGE,

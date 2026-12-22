@@ -30,12 +30,11 @@ from .build_feed import parse_build_request
 from .client import (
     LEGACY_HELPER_FAILURE,
     PANEL_INSTALL_FAILURE_REASONS,
-    HaPaneldError,
-    InvalidResponseError,
     PanelHealth,
     is_newer_stable_version,
     is_version_at_least,
 )
+from .client_errors import HaPaneldError, InvalidResponseError
 from .const import CONF_DEVICE_SETUP_AWAITS, CONF_TRANSPORT_USER_ID, DOMAIN, help_url
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError

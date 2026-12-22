@@ -35,7 +35,8 @@ from .build_feed import (
     feed_release_artifact,
     parse_build_request,
 )
-from .client import UpdateRejectedError, _version_key
+from .client import _version_key
+from .client_errors import UpdateRejectedError
 from .const import (
     CONF_DEVICE_SETUP_OWED,
     DOMAIN,

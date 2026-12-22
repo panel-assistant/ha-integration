@@ -13,7 +13,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
     InvalidResponseError,
 )

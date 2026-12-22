@@ -21,7 +21,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import assist_satellite
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.identity import CONF_INSTALL_IDENTITY
+from custom_components.panel_assistant.identity_records import CONF_INSTALL_IDENTITY
 
 from .test_native import _setup, panel_patches
 from .test_transport import WsClientFactory

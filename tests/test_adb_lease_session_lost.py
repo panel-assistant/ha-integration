@@ -34,7 +34,8 @@ from custom_components.panel_assistant.adb_protocol import (
     InstallAdbError,
     InstallAdbErrorCode,
 )
-from custom_components.panel_assistant.client import CannotConnectError, PanelAddress
+from custom_components.panel_assistant.client import PanelAddress
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_REST_API_FALLBACK,
     CONF_TRANSPORT_USER_ID,

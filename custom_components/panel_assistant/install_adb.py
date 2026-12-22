@@ -106,7 +106,8 @@ from .app_identity import (
     PACKAGE_ID,
     RELEASE_DEVICE_ADMIN_RECEIVER,
 )
-from .client import HandBackRefusedError, PanelAddress
+from .client import PanelAddress
+from .client_errors import HandBackRefusedError
 from .display_provisioning import (
     DisplayResponseError,
     DisplayResult,

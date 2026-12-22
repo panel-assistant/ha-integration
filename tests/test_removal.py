@@ -2266,7 +2266,7 @@ async def test_local_session_validates_vendor_brightness_before_home_acknowledge
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     from custom_components.panel_assistant import local_adb
-    from custom_components.panel_assistant.client import HandBackRefusedError
+    from custom_components.panel_assistant.client_errors import HandBackRefusedError
 
     from .test_local_adb import _panel
     from .test_transport import _receive

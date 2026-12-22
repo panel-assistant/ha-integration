@@ -50,7 +50,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, flush_
 from custom_components.panel_assistant import voice_stream as voice_stream_module
 from custom_components.panel_assistant.assist_satellite import PanelAssistSatellite
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
-from custom_components.panel_assistant.identity import CONF_INSTALL_IDENTITY
+from custom_components.panel_assistant.identity_records import CONF_INSTALL_IDENTITY
 from custom_components.panel_assistant.voice import satellites
 from custom_components.panel_assistant.voice_stream import (
     STORAGE_KEY,

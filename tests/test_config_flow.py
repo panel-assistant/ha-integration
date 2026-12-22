@@ -37,11 +37,10 @@ from custom_components.panel_assistant.browser_delivery import (
     DATA_BROWSER_DELIVERY,
     async_register_browser_delivery,
 )
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import PanelHealth, normalize_address
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
     InvalidResponseError,
-    PanelHealth,
-    normalize_address,
 )
 from custom_components.panel_assistant.config_flow import (
     HaPaneldConfigFlow,

@@ -29,14 +29,8 @@ from .browser_release_cache import (
     BrowserReleaseCacheErrorCode,
 )
 from .build_feed import FeedInstallBundle
-from .client import (
-    HaPaneldClient,
-    InvalidAddressError,
-    InvalidResponseError,
-    PanelAddress,
-    is_valid_discovery_id,
-    normalize_address,
-)
+from .client import HaPaneldClient, PanelAddress, normalize_address
+from .client_errors import InvalidAddressError, InvalidResponseError
 from .const import DEFAULT_PORT, DOMAIN, SOURCE_USB_INSTALL
 from .discovery import has_verified_discovery_address
 from .display_provisioning import async_read_recommended_sizing
@@ -46,6 +40,7 @@ from .install_renderer import InstallPanel, browser_panel
 from .release import is_feed_build_tag, is_install_release_tag, unique_json_object
 from .release_catalog import async_list_install_choices
 from .webview import candidate_refusal_for_identities, parse_webview
+from .wire_values import is_valid_discovery_id
 
 DATA_BROWSER_DELIVERY = "browser_delivery"
 _BODY_LIMIT = 1024

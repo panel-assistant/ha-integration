@@ -13,11 +13,14 @@ from homeassistant.helpers import instance_id
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
-from .client import HaPaneldClient, HaPaneldError
+from .client import HaPaneldClient
+from .client_errors import HaPaneldError
 from .const import DOMAIN, help_url
 from .device import panel_display_name, sidebar_url
 from .ha_url import DATA_INSTANCE_ID, _connection_origin
+from .identity_records import _panel_did
 from .release import strict_json_hooks
+from .transport_binding import async_binding_request
 
 _INSTANCE_ID = re.compile(r"[0-9a-f]{32}")
 _MAX_IDENTITY_BYTES = 512
@@ -100,8 +103,6 @@ def async_clear_foreign_ha_issue(hass: HomeAssistant, entry_id: str) -> None:
 @callback
 def async_raise_foreign_ha_issue(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Present positive evidence unless the panel has since contacted this Core."""
-    from .transport import _panel_did
-    from .transport_binding import async_binding_request
 
     runtime_data = getattr(entry, "runtime_data", None)
     coordinator = getattr(runtime_data, "coordinator", None)

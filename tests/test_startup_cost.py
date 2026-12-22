@@ -30,10 +30,8 @@ from homeassistant.setup import SLOW_SETUP_WARNING, async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 import custom_components.panel_assistant as panel_assistant
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldClient,
-)
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED, DOMAIN
 from custom_components.panel_assistant.device_setup import device_setup_issue_id
 

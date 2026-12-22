@@ -45,6 +45,7 @@ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
+from .client_errors import HaPaneldError
 from .const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_AWAITS,
@@ -61,11 +62,12 @@ from .panel_operations import (
     panel_operation_active,
     release_panel_operation,
 )
+from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
+from .runtime import get_profile_library
 
 # How long an operation's pass waits for the panel to be ready: the same
 # twelve tries, fifteen seconds apart, that the permission repair after an
 # update allows the panel's ADB to answer again.
-from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
 from .update_panel_install import (
     _PERMISSION_REPAIR_ATTEMPTS as SETUP_ATTEMPTS,
 )
@@ -847,13 +849,12 @@ def _needs_device_admin(hass: HomeAssistant, entry_id: str, status: Any) -> bool
         required := getattr(status, "device_admin_required", None), bool
     ):
         return required
-    from .profile_library import DATA_PROFILES, ProfileLibrary
     from .webview import supplied_profile_yaml
 
     webview = None if status is None else getattr(status, "webview", None)
     profile_id = None if webview is None else getattr(webview, "profile_id", None)
-    library = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
-    if isinstance(library, ProfileLibrary):
+    library = get_profile_library(hass)
+    if library is not None:
         document = library.active_yaml_for_entry(entry_id, profile_id)
     else:
         document = supplied_profile_yaml(profile_id)
@@ -1150,7 +1151,6 @@ async def async_attempt(
         async_get_durable_adb_credential,
     )
     from .app_identity import EQUIVALENT_HOME_COMPONENTS, LAUNCH_COMPONENTS
-    from .client import HaPaneldError
     from .install_adb import (
         _async_identity_root,
         _async_repair_app_permissions,

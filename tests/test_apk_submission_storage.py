@@ -20,10 +20,12 @@ from homeassistant.util.file import WriteError
 from custom_components.panel_assistant import repairs_failure
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    UpdateRejectedError,
     normalize_address,
     parse_panel_install_status,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    UpdateRejectedError,
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.feed_coordinator import DATA_STABLE_RELEASE

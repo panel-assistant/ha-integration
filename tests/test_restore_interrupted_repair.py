@@ -12,11 +12,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
-    InvalidResponseError,
     normalize_address,
     parse_panel_install_status,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    InvalidResponseError,
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.update_coordinator import PanelUpdateCoordinator

@@ -52,7 +52,6 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
-from .client import is_valid_discovery_id
 from .const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_LOCAL_ACCOUNT_SETUP_DID,
@@ -70,7 +69,14 @@ from .const import (
 from .contract import catalogue_entry, catalogue_entry_for_channel
 from .device import panel_display_name
 from .ha_url import DATA_INSTANCE_ID, async_connection_urls
-from .identity import has_local_account_custody
+from .identity_records import (
+    CONF_IDENTITY_PENDING,
+    CONF_LEGACY_DID,
+    _panel_did,
+    _reported_did,
+    has_local_account_custody,
+    is_installation,
+)
 from .lifecycle import DATA_LIFECYCLE
 from .local_account_transport import (
     async_activate_local_account,
@@ -211,23 +217,6 @@ def async_remove_unsupported_channels(
 
 # ---------------------------------------------------------------------------
 # Command handlers. All synchronous, so they run in arrival order.
-
-
-def _reported_did(entry: ConfigEntry) -> str | None:
-    """Return the identity the entry's panel reported in its last health read."""
-    runtime_data = getattr(entry, "runtime_data", None)
-    coordinator = getattr(runtime_data, "coordinator", None)
-    snapshot = getattr(coordinator, "data", None)
-    health = getattr(snapshot, "health", None)
-    reported = getattr(health, "discovery_id", None)
-    return reported if isinstance(reported, str) else None
-
-
-def _panel_did(entry: ConfigEntry) -> str | None:
-    """Return saved identity; only entries predating it may use reported identity."""
-    if entry.unique_id is not None and is_valid_discovery_id(entry.unique_id):
-        return entry.unique_id
-    return _reported_did(entry)
 
 
 def _removed_panels(hass: HomeAssistant) -> RemovedPanels | None:
@@ -399,7 +388,6 @@ def ws_hello(
             msg["id"], ERR_UNKNOWN_PANEL, "No loaded panel entry has this identity."
         )
         return
-    from .identity import CONF_IDENTITY_PENDING, is_installation
 
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     endpoint_mismatch = getattr(coordinator, "identity_mismatch", False)
@@ -494,7 +482,6 @@ async def _accept_pending_hello(
     recover_endpoint: bool,
 ) -> None:
     """Complete any asynchronous admission required for this authenticated hello."""
-    from .identity import CONF_IDENTITY_PENDING, is_installation
     from .install_jobs import async_get_install_job_manager
 
     # Registering the pending subscription precedes this task's first turn.
@@ -621,7 +608,6 @@ def _follow_refused_panel(
     can link a reinstall is told. Only the account bound to an entry is heard,
     and the poll still proves the identity, or the link, there.
     """
-    from .identity import CONF_LEGACY_DID
 
     try:
         entry = _entry_for_did(hass, msg["did"])

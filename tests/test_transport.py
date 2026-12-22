@@ -35,7 +35,8 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
-from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
+from custom_components.panel_assistant.client import PanelHealth
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_REST_API_FALLBACK,

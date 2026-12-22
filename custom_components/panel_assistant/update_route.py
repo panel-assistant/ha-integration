@@ -28,7 +28,8 @@ from .adb_protocol import (
     InstallAdbErrorCode,
     LaunchOutcome,
 )
-from .client import HaPaneldError, PanelHealth, is_valid_discovery_id
+from .client import PanelHealth
+from .client_errors import HaPaneldError
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .install_adb import (
     async_installed_artifact_size,
@@ -52,6 +53,7 @@ from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import adb_authorization_error, panel_session_error
 from .update_offer import UpdateOffer
+from .wire_values import is_valid_discovery_id
 
 # Which way the last update reached the panel, shown on the entity.
 ROUTE_ATTRIBUTE = "update_route"

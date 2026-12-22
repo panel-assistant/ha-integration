@@ -65,10 +65,8 @@ async def test_accepted_listener_port_recovers_only_a_verified_endpoint(
     """A hello reaches the real coordinator; HTTP proves its replacement address."""
     from unittest.mock import AsyncMock, patch
 
-    from custom_components.panel_assistant.client import (
-        CannotConnectError,
-        HaPaneldClient,
-    )
+    from custom_components.panel_assistant.client import HaPaneldClient
+    from custom_components.panel_assistant.client_errors import CannotConnectError
 
     from .test_transport import HEALTH, STATUS
 
@@ -155,10 +153,8 @@ async def test_listener_port_is_not_written_without_matching_health(
     from dataclasses import replace
     from unittest.mock import patch
 
-    from custom_components.panel_assistant.client import (
-        CannotConnectError,
-        HaPaneldClient,
-    )
+    from custom_components.panel_assistant.client import HaPaneldClient
+    from custom_components.panel_assistant.client_errors import CannotConnectError
 
     from .test_transport import HEALTH, OTHER_DID
 

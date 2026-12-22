@@ -22,12 +22,15 @@ import voluptuous as vol
 from homeassistant.util import dt as dt_util
 from yarl import URL
 
-from .address import normalize_interface_address
-from .client import is_valid_discovery_id, is_valid_panel_version
 from .const import DOMAIN, MAX_ANDROID_INTEGER
 from .contract import CONTRACT
 from .presence_protocol import lights_offer, presence_offer
 from .support_report import SUPPORT_REPORT_MARKER
+from .wire_values import (
+    is_valid_discovery_id,
+    is_valid_panel_version,
+    normalize_interface_address,
+)
 
 COMMAND_HELLO: Final = f"{DOMAIN}/hello"
 COMMAND_REPORT_STATE: Final = f"{DOMAIN}/report_state"
@@ -91,7 +94,6 @@ CAPABILITY_REST_API_OPTIONAL: Final = "rest_api_optional"
 # A panel stating this takes this Home Assistant's own certificate as the
 # ``ha_trusted_certificates`` setting (see ``ha_certificate.py``).
 FEATURE_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates_v1"
-SETTING_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates"
 # A panel stating this stores the panel roster sent as ``ha.panels`` in its
 # hello result and in ``ha_facts.update`` (see ``ha_facts.py``).
 FEATURE_HA_FACTS_PANELS: Final = "ha_facts_panels_v1"

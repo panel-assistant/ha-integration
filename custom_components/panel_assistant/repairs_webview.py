@@ -12,7 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
-from .client import CannotConnectError, InvalidResponseError
+from .client_errors import CannotConnectError, InvalidResponseError
 from .const import CONF_TRANSPORT_USER_ID, CONF_WEBVIEW_DISMISSED, DOMAIN
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .status import PanelStatus

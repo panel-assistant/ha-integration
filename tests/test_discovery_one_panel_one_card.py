@@ -19,11 +19,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldClient,
-    PanelHealth,
-)
+from custom_components.panel_assistant.client import HaPaneldClient, PanelHealth
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 
 from .test_migration_targets import APP_HEALTH, HEALTH_CHECK, _ignore_card, _offers

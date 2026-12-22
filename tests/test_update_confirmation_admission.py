@@ -8,7 +8,8 @@ from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.panel_assistant import update as panel_update
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
-from custom_components.panel_assistant.client import PanelInstallStatus, UpdateBusyError
+from custom_components.panel_assistant.client import PanelInstallStatus
+from custom_components.panel_assistant.client_errors import UpdateBusyError
 from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot
 
 from .test_feed_update import _entity

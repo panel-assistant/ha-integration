@@ -70,14 +70,16 @@ from custom_components.panel_assistant.app_identity import (
 )
 from custom_components.panel_assistant.build_feed import BuildDownloadError
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     PanelHealth,
     PanelInstallStatus,
     StagedApk,
+    normalize_address,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
     UpdateBusyError,
     UpdateRejectedError,
-    normalize_address,
 )
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,

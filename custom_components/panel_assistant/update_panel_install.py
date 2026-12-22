@@ -26,10 +26,7 @@ from .adb_protocol import (
     _MalformedAdbResponse,
 )
 from .app_identity import reports_package
-from .client import (
-    CannotConnectError,
-    HaPaneldError,
-)
+from .client_errors import CannotConnectError, HaPaneldError
 from .coordinator import HaPaneldDataUpdateCoordinator
 from .install_adb import async_repair_installed_app_permissions
 from .install_network import InstallNetworkError

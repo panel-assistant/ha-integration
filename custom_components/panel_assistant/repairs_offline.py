@@ -8,7 +8,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .identity import is_installation
+from .identity_records import is_installation
 
 _CONTACT = "panel_contact"
 _OFFLINE_AFTER = timedelta(days=1)

@@ -21,11 +21,8 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldClient,
-    PanelHealth,
-)
+from custom_components.panel_assistant.client import HaPaneldClient, PanelHealth
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 
 from .test_discovery_one_panel_one_card import _adb

@@ -11,7 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.client import UpdateRejectedError
+from custom_components.panel_assistant.client_errors import UpdateRejectedError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.release import (
     ReleaseArtifact,

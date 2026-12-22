@@ -22,13 +22,13 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import DOMAIN
 from .profile_convergence import follow_target_supported
 from .profile_library import (
-    DATA_PROFILES,
     MAX_DOCUMENT_BYTES,
     ProfileConflict,
     ProfileLibrary,
     _profile,
 )
 from .profile_migration import async_inventory
+from .runtime import DATA_PROFILES
 from .transport_sessions import CommandOutcome
 from .ui_relay import async_browser_manage, live_ui_session
 

@@ -11,11 +11,11 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     PanelHealth,
     normalize_address,
 )
+from custom_components.panel_assistant.client_errors import CannotConnectError
 
 from .test_availability import _load
 from .test_management import MANAGED, _connect, _http_answers

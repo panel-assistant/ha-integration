@@ -14,7 +14,7 @@ from custom_components.panel_assistant import (
     browser_release_cache,
     config_flow,
 )
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_artifacts import InstallArtifact
 from custom_components.panel_assistant.release import (

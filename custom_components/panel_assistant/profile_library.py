@@ -25,6 +25,7 @@ from homeassistant.util.file import WriteError
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .device import panel_display_name
+from .identity_records import _panel_did
 from .panel_backup import async_get_panel_backups
 from .profile_migration import _catalog as _migration_catalog
 from .profile_migration import _ref as _migration_ref
@@ -38,7 +39,6 @@ from .transport_sessions import (
 from .ui_relay import live_ui_session
 
 _LOGGER = logging.getLogger(__name__)
-DATA_PROFILES = "device_profiles"
 MAX_DOCUMENT_BYTES = 128 * 1024
 _ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
 _INTENT_RECEIPT_FIELDS = ("intent_id", "sequence", "ref")
@@ -529,7 +529,6 @@ class ProfileLibrary:
             _LOGGER.exception("Saved profile catalogue evidence could not be read")
             return
         self._catalog_evidence = saved
-        from .transport import _panel_did
 
         for entry in self.hass.config_entries.async_entries(DOMAIN):
             entry_id = entry.entry_id
@@ -1244,7 +1243,6 @@ class ProfileLibrary:
     def _catalog_matches_panel(
         entry: ConfigEntry | None, evidence: dict[str, Any]
     ) -> bool:
-        from .transport import _panel_did
 
         # The backup index retains the original config entry ID.
         return entry is None or _panel_did(entry) == evidence["did"]
@@ -2214,7 +2212,6 @@ class ProfileLibrary:
 
     def _owns_catalog_reply(self, session: PanelSession) -> bool:
         """Check that an authenticated reply still belongs to this device entry."""
-        from .transport import _panel_did
 
         entry = self.hass.config_entries.async_get_entry(session.entry_id)
         latest = async_get_sessions(self.hass).latest(session.entry_id)
@@ -2457,7 +2454,6 @@ class ProfileLibrary:
 
     async def async_remove_panel(self, entry: ConfigEntry) -> None:
         """Discard the inventory and receipt, preserving snapshot dependencies."""
-        from .transport import _panel_did
 
         async with self._lock:
             entry_id = entry.entry_id

@@ -25,7 +25,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 )
 
 from custom_components.panel_assistant import device_setup, removal
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED, DOMAIN
 from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,

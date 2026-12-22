@@ -13,7 +13,8 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant.client import HaPaneldClient, NoAnswerError
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import NoAnswerError
 from custom_components.panel_assistant.const import DOMAIN
 
 from .test_availability import STORED, _connect, _load, _poll

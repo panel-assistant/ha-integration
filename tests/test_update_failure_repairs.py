@@ -38,14 +38,16 @@ from custom_components.panel_assistant.build_feed import (
     feed_release_artifact,
 )
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     PanelHealth,
     PanelInstallStatus,
     StagedApk,
-    UpdateBusyError,
-    UpdateRejectedError,
     normalize_address,
     parse_panel_install_status,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    UpdateBusyError,
+    UpdateRejectedError,
 )
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_OWED,

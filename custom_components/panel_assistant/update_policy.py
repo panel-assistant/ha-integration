@@ -1,6 +1,6 @@
 """Panel build admission owned by the running Panel Assistant."""
 
-from .client import _version_key, is_valid_panel_version
+from .client import _version_key
 from .const import (
     INTEGRATION_VERSION,
     MAX_ANDROID_INTEGER,
@@ -8,6 +8,7 @@ from .const import (
     PROTOCOL_MAX,
     PROTOCOL_MIN,
 )
+from .wire_values import is_valid_panel_version
 
 
 def prereleases_allowed() -> bool:

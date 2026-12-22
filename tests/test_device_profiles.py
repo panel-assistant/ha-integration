@@ -287,7 +287,7 @@ async def test_save_and_reload_above_former_library_limits(
     from custom_components.panel_assistant.device_profiles import (
         async_setup_device_profiles,
     )
-    from custom_components.panel_assistant.profile_library import DATA_PROFILES
+    from custom_components.panel_assistant.runtime import DATA_PROFILES
 
     assert await async_setup_component(hass, "http", {})
     await Store(hass, 1, "panel_assistant.device_profiles").async_save(

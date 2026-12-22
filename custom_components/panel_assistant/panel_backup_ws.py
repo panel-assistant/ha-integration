@@ -22,7 +22,7 @@ from homeassistant.components.websocket_api.decorators import (
 )
 from homeassistant.core import HomeAssistant, callback
 
-from .client import PanelSessionRequiredError, UpdateBusyError
+from .client_errors import PanelSessionRequiredError, UpdateBusyError
 from .const import DOMAIN
 from .panel_backup import (
     TRIGGER_BEFORE_RESTORE,

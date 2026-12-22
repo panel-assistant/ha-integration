@@ -23,13 +23,11 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from . import adb_protocol as adb
 from . import local_adb_bootstrap
 from . import local_commands as typed
-from .client import (
+from .client import HaPaneldClient, PanelAddress, handed_back_launcher
+from .client_errors import (
     HandBackRefusedError,
-    HaPaneldClient,
     HaPaneldError,
-    PanelAddress,
     UpdateApprovalRequiredError,
-    handed_back_launcher,
 )
 from .const import DOMAIN
 from .rest_api_fallback import current_fallback_credentials

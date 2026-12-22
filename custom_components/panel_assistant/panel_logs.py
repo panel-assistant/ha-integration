@@ -33,7 +33,7 @@ from yarl import URL
 
 from .const import DOMAIN
 from .device import panel_display_name
-from .transport import _panel_did
+from .identity_records import _panel_did
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 
 if TYPE_CHECKING:

@@ -51,13 +51,15 @@ from custom_components.panel_assistant.app_identity import (
 )
 from custom_components.panel_assistant.build_feed import BuildFeed, FeedBuild
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldError,
     PanelHealth,
     PanelInstallStatus,
+    normalize_address,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    HaPaneldError,
     UpdateApprovalRequiredError,
     UpdateBusyError,
-    normalize_address,
 )
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_AWAITS,

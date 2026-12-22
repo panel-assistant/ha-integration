@@ -47,10 +47,8 @@ from custom_components.panel_assistant.adb_credentials import (
     AdbCredential,
     AdbCredentialMissingError,
 )
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldClient,
-)
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_REST_API_FALLBACK,
     CONF_TRANSPORT_USER_ID,

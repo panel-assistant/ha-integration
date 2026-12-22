@@ -8,7 +8,8 @@ from collections.abc import Callable
 from homeassistant.core import HomeAssistant
 from yarl import URL
 
-from .client import HaPaneldClient, HaPaneldError
+from .client import HaPaneldClient
+from .client_errors import HaPaneldError
 from .status import PanelStatus
 
 _LOGGER = logging.getLogger(__name__)

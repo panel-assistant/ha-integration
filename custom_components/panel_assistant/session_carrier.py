@@ -26,21 +26,10 @@ from . import transport_protocol, transport_sessions
 from .blob import BLOB_PATH, async_get_blobs, sha256_hex
 from .client import (
     COMMIT_NOT_DISPATCHED,
-    CannotConnectError,
-    HandBackRefusedError,
     HaPaneldClient,
-    HaPaneldError,
-    InvalidResponseError,
     PanelHealth,
     PanelInstallStatus,
-    PanelSessionRequiredError,
-    RequestRefusedError,
     StagedApk,
-    StagingUnavailableError,
-    UpdateApprovalRequiredError,
-    UpdateBusyError,
-    UpdateRejectedError,
-    UploadDisabledError,
     handed_back_launcher,
     parse_health_response,
     parse_panel_install_status,
@@ -48,6 +37,19 @@ from .client import (
     parse_update_start_response,
     refusal_code,
     staging_refusal,
+)
+from .client_errors import (
+    CannotConnectError,
+    HandBackRefusedError,
+    HaPaneldError,
+    InvalidResponseError,
+    PanelSessionRequiredError,
+    RequestRefusedError,
+    StagingUnavailableError,
+    UpdateApprovalRequiredError,
+    UpdateBusyError,
+    UpdateRejectedError,
+    UploadDisabledError,
 )
 from .const import (
     APK_STAGE_TIMEOUT_SECONDS,

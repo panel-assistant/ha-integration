@@ -25,12 +25,14 @@ from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.panel_assistant import core_http_bindings, local_https
 from custom_components.panel_assistant.client import HaPaneldClient, PanelAddress
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import (
+    DOMAIN,
+    SETTING_HA_TRUSTED_CERTIFICATES,
+)
 from custom_components.panel_assistant.ha_certificate import async_get_ha_certificates
 from custom_components.panel_assistant.ha_url import async_offer_ha_url
 from custom_components.panel_assistant.transport_protocol import (
     FEATURE_HA_TRUSTED_CERTIFICATES,
-    SETTING_HA_TRUSTED_CERTIFICATES,
 )
 
 _READ_SETUP = HaPaneldClient.async_get_setup_state

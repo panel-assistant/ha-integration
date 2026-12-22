@@ -11,7 +11,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
-from custom_components.panel_assistant.client import InvalidResponseError
+from custom_components.panel_assistant.client_errors import InvalidResponseError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,

@@ -16,8 +16,8 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import transport as tr
-from custom_components.panel_assistant.client import is_valid_discovery_id
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.wire_values import is_valid_discovery_id
 
 valid_did = st.text(alphabet="0123456789abcdef", min_size=64, max_size=64)
 junk = st.one_of(

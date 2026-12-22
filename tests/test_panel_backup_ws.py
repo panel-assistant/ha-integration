@@ -26,7 +26,8 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import panel_backup_ws
-from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import CONF_SESSION_WRITES, DOMAIN
 from custom_components.panel_assistant.panel_backup import (
     DATA_PANEL_BACKUPS,
@@ -672,7 +673,7 @@ async def test_back_up_now_for_a_panel_that_is_not_set_up_keeps_nothing(
 async def test_a_restore_refused_because_the_panel_is_busy_says_so(
     hass: HomeAssistant, hass_ws_client: Any
 ) -> None:
-    from custom_components.panel_assistant.client import UpdateBusyError
+    from custom_components.panel_assistant.client_errors import UpdateBusyError
 
     store, client = await _client(hass, hass_ws_client)
     source = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
@@ -698,7 +699,7 @@ async def test_a_panel_busy_before_a_restore_or_back_up_now_says_so(
     hass: HomeAssistant, hass_ws_client: Any
 ) -> None:
     """The before-restore backup and Back up now meet a busy panel too."""
-    from custom_components.panel_assistant.client import UpdateBusyError
+    from custom_components.panel_assistant.client_errors import UpdateBusyError
 
     store, client = await _client(hass, hass_ws_client)
     source = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)

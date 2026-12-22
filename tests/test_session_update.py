@@ -37,13 +37,12 @@ from custom_components.panel_assistant.app_identity import (
     PACKAGE_ID,
 )
 from custom_components.panel_assistant.blob import BlobTransferError, async_get_blobs
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import HaPaneldClient, normalize_address
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
-    HaPaneldClient,
     HaPaneldError,
     InvalidResponseError,
     UpdateBusyError,
-    normalize_address,
 )
 from custom_components.panel_assistant.const import BACKUP_PATH, DOMAIN
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator

@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant import install_jobs
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID
-from custom_components.panel_assistant.identity import CONF_IDENTITY_PENDING
+from custom_components.panel_assistant.identity_records import CONF_IDENTITY_PENDING
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
 from .test_native import _setup, panel_patches

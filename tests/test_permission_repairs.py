@@ -20,13 +20,15 @@ from custom_components.panel_assistant import release as release_module
 from custom_components.panel_assistant import update_staging
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
-    InvalidResponseError,
     PanelHealth,
     PanelInstallStatus,
     StagedApk,
     normalize_address,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    InvalidResponseError,
 )
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP, DOMAIN
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator

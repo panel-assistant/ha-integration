@@ -17,14 +17,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .client import (
-    HaPaneldClient,
-    HaPaneldError,
-    PanelAddress,
-    PanelHealth,
-)
+from .client import HaPaneldClient, PanelAddress, PanelHealth
+from .client_errors import HaPaneldError
 from .const import DOMAIN, help_url
 from .core_http_bindings import usable_panel_address
+from .wire_values import _peer_ip, canonical_peer
 
 if TYPE_CHECKING:
     from .transport_sessions import PanelSession
@@ -42,38 +39,6 @@ MANAGED_DIRECT_ENDPOINT: Final = "managed_direct_endpoint"
 def address_issue_id(entry_id: str) -> str:
     """Return the one Repairs issue ID an entry's address report uses."""
     return f"panel_address_{entry_id}"
-
-
-def _peer_ip(
-    remote: str | None,
-) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
-    if remote is None:
-        return None
-    try:
-        parsed = ipaddress.ip_address(remote)
-    except ValueError:
-        return None
-    if isinstance(parsed, ipaddress.IPv6Address):
-        if parsed.scope_id is not None:
-            return None
-        if parsed.ipv4_mapped is not None:
-            return parsed.ipv4_mapped
-    return parsed
-
-
-def canonical_peer(remote: str | None) -> str | None:
-    """Compare socket and advertised peers in their canonical IP form."""
-    peer = _peer_ip(remote)
-    return str(peer) if peer is not None else None
-
-
-def normalize_interface_address(value: str) -> str:
-    """Normalize a usable unscoped panel address, or raise ValueError."""
-    if len(value) > 45 or (address := _peer_ip(value)) is None:
-        raise ValueError("expected an IP address")
-    if not usable_panel_address(address):
-        raise ValueError("expected a panel interface address")
-    return str(address)
 
 
 def session_candidate(remote: str | None, stored: PanelAddress) -> PanelAddress | None:

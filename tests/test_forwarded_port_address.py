@@ -21,10 +21,8 @@ from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant import coordinator as coordinator_module
 from custom_components.panel_assistant.address import address_issue_id
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    HaPaneldClient,
-)
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 

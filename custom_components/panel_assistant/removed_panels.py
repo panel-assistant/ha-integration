@@ -19,9 +19,10 @@ from homeassistant.helpers.storage import STORAGE_DIR, Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.json import load_json_object
 
-from .client import is_valid_discovery_id
 from .const import DOMAIN
-from .transport import DATA_REMOVED_PANELS, _panel_did
+from .identity_records import _panel_did
+from .transport import DATA_REMOVED_PANELS
+from .wire_values import is_valid_discovery_id
 
 _LOGGER = logging.getLogger(__name__)
 

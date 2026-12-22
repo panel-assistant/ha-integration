@@ -16,12 +16,12 @@ from aiohttp import ClientSSLError
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import PanelAddress
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
     NoAnswerError,
-    PanelAddress,
     RequestRefusedError,
 )
 from custom_components.panel_assistant.coordinator import (

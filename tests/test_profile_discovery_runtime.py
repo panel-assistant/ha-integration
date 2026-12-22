@@ -21,7 +21,7 @@ from zeroconf.asyncio import AsyncServiceInfo
 
 from custom_components.panel_assistant import discovery
 from custom_components.panel_assistant import profile_discovery_runtime as runtime
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 
 from .test_migration_targets import (

@@ -13,11 +13,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant.adb_credentials import (
     AdbCredentialError,
 )
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import PanelSetupState
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
     InvalidAddressError,
     InvalidResponseError,
-    PanelSetupState,
 )
 from custom_components.panel_assistant.config_flow import (
     HaPaneldConfigFlow,

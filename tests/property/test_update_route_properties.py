@@ -26,7 +26,7 @@ from custom_components.panel_assistant.adb_protocol import (
     InstallAdbError,
     InstallAdbErrorCode,
 )
-from custom_components.panel_assistant.client import HaPaneldError
+from custom_components.panel_assistant.client_errors import HaPaneldError
 
 capabilities = st.sampled_from([None, "api", "adb", "none", "other"])
 

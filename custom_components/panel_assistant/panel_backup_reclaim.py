@@ -19,7 +19,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .blob import BLOB_PATH, async_get_blobs
-from .client import UpdateBusyError
+from .client_errors import UpdateBusyError
 from .const import BACKUP_TIMEOUT_SECONDS, DOMAIN, help_url
 from .panel_backup import (
     PanelBackupInvalidError,

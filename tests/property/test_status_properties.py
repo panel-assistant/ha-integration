@@ -16,7 +16,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.client import InvalidResponseError
+from custom_components.panel_assistant.client_errors import InvalidResponseError
 from custom_components.panel_assistant.const import (
     MAX_STATUS_INTEGER,
     MAX_STATUS_WARNINGS,

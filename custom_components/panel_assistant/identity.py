@@ -14,56 +14,27 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
-from .client import PanelHealth, is_valid_discovery_id
+from .client import PanelHealth
 from .const import (
     CONF_CUTOVER,
-    CONF_LOCAL_ACCOUNT_REFRESH_ID,
-    CONF_LOCAL_ACCOUNT_SETUP_DID,
     DOMAIN,
     help_url,
 )
+from .identity_records import (
+    CONF_IDENTITY_PENDING,
+    CONF_INSTALL_IDENTITY,
+    CONF_LEGACY_DID,
+    CONF_PREVIOUS_IDENTITY,
+    _native_identities,
+    has_local_account_custody,
+    identity_available,
+    is_installation,
+)
+from .wire_values import is_valid_discovery_id
 
-CONF_INSTALL_IDENTITY = "installation_identity"
-CONF_PREVIOUS_IDENTITY = "previous_installation_identity"
-CONF_IDENTITY_PENDING = "identity_pending"
-# The legacy identity the panel reported beside the entry's own identity. The
-# device keeps it across a clean reinstall, which mints a new installation
-# identity, so it is what links a reinstalled panel back to its entry.
-CONF_LEGACY_DID = "legacy_did"
 ISSUE_IDENTITY = "panel_identity_confirmation"
 _UID = re.compile(r"[0-9a-f]{32}")
 _LOGGER = logging.getLogger(__name__)
-
-
-def is_installation(entry: ConfigEntry) -> bool:
-    """Whether the saved identity was established by the installation protocol."""
-    return entry.data.get(CONF_INSTALL_IDENTITY) is True
-
-
-def has_local_account_custody(entry: ConfigEntry) -> bool:
-    """Whether an enrollment or its managed grant is tied to this installation."""
-    return (
-        entry.data.get(CONF_LOCAL_ACCOUNT_SETUP_DID) is not None
-        or entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is not None
-    )
-
-
-def identity_available(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bool:
-    """Include unloaded entries when reserving an identity."""
-    return not any(
-        other.entry_id != entry.entry_id and other.unique_id == did
-        for other in hass.config_entries.async_entries(DOMAIN)
-    )
-
-
-def _native_identities(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
-    return {
-        item.unique_id[:64]
-        for item in er.async_entries_for_config_entry(
-            er.async_get(hass), entry.entry_id
-        )
-        if item.platform == DOMAIN and re.fullmatch(r"[0-9a-f]{64}_.+", item.unique_id)
-    }
 
 
 def has_historical_owner(hass: HomeAssistant, health: PanelHealth) -> bool:

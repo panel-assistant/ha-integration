@@ -337,7 +337,7 @@ async def test_a_panel_whose_status_cannot_be_read_gets_the_address_alone(
     hass: HomeAssistant, core_tls: tuple[Served, Issued, Issued]
 ) -> None:
     """The handover stays best-effort: an unreadable status is not a failure."""
-    from custom_components.panel_assistant.client import CannotConnectError
+    from custom_components.panel_assistant.client_errors import CannotConnectError
 
     await _set_urls(hass, internal="https://ha.example.test:8123", external=None)
     panel = _setup_panel(FEATURES)

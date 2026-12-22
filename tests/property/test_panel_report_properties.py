@@ -15,13 +15,12 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import panel_report
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import HaPaneldClient, normalize_address
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
-    HaPaneldClient,
     HaPaneldError,
     InvalidAddressError,
     InvalidResponseError,
-    normalize_address,
 )
 
 _ADDRESSES = st.one_of(

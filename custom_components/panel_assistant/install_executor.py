@@ -46,15 +46,17 @@ from .adb_protocol import (
 )
 from .app_identity import reports_package
 from .client import (
-    CannotConnectError,
     HaPaneldClient,
-    InvalidResponseError,
-    NoAnswerError,
     PanelHealth,
-    RequestRefusedError,
     home_proof_query,
     normalize_address,
     refused_as_rest_off,
+)
+from .client_errors import (
+    CannotConnectError,
+    InvalidResponseError,
+    NoAnswerError,
+    RequestRefusedError,
 )
 from .const import (
     ANDROID_RELEASE_DOWNLOAD_ROOT,

@@ -9,11 +9,8 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.network import NoURLAvailableError
 
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    PanelAddress,
-    PanelSetupState,
-)
+from custom_components.panel_assistant.client import PanelAddress, PanelSetupState
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.ha_url import (
     async_offer_ha_url,
     async_panel_alternate_urls,

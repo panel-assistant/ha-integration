@@ -15,25 +15,27 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
-    InvalidAddressError,
-    InvalidResponseError,
     PanelHealth,
-    PanelSessionRequiredError,
-    RequestRefusedError,
     StagedApk,
-    StagingUnavailableError,
-    UpdateApprovalRequiredError,
-    UpdateBusyError,
-    UpdateRejectedError,
-    UploadDisabledError,
     async_panel_clientsession,
     is_newer_stable_version,
     normalize_address,
     parse_health_response,
     parse_panel_install_status,
     parse_staged_apk,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    InvalidAddressError,
+    InvalidResponseError,
+    PanelSessionRequiredError,
+    RequestRefusedError,
+    StagingUnavailableError,
+    UpdateApprovalRequiredError,
+    UpdateBusyError,
+    UpdateRejectedError,
+    UploadDisabledError,
 )
 from custom_components.panel_assistant.const import (
     MAX_HEALTH_RESPONSE_BYTES,

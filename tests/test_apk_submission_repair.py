@@ -27,12 +27,14 @@ from custom_components.panel_assistant.adb_protocol import (
 )
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     PanelInstallStatus,
-    UpdateApprovalRequiredError,
     normalize_address,
     parse_panel_install_status,
     parse_update_start_response,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    UpdateApprovalRequiredError,
 )
 from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
@@ -40,10 +42,12 @@ from custom_components.panel_assistant.const import (
 )
 from custom_components.panel_assistant.feed_coordinator import DATA_STABLE_RELEASE
 from custom_components.panel_assistant.identity import (
-    CONF_INSTALL_IDENTITY,
-    CONF_LEGACY_DID,
     accept_health,
     adopt_moved_identity,
+)
+from custom_components.panel_assistant.identity_records import (
+    CONF_INSTALL_IDENTITY,
+    CONF_LEGACY_DID,
 )
 from custom_components.panel_assistant.repairs_failure import (
     _DATA_KEY,

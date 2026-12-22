@@ -21,7 +21,7 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
-from custom_components.panel_assistant.identity import (
+from custom_components.panel_assistant.identity_records import (
     CONF_IDENTITY_PENDING,
     CONF_INSTALL_IDENTITY,
     CONF_LEGACY_DID,

@@ -32,14 +32,12 @@ from .adb_protocol import (
     InstallAdbErrorCode,
 )
 from .app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
-from .client import (
+from .client import HaPaneldClient, normalize_address
+from .client_errors import (
     HandBackRefusedError,
-    HaPaneldClient,
     HaPaneldError,
     PanelSessionRequiredError,
     UpdateApprovalRequiredError,
-    is_valid_discovery_id,
-    normalize_address,
 )
 from .install_adb import MoveObservation, MoveStep, async_move_step
 from .install_network import InstallNetworkError, async_pin_install_target
@@ -48,6 +46,7 @@ from .provisioning import InstallTargetState, async_probe_install_target
 from .rest_api_fallback import paired_session_required
 from .session_carrier import SessionFirst
 from .transport_sessions import async_get_sessions, session_manages
+from .wire_values import is_valid_discovery_id
 
 _LOGGER = logging.getLogger(__name__)
 

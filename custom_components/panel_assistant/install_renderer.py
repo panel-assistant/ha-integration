@@ -8,11 +8,11 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .client import is_valid_discovery_id
 from .release import ReleaseArtifact, ReleaseResolutionError
 from .renderer_order import resolve_renderers, select_renderer_build
 from .renderer_preference import AUTOMATIC, renderer_preference
 from .webview import matching_entry_ids
+from .wire_values import is_valid_discovery_id
 
 
 @dataclass(frozen=True, slots=True)

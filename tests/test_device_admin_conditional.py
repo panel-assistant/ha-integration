@@ -31,10 +31,8 @@ from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_OWED,
     DOMAIN,
 )
-from custom_components.panel_assistant.profile_library import (
-    DATA_PROFILES,
-    ProfileLibrary,
-)
+from custom_components.panel_assistant.profile_library import ProfileLibrary
+from custom_components.panel_assistant.runtime import DATA_PROFILES
 from custom_components.panel_assistant.status import (
     PanelStatus,
     parse_status_response,

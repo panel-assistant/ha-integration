@@ -32,10 +32,9 @@ from pytest_homeassistant_custom_component.common import (
     async_test_home_assistant,
 )
 
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import HaPaneldClient, PanelAddress
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
-    HaPaneldClient,
-    PanelAddress,
     RequestRefusedError,
 )
 from custom_components.panel_assistant.const import (

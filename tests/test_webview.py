@@ -14,11 +14,10 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import HaPaneldClient, normalize_address
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
-    HaPaneldClient,
     InvalidResponseError,
-    normalize_address,
 )
 from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,

@@ -26,11 +26,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     PanelHealth,
     PanelSetupState,
     normalize_address,
 )
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.discovery import _vendor_service_labels
 from custom_components.panel_assistant.install_network import PinnedPanelTarget

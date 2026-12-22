@@ -57,18 +57,19 @@ from .announced_addresses import hand_over_addresses
 from .browser_delivery import async_register_browser_delivery
 from .browser_panel import PANEL_PATH, async_register_browser_panel
 from .client import (
-    CannotConnectError,
     HaPaneldClient,
+    PanelAddress,
+    PanelHealth,
+    normalize_address,
+    refused_as_rest_off,
+)
+from .client_errors import (
+    CannotConnectError,
     HaPaneldError,
     InvalidAddressError,
     InvalidResponseError,
     NoAnswerError,
-    PanelAddress,
-    PanelHealth,
     RequestRefusedError,
-    is_valid_discovery_id,
-    normalize_address,
-    refused_as_rest_off,
 )
 from .const import (
     CONF_LOCAL_ACCOUNT_SETUP_DID,
@@ -104,13 +105,12 @@ from .discovery import (
 )
 from .foreign_ha import async_connected_to_other_ha, async_raise_foreign_ha_issue
 from .ha_url import async_offer_ha_url
-from .identity import (
+from .identity import accept_health, has_historical_owner, reinstalled
+from .identity_records import (
     CONF_INSTALL_IDENTITY,
-    accept_health,
-    has_historical_owner,
+    _panel_did,
     has_local_account_custody,
     is_installation,
-    reinstalled,
 )
 from .install_adb import async_installed_artifact_size, async_preflight_install
 from .install_executor import (
@@ -152,7 +152,6 @@ from .removed_panels import RemovedPanels, async_load_removed_panels
 from .repairs_failure import async_clear_adb_authorization, clear_install_failure_of
 from .repairs_update_route import async_confirm_update_route
 from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
-from .transport import _panel_did
 from .transport_binding import (
     BindingRequest,
     async_confirmable_user,
@@ -161,6 +160,7 @@ from .transport_binding import (
 )
 from .update_policy import prereleases_allowed
 from .webview import WEBVIEW_STEP_SECONDS
+from .wire_values import is_valid_discovery_id
 
 # The old_app_installed text links to the same steps as its Repair.
 _OLD_APP_PLACEHOLDERS = {

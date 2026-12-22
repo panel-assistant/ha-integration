@@ -14,14 +14,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from . import transport_sessions
-from .client import (
-    CannotConnectError,
-    HaPaneldClient,
-    HaPaneldError,
-    InvalidResponseError,
-    PanelAddress,
-    PanelInstallStatus,
-)
+from .client import HaPaneldClient, PanelAddress, PanelInstallStatus
+from .client_errors import CannotConnectError, HaPaneldError, InvalidResponseError
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
 from .identity import accept_health
 from .session_carrier import CARRIED_BY_SESSION, SessionFirst

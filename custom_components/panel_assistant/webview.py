@@ -19,11 +19,20 @@ from typing import TYPE_CHECKING, Any
 
 import yaml  # type: ignore[import-untyped]
 
-from .client import HaPaneldClient, InvalidResponseError
-from .const import DOMAIN
+from .client_errors import InvalidResponseError
+from .const import CONF_CUTOVER, DOMAIN
+from .identity_records import (
+    CONF_IDENTITY_PENDING,
+    CONF_LEGACY_DID,
+    CONF_PREVIOUS_IDENTITY,
+    _native_identities,
+)
+from .runtime import get_profile_library
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+
+    from .client import HaPaneldClient
 
 _LOGGER = logging.getLogger(__name__)
 #: How long an install waits for its browser-engine step.
@@ -156,10 +165,8 @@ def stored_profile_yaml(
     """Return the panel's active profile revision from the library, if stored."""
     if hass is None:
         return None
-    from .profile_library import DATA_PROFILES, ProfileLibrary
-
-    library = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
-    if isinstance(library, ProfileLibrary):
+    library = get_profile_library(hass)
+    if library is not None:
         return library.yaml_for_entry(entry_id, profile_id)
     return None
 
@@ -418,13 +425,6 @@ def matching_entry_ids(
     legacy_discovery_id: str | None = None,
 ) -> tuple[str, ...]:
     """Return registered panel entry IDs matching reported health identities."""
-    from .const import CONF_CUTOVER
-    from .identity import (
-        CONF_IDENTITY_PENDING,
-        CONF_LEGACY_DID,
-        CONF_PREVIOUS_IDENTITY,
-        _native_identities,
-    )
 
     entries = hass.config_entries.async_entries(DOMAIN)
     if discovery_id is not None:

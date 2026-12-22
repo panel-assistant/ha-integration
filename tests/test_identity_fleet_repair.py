@@ -100,7 +100,9 @@ async def test_changed_or_unavailable_member_prevents_any_batch_adoption(hass, c
             elif change == "target":
                 accept_health(hass, first[0], _health("f" * 64, "1" * 64))
             elif change == "unavailable":
-                from custom_components.panel_assistant.client import CannotConnectError
+                from custom_components.panel_assistant.client_errors import (
+                    CannotConnectError,
+                )
 
                 raise CannotConnectError
             else:

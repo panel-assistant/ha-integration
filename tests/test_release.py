@@ -25,10 +25,10 @@ from custom_components.panel_assistant.app_identity import (
     LEGACY_PACKAGE_ID,
     PACKAGE_ID,
 )
-from custom_components.panel_assistant.client import is_valid_panel_version
 from custom_components.panel_assistant.release import (
     ReleaseResolutionError,
 )
+from custom_components.panel_assistant.wire_values import is_valid_panel_version
 
 from .http_fakes import FakeContent, FakeResponse, FakeSession
 

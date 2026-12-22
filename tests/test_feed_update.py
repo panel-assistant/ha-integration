@@ -57,14 +57,16 @@ from custom_components.panel_assistant.build_feed import (
     feed_release_artifact,
 )
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     PanelHealth,
     PanelInstallStatus,
     StagedApk,
+    normalize_address,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
     UpdateApprovalRequiredError,
     UploadDisabledError,
-    normalize_address,
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.coordinator import (

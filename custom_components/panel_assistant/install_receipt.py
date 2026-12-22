@@ -25,7 +25,8 @@ from .app_identity import (
     LEGACY_PACKAGE_ID,
     is_launch_component,
 )
-from .client import InvalidAddressError, normalize_address
+from .client import normalize_address
+from .client_errors import InvalidAddressError
 from .install_network import (
     InstallNetworkError,
     _resolver_hostname,

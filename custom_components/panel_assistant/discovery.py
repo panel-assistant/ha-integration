@@ -52,25 +52,15 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .adb_protocol import ADB_PORT
 from .announced_addresses import announced_addresses, async_read_announced_health
-from .client import (
-    CannotConnectError,
-    HaPaneldClient,
-    InvalidAddressError,
-    InvalidResponseError,
-    PanelAddress,
-    is_valid_discovery_id,
-    normalize_address,
-)
+from .client import HaPaneldClient, PanelAddress, normalize_address
+from .client_errors import CannotConnectError, InvalidAddressError, InvalidResponseError
 from .const import DEFAULT_TIMEOUT_SECONDS, DOMAIN
 from .ha_url import async_offer_ha_url
-from .identity import (
-    accept_health,
-    has_local_account_custody,
-    is_installation,
-    reinstalled,
-)
+from .identity import accept_health, reinstalled
+from .identity_records import has_local_account_custody, is_installation
 from .install_network import is_allowed_install_address
 from .provisioning import InstallTargetState, async_probe_install_target
+from .wire_values import is_valid_discovery_id
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry

@@ -21,14 +21,16 @@ from homeassistant.helpers.event import async_track_time_interval
 from .app_identity import PACKAGE_ID, reports_package
 from .client import (
     LEGACY_HELPER_FAILURE,
+    PanelHealth,
+    PanelInstallStatus,
+    _version_key,
+    legacy_staged_install_refusal_label,
+)
+from .client_errors import (
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
-    PanelHealth,
-    PanelInstallStatus,
     UpdateRejectedError,
-    _version_key,
-    legacy_staged_install_refusal_label,
 )
 from .coordinator import HaPaneldDataUpdateCoordinator
 from .device import panel_display_name

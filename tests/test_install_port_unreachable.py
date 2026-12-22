@@ -26,11 +26,10 @@ from homeassistant.helpers.translation import async_get_translations
 
 from custom_components.panel_assistant import install_executor
 from custom_components.panel_assistant.adb_credentials import AdbCredential
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import HaPaneldClient, PanelAddress
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
-    HaPaneldClient,
     NoAnswerError,
-    PanelAddress,
 )
 from custom_components.panel_assistant.const import DEFAULT_TIMEOUT_SECONDS, DOMAIN
 from custom_components.panel_assistant.install_artifacts import (

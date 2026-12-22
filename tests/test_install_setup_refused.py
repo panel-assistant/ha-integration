@@ -21,11 +21,8 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 )
 
 from custom_components.panel_assistant import install_executor
-from custom_components.panel_assistant.client import (
-    HaPaneldClient,
-    PanelSetupState,
-    RequestRefusedError,
-)
+from custom_components.panel_assistant.client import HaPaneldClient, PanelSetupState
+from custom_components.panel_assistant.client_errors import RequestRefusedError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_jobs import InstallPhase
 

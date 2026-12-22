@@ -23,7 +23,21 @@ from aiohttp import (
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from yarl import URL
 
-from .app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
+from .client_errors import (
+    CannotConnectError,
+    HandBackRefusedError,
+    HaPaneldError,
+    InvalidAddressError,
+    InvalidResponseError,
+    NoAnswerError,
+    PanelSessionRequiredError,
+    RequestRefusedError,
+    StagingUnavailableError,
+    UpdateApprovalRequiredError,
+    UpdateBusyError,
+    UpdateRejectedError,
+    UploadDisabledError,
+)
 from .const import (
     APK_COMMIT_PATH,
     APK_DISCARD_PATH,
@@ -44,14 +58,23 @@ from .const import (
     MAX_HEALTH_RESPONSE_BYTES,
     MAX_INSTALL_RESPONSE_BYTES,
     MAX_STATUS_RESPONSE_BYTES,
+    SETTING_HA_TRUSTED_CERTIFICATES,
     SETUP_PATH,
     STATUS_PATH,
 )
 from .release import (
-    is_build_version_name,
     strict_json_hooks,
 )
 from .rest_api_fallback import HEX_32_BYTES, REST_CHALLENGE_FIELD, signed_headers
+from .status import parse_status_response
+from .wire_values import (
+    MAX_VERSION_LENGTH,
+    PACKAGE_NAME_PATTERN,
+    VERSION_PATTERN,
+    is_valid_adb_serial,
+    is_valid_discovery_id,
+    is_valid_panel_version,
+)
 
 if TYPE_CHECKING:
     from aiohttp.connector import Connection
@@ -60,25 +83,14 @@ if TYPE_CHECKING:
     from .status import PanelStatus
 
 _CONFIG_HASH_PATTERN = re.compile(r"^[0-9a-f]{8}\Z")
-_DISCOVERY_ID_PATTERN = re.compile(r"^[0-9a-f]{64}\Z")
 _HEALTH_FIELD_KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*\Z")
 _PANEL_ID_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9_]*[a-z0-9])?\Z")
-_PACKAGE_NAME_PATTERN = re.compile(
-    r"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+\Z"
-)
-_VERSION_PATTERN = re.compile(
-    r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
-    r"(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?\Z"
-)
 _INSTALL_TIME_PATTERN = re.compile(r"^(0|[1-9][0-9]{0,18})\Z")
 _VERSION_CODE_PATTERN = re.compile(r"^[1-9][0-9]{0,9}\Z")
 _PROTOCOL_RANGE_PATTERN = re.compile(r"^([1-9][0-9]{0,2})-([1-9][0-9]{0,2})\Z")
 _RESTART_PATTERN = re.compile(
     r"^(app|panel),(update|settings|recovery|reboot),([1-9][0-9]{0,5})\Z"
 )
-# The panel's own network ADB name, as Android announces it (`adb-<serial>`).
-_ADB_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
-_MAX_VERSION_LENGTH = 63
 _MAX_ANDROID_LONG = 2**63 - 1
 _SAVED_ACCOUNT_QUERY = "saved_account=1"
 _SIGNED_READ_ROUTES = frozenset(
@@ -129,36 +141,6 @@ async def _async_join(chunks: list[bytes], size: int) -> bytes:
     return await asyncio.get_running_loop().run_in_executor(None, b"".join, chunks)
 
 
-class HaPaneldError(Exception):
-    """Base exception for ha-paneld client failures."""
-
-
-class InvalidAddressError(HaPaneldError):
-    """Raised when a panel address cannot be normalized."""
-
-
-class CannotConnectError(HaPaneldError):
-    """Raised when a panel cannot be reached."""
-
-
-class PanelSessionRequiredError(CannotConnectError):
-    """Raised when a paired panel needs its management session for a write."""
-
-
-class RequestRefusedError(CannotConnectError):
-    """Raised when the panel answers a read with a refusal (HTTP 4xx).
-
-    Callers that only need "no usable answer" still catch it as
-    ``CannotConnectError``; the status and the panel's own words are kept for
-    whoever has to say why.
-    """
-
-    def __init__(self, status: int, reason: str) -> None:
-        super().__init__(f"HTTP {status} {reason}".rstrip())
-        self.status = status
-        self.reason = reason
-
-
 def home_proof_query(setup_foreground: bool) -> dict[str, str]:
     """The status query that asks the app for a fresh HOME proof.
 
@@ -176,93 +158,6 @@ def refused_as_rest_off(error: RequestRefusedError | None) -> bool:
     return (
         error is not None and error.status == 403 and '"rest_api_off"' in error.reason
     )
-
-
-class NoAnswerError(CannotConnectError):
-    """Raised when the connection failed or timed out before any response began.
-
-    A firewall that refuses, drops or tarpits the port looks like this; an
-    HTTP status, a dropped reply or a stalled body means something answered.
-    """
-
-
-class InvalidResponseError(HaPaneldError):
-    """Raised when a panel does not return the health contract."""
-
-
-class UpdateRejectedError(HaPaneldError):
-    """Raised when the panel refuses a requested component update."""
-
-
-class UpdateBusyError(UpdateRejectedError):
-    """Raised when another panel-owned destructive operation is active."""
-
-
-class StagingUnavailableError(UpdateRejectedError):
-    """Raised when the panel cannot take an app over the LAN at all."""
-
-
-class UploadDisabledError(StagingUnavailableError):
-    """Raised when the panel does not accept app uploads."""
-
-
-class UpdateApprovalRequiredError(UpdateRejectedError):
-    """An older panel requires approval on its own screen before retry."""
-
-
-class HandBackRefusedError(UpdateRejectedError):
-    """Raised when the panel did not give its home screen to another launcher.
-
-    ``code`` is the panel's own refusal (``no-replacement-home``,
-    ``ownership-unreadable``, ``package-state-unknown``), ``not-handed`` for a
-    success that did not confirm another launcher took HOME, or ``unsupported``
-    for an app too old to hand it back. ``launcher`` is the package of the
-    recorded original home screen an ``original-home-missing`` refusal names.
-    """
-
-    def __init__(
-        self, code: str, launcher: str | None = None, home_target: str | None = None
-    ) -> None:
-        super().__init__(code)
-        self.code = code
-        self.launcher = launcher
-        self.home_target = home_target
-
-    @classmethod
-    def from_not_handed(cls, result: dict[str, Any]) -> HandBackRefusedError:
-        """Carry only the app's exact safe component to the shell actuator."""
-        if "home_target" not in result:
-            return cls("not-handed")
-        component = result["home_target"]
-        if (
-            not isinstance(component, str)
-            or re.fullmatch(
-                r"[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)+"
-                r"/\.?[A-Za-z_][A-Za-z_0-9.]*",
-                component,
-            )
-            is None
-            or component.split("/")[0]
-            in {PACKAGE_ID, LEGACY_PACKAGE_ID, "com.android.settings", "android"}
-        ):
-            return cls("unsafe-home-target")
-        package, _, activity = component.partition("/")
-        if activity.startswith("."):
-            component = f"{package}/{package}{activity}"
-        return cls("not-handed", home_target=component)
-
-    @classmethod
-    def from_refusal(cls, code: Any, original_home: Any) -> HandBackRefusedError:
-        """Read the panel's refusal body, whether HTTP or its session carried it.
-
-        Only the package of a well-formed ``original_home`` component is kept,
-        so a malformed body leaves the launcher unnamed.
-        """
-        launcher = original_home.split("/")[0] if isinstance(original_home, str) else ""
-        return cls(
-            code if isinstance(code, str) else "refused",
-            launcher if _PACKAGE_NAME_PATTERN.fullmatch(launcher) else None,
-        )
 
 
 def check_vendor_brightness_restore(result: dict[str, Any]) -> None:
@@ -287,33 +182,9 @@ def handed_back_launcher(result: dict[str, Any]) -> str:
     """
     check_vendor_brightness_restore(result)
     handed = result.get("home_handed_to")
-    if not isinstance(handed, str) or _PACKAGE_NAME_PATTERN.fullmatch(handed) is None:
+    if not isinstance(handed, str) or PACKAGE_NAME_PATTERN.fullmatch(handed) is None:
         raise HandBackRefusedError.from_not_handed(result)
     return handed
-
-
-def is_valid_discovery_id(value: str) -> bool:
-    """Return whether an mDNS/health discovery token has the Android contract shape."""
-    return _DISCOVERY_ID_PATTERN.fullmatch(value) is not None
-
-
-def is_valid_adb_serial(value: object) -> bool:
-    """Whether a value can be the serial in an `adb-<serial>` announcement."""
-    return isinstance(value, str) and _ADB_SERIAL_PATTERN.fullmatch(value) is not None
-
-
-def is_valid_panel_version(value: str) -> bool:
-    """Return whether a panel app version has the health contract's shape.
-
-    A panel running a release reports SemVer. A panel running a dev build from
-    the signed build feed reports that build's own free-form version name, so
-    the same union the browser installer accepts is accepted here: an
-    integration that refuses it cannot read a fleet it can already install to.
-    """
-    return (
-        len(value) <= _MAX_VERSION_LENGTH
-        and _VERSION_PATTERN.fullmatch(value) is not None
-    ) or is_build_version_name(value)
 
 
 @dataclass(frozen=True, slots=True)
@@ -476,9 +347,9 @@ def parse_health_response(body: str) -> PanelHealth:
         or _PANEL_ID_PATTERN.fullmatch(panel_id) is None
         or build is None
         or not (
-            len(build) <= _MAX_VERSION_LENGTH
+            len(build) <= MAX_VERSION_LENGTH
             and (
-                _VERSION_PATTERN.fullmatch(build) is not None
+                VERSION_PATTERN.fullmatch(build) is not None
                 or (
                     _INSTALL_TIME_PATTERN.fullmatch(build) is not None
                     and int(build) <= _MAX_ANDROID_LONG
@@ -509,7 +380,7 @@ def parse_health_response(body: str) -> PanelHealth:
     # Checked for shape only. Which application ids this integration accepts is
     # decided where an install or update is judged; an unfamiliar one here must
     # not make the whole health line unreadable and the panel unavailable.
-    if package is not None and _PACKAGE_NAME_PATTERN.fullmatch(package) is None:
+    if package is not None and PACKAGE_NAME_PATTERN.fullmatch(package) is None:
         raise InvalidResponseError
 
     # Presentation only, so an unusable value is dropped rather than making the
@@ -604,7 +475,7 @@ def _prerelease_key(identifier: str) -> tuple[int, str, int]:
 def _version_key(
     value: str,
 ) -> tuple[tuple[int, int, int], bool, tuple[tuple[int, str, int], ...]] | None:
-    match = _VERSION_PATTERN.fullmatch(value)
+    match = VERSION_PATTERN.fullmatch(value)
     if match is None:
         return None
     core = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
@@ -703,7 +574,7 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
     if (
         not isinstance(running, bool)
         or not isinstance(component, str)
-        or len(component) > _MAX_VERSION_LENGTH
+        or len(component) > MAX_VERSION_LENGTH
         or any(not " " <= character <= "~" for character in component)
     ):
         raise InvalidResponseError
@@ -1173,7 +1044,6 @@ class HaPaneldClient:
         ``setup_foreground`` lets a fresh panel prove its setup screen is in
         front instead of owning HOME; the app honours it only before setup.
         """
-        from .status import parse_status_response
 
         body = await self._async_get_bounded(
             self.status_url.with_query(home_proof_query(setup_foreground))
@@ -1301,7 +1171,6 @@ class HaPaneldClient:
         address key is omitted rather than sent empty, because the panel stores
         whatever value it is handed.
         """
-        from .transport_protocol import SETTING_HA_TRUSTED_CERTIFICATES
 
         form = {"ha_setup_handover": "true"}
         if ha_url is not None:

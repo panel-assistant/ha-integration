@@ -12,7 +12,8 @@ from aiohttp.web import HTTPBadRequest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from .client import LEGACY_HELPER_FAILURE, UpdateRejectedError
+from .client import LEGACY_HELPER_FAILURE
+from .client_errors import UpdateRejectedError
 from .const import DOMAIN
 from .release import ReleaseArtifact, is_feed_build_tag
 from .repairs_failure import async_request_adb_authorization

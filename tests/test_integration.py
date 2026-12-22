@@ -29,11 +29,13 @@ from custom_components.panel_assistant.app_identity import (
 )
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    InvalidResponseError,
     PanelHealth,
     PanelInstallStatus,
     parse_health_response,
+)
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    InvalidResponseError,
 )
 from custom_components.panel_assistant.const import (
     DOMAIN,

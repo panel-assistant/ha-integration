@@ -13,10 +13,8 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.panel_assistant.client import (
-    CannotConnectError,
-    PanelSetupState,
-)
+from custom_components.panel_assistant.client import PanelSetupState
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     DOMAIN,
 )

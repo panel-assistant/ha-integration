@@ -21,7 +21,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant import adb_protocol, install_executor
-from custom_components.panel_assistant.client import RequestRefusedError
+from custom_components.panel_assistant.client_errors import RequestRefusedError
 from custom_components.panel_assistant.install_executor import (
     FinalizationOutcome,
     InstallExecutor,

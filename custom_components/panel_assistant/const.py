@@ -4,6 +4,7 @@ import json
 import time
 from datetime import timedelta
 from pathlib import Path
+from typing import Final
 
 from yarl import URL
 
@@ -151,3 +152,5 @@ def update_unique_id(entry_id: str) -> str:
 #: The config flow source the browser USB installer's handover starts, adding
 #: the panel it installed.
 SOURCE_USB_INSTALL = "usb_install"
+
+SETTING_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates"

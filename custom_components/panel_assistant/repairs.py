@@ -25,15 +25,8 @@ from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
 from homeassistant.helpers.translation import async_get_translations
 
 from .build_feed import build_label, parse_build_request
-from .client import (
-    PANEL_INSTALL_FAILURE_REASONS,
-    CannotConnectError,
-    HaPaneldClient,
-    InvalidAddressError,
-    InvalidResponseError,
-    is_valid_discovery_id,
-    normalize_address,
-)
+from .client import PANEL_INSTALL_FAILURE_REASONS, HaPaneldClient, normalize_address
+from .client_errors import CannotConnectError, InvalidAddressError, InvalidResponseError
 from .config_flow import AdbAuthorization, async_authorize_adb_form
 from .const import (
     CONF_DEVICE_SETUP_AWAITS,
@@ -45,13 +38,8 @@ from .const import (
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .device import panel_display_name
 from .device_setup import ISSUE_DEVICE_SETUP, DeviceSetupFlow, device_setup_issue_id
-from .identity import (
-    ISSUE_IDENTITY,
-    can_confirm_identity,
-    confirm_identity,
-    has_local_account_custody,
-    is_installation,
-)
+from .identity import ISSUE_IDENTITY, can_confirm_identity, confirm_identity
+from .identity_records import has_local_account_custody, is_installation
 from .install_executor import async_get_install_executor
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
@@ -134,6 +122,7 @@ from .transport_sessions import async_get_sessions
 from .update_errors import PanelInstallFailureError
 from .update_offer import stable_retry_artifact
 from .webview import WEBVIEW_HOST
+from .wire_values import is_valid_discovery_id
 
 ABORT_ENTRY_REMOVED = "entry_removed"
 ABORT_USER_UNAVAILABLE = "user_unavailable"

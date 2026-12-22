@@ -20,10 +20,10 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import config_flow as cf
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client import PanelAddress
+from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
     InvalidResponseError,
-    PanelAddress,
 )
 from custom_components.panel_assistant.discovery import markdown_literal
 from custom_components.panel_assistant.install_network import (

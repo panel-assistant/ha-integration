@@ -33,7 +33,7 @@ from custom_components.panel_assistant.profile_convergence import (
     ProfileConvergence,
     async_get_profile_convergence,
 )
-from custom_components.panel_assistant.profile_library import DATA_PROFILES
+from custom_components.panel_assistant.runtime import DATA_PROFILES
 from custom_components.panel_assistant.transport_sessions import (
     SIDEBAR_SESSION,
     SIGNAL_SIDEBAR,

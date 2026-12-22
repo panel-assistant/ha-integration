@@ -10,7 +10,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from .client import InvalidResponseError
+from .client_errors import InvalidResponseError
 from .const import (
     MAX_ANDROID_INTEGER,
     MAX_STATUS_CAPABILITIES,

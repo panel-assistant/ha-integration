@@ -18,7 +18,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant import panel_backup_ws as ws
-from custom_components.panel_assistant.client import (
+from custom_components.panel_assistant.client_errors import (
     PanelSessionRequiredError,
     UpdateBusyError,
 )

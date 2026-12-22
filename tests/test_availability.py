@@ -48,11 +48,11 @@ from custom_components.panel_assistant.address import (
     session_candidates,
 )
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     PanelAddress,
     normalize_address,
 )
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
