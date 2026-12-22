@@ -200,6 +200,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._setup_owed: asyncio.Task[None] | bool = False
         self._recovery_started = False
         self._attr_extra_state_attributes = {}
+        self._delivered_route: str = ""
         self._adb_ready_key: tuple[object, ...] | None = None
         self._route_checked_key: tuple[object, ...] | None = None
         self._route_refresh_stopped = False
@@ -1030,6 +1031,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         # a dismissal during preparation or delivery for this same update.
         owed_by_delivery = self._record_setup_owed(unless_dismissed=setup_was_owed)
         delivered = False
+        self._delivered_route = route
         try:
             if feed is not None:
                 if route == ROUTE_ADB:
@@ -1062,20 +1064,23 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             # ends, and stays recorded through the WebView step, so a restart
             # or unload during that step still leaves the Repair.
             delivered = True
+            delivered_route = self._delivered_route
             self._setup_owed = True
             self._replace_awaited()
-            await async_record_update_bundle(
-                self.hass,
-                self._entry_id,
-                target_version,
-                failure_artifact,
-                app_verified=True,
-            )
-            reason = await async_update_webview(
-                self.hass, self._entry_id, allow_legacy=True
-            )
-            # The app is on its new build whatever the WebView step says.
-            self._schedule_permission_repair(route, repair_artifact)
+            try:
+                await async_record_update_bundle(
+                    self.hass,
+                    self._entry_id,
+                    target_version,
+                    failure_artifact,
+                    app_verified=True,
+                )
+                reason = await async_update_webview(
+                    self.hass, self._entry_id, allow_legacy=True
+                )
+            finally:
+                # The app is on its new build whatever the WebView step says.
+                self._schedule_permission_repair(delivered_route, repair_artifact)
             if reason not in (None, "webview_download_deferred"):
                 webview_pending = reason == "webview_deferred"
                 raise _update_error(
@@ -1290,6 +1295,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     def _record_route(self, route: str, tag: str) -> None:
         """Say which way this update reached the panel."""
+        self._delivered_route = route
         self._attr_extra_state_attributes = {ROUTE_ATTRIBUTE: route}
         _LOGGER.info("Updating %s to %s: %s", self.entity_id, tag, route)
 
