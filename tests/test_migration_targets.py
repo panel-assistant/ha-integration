@@ -905,6 +905,10 @@ async def test_generated_vendor_service_dispatches_without_a_legacy_service_mapp
                 "custom_components.panel_assistant.discovery.Path",
                 return_value=tmp_path / "discovery.py",
             ),
+            patch(
+                "custom_components.panel_assistant.profile_discovery_runtime.Path",
+                return_value=tmp_path / "discovery.py",
+            ),
             patch(HEALTH_CHECK, AsyncMock(side_effect=CannotConnectError)),
         ):
             result = await hass.config_entries.flow.async_init(
