@@ -18,6 +18,7 @@ from .client_errors import HaPaneldError
 from .const import DOMAIN, help_url
 from .ha_url import DATA_INSTANCE_ID, _connection_origin
 from .identity_records import _panel_did
+from .issue_ids import async_clear_foreign_ha_issue, foreign_ha_issue_id
 from .panel_names import panel_display_name, sidebar_url
 from .release import strict_json_hooks
 from .transport_binding import async_binding_request
@@ -87,17 +88,6 @@ async def async_other_ha_serves(hass: HomeAssistant, configured_url: str) -> boo
         )
     except ClientError, TimeoutError, ValueError, UnicodeError:
         return False
-
-
-def foreign_ha_issue_id(entry_id: str) -> str:
-    """One advisory for each added panel."""
-    return f"another_home_assistant_{entry_id}"
-
-
-@callback
-def async_clear_foreign_ha_issue(hass: HomeAssistant, entry_id: str) -> None:
-    """Retire stale foreign-server evidence when a panel connects here."""
-    ir.async_delete_issue(hass, DOMAIN, foreign_ha_issue_id(entry_id))
 
 
 @callback

@@ -1056,8 +1056,8 @@ async def test_device_action_waits_for_owner_confirmation_then_deletes_entry(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
     from custom_components.panel_assistant.panel_names import panel_display_name
-    from custom_components.panel_assistant.repairs_removal import removal_issue_id
 
     from .test_native import _setup
 
@@ -1145,10 +1145,8 @@ async def test_options_removal_posts_no_press_notice(
     from homeassistant.components import persistent_notification
     from homeassistant.helpers import issue_registry as ir
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     from .test_native import _setup
 
@@ -1221,10 +1219,8 @@ async def test_deleted_entry_withdraws_an_open_removal_confirmation(
 ) -> None:
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1279,10 +1275,8 @@ async def test_uninstall_keeps_repair_until_entry_deletion_has_completed(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1332,7 +1326,7 @@ async def test_options_uninstall_retains_retry_when_entry_deletion_is_interrupte
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import removal_issue_id
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1369,10 +1363,8 @@ async def test_repair_keeps_request_when_home_assistant_declines_entry_deletion(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1648,10 +1640,8 @@ async def test_repair_keeps_failed_app_removal_retryable(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1760,10 +1750,8 @@ async def test_the_owner_can_withdraw_a_removal_request_and_keep_the_app(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1805,11 +1793,9 @@ async def test_an_unauthorized_panel_is_asked_to_allow_home_assistant_in_the_rep
     """The Repair offers its own Allow step instead of naming one it lacks."""
     from homeassistant.setup import async_setup_component
 
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
     from custom_components.panel_assistant.removal import REASON_ADB_AUTHORIZATION
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -1912,10 +1898,8 @@ async def test_a_missing_original_launcher_is_named_with_its_fix(
     it; an older app's no-replacement-home keeps its own message."""
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})

@@ -31,9 +31,9 @@ from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMA
 from custom_components.panel_assistant.foreign_ha import (
     async_connected_to_other_ha,
     async_raise_foreign_ha_issue,
-    foreign_ha_issue_id,
 )
 from custom_components.panel_assistant.ha_url import DATA_INSTANCE_ID
+from custom_components.panel_assistant.issue_ids import foreign_ha_issue_id
 from custom_components.panel_assistant.transport_binding import (
     async_raise_binding_issue,
     async_record_binding_request,
@@ -48,6 +48,7 @@ from .config_flow_helpers import (
     install_network_pin,  # noqa: F401
     install_release_catalog,  # noqa: F401
 )
+from .patch_bindings import patch_everywhere
 from .test_availability import STATUS_ENTITY, _connect, _load
 from .test_cannot_reach_home_assistant import SAVED, _repairs, _status, _warnings
 from .test_transport import DID, _hello, _open, _send
@@ -557,7 +558,7 @@ async def test_a_panel_that_connected_once_and_then_cannot_is_told_what_to_allow
         await hass.async_block_till_done()
 
         # The account route stays on real TCP. Stub the separate HA identity probe.
-        with patch(
+        with patch_everywhere(
             "custom_components.panel_assistant.foreign_ha.async_other_ha_serves",
             AsyncMock(return_value=False),
         ):

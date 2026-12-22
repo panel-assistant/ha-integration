@@ -10,10 +10,8 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant.app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.repairs_removal import (
-    async_request_removal,
-    removal_issue_id,
-)
+from custom_components.panel_assistant.issue_ids import removal_issue_id
+from custom_components.panel_assistant.repairs_removal import async_request_removal
 
 from .test_removal import FakePanel, _choose_removal, _entry, panel  # noqa: F401
 

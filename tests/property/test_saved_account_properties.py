@@ -11,13 +11,15 @@ from __future__ import annotations
 import asyncio
 import logging
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 from hypothesis import given
 from hypothesis import strategies as st
 
 from custom_components.panel_assistant.client_errors import HaPaneldError
 from custom_components.panel_assistant.saved_account import _UNREACHED, SavedAccount
+
+from ..patch_bindings import patch_everywhere
 
 LOGGER = "custom_components.panel_assistant.saved_account"
 
@@ -67,7 +69,7 @@ def make(connected=False):
 def read(account, saved, panel_status, elsewhere=False, panel="p"):
     """Run one read with the foreign-server check answering ``elsewhere``."""
     check = AsyncMock(return_value=elsewhere)
-    with patch(
+    with patch_everywhere(
         "custom_components.panel_assistant.foreign_ha.async_other_ha_serves", check
     ):
         asyncio.run(account.async_read(FakeClient(saved), panel, panel_status))

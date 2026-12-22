@@ -60,6 +60,7 @@ from .const import (
     MAX_INSTALL_RESPONSE_BYTES,
     MAX_STATUS_RESPONSE_BYTES,
 )
+from .repairs_restore import async_reconcile_restore_status, restore_issue_id
 from .rest_api_fallback import paired_session_required
 from .status import PanelStatus, parse_backup_fingerprint, parse_status_response
 
@@ -399,8 +400,6 @@ class SessionCarrier:
     async def _async_legacy_restore_clear(
         self, session: transport_sessions.PanelSession
     ) -> bool:
-        from .repairs_restore import async_reconcile_restore_status, restore_issue_id
-
         entry = self._hass.config_entries.async_get_entry(self._entry_id)
         runtime = getattr(entry, "runtime_data", None)
         if entry is None or runtime is None or entry.unique_id != session.did:

@@ -86,7 +86,6 @@ from .device_setup import (
     async_request_at_setup as async_request_device_setup_at_setup,
 )
 from .discovery import (
-    CONFIRMED,
     MigrationTarget,
     _apply_discovery_title,
     _entry_holds_its_address,
@@ -98,11 +97,11 @@ from .discovery import (
     async_integration_discovery,
     async_offer_migration_targets,
     async_zeroconf,
-    close_offers,
     closes_when_done,
     configured_entries_for_host,
     markdown_literal,
 )
+from .discovery_cards import CONFIRMED, close_offers
 from .foreign_ha import async_connected_to_other_ha, async_raise_foreign_ha_issue
 from .ha_url import async_offer_ha_url
 from .identity import accept_health, has_historical_owner, reinstalled
@@ -137,6 +136,7 @@ from .install_receipt import (
     InstallResultCode,
 )
 from .install_renderer import InstallPanel
+from .local_account import async_local_accounts
 from .provisioning import (
     InstallTargetProbe,
     InstallTargetState,
@@ -855,7 +855,6 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         ):
             return None
-        from .local_account import async_local_accounts
 
         # After removing the last entry, the integration may not have started
         # on this Core boot. Let explicit Add recover that panel's removal.

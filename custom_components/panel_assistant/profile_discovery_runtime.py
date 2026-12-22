@@ -5,10 +5,12 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import fnmatch
+import json
 import logging
 import re
 from collections import OrderedDict
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 import yaml  # type: ignore[import-untyped]
@@ -112,8 +114,6 @@ class ProfileDiscoveryRuntime:
 
     async def async_reconcile(self, documents: Sequence[dict[str, Any]]) -> None:
         """Publish a committed current-head snapshot and reconsider cached services."""
-        from .discovery import _vendor_service_rules
-
         self._requested_generation += 1
         requested_generation = self._requested_generation
         supplied = await self.hass.async_add_executor_job(_vendor_service_rules)
@@ -352,3 +352,26 @@ class ProfileDiscoveryRuntime:
             with contextlib.suppress(KeyError):
                 if self.hass.data[DOMAIN].get(DATA_PROFILE_DISCOVERY) is self:
                     del self.hass.data[DOMAIN][DATA_PROFILE_DISCOVERY]
+
+
+# Services a panel's own vendor software announces, whether or not the app runs,
+# with the label its card shows. Each mirrors a device profile's
+# `platform.vendor_mdns`; the manifest's zeroconf matchers narrow it by name.
+VENDOR_SERVICE_TYPES: dict[str, str] = {"_shelly._tcp.local.": "Shelly Wall Display"}
+
+
+def _vendor_service_rules() -> tuple[tuple[str, str, str], ...]:
+    """Read supplied full-name matchers without widening a shared service type."""
+    projection = json.loads(
+        Path(__file__).with_name("profile_discovery.json").read_text()
+    )
+    return tuple(
+        (
+            service["matcher"]["type"],
+            service["matcher"]["name"],
+            VENDOR_SERVICE_TYPES.get(
+                service["matcher"]["type"], service["display_name"]
+            ),
+        )
+        for service in projection["services"]
+    )

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -154,7 +154,7 @@ async def test_stopped_copy_repair_authorizes_a_fresh_install_retry(
             "custom_components.panel_assistant.release_catalog.async_resolve_install_choice",
             AsyncMock(return_value=RELEASE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_jobs.async_get_install_job_manager",
             AsyncMock(return_value=restarted),
         ),
@@ -217,7 +217,7 @@ async def test_retry_keeps_selected_stable_when_newer_default_exists(
             "custom_components.panel_assistant.release_catalog.async_resolve_install_choice",
             resolver,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_jobs.async_get_install_job_manager",
             AsyncMock(return_value=manager),
         ),
@@ -343,7 +343,7 @@ async def test_retry_keeps_the_exact_signed_feed_build(hass: HomeAssistant) -> N
             "custom_components.panel_assistant.release_catalog.async_resolve_install_choice",
             resolver,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_jobs.async_get_install_job_manager",
             AsyncMock(return_value=manager),
         ),
@@ -407,7 +407,7 @@ async def test_retry_preserves_explicit_consent_and_rechecks_running_pa_channel(
             "custom_components.panel_assistant.release_catalog.async_resolve_install_choice",
             resolver,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_jobs.async_get_install_job_manager",
             AsyncMock(return_value=manager),
         ),

@@ -19,15 +19,17 @@ from hypothesis import strategies as st
 from custom_components.panel_assistant import repairs_removal
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_setup import device_setup_issue_id
+from custom_components.panel_assistant.issue_ids import (
+    ISSUE_REMOVE_FROM_PANEL,
+    async_dismiss_removal_notification,
+    removal_issue_id,
+    removal_notification_id,
+)
 from custom_components.panel_assistant.repairs_failure import adb_authorization_issue_id
 from custom_components.panel_assistant.repairs_permission import permission_issue_id
 from custom_components.panel_assistant.repairs_removal import (
-    ISSUE_REMOVE_FROM_PANEL,
     RemoveFromPanelFlow,
-    async_dismiss_removal_notification,
     async_request_removal,
-    removal_issue_id,
-    removal_notification_id,
 )
 from custom_components.panel_assistant.repairs_root import root_issue_id
 from tests.repair_flow_helpers import bind_issue

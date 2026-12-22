@@ -84,6 +84,9 @@ from .test_provisioning import (
 from .test_repair_links import repair_text_as_read
 from .test_transport import WsClientFactory, _receive
 
+# Before any fixture replaces it.
+_PROBE_INSTALL_TARGET = provisioning.async_probe_install_target
+
 
 async def _prepare_repair(panel: Any) -> str:  # noqa: F811
     hass, entry = panel.hass, panel.entry
@@ -510,7 +513,7 @@ async def test_stop_asking_during_adb_handshake_prevents_public_key_packet(
         monkeypatch,
         provisioning,
         "async_probe_install_target",
-        config_flow.async_probe_install_target,
+        _PROBE_INSTALL_TARGET,
     )
     monkeypatch.setattr(asyncio, "open_connection", open_connection)
     credential = adb_credentials.AdbCredential(adb_signer, "key")

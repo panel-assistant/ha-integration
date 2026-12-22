@@ -9,11 +9,17 @@ import voluptuous as vol
 from homeassistant.components import persistent_notification
 from homeassistant.components.repairs import RepairsFlowResult
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 
 from .const import DOMAIN, help_url
+from .issue_ids import (
+    ISSUE_REMOVE_FROM_PANEL,
+    async_dismiss_removal_notification,
+    removal_issue_id,
+    removal_notification_id,
+)
 from .panel_names import panel_display_name
 from .removal import (
     REASON_ADB_AUTHORIZATION,
@@ -24,24 +30,6 @@ from .removal import (
 from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
 from .repairs_update_route import help_parameters
 from .status import PanelStatus
-
-ISSUE_REMOVE_FROM_PANEL = "remove_from_panel"
-
-
-def removal_issue_id(entry_id: str) -> str:
-    """Keep one owner-started removal request attached to its panel."""
-    return f"{ISSUE_REMOVE_FROM_PANEL}_{entry_id}"
-
-
-def removal_notification_id(entry_id: str) -> str:
-    """Name the notice that points the owner at the removal Repair."""
-    return f"{DOMAIN}_{ISSUE_REMOVE_FROM_PANEL}_{entry_id}"
-
-
-@callback
-def async_dismiss_removal_notification(hass: HomeAssistant, entry_id: str) -> None:
-    """Withdraw the notice once its Repair has ended."""
-    persistent_notification.async_dismiss(hass, removal_notification_id(entry_id))
 
 
 async def async_request_removal(

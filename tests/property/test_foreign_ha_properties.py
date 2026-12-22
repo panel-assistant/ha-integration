@@ -24,9 +24,9 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.foreign_ha import (
     async_connected_to_other_ha,
     async_other_ha_serves,
-    foreign_ha_issue_id,
 )
 from custom_components.panel_assistant.ha_url import DATA_INSTANCE_ID
+from custom_components.panel_assistant.issue_ids import foreign_ha_issue_id
 
 URL = "https://192.168.1.50:8123"
 hex_ids = st.text("0123456789abcdef", min_size=32, max_size=32)

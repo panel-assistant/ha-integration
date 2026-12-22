@@ -313,10 +313,8 @@ async def test_offline_paired_removal_in_repairs_preserves_the_request(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_issue_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     from .test_removal import _choose_removal, _shown
 

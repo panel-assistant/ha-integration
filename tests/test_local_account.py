@@ -23,8 +23,8 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.local_account import (
     LocalAccounts,
     async_local_accounts,
-    get_local_accounts,
 )
+from custom_components.panel_assistant.runtime import get_local_accounts
 
 _CLIENT_ID = "http://127.0.0.1:8888/"
 _STORAGE_KEY = "panel_assistant.local_account"

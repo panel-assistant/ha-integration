@@ -86,6 +86,7 @@ from .identity_records import (
     has_local_account_custody,
     is_installation,
 )
+from .install_jobs import async_get_install_job_manager
 from .lifecycle import DATA_LIFECYCLE
 from .local_account_transport import (
     async_activate_local_account,
@@ -99,9 +100,15 @@ from .log_policy import validate_policy
 from .native import shown_elsewhere
 from .panel_names import panel_display_name
 from .presence_sources import async_get_presence_sources
+from .profile_convergence import async_get_profile_convergence
 from .refused_hellos import async_forget_refused_hello, async_record_refused_hello
+from .repairs_not_signed_in import async_check_managed_users
 from .rest_api_fallback import async_fallback_public_key
-from .runtime import async_get_log_router, async_get_shared_settings
+from .runtime import (
+    DATA_REMOVED_PANELS,
+    async_get_log_router,
+    async_get_shared_settings,
+)
 from .support_report import async_send_support_report
 from .transport_binding import (
     _may_ask_to_bind,
@@ -172,14 +179,13 @@ from .transport_sessions import (
 from .update_policy import overlaps, policy_for
 from .voice_stream import async_get_voice_stream
 from .volume_number import async_retire_volume_number
+from .wake_clips import WakeClipUploadFailed, async_get_wake_clips
 
 if TYPE_CHECKING:
     from .removed_panels import RemovedPanels
 
 _LOGGER = logging.getLogger(__name__)
 
-# The identities of panels whose entry was removed (see ``guards.py``).
-DATA_REMOVED_PANELS: Final = "removed_panels"
 ISSUE_MERGED_PANEL_IDENTITY: Final = "merged_panel_identity"
 
 
@@ -496,8 +502,6 @@ async def _accept_pending_hello(
     recover_endpoint: bool,
 ) -> None:
     """Complete any asynchronous admission required for this authenticated hello."""
-    from .install_jobs import async_get_install_job_manager
-
     # Registering the pending subscription precedes this task's first turn.
     # Core can now cancel it on socket teardown or explicit unsubscribe.
     pending = connection.subscriptions.get(msg["id"])
@@ -881,7 +885,6 @@ def _accept_hello(
     presence.lights.converge(session)
 
     async_get_ha_certificates(hass).deliver(session)
-    from .profile_convergence import async_get_profile_convergence
 
     if (profiles := async_get_profile_convergence(hass)) is not None:
         profiles.changed(session.entry_id)
@@ -952,8 +955,6 @@ async def ws_report_wake_clip(
     The first report opens an upload slot; the second, naming it after the
     panel's upload, stores the clip.
     """
-    from .wake_clips import WakeClipUploadFailed, async_get_wake_clips
-
     session = async_get_sessions(hass).for_request(msg["session"], connection)
     if session is None:
         connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
@@ -1256,8 +1257,6 @@ def async_setup_transport(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_restart_notice)
     websocket_api.async_register_command(hass, ws_report_event)
     websocket_api.async_register_command(hass, ws_command_result)
-
-    from .repairs_not_signed_in import async_check_managed_users
 
     @callback
     def _user_removed(event: Event[Any]) -> None:

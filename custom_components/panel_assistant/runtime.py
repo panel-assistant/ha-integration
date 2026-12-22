@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
     from .coordinator import HaPaneldDataUpdateCoordinator
     from .entity_filter_runtime import EntityFilterRuntime
     from .feed_coordinator import BuildFeedCoordinator
+    from .local_account import LocalAccounts
     from .panel_logs import PanelLogRouter
     from .panel_updates import PanelUpdates
     from .profile_library import ProfileLibrary
@@ -31,9 +33,11 @@ if TYPE_CHECKING:
 
 DATA_BUILD_FEED: Final = "build_feed"
 DATA_FILTER_RUNTIME: Final = "entity_filter_runtime"
+DATA_LOCAL_ACCOUNTS: HassKey[LocalAccounts] = HassKey(f"{DOMAIN}.local_account")
 DATA_PANEL_LOGS: Final = "panel_logs"
 DATA_PANEL_UPDATES: Final = "panel_updates"
 DATA_PROFILES: Final = "device_profiles"
+DATA_REMOVED_PANELS: Final = "removed_panels"
 DATA_SHARED_SETTINGS: Final = "shared_settings"
 
 
@@ -107,3 +111,12 @@ def async_get_shared_settings(hass: HomeAssistant) -> SharedSettings:
     """Return the installation's shared settings, loaded at domain setup."""
     shared: SharedSettings = hass.data[DOMAIN][DATA_SHARED_SETTINGS]
     return shared
+
+
+# The identities of panels whose entry was removed (see ``guards.py``).
+
+
+def get_local_accounts(hass: HomeAssistant) -> LocalAccounts | None:
+    """Return the service after loading if it is available to synchronous callers."""
+    accounts = hass.data.get(DATA_LOCAL_ACCOUNTS)
+    return accounts if accounts is not None and accounts._loaded else None

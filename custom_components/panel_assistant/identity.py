@@ -20,6 +20,7 @@ from .const import (
     DOMAIN,
     help_url,
 )
+from .discovery_cards import close_offers
 from .identity_records import (
     CONF_IDENTITY_PENDING,
     CONF_INSTALL_IDENTITY,
@@ -30,9 +31,11 @@ from .identity_records import (
     identity_available,
     is_installation,
 )
+from .issue_ids import async_dismiss_removal_notification, removal_issue_id
 from .panel_names import panel_display_name
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .repairs_offline import async_record_contact
+from .transport_binding import async_unbind_user
 from .transport_sessions import async_get_sessions
 from .wire_values import is_valid_discovery_id
 
@@ -307,7 +310,6 @@ def _commit_identity(
         coordinator.async_installation_changed()
     ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_IDENTITY}_{entry.entry_id}")
     ir.async_delete_issue(hass, DOMAIN, f"panel_identity_mismatch_{entry.entry_id}")
-    from .discovery import close_offers
 
     close_offers(hass, entry.data[CONF_ADDRESS], "", pressed=True, discovery_id=did)
     if reload:
@@ -551,12 +553,6 @@ def _answers_as_itself(entry: ConfigEntry) -> bool:
 @callback
 def _adopt_reinstalled(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bool:
     """Take the reinstalled panel's identity, unless an update holds the panel."""
-    from .repairs_removal import (
-        async_dismiss_removal_notification,
-        removal_issue_id,
-    )
-    from .transport_binding import async_unbind_user
-
     if not claim_panel_operation(hass, entry.entry_id):
         # An update or a removal is changing the panel's app and proves the
         # result itself; the next poll adopts what it finds.

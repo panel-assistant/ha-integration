@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import secrets
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -23,7 +23,7 @@ from .const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
-from .local_account import LocalAccountBinding, LocalAccounts, get_local_accounts
+from .runtime import get_local_accounts
 from .transport_protocol import OUTCOME_APPLIED, OUTCOME_REFUSED
 from .transport_sessions import (
     PanelSession,
@@ -31,6 +31,10 @@ from .transport_sessions import (
     async_manage_outcome,
     session_manages,
 )
+
+if TYPE_CHECKING:
+    from .local_account import LocalAccountBinding, LocalAccounts
+
 
 _PROBE: Final = "local_account.probe"
 _OFFER: Final = "local_account.offer"

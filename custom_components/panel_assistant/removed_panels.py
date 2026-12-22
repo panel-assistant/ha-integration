@@ -21,7 +21,7 @@ from homeassistant.util.json import load_json_object
 
 from .const import DOMAIN
 from .identity_records import _panel_did
-from .transport import DATA_REMOVED_PANELS
+from .runtime import DATA_REMOVED_PANELS
 from .wire_values import is_valid_discovery_id
 
 _LOGGER = logging.getLogger(__name__)

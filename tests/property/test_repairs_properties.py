@@ -18,6 +18,7 @@ from hypothesis import strategies as st
 
 from custom_components.panel_assistant import repairs
 from custom_components.panel_assistant.device_setup import device_setup_issue_id
+from custom_components.panel_assistant.issue_ids import removal_issue_id
 from custom_components.panel_assistant.repairs import (
     NEW_ISSUE_URL,
     AdbAuthorizationFlow,
@@ -30,7 +31,6 @@ from custom_components.panel_assistant.repairs import (
 )
 from custom_components.panel_assistant.repairs_failure import adb_authorization_issue_id
 from custom_components.panel_assistant.repairs_permission import permission_issue_id
-from custom_components.panel_assistant.repairs_removal import removal_issue_id
 from custom_components.panel_assistant.repairs_root import root_issue_id
 
 TEXT = st.text(max_size=40)

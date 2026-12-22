@@ -6,7 +6,7 @@ import logging
 import socket
 import ssl
 from collections.abc import Awaitable, Callable, Collection
-from datetime import datetime, timedelta
+from datetime import datetime
 from functools import partial
 from time import monotonic
 from typing import Any
@@ -67,6 +67,7 @@ from .const import (
     DOMAIN,
     HEALTH_PATH,
     MAX_STATUS_RESPONSE_BYTES,
+    NOT_SIGNED_IN_GRACE,
 )
 from .feed_coordinator import DATA_STABLE_RELEASE, StableReleaseCoordinator
 from .ha_facts import async_get_ha_facts
@@ -97,6 +98,7 @@ from .saved_account import SavedAccount
 from .session_carrier import SessionCarrier
 from .session_loss import SessionLossLog
 from .status import PanelStatus, parse_status_response, running_renderer
+from .transport_binding import async_binding_request
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
 from .transport_sessions import (
     SIGNAL_SIDEBAR,
@@ -127,12 +129,6 @@ _MAX_REFUSED_HELLOS = 16
 # Retain at least one full recovery batch, including the last known session
 # and up to sixteen refused hellos with sixteen advertised addresses each.
 _MAX_REJECTED_ENDPOINTS = 320
-# How long a panel may answer polls without a session before it is reported as
-# not signed in: a fresh install signs in within this, and a restart reconnects.
-# It also applies again from the moment a once-connected panel's session ends:
-# twice the app's reconnect backoff ceiling, so a panel whose path to Home
-# Assistant works has always reconnected before it.
-NOT_SIGNED_IN_GRACE = timedelta(minutes=2)
 
 # Without a management session the poll needs HTTP. Retry a different reported
 # port at most hourly while the stored forwarded endpoint still answers.
@@ -553,8 +549,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         online. An app too old to connect, or one waiting on a user binding,
         has its own Repair and is left to it.
         """
-        from .transport_binding import async_binding_request
-
         since = self._no_session_since
         entry = self._entry()
         if (

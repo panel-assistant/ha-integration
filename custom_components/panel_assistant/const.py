@@ -154,3 +154,10 @@ def update_unique_id(entry_id: str) -> str:
 SOURCE_USB_INSTALL = "usb_install"
 
 SETTING_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates"
+
+# How long a panel may answer polls without a session before it is reported as
+# not signed in: a fresh install signs in within this, and a restart reconnects.
+# It also applies again from the moment a once-connected panel's session ends:
+# twice the app's reconnect backoff ceiling, so a panel whose path to Home
+# Assistant works has always reconnected before it.
+NOT_SIGNED_IN_GRACE = timedelta(minutes=2)

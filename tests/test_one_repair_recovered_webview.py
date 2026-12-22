@@ -260,7 +260,8 @@ async def test_finish_setting_up_runs_after_a_cleared_webview_step(
     set_everywhere(monkeypatch, install_adb, "_async_vendor_setup", AsyncMock())
     monkeypatch.setattr(local_adb, "session_for", lambda *_args: None)
     monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=object()))
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_jobs,
         "async_get_install_job_manager",
         AsyncMock(return_value=SimpleNamespace(async_list=AsyncMock(return_value=[]))),

@@ -49,7 +49,7 @@ from custom_components.panel_assistant.removed_panels import (
     REMOVED_PANELS_STORAGE_KEY,
     RemovedPanels,
 )
-from custom_components.panel_assistant.transport import DATA_REMOVED_PANELS
+from custom_components.panel_assistant.runtime import DATA_REMOVED_PANELS
 
 from . import config_flow_helpers, test_native
 from .config_flow_helpers import _connect_found, _start_step, _zeroconf_info

@@ -714,10 +714,8 @@ async def test_a_reinstall_withdraws_an_unsubmitted_removal_request(
 ) -> None:
     from homeassistant.components import persistent_notification
 
-    from custom_components.panel_assistant.repairs_removal import (
-        async_request_removal,
-        removal_notification_id,
-    )
+    from custom_components.panel_assistant.issue_ids import removal_notification_id
+    from custom_components.panel_assistant.repairs_removal import async_request_removal
 
     entry = await _load(hass, network, hass_read_only_user.id)
     await async_request_removal(hass, entry)

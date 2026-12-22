@@ -24,11 +24,15 @@ from .const import (
     DOMAIN,
     help_url,
 )
-from .foreign_ha import foreign_ha_issue_id
 from .ha_certificate_recovery import async_get_certificate_recovery
+from .issue_ids import (
+    ISSUE_MANAGED_USER_DELETED,
+    foreign_ha_issue_id,
+    managed_user_deleted_issue_id,
+)
+from .local_account import async_local_accounts
 from .panel_names import panel_display_name
 
-ISSUE_MANAGED_USER_DELETED = "managed_user_deleted"
 ISSUE_NOT_SIGNED_IN = "not_signed_in"
 ISSUE_CANNOT_REACH_HOME_ASSISTANT = "cannot_reach_home_assistant"
 ISSUE_CERTIFICATE_UNTRUSTED = "ha_certificate_untrusted"
@@ -36,14 +40,8 @@ ISSUE_CERTIFICATE_UNTRUSTED = "ha_certificate_untrusted"
 ISSUE_CERTIFICATE_UNTRUSTED_OWNER = "ha_certificate_untrusted_owner"
 
 
-def managed_user_deleted_issue_id(entry_id: str) -> str:
-    return f"{ISSUE_MANAGED_USER_DELETED}_{entry_id}"
-
-
 async def async_check_managed_users(hass: HomeAssistant) -> None:
     """Recover missing accounts on startup and on deletion, even for offline panels."""
-    from .local_account import async_local_accounts
-
     accounts = await async_local_accounts(hass)
     await accounts.async_reconcile_deleted_user()
     users = {user.id for user in await hass.auth.async_get_users()}
@@ -115,7 +113,9 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
     recovery = async_get_certificate_recovery(hass)
     # Starts, when due, Panel Assistant's own recovery of a panel that refuses
     # the certificate; forgets it once the panel no longer does.
-    recovery.consider(entry, coordinator)
+    recovery.consider(
+        entry, coordinator, lambda: async_evaluate_not_signed_in(hass, entry)
+    )
     if coordinator.certificate_untrusted:
         key = (
             ISSUE_CERTIFICATE_UNTRUSTED_OWNER

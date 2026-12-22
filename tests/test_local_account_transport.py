@@ -422,7 +422,7 @@ async def test_offline_managed_panel_requires_confirmation_of_restored_setup_gra
         data[CONF_LOCAL_ACCOUNT_SETUP_DID] = DID
         data[CONF_TRANSPORT_USER_ID] = setup.user.id
         hass.config_entries.async_update_entry(entry, data=data)
-        hass.data.pop(local_account._DATA)
+        hass.data.pop(local_account.DATA_LOCAL_ACCOUNTS)
         await local_account.async_local_accounts(hass)
         stranger = await hass.auth.async_create_refresh_token(setup.user, _CLIENT_ID)
         stranger_access = await _exchange(http, stranger.token)

@@ -5,6 +5,8 @@ restore can trigger. The app reports the interruption until another restore
 completes. The Repair clears when the panel stops reporting it.
 """
 
+from typing import TYPE_CHECKING
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
@@ -12,7 +14,10 @@ from homeassistant.helpers import issue_registry as ir
 from .client import PanelInstallStatus
 from .const import DOMAIN, help_url
 from .panel_names import panel_display_name, sidebar_url
-from .update_coordinator import PanelUpdateSnapshot
+
+if TYPE_CHECKING:
+    from .update_coordinator import PanelUpdateSnapshot
+
 
 ISSUE_RESTORE_INTERRUPTED = "panel_restore_interrupted"
 

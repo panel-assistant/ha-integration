@@ -22,11 +22,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.foreign_ha import (
-    async_raise_foreign_ha_issue,
-    foreign_ha_issue_id,
-)
+from custom_components.panel_assistant.foreign_ha import async_raise_foreign_ha_issue
 from custom_components.panel_assistant.identity import ISSUE_IDENTITY, accept_health
+from custom_components.panel_assistant.issue_ids import foreign_ha_issue_id
 from custom_components.panel_assistant.repairs import async_create_fix_flow
 from custom_components.panel_assistant.transport import (
     async_raise_merged_identity_issue,

@@ -42,6 +42,7 @@ from .identity_records import has_local_account_custody, is_installation
 from .install_executor import async_get_install_executor
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
+from .issue_ids import ISSUE_REMOVE_FROM_PANEL, removal_issue_id
 from .panel_names import panel_display_name
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .release import (
@@ -87,11 +88,7 @@ from .repairs_permission import (
     permission_observations,
     permissions_held,
 )
-from .repairs_removal import (
-    ISSUE_REMOVE_FROM_PANEL,
-    RemoveFromPanelFlow,
-    removal_issue_id,
-)
+from .repairs_removal import RemoveFromPanelFlow
 from .repairs_restart import ISSUE_RESTART_REQUIRED, RestartRequiredFlow
 from .repairs_root import ISSUE_PANEL_ROOT_LOST, PanelRootLostFlow, root_issue_id
 from .repairs_send import (

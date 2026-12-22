@@ -377,7 +377,8 @@ async def test_disconnected_pending_hello_does_not_open_phantom_session(
         await release.wait()
         return []
 
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_jobs,
         "async_get_install_job_manager",
         AsyncMock(return_value=SimpleNamespace(async_list=listing)),

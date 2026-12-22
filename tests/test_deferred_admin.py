@@ -145,7 +145,8 @@ async def panel(
     set_everywhere(monkeypatch, provisioning, "async_probe_install_target", probe)
     from custom_components.panel_assistant import install_jobs
 
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_jobs,
         "async_get_install_job_manager",
         AsyncMock(

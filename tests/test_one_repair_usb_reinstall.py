@@ -297,7 +297,8 @@ async def test_manual_setup_obeys_an_update_repair_raised_while_it_reads(
     monkeypatch.setattr(local_adb, "session_for", lambda *_args: None)
     monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=object()))
     manager = SimpleNamespace(async_list=AsyncMock(return_value=[]))
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_jobs,
         "async_get_install_job_manager",
         AsyncMock(return_value=manager),
@@ -534,7 +535,8 @@ async def test_manual_setup_leaves_its_result_to_a_repair_raised_during_readback
     monkeypatch.setattr(local_adb, "session_for", lambda *_args: None)
     monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=object()))
     manager = SimpleNamespace(async_list=AsyncMock(return_value=[]))
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_jobs,
         "async_get_install_job_manager",
         AsyncMock(return_value=manager),

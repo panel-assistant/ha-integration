@@ -62,7 +62,6 @@ from .entity_filter_documents import DATA_DOCUMENTS, async_setup_filter_document
 from .entity_filter_runtime import async_setup_filter_runtime
 from .entry_issues import async_delete_entry_issues, async_reconcile_issues
 from .feed_coordinator import CONF_BUILD_FEED, BuildFeedCoordinator
-from .foreign_ha import async_clear_foreign_ha_issue
 from .frontend_floor import async_load_modern_floor
 from .gesture_actions import async_follow_gestures, async_setup_gestures
 from .ha_certificate import async_get_ha_certificates
@@ -75,6 +74,7 @@ from .install_executor import (
     async_get_install_executor,
     async_resume_loaded_install_jobs,
 )
+from .issue_ids import async_clear_foreign_ha_issue, async_dismiss_removal_notification
 from .known_panel_search import (
     async_get_known_panel_search,
     async_setup_known_panel_search,
@@ -114,7 +114,6 @@ from .repairs_not_signed_in import (
 )
 from .repairs_offline import async_clear_offline
 from .repairs_previous_apps import async_follow_previous_apps
-from .repairs_removal import async_dismiss_removal_notification
 from .repairs_restart import async_setup_restart_check
 from .repairs_restore import async_reconcile_restore_issue
 from .repairs_upgrade import (

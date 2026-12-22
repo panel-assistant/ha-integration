@@ -41,8 +41,9 @@ from .adb_credentials import AdbCredentialError, async_get_durable_adb_credentia
 from .adb_protocol import http_ok_body as _http_body
 from .client import parse_health_response
 from .client_errors import HaPaneldError, InvalidResponseError
-from .const import CONFIG_PATH, DOMAIN
+from .const import CONFIG_PATH, DOMAIN, NOT_SIGNED_IN_GRACE
 from .ha_certificate import CHECK_INTERVAL, async_get_ha_certificates
+from .install_jobs import async_get_install_job_manager
 from .install_network import InstallNetworkError, async_pin_entry_target
 from .install_receipt import InstallJobError
 from .panel_operations import claim_panel_operation, release_panel_operation
@@ -196,9 +197,14 @@ class CertificateRecovery:
 
     @callback
     def consider(
-        self, entry: ConfigEntry, coordinator: HaPaneldDataUpdateCoordinator
+        self,
+        entry: ConfigEntry,
+        coordinator: HaPaneldDataUpdateCoordinator,
+        settled: Callable[[], None],
     ) -> None:
         """Start an attempt for a panel that refuses the certificate, when due.
+
+        ``settled`` runs once the attempt's outcome is recorded.
 
         Only a session ends an episode: a poll that cannot tell, or a panel
         between two of its own attempts, keeps what was delivered and the wait.
@@ -234,7 +240,12 @@ class CertificateRecovery:
         entry.async_create_background_task(
             self._hass,
             self._async_attempt(
-                entry, coordinator, snapshot, coordinator.client.address, recovery
+                entry,
+                coordinator,
+                snapshot,
+                coordinator.client.address,
+                recovery,
+                settled,
             ),
             f"{DOMAIN} {entry.title} certificate recovery",
         )
@@ -246,6 +257,7 @@ class CertificateRecovery:
         snapshot: PanelSnapshot,
         address: PanelAddress,
         recovery: _Recovery,
+        settled: Callable[[], None],
     ) -> None:
         def current() -> bool:
             return (
@@ -278,14 +290,11 @@ class CertificateRecovery:
                 recovery.retry_delay = _FIRST_WAIT
                 # As long as any panel gets to connect before it is called
                 # offline.
-                from .coordinator import NOT_SIGNED_IN_GRACE
 
                 recovery.not_before = dt_util.utcnow() + NOT_SIGNED_IN_GRACE
         finally:
             release_panel_operation(self._hass, entry.entry_id)
-        from .repairs_not_signed_in import async_evaluate_not_signed_in
-
-        async_evaluate_not_signed_in(self._hass, entry)
+        settled()
 
     @callback
     def _failed(
@@ -320,8 +329,6 @@ class CertificateRecovery:
         current: Callable[[], bool],
     ) -> RecoveryReason | tuple[bool, str]:
         """Deliver once over ADB: (saved, digest), or why it could not."""
-        from .install_jobs import async_get_install_job_manager
-
         bundle = await async_get_ha_certificates(self._hass).async_bundle()
         if bundle is None:
             return RecoveryReason.NO_CERTIFICATE
