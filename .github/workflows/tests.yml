@@ -2,6 +2,8 @@ name: Python tests
 
 on:
   push:
+    branches: [main, "release/**"]
+    tags: ["**"]
   pull_request:
   workflow_dispatch:
 
@@ -23,8 +25,10 @@ env:
 
 jobs:
   # A release tag points at a commit a branch has already tested; this decides
-  # whether the matrix has anything left to prove.
+  # whether the matrix has anything left to prove. Non-tag runs skip this job
+  # so pushes and pull requests do not wait for a runner just to emit run=true.
   gate:
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -46,7 +50,7 @@ jobs:
   tests:
     name: Home Assistant ${{ matrix.home-assistant }} · ${{ matrix.shard }}/12
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: ${{ !cancelled() && (!startsWith(github.ref, 'refs/tags/') || needs.gate.outputs.run == 'true') }}
     # Pushes and manual runs made by a person use Blacksmith while the Actions variable CI_RUNNER is
     # blacksmith; pull requests, schedules and anything a bot starts stay GitHub-hosted.
     runs-on: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !endsWith(github.actor, '[bot]') && !endsWith(github.triggering_actor, '[bot]') && vars.CI_RUNNER == 'blacksmith' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
@@ -141,7 +145,7 @@ jobs:
   core:
     name: Real Core ${{ matrix.home-assistant }}
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: ${{ !cancelled() && (!startsWith(github.ref, 'refs/tags/') || needs.gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:

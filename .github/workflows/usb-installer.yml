@@ -2,6 +2,8 @@ name: USB installer
 
 on:
   push:
+    branches: [main, "release/**"]
+    tags: ["**"]
   pull_request:
   workflow_dispatch:
 

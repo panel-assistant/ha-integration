@@ -106,6 +106,40 @@ def test_every_workflow_cancels_superseded_runs_off_main() -> None:
         assert "refs/heads/main" in str(concurrency["cancel-in-progress"]), path.name
 
 
+def test_push_triggers_do_not_duplicate_same_repo_pull_request_branches() -> None:
+    """PR branches run via pull_request; push covers main, release branches and tags."""
+    import yaml
+
+    for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        triggers = workflow.get(True, workflow.get("on", {}))
+        if not (isinstance(triggers, dict) and "push" in triggers):
+            continue
+        push = triggers["push"]
+        assert isinstance(push, dict), f"{path.name} uses a bare push trigger"
+        assert push.get("branches") == ["main", "release/**"], path.name
+        assert push.get("tags") == ["**"], path.name
+
+
+def test_python_tests_tag_gate_skips_off_tags_without_skipping_matrix() -> None:
+    """Non-tag runs skip the gate VM while still running tests and core."""
+    import yaml
+
+    workflow = yaml.safe_load(
+        (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+    )
+    jobs = workflow["jobs"]
+    assert jobs["gate"].get("if") == "startsWith(github.ref, 'refs/tags/')"
+    for name in ("tests", "core"):
+        assert jobs[name].get("needs") == "gate"
+        cond = str(jobs[name].get("if", ""))
+        assert "!cancelled()" in cond, name
+        assert "success()" not in cond, name
+        assert "!startsWith(github.ref, 'refs/tags/')" in cond, name
+        assert "needs.gate.outputs.run == 'true'" in cond, name
+    assert set(jobs["budget"]["needs"]) == {"gate", "tests", "core"}
+
+
 def test_a_renamed_workflow_is_not_reported_as_slow() -> None:
     """The two failures need different repairs, so they cannot share a sentence."""
     (line,) = check_ci_budget.summary_lines(over=False, no_data=True)
