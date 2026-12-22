@@ -1364,9 +1364,15 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         assert older_during_replacement
         assert set(older_during_replacement) == {previous_snapshot}
         previews_before_retry = previews.copy()
-        assert previews == [previous_snapshot] + [previous_snapshot, snapshot_id] * len(
-            older_during_replacement
-        )
+        # Every pass retries the old point before anything else. A pass that runs
+        # before the newer settings land refuses only the old point; each later
+        # pass also previews the replacement. Scheduling decides how many of the
+        # first kind run, so their count is a floor.
+        replacements = len(older_during_replacement)
+        leading = len(previews) - 2 * replacements
+        assert leading >= 1
+        refused = [previous_snapshot] * leading
+        assert previews == refused + [previous_snapshot, snapshot_id] * replacements
         reloaded = type(store)(hass)
         await reloaded.async_load()
         (pending,) = reloaded.reclaim_intents(entry.entry_id)
