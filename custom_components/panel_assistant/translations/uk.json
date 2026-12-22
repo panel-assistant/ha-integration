@@ -1195,6 +1195,9 @@
       "relay": {
         "name": "Реле {index}"
       },
+      "output": {
+        "name": "Вихід {index}"
+      },
       "self_update": {
         "name": "Автооновлення Panel Assistant"
       },

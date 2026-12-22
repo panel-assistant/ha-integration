@@ -1195,6 +1195,9 @@
       "relay": {
         "name": "继电器 {index}"
       },
+      "output": {
+        "name": "输出 {index}"
+      },
       "self_update": {
         "name": "Panel Assistant 自动更新"
       },

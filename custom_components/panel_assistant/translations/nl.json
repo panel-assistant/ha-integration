@@ -1195,6 +1195,9 @@
       "relay": {
         "name": "Relais {index}"
       },
+      "output": {
+        "name": "Uitgang {index}"
+      },
       "self_update": {
         "name": "Panel Assistant automatisch bijwerken"
       },

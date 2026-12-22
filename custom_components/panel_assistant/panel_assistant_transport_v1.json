@@ -593,6 +593,14 @@
       "attributes": []
     },
     {
+      "channel": null,
+      "family": "output",
+      "platform": "switch",
+      "translation_key": "output",
+      "unique_suffix": "output{index}",
+      "attributes": []
+    },
+    {
       "channel": "self_update",
       "family": null,
       "platform": "switch",
