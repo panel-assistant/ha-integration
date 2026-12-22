@@ -36,6 +36,7 @@ from custom_components.panel_assistant import update_policy
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.const import DOMAIN, LOADED_AT
 from custom_components.panel_assistant.failure_store import _DATA_KEY, _failure_store
+from custom_components.panel_assistant.install_retry import RetrySafetyHold
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_updates import (
     RETRY_AFTER,
@@ -45,7 +46,6 @@ from custom_components.panel_assistant.panel_updates import (
 )
 from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
-    RetrySafetyHold,
     async_clear_failure,
     async_record_apk_submission,
     async_record_update_failure,

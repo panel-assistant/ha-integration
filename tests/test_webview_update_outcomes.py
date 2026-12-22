@@ -494,7 +494,7 @@ async def test_update_repair_returns_through_fresh_setup_after_a_hard_stop(
     hass: HomeAssistant, kind: str
 ) -> None:
     from custom_components.panel_assistant.failure_store import _DATA_KEY
-    from custom_components.panel_assistant.repairs_failure import (
+    from custom_components.panel_assistant.install_retry import (
         RetrySafetyHold,
         async_record_retry_hold,
     )

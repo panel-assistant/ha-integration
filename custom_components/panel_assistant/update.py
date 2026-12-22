@@ -57,6 +57,7 @@ from .feed_coordinator import (
     StableReleaseCoordinator,
     async_get_stable_release_coordinator,
 )
+from .install_retry import RetrySafetyHold
 from .native import NativeEntity, async_setup_native_platform
 from .panel_names import panel_display_name
 from .panel_operations import (
@@ -69,7 +70,6 @@ from .release_summaries import async_release_notes as async_app_release_notes
 from .release_summaries import discussion_link
 from .renderer_order import RendererChoice
 from .repairs_failure import (
-    RetrySafetyHold,
     async_clear_update_failure_if_installed,
     async_record_update_bundle,
     async_record_update_failure,

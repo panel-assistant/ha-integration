@@ -45,6 +45,7 @@ from custom_components.panel_assistant.client_errors import (
     UpdateBusyError,
 )
 from custom_components.panel_assistant.const import BACKUP_PATH, DOMAIN
+from custom_components.panel_assistant.failure_reports import async_support_report
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_backup import (
@@ -56,7 +57,6 @@ from custom_components.panel_assistant.panel_backup import (
 from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
 )
-from custom_components.panel_assistant.repairs_failure import async_support_report
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )

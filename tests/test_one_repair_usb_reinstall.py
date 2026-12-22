@@ -25,10 +25,10 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
     SOURCE_USB_INSTALL,
 )
+from custom_components.panel_assistant.install_retry import async_record_retry_hold
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import panel_operation_active
 from custom_components.panel_assistant.repairs_failure import (
-    async_record_retry_hold,
     async_record_update_failure,
 )
 from custom_components.panel_assistant.update_route import ROUTE_STAGED

@@ -18,11 +18,11 @@ from custom_components.panel_assistant import (
     ui_relay,
 )
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.failure_reports import async_support_report
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_update_failure,
-    async_support_report,
 )
 from custom_components.panel_assistant.transport import ws_command_result
 from custom_components.panel_assistant.transport_sessions import (
