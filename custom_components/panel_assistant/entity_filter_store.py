@@ -127,3 +127,25 @@ class _ManualStore(Store[dict[str, Any]]):
 def storage_key(dashboard: str) -> str:
     """Return the Store key for one registered dashboard."""
     return f"{DOMAIN}.entity_filter.{dashboard}"
+
+
+@dataclass(frozen=True)
+class PublishedDocumentFence:
+    """One confirmed analysis and the document revisions selected by a reader."""
+
+    dashboard: str
+    context: tuple[Any, ...]
+    identity: str
+    revision: int
+    edit_revision: int
+    source_revision: int
+    source_version: str
+    source_hash: str
+    static: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PublishedReadFence:
+    """An owner-local read fence, never permission or authority to serve."""
+
+    documents: tuple[PublishedDocumentFence, ...]

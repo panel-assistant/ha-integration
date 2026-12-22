@@ -86,6 +86,8 @@ from .entity_filter_seeds import EntityFilterSeeds
 from .entity_filter_store import (
     _DATA_UNCONFIRMED_WRITE,
     DATA_DOCUMENTS,
+    PublishedDocumentFence,
+    PublishedReadFence,
     _ManualStore,
     _missing_document,
     _UnconfirmedWrite,
@@ -119,28 +121,6 @@ _MANUAL_REFRESH_REASONS = {
     "floor_registry_updated",
     "label_registry_updated",
 }
-
-
-@dataclass(frozen=True)
-class PublishedDocumentFence:
-    """One confirmed analysis and the document revisions selected by a reader."""
-
-    dashboard: str
-    context: tuple[Any, ...]
-    identity: str
-    revision: int
-    edit_revision: int
-    source_revision: int
-    source_version: str
-    source_hash: str
-    static: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class PublishedReadFence:
-    """An owner-local read fence, never permission or authority to serve."""
-
-    documents: tuple[PublishedDocumentFence, ...]
 
 
 @dataclass(frozen=True)

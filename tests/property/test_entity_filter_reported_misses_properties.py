@@ -43,7 +43,7 @@ class _Documents:
             }
         }
         self.invalid: set[str] = set()
-        self.retirement._retired_contexts: set[str] = set()
+        self.retirement = SimpleNamespace(_retired_contexts=set())
         self.confirm_result = confirm
         self.confirmed: list[tuple[str, ...]] = []
         self.rechecks = []

@@ -40,6 +40,7 @@ from .entity_filter_seed_schema import (
 from .entity_filter_store import (
     _DATA_UNCONFIRMED_WRITE,
     DATA_DOCUMENTS,
+    PublishedReadFence,
     _ManualStore,
     storage_key,
 )
@@ -47,7 +48,7 @@ from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
 from .transport_sessions import DATA_TRANSPORT, async_get_sessions
 
 if TYPE_CHECKING:
-    from .entity_filter_documents import EntityFilterDocuments, PublishedReadFence
+    from .entity_filter_documents import EntityFilterDocuments
 
 _DATA_SEED_HANDLES = "entity_filter_seed_handles"
 
