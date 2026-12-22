@@ -21,10 +21,10 @@ from homeassistant.core import HomeAssistant
 from custom_components.panel_assistant import (
     adb_protocol,
     device_setup,
+    failure_store,
     local_adb,
     local_adb_bootstrap,
     provisioning,
-    repairs_failure,
 )
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.const import (
@@ -631,7 +631,7 @@ async def test_a_prompt_on_a_session_that_reconnected_mid_attempt_still_counts(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     flow = await _open_setup_repair(hass, panel.entry)
-    pending = repairs_failure.async_setup_update_pending
+    pending = failure_store.async_setup_update_pending
     responders: list[asyncio.Task[None]] = []
     ops: list[str] = []
 
@@ -659,8 +659,8 @@ async def test_a_prompt_on_a_session_that_reconnected_mid_attempt_still_counts(
         responders.append(asyncio.create_task(_answer_session(fresh, deny, ops)))
         return await pending(*args, **kwargs)
 
-    monkeypatch.setattr(
-        repairs_failure, "async_setup_update_pending", reconnect_then_check
+    set_everywhere(
+        monkeypatch, failure_store, "async_setup_update_pending", reconnect_then_check
     )
 
     old_ops: list[str] = []

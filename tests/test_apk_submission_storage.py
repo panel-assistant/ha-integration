@@ -17,7 +17,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.file import WriteError
 
-from custom_components.panel_assistant import repairs_failure
+from custom_components.panel_assistant import failure_store
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
     normalize_address,
@@ -28,19 +28,21 @@ from custom_components.panel_assistant.client_errors import (
     UpdateRejectedError,
 )
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.feed_coordinator import DATA_STABLE_RELEASE
-from custom_components.panel_assistant.repairs_failure import (
+from custom_components.panel_assistant.failure_store import (
     _DATA_KEY,
     UpdateReportStorageError,
     _failure_store,
+)
+from custom_components.panel_assistant.feed_coordinator import DATA_STABLE_RELEASE
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.repairs_failure import (
     async_clear_failure,
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_apk_submission,
     async_restore_update_failure,
-    panel_failure_issue_id,
-    saved_apk_update,
 )
+from custom_components.panel_assistant.saved_updates import saved_apk_update
 from custom_components.panel_assistant.status import PanelStatus
 
 from .test_panel_install_failure_repair import (
@@ -181,7 +183,7 @@ def _pause_after_conditional_report_staging(
 ) -> tuple[asyncio.Event, Event]:
     staged = asyncio.Event()
     resume = Event()
-    stage = repairs_failure._stage_conditional_report
+    stage = failure_store._stage_conditional_report
 
     def stage_then_pause(path: str, data: dict[str, Any]) -> str:
         temporary = stage(path, data)
@@ -190,7 +192,7 @@ def _pause_after_conditional_report_staging(
             assert resume.wait(10)
         return temporary
 
-    monkeypatch.setattr(repairs_failure, "_stage_conditional_report", stage_then_pause)
+    monkeypatch.setattr(failure_store, "_stage_conditional_report", stage_then_pause)
     return staged, resume
 
 
@@ -328,7 +330,7 @@ async def test_conditional_repair_clear_at_atomic_publish(
     original_events = await async_failure_events(hass, issue_id)
     store = _failure_store(hass).store
     report_path = store.path
-    atomic_replace = repairs_failure.os.replace
+    atomic_replace = failure_store.os.replace
 
     async def restart_report():
         hass.data.pop(_DATA_KEY)
@@ -378,7 +380,7 @@ async def test_conditional_repair_clear_at_atomic_publish(
                 atomic_replace(source, destination, *args, **kwargs)
                 coordinator.reachable = False
 
-            patch.setattr(repairs_failure.os, "replace", observe_replace)
+            patch.setattr(failure_store.os, "replace", observe_replace)
             await coordinator.async_refresh()
             assert attempted, "the final report publish boundary was not reached"
 

@@ -97,6 +97,7 @@ from .config_flow_helpers import (
     _zeroconf_info,
 )
 from .install_recovery_text import assert_names_recovery_page
+from .patch_bindings import patch_everywhere
 
 # Bind the shared autouse fixtures here so pytest applies them to this module.
 install_release_catalog = config_flow_helpers.install_release_catalog
@@ -681,7 +682,7 @@ async def test_invalid_rc_selection_precedes_all_contact(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=CANDIDATE),
         ) as probe,
@@ -689,7 +690,7 @@ async def test_invalid_rc_selection_precedes_all_contact(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             AsyncMock(),
         ) as rc,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(),
         ) as credential,
@@ -728,7 +729,7 @@ async def test_rc_selection_requires_exact_translated_consent_and_frozen_plan(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=CANDIDATE),
         ) as probe,
@@ -736,11 +737,11 @@ async def test_rc_selection_requires_exact_translated_consent_and_frozen_plan(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             rc,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             credential,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
@@ -800,7 +801,7 @@ async def test_a_single_recommended_release_goes_straight_to_the_install_questio
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=replace(CANDIDATE, model="Jenna")),
         ),
@@ -851,7 +852,7 @@ async def test_rc_resolution_failure_never_falls_back_or_creates_credential(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=CANDIDATE),
         ),
@@ -859,7 +860,7 @@ async def test_rc_resolution_failure_never_falls_back_or_creates_credential(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             AsyncMock(side_effect=ReleaseResolutionError),
         ) as rc,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(),
         ) as credential,
@@ -887,7 +888,7 @@ async def test_installed_panel_only_connects_without_release_work(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(return_value=HEALTH),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(),
         ) as adb,
@@ -946,7 +947,7 @@ async def test_active_job_resumes_with_its_own_release(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(),
         ) as health,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(),
         ) as adb,
@@ -1073,7 +1074,7 @@ async def test_descriptorless_unauthorized_release_never_loads_a_credential(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -1081,11 +1082,11 @@ async def test_descriptorless_unauthorized_release_never_loads_a_credential(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             AsyncMock(return_value=LEGACY_RELEASE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             credential_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             durable_mock,
         ),
@@ -1140,7 +1141,7 @@ async def test_release_preview_only_returns_to_choose_version(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=CANDIDATE),
         ),
@@ -1148,7 +1149,7 @@ async def test_release_preview_only_returns_to_choose_version(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             release_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             credential_mock,
         ),
@@ -1203,7 +1204,7 @@ async def test_signed_confirmation_rejects_every_target_identity_drift(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -1211,11 +1212,11 @@ async def test_signed_confirmation_rejects_every_target_identity_drift(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             AsyncMock(return_value=RELEASE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
@@ -1261,7 +1262,7 @@ async def test_failed_install_with_identical_bytes_is_adopted(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(side_effect=probes),
         ),
@@ -1273,11 +1274,11 @@ async def test_failed_install_with_identical_bytes_is_adopted(
             "custom_components.panel_assistant.config_flow.async_get_adb_signer",
             AsyncMock(return_value=object()),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
@@ -1326,7 +1327,7 @@ async def test_same_version_at_different_bytes_is_not_overwritten(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(side_effect=[installed, installed]),
         ),
@@ -1334,11 +1335,11 @@ async def test_same_version_at_different_bytes_is_not_overwritten(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             AsyncMock(return_value=rc),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
@@ -1387,7 +1388,7 @@ async def test_confirmation_late_duplicate_guard_precedes_all_contact(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -1395,11 +1396,11 @@ async def test_confirmation_late_duplicate_guard_precedes_all_contact(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             AsyncMock(return_value=RELEASE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_revalidate_install_target",
             revalidate_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             credential_mock,
         ),
@@ -1438,7 +1439,7 @@ async def test_signed_confirmation_pin_drift_precedes_credentials_and_job(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=CANDIDATE),
         ),
@@ -1446,7 +1447,7 @@ async def test_signed_confirmation_pin_drift_precedes_credentials_and_job(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             AsyncMock(return_value=RELEASE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             credential_mock,
         ),
@@ -1458,7 +1459,7 @@ async def test_signed_confirmation_pin_drift_precedes_credentials_and_job(
                 form["flow_id"], {CONF_ADDRESS: "panel.local"}
             ),
         )
-        with patch(
+        with patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_revalidate_install_target",
             AsyncMock(
                 side_effect=InstallNetworkError(
@@ -1512,7 +1513,7 @@ async def test_install_progress_removal_detaches_without_cancelling_worker(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(side_effect=[CANDIDATE, CANDIDATE]),
         ),
@@ -1520,11 +1521,11 @@ async def test_install_progress_removal_detaches_without_cancelling_worker(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             AsyncMock(return_value=RELEASE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
@@ -1709,7 +1710,7 @@ async def test_existing_job_reattaches_before_any_panel_or_release_contact(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             health_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -1717,7 +1718,7 @@ async def test_existing_job_reattaches_before_any_panel_or_release_contact(
             "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
             release_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             credential_mock,
         ),
@@ -2520,7 +2521,7 @@ async def test_a_silent_old_app_is_not_given_a_different_package(
             ".HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(side_effect=[installed, installed]),
         ),
@@ -2529,11 +2530,11 @@ async def test_a_silent_old_app_is_not_given_a_different_package(
             ".async_resolve_install_choice",
             AsyncMock(return_value=successor),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
@@ -2617,7 +2618,7 @@ def _network_install(panel: _PanelThatAsks, manager: SimpleNamespace) -> Iterato
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             panel.probe,
         ),
@@ -2629,11 +2630,11 @@ def _network_install(panel: _PanelThatAsks, manager: SimpleNamespace) -> Iterato
             "custom_components.panel_assistant.config_flow.async_get_adb_signer",
             AsyncMock(return_value=CREDENTIAL.signer),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),

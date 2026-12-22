@@ -81,11 +81,8 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, LOADED_AT
-from .repairs_failure import (
-    adb_authorization_issue_id,
-    async_unproven_app_builds,
-    panel_failure_issue_id,
-)
+from .failure_store import async_unproven_app_builds
+from .issue_ids import adb_authorization_issue_id, panel_failure_issue_id
 from .runtime import DATA_PANEL_UPDATES, async_get_panel_updates
 from .transport_sessions import async_sidebar_changed
 from .update_offer import stable_retry_artifact
@@ -93,7 +90,7 @@ from .update_offer import stable_retry_artifact
 if TYPE_CHECKING:
     from .release import ReleaseArtifact
     from .renderer_order import RendererChoice
-    from .repairs_failure import UnprovenAppBuild
+    from .saved_updates import UnprovenAppBuild
     from .update import HaPaneldUpdateEntity
 
 _LOGGER = logging.getLogger(__name__)

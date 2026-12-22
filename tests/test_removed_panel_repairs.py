@@ -14,12 +14,14 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import repairs_failure
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.repairs_failure import (
+from custom_components.panel_assistant.failure_issues import (
     async_clear_adb_authorization,
+    async_request_adb_authorization,
+)
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_update_failure,
-    async_request_adb_authorization,
-    panel_failure_issue_id,
 )
 from tests.test_support_report_send import report_field
 

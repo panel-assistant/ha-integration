@@ -11,11 +11,11 @@ from homeassistant.helpers.translation import async_get_translations
 from custom_components.panel_assistant import repairs
 from custom_components.panel_assistant.build_feed import feed_release_artifact
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.failure_store import _failure_store
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.release import artifact_record
 from custom_components.panel_assistant.repairs_failure import (
-    _failure_store,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 from tests.test_support_report_send import report_field

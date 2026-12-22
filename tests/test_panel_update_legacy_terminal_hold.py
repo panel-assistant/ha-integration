@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.panel_assistant.client import PanelInstallStatus
-from custom_components.panel_assistant.repairs_failure import async_unproven_app_builds
+from custom_components.panel_assistant.failure_store import async_unproven_app_builds
 
 from .test_failure_repair_flow import repairs_ready  # noqa: F401
 from .test_feed_update import _entity, delivery  # noqa: F401

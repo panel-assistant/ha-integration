@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.client import parse_panel_install_status
 from custom_components.panel_assistant.const import CONF_SESSION_WRITES, DOMAIN
-from custom_components.panel_assistant.repairs_failure import async_setup_update_pending
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.session_carrier import SessionCarrier
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError

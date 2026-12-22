@@ -27,10 +27,8 @@ from custom_components.panel_assistant.client import (
 )
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.repairs_failure import (
-    async_support_report,
-    panel_failure_issue_id,
-)
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.repairs_failure import async_support_report
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_errors import _UpdateRefusalError

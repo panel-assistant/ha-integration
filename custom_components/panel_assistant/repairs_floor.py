@@ -23,6 +23,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, help_url, update_unique_id
 from .frontend_floor import modern_floor
+from .issue_ids import panel_failure_issue_id
 from .panel_names import panel_display_name
 from .repairs_webview import webview_offer_ready
 from .status import PanelStatus
@@ -39,8 +40,6 @@ def _decide(
     hass: HomeAssistant, entry: ConfigEntry, status: PanelStatus | None
 ) -> Literal["raise", "clear", "leave", "above"]:
     """Apply the module invariant to one observation."""
-    from .repairs_failure import panel_failure_issue_id
-
     floor = modern_floor(hass)
     observation = status.webview if status is not None else None
     if floor is None or observation is None:
@@ -121,8 +120,6 @@ class RendererBelowFloorFlow(ConfirmRepairFlow):
         )
 
     def _not_installed(self) -> RepairsFlowResult:
-        from .repairs_failure import panel_failure_issue_id
-
         failure = ir.async_get(self.hass).async_get_issue(
             DOMAIN, panel_failure_issue_id(f"update:{self._entry_id}")
         )

@@ -48,6 +48,7 @@ from homeassistant.util import dt as dt_util
 from . import adb_protocol as adb
 from . import local_adb
 from . import local_commands as typed
+from .adb_authorization import AdbAuthorization, async_authorize_adb_form
 from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
 from .adb_protocol import _SERVICE_COMPONENT
 from .app_identity import (
@@ -65,6 +66,7 @@ from .const import (
     DOMAIN,
     help_url,
 )
+from .failure_store import async_setup_update_pending
 from .home_chooser import HOME_QUERY
 from .install_adb import (
     _async_identity_root,
@@ -72,12 +74,14 @@ from .install_adb import (
     _async_typed,
     _async_vendor_setup,
 )
+from .install_jobs import async_get_install_job_manager
 from .install_network import (
     InstallNetworkError,
     async_pin_entry_target,
     async_revalidate_install_target,
 )
 from .install_receipt import InstallJobError
+from .issue_ids import ISSUE_INSTALLER_FAILURE, panel_failure_issue_id
 from .local_commands import LocalCommandRefused
 from .panel_names import panel_display_name
 from .panel_operations import (
@@ -91,6 +95,7 @@ from .provisioning import InstallTargetState, async_probe_install_target
 from .repairs_permission import turned_off_reporter
 from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
 from .runtime import async_get_profile_library
+from .saved_updates import updates_reached
 from .transport_sessions import async_get_sessions
 
 # How long an operation's pass waits for the panel to be ready: the same
@@ -143,8 +148,6 @@ def home_screen_kept_issue_id(entry_id: str) -> str:
 
 def _update_issue(hass: HomeAssistant, entry_id: str) -> ir.IssueEntry | None:
     """The panel's update Repair, of any kind, open or ignored."""
-    from .repairs_failure import panel_failure_issue_id
-
     return ir.async_get(hass).async_get_issue(
         DOMAIN, panel_failure_issue_id(f"update:{entry_id}")
     )
@@ -476,7 +479,6 @@ def _async_settle_when_set_up(hass: HomeAssistant, entry: ConfigEntry) -> None:
 @callback
 def async_follow_update_repairs(hass: HomeAssistant) -> CALLBACK_TYPE:
     """Keep each panel's setup Repair in step with its update Repair."""
-    from .repairs_failure import ISSUE_INSTALLER_FAILURE, panel_failure_issue_id
 
     @callback
     def changed(event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
@@ -554,8 +556,6 @@ async def async_confirm_awaited_update(
     running app does not match. The setup Repair then shows if the pass is
     still owed.
     """
-    from .repairs_failure import async_setup_update_pending, updates_reached
-
     awaited = entry.data.get(CONF_DEVICE_SETUP_AWAITS)
     if not isinstance(awaited, list) or not updates_reached(
         awaited, health.version, health.version_code
@@ -1146,9 +1146,6 @@ async def async_attempt(
     approval only with ``approval`` (a confirmed Repair); otherwise a panel
     that asks for one raises SetupApprovalPending, so prompts never stack.
     """
-    from .install_jobs import async_get_install_job_manager
-    from .repairs_failure import async_setup_update_pending
-
     current_try = {
         # Only a confirmed Repair waits for approval on the panel.
         "trigger": "repair" if approval else "operation",
@@ -1698,8 +1695,6 @@ class DeviceSetupFlow(RepairReportFlow):
     """Run the setup pass and ask for debugging consent when it needs it."""
 
     def __init__(self, entry_id: str) -> None:
-        from .config_flow import AdbAuthorization
-
         self._entry_id = entry_id
         self._debugging_request: _DebuggingRequest | None = None
         self._adb_authorization = AdbAuthorization()
@@ -1908,8 +1903,6 @@ class DeviceSetupFlow(RepairReportFlow):
     async def _async_authorize_adb(
         self, user_input: dict[str, Any] | None, *, done: bool
     ) -> RepairsFlowResult:
-        from .config_flow import async_authorize_adb_form
-
         request = self._debugging_request
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if request is None or entry is None or entry.domain != DOMAIN:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlowResult
@@ -18,6 +18,9 @@ from .repairs_send import SEND_STEPS, RepairReportFlow
 from .status import PanelStatus
 from .transport_protocol import CAPABILITY_COMMANDS
 from .transport_sessions import async_get_sessions, async_send_command
+
+if TYPE_CHECKING:
+    from .coordinator import HaPaneldDataUpdateCoordinator
 
 ISSUE_PANEL_ROOT_LOST = "panel_root_lost"
 
@@ -85,12 +88,10 @@ class PanelRootLostFlow(RepairReportFlow):
         if not claim_panel_operation(self.hass, self._entry_id):
             return self.async_abort(reason="panel_busy")
         try:
-            from .coordinator import HaPaneldDataUpdateCoordinator
-
-            coordinator = getattr(
+            coordinator: HaPaneldDataUpdateCoordinator | None = getattr(
                 getattr(entry, "runtime_data", None), "coordinator", None
             )
-            if not isinstance(coordinator, HaPaneldDataUpdateCoordinator):
+            if coordinator is None:
                 return self.async_abort(reason="root_unreadable")
             session = async_get_sessions(self.hass).get(self._entry_id)
             previous = coordinator.data

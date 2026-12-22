@@ -39,6 +39,8 @@ from custom_components.panel_assistant.provisioning import (
     InstallTargetState,
 )
 
+from .patch_bindings import patch_everywhere
+
 HEALTH = PanelHealth(
     version="0.9.0",
     panel_id="screen",
@@ -1420,7 +1422,7 @@ async def test_press_moving_on_to_another_step_when_the_panel_is_added_says_so(
             "custom_components.panel_assistant.config_flow.async_pin_install_target",
             AsyncMock(return_value=PinnedPanelTarget(original=address, pinned=address)),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             side_effect=probe,
         ),

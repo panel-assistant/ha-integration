@@ -27,17 +27,20 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 from custom_components.panel_assistant import device_setup, removal
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED, DOMAIN
+from custom_components.panel_assistant.failure_issues import (
+    async_request_adb_authorization,
+)
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
-    async_request_adb_authorization,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.support_report import SUPPORT_REPORT_SEND_URL
 
 REFERENCE = "PA-482913"
 CHOICES = ["try_again", "send_report", "support_report"]
 ADB_WAIT = (
-    "custom_components.panel_assistant.config_flow.async_authorize_existing_panel_adb"
+    "custom_components.panel_assistant.adb_authorization."
+    "async_authorize_existing_panel_adb"
 )
 
 

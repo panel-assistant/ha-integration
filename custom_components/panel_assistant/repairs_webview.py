@@ -14,7 +14,9 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .client_errors import CannotConnectError, InvalidResponseError
 from .const import CONF_TRANSPORT_USER_ID, CONF_WEBVIEW_DISMISSED, DOMAIN
+from .issue_ids import panel_failure_issue_id
 from .panel_operations import claim_panel_operation, release_panel_operation
+from .repairs_failure import async_failure_events, async_record_update_failure
 from .status import PanelStatus
 from .transport_sessions import (
     PanelSession,
@@ -86,12 +88,6 @@ async def async_reconcile_webview_issue(
     and older integration attempts already have a durable panel transaction.
     """
     # The coordinator imports this module before device helpers are initialised.
-    from .repairs_failure import (
-        async_failure_events,
-        async_record_update_failure,
-        panel_failure_issue_id,
-    )
-
     observation = status.webview
     if observation is not None:
         # Kept through a status read that fails, for Clear error.

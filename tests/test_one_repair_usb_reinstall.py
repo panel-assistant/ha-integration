@@ -25,11 +25,11 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
     SOURCE_USB_INSTALL,
 )
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import panel_operation_active
 from custom_components.panel_assistant.repairs_failure import (
     async_record_retry_hold,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_route import ROUTE_STAGED
 
@@ -600,10 +600,8 @@ async def test_an_older_retry_hold_on_the_open_repair_ends_try_again_authority(
     hold: str | None,
 ) -> None:
     from custom_components.panel_assistant import repairs
-    from custom_components.panel_assistant.repairs_failure import (
-        _failure_store,
-        async_failure_events,
-    )
+    from custom_components.panel_assistant.failure_store import _failure_store
+    from custom_components.panel_assistant.repairs_failure import async_failure_events
 
     await panel.setup_repair_then_failed_update()
     older_in_install = asyncio.Event()

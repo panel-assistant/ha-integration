@@ -28,6 +28,7 @@ from .renderer_order import (
     select_renderer_build,
 )
 from .renderer_preference import AUTOMATIC, renderer_preference
+from .repairs_upgrade import speaks_this_protocol
 from .runtime import PanelSnapshot, async_get_panel_updates
 from .status import PanelCachedUpdate
 from .update_errors import _update_error
@@ -97,13 +98,10 @@ class UpdateOffer:
         entry = coordinator.hass.config_entries.async_get_entry(self._entry_id)
         storage = coordinator.reported_storage_usage if build.variants else None
         abis = webview.supported_abis if webview else ()
-        if abis and build.variants:
-            from .update_route import api_capability
-
-            # ADB preflight admits only the primary ABI. The native installer
-            # can choose any supported ABI in Android preference order.
-            if api_capability(snapshot) != "api":
-                abis = abis[:1]
+        # ADB preflight admits only the primary ABI. The native installer can
+        # choose any supported ABI in Android preference order.
+        if abis and build.variants and api_capability(snapshot) != "api":
+            abis = abis[:1]
         return select_renderer_build(
             build,
             order,
@@ -360,3 +358,12 @@ def renderer_choice(
         webview,
         preference=renderer_preference(entry) if entry else AUTOMATIC,
     )
+
+
+def api_capability(snapshot: PanelSnapshot | None) -> str | None:
+    if snapshot is not None and not speaks_this_protocol(snapshot.health):
+        # An app on an older protocol has no session here, and installs an
+        # update for itself only with the policy a session hands it, so only
+        # the authorized ADB route can update it.
+        return "none"
+    return snapshot.status.install_capability if snapshot and snapshot.status else None

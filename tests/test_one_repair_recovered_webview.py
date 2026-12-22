@@ -27,11 +27,11 @@ from custom_components.panel_assistant.const import (
     CONF_WEBVIEW_DISMISSED,
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from tests.test_one_repair_failed_update import (  # noqa: F401
     INSTALLED,

@@ -31,6 +31,8 @@ from custom_components.panel_assistant.release import (
     ReleaseArtifact,
 )
 
+from .patch_bindings import patch_everywhere
+
 HEALTH = PanelHealth(
     version="0.9.0",
     panel_id="alpha",
@@ -108,7 +110,7 @@ def install_network_pin() -> SimpleNamespace:
             "custom_components.panel_assistant.config_flow.async_pin_install_target",
             AsyncMock(side_effect=_pin),
         ) as pin_mock,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_revalidate_install_target",
             AsyncMock(side_effect=_revalidate),
         ) as revalidate_mock,

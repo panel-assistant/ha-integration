@@ -26,6 +26,7 @@ from custom_components.panel_assistant.install_receipt import InstallPhase
 
 from . import config_flow_helpers
 from .config_flow_helpers import RELEASE, _choose_version, _probe, _start_step
+from .patch_bindings import patch_everywhere
 from .test_config_flow import CREDENTIAL, HEALTH, _final_proof, _manager_for, _receipt
 from .test_transport import WsClientFactory, _hello, _send
 from .test_upgrade_repairs import _panel
@@ -141,7 +142,7 @@ async def test_kept_panel_installs_into_its_original_entry(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=CLEAN),
         ),
@@ -165,11 +166,11 @@ async def test_kept_panel_installs_into_its_original_entry(
             "custom_components.panel_assistant.config_flow.async_get_install_executor",
             AsyncMock(return_value=executor),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),

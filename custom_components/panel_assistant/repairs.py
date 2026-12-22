@@ -7,7 +7,6 @@ import json
 import re
 from functools import partial
 from typing import Any
-from urllib.parse import urlencode
 
 import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
@@ -24,10 +23,10 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
 from homeassistant.helpers.translation import async_get_translations
 
+from .adb_authorization import AdbAuthorization, async_authorize_adb_form
 from .build_feed import build_label, parse_build_request
 from .client import PANEL_INSTALL_FAILURE_REASONS, HaPaneldClient, normalize_address
 from .client_errors import CannotConnectError, InvalidAddressError, InvalidResponseError
-from .config_flow import AdbAuthorization, async_authorize_adb_form
 from .const import (
     CONF_DEVICE_SETUP_AWAITS,
     CONF_TRANSPORT_USER_ID,
@@ -36,13 +35,28 @@ from .const import (
     update_unique_id,
 )
 from .coordinator import HaPaneldDataUpdateCoordinator
-from .device_setup import ISSUE_DEVICE_SETUP, DeviceSetupFlow, device_setup_issue_id
+from .device_setup import (
+    ISSUE_DEVICE_SETUP,
+    DeviceSetupFlow,
+    async_await_update,
+    async_start,
+    async_try_again_confirmed_awaited,
+    device_setup_issue_id,
+    update_unconfirmed,
+)
+from .failure_store import UpdateReportStorageError
 from .identity import ISSUE_IDENTITY, can_confirm_identity, confirm_identity
 from .identity_records import has_local_account_custody, is_installation
 from .install_executor import async_get_install_executor
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
-from .issue_ids import ISSUE_REMOVE_FROM_PANEL, removal_issue_id
+from .issue_ids import (
+    ISSUE_ADB_AUTHORIZATION,
+    ISSUE_INSTALLER_FAILURE,
+    ISSUE_REMOVE_FROM_PANEL,
+    adb_authorization_issue_id,
+    removal_issue_id,
+)
 from .panel_names import panel_display_name
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .release import (
@@ -53,11 +67,7 @@ from .release import (
 )
 from .release_catalog import async_resolve_install_choice
 from .repairs_failure import (
-    ISSUE_ADB_AUTHORIZATION,
-    ISSUE_INSTALLER_FAILURE,
     RetrySafetyHold,
-    UpdateReportStorageError,
-    adb_authorization_issue_id,
     async_clear_failure,
     async_clear_judged_failure,
     async_clear_update_failure_if_installed,
@@ -70,12 +80,6 @@ from .repairs_failure import (
     async_record_webview_completion,
     async_report_snapshot,
     async_retry_install_job,
-    requires_app_completion_proof,
-    saved_apk_update,
-    saved_panel_install_reason,
-    saved_target_renderer,
-    update_failure_entry_id,
-    updates_reached,
 )
 from .repairs_floor import (
     ISSUE_RENDERER_BELOW_FLOOR,
@@ -105,6 +109,15 @@ from .repairs_webview import (
     async_update_webview,
 )
 from .runtime import PanelSnapshot, async_get_panel_updates
+from .saved_updates import (
+    requires_app_completion_proof,
+    saved_apk_update,
+    saved_panel_install_reason,
+    saved_target_renderer,
+    update_failure_entry_id,
+    updates_reached,
+)
+from .support_links import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL, report_issue_url
 from .support_report import async_send_support_report
 from .transport_binding import (
     ISSUE_DATA_ENTRY_ID,
@@ -131,25 +144,6 @@ async def _async_entry_removed(flow: RepairsFlow) -> RepairsFlowResult:
     """Clear a Repair whose panel was removed, and say so."""
     await async_delete_issue_and_report(flow.hass, flow.issue_id)
     return flow.async_abort(reason=ABORT_ENTRY_REMOVED)
-
-
-SUPPORT_REPORT_GUIDE_URL = "https://panel-assistant.io/go/support-report"
-REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
-# /go drops a query on its way to GitHub, so the prefilled issue goes direct.
-NEW_ISSUE_URL = "https://github.com/panel-assistant/ha-integration/issues/new"
-
-
-def report_issue_url(reference: str, *, title: str = "Failed install or update") -> str:
-    """A new issue with the reference already in its title and body."""
-    return f"{NEW_ISSUE_URL}?" + urlencode(
-        {
-            "title": f"{title} (support report {reference})",
-            "body": (
-                f"Support report reference: {reference}\n\n"
-                "What were you doing?\n\n\nWhat happened on the panel?\n"
-            ),
-        }
-    )
 
 
 # What a send returns when the error was cleared while its dialog was open.
@@ -818,8 +812,6 @@ class InstallerFailureFlow(RepairsFlow):
         except UpdateReportStorageError:
             return await self.async_step_support_report(storage_error=True)
         if cleared is not None:
-            from .device_setup import async_await_update
-
             entry_id, awaited, apk_pending = cleared
             entry = self.hass.config_entries.async_get_entry(entry_id)
             if entry is not None:
@@ -1172,8 +1164,6 @@ class InstallerFailureFlow(RepairsFlow):
 @callback
 def _confirm_awaited(hass: HomeAssistant, entry_id: str) -> None:
     """Try again's reach rule counted the builds a cleared update awaits."""
-    from .device_setup import async_try_again_confirmed_awaited
-
     async_try_again_confirmed_awaited(hass, entry_id)
 
 
@@ -1185,8 +1175,6 @@ def _start_owed_setup(
     Try again is the owner's request for the whole update, its last step
     included; a pass that cannot finish leaves the setup Repair.
     """
-    from .device_setup import async_start
-
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is not None:
         async_start(hass, entry, after=after, retry=True)
@@ -1207,7 +1195,6 @@ async def _async_refresh_then_finish_setup(
     or ignored the Repair meanwhile dismissed it; that confirms nothing.
     Returns whether the update was confirmed.
     """
-    from .device_setup import update_unconfirmed
 
     async def confirm() -> bool:
         await coordinator.async_refresh()

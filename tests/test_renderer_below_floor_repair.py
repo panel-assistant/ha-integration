@@ -259,9 +259,7 @@ async def test_an_offer_the_profile_refuses_gets_no_repair(hass: HomeAssistant) 
 async def test_an_update_failure_repair_speaks_for_the_panel(
     hass: HomeAssistant,
 ) -> None:
-    from custom_components.panel_assistant.repairs_failure import (
-        panel_failure_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 
     _set_floor(hass)
     entry, coordinator = _panel(hass)
@@ -443,9 +441,7 @@ async def test_an_install_it_cannot_confirm_says_so_without_naming_an_engine(
 async def test_a_failed_install_points_to_the_update_repair_it_raised(
     hass: HomeAssistant, hass_client: Any
 ) -> None:
-    from custom_components.panel_assistant.repairs_failure import (
-        panel_failure_issue_id,
-    )
+    from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 
     read = AsyncMock(return_value=_snapshot(_webview()))
     with (

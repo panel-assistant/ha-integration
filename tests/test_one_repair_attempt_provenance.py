@@ -7,10 +7,10 @@ import pytest
 
 from custom_components.panel_assistant import device_setup, update
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_AWAITS
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.repairs_failure import (
     async_record_apk_submission,
     async_record_update_failure,
-    async_setup_update_pending,
 )
 from custom_components.panel_assistant.update_route import ROUTE_STAGED
 

@@ -11,14 +11,12 @@ from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.failure_store import async_unproven_app_builds
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.renderer_preference import (
     set_renderer_preference,
 )
-from custom_components.panel_assistant.repairs_failure import (
-    async_failure_events,
-    async_unproven_app_builds,
-    panel_failure_issue_id,
-)
+from custom_components.panel_assistant.repairs_failure import async_failure_events
 
 from .test_feed_update import (
     APK,

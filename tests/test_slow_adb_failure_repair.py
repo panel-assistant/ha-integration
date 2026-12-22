@@ -20,13 +20,13 @@ from custom_components.panel_assistant.install_adb import (
     InstallAdbErrorCode,
     InstallAdbTransferError,
 )
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_update_failure,
     async_refresh_update_failure_name,
     async_restore_update_failure,
-    panel_failure_issue_id,
 )
 from tests.test_support_report_send import report_field
 

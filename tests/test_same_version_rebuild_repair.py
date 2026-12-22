@@ -14,10 +14,10 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import update
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_route import ROUTE_ADB, ROUTE_STAGED
 

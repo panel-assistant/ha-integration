@@ -89,6 +89,7 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
@@ -99,7 +100,6 @@ from custom_components.panel_assistant.provisioning import (
 )
 from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelStatus

@@ -26,13 +26,13 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_apk_submission,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_route import ROUTE_STAGED
 
@@ -493,8 +493,8 @@ async def test_adb_authorization_update_repair_comes_back_as_itself_after_a_rest
 async def test_update_repair_returns_through_fresh_setup_after_a_hard_stop(
     hass: HomeAssistant, kind: str
 ) -> None:
+    from custom_components.panel_assistant.failure_store import _DATA_KEY
     from custom_components.panel_assistant.repairs_failure import (
-        _DATA_KEY,
         RetrySafetyHold,
         async_record_retry_hold,
     )

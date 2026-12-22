@@ -23,10 +23,10 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_errors import (
     PanelInstallOutcomeUnknownError,

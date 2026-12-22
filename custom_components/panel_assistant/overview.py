@@ -569,7 +569,6 @@ async def ws_overview_screen(
     A tap is sent once. Its outcome can be unknown (the panel's answer was
     lost); the browser then asks for a plain screenshot, never the tap again.
     """
-    # Imported here: the relay registers its own commands and reads the bundle store.
     tap = msg.get("tap")
     # A dialog opened before the panel reconnected may still offer taps: the
     # panel's current hello decides, and one that says it cannot take taps

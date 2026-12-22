@@ -10,10 +10,8 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.repairs_failure import (
-    _failure_store,
-    panel_failure_issue_id,
-)
+from custom_components.panel_assistant.failure_store import _failure_store
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 
 from .test_panel_updates import _choice, _three
 from .test_panel_updates import paired_version as paired_version

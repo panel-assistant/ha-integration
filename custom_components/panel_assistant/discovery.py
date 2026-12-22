@@ -71,6 +71,7 @@ from .discovery_cards import (
 from .ha_url import async_offer_ha_url
 from .identity import accept_health, reinstalled
 from .identity_records import has_local_account_custody, is_installation
+from .install_jobs import async_get_install_job_manager
 from .install_network import is_allowed_install_address
 from .install_receipt import InstallJobError
 from .profile_discovery_runtime import (
@@ -434,7 +435,6 @@ async def _async_installing_from_a_card(
         for other in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     ):
         return False
-    from .install_jobs import async_get_install_job_manager
 
     try:
         receipts = await (await async_get_install_job_manager(hass)).async_list()

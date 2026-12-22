@@ -20,8 +20,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
-# Loaded with the package: the coordinator imports it inside a function (a cycle).
-from . import vendor_recovery as vendor_recovery
+from . import vendor_recovery
 from .artifact_cache import sweep_artifact_cache
 from .blob import async_get_blobs
 from .bluetooth_proxy import DATA_BLUETOOTH_PROXIES, async_get_bluetooth_proxies

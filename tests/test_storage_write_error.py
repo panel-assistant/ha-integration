@@ -17,15 +17,15 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant.const import CONF_LOCAL_ACCOUNT_SETUP_DID, DOMAIN
+from custom_components.panel_assistant.failure_store import (
+    UpdateReportStorageError,
+    _AcknowledgedStore,
+)
 from custom_components.panel_assistant.local_account import (
     LocalAccounts,
     async_local_accounts,
 )
 from custom_components.panel_assistant.panel_backup import _BackupIndex
-from custom_components.panel_assistant.repairs_failure import (
-    UpdateReportStorageError,
-    _AcknowledgedStore,
-)
 from tests.test_entity_filter_documents import hass_storage as hass_storage
 from tests.test_entity_filter_documents import service as service
 from tests.test_entity_filter_manual_storage import _edit

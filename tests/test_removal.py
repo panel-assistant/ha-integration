@@ -1832,7 +1832,7 @@ async def test_an_unauthorized_panel_is_asked_to_allow_home_assistant_in_the_rep
         return "adb_still_unauthorized"
 
     with patch(
-        "custom_components.panel_assistant.config_flow.async_authorize_existing_panel_adb",
+        "custom_components.panel_assistant.adb_authorization.async_authorize_existing_panel_adb",
         wait_for_panel,
     ):
         try:

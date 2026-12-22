@@ -70,6 +70,7 @@ from custom_components.panel_assistant.client_errors import (
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.feed_coordinator import (
     BuildFeedCoordinator,
     StableReleaseCoordinator,
@@ -92,7 +93,6 @@ from custom_components.panel_assistant.provisioning import (
 from custom_components.panel_assistant.release import (
     _RELEASE_SIGNER_CERTIFICATE_SHA256,
 )
-from custom_components.panel_assistant.repairs_failure import async_setup_update_pending
 from custom_components.panel_assistant.runtime import (
     PanelSnapshot,
     async_get_feed_coordinator,

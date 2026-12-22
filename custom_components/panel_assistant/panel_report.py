@@ -19,7 +19,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .client import HaPaneldClient, normalize_address
 from .client_errors import HaPaneldError, InvalidAddressError
 from .diagnostics import hide_panel_identifiers, panel_report_section
-from .repairs_failure import _async_panel_logs
+from .failure_evidence import _async_panel_logs
 from .support_report import compact_support_report, render_support_report
 
 # The panel's whole log backlog the session hands over (its last 400 lines), at

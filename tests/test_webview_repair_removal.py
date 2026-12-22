@@ -9,10 +9,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.repairs_failure import (
-    async_failure_events,
-    panel_failure_issue_id,
-)
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.repairs_failure import async_failure_events
 from custom_components.panel_assistant.transport_protocol import (
     CAPABILITY_UI_SUBSCRIBE,
 )

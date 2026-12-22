@@ -47,6 +47,7 @@ from .config_flow_helpers import (
     _start_step,
 )
 from .install_recovery_text import assert_names_recovery_page
+from .patch_bindings import patch_everywhere
 
 # Bind the shared autouse fixtures here so pytest applies them to this module.
 install_release_catalog = config_flow_helpers.install_release_catalog
@@ -69,7 +70,7 @@ async def test_install_rejects_invalid_address_before_network_calls(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             health_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -117,7 +118,7 @@ async def test_install_network_refusal_precedes_all_panel_contact(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             health_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -151,7 +152,7 @@ async def test_install_uses_pinned_address_for_health_and_adb(
         patch(
             "custom_components.panel_assistant.config_flow.HaPaneldClient"
         ) as client_class,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -181,7 +182,7 @@ async def test_install_existing_panel_requires_confirmation(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             health_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -246,7 +247,7 @@ async def test_install_existing_panel_revalidates_pin_before_confirmation(
         confirm = await hass.config_entries.flow.async_configure(
             form["flow_id"], {CONF_ADDRESS: "panel.local"}
         )
-        with patch(
+        with patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_revalidate_install_target",
             AsyncMock(
                 side_effect=InstallNetworkError(
@@ -381,7 +382,7 @@ async def test_install_requires_a_verified_port_or_host_only_first_contact(
         patch(
             "custom_components.panel_assistant.config_flow.HaPaneldClient"
         ) as client_class,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -471,7 +472,7 @@ async def test_install_unavailable_duplicate_without_clean_probe_is_rejected(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             health_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -519,7 +520,7 @@ async def test_install_candidate_readiness_is_non_mutating_until_confirmation(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=health_error),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -605,7 +606,7 @@ async def test_install_classification_error_can_retry_to_candidate(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=_port_8888_refused()),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -648,7 +649,7 @@ async def test_install_candidate_without_identity_fails_closed(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=incomplete),
         ),
@@ -685,7 +686,7 @@ async def test_install_classification_refusals_return_to_address_form(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=_port_8888_refused()),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=_probe(state)),
         ),
@@ -719,7 +720,7 @@ async def test_install_unauthorized_requires_physical_approval_without_creating_
             "custom_components.panel_assistant.config_flow.async_get_adb_signer",
             signer_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -757,7 +758,7 @@ async def test_install_authorization_revalidates_pin_before_loading_key(
             "custom_components.panel_assistant.config_flow.async_get_adb_signer",
             signer_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -770,7 +771,7 @@ async def test_install_authorization_revalidates_pin_before_loading_key(
         choose = await hass.config_entries.flow.async_configure(
             form["flow_id"], {CONF_ADDRESS: "panel.local"}
         )
-        with patch(
+        with patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_revalidate_install_target",
             AsyncMock(
                 side_effect=InstallNetworkError(
@@ -816,7 +817,7 @@ async def test_install_confirmation_device_facts_are_literal(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=probe),
         ),
@@ -861,7 +862,7 @@ async def test_install_authorization_credential_storage_error_is_actionable(
             "custom_components.panel_assistant.config_flow.async_get_adb_signer",
             AsyncMock(side_effect=AdbCredentialError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -923,7 +924,7 @@ async def test_install_authorization_failures_create_no_config_entry(
             "custom_components.panel_assistant.config_flow.async_get_adb_signer",
             signer_mock,
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),
@@ -955,7 +956,7 @@ async def test_install_candidate_release_resolution_failure_is_non_mutating(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(
                 return_value=_probe(
@@ -1002,7 +1003,7 @@ async def test_unexpected_release_failure_is_not_misclassified(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=CannotConnectError),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(return_value=clean),
         ),
@@ -1049,7 +1050,7 @@ async def test_install_unexpected_failures_are_safe(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(side_effect=health_error),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe_mock,
         ),

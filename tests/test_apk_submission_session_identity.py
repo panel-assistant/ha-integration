@@ -14,6 +14,7 @@ from homeassistant.helpers.entity import Entity
 from custom_components.panel_assistant import transport_sessions
 from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.failure_store import _DATA_KEY
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.identity import (
     accept_health,
@@ -24,15 +25,14 @@ from custom_components.panel_assistant.identity_records import (
     CONF_INSTALL_IDENTITY,
     CONF_LEGACY_DID,
 )
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.release import artifact_record
 from custom_components.panel_assistant.repairs_failure import (
-    _DATA_KEY,
     async_failure_events,
     async_record_update_failure,
     async_restore_update_failure,
-    panel_failure_issue_id,
-    saved_apk_update,
 )
+from custom_components.panel_assistant.saved_updates import saved_apk_update
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 

@@ -28,20 +28,18 @@ from yarl import URL
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import DOMAIN, INTEGRATION_VERSION
-from custom_components.panel_assistant.repairs import (
-    NEW_ISSUE_URL,
-    InstallerFailureFlow,
-)
+from custom_components.panel_assistant.failure_store import _failure_store
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.repairs import InstallerFailureFlow
 from custom_components.panel_assistant.repairs_failure import (
-    _failure_store,
     async_clear_failure,
     async_record_update_failure,
     async_support_report,
     async_support_report_upload,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import parse_status_response
+from custom_components.panel_assistant.support_links import NEW_ISSUE_URL
 from custom_components.panel_assistant.support_report import (
     COMPACT_REPORT_LIMIT,
     SUPPORT_REPORT_MARKER,

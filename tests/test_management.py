@@ -24,12 +24,12 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.failure_store import _failure_store
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_backup_reclaim import _Pass
 from custom_components.panel_assistant.repairs_failure import (
-    _failure_store,
     async_failure_events,
     async_record_update_failure,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.runtime import async_get_panel_backups
 from custom_components.panel_assistant.transport_sessions import (

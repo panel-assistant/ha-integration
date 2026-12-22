@@ -35,6 +35,7 @@ from .config_flow_helpers import (
     install_network_pin,  # noqa: F401  pins every typed name to 192.168.1.23
     install_release_catalog,  # noqa: F401
 )
+from .patch_bindings import patch_everywhere
 from .test_transport import (
     DID,
     WsClientFactory,
@@ -81,7 +82,7 @@ async def setup(
     monkeypatch.setattr(AiohttpClientMockResponse, "connection", None, raising=False)
     assert await async_setup_component(hass, DOMAIN, {})
     await hass.async_block_till_done()
-    with patch(
+    with patch_everywhere(
         "custom_components.panel_assistant.config_flow.async_probe_install_target",
         AsyncMock(return_value=_probe("adb_unreachable")),
     ) as probe:

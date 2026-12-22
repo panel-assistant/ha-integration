@@ -31,6 +31,7 @@ from .adb_protocol import (
 )
 from .client import PanelHealth
 from .client_errors import HaPaneldError
+from .failure_issues import async_clear_adb_authorization
 from .install_adb import (
     async_installed_artifact_size,
     async_launch_installed_app,
@@ -45,15 +46,12 @@ from .install_network import (
 )
 from .provisioning import InstallTargetState, async_probe_install_target
 from .release import ReleaseArtifact
-from .repairs_failure import async_clear_adb_authorization
 from .repairs_permission import turned_off_reporter
-from .repairs_upgrade import speaks_this_protocol
 from .rest_api_fallback import paired_session_required
-from .runtime import PanelSnapshot
 from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import adb_authorization_error, panel_session_error
-from .update_offer import UpdateOffer
+from .update_offer import UpdateOffer, api_capability
 from .wire_values import is_valid_discovery_id
 
 if TYPE_CHECKING:
@@ -74,15 +72,6 @@ def entry_discovery_id(hass: HomeAssistant, entry_id: str) -> str | None:
     entry = hass.config_entries.async_get_entry(entry_id)
     unique_id = entry.unique_id if entry is not None else None
     return unique_id if unique_id and is_valid_discovery_id(unique_id) else None
-
-
-def api_capability(snapshot: PanelSnapshot | None) -> str | None:
-    if snapshot is not None and not speaks_this_protocol(snapshot.health):
-        # An app on an older protocol has no session here, and installs an
-        # update for itself only with the policy a session hands it, so only
-        # the authorized ADB route can update it.
-        return "none"
-    return snapshot.status.install_capability if snapshot and snapshot.status else None
 
 
 def session_route(

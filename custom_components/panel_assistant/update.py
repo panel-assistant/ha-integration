@@ -51,6 +51,7 @@ from .device_setup import (
     async_start,
     async_withdraw_owed,
 )
+from .failure_store import async_setup_update_pending
 from .feed_coordinator import (
     BuildFeedCoordinator,
     StableReleaseCoordinator,
@@ -73,7 +74,6 @@ from .repairs_failure import (
     async_record_update_bundle,
     async_record_update_failure,
     async_refresh_update_failure_name,
-    async_setup_update_pending,
 )
 from .repairs_update_route import (
     async_reconcile_update_route_issue,
@@ -98,7 +98,7 @@ from .update_errors import (
     refusal_error,
     route_unavailable_reason,
 )
-from .update_offer import UpdateOffer, stable_retry_artifact, unpinned
+from .update_offer import UpdateOffer, api_capability, stable_retry_artifact, unpinned
 from .update_panel_install import async_repair_update_permissions
 from .update_policy import feed_build_newer
 from .update_progress import UpdateProgress
@@ -106,7 +106,6 @@ from .update_route import (
     ROUTE_ADB,
     ROUTE_ATTRIBUTE,
     ROUTE_UNAVAILABLE_ATTRIBUTE,
-    api_capability,
     async_admit_adb_target,
     async_install_route,
     async_observe_update_route,

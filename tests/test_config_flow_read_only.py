@@ -18,6 +18,7 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_jobs import async_get_install_job_manager
 
 from .config_flow_helpers import _connect_found, _start_step
+from .patch_bindings import patch_everywhere
 
 NON_LAN_HOSTS = ("100.100.1.2", "[2001:4860::123]")
 HEALTH = (
@@ -32,11 +33,11 @@ async def no_installation(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch):
     # The HTTP fixture has no socket; match aiohttp's released-response shape.
     monkeypatch.setattr(AiohttpClientMockResponse, "connection", None, raising=False)
     with (
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             new_callable=AsyncMock,
         ) as adb,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             new_callable=AsyncMock,
         ) as authorize,

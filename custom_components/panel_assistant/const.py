@@ -161,3 +161,7 @@ SETTING_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates"
 # twice the app's reconnect backoff ceiling, so a panel whose path to Home
 # Assistant works has always reconnected before it.
 NOT_SIGNED_IN_GRACE = timedelta(minutes=2)
+
+_SETUP_POLL_SECONDS = 3
+
+_SETUP_WATCH_SECONDS = 60 * 60

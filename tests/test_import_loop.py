@@ -25,51 +25,10 @@ KEPT: dict[tuple[str, str], str] = {
 }
 
 # Deferred only because the two modules import each other, directly or not.
-DEFERRED: dict[str, set[str]] = {
-    "config_flow": {"options_flow"},
-    "coordinator": {"device_setup", "repairs_failure", "vendor_recovery"},
-    "device_setup": {"config_flow", "install_jobs", "repairs_failure"},
-    "discovery": {"install_jobs"},
-    "options_flow": {"panel_report", "repairs"},
-    "repairs": {"device_setup"},
-    "repairs_failure": {
-        "device_setup",
-        "install_executor",
-        "install_jobs",
-        "update_errors",
-    },
-    "repairs_floor": {"repairs_failure"},
-    "repairs_removal": {"config_flow"},
-    "repairs_root": {"coordinator"},
-    "repairs_send": {"repairs"},
-    "repairs_webview": {"repairs_failure"},
-    "update_offer": {"update_route"},
-}
+DEFERRED: dict[str, set[str]] = {}
 
 # Every module that can reach itself through the imports above.
-LOOP: set[str] = {
-    "browser_delivery",
-    "config_flow",
-    "coordinator",
-    "device_setup",
-    "discovery",
-    "install_executor",
-    "install_jobs",
-    "options_flow",
-    "panel_report",
-    "repairs",
-    "repairs_failure",
-    "repairs_floor",
-    "repairs_removal",
-    "repairs_root",
-    "repairs_send",
-    "repairs_webview",
-    "update_errors",
-    "update_offer",
-    "update_panel_install",
-    "update_route",
-    "vendor_recovery",
-}
+LOOP: set[str] = set()
 
 
 def test_deferred_imports_only_shrink() -> None:

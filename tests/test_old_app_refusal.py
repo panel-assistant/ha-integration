@@ -28,6 +28,7 @@ from custom_components.panel_assistant.const import DOMAIN, SOURCE_USB_INSTALL
 from . import config_flow_helpers
 from .config_flow_helpers import DISCOVERY_HEALTH, DISCOVERY_ID, _start_step
 from .config_flow_helpers import HEALTH as FLOW_HEALTH
+from .patch_bindings import patch_everywhere
 from .test_upgrade_repairs import CURRENT, _entry, _panel, _set_up
 
 # The config-flow tests' network pin, so adding a panel never resolves DNS.
@@ -59,7 +60,7 @@ async def test_setup_refuses_an_answering_old_app(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(return_value=replace(FLOW_HEALTH, package=package)),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             probe,
         ),

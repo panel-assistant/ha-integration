@@ -18,18 +18,15 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
 )
 
+from .adb_authorization import AdbAuthorization, async_authorize_adb_form
 from .client import (
     HaPaneldClient,
     PanelHealth,
     normalize_address,
 )
-from .config_flow import (
+from .const import (
     _SETUP_POLL_SECONDS,
     _SETUP_WATCH_SECONDS,
-    AdbAuthorization,
-    async_authorize_adb_form,
-)
-from .const import (
     CONF_DUCK_PLAYERS,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
@@ -38,6 +35,7 @@ from .const import (
 from .ha_url import async_offer_ha_url
 from .owner_report import owner_report_issue_url
 from .panel_names import panel_display_name
+from .panel_report import async_panel_report, panel_report_copy
 from .removal import (
     REASON_ADB_AUTHORIZATION,
     RemovalError,
@@ -48,6 +46,7 @@ from .repairs_removal import async_request_removal
 from .repairs_update_route import help_parameters
 from .status import PanelStatus
 from .store_prerelease import store_prerelease
+from .support_links import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL, report_issue_url
 from .support_report import async_send_support_report
 from .update_policy import prereleases_allowed
 
@@ -99,9 +98,6 @@ class HaPaneldOptionsFlow(OptionsFlow):
         """Send a report about this panel once the owner confirms; read only then."""
         from hashlib import sha256
 
-        from .panel_report import async_panel_report
-        from .repairs import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL
-
         errors: dict[str, str] = {}
         if user_input is not None:
             entry = self.config_entry
@@ -134,8 +130,6 @@ class HaPaneldOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show the reference the developer's intake gave the report."""
-        from .repairs import report_issue_url
-
         reference = self._panel_report_reference
         if user_input is not None or reference is None:
             return self.async_create_entry(data=dict(self.config_entry.options))
@@ -152,9 +146,6 @@ class HaPaneldOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show this panel's report to copy, identifiers hidden for pasting."""
-        from .panel_report import panel_report_copy
-        from .repairs import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL
-
         if user_input is not None:
             return self.async_create_entry(data=dict(self.config_entry.options))
         report = panel_report_copy(self.hass, self.config_entry)

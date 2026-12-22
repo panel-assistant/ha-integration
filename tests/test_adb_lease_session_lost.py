@@ -25,6 +25,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import (
+    adb_authorization,
     config_flow,
     local_adb,
     removal,
@@ -214,25 +215,27 @@ async def test_allowing_updates_reads_the_paired_lease_when_rest_is_disabled(
             coordinator=SimpleNamespace(data=SimpleNamespace(health=health))
         )
         monkeypatch.setattr(
-            config_flow,
+            adb_authorization,
             "async_pin_entry_target",
             AsyncMock(return_value=PinnedPanelTarget(original=address, pinned=address)),
         )
-        monkeypatch.setattr(config_flow, "async_revalidate_install_target", AsyncMock())
         monkeypatch.setattr(
-            config_flow,
+            adb_authorization, "async_revalidate_install_target", AsyncMock()
+        )
+        monkeypatch.setattr(
+            adb_authorization,
             "async_get_adb_credential",
             AsyncMock(return_value=SimpleNamespace(signer=object())),
         )
         monkeypatch.setattr(
-            config_flow,
+            adb_authorization,
             "async_wait_for_adb_allow",
             AsyncMock(
                 return_value=InstallTargetProbe(InstallTargetState.ADB_UNREACHABLE)
             ),
         )
         placeholders: dict[str, str] = {}
-        error = await config_flow.async_authorize_existing_panel_adb(
+        error = await adb_authorization.async_authorize_existing_panel_adb(
             hass, entry, placeholders
         )
 
@@ -380,17 +383,21 @@ async def test_allowing_updates_names_the_lease_instead_of_turning_adb_on(
     )
     pinned = SimpleNamespace(host="192.168.1.30", port=8888)
     monkeypatch.setattr(
-        config_flow,
+        adb_authorization,
         "async_pin_entry_target",
         AsyncMock(return_value=SimpleNamespace(pinned=pinned)),
     )
-    monkeypatch.setattr(config_flow, "async_revalidate_install_target", AsyncMock())
-    monkeypatch.setattr(config_flow, "async_get_adb_credential", AsyncMock())
     monkeypatch.setattr(
-        config_flow,
+        adb_authorization, "async_revalidate_install_target", AsyncMock()
+    )
+    monkeypatch.setattr(adb_authorization, "async_get_adb_credential", AsyncMock())
+    monkeypatch.setattr(
+        adb_authorization,
         "async_wait_for_adb_allow",
         AsyncMock(return_value=InstallTargetProbe(InstallTargetState.ADB_UNREACHABLE)),
     )
 
-    assert await config_flow.async_authorize_existing_panel_adb(hass, entry) == error
+    assert (
+        await adb_authorization.async_authorize_existing_panel_adb(hass, entry) == error
+    )
     assert port.reads == [pinned]

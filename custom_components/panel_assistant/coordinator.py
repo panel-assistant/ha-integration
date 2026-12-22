@@ -69,11 +69,14 @@ from .const import (
     MAX_STATUS_RESPONSE_BYTES,
     NOT_SIGNED_IN_GRACE,
 )
+from .device_setup import async_confirm_awaited_update, async_observe_completion
+from .failure_store import async_awaited_replacement_pending, async_setup_update_pending
 from .feed_coordinator import DATA_STABLE_RELEASE, StableReleaseCoordinator
 from .ha_facts import async_get_ha_facts
 from .identity import accept_health, reinstalled
 from .identity_records import _panel_did, has_local_account_custody, is_installation
 from .install_network import InstallNetworkError
+from .issue_ids import panel_failure_issue_id
 from .local_account_transport import panel_auth_matches
 from .panel_names import panel_display_name
 from .panel_operations import (
@@ -83,6 +86,7 @@ from .panel_operations import (
 )
 from .panel_storage import StorageUsage, async_get_panel_storage
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
+from .repairs_failure import async_clear_update_failure_if_installed
 from .repairs_floor import async_reconcile_floor_issue
 from .repairs_offline import async_clear_offline, async_record_contact
 from .repairs_permission import (
@@ -113,6 +117,7 @@ from .transport_sessions import (
     signal_session_changed,
 )
 from .update_policy import prereleases_allowed
+from .vendor_recovery import VendorRecovery, async_session_observation
 from .wire_values import canonical_peer
 
 _LOGGER = logging.getLogger(__name__)
@@ -237,11 +242,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         # panel that moved while disconnected is still looked for there.
         self._last_hello: tuple[str | None, tuple[str, ...], int | None] | None = None
         self._refused_hellos: dict[str, tuple[str | None, tuple[str, ...]]] = {}
-        # In the function to break the cycle through device and install_jobs;
-        # the package's __init__ imports vendor_recovery at module level, so
-        # this is a sys.modules hit and never loads a file on the event loop.
-        from .vendor_recovery import VendorRecovery
-
         self._vendor_recovery = VendorRecovery(self)
         self._port_probe: tuple[PanelSession, float] | None = None
         # Since setup, or since the panel's last session ended; None while
@@ -1001,8 +1001,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         update or a Repair the owner confirms (device_setup.py), and no on-panel
         approval is ever requested.
         """
-        from .vendor_recovery import async_session_observation
-
         health = snapshot.health
         entry = self._entry()
         recorded = None if entry is None else entry.data.get(CONF_DEVICE_SETUP)
@@ -1172,11 +1170,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             entry is not None
             and setup_revision is not None
             and status.device_setup_complete
+            and await async_setup_update_pending(self.hass, entry.entry_id, health)
         ):
-            from .repairs_failure import async_setup_update_pending
-
-            if await async_setup_update_pending(self.hass, entry.entry_id, health):
-                setup_revision = None
+            setup_revision = None
         return PanelSnapshot(
             health=health,
             status=status,
@@ -1457,8 +1453,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         super()._async_refresh_finished()
         entry = self._entry()
         if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data:
-            from .device_setup import async_observe_completion
-
             async_observe_completion(self.hass, entry)
 
     async def _async_clear_update_failure(
@@ -1485,8 +1479,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             setup_revision=setup_revision,
         )
         if (entry := self._entry()) is not None:
-            from .device_setup import async_confirm_awaited_update
-
             await async_confirm_awaited_update(self.hass, entry, health, is_current)
 
     async def _async_withdraw_update_failure(
@@ -1501,12 +1493,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     ) -> None:
         if self._entry_id is None:
             return
-        from .repairs_failure import (
-            async_awaited_replacement_pending,
-            async_clear_update_failure_if_installed,
-            async_setup_update_pending,
-            panel_failure_issue_id,
-        )
 
         entry_id = self._entry_id
         issue_id = panel_failure_issue_id(f"update:{entry_id}")

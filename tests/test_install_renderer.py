@@ -23,6 +23,7 @@ from custom_components.panel_assistant.release import (
 )
 
 from . import config_flow_helpers as flow
+from .patch_bindings import set_everywhere
 from .test_renderer_order import _webview
 
 install_release_catalog = flow.install_release_catalog
@@ -104,8 +105,11 @@ async def _check_preview(hass, monkeypatch, device, space, expected):
         "async_get_health",
         AsyncMock(side_effect=CannotConnectError),
     )
-    monkeypatch.setattr(
-        config_flow, "async_probe_install_target", AsyncMock(return_value=probe)
+    set_everywhere(
+        monkeypatch,
+        config_flow,
+        "async_probe_install_target",
+        AsyncMock(return_value=probe),
     )
     monkeypatch.setattr(
         config_flow, "async_resolve_install_choice", AsyncMock(return_value=RELEASE)

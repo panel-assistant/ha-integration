@@ -19,10 +19,8 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 )
 
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.repairs_failure import (
-    panel_failure_issue_id,
-    record_install_failure,
-)
+from custom_components.panel_assistant.failure_issues import record_install_failure
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 
 from . import config_flow_helpers
 from .config_flow_helpers import _connect_found, _start_step

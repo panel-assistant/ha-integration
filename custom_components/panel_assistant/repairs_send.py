@@ -31,6 +31,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, help_url
 from .diagnostics import hide_panel_identifiers, panel_report_section
+from .support_links import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL, report_issue_url
 from .support_report import (
     async_send_support_report,
     compact_support_report,
@@ -247,8 +248,6 @@ class RepairReportFlow(RepairsFlow):
         }
 
     def _report_placeholders(self) -> dict[str, str]:
-        from .repairs import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL
-
         return {
             "guide_url": SUPPORT_REPORT_GUIDE_URL,
             "issue_url": REPORT_ISSUE_URL,
@@ -347,8 +346,6 @@ class RepairReportFlow(RepairsFlow):
     async def async_step_report_sent(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        from .repairs import report_issue_url
-
         if user_input is not None or self._sent_reference is None:
             return await self.async_step_init()
         return self.async_show_form(

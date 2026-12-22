@@ -30,12 +30,12 @@ from custom_components.panel_assistant.install_plan import (
     _build_artifact,
     install_plan_sha256,
 )
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.provisioning import InstallTargetState
 from custom_components.panel_assistant.repairs_failure import (
     RetrySafetyHold,
     async_failure_events,
     async_retry_install_job,
-    panel_failure_issue_id,
 )
 from tests import test_install_jobs as job_fixtures
 from tests.install_executor_harness import Harness

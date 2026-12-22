@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 
+from .adb_authorization import AdbAuthorization, async_authorize_adb_form
 from .const import DOMAIN, help_url
 from .issue_ids import (
     ISSUE_REMOVE_FROM_PANEL,
@@ -80,8 +81,6 @@ class RemoveFromPanelFlow(RepairReportFlow):
     """Keep an interrupted removal retryable until neither app remains."""
 
     def __init__(self, entry_id: str) -> None:
-        from .config_flow import AdbAuthorization
-
         self._entry_id = entry_id
         self._adb_authorization = AdbAuthorization()
 
@@ -179,8 +178,6 @@ class RemoveFromPanelFlow(RepairReportFlow):
     async def _async_authorize_adb(
         self, user_input: dict[str, Any] | None, *, done: bool
     ) -> RepairsFlowResult:
-        from .config_flow import async_authorize_adb_form
-
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await self.async_step_confirm()

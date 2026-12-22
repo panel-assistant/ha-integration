@@ -228,11 +228,11 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             "custom_components.panel_assistant.repairs_webview.async_get_sessions"
         ) as native,
         patch(
-            "custom_components.panel_assistant.repairs_failure.async_get_sessions"
+            "custom_components.panel_assistant.failure_evidence.async_get_sessions"
         ) as evidence,
         patch("custom_components.panel_assistant.repairs_webview.async_manage", manage),
         patch(
-            "custom_components.panel_assistant.repairs_failure.async_observe_management",
+            "custom_components.panel_assistant.failure_evidence.async_observe_management",
             manage,
         ),
     ):

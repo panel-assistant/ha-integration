@@ -10,13 +10,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, help_url
-from .repairs_failure import (
-    ISSUE_UPDATE_PANEL_FAILURE,
-    async_delete_issue_and_report,
-    async_restore_update_failure,
-    async_update_failure_entry_ids,
-    panel_failure_issue_id,
-)
+from .failure_store import async_update_failure_entry_ids
+from .issue_ids import ISSUE_UPDATE_PANEL_FAILURE, panel_failure_issue_id
+from .repairs_failure import async_delete_issue_and_report, async_restore_update_failure
 from .repairs_send import REPORT_ONLY_ISSUES
 
 

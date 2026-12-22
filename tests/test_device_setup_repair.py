@@ -45,19 +45,21 @@ from custom_components.panel_assistant.const import (
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.entry_issues import async_reconcile_issues
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 from custom_components.panel_assistant.install_jobs import async_get_install_job_manager
+from custom_components.panel_assistant.issue_ids import (
+    adb_authorization_issue_id,
+    panel_failure_issue_id,
+)
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
 )
 from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
-    adb_authorization_issue_id,
     async_record_apk_submission,
     async_record_update_failure,
-    async_setup_update_pending,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update_errors import (
@@ -285,12 +287,16 @@ async def _stand_in_for_untrusted_shelly(
         return installed
 
     set_everywhere(monkeypatch, provisioning, "async_probe_install_target", probe)
-    monkeypatch.setattr(config_flow, "async_probe_install_target", probe)
+    set_everywhere(monkeypatch, config_flow, "async_probe_install_target", probe)
     credential = await adb_credentials.async_get_durable_adb_credential(panel.hass)
-    monkeypatch.setattr(
-        config_flow, "async_get_adb_credential", AsyncMock(return_value=credential)
+    set_everywhere(
+        monkeypatch,
+        config_flow,
+        "async_get_adb_credential",
+        AsyncMock(return_value=credential),
     )
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         config_flow,
         "async_get_durable_adb_credential",
         AsyncMock(return_value=credential),
@@ -444,7 +450,9 @@ async def test_stop_asking_during_adb_progress_prevents_an_unstarted_key_offer(
         await resume.wait()
         return await get_credential(hass)
 
-    monkeypatch.setattr(config_flow, "async_get_adb_credential", paused_credential)
+    set_everywhere(
+        monkeypatch, config_flow, "async_get_adb_credential", paused_credential
+    )
     response = await client.post(url, json={})
     assert response.status == 200
     assert (await response.json())["step_id"] == "authorize_adb"
@@ -523,8 +531,11 @@ async def test_stop_asking_during_adb_handshake_prevents_public_key_packet(
         "async_get_durable_adb_credential",
         AsyncMock(return_value=credential),
     )
-    monkeypatch.setattr(
-        config_flow, "async_get_adb_credential", AsyncMock(return_value=credential)
+    set_everywhere(
+        monkeypatch,
+        config_flow,
+        "async_get_adb_credential",
+        AsyncMock(return_value=credential),
     )
 
     response = await client.post(url, json={})

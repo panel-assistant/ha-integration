@@ -16,6 +16,8 @@ from custom_components.panel_assistant.const import DOMAIN, INTEGRATION_VERSION
 from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
 
+from .patch_bindings import patch_everywhere
+
 
 @pytest.mark.parametrize(
     "snapshot_kind", ["complete", "no_hardware", "no_status", "unloaded"]
@@ -85,7 +87,7 @@ async def test_owner_opens_reviewable_hardware_report_without_panel_operations(
             "custom_components.panel_assistant.options_flow.async_read_firmware",
             new_callable=AsyncMock,
         ) as firmware_read,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             new_callable=AsyncMock,
         ) as adb_probe,

@@ -16,9 +16,7 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
 )
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
-from custom_components.panel_assistant.repairs_failure import (
-    adb_authorization_issue_id,
-)
+from custom_components.panel_assistant.issue_ids import adb_authorization_issue_id
 
 from .install_recovery_text import assert_names_recovery_page
 from .patch_bindings import patch_everywhere
@@ -76,11 +74,11 @@ async def test_existing_panel_adb_consent_refuses_changed_http_identity(
                 )
             ),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(),
         ) as get_credential,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(),
         ) as probe,
@@ -131,11 +129,11 @@ async def test_panel_added_outside_install_range_is_never_offered_the_adb_key(
             "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
             AsyncMock(return_value=health),
         ) as read_health,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(),
         ) as get_credential,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(),
         ) as probe,
@@ -214,11 +212,11 @@ async def test_adb_authorization_repair_refuses_changed_panel(
                 )
             ),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(),
         ) as get_credential,
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(),
         ) as probe,
@@ -279,7 +277,7 @@ async def test_ambiguous_panel_state_in_options_and_repair_names_the_recovery_pa
         data={"entry_id": entry.entry_id},
     )
     with patch(
-        "custom_components.panel_assistant.config_flow.async_authorize_existing_panel_adb",
+        "custom_components.panel_assistant.adb_authorization.async_authorize_existing_panel_adb",
         AsyncMock(return_value="retained_or_ambiguous"),
     ):
         opened = await hass.config_entries.options.async_init(entry.entry_id)

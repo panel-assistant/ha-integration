@@ -48,6 +48,11 @@ from custom_components.panel_assistant.const import (
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.entry_issues import async_reconcile_issues
+from custom_components.panel_assistant.failure_store import (
+    _failure_store,
+    async_setup_update_pending,
+)
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     panel_operation_active,
@@ -55,14 +60,11 @@ from custom_components.panel_assistant.panel_operations import (
 )
 from custom_components.panel_assistant.release import ReleaseArtifact, artifact_record
 from custom_components.panel_assistant.repairs_failure import (
-    _failure_store,
     async_clear_failure,
     async_clear_update_failure_if_installed,
     async_record_apk_submission,
     async_record_update_bundle,
     async_record_update_failure,
-    async_setup_update_pending,
-    panel_failure_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError

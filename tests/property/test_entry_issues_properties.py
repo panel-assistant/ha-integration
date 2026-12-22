@@ -18,7 +18,7 @@ from hypothesis import strategies as st
 
 from custom_components.panel_assistant import entry_issues
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.repairs_failure import panel_failure_issue_id
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_send import REPORT_ONLY_ISSUES
 
 _IDS = st.sampled_from(["a1b2", "c3d4", "e5f6", "0789"])

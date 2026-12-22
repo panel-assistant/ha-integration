@@ -20,10 +20,10 @@ from pytest_homeassistant_custom_component.plugins import (  # noqa: F401
 from custom_components.panel_assistant import (
     browser_panel,
     config_flow,
+    failure_store,
     feed_coordinator,
     profile_discovery_runtime,
     profile_library,
-    repairs_failure,
     update_policy,
 )
 from custom_components.panel_assistant.client import (
@@ -133,7 +133,7 @@ def hass_storage(hass_storage: dict[str, Any]) -> Generator[dict[str, Any]]:
     """
 
     async def save_if_current(
-        store: repairs_failure._AcknowledgedStore,
+        store: failure_store._AcknowledgedStore,
         data: dict[str, Any],
         when: Callable[[], bool],
     ) -> bool:
@@ -143,7 +143,7 @@ def hass_storage(hass_storage: dict[str, Any]) -> Generator[dict[str, Any]]:
         return True
 
     with patch.object(
-        repairs_failure._AcknowledgedStore, "async_save_if_current", save_if_current
+        failure_store._AcknowledgedStore, "async_save_if_current", save_if_current
     ):
         yield hass_storage
 

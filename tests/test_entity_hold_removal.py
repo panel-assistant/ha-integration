@@ -10,12 +10,12 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.failure_store import _failure_store
 from custom_components.panel_assistant.repairs_entity_hold import (
     DATA_UNFILTERED_SINCE,
     UNFILTERED_REPAIR_AFTER,
 )
 from custom_components.panel_assistant.repairs_failure import (
-    _failure_store,
     async_record_update_failure,
 )
 from custom_components.panel_assistant.repairs_permission import permission_issue_id

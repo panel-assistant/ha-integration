@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
+
 from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
@@ -43,3 +45,18 @@ def foreign_ha_issue_id(entry_id: str) -> str:
 def async_clear_foreign_ha_issue(hass: HomeAssistant, entry_id: str) -> None:
     """Retire stale foreign-server evidence when a panel connects here."""
     ir.async_delete_issue(hass, DOMAIN, foreign_ha_issue_id(entry_id))
+
+
+ISSUE_INSTALLER_FAILURE = "installer_failure"
+ISSUE_UPDATE_PANEL_FAILURE = "installer_failure_update_panel"
+ISSUE_ADB_AUTHORIZATION = "adb_update_authorization"
+
+
+def panel_failure_issue_id(identity: str) -> str:
+    """Use physical install identity or the update entry, not a changeable address."""
+    return f"{ISSUE_INSTALLER_FAILURE}_{sha256(identity.encode()).hexdigest()[:24]}"
+
+
+def adb_authorization_issue_id(entry_id: str) -> str:
+    """Keep the authorization request attached to the configured panel."""
+    return f"{ISSUE_ADB_AUTHORIZATION}_{entry_id}"

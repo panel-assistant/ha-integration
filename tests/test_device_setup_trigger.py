@@ -29,8 +29,8 @@ from custom_components.panel_assistant import (
     device_setup,
     local_adb,
     provisioning,
-    vendor_recovery,
 )
+from custom_components.panel_assistant import coordinator as coordinator_module
 from custom_components.panel_assistant.adb_credentials import AdbCredentialError
 from custom_components.panel_assistant.adb_protocol import AdbInstallTarget
 from custom_components.panel_assistant.const import (
@@ -409,9 +409,7 @@ async def test_a_connected_rooted_panel_sees_adb_only_to_start_a_missing_helper(
     async def observe(*_args: Any) -> Any:
         return SimpleNamespace(boot=boot[0])
 
-    monkeypatch.setattr(
-        vendor_recovery, "async_session_observation", observe, raising=False
-    )
+    monkeypatch.setattr(coordinator_module, "async_session_observation", observe)
     for _ in range(4):
         current[0] = object()
         for _ in range(72):
