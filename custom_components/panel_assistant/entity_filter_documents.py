@@ -45,12 +45,14 @@ from .entity_filter_document_schema import (
     _LEGACY_SOURCE_HASH_VERSION,
     _MAX_EDIT_REVISION,
     _SOURCE_HASH_VERSION,
+    SCOPE_LIMIT,
     _active_acceptance,
     _conflict_intent,
     _effective,
     _finding_descriptor,
     _finding_static,
     _manual_intent,
+    _new,
     _seconds,
     _valid,
 )
@@ -60,8 +62,8 @@ from .entity_filter_document_schema import (
 from .entity_filter_document_schema import (
     MAX_MANUAL_CONFLICT_BYTES as MAX_MANUAL_CONFLICT_BYTES,
 )
-from .entity_filter_evidence import _valid_date
 from .entity_filter_finding_sets import review_groups, target_groups, valid_target
+from .entity_filter_observations import EntityFilterObservations
 from .entity_filter_seed_schema import (
     _PIN_OWNERSHIP_VERSION,
     LegacyPinOwnershipError,
@@ -72,6 +74,7 @@ from .entity_filter_seed_schema import (
     _finding_group,
     _seed_id,
     _selected_seed_baselines,
+    _valid_date,
     _validate_seed_inventory,
 )
 from .entity_filter_seed_schema import (
@@ -87,6 +90,7 @@ from .lovelace_adapter import (
     async_load_dashboard,
     dashboard_registry,
 )
+from .transport_sessions import DATA_TRANSPORT, async_get_sessions
 
 DATA_DOCUMENTS = "entity_filter_documents"
 _DATA_DOCUMENT_LOCK = "entity_filter_document_lock"
@@ -94,7 +98,6 @@ _DATA_UNCONFIRMED_WRITE = "entity_filter_unconfirmed_write"
 _DATA_SEED_HANDLES = "entity_filter_seed_handles"
 INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
-SCOPE_LIMIT = 16
 # An observed entity leaves after this many report-days without a read
 # (control-plane design, sections 1 and 7; carried over from the panel's rule).
 RETENTION_REPORT_DAYS = 30
@@ -487,39 +490,6 @@ def storage_key(dashboard: str) -> str:
     return f"{DOMAIN}.entity_filter.{dashboard}"
 
 
-def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "dashboard": key,
-        **metadata,
-        "incarnation": uuid.uuid4().hex,
-        "revision": 0,
-        "edit_revision": 0,
-        "manual_entries": {},
-        "finding_acknowledgements": {},
-        "finding_acceptances": {},
-        "static_base": [],
-        "source_revision": 0,
-        "source_hash": None,
-        "source_hash_version": _LEGACY_SOURCE_HASH_VERSION,
-        "analyzer_version": 1,
-        "audit_generation": 0,
-        "report_day": 0,
-        "static": [],
-        "candidates": [],
-        "findings": [],
-        "observed": {},
-        "pins": [],
-        "exclusions": [],
-        "audits": {},
-        "seeded": [],
-        "analysis_available": False,
-        "analyzed_at": None,
-        "last_change": None,
-        "structural": False,
-        "state_selectors": False,
-    }
-
-
 def _source(loaded: LoadedDashboard) -> tuple[str, bool, set[str], bool]:
     # Analysis identity includes captured external inputs; the protocol identity
     # remains the raw Core configuration stored separately in source_binding.
@@ -596,8 +566,6 @@ class EntityFilterDocuments:
     """Own persistent documents; event callbacks only queue bounded background work."""
 
     def __init__(self, hass: HomeAssistant) -> None:
-        from .entity_filter_observations import EntityFilterObservations
-
         self.hass = hass
         self.documents: dict[str, dict[str, Any]] = {}
         self.scopes: dict[str, list[str]] = {}
@@ -1526,8 +1494,6 @@ class EntityFilterDocuments:
         self, dashboard: str, inventory: SeedInventory, *, settle_only: bool = False
     ) -> tuple[Any, ...]:
         """Authenticate supplied peers and independently determine peer coverage."""
-        from .transport_sessions import DATA_TRANSPORT, async_get_sessions
-
         state = self.hass.data.get(DOMAIN, {})
         if state.get(DATA_TRANSPORT) is None:
             raise ManualEditError("inventory_changed")
@@ -1665,8 +1631,6 @@ class EntityFilterDocuments:
     def _seed_admission_current(
         self, dashboard: str, captured: tuple[Any, ...]
     ) -> bool:
-        from .transport_sessions import DATA_TRANSPORT
-
         sessions, panels, homes, scopes, admissions, _complete, _relevant = captured
         if (
             self.hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT) is not sessions
@@ -3265,8 +3229,6 @@ class EntityFilterDocuments:
     def _update_running(self) -> None:
         # Age navigated scope only while an authenticated panel session is
         # connected. Offline gaps and integration restarts never age it.
-        from .transport_sessions import async_get_sessions
-
         sessions = async_get_sessions(self.hass)
         now = self.hass.loop.time()
         for panel_id, panel in self.panels.items():

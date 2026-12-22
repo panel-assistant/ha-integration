@@ -24,26 +24,26 @@ from homeassistant.components.websocket_api.decorators import (
 from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
-from .device import panel_display_name
+from .panel_names import panel_display_name
+from .runtime import async_get_shared_settings
 from .shared_settings import (
     MAX_PIPELINE_ID,
     MAX_VOICE_WAKE_WORDS,
     VOICE_TOPIC,
     LastWakeWord,
-    async_get_shared_settings,
 )
 from .transport_protocol import CAPABILITY_VOICE
 from .transport_sessions import async_get_sessions, async_sidebar_changed
-from .voice import satellite_known
+from .voice_platform import satellite_known
 from .wake_words import (
     BUNDLED,
     MAX_MANIFEST_BYTES,
     MAX_MODEL_BYTES,
-    WAKE_WORD_ID,
     WakeWordRefused,
     async_get_shared_wake_words,
     community_catalogue,
 )
+from .wire_values import WAKE_WORD_ID
 
 # The card's own errors, each with a plain message.
 ERR_REFUSED: Final = "wake_word_refused"

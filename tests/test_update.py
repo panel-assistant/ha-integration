@@ -19,12 +19,10 @@ from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import PanelHealth, PanelInstallStatus
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.release import ReleaseArtifact
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (

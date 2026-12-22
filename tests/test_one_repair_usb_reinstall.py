@@ -33,6 +33,7 @@ from custom_components.panel_assistant.repairs_failure import (
 )
 from custom_components.panel_assistant.update_route import ROUTE_STAGED
 
+from .patch_bindings import set_everywhere
 from .test_one_repair_failed_update import (  # noqa: F401
     RECORD,
     SETUP,
@@ -305,8 +306,8 @@ async def test_manual_setup_obeys_an_update_repair_raised_while_it_reads(
         adb_protocol, "_async_connect", AsyncMock(return_value=object())
     )
     monkeypatch.setattr(adb_protocol, "_async_close", AsyncMock())
-    monkeypatch.setattr(
-        install_adb, "_async_identity_root", AsyncMock(return_value=None)
+    set_everywhere(
+        monkeypatch, install_adb, "_async_identity_root", AsyncMock(return_value=None)
     )
 
     menu = await panel._open(SETUP)
@@ -542,8 +543,8 @@ async def test_manual_setup_leaves_its_result_to_a_repair_raised_during_readback
         adb_protocol, "_async_connect", AsyncMock(return_value=object())
     )
     monkeypatch.setattr(adb_protocol, "_async_close", AsyncMock())
-    monkeypatch.setattr(
-        install_adb, "_async_identity_root", AsyncMock(return_value=None)
+    set_everywhere(
+        monkeypatch, install_adb, "_async_identity_root", AsyncMock(return_value=None)
     )
 
     menu = await panel._open(SETUP)

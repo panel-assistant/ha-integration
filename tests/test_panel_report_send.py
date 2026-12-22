@@ -23,7 +23,7 @@ from yarl import URL
 
 from custom_components.panel_assistant.client import PanelHealth, normalize_address
 from custom_components.panel_assistant.const import DIAG_PATH, DOMAIN
-from custom_components.panel_assistant.coordinator import PanelSnapshot
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_MARKER,
     SUPPORT_REPORT_SEND_URL,

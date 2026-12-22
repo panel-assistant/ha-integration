@@ -30,6 +30,10 @@ from .identity_records import (
     identity_available,
     is_installation,
 )
+from .panel_names import panel_display_name
+from .panel_operations import claim_panel_operation, release_panel_operation
+from .repairs_offline import async_record_contact
+from .transport_sessions import async_get_sessions
 from .wire_values import is_valid_discovery_id
 
 ISSUE_IDENTITY = "panel_identity_confirmation"
@@ -278,7 +282,6 @@ def _commit_identity(
         for item in er.async_entries_for_config_entry(registry, entry.entry_id)
         if item.platform == DOMAIN and item.unique_id.startswith(f"{entry.unique_id}_")
     ]
-    from .transport_sessions import async_get_sessions
 
     async_get_sessions(hass).close_entry(entry.entry_id, "entry_unloaded")
     pending = {
@@ -374,8 +377,6 @@ def _reject_health(
         ir.async_get(hass).async_get_issue(DOMAIN, f"{ISSUE_IDENTITY}_{entry.entry_id}")
         is None
     ):
-        from .device import panel_display_name
-
         placeholders = {
             "panel": panel_display_name(hass, entry),
             "address": entry.data[CONF_ADDRESS],
@@ -409,8 +410,6 @@ def _reject_health(
 @callback
 def _withdraw_authority(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Stop status, controls and the session until the identity is settled."""
-    from .transport_sessions import async_get_sessions
-
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     if coordinator is not None:
         coordinator.async_withdraw_identity()
@@ -422,7 +421,6 @@ def accept_health(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) 
     """Count accepted health from either coordinator or address recovery."""
     if not _admit_health(hass, entry, health):
         return False
-    from .repairs_offline import async_record_contact
 
     # A transition can replace entry.data. Callers capture ownership afterwards.
     async_record_contact(hass, entry, answered=True)
@@ -479,7 +477,6 @@ def _admit_health(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) 
             hass, entry, health
         ):
             return True
-        from .device import panel_display_name
 
         ir.async_create_issue(
             hass,
@@ -554,7 +551,6 @@ def _answers_as_itself(entry: ConfigEntry) -> bool:
 @callback
 def _adopt_reinstalled(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bool:
     """Take the reinstalled panel's identity, unless an update holds the panel."""
-    from .panel_operations import claim_panel_operation, release_panel_operation
     from .repairs_removal import (
         async_dismiss_removal_notification,
         removal_issue_id,

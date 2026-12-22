@@ -35,14 +35,14 @@ from .const import (
     help_url,
     update_unique_id,
 )
-from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
-from .device import panel_display_name
+from .coordinator import HaPaneldDataUpdateCoordinator
 from .device_setup import ISSUE_DEVICE_SETUP, DeviceSetupFlow, device_setup_issue_id
 from .identity import ISSUE_IDENTITY, can_confirm_identity, confirm_identity
 from .identity_records import has_local_account_custody, is_installation
 from .install_executor import async_get_install_executor
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
+from .panel_names import panel_display_name
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .release import (
     ReleaseArtifact,
@@ -107,6 +107,7 @@ from .repairs_webview import (
     async_read_webview_transaction,
     async_update_webview,
 )
+from .runtime import PanelSnapshot, async_get_panel_updates
 from .support_report import async_send_support_report
 from .transport_binding import (
     ISSUE_DATA_ENTRY_ID,
@@ -613,8 +614,6 @@ class InstallerFailureFlow(RepairsFlow):
             )
         stopped_guidance = ""
         if entry_id is not None:
-            from .panel_updates import async_get_panel_updates
-
             updates = async_get_panel_updates(self.hass)
             if (
                 updates is not None

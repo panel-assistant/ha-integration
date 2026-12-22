@@ -17,6 +17,8 @@ from custom_components.panel_assistant import repairs_update_route as mod
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
 
+from ..patch_bindings import patch_everywhere
+
 text = st.text(max_size=20)
 opt = st.one_of(st.none(), text)
 devices = st.one_of(
@@ -156,7 +158,9 @@ def test_reconcile_without_route_raises_one_consistent_issue(entry_id, status, t
     with (
         patch.object(mod.ir, "async_delete_issue") as delete,
         patch.object(mod.ir, "async_create_issue") as create,
-        patch("custom_components.panel_assistant.device.panel_display_name") as name,
+        patch_everywhere(
+            "custom_components.panel_assistant.panel_names.panel_display_name"
+        ) as name,
     ):
         name.return_value = title
         mod.async_reconcile_update_route_issue(

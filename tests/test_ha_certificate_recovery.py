@@ -65,6 +65,7 @@ from custom_components.panel_assistant.panel_operations import (
 from custom_components.panel_assistant.status import parse_status_response
 from tests.test_repair_links import assert_repair_links
 
+from .patch_bindings import patch_everywhere
 from .test_transport import (
     DID,
     OTHER_DID,
@@ -379,7 +380,9 @@ def _holding(credential: Any) -> Any:
         if isinstance(credential, Exception)
         else AsyncMock(return_value=credential)
     )
-    return patch.object(adb_credentials, "async_get_durable_adb_credential", answer)
+    return patch_everywhere(
+        f"{adb_credentials.__name__}.async_get_durable_adb_credential", answer
+    )
 
 
 @pytest.fixture

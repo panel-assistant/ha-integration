@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING
 
 from aiohttp import ClientConnectorError
 from homeassistant.core import HomeAssistant
@@ -27,12 +28,18 @@ from .adb_protocol import (
 )
 from .app_identity import reports_package
 from .client_errors import CannotConnectError, HaPaneldError
-from .coordinator import HaPaneldDataUpdateCoordinator
-from .install_adb import async_repair_installed_app_permissions
+from .install_adb import (
+    _async_repair_app_permissions,
+    async_repair_installed_app_permissions,
+)
 from .install_network import InstallNetworkError
 from .release import ReleaseArtifact
 from .repairs_permission import turned_off_reporter
 from .update_errors import UPDATE_LOGGER as _LOGGER
+
+if TYPE_CHECKING:
+    from .coordinator import HaPaneldDataUpdateCoordinator
+
 
 # How long the permission repair after an update waits for the panel's ADB to
 # answer again: twelve tries, fifteen seconds apart.
@@ -111,7 +118,6 @@ async def async_repair_update_permissions(
             if target is not None:
                 device = target.local_shell
                 assert device is not None
-                from .install_adb import _async_repair_app_permissions
 
                 try:
                     await _async_repair_app_permissions(

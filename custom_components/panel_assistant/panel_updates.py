@@ -81,6 +81,13 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, LOADED_AT
+from .repairs_failure import (
+    adb_authorization_issue_id,
+    async_unproven_app_builds,
+    panel_failure_issue_id,
+)
+from .runtime import DATA_PANEL_UPDATES, async_get_panel_updates
+from .transport_sessions import async_sidebar_changed
 from .update_offer import stable_retry_artifact
 
 if TYPE_CHECKING:
@@ -91,7 +98,6 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-DATA_PANEL_UPDATES: Final = "panel_updates"
 STORAGE_KEY: Final = f"{DOMAIN}.panel_updates"
 STORAGE_VERSION: Final = 1
 # What a new install starts with.
@@ -168,8 +174,6 @@ class PanelUpdates:
 
     async def async_set_enabled(self, enabled: bool) -> None:
         """Save the owner's choice and show it on every panel's update."""
-        from .transport_sessions import async_sidebar_changed
-
         async with self._choosing:
             await self._async_choose(enabled)
         async_sidebar_changed(self._hass, "system")
@@ -280,8 +284,6 @@ class PanelUpdates:
         )
 
     def _repair_open(self, entry_id: str) -> bool:
-        from .repairs_failure import adb_authorization_issue_id, panel_failure_issue_id
-
         issues = ir.async_get(self._hass)
         return (
             issues.async_get_issue(DOMAIN, panel_failure_issue_id(f"update:{entry_id}"))
@@ -294,8 +296,6 @@ class PanelUpdates:
         self, *, settled_only: bool = False
     ) -> dict[UnprovenAppBuild, dict[str, str]]:
         """Snapshot which panels received each still-unanswered build."""
-        from .repairs_failure import async_unproven_app_builds
-
         found: dict[UnprovenAppBuild, dict[str, str]] = {}
         entries = self._hass.config_entries.async_entries(DOMAIN)
         reports = await async_unproven_app_builds(
@@ -469,13 +469,6 @@ class PanelUpdates:
         if self._unlisten is not None:
             self._unlisten()
             self._unlisten = None
-
-
-@callback
-def async_get_panel_updates(hass: HomeAssistant) -> PanelUpdates | None:
-    """The setting, once Panel Assistant is set up."""
-    found = hass.data.get(DOMAIN, {}).get(DATA_PANEL_UPDATES)
-    return found if isinstance(found, PanelUpdates) else None
 
 
 async def async_setup_panel_updates(hass: HomeAssistant) -> None:

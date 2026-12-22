@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from .build import INTEGRATION_BUILD
 from .const import INTEGRATION_VERSION
-from .coordinator import PanelSnapshot
+from .runtime import PanelSnapshot
 
 _BEHAVIORS = (
     "dashboard",

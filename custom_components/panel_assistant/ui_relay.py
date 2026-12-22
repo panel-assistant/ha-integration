@@ -49,8 +49,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .blob import BLOB_PATH, async_get_blobs
 from .const import DOMAIN
-from .entity_filter_runtime import async_get_filter_runtime
-from .runtime import get_profile_library
+from .runtime import async_get_filter_runtime, async_get_profile_library
 from .transport_protocol import (
     CAPABILITY_UI_BUNDLE,
     CAPABILITY_UI_SUBSCRIBE,
@@ -629,7 +628,7 @@ async def _async_manage(
         )
     library: ProfileLibrary | None = None
     if op in {"profiles", "profiles.revision"} or op in _PROFILE_STATUS_REPLIES:
-        library = get_profile_library(hass)
+        library = async_get_profile_library(hass)
     token, received = blobs.upload(session.entry_id)
     if command_id is None:
         command_id = secrets.token_urlsafe(24)

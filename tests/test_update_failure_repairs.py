@@ -53,13 +53,9 @@ from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_OWED,
     DOMAIN,
 )
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.device_setup import OWED_UPDATE
 from custom_components.panel_assistant.feed_coordinator import (
-    DATA_BUILD_FEED,
     BuildFeedCoordinator,
     StableReleaseCoordinator,
 )
@@ -71,6 +67,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_setup_update_pending,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import DATA_BUILD_FEED, PanelSnapshot
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity

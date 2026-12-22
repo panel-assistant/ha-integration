@@ -12,7 +12,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant import profile_library
+from custom_components.panel_assistant import profile_library, runtime
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_profiles import async_get_profile_library
 from custom_components.panel_assistant.profile_convergence import (
@@ -634,7 +634,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
             await worker.async_stop()
             profiles = ProfileLibrary(hass)
             await profiles.async_load()
-            hass.data[DOMAIN][profile_library.DATA_PROFILES] = profiles
+            hass.data[DOMAIN][runtime.DATA_PROFILES] = profiles
             worker = ProfileConvergence(hass, profiles)
             unsubscribe = profiles.async_listen(worker.changed)
             pending_rollback = False
@@ -684,7 +684,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
             await profiles.store.async_save(saved)
             profiles = ProfileLibrary(hass)
             await profiles.async_load()
-            hass.data[DOMAIN][profile_library.DATA_PROFILES] = profiles
+            hass.data[DOMAIN][runtime.DATA_PROFILES] = profiles
             worker = ProfileConvergence(hass, profiles)
             unsubscribe = profiles.async_listen(worker.changed)
 
@@ -738,7 +738,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
                     native.status["activation"]["generation"] += 1
                 profiles = ProfileLibrary(hass)
                 await profiles.async_load()
-                hass.data[DOMAIN][profile_library.DATA_PROFILES] = profiles
+                hass.data[DOMAIN][runtime.DATA_PROFILES] = profiles
                 worker = ProfileConvergence(hass, profiles)
                 unsubscribe = profiles.async_listen(worker.changed)
                 await worker.async_start()

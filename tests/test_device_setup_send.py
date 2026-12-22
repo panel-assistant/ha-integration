@@ -41,6 +41,7 @@ from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_SEND_URL,
 )
 
+from .patch_bindings import set_everywhere
 from .repair_flow_helpers import bind_issue
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
 from .test_device_setup_trigger import _prepare, sent  # noqa: F401
@@ -97,7 +98,8 @@ async def _failed_repair(hass: HomeAssistant, panel: Any) -> Any:  # noqa: F811
 
 @pytest.fixture
 def unreachable_probe(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         provisioning,
         "async_probe_install_target",
         AsyncMock(
@@ -418,7 +420,7 @@ async def test_an_overlapping_try_turned_away_keeps_the_first_tries_route(
             provisioning.InstallTargetState.ADB_UNREACHABLE
         )
 
-    monkeypatch.setattr(provisioning, "async_probe_install_target", slow_probe)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", slow_probe)
     first = hass.async_create_task(
         device_setup.async_attempt(hass, panel.entry, panel.coordinator)
     )
@@ -461,7 +463,7 @@ async def test_a_try_that_outlives_its_pass_never_joins_the_next_report(
             provisioning.InstallTargetState.ADB_UNREACHABLE
         )
 
-    monkeypatch.setattr(provisioning, "async_probe_install_target", slow_probe)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", slow_probe)
     running = hass.async_create_task(
         device_setup.async_attempt(hass, panel.entry, panel.coordinator)
     )

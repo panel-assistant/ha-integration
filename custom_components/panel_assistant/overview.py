@@ -39,12 +39,12 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import DOMAIN, update_unique_id
-from .device import panel_display_name
 from .hero_images import SIGNAL_HERO_IMAGES, HeroImages, hero_images
+from .panel_names import panel_display_name
 from .panel_status import panel_status
-from .panel_updates import async_get_panel_updates
 from .renderer_order import resolve_renderers
 from .renderer_preference import AUTOMATIC, renderer_preference, set_renderer_preference
+from .runtime import async_get_panel_updates
 from .transport_protocol import (
     CAPABILITY_COMMANDS,
     CAPABILITY_UI_BUNDLE,
@@ -58,6 +58,7 @@ from .transport_sessions import (
     signal_observations,
     signal_session_changed,
 )
+from .ui_relay import async_browser_manage
 
 # The panel actions a card can take, in the order the card shows them. Each is
 # a channel the panel describes; a panel that does not describe one has no
@@ -531,8 +532,6 @@ async def _remote_action(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any], action: str
 ) -> None:
     """Run one of the panel's remote actions and answer when the panel has taken it."""
-    from .ui_relay import async_browser_manage
-
     try:
         outcome, _ = await async_browser_manage(
             hass, connection, msg["entry_id"], "action", {"a": action}
@@ -571,8 +570,6 @@ async def ws_overview_screen(
     lost); the browser then asks for a plain screenshot, never the tap again.
     """
     # Imported here: the relay registers its own commands and reads the bundle store.
-    from .ui_relay import async_browser_manage
-
     tap = msg.get("tap")
     # A dialog opened before the panel reconnected may still offer taps: the
     # panel's current hello decides, and one that says it cannot take taps

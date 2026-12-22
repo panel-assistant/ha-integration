@@ -15,7 +15,7 @@ import voluptuous as vol
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.central_settings import (
+from custom_components.panel_assistant.central_group import (
     CentralGroup,
     CentralPanel,
     _tied_first,

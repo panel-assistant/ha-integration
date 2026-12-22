@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from homeassistant.core import HomeAssistant
 
@@ -30,7 +31,6 @@ from .adb_protocol import (
 )
 from .client import PanelHealth
 from .client_errors import HaPaneldError
-from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .install_adb import (
     async_installed_artifact_size,
     async_launch_installed_app,
@@ -49,11 +49,16 @@ from .repairs_failure import async_clear_adb_authorization
 from .repairs_permission import turned_off_reporter
 from .repairs_upgrade import speaks_this_protocol
 from .rest_api_fallback import paired_session_required
+from .runtime import PanelSnapshot
 from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import adb_authorization_error, panel_session_error
 from .update_offer import UpdateOffer
 from .wire_values import is_valid_discovery_id
+
+if TYPE_CHECKING:
+    from .coordinator import HaPaneldDataUpdateCoordinator
+
 
 # Which way the last update reached the panel, shown on the entity.
 ROUTE_ATTRIBUTE = "update_route"

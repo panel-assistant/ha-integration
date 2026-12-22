@@ -17,6 +17,8 @@ from custom_components.panel_assistant.client import PanelInstallStatus
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot
 
+from ..patch_bindings import patch_everywhere
+
 _IDS = st.text(min_size=0, max_size=30)
 _BOOLS = st.booleans()
 
@@ -51,8 +53,8 @@ class _Run:
         )
         self._patches = [
             patch.object(rr, "ir", ir),
-            patch(
-                "custom_components.panel_assistant.device.panel_display_name",
+            patch_everywhere(
+                "custom_components.panel_assistant.panel_names.panel_display_name",
                 lambda hass, entry: "p",
             ),
         ]

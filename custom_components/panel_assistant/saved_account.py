@@ -10,6 +10,7 @@ from yarl import URL
 
 from .client import HaPaneldClient
 from .client_errors import HaPaneldError
+from .ha_url import _connection_origin
 from .status import PanelStatus
 
 _LOGGER = logging.getLogger(__name__)
@@ -40,7 +41,6 @@ class SavedAccount:
     ) -> None:
         """Ask the panel; a read that fails keeps the last answer and never raises."""
         from .foreign_ha import async_other_ha_serves
-        from .ha_url import _connection_origin
 
         try:
             saved = await client.async_get_configured_ha_url()

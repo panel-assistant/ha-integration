@@ -6,7 +6,6 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Final
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -22,6 +21,8 @@ from .entity_filter_handover import (
 )
 from .entity_filter_observations import ObservationError, validate_applied
 from .entity_filter_publication import PanelFilterPublisher
+from .entity_filter_transport import async_register_native_filter_commands
+from .runtime import DATA_FILTER_RUNTIME, async_get_filter_runtime
 from .transport_protocol import REASON_ENTRY_UNLOADED, REASON_SUPERSEDED
 from .transport_sessions import (
     DATA_TRANSPORT,
@@ -32,7 +33,6 @@ from .transport_sessions import (
 )
 
 _LOGGER = logging.getLogger(__name__)
-DATA_FILTER_RUNTIME: Final = "entity_filter_runtime"
 
 
 @dataclass
@@ -111,10 +111,6 @@ class EntityFilterRuntime:
         self._entries[entry.entry_id] = slot
         try:
             if self._enrolls(entry.entry_id):
-                from .entity_filter_transport import (
-                    async_register_native_filter_commands,
-                )
-
                 async_register_native_filter_commands(self._hass)
                 sessions = self._hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT)
                 session = sessions.get(entry.entry_id) if sessions is not None else None
@@ -525,15 +521,6 @@ class EntityFilterRuntime:
         domain = self._hass.data.get(DOMAIN, {})
         if domain.get(DATA_FILTER_RUNTIME) is self:
             domain.pop(DATA_FILTER_RUNTIME)
-
-
-@callback
-def async_get_filter_runtime(hass: HomeAssistant) -> EntityFilterRuntime | None:
-    """Return the optional integration-owned lifecycle object."""
-    owner: EntityFilterRuntime | None = hass.data.get(DOMAIN, {}).get(
-        DATA_FILTER_RUNTIME
-    )
-    return owner
 
 
 @callback

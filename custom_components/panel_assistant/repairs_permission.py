@@ -6,6 +6,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .adb_protocol import DenialReporter, OwnerDenials
 from .const import DOMAIN, help_url
+from .panel_names import panel_display_name
 from .status import PERMISSION_NAMES, ComponentStatus, PanelStatus
 from .transport_sessions import async_get_sessions
 
@@ -134,8 +135,6 @@ def _reconcile(hass: HomeAssistant, entry: ConfigEntry, status: PanelStatus) -> 
     issue_id = permission_issue_id(entry.entry_id)
     permissions = permission_observations(hass, entry, status)
     if permissions is not None and "missing" in permissions.values():
-        from .device import panel_display_name
-
         ir.async_create_issue(
             hass,
             DOMAIN,
@@ -187,7 +186,6 @@ def async_reconcile_turned_off_issue(
         if denials.complete:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
-    from .device import panel_display_name
 
     features = denials.features
     if not denials.complete:

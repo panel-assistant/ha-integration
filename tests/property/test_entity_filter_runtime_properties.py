@@ -17,11 +17,11 @@ from hypothesis import strategies as st
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.entity_filter_runtime import (
-    DATA_FILTER_RUNTIME,
     EntityFilterRuntime,
     _Entry,
     async_select_filter_runtime,
 )
+from custom_components.panel_assistant.runtime import DATA_FILTER_RUNTIME
 from custom_components.panel_assistant.transport_sessions import CommandOutcome
 
 _IDS = st.sampled_from(["a", "b", "c", "d", "e"])

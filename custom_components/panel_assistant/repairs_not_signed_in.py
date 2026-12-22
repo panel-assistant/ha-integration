@@ -24,9 +24,9 @@ from .const import (
     DOMAIN,
     help_url,
 )
-from .device import panel_display_name
 from .foreign_ha import foreign_ha_issue_id
 from .ha_certificate_recovery import async_get_certificate_recovery
+from .panel_names import panel_display_name
 
 ISSUE_MANAGED_USER_DELETED = "managed_user_deleted"
 ISSUE_NOT_SIGNED_IN = "not_signed_in"

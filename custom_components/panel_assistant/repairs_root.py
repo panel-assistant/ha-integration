@@ -12,6 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, help_url
+from .panel_names import panel_display_name
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .repairs_send import SEND_STEPS, RepairReportFlow
 from .status import PanelStatus
@@ -31,8 +32,6 @@ def async_reconcile_root_issue(
     hass: HomeAssistant, entry: ConfigEntry, status: PanelStatus
 ) -> None:
     """Only an explicit observation raises or clears the warning."""
-    from .device import panel_display_name
-
     issue_id = root_issue_id(entry.entry_id)
     if status.root_lost_since_boot is True:
         ir.async_create_issue(
@@ -79,8 +78,6 @@ class PanelRootLostFlow(RepairReportFlow):
     async def async_step_confirm_restart(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        from .device import panel_display_name
-
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)

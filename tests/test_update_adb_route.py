@@ -67,10 +67,7 @@ from custom_components.panel_assistant.const import (
     CONF_SESSION_WRITES,
     DOMAIN,
 )
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 from custom_components.panel_assistant.install_network import (
     PinnedPanelTarget,
@@ -89,6 +86,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_setup_update_pending,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.session_carrier import SessionCarrier
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import (
@@ -104,6 +102,8 @@ from tests.loop_io_guard import LoopIoGuard
 from tests.test_device_setup_repair import _open_repair
 from tests.test_failure_repair_flow import repairs_ready  # noqa: F401
 from tests.test_repair_links import assert_repair_links
+
+from .patch_bindings import set_everywhere
 
 
 def _backup() -> bytes:
@@ -223,7 +223,7 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         update_staging, "async_get_durable_adb_credential", get_credential
     )
-    monkeypatch.setattr(install_network, "async_pin_install_target", pin)
+    set_everywhere(monkeypatch, install_network, "async_pin_install_target", pin)
     monkeypatch.setattr(update_route, "async_revalidate_install_target", revalidate)
     monkeypatch.setattr(update_route, "async_probe_install_target", probe_target)
     monkeypatch.setattr(update_route, "async_preflight_install", preflight)
@@ -559,7 +559,7 @@ async def test_panel_added_outside_install_range_is_never_an_adb_target(
     )
     route.pinned_health.return_value = _health(discovery_id="a" * 64)
     # The installer's own address rule, not the fixture's stand-in, decides.
-    monkeypatch.setattr(install_network, "async_pin_install_target", route.pin)
+    set_everywhere(monkeypatch, install_network, "async_pin_install_target", route.pin)
     route.pin.side_effect = async_pin_install_target
 
     await route.entity._async_refresh_route()

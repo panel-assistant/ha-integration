@@ -21,6 +21,8 @@ from custom_components.panel_assistant.adb_protocol import OwnerDenials
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.status import PERMISSION_NAMES
 
+from ..patch_bindings import patch_everywhere
+
 NAMES = sorted(PERMISSION_NAMES)
 STATES = ["held", "missing", "not_required", "unknown", "denied"]
 OK_STATES = ["held", "not_required"]
@@ -46,8 +48,8 @@ def fake_ha(*, stored=None, entry_exists=True):
     ir.async_get.return_value.async_get_issue.return_value = issue
     with (
         patch.object(rp, "ir", ir),
-        patch(
-            "custom_components.panel_assistant.device.panel_display_name",
+        patch_everywhere(
+            "custom_components.panel_assistant.panel_names.panel_display_name",
             return_value="Panel",
         ),
     ):

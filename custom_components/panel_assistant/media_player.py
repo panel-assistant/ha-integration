@@ -21,8 +21,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import HaPaneldConfigEntry
 from .native import NativeEntity, async_setup_native_platform
+from .runtime import HaPaneldConfigEntry
 from .transport_protocol import STATE_KNOWN
 from .transport_sessions import async_send_command
 from .voice import panel_url

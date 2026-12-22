@@ -172,7 +172,7 @@ async def test_a_failing_viewer_never_blocks_the_panels_next_batch(
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     def broken(records: list[dict[str, Any]]) -> None:
         raise RuntimeError("viewer gone wrong")
@@ -237,10 +237,8 @@ async def test_new_router_epoch_does_not_reuse_the_previous_clear_boundary(
 ) -> None:
     """A rebuilt in-memory router may restart receipt order without ambiguity."""
     from custom_components.panel_assistant.const import DOMAIN
-    from custom_components.panel_assistant.panel_logs import (
-        DATA_PANEL_LOGS,
-        PanelLogRouter,
-    )
+    from custom_components.panel_assistant.panel_logs import PanelLogRouter
+    from custom_components.panel_assistant.runtime import DATA_PANEL_LOGS
 
     panel, session = await _panel(hass, hass_ws_client, hass_read_only_access_token)
     assert (await _send(panel, _batch(session, RECORD, RECORD)))["success"]

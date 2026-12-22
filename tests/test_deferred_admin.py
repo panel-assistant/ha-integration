@@ -51,6 +51,7 @@ from custom_components.panel_assistant.provisioning import (
 from custom_components.panel_assistant.status import PanelStatus
 
 from .install_adb_fakes import _identity_root_output, _single_output
+from .patch_bindings import set_everywhere
 from .test_install_adb_grants import _run_on_stand_in_panel
 
 DID = "d" * 64
@@ -116,7 +117,8 @@ async def panel(
     monkeypatch.setattr(
         HaPaneldClient, "async_get_status", AsyncMock(return_value=PanelStatus(0, 0))
     )
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         adb_credentials,
         "async_get_durable_adb_credential",
         AsyncMock(return_value=AdbCredential(object.__new__(PythonRSASigner), "key")),
@@ -140,7 +142,7 @@ async def panel(
             InstallTargetState.INSTALLED, "Test Panel", "SERIAL-1", "arm64-v8a", 34
         )
 
-    monkeypatch.setattr(provisioning, "async_probe_install_target", probe)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", probe)
     from custom_components.panel_assistant import install_jobs
 
     monkeypatch.setattr(
@@ -797,7 +799,8 @@ async def test_completed_setup_uses_local_shell_without_network_adb(
         local_shell=device,
     )
     monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=target))
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         adb_credentials,
         "async_get_durable_adb_credential",
         AsyncMock(

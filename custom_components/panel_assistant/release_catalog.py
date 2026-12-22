@@ -19,7 +19,6 @@ from yarl import URL
 from .build_feed import BuildFeed, FeedBuild, FeedInstallBundle, feed_release_artifact
 from .client import _version_key
 from .const import ANDROID_RELEASES_API, DOMAIN
-from .feed_coordinator import async_get_feed_coordinator
 from .release import (
     _API_HEADERS,
     _LATEST_RELEASE_URL,
@@ -40,6 +39,7 @@ from .release import (
     release_descriptor_name,
     strict_json_hooks,
 )
+from .runtime import async_get_feed_coordinator
 from .update_policy import build_allowed, feed_build_key, prereleases_allowed
 
 _LOGGER = logging.getLogger(__name__)

@@ -18,9 +18,9 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 
 from custom_components.panel_assistant.client_errors import HaPaneldError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.device import panel_display_name
 from custom_components.panel_assistant.hero_images import HERO_INDEX_URL, hero_images
 from custom_components.panel_assistant.overview import overview_cards
+from custom_components.panel_assistant.panel_names import panel_display_name
 from custom_components.panel_assistant.status import PanelDevice
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 

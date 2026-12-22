@@ -22,10 +22,8 @@ from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMA
 from custom_components.panel_assistant.entity_filter_delivery_plan import (
     async_plan_panel_filter,
 )
-from custom_components.panel_assistant.entity_filter_runtime import (
-    async_get_filter_runtime,
-)
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
+from custom_components.panel_assistant.runtime import async_get_filter_runtime
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests.test_entity_filter_documents import _config, _save, _settle
 from tests.test_entity_filter_documents import hass_storage as hass_storage

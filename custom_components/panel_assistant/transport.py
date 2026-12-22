@@ -52,6 +52,12 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
+from .bluetooth_proxy import (
+    async_get_bluetooth_proxies,
+    hello_grant,
+    switch_off,
+    switch_on,
+)
 from .const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_LOCAL_ACCOUNT_SETUP_DID,
@@ -67,7 +73,10 @@ from .const import (
     PROTOCOL_MIN as PROTOCOL_MIN,
 )
 from .contract import catalogue_entry, catalogue_entry_for_channel
-from .device import panel_display_name
+from .entity_filter_documents import async_panel_scope_changed
+from .entity_filter_observations import native_filter_transport_selected
+from .ha_certificate import async_get_ha_certificates
+from .ha_facts import async_get_ha_facts
 from .ha_url import DATA_INSTANCE_ID, async_connection_urls
 from .identity_records import (
     CONF_IDENTITY_PENDING,
@@ -86,9 +95,14 @@ from .local_account_transport import (
     is_replaced_setup_grant,
     panel_auth_matches,
 )
+from .log_policy import validate_policy
 from .native import shown_elsewhere
+from .panel_names import panel_display_name
+from .presence_sources import async_get_presence_sources
 from .refused_hellos import async_forget_refused_hello, async_record_refused_hello
 from .rest_api_fallback import async_fallback_public_key
+from .runtime import async_get_log_router, async_get_shared_settings
+from .support_report import async_send_support_report
 from .transport_binding import (
     _may_ask_to_bind,
     async_bind_user,
@@ -709,11 +723,12 @@ def _accept_hello(
     if shown_elsewhere("volume", descriptors, unknown):
         async_retire_volume_number(hass, entry, did)
     async_remove_unsupported_channels(hass, entry, did, unsupported)
-    if CAPABILITY_ENTITY_FILTER in offered and "management" in capabilities:
-        from .entity_filter_transport import native_filter_transport_selected
-
-        if native_filter_transport_selected(hass, entry.entry_id):
-            capabilities |= {CAPABILITY_ENTITY_FILTER}
+    if (
+        CAPABILITY_ENTITY_FILTER in offered
+        and "management" in capabilities
+        and native_filter_transport_selected(hass, entry.entry_id)
+    ):
+        capabilities |= {CAPABILITY_ENTITY_FILTER}
     session = PanelSession(
         entry_id=entry.entry_id,
         did=did,
@@ -758,11 +773,10 @@ def _accept_hello(
             and msg["system_central"] == 1
         ),
     )
-    if (bluetooth := msg.get("bluetooth")) is not None:
-        from .bluetooth_proxy import hello_grant
-
-        if (grant := hello_grant(hass, entry.entry_id, bluetooth, did)) is not None:
-            session.bluetooth_source = grant["source"]
+    if (bluetooth := msg.get("bluetooth")) is not None and (
+        grant := hello_grant(hass, entry.entry_id, bluetooth, did)
+    ) is not None:
+        session.bluetooth_source = grant["source"]
     result: dict[str, Any] = {
         "protocol": high,
         "session": session.token,
@@ -781,10 +795,8 @@ def _accept_hello(
         # Unknown descriptors are accepted too, but render nothing.
         "channels": {"accepted": len(descriptors), "unknown": sorted(unknown)},
     }
-    from .ha_facts import async_get_ha_facts
 
     result["ha"] = async_get_ha_facts(hass).hello(session, connection.user)
-    from .presence_sources import async_get_presence_sources
 
     presence = async_get_presence_sources(hass)
     if (stated := presence.hello(session, msg.get("presence"))) is not None:
@@ -805,8 +817,6 @@ def _accept_hello(
             stream_client_id, entry.entry_id, speaker_ready=speaker_ready
         )
     if "logs" in capabilities:
-        from .panel_logs import async_get_log_router, validate_policy
-
         session.app_package = msg["app"].get("package", session.app_package)
         session.log_sources = async_get_log_router(hass).sources()
         result["logs"] = {"sources": dict(session.log_sources)}
@@ -865,13 +875,10 @@ def _accept_hello(
         result["wake_clips"] = 1
     connection.send_result(msg["id"], result)
     async_local_account_hello(hass, entry, session)
-    from .shared_settings import async_get_shared_settings
 
     async_get_shared_settings(hass).converge(session)
     presence.converge(session)
     presence.lights.converge(session)
-
-    from .ha_certificate import async_get_ha_certificates
 
     async_get_ha_certificates(hass).deliver(session)
     from .profile_convergence import async_get_profile_convergence
@@ -893,8 +900,6 @@ def ws_report_log(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Admit one log batch on its authenticated current session."""
-    from .panel_logs import async_get_log_router
-
     session = async_get_sessions(hass).for_request(msg["session"], connection)
     if session is None:
         connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
@@ -909,8 +914,6 @@ async def ws_send_support_report(
 ) -> None:
     """Upload the support report a panel rendered, for a panel with no internet."""
     from hashlib import sha256
-
-    from .support_report import async_send_support_report
 
     session = async_get_sessions(hass).for_request(msg["session"], connection)
     if session is None:
@@ -1000,8 +1003,6 @@ async def ws_report_ble(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Feed one advertisement batch to the panel's remote Bluetooth scanner."""
-    from .bluetooth_proxy import async_get_bluetooth_proxies, switch_on
-
     session = async_get_sessions(hass).for_request(msg["session"], connection)
     if session is None:
         connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
@@ -1082,14 +1083,9 @@ def ws_report_state(
             received_at=now,
             reason=observation.get("reason"),
         )
-    if "bluetooth_proxy" in accepted:
-        from .bluetooth_proxy import async_get_bluetooth_proxies, switch_off
-
-        if switch_off(session):
-            async_get_bluetooth_proxies(hass).remove(session.entry_id)
+    if "bluetooth_proxy" in accepted and switch_off(session):
+        async_get_bluetooth_proxies(hass).remove(session.entry_id)
     if "home_dashboard" in accepted:
-        from .entity_filter_documents import async_panel_scope_changed
-
         async_panel_scope_changed(hass, session)
     session.rejected_observations += len(rejected)
     if accepted:

@@ -44,7 +44,6 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.panel_updates import (
     STORAGE_KEY,
-    async_get_panel_updates,
     async_setup_panel_updates,
 )
 from custom_components.panel_assistant.provisioning import (
@@ -54,8 +53,10 @@ from custom_components.panel_assistant.provisioning import (
 from custom_components.panel_assistant.repairs_failure import (
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import async_get_panel_updates
 from custom_components.panel_assistant.update_offer import stable_retry_artifact
 
+from .patch_bindings import set_everywhere
 from .test_update_candidate_selection import (
     _panel,
     _public_pool,
@@ -181,8 +182,11 @@ async def _adb_only_panel(
         "HaPaneldClient",
         lambda *_args: SimpleNamespace(async_get_health=panel.identity),
     )
-    monkeypatch.setattr(
-        install_network, "async_pin_install_target", AsyncMock(return_value=pinned)
+    set_everywhere(
+        monkeypatch,
+        install_network,
+        "async_pin_install_target",
+        AsyncMock(return_value=pinned),
     )
     for module in (update_route, update_staging):
         monkeypatch.setattr(

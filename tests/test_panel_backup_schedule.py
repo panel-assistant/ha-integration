@@ -50,6 +50,7 @@ from custom_components.panel_assistant.panel_backup_sweep import (
 )
 from tests.backup_helpers import archive_entries
 
+from .patch_bindings import set_everywhere
 from .test_panel_backup_reclaim import _archive as _reclaim_archive
 from .test_panel_backup_recovery import recovery_db as recovery_db
 from .test_panel_backup_store import _archive
@@ -188,7 +189,9 @@ async def test_authoritative_empty_inventory_settles_busy_cleanup(
         did=did, backup_approval_free=True, capabilities=frozenset({"management"})
     )
     sessions = SimpleNamespace(get=lambda _entry_id: session)
-    monkeypatch.setattr(transport_sessions, "async_get_sessions", lambda _: sessions)
+    set_everywhere(
+        monkeypatch, transport_sessions, "async_get_sessions", lambda _: sessions
+    )
     monkeypatch.setattr(panel_backup_reclaim, "async_get_sessions", lambda _: sessions)
 
     operations: list[str] = []

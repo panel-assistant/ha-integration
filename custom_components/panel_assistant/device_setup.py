@@ -45,6 +45,16 @@ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
+from . import adb_protocol as adb
+from . import local_adb
+from . import local_commands as typed
+from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
+from .adb_protocol import _SERVICE_COMPONENT
+from .app_identity import (
+    DEVICE_ADMIN_RECEIVER,
+    EQUIVALENT_HOME_COMPONENTS,
+    LAUNCH_COMPONENTS,
+)
 from .client_errors import HaPaneldError
 from .const import (
     CONF_DEVICE_SETUP,
@@ -55,6 +65,21 @@ from .const import (
     DOMAIN,
     help_url,
 )
+from .home_chooser import HOME_QUERY
+from .install_adb import (
+    _async_identity_root,
+    _async_repair_app_permissions,
+    _async_typed,
+    _async_vendor_setup,
+)
+from .install_network import (
+    InstallNetworkError,
+    async_pin_entry_target,
+    async_revalidate_install_target,
+)
+from .install_receipt import InstallJobError
+from .local_commands import LocalCommandRefused
+from .panel_names import panel_display_name
 from .panel_operations import (
     async_when_released,
     claim_panel_operation,
@@ -62,8 +87,11 @@ from .panel_operations import (
     panel_operation_active,
     release_panel_operation,
 )
+from .provisioning import InstallTargetState, async_probe_install_target
+from .repairs_permission import turned_off_reporter
 from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
-from .runtime import get_profile_library
+from .runtime import async_get_profile_library
+from .transport_sessions import async_get_sessions
 
 # How long an operation's pass waits for the panel to be ready: the same
 # twelve tries, fifteen seconds apart, that the permission repair after an
@@ -74,6 +102,7 @@ from .update_panel_install import (
 from .update_panel_install import (
     _PERMISSION_REPAIR_RETRY_SECONDS as SETUP_RETRY_SECONDS,
 )
+from .webview import supplied_profile_yaml
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -357,8 +386,6 @@ def async_raise_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
     Not while the panel's update is unconfirmed: that one problem keeps one
     Repair, the update's, and its Try again runs the pass.
     """
-    from .device import panel_display_name
-
     if update_unconfirmed(hass, entry.entry_id):
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
         return
@@ -565,8 +592,6 @@ def _async_finished(
     elif not (
         isinstance(previous, dict) and previous.get("home_screen") == HOME_SCREEN_KEPT
     ):
-        from .device import panel_display_name
-
         ir.async_create_issue(
             hass,
             DOMAIN,
@@ -849,11 +874,10 @@ def _needs_device_admin(hass: HomeAssistant, entry_id: str, status: Any) -> bool
         required := getattr(status, "device_admin_required", None), bool
     ):
         return required
-    from .webview import supplied_profile_yaml
 
     webview = None if status is None else getattr(status, "webview", None)
     profile_id = None if webview is None else getattr(webview, "profile_id", None)
-    library = get_profile_library(hass)
+    library = async_get_profile_library(hass)
     if library is not None:
         document = library.active_yaml_for_entry(entry_id, profile_id)
     else:
@@ -875,12 +899,6 @@ async def async_admin_release(
     HOME.
     """
     from secrets import token_hex
-
-    from . import adb_protocol as adb
-    from . import local_commands as typed
-    from .app_identity import DEVICE_ADMIN_RECEIVER
-    from .home_chooser import HOME_QUERY
-    from .install_adb import _async_typed
 
     if target.local_commands is not None:
         fields = await _async_typed(target, typed.VERB_OBSERVE, "move")
@@ -942,12 +960,6 @@ async def async_admin_claim(
     Only a successful, matching readback proves the admin, on either route.
     """
     from secrets import token_hex
-
-    from . import adb_protocol as adb
-    from . import local_commands as typed
-    from .app_identity import DEVICE_ADMIN_RECEIVER
-    from .home_chooser import HOME_QUERY
-    from .install_adb import _async_typed
 
     if target.local_commands is not None:
         fields = await _async_typed(target, typed.VERB_ADMIN)
@@ -1065,8 +1077,6 @@ def attempt_details(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None
 
 def _helper_refusal(err: BaseException, claiming: bool) -> dict[str, str] | None:
     """The helper's refusal of the admin claim, as the claim's answer."""
-    from .local_commands import LocalCommandRefused
-
     if not claiming or not isinstance(err, LocalCommandRefused):
         return None
     return {
@@ -1078,16 +1088,11 @@ def _helper_refusal(err: BaseException, claiming: bool) -> dict[str, str] | None
 
 def _approvals(hass: HomeAssistant, entry: ConfigEntry) -> int:
     """How many approval prompts the panel has shown, across its sessions."""
-    from .transport_sessions import async_get_sessions
-
     return async_get_sessions(hass).approval_prompts.get(entry.entry_id, 0)
 
 
 def _require_proved_panel(hass: HomeAssistant, entry: Any, target: Any) -> None:
     """The panel a local route last proved for this entry is the one ADB reached."""
-    from . import adb_protocol as adb
-    from . import local_adb
-
     proved = local_adb.proved_identity(hass, entry)
     if proved is not None and proved != (
         target.serial,
@@ -1106,9 +1111,6 @@ def _local_route_unreachable(err: Any) -> bool:
     from the app is its answer, and network ADB the local route already
     opened (its bootstrap) is not opened twice.
     """
-    from . import adb_protocol as adb
-    from .local_commands import LocalCommandRefused
-
     return (
         err.code is adb.InstallAdbErrorCode.TARGET_UNREACHABLE
         and not err.via_network_adb
@@ -1144,28 +1146,8 @@ async def async_attempt(
     approval only with ``approval`` (a confirmed Repair); otherwise a panel
     that asks for one raises SetupApprovalPending, so prompts never stack.
     """
-    from . import adb_protocol as adb
-    from . import local_adb
-    from .adb_credentials import (
-        AdbCredentialError,
-        async_get_durable_adb_credential,
-    )
-    from .app_identity import EQUIVALENT_HOME_COMPONENTS, LAUNCH_COMPONENTS
-    from .install_adb import (
-        _async_identity_root,
-        _async_repair_app_permissions,
-        _async_vendor_setup,
-    )
     from .install_jobs import async_get_install_job_manager
-    from .install_network import (
-        InstallNetworkError,
-        async_pin_entry_target,
-        async_revalidate_install_target,
-    )
-    from .install_receipt import InstallJobError
-    from .provisioning import InstallTargetState, async_probe_install_target
     from .repairs_failure import async_setup_update_pending
-    from .repairs_permission import turned_off_reporter
 
     current_try = {
         # Only a confirmed Repair waits for approval on the panel.
@@ -1694,8 +1676,6 @@ def _another_launcher(home: str, package: str) -> bool:
     Nor is Settings' ``FallbackHome``, which Android shows only until the
     panel unlocks after a boot.
     """
-    from .adb_protocol import _SERVICE_COMPONENT
-
     owner, _, name = home.partition("/")
     return (
         _SERVICE_COMPONENT.fullmatch(home) is not None
@@ -1764,8 +1744,6 @@ class DeviceSetupFlow(RepairReportFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
         # Core passes issue metadata here; only a chosen option acts.
-        from .device import panel_display_name
-
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await self.async_step_confirm_setup()
@@ -1805,7 +1783,6 @@ class DeviceSetupFlow(RepairReportFlow):
         if update_unconfirmed(self.hass, entry.entry_id):
             # A dialog opened before the update failed or was cleared: the pass
             # now belongs to that update, and what is owed stays for it.
-            from .device import panel_display_name
 
             return self.async_abort(
                 reason="update_unconfirmed",
@@ -1882,8 +1859,6 @@ class DeviceSetupFlow(RepairReportFlow):
                     ):
                         async_start(self.hass, current)
         if errors.get("base") == "panel_adb_unauthorized":
-            from .device import panel_display_name
-
             issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
             revision = idle_panel_operation_revision(self.hass, self._entry_id)
             if issue is not None and revision is not None:
@@ -1996,8 +1971,6 @@ class DeviceSetupFlow(RepairReportFlow):
     def _show_confirmation(
         self, entry: ConfigEntry, errors: dict[str, str]
     ) -> RepairsFlowResult:
-        from .device import panel_display_name
-
         return self.async_show_form(
             step_id="confirm_setup",
             data_schema=(

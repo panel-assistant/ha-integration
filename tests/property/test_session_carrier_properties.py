@@ -26,6 +26,8 @@ from custom_components.panel_assistant.client_errors import (
     UpdateApprovalRequiredError,
 )
 
+from ..patch_bindings import patch_everywhere
+
 json_values = st.recursive(
     st.none() | st.booleans() | st.integers(-(2**40), 2**40) | st.text(max_size=20),
     lambda c: (
@@ -110,7 +112,7 @@ def test_managing_session_choice(present, managing, session_did, wanted, free):
     sessions = {"entry": session} if present else {}
     carrier = sc.SessionCarrier(SimpleNamespace(), "entry", did=wanted)
     usable = present and managing and (wanted is None or wanted == session_did)
-    with patch.object(ts, "async_get_sessions", return_value=sessions):
+    with patch_everywhere(f"{ts.__name__}.async_get_sessions", return_value=sessions):
         if usable:
             assert carrier._managing_session() is session
             assert carrier.supports_unattended_backup is free

@@ -41,12 +41,12 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from yarl import URL
 
-from . import HaPaneldConfigEntry
 from .browser_panel import STATIC_URL
 from .client_errors import HaPaneldError, PanelSessionRequiredError
 from .const import DOMAIN
 from .duck import RoomDuck
 from .rest_api_fallback import paired_session_required
+from .runtime import HaPaneldConfigEntry
 from .shared_settings import async_shared_settings
 from .transport_protocol import CAPABILITY_VOICE, ERR_PANEL_UNAVAILABLE, MANAGE_SETTINGS
 from .transport_sessions import (

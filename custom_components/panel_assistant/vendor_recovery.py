@@ -42,6 +42,8 @@ from .install_network import (
     async_revalidate_install_target,
 )
 from .install_receipt import InstallJobError
+from .panel_names import panel_display_name
+from .panel_operations import claim_panel_operation, release_panel_operation
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_RECOVERY_OBSERVE
 from .transport_sessions import async_get_sessions, async_manage, session_manages
 
@@ -49,7 +51,8 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
-    from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
+    from .coordinator import HaPaneldDataUpdateCoordinator
+    from .runtime import PanelSnapshot
     from .transport_sessions import PanelSession
 
 _LOGGER = logging.getLogger(__name__)
@@ -204,8 +207,6 @@ def update_issue_id(entry_id: str) -> str:
 
 
 def _raise_update_issue(hass: HomeAssistant, entry: ConfigEntry, reason: str) -> None:
-    from .device import panel_display_name
-
     learn_more_url = help_url("repair", issue=ISSUE_UPDATE_STUCK)
     # Every key in _REASON_KEYS has English text (test_vendor_recovery).
     translation_key = _REASON_KEYS[reason]
@@ -745,8 +746,6 @@ class VendorRecovery:
             )
 
     async def _recover(self, witness: _Witness) -> None:
-        from .panel_operations import claim_panel_operation, release_panel_operation
-
         coordinator = self._coordinator
         hass, context = coordinator.hass, witness.context
         entry_id = context.entry.entry_id
@@ -1060,8 +1059,6 @@ class VendorRecovery:
 
     async def _hand_back(self, context: _Context, boot: str, home: str) -> None:
         """Send HOME once after the update, if the app is not in front."""
-        from .panel_operations import claim_panel_operation, release_panel_operation
-
         hass = self._coordinator.hass
         entry_id = context.entry.entry_id
         if not self._allowed(context, connected=None) or not claim_panel_operation(
@@ -1139,8 +1136,6 @@ class VendorRecovery:
         when nothing was sent. The attempt is counted and persisted before
         anything is sent, and given back only when nothing was.
         """
-        from .panel_operations import claim_panel_operation, release_panel_operation
-
         hass = self._coordinator.hass
         entry_id = context.entry.entry_id
         if not self._allowed(context, connected=None) or not claim_panel_operation(

@@ -27,10 +27,10 @@ from custom_components.panel_assistant.renderer_settings import (
     seed_renderer,
     valid_renderer,
 )
+from custom_components.panel_assistant.runtime import async_get_shared_settings
 from custom_components.panel_assistant.shared_settings import (
     RENDERER_SEED_DELAY,
     STORAGE_KEY,
-    async_get_shared_settings,
 )
 from custom_components.panel_assistant.transport_sessions import (
     SIGNAL_SIDEBAR,

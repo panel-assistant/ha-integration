@@ -27,7 +27,7 @@ from .identity_records import (
     CONF_PREVIOUS_IDENTITY,
     _native_identities,
 )
-from .runtime import get_profile_library
+from .runtime import async_get_profile_library
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -165,7 +165,7 @@ def stored_profile_yaml(
     """Return the panel's active profile revision from the library, if stored."""
     if hass is None:
         return None
-    library = get_profile_library(hass)
+    library = async_get_profile_library(hass)
     if library is not None:
         return library.yaml_for_entry(entry_id, profile_id)
     return None

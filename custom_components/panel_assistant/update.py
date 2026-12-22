@@ -25,7 +25,6 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
-from . import HaPaneldConfigEntry
 from .adb_credentials import AdbCredential
 from .adb_protocol import AdbInstallTarget
 from .build_feed import (
@@ -42,19 +41,23 @@ from .const import (
     DOMAIN,
     update_unique_id,
 )
-from .coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelCoordinatorEntity,
-    PanelSnapshot,
+from .coordinator import HaPaneldDataUpdateCoordinator, PanelCoordinatorEntity
+from .device_setup import (
+    OWED_UPDATE,
+    async_confirm_awaited_update,
+    async_mark_owed,
+    async_raise_issue,
+    async_replace_awaited,
+    async_start,
+    async_withdraw_owed,
 )
-from .device import panel_display_name
 from .feed_coordinator import (
     BuildFeedCoordinator,
     StableReleaseCoordinator,
-    async_get_feed_coordinator,
     async_get_stable_release_coordinator,
 )
 from .native import NativeEntity, async_setup_native_platform
+from .panel_names import panel_display_name
 from .panel_operations import (
     claim_panel_operation,
     release_panel_operation,
@@ -80,6 +83,12 @@ from .repairs_update_route import (
 from .repairs_upgrade import runs_old_app
 from .repairs_webview import async_update_webview, webview_offer_ready
 from .rest_api_fallback import paired_session_required
+from .runtime import (
+    HaPaneldConfigEntry,
+    PanelSnapshot,
+    async_get_feed_coordinator,
+    async_get_panel_updates,
+)
 from .status import PanelCachedUpdate
 from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
@@ -216,7 +225,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         # Core before 2026.11 has no hook and still removes/re-adds on rename.
         if changed := getattr(super(), "async_entity_id_changed", None):
             changed(old_entity_id)
-        from .panel_updates import async_get_panel_updates
 
         if (updates := async_get_panel_updates(self.hass)) is not None:
             updates.renamed(self._entry_id, self)
@@ -254,7 +262,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             entry_state_changed()
         self.async_on_remove(self._cancel_route_refresh)
         self._schedule_route_refresh()
-        from .panel_updates import async_get_panel_updates
 
         if (updates := async_get_panel_updates(self.hass)) is not None:
             updates.add(self._entry_id, self)
@@ -303,7 +310,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self.async_write_ha_state()
         # A refresh can add the declared build behind an unchanged newer offer,
         # which leaves the state as it was: wake automatic updates directly.
-        from .panel_updates import async_get_panel_updates
 
         if (updates := async_get_panel_updates(self.hass)) is not None:
             updates.poke()
@@ -888,8 +894,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         busy by the update that asked for it. While the update is
         unconfirmed the pass leaves itself to that Repair's Try again.
         """
-        from .device_setup import async_start
-
         owed, self._setup_owed = self._setup_owed, False
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if owed is False or owner is None or CONF_DEVICE_SETUP_OWED not in owner.data:
@@ -1164,8 +1168,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             owner = self.hass.config_entries.async_get_entry(self._entry_id)
             snapshot = self.coordinator.data
             if owner is not None and snapshot is not None:
-                from .device_setup import async_confirm_awaited_update
-
                 # The build an update the owner cleared named may be the one
                 # running: judged as the poll judges it.
                 await async_confirm_awaited_update(self.hass, owner, snapshot.health)
@@ -1200,8 +1202,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     def _record_setup_owed(self, *, unless_dismissed: bool) -> bool:
         """Record the pass on the entry; True when this update added the record."""
-        from .device_setup import OWED_UPDATE, async_mark_owed
-
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if owner is None:
             return False
@@ -1213,8 +1213,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     def _replace_awaited(self) -> None:
         """The delivered build replaces the cleared update still awaited."""
-        from .device_setup import async_replace_awaited
-
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if owner is not None:
             async_replace_awaited(self.hass, owner)
@@ -1228,16 +1226,12 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     def _withdraw_setup_owed(self, added: bool) -> None:
         """Take back a record this update added for a build it never delivered."""
-        from .device_setup import OWED_UPDATE, async_withdraw_owed
-
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if added and owner is not None:
             async_withdraw_owed(self.hass, owner, OWED_UPDATE)
 
     def _raise_owed_setup_issue(self) -> None:
         """Expose retained setup debt if the owner has not dismissed it."""
-        from .device_setup import async_raise_issue
-
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
         if owner is not None and CONF_DEVICE_SETUP_OWED in owner.data:
             async_raise_issue(self.hass, owner)

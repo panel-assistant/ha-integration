@@ -64,6 +64,7 @@ from custom_components.panel_assistant.update_errors import (
     PanelInstallFailureError,
 )
 
+from .patch_bindings import set_everywhere
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
 from .test_device_setup_trigger import (
     RECORDED,
@@ -280,7 +281,7 @@ async def _stand_in_for_untrusted_shelly(
             return refused
         return installed
 
-    monkeypatch.setattr(provisioning, "async_probe_install_target", probe)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", probe)
     monkeypatch.setattr(config_flow, "async_probe_install_target", probe)
     credential = await adb_credentials.async_get_durable_adb_credential(panel.hass)
     monkeypatch.setattr(
@@ -505,14 +506,16 @@ async def test_stop_asking_during_adb_handshake_prevents_public_key_packet(
 
     # Restore the real preflight that the panel fixture replaces. Both the
     # passive probe and the explicit wait now run through adb_shell.
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         provisioning,
         "async_probe_install_target",
         config_flow.async_probe_install_target,
     )
     monkeypatch.setattr(asyncio, "open_connection", open_connection)
     credential = adb_credentials.AdbCredential(adb_signer, "key")
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         adb_credentials,
         "async_get_durable_adb_credential",
         AsyncMock(return_value=credential),
@@ -603,8 +606,8 @@ async def test_unauthorized_result_after_stop_asking_does_not_raise_another_repa
         )
 
     if unauthorized_result == "probe":
-        monkeypatch.setattr(
-            provisioning, "async_probe_install_target", unauthorized_probe
+        set_everywhere(
+            monkeypatch, provisioning, "async_probe_install_target", unauthorized_probe
         )
     else:
         monkeypatch.setattr(adb_protocol, "_async_connect", unauthorized_connect)
@@ -730,7 +733,9 @@ async def test_submit_settles_native_completion_seen_during_preflight(
         )
     )
     monkeypatch.setattr(local_adb, "async_target", local_target)
-    monkeypatch.setattr(provisioning, "async_probe_install_target", unauthorized)
+    set_everywhere(
+        monkeypatch, provisioning, "async_probe_install_target", unauthorized
+    )
     issue_id = device_setup.device_setup_issue_id(entry.entry_id)
     adb_issue = adb_authorization_issue_id(entry.entry_id)
     registry = ir.async_get(hass)

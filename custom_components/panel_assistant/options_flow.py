@@ -35,9 +35,9 @@ from .const import (
     DOMAIN,
     help_url,
 )
-from .device import panel_display_name
 from .ha_url import async_offer_ha_url
 from .owner_report import owner_report_issue_url
+from .panel_names import panel_display_name
 from .removal import (
     REASON_ADB_AUTHORIZATION,
     RemovalError,
@@ -48,6 +48,7 @@ from .repairs_removal import async_request_removal
 from .repairs_update_route import help_parameters
 from .status import PanelStatus
 from .store_prerelease import store_prerelease
+from .support_report import async_send_support_report
 from .update_policy import prereleases_allowed
 
 
@@ -100,7 +101,6 @@ class HaPaneldOptionsFlow(OptionsFlow):
 
         from .panel_report import async_panel_report
         from .repairs import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL
-        from .support_report import async_send_support_report
 
         errors: dict[str, str] = {}
         if user_input is not None:

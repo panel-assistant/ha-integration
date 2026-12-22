@@ -10,7 +10,6 @@ from homeassistant.helpers import issue_registry as ir
 from custom_components.panel_assistant.build_feed import feed_release_artifact
 from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.feed_coordinator import DATA_BUILD_FEED
 from custom_components.panel_assistant.release import artifact_record
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
@@ -18,6 +17,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import DATA_BUILD_FEED
 
 from .test_feed_update import _build, _entity, _feed_data
 from .test_renderer_order import _webview

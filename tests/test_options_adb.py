@@ -21,6 +21,7 @@ from custom_components.panel_assistant.repairs_failure import (
 )
 
 from .install_recovery_text import assert_names_recovery_page
+from .patch_bindings import patch_everywhere
 
 
 async def _after_authorization_progress(
@@ -196,7 +197,7 @@ async def test_adb_authorization_repair_refuses_changed_panel(
         pinned=PanelAddress(host="192.168.1.23", port=8888),
     )
     with (
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_pin_install_target",
             AsyncMock(return_value=pin),
         ),

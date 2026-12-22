@@ -13,16 +13,18 @@ from hypothesis import strategies as st
 
 from custom_components.panel_assistant.entity_filter_admin import (
     _FIELDS,
-    _LIMIT,
-    _OFFSET,
     _VOLUME_KEYS,
     _VOLUME_SORTS,
     _document_ids,
     _ordered_ids,
-    _page,
     _ranked_volume,
     _registration,
     _unique_entity_ids,
+)
+from custom_components.panel_assistant.entity_filter_admin_pages import (
+    _LIMIT,
+    _OFFSET,
+    _page,
 )
 
 ids = st.from_regex(r"[a-z]{1,4}\.[a-z0-9_]{1,6}", fullmatch=True)

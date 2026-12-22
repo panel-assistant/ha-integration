@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+from typing import Final
 
 from .core_http_bindings import usable_panel_address
 from .release import is_build_version_name
@@ -75,3 +76,6 @@ def normalize_interface_address(value: str) -> str:
     if not usable_panel_address(address):
         raise ValueError("expected a panel interface address")
     return str(address)
+
+
+WAKE_WORD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")

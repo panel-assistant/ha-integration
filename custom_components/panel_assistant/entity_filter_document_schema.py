@@ -11,15 +11,16 @@ import copy
 import json
 import math
 import re
+import uuid
 from datetime import date
 from typing import Any
 
 from .entity_filter_analyzer import MAX_ENTITY_IDS, finding_id, is_entity_id
-from .entity_filter_evidence import _valid_date
 from .entity_filter_seed_schema import (
     MAX_MANUAL_METADATA_BYTES,
     _dashboard_key,
     _finding_group,
+    _valid_date,
     _valid_seeded,
 )
 
@@ -361,3 +362,39 @@ def _calendar_date(value: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+SCOPE_LIMIT = 16
+
+
+def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "dashboard": key,
+        **metadata,
+        "incarnation": uuid.uuid4().hex,
+        "revision": 0,
+        "edit_revision": 0,
+        "manual_entries": {},
+        "finding_acknowledgements": {},
+        "finding_acceptances": {},
+        "static_base": [],
+        "source_revision": 0,
+        "source_hash": None,
+        "source_hash_version": _LEGACY_SOURCE_HASH_VERSION,
+        "analyzer_version": 1,
+        "audit_generation": 0,
+        "report_day": 0,
+        "static": [],
+        "candidates": [],
+        "findings": [],
+        "observed": {},
+        "pins": [],
+        "exclusions": [],
+        "audits": {},
+        "seeded": [],
+        "analysis_available": False,
+        "analyzed_at": None,
+        "last_change": None,
+        "structural": False,
+        "state_selectors": False,
+    }

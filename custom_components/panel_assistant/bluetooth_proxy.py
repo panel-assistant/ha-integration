@@ -26,6 +26,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 
 from .const import DOMAIN
+from .transport_sessions import async_get_sessions
 
 if TYPE_CHECKING:
     from .transport_sessions import PanelSession
@@ -212,8 +213,6 @@ class BluetoothProxies:
         Unload and removal close the entry's sessions, and a supersede replaces
         it, so a live current session with the switch on means no teardown ran.
         """
-        from .transport_sessions import async_get_sessions
-
         return (
             session.closed_at is None
             and async_get_sessions(self._hass).get(session.entry_id) is session

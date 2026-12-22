@@ -19,9 +19,9 @@ from custom_components.panel_assistant.device import (
 )
 from custom_components.panel_assistant.device import (
     panel_reported_name,
-    sidebar_url,
     version_with_build,
 )
+from custom_components.panel_assistant.panel_names import sidebar_url
 from tests.device_info_helpers import device_info_fields
 
 

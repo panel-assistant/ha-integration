@@ -36,7 +36,6 @@ from custom_components.panel_assistant import update_policy
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.const import DOMAIN, LOADED_AT
 from custom_components.panel_assistant.panel_updates import (
-    DATA_PANEL_UPDATES,
     RETRY_AFTER,
     STORAGE_KEY,
     PanelUpdates,
@@ -52,6 +51,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import DATA_PANEL_UPDATES
 from custom_components.panel_assistant.update_offer import stable_retry_artifact
 
 from .test_update_candidate_selection import (

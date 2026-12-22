@@ -18,7 +18,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from . import entity_filter_evidence as evidence
-from .const import CONF_TRANSPORT_USER_ID
+from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .entity_filter_analyzer import is_entity_id
 from .entity_filter_consumption import (
     CARD_LIBRARY,
@@ -31,12 +31,13 @@ from .entity_filter_consumption import (
     current_members,
     saved_device_card,
 )
-from .entity_filter_documents import SCOPE_LIMIT, _new
+from .entity_filter_document_schema import SCOPE_LIMIT, _new
 from .entity_filter_reported_misses import (
     async_add_reported_misses,
     async_record_filtered_reads,
 )
 from .lovelace_adapter import AnalysisUnavailable, async_load_dashboard
+from .runtime import async_get_filter_runtime
 from .transport_sessions import async_get_sessions, session_manages
 
 LEASE_SECONDS = 30 * 60
@@ -304,9 +305,6 @@ class EntityFilterObservations:
                 del self._leases[token]
 
     def _native_selected(self, principal: ObservationPrincipal) -> bool:
-        from .entity_filter_runtime import async_get_filter_runtime
-        from .entity_filter_transport import native_filter_transport_selected
-
         session = principal.session
         if (
             session is None
@@ -901,7 +899,6 @@ class EntityFilterObservations:
                 "applied": applied,
                 "received_at": dt_util.utcnow().isoformat(),
             }
-            from .entity_filter_runtime import async_get_filter_runtime
 
             if (
                 receipt is not None
@@ -964,3 +961,26 @@ class EntityFilterObservations:
             state.closed = True
             connection.subscriptions.pop(self._subscription_key, None)
         self._connections.clear()
+
+
+_DATA_NATIVE_ENTRIES = "entity_filter_native_entries"
+
+
+@callback
+def _enrollment_active(hass: HomeAssistant, entry_id: str) -> bool:
+    runtime = async_get_filter_runtime(hass)
+    return runtime is not None and runtime.enrollment_active(entry_id)
+
+
+@callback
+def native_filter_transport_selected(hass: HomeAssistant, entry_id: str) -> bool:
+    """Return whether this current panel entry was selected in this process."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    return (
+        entry is not None
+        and entry.domain == DOMAIN
+        and (
+            entry_id in hass.data.get(DOMAIN, {}).get(_DATA_NATIVE_ENTRIES, frozenset())
+            or _enrollment_active(hass, entry_id)
+        )
+    )

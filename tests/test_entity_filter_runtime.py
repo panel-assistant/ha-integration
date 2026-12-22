@@ -20,10 +20,10 @@ from custom_components.panel_assistant import entity_filter_documents as documen
 from custom_components.panel_assistant import entity_filter_publication as publication
 from custom_components.panel_assistant.entity_filter_runtime import (
     EntityFilterRuntime,
-    async_get_filter_runtime,
     async_setup_filter_runtime,
 )
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
+from custom_components.panel_assistant.runtime import async_get_filter_runtime
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests import test_transport
 from tests.test_entity_filter_documents import hass_storage as hass_storage

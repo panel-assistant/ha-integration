@@ -24,7 +24,7 @@ from custom_components.panel_assistant import support_report
 from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.panel_logs import async_get_log_router
+from custom_components.panel_assistant.runtime import async_get_log_router
 from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_MARKER,
     SUPPORT_REPORT_SEND_URL,

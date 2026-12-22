@@ -49,6 +49,7 @@ from homeassistant.helpers.storage import Store
 
 from .blob import async_get_blobs
 from .const import DOMAIN, help_url
+from .panel_names import panel_display_name, sidebar_url
 from .transport_protocol import OUTCOME_APPLIED
 from .transport_sessions import (
     PanelSession,
@@ -56,6 +57,7 @@ from .transport_sessions import (
     async_manage_outcome,
     session_manages,
 )
+from .wire_values import WAKE_WORD_ID
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -94,7 +96,6 @@ MAX_MODEL_BYTES: Final = 2 * 1024 * 1024
 MAX_FEATURE_STEP_SIZE_MS: Final = 30
 MAX_SLIDING_WINDOW_SIZE: Final = 1000
 MAX_TENSOR_ARENA_SIZE: Final = 1048576
-WAKE_WORD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
 # Earlier copies a newer model of the same name may replace on a panel.
 MAX_EARLIER: Final = 32
 ISSUE_PREFIX: Final = "wake_word"
@@ -777,7 +778,6 @@ class SharedWakeWords:
         entry = self._hass.config_entries.async_get_entry(entry_id)
         if entry is None:
             return
-        from .device import panel_display_name, sidebar_url
 
         placeholders = {
             "panel": panel_display_name(self._hass, entry),

@@ -65,6 +65,7 @@ from custom_components.panel_assistant.update_route import (
 
 from . import test_feed_update as feed
 from .install_adb_fakes import _install_fakes
+from .patch_bindings import set_everywhere
 from .test_feed_update import delivery  # noqa: F401
 from .test_install_adb import signer  # noqa: F401
 from .test_lan_staged_update import _InstalledPanel
@@ -311,8 +312,11 @@ def _loaded_panel(
         "async_get_durable_adb_credential",
         AsyncMock(return_value=credential),
     )
-    monkeypatch.setattr(
-        install_network, "async_pin_install_target", AsyncMock(return_value=pinned)
+    set_everywhere(
+        monkeypatch,
+        install_network,
+        "async_pin_install_target",
+        AsyncMock(return_value=pinned),
     )
     monkeypatch.setattr(
         update_route, "async_revalidate_install_target", AsyncMock(return_value=pinned)
@@ -356,8 +360,8 @@ def _loaded_panel(
         events.append("grants")
         return await real_repair_perms(*args, **kwargs)
 
-    monkeypatch.setattr(
-        install_adb, "_async_repair_app_permissions", tracked_repair_perms
+    set_everywhere(
+        monkeypatch, install_adb, "_async_repair_app_permissions", tracked_repair_perms
     )
 
     real_launch = update_staging.async_launch_installed_app
@@ -395,7 +399,7 @@ def _loaded_panel(
         setup_after.append(after)
         real_setup_start(h, owner, after=after, retry=retry)
 
-    monkeypatch.setattr(device_setup, "async_start", tracked_setup_start)
+    set_everywhere(monkeypatch, device_setup, "async_start", tracked_setup_start)
 
     async def fake_setup_attempt(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         events.append("device_setup")

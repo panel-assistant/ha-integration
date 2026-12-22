@@ -19,6 +19,7 @@ from homeassistant.helpers import issue_registry as ir
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN, help_url
 from .entity_filter_delivery import FilterApplyAttempt, FilterApplyOutcome
 from .entity_filter_handover import PanelHandoverPreparation
+from .panel_names import panel_display_name, sidebar_url
 from .transport_sessions import DATA_TRANSPORT, session_manages
 
 ISSUE_ENTITY_FILTER_NOT_CONVERGED = "entity_filter_not_converged"
@@ -239,7 +240,6 @@ class EntityFilterConvergenceRepair:
             ):
                 self._schedule()
                 return
-            from .device import panel_display_name, sidebar_url
 
             ir.async_create_issue(
                 self._hass,

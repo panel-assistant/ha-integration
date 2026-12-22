@@ -13,8 +13,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 
-from . import HaPaneldConfigEntry
 from .native import NativeEntity, async_setup_native_platform
+from .runtime import HaPaneldConfigEntry
 from .transport_sessions import PanelSession, async_manage, session_manages
 
 _RETRY_INTERVAL = timedelta(minutes=1)

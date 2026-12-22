@@ -6,7 +6,6 @@ import logging
 import socket
 import ssl
 from collections.abc import Awaitable, Callable, Collection
-from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import partial
 from time import monotonic
@@ -31,6 +30,9 @@ from homeassistant.helpers.update_coordinator import (
 )
 from homeassistant.util import dt as dt_util
 
+from . import adb_protocol as adb
+from . import local_adb
+from .adb_credentials import AdbCredentialError
 from .address import (
     ISSUE_PANEL_ADDRESS_UNREACHABLE,
     ISSUE_PANEL_ADDRESS_UNVERIFIED,
@@ -66,16 +68,18 @@ from .const import (
     HEALTH_PATH,
     MAX_STATUS_RESPONSE_BYTES,
 )
-from .feed_coordinator import (
-    DATA_STABLE_RELEASE,
-    StableReleaseCoordinator,
-    async_get_feed_coordinator,
-)
+from .feed_coordinator import DATA_STABLE_RELEASE, StableReleaseCoordinator
 from .ha_facts import async_get_ha_facts
 from .identity import accept_health, reinstalled
 from .identity_records import _panel_did, has_local_account_custody, is_installation
+from .install_network import InstallNetworkError
 from .local_account_transport import panel_auth_matches
-from .panel_operations import idle_panel_operation_revision
+from .panel_names import panel_display_name
+from .panel_operations import (
+    claim_panel_operation,
+    idle_panel_operation_revision,
+    release_panel_operation,
+)
 from .panel_storage import StorageUsage, async_get_panel_storage
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
 from .repairs_floor import async_reconcile_floor_issue
@@ -86,7 +90,9 @@ from .repairs_permission import (
 )
 from .repairs_proximity import async_reconcile_proximity_issue
 from .repairs_root import async_reconcile_root_issue
+from .repairs_upgrade import runs_old_app, speaks_this_protocol
 from .repairs_webview import async_reconcile_webview_issue
+from .runtime import PanelSnapshot, async_get_feed_coordinator
 from .saved_account import SavedAccount
 from .session_carrier import SessionCarrier
 from .session_loss import SessionLossLog
@@ -150,18 +156,6 @@ def _webview_done(status: PanelStatus) -> bool:
     """
     webview = status.webview
     return webview is not None and webview.settled
-
-
-@dataclass(frozen=True, slots=True)
-class PanelSnapshot:
-    """Cached health authority and optional sanitized status diagnostics."""
-
-    health: PanelHealth
-    status: PanelStatus | None
-    status_error: str | None
-    # Native session token or HTTP address revision and proof generation.
-    status_carrier: str | tuple[int, int] | None = field(default=None, repr=False)
-    setup_observation_revision: int | None = field(default=None, repr=False)
 
 
 def _health_failure(error: HaPaneldError) -> str:
@@ -559,7 +553,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         online. An app too old to connect, or one waiting on a user binding,
         has its own Repair and is left to it.
         """
-        from .repairs_upgrade import runs_old_app, speaks_this_protocol
         from .transport_binding import async_binding_request
 
         since = self._no_session_since
@@ -604,8 +597,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         return async_get_sessions(self.hass).get(self._entry_id)
 
     def _panel_name(self) -> str:
-        from .device import panel_display_name
-
         entry = self._entry()
         return panel_display_name(self.hass, entry) if entry else str(self._entry_id)
 
@@ -1016,11 +1007,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         update or a Repair the owner confirms (device_setup.py), and no on-panel
         approval is ever requested.
         """
-        from . import adb_protocol as adb
-        from . import local_adb
-        from .adb_credentials import AdbCredentialError
-        from .install_network import InstallNetworkError
-        from .panel_operations import claim_panel_operation, release_panel_operation
         from .vendor_recovery import async_session_observation
 
         health = snapshot.health
@@ -1811,8 +1797,6 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
 
     @callback
     def _report(self, entry: ConfigEntry, issue: str, session_address: str) -> None:
-        from .device import panel_display_name
-
         if session_manages(self._session()):
             # A session that began during the failed read is a working route.
             return

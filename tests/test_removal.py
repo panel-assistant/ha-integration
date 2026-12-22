@@ -1056,7 +1056,7 @@ async def test_device_action_waits_for_owner_confirmation_then_deletes_entry(
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.setup import async_setup_component
 
-    from custom_components.panel_assistant.device import panel_display_name
+    from custom_components.panel_assistant.panel_names import panel_display_name
     from custom_components.panel_assistant.repairs_removal import removal_issue_id
 
     from .test_native import _setup

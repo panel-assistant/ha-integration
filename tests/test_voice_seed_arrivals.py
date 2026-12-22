@@ -25,11 +25,13 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.shared_settings import (
+from custom_components.panel_assistant.runtime import (
     DATA_SHARED_SETTINGS,
+    async_get_shared_settings,
+)
+from custom_components.panel_assistant.shared_settings import (
     VOICE_SEED_DELAY,
     SharedSettings,
-    async_get_shared_settings,
 )
 from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,

@@ -22,8 +22,8 @@ from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN
-from .device import panel_display_name
-from .panel_logs import async_get_log_router
+from .panel_names import panel_display_name
+from .runtime import async_get_log_router
 from .support_report import (
     async_send_support_report,
     async_upload_support_report,

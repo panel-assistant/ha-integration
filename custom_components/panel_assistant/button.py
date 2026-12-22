@@ -9,11 +9,11 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import HaPaneldConfigEntry
 from .const import DOMAIN
 from .native import NativeEntity, async_setup_native_platform, enum_or_none
 from .panel_operations import restart_app_blocked, signal_panel_operation
 from .repairs_removal import async_request_removal
+from .runtime import HaPaneldConfigEntry
 
 
 async def async_setup_entry(

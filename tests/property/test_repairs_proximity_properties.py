@@ -16,6 +16,8 @@ from hypothesis import strategies as st
 from custom_components.panel_assistant import repairs_proximity as rp
 from custom_components.panel_assistant.const import DOMAIN
 
+from ..patch_bindings import patch_everywhere
+
 _ENTRY_IDS = st.text(min_size=1, max_size=40)
 _STATES = st.one_of(
     st.sampled_from(
@@ -85,11 +87,13 @@ def _reconcile(state):
             "async_delete_issue",
             lambda hass, domain, issue_id: deleted.append((domain, issue_id)),
         ),
-        patch(
-            "custom_components.panel_assistant.device.panel_display_name",
+        patch_everywhere(
+            "custom_components.panel_assistant.panel_names.panel_display_name",
             lambda h, e: "P",
         ),
-        patch("custom_components.panel_assistant.device.sidebar_url", lambda *a: "/x"),
+        patch_everywhere(
+            "custom_components.panel_assistant.panel_names.sidebar_url", lambda *a: "/x"
+        ),
     ):
         rp.async_reconcile_proximity_issue(object(), entry, _status(proximity))
     return created, deleted

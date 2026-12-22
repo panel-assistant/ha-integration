@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.panel_assistant import shared_settings as shared_module
 from custom_components.panel_assistant import wake_words as wake_words_module
-from custom_components.panel_assistant.shared_settings import async_get_shared_settings
+from custom_components.panel_assistant.runtime import async_get_shared_settings
 from custom_components.panel_assistant.wake_words import async_get_shared_wake_words
 
 from .test_transport import _send

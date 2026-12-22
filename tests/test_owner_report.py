@@ -13,7 +13,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import DOMAIN, INTEGRATION_VERSION
-from custom_components.panel_assistant.coordinator import PanelSnapshot
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
 
 

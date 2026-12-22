@@ -14,7 +14,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 
 from .const import DOMAIN, help_url
-from .device import panel_display_name
+from .panel_names import panel_display_name
 from .removal import (
     REASON_ADB_AUTHORIZATION,
     RemovalError,

@@ -11,7 +11,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
-from . import HaPaneldConfigEntry
 from .address import MANAGED_DIRECT_ENDPOINT
 from .build import INTEGRATION_BUILD
 from .const import (
@@ -22,12 +21,13 @@ from .const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
-from .coordinator import PanelSnapshot
 from .entity_filter_documents import DATA_DOCUMENTS
+from .entity_filter_observations import native_filter_transport_selected
 from .entity_filter_shadow import async_collect_shadow
-from .entity_filter_transport import native_filter_transport_selected
 from .panel_storage import async_get_panel_storage
+from .presence_sources import DATA_PRESENCE, PresenceSources
 from .repairs_restart import restart_pending
+from .runtime import HaPaneldConfigEntry, PanelSnapshot
 from .transport_protocol import CAPABILITY_ENTITY_FILTER
 from .transport_sessions import async_get_sessions, session_diagnostics
 
@@ -108,8 +108,6 @@ async def async_get_config_entry_diagnostics(
 
 def _presence(hass: HomeAssistant) -> dict[str, Any] | None:
     """What working out presence and light history once has cost, fleet-wide."""
-    from .presence_sources import DATA_PRESENCE, PresenceSources
-
     sources = hass.data.get(DOMAIN, {}).get(DATA_PRESENCE)
     return sources.diagnostics() if isinstance(sources, PresenceSources) else None
 

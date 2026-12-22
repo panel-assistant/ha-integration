@@ -39,6 +39,7 @@ from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
+from .panel_names import panel_display_name
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, STATE_KNOWN
 from .transport_sessions import PanelSession, async_get_sessions, async_send_command
 
@@ -232,8 +233,6 @@ def _panels_called(
     "Attic panel", "Dachbodenpanel" and "painel do sótão" all name the panel
     called "Attic", "Dachboden" or "Sótão" as well as the one called in full.
     """
-    from .device import panel_display_name
-
     words = _words(grammars, "panel_words")
 
     def forms(text: str) -> set[str]:

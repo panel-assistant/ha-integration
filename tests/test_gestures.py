@@ -30,12 +30,10 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.device import panel_display_name
 from custom_components.panel_assistant.gestures import DEFAULTS, TRIGGERS
-from custom_components.panel_assistant.shared_settings import (
-    STORAGE_KEY,
-    async_get_shared_settings,
-)
+from custom_components.panel_assistant.panel_names import panel_display_name
+from custom_components.panel_assistant.runtime import async_get_shared_settings
+from custom_components.panel_assistant.shared_settings import STORAGE_KEY
 from custom_components.panel_assistant.transport_sessions import (
     SIGNAL_SIDEBAR,
 )

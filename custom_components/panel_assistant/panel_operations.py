@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import DOMAIN
+from .runtime import async_get_panel_updates
 
 DATA_PANEL_OPERATIONS: Final = "panel_operations"
 _DATA_PANEL_REVISIONS: Final = "panel_operation_revisions"
@@ -28,8 +29,6 @@ def signal_panel_operation(entry_id: str) -> str:
 
 def restart_app_blocked(hass: HomeAssistant, entry_id: str) -> bool:
     """Include installs recovered after Core restarted, even between status reads."""
-    from .panel_updates import async_get_panel_updates
-
     if panel_operation_active(hass, entry_id):
         return True
     updates = async_get_panel_updates(hass)

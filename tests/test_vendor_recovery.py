@@ -34,15 +34,13 @@ from custom_components.panel_assistant.client import (
 )
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     panel_operation_active,
     release_panel_operation,
 )
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
 from custom_components.panel_assistant.transport_sessions import (
     PanelSession,

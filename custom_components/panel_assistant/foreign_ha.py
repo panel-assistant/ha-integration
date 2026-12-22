@@ -16,9 +16,9 @@ from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from .client import HaPaneldClient
 from .client_errors import HaPaneldError
 from .const import DOMAIN, help_url
-from .device import panel_display_name, sidebar_url
 from .ha_url import DATA_INSTANCE_ID, _connection_origin
 from .identity_records import _panel_did
+from .panel_names import panel_display_name, sidebar_url
 from .release import strict_json_hooks
 from .transport_binding import async_binding_request
 

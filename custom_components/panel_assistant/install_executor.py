@@ -66,7 +66,6 @@ from .const import (
     STATUS_PATH,
 )
 from .display_provisioning import async_read_recommended_sizing
-from .feed_coordinator import async_get_feed_coordinator
 from .ha_url import async_offer_ha_url
 from .install_adb import (
     DefiniteCleanupReason,
@@ -118,9 +117,12 @@ from .install_receipt import (
     InstallResultCode,
     _now_timestamp,
 )
+from .local_adb import installation_finished
 from .release import InstallDescriptor, ReleaseArtifact, is_feed_build_tag
+from .runtime import async_get_feed_coordinator
 from .status import PanelStatus, home_ui_allows, parse_status_response
 from .update_policy import build_allowed, prereleases_allowed
+from .webview import async_provision_webview
 
 _LOGGER = logging.getLogger(__name__)
 _EXECUTOR_DATA_KEY = f"{DOMAIN}.install_executor"
@@ -567,7 +569,6 @@ class InstallExecutor:
                     result_code=InstallResultCode.ENTRY_CREATED,
                     consumed_entry_id=entry_id,
                 )
-                from .local_adb import installation_finished
 
                 installation_finished(self._hass, entry_id)
         except Exception:
@@ -610,7 +611,6 @@ class InstallExecutor:
                     result_code=InstallResultCode.ENTRY_CREATED,
                     consumed_entry_id=entry_id,
                 )
-                from .local_adb import installation_finished
 
                 installation_finished(self._hass, entry_id)
                 return True
@@ -1321,7 +1321,6 @@ class InstallExecutor:
                         # address the installer already knew. Best-effort: an
                         # install that worked must not be failed by a
                         # convenience that did not.
-                        from .webview import async_provision_webview
 
                         self._webview_step(receipt.job_id).set()
                         await async_provision_webview(

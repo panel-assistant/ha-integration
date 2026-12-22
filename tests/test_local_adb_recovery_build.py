@@ -26,6 +26,7 @@ from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
 from .install_adb_fakes import _identity_root_output, _identity_sections
+from .patch_bindings import set_everywhere
 from .test_local_adb import _panel
 from .test_transport import _receive
 
@@ -100,15 +101,19 @@ def pinned_bootstrap(monkeypatch: pytest.MonkeyPatch) -> tuple[AsyncMock, ...]:
     pin = AsyncMock(return_value=pinned)
     revalidate = AsyncMock(return_value=pinned)
     bootstrap = AsyncMock(return_value=True)
-    monkeypatch.setattr(install_network, "async_pin_entry_target", pin)
-    monkeypatch.setattr(install_network, "async_revalidate_install_target", revalidate)
+    set_everywhere(monkeypatch, install_network, "async_pin_entry_target", pin)
+    set_everywhere(
+        monkeypatch, install_network, "async_revalidate_install_target", revalidate
+    )
     monkeypatch.setattr(local_adb_bootstrap, "async_bootstrap", bootstrap)
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         adb_credentials,
         "async_get_durable_adb_credential",
         AsyncMock(return_value=AdbCredential(object(), "original-key")),
     )
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         provisioning,
         "async_probe_install_target",
         AsyncMock(

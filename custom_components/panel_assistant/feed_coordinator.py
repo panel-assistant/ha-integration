@@ -29,10 +29,10 @@ from .release import (
     ReleaseArtifact,
     ReleaseResolutionError,
 )
+from .release_catalog import async_resolve_update_candidates
 from .update_policy import build_allowed, feed_build_key, prereleases_allowed
 
 _LOGGER = logging.getLogger(__name__)
-DATA_BUILD_FEED = "build_feed"
 CONF_BUILD_FEED = "build_feed"
 FEED_REFRESH = timedelta(minutes=15)
 DATA_STABLE_RELEASE = "stable_release"
@@ -203,12 +203,6 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
         return feed
 
 
-def async_get_feed_coordinator(hass: HomeAssistant) -> BuildFeedCoordinator | None:
-    """Return the feed coordinator, or None when no feed is configured."""
-    coordinator = hass.data.get(DOMAIN, {}).get(DATA_BUILD_FEED)
-    return coordinator if isinstance(coordinator, BuildFeedCoordinator) else None
-
-
 class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
     """Compatible recent releases, authenticated here rather than on the panel.
 
@@ -275,9 +269,6 @@ class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
         )
 
     async def _async_update_data(self) -> ReleaseArtifact | None:
-        # The catalogue also uses this module to access a configured feed.
-        from .release_catalog import async_resolve_update_candidates
-
         try:
             candidates = await async_resolve_update_candidates(
                 async_get_clientsession(self.hass)

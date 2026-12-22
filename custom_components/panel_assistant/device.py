@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
@@ -20,20 +20,16 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 from .client import PanelHealth
 from .const import CONF_INSTALL_AREA_PENDING, DOMAIN
-from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
+from .panel_names import sidebar_url
+from .runtime import PanelSnapshot
 from .transport_protocol import MANAGE_SETTINGS
 from .transport_sessions import async_get_sessions, async_manage, session_manages
 
+if TYPE_CHECKING:
+    from .coordinator import HaPaneldDataUpdateCoordinator
+
+
 _LOGGER = logging.getLogger(__name__)
-
-# The app's Configure page flashes and scrolls to the element its hash names; this is
-# its Presence & wake card. A page without it opens at the top.
-PROXIMITY_SETUP_ANCHOR = "cfg-proximity-learning"
-
-
-def sidebar_url(entry_id: str, page: str = "", anchor: str = "") -> str:
-    """Return the sidebar path that opens a panel, optionally at one of its pages."""
-    return "/".join(("/panel-assistant", entry_id, page, anchor)).rstrip("/")
 
 
 # The card's identifier is this config entry's own. Its MAC connections are the panel's
@@ -41,16 +37,6 @@ def sidebar_url(entry_id: str, page: str = "", anchor: str = "") -> str:
 # so a device another integration registers with the same MAC (the Shelly integration's
 # for a Shelly Wall Display, Fully Kiosk's, ESPHome's) stays its own device and each
 # card lists the other as a linked device.
-
-
-def panel_display_name(hass: HomeAssistant, entry: ConfigEntry) -> str:
-    """Name a panel as Home Assistant does, including the user's device rename."""
-    device = dr.async_get(hass).async_get_device_by_identifier(
-        (DOMAIN, entry.entry_id), entry.entry_id
-    )
-    if device is None:
-        return entry.title
-    return device.name_by_user or device.name or entry.title
 
 
 def panel_device_info(

@@ -39,7 +39,6 @@ from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import (
-    DATA_BUILD_FEED,
     DATA_STABLE_RELEASE,
     BuildFeedCoordinator,
 )
@@ -63,6 +62,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_unproven_app_builds,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import DATA_BUILD_FEED
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity

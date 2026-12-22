@@ -55,6 +55,8 @@ from custom_components.panel_assistant.panel_backup_sweep import (
 from tests.test_repair_links import assert_repair_links
 from tests.test_transport import entry as entry
 
+from .patch_bindings import set_everywhere
+
 DID = "d" * 64
 FINGERPRINT = "a" * 64
 
@@ -344,8 +346,8 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             capabilities=frozenset({"management"}),
         )
         sessions = SimpleNamespace(get=lambda entry_id: session)
-        monkeypatch.setattr(
-            transport_sessions, "async_get_sessions", lambda _: sessions
+        set_everywhere(
+            monkeypatch, transport_sessions, "async_get_sessions", lambda _: sessions
         )
         monkeypatch.setattr(
             panel_backup_reclaim, "async_get_sessions", lambda _: sessions

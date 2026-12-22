@@ -43,6 +43,7 @@ from custom_components.panel_assistant.webview import (
 )
 
 from .install_adb_fakes import _identity_root_output, _single_output
+from .patch_bindings import set_everywhere
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
 from .test_device_setup_trigger import (
     SESSION_HEALTH,
@@ -428,7 +429,7 @@ async def test_typed_helper_route_claims_only_when_admin_is_needed(
     target = _target(commands)
     monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=target))
     vendor_mock = AsyncMock()
-    monkeypatch.setattr(install_adb, "_async_vendor_setup", vendor_mock)
+    set_everywhere(monkeypatch, install_adb, "_async_vendor_setup", vendor_mock)
     monkeypatch.setattr(
         HaPaneldClient,
         "async_get_status",
@@ -945,7 +946,7 @@ async def test_refresh_to_admin_profile_during_setup_keeps_force_lock(
             assert coordinator.data.status.webview.profile_id == "meta-portal"
             return result
 
-        monkeypatch.setattr(install_adb, "_async_identity_root", observe)
+        set_everywhere(monkeypatch, install_adb, "_async_identity_root", observe)
         device_setup.async_request(hass, entry, device_setup.OWED_UPDATE)
         await hass.async_block_till_done(wait_background_tasks=True)
 

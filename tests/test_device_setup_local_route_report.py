@@ -30,6 +30,7 @@ from custom_components.panel_assistant import (
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.support_report import SUPPORT_REPORT_SEND_URL
 
+from .patch_bindings import set_everywhere
 from .test_deferred_admin import panel  # noqa: F401
 from .test_device_setup_network_fallback import (
     _answer_session,
@@ -53,7 +54,8 @@ BUILD = "b" * 64
 @pytest.fixture
 def network_adb_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     """The pinned network route answers as a panel with network debugging off."""
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         provisioning,
         "async_probe_install_target",
         AsyncMock(
@@ -418,7 +420,8 @@ async def test_a_pin_the_bootstrap_could_not_use_keeps_its_code(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     flow = await _open_setup_repair(hass, panel.entry)
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_network,
         "async_pin_entry_target",
         AsyncMock(

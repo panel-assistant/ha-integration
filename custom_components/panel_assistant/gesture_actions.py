@@ -32,7 +32,6 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .client import is_version_at_least
 from .const import DOMAIN
-from .device import panel_display_name
 from .gestures import (
     DEFAULTS,
     IGNORE,
@@ -46,7 +45,8 @@ from .gestures import (
     valid_action,
 )
 from .lovelace_adapter import AnalysisUnavailable, async_list_dashboards
-from .shared_settings import async_get_shared_settings
+from .panel_names import panel_display_name
+from .runtime import async_get_shared_settings
 from .transport_protocol import MANAGE_SETTINGS, MANAGE_TIMEOUT, OUTCOME_APPLIED
 from .transport_sessions import (
     async_get_sessions,

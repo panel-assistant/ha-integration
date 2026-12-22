@@ -49,7 +49,7 @@ from .client_errors import (
     UploadDisabledError,
 )
 from .const import DOMAIN
-from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
+from .coordinator import HaPaneldDataUpdateCoordinator
 from .install_adb import (
     async_launch_installed_app,
     async_preflight_install,
@@ -61,6 +61,7 @@ from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
 from .repairs_failure import ApkSubmission, async_record_apk_submission
 from .repairs_permission import turned_off_reporter
 from .repairs_update_route import async_confirm_update_route
+from .runtime import PanelSnapshot
 from .session_carrier import (
     CARRIED_BY_SESSION,
     SessionApprovalPendingError,

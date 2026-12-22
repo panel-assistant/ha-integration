@@ -11,9 +11,7 @@ import pytest
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 
 from custom_components.panel_assistant import entity_filter_delivery as delivery
-from custom_components.panel_assistant.entity_filter_runtime import (
-    async_get_filter_runtime,
-)
+from custom_components.panel_assistant.runtime import async_get_filter_runtime
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests.test_entity_filter_documents import hass_storage as hass_storage
 from tests.test_entity_filter_handover import HandoverPeer

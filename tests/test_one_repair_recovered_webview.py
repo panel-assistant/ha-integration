@@ -43,6 +43,8 @@ from tests.test_one_repair_failed_update import (  # noqa: F401
 )
 from tests.test_webview import observation, status
 
+from .patch_bindings import set_everywhere
+
 # The helper's fixture replaces it; the Finish setting up tests run the real one.
 REAL_ATTEMPT = device_setup.async_attempt
 
@@ -255,7 +257,7 @@ async def test_finish_setting_up_runs_after_a_cleared_webview_step(
         )
     )
     monkeypatch.setattr(device_setup, "async_admin_claim", claims)
-    monkeypatch.setattr(install_adb, "_async_vendor_setup", AsyncMock())
+    set_everywhere(monkeypatch, install_adb, "_async_vendor_setup", AsyncMock())
     monkeypatch.setattr(local_adb, "session_for", lambda *_args: None)
     monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=object()))
     monkeypatch.setattr(
@@ -267,8 +269,8 @@ async def test_finish_setting_up_runs_after_a_cleared_webview_step(
         adb_protocol, "_async_connect", AsyncMock(return_value=object())
     )
     monkeypatch.setattr(adb_protocol, "_async_close", AsyncMock())
-    monkeypatch.setattr(
-        install_adb, "_async_identity_root", AsyncMock(return_value=None)
+    set_everywhere(
+        monkeypatch, install_adb, "_async_identity_root", AsyncMock(return_value=None)
     )
 
     result = await panel.finish_setup()

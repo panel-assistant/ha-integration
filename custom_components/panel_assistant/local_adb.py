@@ -23,6 +23,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from . import adb_protocol as adb
 from . import local_adb_bootstrap
 from . import local_commands as typed
+from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
 from .client import HaPaneldClient, PanelAddress, handed_back_launcher
 from .client_errors import (
     HandBackRefusedError,
@@ -30,6 +31,12 @@ from .client_errors import (
     UpdateApprovalRequiredError,
 )
 from .const import DOMAIN
+from .install_network import (
+    InstallNetworkError,
+    async_pin_entry_target,
+    async_revalidate_install_target,
+)
+from .provisioning import InstallTargetState, async_probe_install_target
 from .rest_api_fallback import current_fallback_credentials
 from .transport_protocol import (
     CAPABILITY_LOCAL_ADB,
@@ -498,13 +505,6 @@ async def _bootstrap(
     report's words.
     """
     why = [] if why is None else why
-    from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
-    from .install_network import (
-        InstallNetworkError,
-        async_pin_entry_target,
-        async_revalidate_install_target,
-    )
-    from .provisioning import InstallTargetState, async_probe_install_target
 
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     snapshot = getattr(coordinator, "data", None)

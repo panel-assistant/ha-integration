@@ -30,8 +30,8 @@ from .const import (
     DOMAIN,
     help_url,
 )
-from .device import panel_display_name, sidebar_url
 from .identity_records import has_local_account_custody
+from .panel_names import panel_display_name, sidebar_url
 from .transport_protocol import (
     ERR_PANEL_USER_MISMATCH,
     REASON_BINDING_CHANGED,

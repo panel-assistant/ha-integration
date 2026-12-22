@@ -48,6 +48,12 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.file import WriteError
 
 from .const import DOMAIN
+from .panel_backup_recovery import (
+    PanelRecoveryDownloadView,
+    RecoveryCustody,
+    RecoveryInvalidError,
+)
+from .transport_sessions import async_sidebar_changed
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -391,7 +397,6 @@ class PanelBackupStore:
         self._hass = hass
         self._root = Path(hass.config.path(DOMAIN, "backups"))
         self._objects = self._root / "objects"
-        from .panel_backup_recovery import RecoveryCustody
 
         self.recovery_custody = RecoveryCustody(self._root)
         self._store = _BackupIndex(
@@ -777,8 +782,6 @@ class PanelBackupStore:
     async def _async_verify_raw_reclaim(
         self, entry_id: str, intent: ReclaimIntent
     ) -> None:
-        from .panel_backup_recovery import RecoveryInvalidError
-
         artifact = intent.artifact
         try:
             await self._hass.async_add_executor_job(
@@ -994,8 +997,6 @@ class PanelBackupStore:
 
     async def async_delete_recovery(self, entry_id: str, digest: str) -> None:
         """Delete a raw backup that no pending reclaim needs."""
-        from .panel_backup_recovery import RecoveryInvalidError
-
         async with self._lock:
             if self.recovery_pinned(entry_id, digest):
                 raise PanelBackupPinnedError
@@ -1474,8 +1475,6 @@ async def async_setup_panel_backups(hass: HomeAssistant) -> PanelBackupStore:
     await store.async_load()
     hass.data.setdefault(DOMAIN, {})[DATA_PANEL_BACKUPS] = store
     from .panel_backup_reclaim import async_wake_reclaim
-    from .panel_backup_recovery import PanelRecoveryDownloadView
-    from .transport_sessions import async_sidebar_changed
 
     store.on_change = lambda: async_sidebar_changed(hass, "backups")
     store.on_backup = lambda entry_id: async_wake_reclaim(hass, entry_id)

@@ -23,6 +23,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, help_url, update_unique_id
 from .frontend_floor import modern_floor
+from .panel_names import panel_display_name
 from .repairs_webview import webview_offer_ready
 from .status import PanelStatus
 
@@ -70,8 +71,6 @@ def async_reconcile_floor_issue(
     hass: HomeAssistant, entry: ConfigEntry, status: PanelStatus
 ) -> None:
     """Raise, clear or leave the Repair from one explicit status observation."""
-    from .device import panel_display_name
-
     decision = _decide(hass, entry, status)
     issue_id = floor_issue_id(entry.entry_id)
     if decision == "leave":
@@ -132,8 +131,6 @@ class RendererBelowFloorFlow(ConfirmRepairFlow):
     async def async_step_confirm(
         self, user_input: dict[str, str] | None = None
     ) -> RepairsFlowResult:
-        from .device import panel_display_name
-
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if user_input is None:
             issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)

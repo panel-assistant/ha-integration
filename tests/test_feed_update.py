@@ -69,14 +69,10 @@ from custom_components.panel_assistant.client_errors import (
     UploadDisabledError,
 )
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import (
     BuildFeedCoordinator,
     StableReleaseCoordinator,
-    async_get_feed_coordinator,
 )
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.panel_backup import (
@@ -96,6 +92,10 @@ from custom_components.panel_assistant.release import (
     _RELEASE_SIGNER_CERTIFICATE_SHA256,
 )
 from custom_components.panel_assistant.repairs_failure import async_setup_update_pending
+from custom_components.panel_assistant.runtime import (
+    PanelSnapshot,
+    async_get_feed_coordinator,
+)
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (
@@ -105,6 +105,7 @@ from custom_components.panel_assistant.update_coordinator import (
 from tests.backup_helpers import archive_entries, kept_backups
 
 from .panel_client_double import PanelClientDouble
+from .patch_bindings import set_everywhere
 from .test_panel_backup_store import _legacy
 
 
@@ -451,7 +452,8 @@ async def test_feed_offer_is_withheld_when_no_install_route_works(
         AsyncMock(side_effect=AdbCredentialError),
     )
     client.address = normalize_address("192.168.1.10")
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         install_network,
         "async_pin_install_target",
         AsyncMock(side_effect=OSError("panel unreachable")),
@@ -540,8 +542,11 @@ async def test_rootless_panel_uses_its_existing_authorized_adb_route(
         "async_get_durable_adb_credential",
         AsyncMock(return_value=credential),
     )
-    monkeypatch.setattr(
-        install_network, "async_pin_install_target", AsyncMock(return_value=pinned)
+    set_everywhere(
+        monkeypatch,
+        install_network,
+        "async_pin_install_target",
+        AsyncMock(return_value=pinned),
     )
     monkeypatch.setattr(
         update_route, "async_revalidate_install_target", AsyncMock(return_value=pinned)
@@ -1975,8 +1980,11 @@ def _authorized_adb(
         "async_get_durable_adb_credential",
         AsyncMock(return_value=credential),
     )
-    monkeypatch.setattr(
-        install_network, "async_pin_install_target", AsyncMock(return_value=pinned)
+    set_everywhere(
+        monkeypatch,
+        install_network,
+        "async_pin_install_target",
+        AsyncMock(return_value=pinned),
     )
     monkeypatch.setattr(
         update_route, "async_revalidate_install_target", AsyncMock(return_value=pinned)

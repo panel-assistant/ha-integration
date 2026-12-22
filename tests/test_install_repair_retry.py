@@ -44,6 +44,8 @@ from tests.test_config_flow import CANDIDATE, CREDENTIAL, TARGET
 from tests.test_config_flow import RELEASE as FLOW_RELEASE
 from tests.test_install_jobs import Clock
 
+from .patch_bindings import patch_everywhere
+
 emulate_home_assistant_store_file = job_fixtures.emulate_home_assistant_store_file
 # The artifact of the release these retries resolve, whichever app it carries.
 ARTIFACT = replace(
@@ -132,23 +134,23 @@ async def test_stopped_copy_repair_authorizes_a_fresh_install_retry(
         pinned=normalize_address(TARGET.pinned_address),
     )
     with (
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_pin_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_revalidate_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.adb_credentials.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.provisioning.async_probe_install_target",
             AsyncMock(return_value=CANDIDATE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.release_catalog.async_resolve_install_choice",
             AsyncMock(return_value=RELEASE),
         ),
@@ -195,23 +197,23 @@ async def test_retry_keeps_selected_stable_when_newer_default_exists(
         side_effect=lambda _hass, tag: RELEASE if tag == RELEASE.tag else newer_default
     )
     with (
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_pin_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_revalidate_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.adb_credentials.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.provisioning.async_probe_install_target",
             AsyncMock(return_value=CANDIDATE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.release_catalog.async_resolve_install_choice",
             resolver,
         ),
@@ -246,11 +248,11 @@ async def test_retry_holds_before_mutation_when_dns_points_at_another_panel(
     )
     probe = AsyncMock()
     with (
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_pin_install_target",
             AsyncMock(return_value=changed_pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.provisioning.async_probe_install_target",
             probe,
         ),
@@ -271,19 +273,19 @@ async def test_retry_holds_if_adb_credential_changed(hass: HomeAssistant) -> Non
     )
     probe = AsyncMock()
     with (
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_pin_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_revalidate_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.adb_credentials.async_get_durable_adb_credential",
             AsyncMock(return_value=replace(CREDENTIAL, generation_id="c" * 64)),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.provisioning.async_probe_install_target",
             probe,
         ),
@@ -321,23 +323,23 @@ async def test_retry_keeps_the_exact_signed_feed_build(hass: HomeAssistant) -> N
     )
     resolver = AsyncMock(return_value=release)
     with (
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_pin_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_revalidate_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.adb_credentials.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.provisioning.async_probe_install_target",
             AsyncMock(return_value=CANDIDATE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.release_catalog.async_resolve_install_choice",
             resolver,
         ),
@@ -385,23 +387,23 @@ async def test_retry_preserves_explicit_consent_and_rechecks_running_pa_channel(
     )
     resolver = AsyncMock(return_value=release)
     with (
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_pin_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_revalidate_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.adb_credentials.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.provisioning.async_probe_install_target",
             AsyncMock(return_value=CANDIDATE),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.release_catalog.async_resolve_install_choice",
             resolver,
         ),
@@ -434,19 +436,19 @@ async def test_retry_holds_when_the_panel_now_holds_only_the_old_app(
     )
     resolver = AsyncMock(return_value=RELEASE)
     with (
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_pin_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.install_network.async_revalidate_install_target",
             AsyncMock(return_value=pin),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.adb_credentials.async_get_durable_adb_credential",
             AsyncMock(return_value=CREDENTIAL),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.provisioning.async_probe_install_target",
             AsyncMock(
                 return_value=replace(
@@ -454,7 +456,7 @@ async def test_retry_holds_when_the_panel_now_holds_only_the_old_app(
                 )
             ),
         ),
-        patch(
+        patch_everywhere(
             "custom_components.panel_assistant.release_catalog.async_resolve_install_choice",
             resolver,
         ),

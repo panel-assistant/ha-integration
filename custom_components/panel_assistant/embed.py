@@ -58,8 +58,8 @@ from homeassistant.helpers.http import HomeAssistantView, current_request
 
 from .blob import async_get_blobs, receive, send
 from .const import DOMAIN
-from .device import panel_display_name
 from .owner_report import setup_feedback
+from .panel_names import panel_display_name
 from .repairs_restart import SIGNAL_RESTART_PENDING, restart_pending
 from .store_prerelease import STORE_DOMAINS, store_prerelease
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, OUTCOME_APPLIED

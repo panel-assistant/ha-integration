@@ -33,7 +33,7 @@ from .client_errors import (
     UpdateRejectedError,
 )
 from .coordinator import HaPaneldDataUpdateCoordinator
-from .device import panel_display_name
+from .panel_names import panel_display_name
 from .release import ReleaseArtifact
 from .session_carrier import SessionFirst
 from .status import PanelStatus, home_ui_allows, running_renderer

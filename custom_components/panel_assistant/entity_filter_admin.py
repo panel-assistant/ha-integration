@@ -26,6 +26,13 @@ from homeassistant.components.websocket_api.messages import (
 from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
+from .entity_filter_admin_pages import (
+    _LIMIT,
+    _OFFSET,
+    MAX_RESPONSE_BYTES,
+    _integer,
+    _page,
+)
 from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
 from .entity_filter_discovery import discovery_summary
 from .entity_filter_documents import (
@@ -34,11 +41,11 @@ from .entity_filter_documents import (
     inactive_exclusion_snapshot,
 )
 from .entity_filter_finding_sets import FINDING_SETS, finding_sets
+from .entity_filter_retired_admin import async_setup_entity_filter_retired_admin
 from .entity_filter_seed_schema import ManualEditError
 from .entity_filter_volume import async_entity_volume
 from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
 
-MAX_RESPONSE_BYTES = 262_144
 _DATA_REGISTERED = "entity_filter_admin_registered"
 _DATA_SUBSCRIPTIONS = "entity_filter_admin_subscriptions"
 _AUTH_TIMEOUT = 10
@@ -132,16 +139,6 @@ _FINDING_FIELDS = (
 )
 
 
-def _integer(value: Any) -> int:
-    if type(value) is not int:
-        raise vol.Invalid("Expected an integer")
-    return value
-
-
-_OFFSET = vol.All(_integer, vol.Range(min=0))
-_LIMIT = vol.All(_integer, vol.Range(min=1, max=100))
-
-
 def _registration(
     document: dict[str, Any],
     registry: dict[str, dict[str, Any]] | None,
@@ -219,15 +216,6 @@ def _unavailable(service: EntityFilterDocuments, dashboard: str) -> str | None:
         or service.unavailable.get("adapter")
         or service.unavailable.get("index")
     )
-
-
-def _page(items: list[Any], offset: int, limit: int) -> dict[str, Any]:
-    end = offset + limit
-    return {
-        "items": items[offset:end],
-        "total": len(items),
-        "next_offset": end if end < len(items) else None,
-    }
 
 
 def _project(
@@ -1083,8 +1071,6 @@ async def ws_get(
 
 async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     """Register authoritative administrator commands once after documents exist."""
-    from .entity_filter_retired_admin import async_setup_entity_filter_retired_admin
-
     data = hass.data.setdefault(DOMAIN, {})
     if data.get(_DATA_REGISTERED):
         return

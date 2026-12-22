@@ -24,9 +24,9 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
-from .device import panel_display_name
 from .identity_records import _panel_did
 from .panel_backup import async_get_panel_backups
+from .panel_names import panel_display_name
 from .profile_migration import _catalog as _migration_catalog
 from .profile_migration import _ref as _migration_ref
 from .transport_protocol import REASON_SUPERSEDED

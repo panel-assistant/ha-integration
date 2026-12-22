@@ -11,6 +11,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .client import PanelInstallStatus
 from .const import DOMAIN, help_url
+from .panel_names import panel_display_name, sidebar_url
 from .update_coordinator import PanelUpdateSnapshot
 
 ISSUE_RESTORE_INTERRUPTED = "panel_restore_interrupted"
@@ -43,7 +44,6 @@ def async_reconcile_restore_status(
         recorded = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
         if recorded is None or recorded.is_persistent:
             return
-    from .device import panel_display_name, sidebar_url
 
     url = help_url("repair", issue=ISSUE_RESTORE_INTERRUPTED)
     ir.async_create_issue(

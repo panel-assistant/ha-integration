@@ -27,6 +27,8 @@ from custom_components.panel_assistant.entity_filter_analyzer import (
 from tests.test_transport import _open, _send
 from tests.test_transport import entry as entry
 
+from .patch_bindings import set_everywhere
+
 WsFactory = Callable[..., Awaitable[Any]]
 
 
@@ -887,7 +889,9 @@ async def test_running_filter_writes(
     from custom_components.panel_assistant import transport_sessions
 
     sessions = {"test-panel": SimpleNamespace(token="connected")}
-    monkeypatch.setattr(transport_sessions, "async_get_sessions", lambda _: sessions)
+    set_everywhere(
+        monkeypatch, transport_sessions, "async_get_sessions", lambda _: sessions
+    )
     for _ in range(3):
         await service.async_refresh(reason="scope")
     assert filter_writes == []

@@ -35,6 +35,7 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.repairs import async_create_fix_flow
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
+from .patch_bindings import set_everywhere
 from .repair_flow_helpers import bind_issue
 from .test_deferred_admin import PACKAGE, panel  # noqa: F401
 from .test_device_setup_trigger import (  # noqa: F401
@@ -595,8 +596,11 @@ async def test_a_reconnect_does_not_forget_the_panel_the_route_proved(
         )
         connected = reconnected[0]
     else:
-        monkeypatch.setattr(
-            provisioning, "async_probe_install_target", probe_after_a_reconnect
+        set_everywhere(
+            monkeypatch,
+            provisioning,
+            "async_probe_install_target",
+            probe_after_a_reconnect,
         )
 
     async def reconnect(event: dict[str, Any]) -> None:
@@ -861,7 +865,7 @@ def _probe_through_real_provisioning(
 
     monkeypatch.setattr(adb_protocol, "AdbDeviceAsync", Device)
     monkeypatch.setattr(provisioning, "AdbDeviceAsync", Device)
-    monkeypatch.setattr(provisioning, "async_probe_install_target", _REAL_PROBE)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", _REAL_PROBE)
 
 
 async def test_the_real_probe_hands_its_one_connection_to_the_rootless_pass(

@@ -16,14 +16,9 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from . import HaPaneldConfigEntry
 from .build import INTEGRATION_BUILD
 from .const import DOMAIN, INTEGRATION_VERSION
-from .coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelCoordinatorEntity,
-    PanelSnapshot,
-)
+from .coordinator import HaPaneldDataUpdateCoordinator, PanelCoordinatorEntity
 from .device import version_with_build
 from .frontend_floor import modern_floor
 from .native import NativeEntity, async_setup_native_platform, enum_or_none
@@ -34,6 +29,7 @@ from .panel_storage import (
     async_get_panel_storage,
     storage_timestamp,
 )
+from .runtime import HaPaneldConfigEntry, PanelSnapshot
 from .update_offer import renderer_choice
 
 

@@ -126,7 +126,7 @@ async def test_failed_collector_is_retryable_then_replay_is_silent(
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     bodies = []
 
@@ -209,10 +209,8 @@ async def test_two_panels_deliver_concurrently_and_both_receipts_reload(
     from homeassistant.config_entries import ConfigEntryState
 
     from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
-    from custom_components.panel_assistant.panel_logs import (
-        PanelLogRouter,
-        async_get_log_router,
-    )
+    from custom_components.panel_assistant.panel_logs import PanelLogRouter
+    from custom_components.panel_assistant.runtime import async_get_log_router
     from tests.test_transport import HEALTH, OTHER_DID
 
     second = MockConfigEntry(
@@ -318,7 +316,7 @@ async def test_pending_delivery_does_not_hold_startup_wait(
     """Bootstrap's wait for pending work must not wait on a slow log destination."""
     import asyncio
 
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     entered, release = asyncio.Event(), asyncio.Event()
 
@@ -372,7 +370,7 @@ async def test_session_lost_during_tcp_connect_does_not_claim_delivery(
     """A socket opened for an obsolete session must leave its batch retryable."""
     import asyncio
 
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     entered, release = asyncio.Event(), asyncio.Event()
     received = []
@@ -445,7 +443,7 @@ async def test_log_burst_writes_latest_receipt_once(
     from homeassistant.util import dt as dt_util
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     client = await hass_ws_client(hass, hass_read_only_access_token)
     grant = await _reliable(client)
@@ -502,7 +500,7 @@ async def test_removal_forgets_pending_receipt(
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     client = await hass_ws_client(hass, hass_read_only_access_token)
     grant = await _reliable(client)

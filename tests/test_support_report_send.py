@@ -28,7 +28,6 @@ from yarl import URL
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import DOMAIN, INTEGRATION_VERSION
-from custom_components.panel_assistant.coordinator import PanelSnapshot
 from custom_components.panel_assistant.repairs import (
     NEW_ISSUE_URL,
     InstallerFailureFlow,
@@ -41,6 +40,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_support_report_upload,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import parse_status_response
 from custom_components.panel_assistant.support_report import (
     COMPACT_REPORT_LIMIT,

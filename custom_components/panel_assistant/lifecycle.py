@@ -17,6 +17,7 @@ from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integrat
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .transport_sessions import async_get_sessions
 
 DATA_LIFECYCLE = "lifecycle"
 _REASONS = ("restart", "host_reboot", "core_update", "unknown")
@@ -154,8 +155,6 @@ class CoreLifecycle:
 
     @callback
     def _broadcast(self) -> None:
-        from .transport_sessions import async_get_sessions
-
         async_get_sessions(self.hass).broadcast_lifecycle(self.snapshot())
 
     @callback

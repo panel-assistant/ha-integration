@@ -29,7 +29,7 @@ from .const import (
     REQUIRED_APP_VERSION,
     help_url,
 )
-from .device import panel_display_name
+from .panel_names import panel_display_name
 from .transport_sessions import async_get_sessions
 from .update_policy import overlaps
 

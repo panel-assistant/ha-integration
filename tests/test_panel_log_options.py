@@ -67,7 +67,7 @@ async def test_policy_card_saves_one_fleet_policy_to_the_same_store(
         "sources": {"app": 4},
         "also_home_assistant": True,
     }
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     assert async_get_log_router(hass).policy == expected
     saved = hass_storage["panel_assistant.shared_settings"]["data"]
@@ -105,7 +105,7 @@ async def test_policy_card_refuses_an_invalid_policy(
         },
     )
     assert refused["error"]["code"] == code
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     assert async_get_log_router(hass).policy["destination"] is None
 
@@ -116,7 +116,7 @@ async def test_saved_destination_is_offered_and_adopted_only_explicitly(
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
 ) -> None:
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     panel = await hass_ws_client(hass, hass_read_only_access_token)
     offered = {"protocol": "udp", "host": "saved.local", "port": 5514}
@@ -163,7 +163,7 @@ async def test_local_destinations_need_no_host(
     hass_ws_client: WsClientFactory,
     destination: str,
 ) -> None:
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     admin = await hass_ws_client(hass)
     saved = await _send(

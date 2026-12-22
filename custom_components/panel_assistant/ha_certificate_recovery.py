@@ -36,10 +36,15 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
+from . import adb_protocol as adb
+from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
 from .adb_protocol import http_ok_body as _http_body
+from .client import parse_health_response
 from .client_errors import HaPaneldError, InvalidResponseError
 from .const import CONFIG_PATH, DOMAIN
 from .ha_certificate import CHECK_INTERVAL, async_get_ha_certificates
+from .install_network import InstallNetworkError, async_pin_entry_target
+from .install_receipt import InstallJobError
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .rest_api_fallback import (
     HEX_32_BYTES,
@@ -52,7 +57,8 @@ from .transport_sessions import async_get_sessions
 
 if TYPE_CHECKING:
     from .client import PanelAddress, PanelHealth
-    from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
+    from .coordinator import HaPaneldDataUpdateCoordinator
+    from .runtime import PanelSnapshot
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -314,15 +320,7 @@ class CertificateRecovery:
         current: Callable[[], bool],
     ) -> RecoveryReason | tuple[bool, str]:
         """Deliver once over ADB: (saved, digest), or why it could not."""
-        from . import adb_protocol as adb
-        from .adb_credentials import (
-            AdbCredentialError,
-            async_get_durable_adb_credential,
-        )
-        from .client import parse_health_response
         from .install_jobs import async_get_install_job_manager
-        from .install_network import InstallNetworkError, async_pin_entry_target
-        from .install_receipt import InstallJobError
 
         bundle = await async_get_ha_certificates(self._hass).async_bundle()
         if bundle is None:

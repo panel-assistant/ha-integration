@@ -46,6 +46,7 @@ from .install_adb_fakes import (
     _identity_sections,
     _single_output,
 )
+from .patch_bindings import set_everywhere
 from .repair_flow_helpers import bind_issue
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
 from .test_management import MANAGED, STATUS_BODY, _connect
@@ -278,7 +279,8 @@ async def test_a_new_local_session_sends_no_setup_command(
 
     _prepare(panel, state)
     # No network route at all, so only the session's own channel could be used.
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         adb_credentials,
         "async_get_durable_adb_credential",
         AsyncMock(side_effect=AdbCredentialError),
@@ -382,7 +384,7 @@ async def test_a_connected_rooted_panel_sees_adb_only_to_start_a_missing_helper(
         raise OSError("trapped")
 
     monkeypatch.setattr(TcpTransportAsync, "connect", connect)
-    monkeypatch.setattr(provisioning, "async_probe_install_target", REAL_PROBE)
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", REAL_PROBE)
     monkeypatch.setattr(adb_protocol, "AdbDeviceAsync", REAL_DEVICE)
     current = [object()]
     monkeypatch.setattr(local_adb, "session_for", lambda *_args: current[0])

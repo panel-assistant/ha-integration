@@ -86,10 +86,7 @@ from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_OWED,
     DOMAIN,
 )
-from custom_components.panel_assistant.coordinator import (
-    HaPaneldDataUpdateCoordinator,
-    PanelSnapshot,
-)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.panel_operations import (
@@ -104,6 +101,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
@@ -114,6 +112,7 @@ from custom_components.panel_assistant.update_coordinator import (
 
 from .http_fakes import FakeResponse, FakeSession
 from .install_adb_fakes import _install_fakes, _preflight_output, _section
+from .patch_bindings import set_everywhere
 from .test_install_adb import signer  # noqa: F401
 from .test_install_adb_grants import (
     _panel_value,
@@ -1244,8 +1243,11 @@ async def _lan_grant_repair_panel(
     monkeypatch.setattr(
         update_errors, "async_request_adb_authorization", request_authorization
     )
-    monkeypatch.setattr(
-        install_network, "async_pin_install_target", AsyncMock(return_value=pinned)
+    set_everywhere(
+        monkeypatch,
+        install_network,
+        "async_pin_install_target",
+        AsyncMock(return_value=pinned),
     )
     monkeypatch.setattr(
         update_route, "async_revalidate_install_target", AsyncMock(return_value=pinned)
@@ -1589,7 +1591,8 @@ async def test_shared_release_selects_compatible_stable_and_prerelease_candidate
         replace(artifact, version="0.9.13-rc1", tag="v0.9.13-rc1"),
         replace(artifact, version="0.9.12", tag="v0.9.12"),
     ]
-    monkeypatch.setattr(
+    set_everywhere(
+        monkeypatch,
         release_catalog,
         "async_resolve_update_candidates",
         AsyncMock(

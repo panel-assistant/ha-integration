@@ -17,9 +17,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from . import HaPaneldConfigEntry
 from .contract import catalogue_entry
 from .native import NativeEntity, async_setup_native_platform
+from .runtime import HaPaneldConfigEntry
 from .transport_sessions import PanelSession
 from .voice_commands import async_alias_screen
 

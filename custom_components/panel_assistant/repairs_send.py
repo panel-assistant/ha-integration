@@ -30,6 +30,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, help_url
+from .diagnostics import hide_panel_identifiers, panel_report_section
 from .support_report import (
     async_send_support_report,
     compact_support_report,
@@ -209,8 +210,6 @@ class RepairReportFlow(RepairsFlow):
 
     def _report_context(self, issue: ir.IssueEntry, *, redact: bool) -> dict[str, Any]:
         # Diagnostics reads the package's entry type: imported when it runs.
-        from .diagnostics import panel_report_section
-
         entry_ids: list[str | None] = [*self.report_entry_ids()] or [None]
         sections = [
             panel_report_section(self.hass, entry_id, redact=redact)
@@ -227,8 +226,6 @@ class RepairReportFlow(RepairsFlow):
 
     def _hidden(self, data: Any) -> Any:
         """``data`` with the identifiers of every panel of this Repair hidden."""
-        from .diagnostics import hide_panel_identifiers
-
         for entry_id in self.report_entry_ids():
             data = hide_panel_identifiers(self.hass, entry_id, data)
         # A shared identity names itself in this Repair's ID. The panels may

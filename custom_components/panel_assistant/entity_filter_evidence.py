@@ -18,6 +18,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .entity_filter_analyzer import is_entity_id
+from .entity_filter_document_schema import _new
+from .entity_filter_seed_schema import _valid_date
 from .entity_filter_source import SOURCE_IDENTITY_VERSION
 from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
 
@@ -152,16 +154,6 @@ def _expire_raw(raw: dict[str, Any], now: Any) -> dict[str, Any] | None:
     return updated
 
 
-def _valid_date(value: Any) -> bool:
-    if not isinstance(value, str):
-        return False
-    try:
-        date = dt_util.parse_datetime(value)
-        return date is not None and date.tzinfo is not None
-    except ValueError, TypeError:
-        return False
-
-
 async def async_restore_evidence(documents: EntityFilterDocuments) -> None:
     """Validate/expire diagnostic additions without invalidating manual fields."""
     diagnostic_count = raw_ids = raw_size = 0
@@ -247,8 +239,6 @@ async def async_record_observation(
     When given, ``admitted`` receives the ids this report recorded, the only
     ids a caller may treat as admitted from it.
     """
-    from .entity_filter_documents import _new
-
     async with documents.lock:
         metadata = dashboard_metadata(documents, user, dashboard)
         if metadata is None or (active is not None and not active()):

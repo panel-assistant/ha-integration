@@ -1,24 +1,109 @@
-"""Panel Assistant's shared objects in ``hass.data``, for modules their owners use.
+"""Panel Assistant's shared runtime types and objects, for modules their owners use.
 
-Each getter is typed by its owner without importing it, so a module the owner
-itself needs can still read it.
+An owner puts its object in ``hass.data`` or on the config entry. The types and
+getters here name the owner's class without importing its module, so a module
+the owner itself needs can still read the object.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Final
 
-from homeassistant.core import HomeAssistant
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
 
 if TYPE_CHECKING:
+    from .client import HaPaneldClient, PanelHealth
+    from .coordinator import HaPaneldDataUpdateCoordinator
+    from .entity_filter_runtime import EntityFilterRuntime
+    from .feed_coordinator import BuildFeedCoordinator
+    from .panel_logs import PanelLogRouter
+    from .panel_updates import PanelUpdates
     from .profile_library import ProfileLibrary
+    from .shared_settings import SharedSettings
+    from .status import PanelStatus
+    from .update_coordinator import PanelUpdateCoordinator
 
-DATA_PROFILES = "device_profiles"
+DATA_BUILD_FEED: Final = "build_feed"
+DATA_FILTER_RUNTIME: Final = "entity_filter_runtime"
+DATA_PANEL_LOGS: Final = "panel_logs"
+DATA_PANEL_UPDATES: Final = "panel_updates"
+DATA_PROFILES: Final = "device_profiles"
+DATA_SHARED_SETTINGS: Final = "shared_settings"
 
 
-def get_profile_library(hass: HomeAssistant) -> ProfileLibrary | None:
+@dataclass(frozen=True, slots=True)
+class PanelSnapshot:
+    """Cached health authority and optional sanitized status diagnostics."""
+
+    health: PanelHealth
+    status: PanelStatus | None
+    status_error: str | None
+    # Native session token or HTTP address revision and proof generation.
+    status_carrier: str | tuple[int, int] | None = field(default=None, repr=False)
+    setup_observation_revision: int | None = field(default=None, repr=False)
+
+
+@dataclass(slots=True)
+class HaPaneldRuntimeData:
+    """Runtime data for one config entry."""
+
+    client: HaPaneldClient
+    coordinator: HaPaneldDataUpdateCoordinator
+    update_coordinator: PanelUpdateCoordinator
+    platforms: list[Platform]
+    voice_setup: Callable[[], Awaitable[None]] | None = None
+
+
+type HaPaneldConfigEntry = ConfigEntry[HaPaneldRuntimeData]
+
+
+@callback
+def async_get_feed_coordinator(hass: HomeAssistant) -> BuildFeedCoordinator | None:
+    """Return the feed coordinator, or None when no feed is configured."""
+    coordinator: BuildFeedCoordinator | None = hass.data.get(DOMAIN, {}).get(
+        DATA_BUILD_FEED
+    )
+    return coordinator
+
+
+@callback
+def async_get_filter_runtime(hass: HomeAssistant) -> EntityFilterRuntime | None:
+    """Return the optional integration-owned lifecycle object."""
+    owner: EntityFilterRuntime | None = hass.data.get(DOMAIN, {}).get(
+        DATA_FILTER_RUNTIME
+    )
+    return owner
+
+
+@callback
+def async_get_log_router(hass: HomeAssistant) -> PanelLogRouter:
+    """Return the installation-wide router initialized during domain setup."""
+    router: PanelLogRouter = hass.data[DOMAIN][DATA_PANEL_LOGS]
+    return router
+
+
+@callback
+def async_get_panel_updates(hass: HomeAssistant) -> PanelUpdates | None:
+    """The automatic update setting, once Panel Assistant is set up."""
+    updates: PanelUpdates | None = hass.data.get(DOMAIN, {}).get(DATA_PANEL_UPDATES)
+    return updates
+
+
+@callback
+def async_get_profile_library(hass: HomeAssistant) -> ProfileLibrary | None:
     """Return the device profile library, once Panel Assistant is set up."""
     library: ProfileLibrary | None = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
     return library
+
+
+@callback
+def async_get_shared_settings(hass: HomeAssistant) -> SharedSettings:
+    """Return the installation's shared settings, loaded at domain setup."""
+    shared: SharedSettings = hass.data[DOMAIN][DATA_SHARED_SETTINGS]
+    return shared

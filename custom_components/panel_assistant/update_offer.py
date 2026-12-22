@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextvars import ContextVar, copy_context
+from typing import TYPE_CHECKING
 
 from .app_identity import PACKAGE_ID, reports_package
 from .build_feed import BuildFeed, FeedBuild, build_label, feed_release_artifact
 from .client import _version_key, is_newer_stable_version
-from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .feed_coordinator import (
     BuildFeedCoordinator,
     StableReleaseCoordinator,
@@ -28,6 +28,7 @@ from .renderer_order import (
     select_renderer_build,
 )
 from .renderer_preference import AUTOMATIC, renderer_preference
+from .runtime import PanelSnapshot, async_get_panel_updates
 from .status import PanelCachedUpdate
 from .update_errors import _update_error
 from .update_policy import (
@@ -37,6 +38,10 @@ from .update_policy import (
     prereleases_allowed,
     version_allowed,
 )
+
+if TYPE_CHECKING:
+    from .coordinator import HaPaneldDataUpdateCoordinator
+
 
 # The first ha-paneld release that can be backed up and sent an app over the LAN.
 # Older panels cannot use this route to receive an authenticated replacement.
@@ -342,8 +347,6 @@ def renderer_choice(
     coordinator: HaPaneldDataUpdateCoordinator, entry_id: str
 ) -> RendererChoice | None:
     """Share the update entity's actual offer with diagnostics and the menu."""
-    from .panel_updates import async_get_panel_updates
-
     updates = async_get_panel_updates(coordinator.hass)
     if updates is not None and (choice := updates.offered_choice(entry_id)) is not None:
         return choice

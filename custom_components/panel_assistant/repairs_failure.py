@@ -36,8 +36,8 @@ from .client import (
 )
 from .client_errors import HaPaneldError, InvalidResponseError
 from .const import CONF_DEVICE_SETUP_AWAITS, CONF_TRANSPORT_USER_ID, DOMAIN, help_url
-from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
+from .panel_names import panel_display_name
 from .panel_operations import panel_operation_active
 from .release import artifact_record, is_install_release_tag, renderer_for_abis
 from .status import PanelStatus, home_ui_allows, running_renderer
@@ -51,6 +51,18 @@ if TYPE_CHECKING:
     from .install_receipt import InstallJobReceipt
     from .release import ReleaseArtifact
 
+from .adb_credentials import async_get_durable_adb_credential
+from .adb_protocol import same_physical_target
+from .client import normalize_address
+from .diagnostics import hide_panel_identifiers, panel_report_section
+from .install_adb import async_installed_artifact_size, async_preflight_install
+from .install_network import async_pin_install_target, async_revalidate_install_target
+from .install_plan import _build_artifact, build_install_plan
+from .install_receipt import HEALTH_UNREACHABLE_SUBCODE, InstallPhase
+from .install_renderer import InstallPanel
+from .provisioning import InstallTargetState, async_probe_install_target
+from .release_catalog import async_resolve_install_choice
+from .runtime import async_get_panel_updates
 from .support_report import (
     compact_support_report,
     render_support_report,
@@ -599,7 +611,6 @@ class _FailureStore:
                 self.records = updated
                 # A cleared update report may be the one that held a build
                 # back from the other panels.
-                from .panel_updates import async_get_panel_updates
 
                 if (updates := async_get_panel_updates(self.store.hass)) is not None:
                     updates.poke()
@@ -698,8 +709,6 @@ def _issue(
 
 def record_install_failure(hass: HomeAssistant, receipt: InstallJobReceipt) -> None:
     """Record a verified terminal receipt without delaying its store commit."""
-    from .install_receipt import HEALTH_UNREACHABLE_SUBCODE
-
     issue_id = panel_failure_issue_id(f"install:{receipt.target.adb_serial}")
     reason = receipt.result_code.value if receipt.result_code else "install_failed"
     cause = (
@@ -1817,7 +1826,6 @@ async def async_failure_events(
     if issue is None:
         return []
     from .install_jobs import async_get_install_job_manager
-    from .install_receipt import InstallPhase
 
     manager = await async_get_install_job_manager(hass)
     receipts = await manager.async_list()
@@ -2128,8 +2136,6 @@ def _full_report(
 def _panel(
     hass: HomeAssistant, issue_id: str, events: list[Any], *, redact: bool
 ) -> dict[str, Any]:
-    from .diagnostics import panel_report_section
-
     return panel_report_section(
         hass, _report_entry_id(hass, issue_id, events), redact=redact
     )
@@ -2145,8 +2151,6 @@ async def async_support_report(hass: HomeAssistant, issue_id: str) -> str:
 
 async def async_compact_support_report(hass: HomeAssistant, issue_id: str) -> str:
     """Produce the copyable report, bounded to one GitHub issue body."""
-    from .diagnostics import hide_panel_identifiers
-
     events = await async_failure_events(hass, issue_id)
     entry_id = _report_entry_id(hass, issue_id, events)
     # The copy is meant for pasting in public: identifiers stay hidden.
@@ -2294,21 +2298,8 @@ async def async_retry_install_job(
     hass: HomeAssistant, previous: InstallJobReceipt
 ) -> InstallJobReceipt:
     """Create a fresh job only if the previous physical target still matches."""
-    from .adb_credentials import async_get_durable_adb_credential
-    from .adb_protocol import same_physical_target
-    from .client import normalize_address
-    from .install_adb import async_installed_artifact_size, async_preflight_install
     from .install_executor import _adb_target
     from .install_jobs import async_get_install_job_manager
-    from .install_network import (
-        async_pin_install_target,
-        async_revalidate_install_target,
-    )
-    from .install_plan import _build_artifact, build_install_plan
-    from .install_receipt import InstallPhase
-    from .install_renderer import InstallPanel
-    from .provisioning import InstallTargetState, async_probe_install_target
-    from .release_catalog import async_resolve_install_choice
 
     if previous.phase not in {InstallPhase.FAILED, InstallPhase.RECOVERY_REQUIRED}:
         raise RetrySafetyHold("retry_no_longer_needed")

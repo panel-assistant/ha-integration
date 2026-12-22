@@ -18,10 +18,10 @@ from homeassistant.helpers.entity import EntityPlatformState
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from yarl import URL
 
-from . import HaPaneldConfigEntry
 from .const import DOMAIN, help_url
-from .device import panel_display_name
 from .native import NativeEntity, async_setup_native_platform
+from .panel_names import panel_display_name
+from .runtime import HaPaneldConfigEntry
 from .transport_sessions import PanelSession
 
 _LOGGER = logging.getLogger(__name__)

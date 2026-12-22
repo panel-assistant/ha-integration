@@ -26,7 +26,7 @@ from typing import Any, Final
 
 import voluptuous as vol
 
-from .central_settings import CentralGroup, CentralPanel
+from .central_group import CentralGroup, CentralPanel
 
 TOPIC: Final = "system"
 LANGUAGE: Final = "ui_language"

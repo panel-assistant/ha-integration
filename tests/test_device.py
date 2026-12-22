@@ -17,7 +17,6 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import CONF_INSTALL_AREA_PENDING, DOMAIN
-from custom_components.panel_assistant.coordinator import PanelSnapshot
 from custom_components.panel_assistant.device import (
     async_refresh_panel_device,
     panel_reported_name,
@@ -28,6 +27,7 @@ from custom_components.panel_assistant.device import (
 from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import (
     PanelDevice,
     PanelStatus,

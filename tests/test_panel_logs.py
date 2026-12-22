@@ -185,7 +185,7 @@ async def test_forwarder_delivers_current_format_to_local_receiver(
         )
         assert grant["success"]
         assert "logs" in grant["result"]["capabilities"]
-        from custom_components.panel_assistant.panel_logs import async_get_log_router
+        from custom_components.panel_assistant.runtime import async_get_log_router
 
         await async_get_log_router(hass).async_configure(log_policy)
         await _receive(client)  # New policy closes the old grant.
@@ -318,7 +318,7 @@ async def test_one_outstanding_batch_and_receiver_failure_do_not_queue(
     hass_read_only_access_token: str,
 ) -> None:
     """A slow receiver blocks this panel's next batch, then releases custody."""
-    from custom_components.panel_assistant.panel_logs import async_get_log_router
+    from custom_components.panel_assistant.runtime import async_get_log_router
 
     entered = asyncio.Event()
     release = asyncio.Event()

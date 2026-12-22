@@ -18,6 +18,8 @@ from custom_components.panel_assistant import repairs_entity_hold as mod
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.status import PanelStatus
 
+from ..patch_bindings import patch_everywhere
+
 ENTRY_IDS = st.text(min_size=1, max_size=40)
 HOLD_STATES = st.one_of(
     st.none(),
@@ -49,12 +51,13 @@ def _run(
     ir_mock = MagicMock()
     with (
         patch.object(mod, "ir", ir_mock),
-        patch(
-            "custom_components.panel_assistant.device.panel_display_name",
+        patch_everywhere(
+            "custom_components.panel_assistant.panel_names.panel_display_name",
             return_value="p",
         ),
-        patch(
-            "custom_components.panel_assistant.device.sidebar_url", return_value="/x"
+        patch_everywhere(
+            "custom_components.panel_assistant.panel_names.sidebar_url",
+            return_value="/x",
         ),
     ):
         for offset, renderer in statuses:

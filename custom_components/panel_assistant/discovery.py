@@ -59,6 +59,7 @@ from .ha_url import async_offer_ha_url
 from .identity import accept_health, reinstalled
 from .identity_records import has_local_account_custody, is_installation
 from .install_network import is_allowed_install_address
+from .install_receipt import InstallJobError
 from .provisioning import InstallTargetState, async_probe_install_target
 from .wire_values import is_valid_discovery_id
 
@@ -537,7 +538,6 @@ async def _async_installing_from_a_card(
     ):
         return False
     from .install_jobs import async_get_install_job_manager
-    from .install_receipt import InstallJobError
 
     try:
         receipts = await (await async_get_install_job_manager(hass)).async_list()

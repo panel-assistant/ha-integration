@@ -8,8 +8,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import HaPaneldConfigEntry
 from .native import NativeEntity, async_setup_native_platform
+from .runtime import HaPaneldConfigEntry
 from .transport_sessions import signal_event
 
 

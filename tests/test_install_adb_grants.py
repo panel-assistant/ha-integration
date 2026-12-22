@@ -49,6 +49,7 @@ from .install_adb_fakes import (
     _permissions_output,
     _single_output,
 )
+from .patch_bindings import set_everywhere
 from .test_install_adb import (  # noqa: F401 - fixtures resolve by parameter name
     descriptor,
     signer,
@@ -792,7 +793,7 @@ async def test_companion_install_and_repair_retain_previous_home(
 ) -> None:
     previous = "com.android.launcher3/com.android.launcher3.Launcher"
     vendor_setup = AsyncMock(return_value=None)
-    monkeypatch.setattr(install_adb, "_async_vendor_setup", vendor_setup)
+    set_everywhere(monkeypatch, install_adb, "_async_vendor_setup", vendor_setup)
     (tmp_path / "prop.ro.product.device").write_text(META_PORTAL_DEVICES[0])
     (tmp_path / "home").write_text(initial_home + "\n")
     restoring = initial_home.startswith(PACKAGE_ID)
@@ -902,7 +903,7 @@ async def test_pending_companion_restore_cannot_restart_setup_after_handback(
     boundary: str,
 ) -> None:
     vendor_setup = AsyncMock()
-    monkeypatch.setattr(install_adb, "_async_vendor_setup", vendor_setup)
+    set_everywhere(monkeypatch, install_adb, "_async_vendor_setup", vendor_setup)
     (tmp_path / "prop.ro.product.device").write_text(META_PORTAL_DEVICES[0])
     current = f"{PACKAGE_ID}/.DashboardActivity"
     previous = "com.android.launcher3/com.android.launcher3.Launcher"
