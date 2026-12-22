@@ -53,9 +53,9 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      # Six jobs at a time, as before: more shards shorten each job without
-      # adding concurrent test environments or their memory.
-      max-parallel: 6
+      # No max-parallel: each hosted job has its own runner, so a cap only
+      # queues shards. Six at a time ran the 24 jobs in four waves (about
+      # 360 s); all at once finishes with the slowest shard.
       matrix:
         # Twelve disjoint round-robin shards keep every test once. A shard of
         # six took 5.5 minutes of pytest on two CPUs and up to 9 when the runner
