@@ -12035,7 +12035,290 @@ var xn = class {
 		}
 		return o.hidden = e.length === 0, o.gestureSelect = r, o;
 	}
-}, Sn = (e) => e.filter((e) => typeof e == "string").join(", "), Cn = class {
+}, Sn = {
+	last_wake_word: "voiceErrorLastWord",
+	wake_word_refused: "voiceErrorRefused",
+	wake_word_unavailable: "voiceErrorUnavailable"
+}, Cn = 3, wn = "/* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows\n     one line per word with its pipeline menu, adding a word and the stop word. */\n  .all .vw-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}\n  .all .vw-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border2);border-radius:999px;font-size:14px;color:var(--text);background:var(--input-bg2);cursor:pointer}\n  .all .vw-chip:has(input:checked){border-color:var(--accent);background:var(--info-bg)}\n  .all .vw-chip input{margin:0;width:15px;height:15px;accent-color:var(--primary)}\n  .all .vw-list{padding:2px 0 6px}\n  .all .vw-hrow,.all .vw-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--config-divider)}\n  .all .vw-hrow{font-size:12.5px;color:var(--dim);padding:4px 0 6px}\n  .all .vw-hrow .vw-name{padding-left:26px}\n  .all .vw-row{padding:7px 0}\n  .all .vw-row:last-child{border-bottom:0}\n  .all .vw-row input[type=checkbox]{margin:0;width:16px;height:16px;flex:none;accent-color:var(--primary)}\n  .all .vw-name{flex:1 1 auto;min-width:0}\n  .all .vw-name b{font-weight:500;color:var(--text);overflow-wrap:anywhere}\n  .all .vw-name small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}\n  .all .vw-ctl{flex:none;min-width:0}\n  .all .vw-ctl select{font:inherit;font-size:14px;height:32px;padding:0 6px;max-width:13em;background:var(--input-bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;text-overflow:ellipsis}\n  .all .vw-ctl select:disabled{color:var(--disabled-fg);background:var(--disabled-bg)}\n  .all .vw-stack>.flabel{flex:1 1 100%}\n  .all .vw-stack>.fctl{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin-left:0}\n  .all .vw-add .fctl{gap:8px;flex-wrap:wrap}\n  .all .vw-add select{min-width:0;max-width:100%}\n  .all .vw-differed{margin:0 0 10px;font-size:13.5px}\n  .all .vw-differed .linkbtn{margin-left:6px}\n  .all #voice-file{display:none}", Tn = "<section class=\"card vcard\" id=\"voice-card\" hidden><h2 id=\"voice-card-title\"></h2>\n      <div class=\"frow frow-field\"><div class=\"flabel\"><span id=\"label-voice-words\"></span><small id=\"desc-voice-words\" class=\"fsum\"></small></div></div>\n      <p id=\"voice-differed\" class=\"notice vw-differed\" role=\"status\" hidden><span id=\"voice-differed-text\"></span><button id=\"voice-dismiss\" class=\"linkbtn\" type=\"button\"></button></p>\n      <div id=\"voice-chips\" class=\"vw-chips basic-only\" role=\"group\"></div>\n      <div id=\"voice-list\" class=\"vw-list adv\" role=\"group\"></div>\n      <div class=\"frow frow-action vw-stack vw-add adv\" id=\"voice-add-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-add\" id=\"label-voice-add\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-add-mark\"></span></span></span><small class=\"fsum\"><span id=\"desc-voice-add\"></span> <a id=\"voice-train\" class=\"linkbtn\" href=\"https://panel-assistant.io/go/custom-wake-words\" target=\"_blank\" rel=\"noopener\"></a></small></div><div class=\"fctl\"><select id=\"voice-add\"></select><button class=\"pbtn\" type=\"button\" id=\"voice-add-button\"></button><input id=\"voice-file\" type=\"file\" accept=\".json,.tflite\" multiple></div></div>\n      <div class=\"frow frow-compact adv\" id=\"voice-stop-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-stop\" id=\"label-voice-stop\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-stop-mark\"></span></span></span><small id=\"desc-voice-stop\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"voice-stop\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <p id=\"voice-status\" class=\"vw-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div id=\"row-voice-result\" class=\"frow\" hidden><p id=\"voice-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n      <button class=\"cfg-more\" id=\"voice-more\" type=\"button\" aria-expanded=\"false\"></button>\n    </section>", En = {
+	"voice-card-title": "voiceCard",
+	"label-voice-words": "voiceWords",
+	"desc-voice-words": "voiceWordsDesc",
+	"label-voice-add": "voiceAdd",
+	"desc-voice-add": "voiceAddDesc",
+	"voice-train": "voiceTrainLink",
+	"voice-add-button": "voiceAddButton",
+	"label-voice-stop": "voiceStopWord",
+	"desc-voice-stop": "voiceStopWordDesc",
+	"voice-dismiss": "voiceDismiss"
+};
+function Dn(e) {
+	return Number.isInteger(e?.revision) && typeof e.seeded == "boolean" && Array.isArray(e.wake_words) && Array.isArray(e.words) && Array.isArray(e.community) && Array.isArray(e.assist_pipelines) && !!e.pipelines && typeof e.pipelines == "object" && !!e.status && typeof e.status == "object" && Array.isArray(e.differed);
+}
+async function On(e) {
+	let t = new Uint8Array(await e.arrayBuffer()), n = "";
+	for (let e = 0; e < t.length; e += 32768) n += String.fromCharCode(...t.subarray(e, e + 32768));
+	return btoa(n);
+}
+var kn = class {
+	#e;
+	#t;
+	#n = null;
+	#r = -1;
+	#i = !1;
+	#a = !1;
+	#o = null;
+	#s = [];
+	#c = null;
+	#l = [];
+	#u = (e) => this.#e.querySelector(`#${e}`);
+	constructor(e, t) {
+		this.#e = e, this.#t = t, this.#u("voice-more").addEventListener("click", () => {
+			this.#i = !this.#i, this.#t.render();
+		}), this.#u("voice-dismiss").addEventListener("click", () => this.#p({ type: "panel_assistant/voice/dismiss" })), this.#u("voice-stop").addEventListener("change", () => this.#p({
+			type: "panel_assistant/voice/set",
+			stop_word: this.#u("voice-stop").checked === !0
+		})), this.#u("voice-add-button").addEventListener("click", () => {
+			let e = this.#u("voice-add").value;
+			e === "import" ? this.#u("voice-file").click() : e && this.#p({
+				type: "panel_assistant/voice/add",
+				wake_word: e
+			}, "voiceAdding");
+		}), this.#u("voice-file").addEventListener("change", (e) => this.#h(e?.target?.files ?? this.#u("voice-file").files));
+	}
+	async load() {
+		try {
+			let e = await this.#t.hass().callWS({ type: "panel_assistant/voice" });
+			this.#t.active() && this.#d(e);
+		} catch {}
+		this.#t.render();
+	}
+	#d(e) {
+		!Dn(e) || e.revision < this.#r || (this.#r = e.revision, this.#c = e, this.#n = {
+			...e,
+			wake_words: this.#f(e.wake_words, this.#l)
+		});
+	}
+	#f(e, t) {
+		let n = new Set(e);
+		for (let { word: e, on: r } of t) r ? n.add(e) : n.delete(e);
+		let r = (this.#c?.words ?? []).map((e) => e.id), i = (e) => r.includes(e) ? r.indexOf(e) : r.length;
+		return [...n].sort((e, t) => i(e) - i(t));
+	}
+	#p(e, t = "saving") {
+		this.#s.push([e, t]), this.#m();
+	}
+	async #m() {
+		let e = this.#t.hass();
+		if (!(this.#a || !e?.callWS)) {
+			for (this.#a = !0; this.#s.length;) {
+				let [t, n] = this.#s.shift();
+				this.#o = {
+					kind: "busy",
+					key: n
+				}, this.#t.render();
+				try {
+					let n = await e.callWS(t);
+					this.#l = this.#l.filter((e) => e.message !== t), this.#d(n), this.#o = t.type.endsWith("/dismiss") ? null : {
+						kind: "ok",
+						key: "voiceSaved"
+					};
+				} catch (e) {
+					this.#o = {
+						kind: "error",
+						key: Sn[e?.code] ?? "errorFailed",
+						reason: String(e?.message ?? "")
+					};
+					let n = this.#o;
+					this.#l = this.#l.filter((e) => e.message !== t), await this.load(), this.#o = n;
+				}
+			}
+			this.#a = !1, this.#t.render();
+		}
+	}
+	async #h(e) {
+		let t = Array.from(e ?? []), n = t.find((e) => /\.json$/i.test(e.name)), r = t.find((e) => /\.tflite$/i.test(e.name));
+		if (this.#u("voice-file").value = "", !n || !r || t.length !== 2) this.#o = {
+			kind: "error",
+			key: "voiceImportFiles"
+		}, this.#t.render();
+		else try {
+			this.#p({
+				type: "panel_assistant/voice/import",
+				name: n.name,
+				manifest: await n.text(),
+				model: await On(r)
+			}, "voiceAdding");
+		} catch {
+			this.#o = {
+				kind: "error",
+				key: "errorFailed"
+			}, this.#t.render();
+		}
+	}
+	#g(e, t) {
+		let n = {
+			type: "panel_assistant/voice/set",
+			[t ? "enable" : "disable"]: e
+		};
+		this.#l.push({
+			word: e,
+			on: t,
+			message: n
+		}), this.#n = {
+			...this.#n,
+			wake_words: this.#f(this.#c.wake_words, this.#l)
+		}, this.#p(n);
+	}
+	render(e) {
+		let t = this.#n, n = this.#u("voice-card");
+		if (P(n, !t?.visible), !t) return;
+		let r = this.#t.advanced(), i = r || this.#i;
+		N(n, "class", i ? "card vcard show-adv" : "card vcard");
+		let a = this.#u("voice-more");
+		P(a, r), N(a, "aria-expanded", String(i)), M(a, i ? e.voiceHideAdvanced : f(e.voiceShowAdvanced, { count: Cn }));
+		for (let t of ["voice-add-mark", "voice-stop-mark"]) N(this.#u(t), "aria-label", e.voiceAdvancedMark), M(this.#u(t), "◆");
+		N(this.#u("voice-chips"), "aria-label", e.voiceWords), N(this.#u("voice-list"), "aria-label", e.voiceListLabel);
+		let o = new Set(t.wake_words), s = t.words.filter((e) => typeof e?.id == "string" && typeof e.phrase == "string"), c = this.#t.hass()?.language;
+		I(this.#u("voice-chips"), s, (e) => e.id, (e) => JSON.stringify([e, o.has(e.id)]), (e) => {
+			let t = K("input", {
+				type: "checkbox",
+				id: `voice-chip-${e.id}`
+			});
+			t.checked = o.has(e.id), t.addEventListener("change", () => this.#g(e.id, t.checked === !0));
+			let n = K("label", { class: "vw-chip" });
+			return n.append(t, K("span", {}, e.phrase)), n;
+		});
+		let l = t.assist_pipelines.filter((e) => typeof e?.id == "string" && typeof e.name == "string"), u = [{ head: !0 }, ...s];
+		I(this.#u("voice-list"), u, (e) => e.head ? "head" : e.id, (e) => JSON.stringify([
+			e,
+			o.has(e.id),
+			t.pipelines[e.id] ?? "",
+			l,
+			c
+		]), (n) => {
+			if (n.head) {
+				let t = K("div", {
+					class: "vw-hrow",
+					"aria-hidden": "true"
+				});
+				return t.append(K("span", { class: "vw-name" }, e.voiceWordHeader), K("span", {}, e.voiceStarts)), t;
+			}
+			let r = K("div", {
+				class: "vw-row",
+				id: `voice-row-${n.id}`
+			}), i = K("input", {
+				type: "checkbox",
+				id: `voice-word-${n.id}`,
+				"aria-label": f(e.voiceListenFor, { word: n.phrase })
+			});
+			i.checked = o.has(n.id), i.addEventListener("change", () => this.#g(n.id, i.checked === !0));
+			let a = K("div", { class: "vw-name" });
+			if (a.append(K("b", {}, n.phrase)), n.source === "community" || n.source === "own") {
+				let t = K("small", {}, `${n.source === "community" ? e.voiceCommunity : e.voiceOwn} · `), r = K("button", {
+					class: "linkbtn",
+					type: "button",
+					id: `voice-remove-${n.id}`,
+					"aria-label": f(e.voiceRemoveLabel, { word: n.phrase })
+				}, e.voiceRemove);
+				r.addEventListener("click", () => this.#p({
+					type: "panel_assistant/voice/remove",
+					wake_word: n.id
+				})), t.append(r), a.append(t);
+			}
+			let s = t.pipelines[n.id] ?? "", c = K("select", {
+				id: `voice-pipeline-${n.id}`,
+				"aria-label": f(e.voicePipelineFor, { word: n.phrase })
+			});
+			c.append(q("", e.voicePreferred), ...l.map((e) => q(e.id, e.name))), s && !l.some((e) => e.id === s) && c.append(q(s, s)), c.value = s, c.disabled = !o.has(n.id), c.addEventListener("change", () => this.#p({
+				type: "panel_assistant/voice/set",
+				wake_word: n.id,
+				pipeline: c.value
+			}));
+			let u = K("div", { class: "vw-ctl" });
+			return u.append(c), r.append(i, a, u), r;
+		});
+		let p = this.#u("voice-add"), m = t.community.filter((e) => typeof e?.id == "string" && typeof e.phrase == "string"), h = JSON.stringify([m, c]);
+		if (p.dataset?.signature !== h) {
+			let t = p.value;
+			if (p.replaceChildren(), m.length) {
+				let t = K("optgroup", { label: e.voiceCommunity });
+				t.append(...m.map((e) => q(e.id, e.phrase))), p.append(t);
+			}
+			let n = K("optgroup", { label: e.voiceOwn });
+			n.append(q("import", e.voiceImport)), p.append(n), p.value = t, p.value ||= m[0]?.id ?? "import", p.dataset && (p.dataset.signature = h);
+		}
+		this.#a || (this.#u("voice-stop").checked = t.stop_word === !0);
+		let g = t.differed.filter((e) => typeof e?.panel == "string");
+		P(this.#u("voice-differed"), g.length === 0);
+		let _ = g.map((t) => {
+			let n = [];
+			return t.gains?.length && n.push(f(e.voiceDifferedAdds, { words: t.gains.join(", ") })), t.loses?.length && n.push(f(e.voiceDifferedDrops, { words: t.loses.join(", ") })), `${t.panel} (${n.join("; ")})`;
+		});
+		M(this.#u("voice-differed-text"), g.length ? `${e.voiceDiffered} ${_.join(", ")}.` : "");
+		let v = t.status, y = [];
+		t.seeded ? Array.isArray(v.following) && v.following.length && y.push(["ok", d(e, "voiceFollowing", "voiceFollowing", v.following.length, { count: v.following.length })]) : y.push(["", e.voiceUnseeded]);
+		for (let t of Array.isArray(v.installing) ? v.installing : []) typeof t?.panel == "string" && Array.isArray(t.words) && y.push(["warn", f(e.voiceInstalling, {
+			words: t.words.join(", "),
+			panel: t.panel
+		})]);
+		for (let t of Array.isArray(v.cannot_follow) ? v.cannot_follow : []) typeof t == "string" && y.push(["warn", f(e.voiceCannotFollow, { panel: t })]);
+		I(this.#u("voice-status"), y, (e) => e.join("\n"), () => "", ([e, t]) => K("span", e ? { class: e } : {}, t)), P(this.#u("voice-status"), y.length === 0);
+		let b = this.#u("voice-result");
+		M(b, this.#o ? f(e[this.#o.key] ?? "", { reason: this.#o.reason ?? "" }) : ""), P(this.#u("row-voice-result"), !this.#o), N(b, "data-kind", this.#o ? this.#o.kind : null);
+	}
+}, An = "<section class=\"card\" id=\"search-card\"><h2 id=\"search-card-title\"></h2>\n      <div class=\"frow frow-compact\"><div class=\"flabel\"><span><label for=\"search-on\" id=\"label-search\"></label></span><small id=\"desc-search\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"search-on\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div id=\"row-search-result\" class=\"frow\" hidden><p id=\"search-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", jn = {
+	"search-card-title": "searchCard",
+	"label-search": "searchLabel",
+	"desc-search": "descSearch"
+}, Mn = class {
+	#e;
+	#t;
+	#n = null;
+	#r = !1;
+	#i = null;
+	#a = (e) => this.#e.querySelector(`#${e}`);
+	constructor(e, t) {
+		this.#e = e, this.#t = t, this.#a("search-on").addEventListener("change", () => this.#o());
+	}
+	async load() {
+		try {
+			let e = await this.#t.hass().callWS({ type: "panel_assistant/known_panel_search" });
+			this.#t.active() && typeof e?.enabled == "boolean" && (this.#n = e, this.#r || (this.#a("search-on").checked = e.enabled));
+		} catch {}
+		this.#t.render();
+	}
+	async #o() {
+		let e = this.#t.hass();
+		if (!(!e?.callWS || this.#r)) {
+			this.#r = !0, this.#i = {
+				kind: "busy",
+				key: "saving"
+			}, this.#t.render();
+			try {
+				this.#n = await e.callWS({
+					type: "panel_assistant/known_panel_search/set",
+					enabled: this.#a("search-on").checked === !0
+				}), this.#i = {
+					kind: "ok",
+					key: "searchSaved"
+				};
+			} catch {
+				this.#i = {
+					kind: "error",
+					key: "errorFailed"
+				};
+			} finally {
+				this.#r = !1;
+			}
+			this.#n && (this.#a("search-on").checked = this.#n.enabled === !0), this.#t.render();
+		}
+	}
+	render(e) {
+		P(this.#a("search-card"), !this.#n);
+		let t = this.#a("search-result");
+		M(t, this.#i ? e[this.#i.key] : ""), P(this.#a("row-search-result"), !this.#i), N(t, "data-kind", this.#i ? this.#i.kind : null);
+	}
+}, Nn = (e) => e.filter((e) => typeof e == "string").join(", "), Pn = class {
 	#e;
 	#t;
 	#n;
@@ -12165,20 +12448,20 @@ var xn = class {
 			let t = this.#d(`${n}-own`);
 			M(t, u.size ? d(e, "systemOwn", "systemOwnMany", u.size, { count: u.size }) : ""), P(t, u.size === 0);
 		}
-		M(this.#d(`${n}-older`), p.length ? d(e, "rendererOlder", "rendererOlderMany", p.length, { panels: Sn(p) }) : ""), P(this.#d(`${n}-older`), p.length === 0);
+		M(this.#d(`${n}-older`), p.length ? d(e, "rendererOlder", "rendererOlderMany", p.length, { panels: Nn(p) }) : ""), P(this.#d(`${n}-older`), p.length === 0);
 		let m = r.pending.filter((e) => typeof e == "string");
-		M(this.#d(`${n}-pending`), m.length ? d(e, "rendererPending", "rendererPendingMany", m.length, { panels: Sn(m) }) : ""), P(this.#d(`${n}-pending`), m.length === 0), P(this.#d(`${n}-status`), !r.following && m.length === 0 && p.length === 0);
+		M(this.#d(`${n}-pending`), m.length ? d(e, "rendererPending", "rendererPendingMany", m.length, { panels: Nn(m) }) : ""), P(this.#d(`${n}-pending`), m.length === 0), P(this.#d(`${n}-status`), !r.following && m.length === 0 && p.length === 0);
 	}
-}, wn = {
+}, Fn = {
 	"Follow Home Assistant": "rendererThemeFollow",
 	Dark: "rendererThemeDark",
 	Light: "rendererThemeLight",
 	Ambient: "rendererThemeAmbient"
 };
-function Tn(e, t) {
+function In(e, t) {
 	return typeof e == "boolean" ? e ? t.rendererOn : t.rendererOff : String(e);
 }
-var En = Object.freeze({
+var Ln = Object.freeze({
 	name: "renderer",
 	keys: [
 		"dashboard_theme",
@@ -12218,15 +12501,15 @@ var En = Object.freeze({
 		renderer_reset_refused: "rendererErrorRefused"
 	},
 	valid: (e) => Array.isArray(e.ambient_off) && Number.isInteger(e.bars),
-	menu: { dashboard_theme: (e, t, n) => [Object.entries(wn).map(([e, n]) => [e, t[n]]), JSON.stringify([Object.keys(wn), n])] },
+	menu: { dashboard_theme: (e, t, n) => [Object.entries(Fn).map(([e, n]) => [e, t[n]]), JSON.stringify([Object.keys(Fn), n])] },
 	notes(e, t, n, r) {
 		let i = e.ambient_off.filter((e) => typeof e == "string"), a = r("renderer-ambient-note");
-		P(a, t("dashboard_theme") !== "Ambient" || i.length === 0), M(a, d(n, "rendererAmbientNote", "rendererAmbientNoteMany", i.length, { panels: Sn(i) }));
+		P(a, t("dashboard_theme") !== "Ambient" || i.length === 0), M(a, d(n, "rendererAmbientNote", "rendererAmbientNoteMany", i.length, { panels: Nn(i) }));
 		let o = r("renderer-bars-note");
 		P(o, e.bars >= e.read), M(o, d(n, "rendererBarsNote", "rendererBarsNoteMany", e.bars, { count: e.bars }));
 	},
 	differs(e, t, n) {
-		let r = e === "dashboard_theme" ? n[wn[t.value]] ?? String(t.value) : Tn(t.value, n);
+		let r = e === "dashboard_theme" ? n[Fn[t.value]] ?? String(t.value) : In(t.value, n);
 		return f(n.rendererDiffersLine, {
 			panel: t.panel,
 			value: r
@@ -12234,7 +12517,7 @@ var En = Object.freeze({
 	},
 	own: !1
 });
-function Dn(e, t) {
+function Rn(e, t) {
 	if (e === "auto") return t.systemLanguageAuto;
 	try {
 		let t = new Intl.DisplayNames([e], { type: "language" }).of(e);
@@ -12242,7 +12525,7 @@ function Dn(e, t) {
 	} catch {}
 	return String(e);
 }
-var On = Object.freeze({
+var zn = Object.freeze({
 	name: "system",
 	keys: [
 		"ui_language",
@@ -12286,21 +12569,21 @@ var On = Object.freeze({
 	valid: (e) => Number.isInteger(e.adb_capable) && Array.isArray(e.options?.ui_language),
 	menu: { ui_language: (e, t, n) => {
 		let r = e.options.ui_language.filter((e) => typeof e == "string");
-		return [r.map((e) => [e, Dn(e, t)]), JSON.stringify([r, n])];
+		return [r.map((e) => [e, Rn(e, t)]), JSON.stringify([r, n])];
 	} },
 	notes(e, t, n, r) {
 		let i = r("system-adb-note");
 		P(i, e.read === 0), M(i, d(n, "systemAdbNote", "systemAdbNoteMany", e.adb_capable, { count: e.adb_capable }));
 	},
 	differs(e, t, n) {
-		let r = e === "ui_language" ? Dn(t.value, n) : Tn(t.value, n);
+		let r = e === "ui_language" ? Rn(t.value, n) : In(t.value, n);
 		return f(e === "adb_keep_off" && t.network_adb === !0 ? n.systemDiffersNetworkAdb : n.rendererDiffersLine, {
 			panel: t.panel,
 			value: r
 		});
 	},
 	own: !0
-}), kn = class {
+}), Bn = class {
 	#e;
 	#t;
 	#n = null;
@@ -12339,49 +12622,45 @@ var On = Object.freeze({
 		let t = this.#n?.enabled === !0 && Array.isArray(this.#n.stopped_by) ? this.#n.stopped_by : [], n = this.#i ? e.errorFailed : t.length ? f(e.systemUpdatesStopped, { panel: t.join(", ") }) : "";
 		M(this.#a("system-updates-result"), n), P(this.#a("system-updates-result"), !n);
 	}
-}, An = Object.freeze([
+}, Vn = Object.freeze([
 	"overview",
 	"settings",
 	"entities",
 	"profiles",
 	"backups",
 	"logs"
-]), jn = "overview", Mn = 5e3, Nn = 1e3, Pn = 40, Fn = [
+]), Hn = "overview", Un = 5e3, Wn = 1e3, Gn = 40, Kn = [
 	2,
 	3,
 	4,
 	5,
 	6,
 	7
-], In = {
+], qn = {
 	2: "V",
 	3: "D",
 	4: "I",
 	5: "W",
 	6: "E",
 	7: "F"
-}, Ln = {
+}, Jn = {
 	2: "levelVerbose",
 	3: "levelDebug",
 	4: "levelInfo",
 	5: "levelWarning",
 	6: "levelError",
 	7: "levelFatal"
-}, Rn = /* @__PURE__ */ new Set([
+}, Yn = /* @__PURE__ */ new Set([
 	"udp",
 	"tcp",
 	"http"
-]), zn = {
+]), Xn = {
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid"
-}, Bn = {
-	last_wake_word: "voiceErrorLastWord",
-	wake_word_refused: "voiceErrorRefused",
-	wake_word_unavailable: "voiceErrorUnavailable"
-}, Vn = 3;
-Object.freeze([...En.keys]);
-var Hn = (e) => `/panel-assistant/all/${e}`, Un = `
+};
+Object.freeze([...Ln.keys]);
+var Zn = (e) => `/panel-assistant/all/${e}`, Qn = `
   .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${v}}
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
@@ -12509,45 +12788,22 @@ var Hn = (e) => `/panel-assistant/all/${e}`, Un = `
   ${gn}
   .all .cfg-row-message .pill{margin-right:6px;vertical-align:baseline}
   .all .linkbtn{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-  /* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows
-     one line per word with its pipeline menu, adding a word and the stop word. The reveal link is the app's .cfg-more. */
+  ${wn}
+  /* A card with an Advanced part, shown by the page's Advanced view or by the card's own reveal link (the app's
+     .cfg-more), and the status lines a central card ends on. */
   .all .vcard:not(.show-adv) .adv{display:none!important}
   .all .vcard.show-adv .basic-only{display:none!important}
   .all .cfg-more[hidden]{display:none}
   .all .cfg-more{display:block;width:100%;margin:8px 0 0;padding:8px 0 0;border:0;border-top:1px solid var(--config-divider);background:none;color:var(--accent2);font:inherit;font-size:.8rem;text-align:left;cursor:pointer}
-  .all .vw-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
-  .all .vw-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border2);border-radius:999px;font-size:14px;color:var(--text);background:var(--input-bg2);cursor:pointer}
-  .all .vw-chip:has(input:checked){border-color:var(--accent);background:var(--info-bg)}
-  .all .vw-chip input{margin:0;width:15px;height:15px;accent-color:var(--primary)}
-  .all .vw-list{padding:2px 0 6px}
-  .all .vw-hrow,.all .vw-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--config-divider)}
-  .all .vw-hrow{font-size:12.5px;color:var(--dim);padding:4px 0 6px}
-  .all .vw-hrow .vw-name{padding-left:26px}
-  .all .vw-row{padding:7px 0}
-  .all .vw-row:last-child{border-bottom:0}
-  .all .vw-row input[type=checkbox]{margin:0;width:16px;height:16px;flex:none;accent-color:var(--primary)}
-  .all .vw-name{flex:1 1 auto;min-width:0}
-  .all .vw-name b{font-weight:500;color:var(--text);overflow-wrap:anywhere}
-  .all .vw-name small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}
-  .all .vw-ctl{flex:none;min-width:0}
-  .all .vw-ctl select{font:inherit;font-size:14px;height:32px;padding:0 6px;max-width:13em;background:var(--input-bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;text-overflow:ellipsis}
-  .all .vw-ctl select:disabled{color:var(--disabled-fg);background:var(--disabled-bg)}
-  .all .vw-stack>.flabel{flex:1 1 100%}
-  .all .vw-stack>.fctl{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin-left:0}
-  .all .vw-add .fctl{gap:8px;flex-wrap:wrap}
-  .all .vw-add select{min-width:0;max-width:100%}
   .all .vw-status{margin:4px 0 0;padding:9px 0 0;border-top:1px solid var(--config-divider);font-size:13.5px;color:var(--text-soft);display:flex;flex-direction:column;gap:3px}
   .all .vw-status .ok{color:var(--fg-ok)}
   .all .vw-status .warn{color:var(--fg-warn)}
-  .all .vw-differed{margin:0 0 10px;font-size:13.5px}
-  .all .vw-differed .linkbtn{margin-left:6px}
-  .all #voice-file{display:none}
   /* Central settings cards, System and Built-in renderer (the approved card designs, draft 1 of each): a note
      under a setting, and the panels that differ in the Gestures card's status lines. */
   .all .rc-note{display:block;color:var(--text-soft);font-size:.8rem;margin-top:2px}
   .all .rc-differs{display:contents}
   .all .rc .fctl input[type=number]{width:6em;min-width:0;flex:none}
-${Qt}`, Wn = `<section id="all" class="all" hidden>
+${Qt}`, $n = `<section id="all" class="all" hidden>
   <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-overview"></a><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-backups"></a><a id="tab-logs"></a></div></div>
   ${$t}
   <div id="all-settings" hidden>
@@ -12565,21 +12821,8 @@ ${Qt}`, Wn = `<section id="all" class="all" hidden>
       <button class="cfg-more" id="system-more" type="button" aria-expanded="false"></button>
     </section>
     <!-- Before the log card: after it, WebKit's column balancing set it 18px lower than the log card. -->
-    <section class="card" id="search-card"><h2 id="search-card-title"></h2>
-      <div class="frow frow-compact"><div class="flabel"><span><label for="search-on" id="label-search"></label></span><small id="desc-search" class="fsum"></small></div><label class="fctl"><input id="search-on" type="checkbox"><span class="toggle"></span></label></div>
-      <div id="row-search-result" class="frow" hidden><p id="search-result" class="flabel muted" role="status" aria-live="polite"></p></div>
-    </section>
-    <section class="card vcard" id="voice-card" hidden><h2 id="voice-card-title"></h2>
-      <div class="frow frow-field"><div class="flabel"><span id="label-voice-words"></span><small id="desc-voice-words" class="fsum"></small></div></div>
-      <p id="voice-differed" class="notice vw-differed" role="status" hidden><span id="voice-differed-text"></span><button id="voice-dismiss" class="linkbtn" type="button"></button></p>
-      <div id="voice-chips" class="vw-chips basic-only" role="group"></div>
-      <div id="voice-list" class="vw-list adv" role="group"></div>
-      <div class="frow frow-action vw-stack vw-add adv" id="voice-add-row"><div class="flabel"><span><span class="flabel-tail"><label for="voice-add" id="label-voice-add"></label><span class="adv-mark" role="img" id="voice-add-mark"></span></span></span><small class="fsum"><span id="desc-voice-add"></span> <a id="voice-train" class="linkbtn" href="https://panel-assistant.io/go/custom-wake-words" target="_blank" rel="noopener"></a></small></div><div class="fctl"><select id="voice-add"></select><button class="pbtn" type="button" id="voice-add-button"></button><input id="voice-file" type="file" accept=".json,.tflite" multiple></div></div>
-      <div class="frow frow-compact adv" id="voice-stop-row"><div class="flabel"><span><span class="flabel-tail"><label for="voice-stop" id="label-voice-stop"></label><span class="adv-mark" role="img" id="voice-stop-mark"></span></span></span><small id="desc-voice-stop" class="fsum"></small></div><label class="fctl"><input id="voice-stop" type="checkbox"><span class="toggle"></span></label></div>
-      <p id="voice-status" class="vw-status" role="status" aria-live="polite"></p>
-      <div id="row-voice-result" class="frow" hidden><p id="voice-result" class="flabel muted" role="status" aria-live="polite"></p></div>
-      <button class="cfg-more" id="voice-more" type="button" aria-expanded="false"></button>
-    </section>
+    ${An}
+    ${Tn}
     ${_n}
     <section class="card vcard rc" id="renderer-card" hidden><h2 id="renderer-card-title"></h2>
       <div class="frow" id="renderer-row-dashboard_theme"><div class="flabel"><span><label for="renderer-theme" id="label-renderer-theme"></label></span><small id="desc-renderer-theme" class="fsum"></small><small id="renderer-ambient-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_theme" class="rc-differs"></div></div><div class="fctl"><select id="renderer-theme"></select></div></div>
@@ -12621,7 +12864,7 @@ ${Qt}`, Wn = `<section id="all" class="all" hidden>
     </section>
   </div>
   ${ot}
-</section>`, Gn = {
+</section>`, er = {
 	"tab-overview": "tabOverview",
 	"tab-settings": "tabSettings",
 	"tab-entities": "tabEntities",
@@ -12652,21 +12895,10 @@ ${Qt}`, Wn = `<section id="all" class="all" hidden>
 	"logs-empty": "logsEmpty",
 	"log-clear": "clear",
 	"label-follow": "follow",
-	"search-card-title": "searchCard",
-	"label-search": "searchLabel",
-	"desc-search": "descSearch",
+	...jn,
 	"label-all-desc": "descriptions",
 	...yn,
-	"voice-card-title": "voiceCard",
-	"label-voice-words": "voiceWords",
-	"desc-voice-words": "voiceWordsDesc",
-	"label-voice-add": "voiceAdd",
-	"desc-voice-add": "voiceAddDesc",
-	"voice-train": "voiceTrainLink",
-	"voice-add-button": "voiceAddButton",
-	"label-voice-stop": "voiceStopWord",
-	"desc-voice-stop": "voiceStopWordDesc",
-	"voice-dismiss": "voiceDismiss",
+	...En,
 	"renderer-card-title": "rendererCard",
 	"label-renderer-theme": "rendererTheme",
 	"desc-renderer-theme": "rendererThemeDesc",
@@ -12684,51 +12916,43 @@ ${Qt}`, Wn = `<section id="all" class="all" hidden>
 	"label-system-updates": "systemUpdates",
 	"desc-system-updates": "systemUpdatesDesc"
 };
-function Kn(e) {
-	return Number.isInteger(e?.revision) && typeof e.seeded == "boolean" && Array.isArray(e.wake_words) && Array.isArray(e.words) && Array.isArray(e.community) && Array.isArray(e.assist_pipelines) && !!e.pipelines && typeof e.pipelines == "object" && !!e.status && typeof e.status == "object" && Array.isArray(e.differed);
-}
-async function qn(e) {
-	let t = new Uint8Array(await e.arrayBuffer()), n = "";
-	for (let e = 0; e < t.length; e += 32768) n += String.fromCharCode(...t.subarray(e, e + 32768));
-	return btoa(n);
-}
-function Jn(e, t = 2) {
+function tr(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
-function Yn(e) {
+function nr(e) {
 	let t = new Date(e);
-	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${Jn(t.getMonth() + 1)}-${Jn(t.getDate())} ${Jn(t.getHours())}:${Jn(t.getMinutes())}:${Jn(t.getSeconds())}.${Jn(t.getMilliseconds(), 3)}`;
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${tr(t.getMonth() + 1)}-${tr(t.getDate())} ${tr(t.getHours())}:${tr(t.getMinutes())}:${tr(t.getSeconds())}.${tr(t.getMilliseconds(), 3)}`;
 }
-function Xn(e) {
-	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && Fn.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+function rr(e) {
+	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && Kn.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
 }
-function Zn(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(Xn).map((e) => ({
+function ir(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(rr).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
-	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, Mn);
+	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, Un);
 }
-function Qn(e) {
+function ar(e) {
 	return e.source === "app" && (e.tag === "webview/console" || e.tag === "chromium" && e.message.startsWith("[INFO:CONSOLE"));
 }
-function $n(e, t) {
-	return t ? t === "console" ? Qn(e) : e.source === t && !(t === "app" && Qn(e)) : !0;
+function or(e, t) {
+	return t ? t === "console" ? ar(e) : e.source === t && !(t === "app" && ar(e)) : !0;
 }
-function er(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+function sr(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
 	let a = i.trim().toLowerCase();
-	return e.filter((e) => (!t || e.entry_id === t) && $n(e, n) && e.priority >= r && (!a || [
+	return e.filter((e) => (!t || e.entry_id === t) && or(e, n) && e.priority >= r && (!a || [
 		e.panel,
 		e.tag,
 		e.message
 	].some((e) => e.toLowerCase().includes(a))));
 }
-var tr = class {
+var cr = class {
 	#e;
 	#t;
 	#n;
-	#r = jn;
+	#r = Hn;
 	#i = !1;
 	#a;
 	#o = null;
@@ -12758,37 +12982,28 @@ var tr = class {
 	#T = null;
 	#E;
 	#D = null;
-	#O = null;
-	#k = !1;
-	#A = null;
-	#j;
-	#M = null;
-	#N = null;
-	#P = -1;
-	#F = !1;
-	#I = !1;
-	#L = null;
-	#R = [];
-	#z = null;
-	#B = [];
-	#V;
-	#H;
-	#U;
-	#W = (e) => this.#t.querySelector(`#${e}`);
+	#O;
+	#k;
+	#A;
+	#j = null;
+	#M;
+	#N;
+	#P;
+	#F = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
 		this.#t = e, this.#n = t, this.#a = new on(e, {
 			hass: () => t.hass(),
 			openPanel: (e) => t.openPanel(e)
 		}), this.#C = new Nt(e, t), this.#e = new Je(e, t), this.#w = new je(e, t);
 		for (let t of e.querySelectorAll?.(".cards") ?? []) cn(t);
-		for (let e of An) {
-			let t = this.#W(`tab-${e}`);
-			t.setAttribute("href", Hn(e)), t.addEventListener("click", (t) => this.#K(t, e));
+		for (let e of Vn) {
+			let t = this.#F(`tab-${e}`);
+			t.setAttribute("href", Zn(e)), t.addEventListener("click", (t) => this.#L(t, e));
 		}
 		this.#E = un({
-			bar: this.#W("all-topbar"),
-			nav: this.#W("all-tabs"),
-			burger: this.#W("all-menu"),
+			bar: this.#F("all-topbar"),
+			nav: this.#F("all-tabs"),
+			burger: this.#F("all-menu"),
 			doc: document
 		});
 		let n;
@@ -12797,10 +13012,10 @@ var tr = class {
 				this.#i && this.#E.fit();
 			}, 120);
 		});
-		let r = this.#W("logs-note-link");
-		r.setAttribute("href", Hn("settings")), r.addEventListener("click", (e) => this.#K(e, "settings"));
-		let i = this.#W("log-help"), a = this.#W("log-help-button");
-		a.addEventListener("click", () => pn(i, a, a.getAttribute("aria-expanded") !== "true")), this.#W("log-help-close").addEventListener("click", () => pn(i, a, !1)), i.addEventListener("keydown", (e) => {
+		let r = this.#F("logs-note-link");
+		r.setAttribute("href", Zn("settings")), r.addEventListener("click", (e) => this.#L(e, "settings"));
+		let i = this.#F("log-help"), a = this.#F("log-help-button");
+		a.addEventListener("click", () => pn(i, a, a.getAttribute("aria-expanded") !== "true")), this.#F("log-help-close").addEventListener("click", () => pn(i, a, !1)), i.addEventListener("keydown", (e) => {
 			e?.key === "Escape" && pn(i, a, !1);
 		});
 		let o = {
@@ -12809,8 +13024,8 @@ var tr = class {
 			active: () => this.#i,
 			render: () => this.render()
 		};
-		this.#j = new xn(e, o), this.#V = new Cn(e, o, On), this.#H = new Cn(e, o, En), this.#U = new kn(e, o);
-		let s = this.#W("all-desc");
+		this.#A = new Mn(e, o), this.#k = new kn(e, o), this.#O = new xn(e, o), this.#M = new Pn(e, o, zn), this.#N = new Pn(e, o, Ln), this.#P = new Bn(e, o);
+		let s = this.#F("all-desc");
 		s.checked = t.descriptions?.() !== !1, s.addEventListener("change", () => {
 			t.setDescriptions?.(s.checked === !0), this.render();
 		});
@@ -12822,54 +13037,43 @@ var tr = class {
 			"log-app-level",
 			"log-system-level"
 		]) {
-			let t = this.#W(e);
+			let t = this.#F(e);
 			t.addEventListener("input", () => {
 				this.#s = !0, this.#S++;
 			}), t.addEventListener("change", () => {
-				this.#s = !0, this.#S++, this.#se();
+				this.#s = !0, this.#S++, this.#U();
 			});
 		}
-		this.#W("search-on").addEventListener("change", () => this.#ce()), this.#W("voice-more").addEventListener("click", () => {
-			this.#F = !this.#F, this.render();
-		}), this.#W("voice-dismiss").addEventListener("click", () => this.#Z({ type: "panel_assistant/voice/dismiss" })), this.#W("voice-stop").addEventListener("change", () => this.#Z({
-			type: "panel_assistant/voice/set",
-			stop_word: this.#W("voice-stop").checked === !0
-		})), this.#W("voice-add-button").addEventListener("click", () => {
-			let e = this.#W("voice-add").value;
-			e === "import" ? this.#W("voice-file").click() : e && this.#Z({
-				type: "panel_assistant/voice/add",
-				wake_word: e
-			}, "voiceAdding");
-		}), this.#W("voice-file").addEventListener("change", (e) => this.#$(e?.target?.files ?? this.#W("voice-file").files)), this.#W("log-filter").addEventListener("input", (e) => {
-			this.#p.text = String(e?.target?.value ?? this.#W("log-filter").value ?? ""), this.render();
+		this.#F("log-filter").addEventListener("input", (e) => {
+			this.#p.text = String(e?.target?.value ?? this.#F("log-filter").value ?? ""), this.render();
 		});
-		let c = this.#W("log-follow");
+		let c = this.#F("log-follow");
 		c.checked = !0, c.addEventListener("change", () => {
-			this.#m = c.checked === !0, this.#m && this.#ue(0);
-		}), this.#W("log-list").addEventListener("scroll", () => {
-			let e = this.#W("log-list").scrollTop, t = this.#h;
+			this.#m = c.checked === !0, this.#m && this.#G(0);
+		}), this.#F("log-list").addEventListener("scroll", () => {
+			let e = this.#F("log-list").scrollTop, t = this.#h;
 			if (this.#h = null, e === t) return;
-			let n = e < Pn;
+			let n = e < Gn;
 			n !== this.#m && (this.#m = n, c.checked = n);
-		}), this.#W("log-pause").addEventListener("click", () => {
+		}), this.#F("log-pause").addEventListener("click", () => {
 			this.#_ = this.#_ ? null : this.#d, this.render();
-		}), this.#W("log-clear").addEventListener("click", () => {
+		}), this.#F("log-clear").addEventListener("click", () => {
 			this.#b = this.#y, this.#d = [], this.#_ &&= [], this.render();
 		});
 		for (let [e, t] of [
 			["log-panel", "panel"],
 			["log-source", "source"],
 			["log-priority", "priority"]
-		]) this.#W(e).addEventListener("change", (n) => {
-			let r = n?.target?.value ?? this.#W(e).value;
+		]) this.#F(e).addEventListener("change", (n) => {
+			let r = n?.target?.value ?? this.#F(e).value;
 			this.#p[t] = t === "priority" ? Number(r) || 2 : r, this.render();
 		});
 	}
-	get #G() {
+	get #I() {
 		return u("allPanels", this.#n.hass()?.language);
 	}
 	choosePanel(e) {
-		this.#p.panel = e, this.#g = e, this.#x = "", this.#i && this.#ne();
+		this.#p.panel = e, this.#g = e, this.#x = "", this.#i && this.#R();
 	}
 	get tab() {
 		return this.#r;
@@ -12880,23 +13084,23 @@ var tr = class {
 	get records() {
 		return this.#d;
 	}
-	#K(e, t) {
+	#L(e, t) {
 		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#n.choose(t));
 	}
 	show(e) {
 		let t = this.#r;
-		this.#r = An.includes(e) ? e : jn;
+		this.#r = Vn.includes(e) ? e : Hn;
 		let n = !this.#i;
-		this.#i = !0, this.#W("all-desc").checked = this.#n.descriptions?.() !== !1, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#re(), this.render();
+		this.#i = !0, this.#F("all-desc").checked = this.#n.descriptions?.() !== !1, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#z(), this.render();
 	}
 	hide() {
-		this.#i = !1, this.#D = null, this.#C.hide(), this.#e.hide(), this.#w.hide(), this.#a.hide(), this.#ie(!0), this.render();
+		this.#i = !1, this.#D = null, this.#C.hide(), this.#e.hide(), this.#w.hide(), this.#a.hide(), this.#B(!0), this.render();
 	}
 	reconnected() {
-		this.#ie(!1), this.#C.reconnected(), this.#a.reconnected(), this.#re(), this.#i && this.load();
+		this.#B(!1), this.#C.reconnected(), this.#a.reconnected(), this.#z(), this.#i && this.load();
 	}
 	async load() {
-		this.#i && this.#n.hass()?.callWS && (this.#r === "profiles" ? await this.#e.load() : this.#r === "backups" ? await this.#w.load() : (this.#r === "settings" && (this.#j.load(), this.#J(), this.#V.load(), this.#U.load(), this.#H.load(), await this.#q()), await this.#ne()));
+		this.#i && this.#n.hass()?.callWS && (this.#r === "profiles" ? await this.#e.load() : this.#r === "backups" ? await this.#w.load() : (this.#r === "settings" && (this.#O.load(), this.#k.load(), this.#M.load(), this.#P.load(), this.#N.load(), await this.#A.load()), await this.#R()));
 	}
 	panels(e) {
 		this.#e.panels(e);
@@ -12904,223 +13108,35 @@ var tr = class {
 			e?.entry_id,
 			e?.state,
 			e?.title
-		])), n = this.#M !== null && t !== this.#M;
-		if (this.#M = t, !this.#i) return;
+		])), n = this.#j !== null && t !== this.#j;
+		if (this.#j = t, !this.#i) return;
 		let r = JSON.stringify((Array.isArray(e) ? e : []).map((e) => [e?.entry_id, e?.title]));
 		if (r !== this.#T) {
 			let e = this.#T === null;
 			this.#T = r, !e && this.#r === "backups" && this.#w.load();
 		}
-		(this.#r === "settings" || this.#r === "logs") && this.#ne(), this.#r === "settings" && n && (this.#j.load(), this.#J(), this.#V.load(), this.#U.load(), this.#H.load());
+		(this.#r === "settings" || this.#r === "logs") && this.#R(), this.#r === "settings" && n && (this.#O.load(), this.#k.load(), this.#M.load(), this.#P.load(), this.#N.load());
 	}
 	changed(e) {
-		this.#i && (e === "logs" && (this.#r === "settings" || this.#r === "logs") ? this.#ne() : e === "search" && this.#r === "settings" ? this.#q() : e === "gestures" && this.#r === "settings" ? this.#j.load() : e === "voice" && this.#r === "settings" ? this.#J() : e === "renderer" && this.#r === "settings" ? this.#H.load() : e === "system" && this.#r === "settings" ? (this.#V.load(), this.#U.load()) : e === "profiles" && this.#r === "profiles" ? this.#e.changed() : e === "backups" && this.#r === "backups" && this.#w.load());
+		this.#i && (e === "logs" && (this.#r === "settings" || this.#r === "logs") ? this.#R() : e === "search" && this.#r === "settings" ? this.#A.load() : e === "gestures" && this.#r === "settings" ? this.#O.load() : e === "voice" && this.#r === "settings" ? this.#k.load() : e === "renderer" && this.#r === "settings" ? this.#N.load() : e === "system" && this.#r === "settings" ? (this.#M.load(), this.#P.load()) : e === "profiles" && this.#r === "profiles" ? this.#e.changed() : e === "backups" && this.#r === "backups" && this.#w.load());
 	}
-	async #q() {
-		try {
-			let e = await this.#n.hass().callWS({ type: "panel_assistant/known_panel_search" });
-			this.#i && typeof e?.enabled == "boolean" && (this.#O = e, this.#k || (this.#W("search-on").checked = e.enabled));
-		} catch {}
-		this.render();
-	}
-	async #J() {
-		try {
-			let e = await this.#n.hass().callWS({ type: "panel_assistant/voice" });
-			this.#i && this.#Y(e);
-		} catch {}
-		this.render();
-	}
-	#Y(e) {
-		!Kn(e) || e.revision < this.#P || (this.#P = e.revision, this.#z = e, this.#N = {
-			...e,
-			wake_words: this.#X(e.wake_words, this.#B)
-		});
-	}
-	#X(e, t) {
-		let n = new Set(e);
-		for (let { word: e, on: r } of t) r ? n.add(e) : n.delete(e);
-		let r = (this.#z?.words ?? []).map((e) => e.id), i = (e) => r.includes(e) ? r.indexOf(e) : r.length;
-		return [...n].sort((e, t) => i(e) - i(t));
-	}
-	#Z(e, t = "saving") {
-		this.#R.push([e, t]), this.#Q();
-	}
-	async #Q() {
-		let e = this.#n.hass();
-		if (!(this.#I || !e?.callWS)) {
-			for (this.#I = !0; this.#R.length;) {
-				let [t, n] = this.#R.shift();
-				this.#L = {
-					kind: "busy",
-					key: n
-				}, this.render();
-				try {
-					let n = await e.callWS(t);
-					this.#B = this.#B.filter((e) => e.message !== t), this.#Y(n), this.#L = t.type.endsWith("/dismiss") ? null : {
-						kind: "ok",
-						key: "voiceSaved"
-					};
-				} catch (e) {
-					this.#L = {
-						kind: "error",
-						key: Bn[e?.code] ?? "errorFailed",
-						reason: String(e?.message ?? "")
-					};
-					let n = this.#L;
-					this.#B = this.#B.filter((e) => e.message !== t), await this.#J(), this.#L = n;
-				}
-			}
-			this.#I = !1, this.render();
-		}
-	}
-	async #$(e) {
-		let t = Array.from(e ?? []), n = t.find((e) => /\.json$/i.test(e.name)), r = t.find((e) => /\.tflite$/i.test(e.name));
-		if (this.#W("voice-file").value = "", !n || !r || t.length !== 2) this.#L = {
-			kind: "error",
-			key: "voiceImportFiles"
-		}, this.render();
-		else try {
-			this.#Z({
-				type: "panel_assistant/voice/import",
-				name: n.name,
-				manifest: await n.text(),
-				model: await qn(r)
-			}, "voiceAdding");
-		} catch {
-			this.#L = {
-				kind: "error",
-				key: "errorFailed"
-			}, this.render();
-		}
-	}
-	#ee(e, t) {
-		let n = {
-			type: "panel_assistant/voice/set",
-			[t ? "enable" : "disable"]: e
-		};
-		this.#B.push({
-			word: e,
-			on: t,
-			message: n
-		}), this.#N = {
-			...this.#N,
-			wake_words: this.#X(this.#z.wake_words, this.#B)
-		}, this.#Z(n);
-	}
-	#te(e) {
-		let t = this.#N, n = this.#W("voice-card");
-		if (P(n, !t?.visible), !t) return;
-		let r = this.#n.advanced?.() === !0, i = r || this.#F;
-		N(n, "class", i ? "card vcard show-adv" : "card vcard");
-		let a = this.#W("voice-more");
-		P(a, r), N(a, "aria-expanded", String(i)), M(a, i ? e.voiceHideAdvanced : f(e.voiceShowAdvanced, { count: Vn }));
-		for (let t of ["voice-add-mark", "voice-stop-mark"]) N(this.#W(t), "aria-label", e.voiceAdvancedMark), M(this.#W(t), "◆");
-		N(this.#W("voice-chips"), "aria-label", e.voiceWords), N(this.#W("voice-list"), "aria-label", e.voiceListLabel);
-		let o = new Set(t.wake_words), s = t.words.filter((e) => typeof e?.id == "string" && typeof e.phrase == "string"), c = this.#n.hass()?.language;
-		I(this.#W("voice-chips"), s, (e) => e.id, (e) => JSON.stringify([e, o.has(e.id)]), (e) => {
-			let t = K("input", {
-				type: "checkbox",
-				id: `voice-chip-${e.id}`
-			});
-			t.checked = o.has(e.id), t.addEventListener("change", () => this.#ee(e.id, t.checked === !0));
-			let n = K("label", { class: "vw-chip" });
-			return n.append(t, K("span", {}, e.phrase)), n;
-		});
-		let l = t.assist_pipelines.filter((e) => typeof e?.id == "string" && typeof e.name == "string"), u = [{ head: !0 }, ...s];
-		I(this.#W("voice-list"), u, (e) => e.head ? "head" : e.id, (e) => JSON.stringify([
-			e,
-			o.has(e.id),
-			t.pipelines[e.id] ?? "",
-			l,
-			c
-		]), (n) => {
-			if (n.head) {
-				let t = K("div", {
-					class: "vw-hrow",
-					"aria-hidden": "true"
-				});
-				return t.append(K("span", { class: "vw-name" }, e.voiceWordHeader), K("span", {}, e.voiceStarts)), t;
-			}
-			let r = K("div", {
-				class: "vw-row",
-				id: `voice-row-${n.id}`
-			}), i = K("input", {
-				type: "checkbox",
-				id: `voice-word-${n.id}`,
-				"aria-label": f(e.voiceListenFor, { word: n.phrase })
-			});
-			i.checked = o.has(n.id), i.addEventListener("change", () => this.#ee(n.id, i.checked === !0));
-			let a = K("div", { class: "vw-name" });
-			if (a.append(K("b", {}, n.phrase)), n.source === "community" || n.source === "own") {
-				let t = K("small", {}, `${n.source === "community" ? e.voiceCommunity : e.voiceOwn} · `), r = K("button", {
-					class: "linkbtn",
-					type: "button",
-					id: `voice-remove-${n.id}`,
-					"aria-label": f(e.voiceRemoveLabel, { word: n.phrase })
-				}, e.voiceRemove);
-				r.addEventListener("click", () => this.#Z({
-					type: "panel_assistant/voice/remove",
-					wake_word: n.id
-				})), t.append(r), a.append(t);
-			}
-			let s = t.pipelines[n.id] ?? "", c = K("select", {
-				id: `voice-pipeline-${n.id}`,
-				"aria-label": f(e.voicePipelineFor, { word: n.phrase })
-			});
-			c.append(q("", e.voicePreferred), ...l.map((e) => q(e.id, e.name))), s && !l.some((e) => e.id === s) && c.append(q(s, s)), c.value = s, c.disabled = !o.has(n.id), c.addEventListener("change", () => this.#Z({
-				type: "panel_assistant/voice/set",
-				wake_word: n.id,
-				pipeline: c.value
-			}));
-			let u = K("div", { class: "vw-ctl" });
-			return u.append(c), r.append(i, a, u), r;
-		});
-		let p = this.#W("voice-add"), m = t.community.filter((e) => typeof e?.id == "string" && typeof e.phrase == "string"), h = JSON.stringify([m, c]);
-		if (p.dataset?.signature !== h) {
-			let t = p.value;
-			if (p.replaceChildren(), m.length) {
-				let t = K("optgroup", { label: e.voiceCommunity });
-				t.append(...m.map((e) => q(e.id, e.phrase))), p.append(t);
-			}
-			let n = K("optgroup", { label: e.voiceOwn });
-			n.append(q("import", e.voiceImport)), p.append(n), p.value = t, p.value ||= m[0]?.id ?? "import", p.dataset && (p.dataset.signature = h);
-		}
-		this.#I || (this.#W("voice-stop").checked = t.stop_word === !0);
-		let g = t.differed.filter((e) => typeof e?.panel == "string");
-		P(this.#W("voice-differed"), g.length === 0);
-		let _ = g.map((t) => {
-			let n = [];
-			return t.gains?.length && n.push(f(e.voiceDifferedAdds, { words: t.gains.join(", ") })), t.loses?.length && n.push(f(e.voiceDifferedDrops, { words: t.loses.join(", ") })), `${t.panel} (${n.join("; ")})`;
-		});
-		M(this.#W("voice-differed-text"), g.length ? `${e.voiceDiffered} ${_.join(", ")}.` : "");
-		let v = t.status, y = [];
-		t.seeded ? Array.isArray(v.following) && v.following.length && y.push(["ok", d(e, "voiceFollowing", "voiceFollowing", v.following.length, { count: v.following.length })]) : y.push(["", e.voiceUnseeded]);
-		for (let t of Array.isArray(v.installing) ? v.installing : []) typeof t?.panel == "string" && Array.isArray(t.words) && y.push(["warn", f(e.voiceInstalling, {
-			words: t.words.join(", "),
-			panel: t.panel
-		})]);
-		for (let t of Array.isArray(v.cannot_follow) ? v.cannot_follow : []) typeof t == "string" && y.push(["warn", f(e.voiceCannotFollow, { panel: t })]);
-		I(this.#W("voice-status"), y, (e) => e.join("\n"), () => "", ([e, t]) => K("span", e ? { class: e } : {}, t)), P(this.#W("voice-status"), y.length === 0);
-		let b = this.#W("voice-result");
-		M(b, this.#L ? f(e[this.#L.key] ?? "", { reason: this.#L.reason ?? "" }) : ""), P(this.#W("row-voice-result"), !this.#L), N(b, "data-kind", this.#L ? this.#L.kind : null);
-	}
-	async #ne() {
+	async #R() {
 		let e = this.#g;
 		try {
 			let t = await this.#n.hass().callWS({ type: "panel_assistant/fleet_log_policy" });
 			if (!this.#i || !t?.policy || !Array.isArray(t.panels)) return;
-			this.#o = t, e !== null && e === this.#g && (this.#g = null, this.#x = ""), !this.#s && !this.#c && this.#ae(t.policy);
+			this.#o = t, e !== null && e === this.#g && (this.#g = null, this.#x = ""), !this.#s && !this.#c && this.#V(t.policy);
 		} catch {}
 		this.render();
 	}
-	#re() {
+	#z() {
 		let e = this.#n.hass();
 		if (!(this.#i && this.#r === "logs" && e?.connection?.subscribeMessage)) {
-			this.#ie(!0);
+			this.#B(!0);
 			return;
 		}
 		if (this.#f?.connection === e.connection) return;
-		this.#ie(!0);
+		this.#B(!0);
 		let t = {
 			connection: e.connection,
 			unsubscribe: null
@@ -13129,32 +13145,32 @@ var tr = class {
 			if (this.#f !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
 			let n = typeof e.epoch == "string" ? e.epoch : null;
 			n !== this.#v && (this.#v = n, this.#y = 0, this.#b = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(Xn).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#y = Math.max(this.#y, e.sequence), this.#b === null || e.sequence > this.#b));
-			if (e.kind === "backlog") this.#d = Zn([], r, !0);
-			else if (e.kind === "records") this.#d = Zn(this.#d, r);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(rr).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#y = Math.max(this.#y, e.sequence), this.#b === null || e.sequence > this.#b));
+			if (e.kind === "backlog") this.#d = ir([], r, !0);
+			else if (e.kind === "records") this.#d = ir(this.#d, r);
 			else return;
 			this.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
 			this.#f === t && (this.#f = null);
 		});
 	}
-	#ie(e) {
+	#B(e) {
 		let t = this.#f;
 		this.#f = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#ae(e) {
-		this.#oe(), this.#W("log-destination").value = e.destination, this.#W("log-host").value = e.host ?? "", this.#W("log-port").value = String(e.port ?? 514), this.#W("log-also").checked = e.also_home_assistant === !0, this.#W("log-app-level").value = String(e.app_level), this.#W("log-system-level").value = String(e.system_level);
+	#V(e) {
+		this.#H(), this.#F("log-destination").value = e.destination, this.#F("log-host").value = e.host ?? "", this.#F("log-port").value = String(e.port ?? 514), this.#F("log-also").checked = e.also_home_assistant === !0, this.#F("log-app-level").value = String(e.app_level), this.#F("log-system-level").value = String(e.system_level);
 	}
-	#oe() {
-		let e = this.#G, t = JSON.stringify([
+	#H() {
+		let e = this.#I, t = JSON.stringify([
 			e,
 			this.#o?.saved ?? [],
 			this.#o?.panels?.map((e) => [e.entry_id, e.title]) ?? []
 		]);
 		if (t === this.#x) return;
 		this.#x = t;
-		let n = Fn.map((t) => [String(t), e[Ln[t]]]);
-		fn(this.#W("log-destination"), [
+		let n = Kn.map((t) => [String(t), e[Jn[t]]]);
+		fn(this.#F("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -13165,24 +13181,24 @@ var tr = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), fn(this.#W("log-app-level"), n), fn(this.#W("log-system-level"), [["0", e.levelOff], ...n]), fn(this.#W("log-source"), [
+		]), fn(this.#F("log-app-level"), n), fn(this.#F("log-system-level"), [["0", e.levelOff], ...n]), fn(this.#F("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem],
 			["console", e.sourceConsole]
-		]), fn(this.#W("log-priority"), n), this.#W("log-priority").value = String(this.#p.priority);
+		]), fn(this.#F("log-priority"), n), this.#F("log-priority").value = String(this.#p.priority);
 		let r = this.#o?.panels ?? [];
-		this.#o && this.#p.panel && this.#p.panel !== this.#g && !r.some((e) => e.entry_id === this.#p.panel) && (this.#p.panel = ""), fn(this.#W("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#W("log-panel").value = this.#p.panel;
+		this.#o && this.#p.panel && this.#p.panel !== this.#g && !r.some((e) => e.entry_id === this.#p.panel) && (this.#p.panel = ""), fn(this.#F("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#F("log-panel").value = this.#p.panel;
 	}
-	async #se() {
+	async #U() {
 		let e = this.#n.hass();
 		if (!e?.callWS) return;
 		if (this.#c) {
 			this.#l = !0;
 			return;
 		}
-		let t = this.#W("log-destination").value;
-		if (Rn.has(t) && !this.#W("log-host").value.trim()) {
+		let t = this.#F("log-destination").value;
+		if (Yn.has(t) && !this.#F("log-host").value.trim()) {
 			this.#u = {
 				kind: "error",
 				key: "errorHost"
@@ -13198,54 +13214,28 @@ var tr = class {
 		let r = {
 			type: "panel_assistant/fleet_log_policy/set",
 			destination: t,
-			app_level: Number(this.#W("log-app-level").value),
-			system_level: Number(this.#W("log-system-level").value),
-			also_home_assistant: this.#W("log-also").checked === !0
+			app_level: Number(this.#F("log-app-level").value),
+			system_level: Number(this.#F("log-system-level").value),
+			also_home_assistant: this.#F("log-also").checked === !0
 		};
-		Rn.has(t) && (r.host = this.#W("log-host").value, r.port = Number(this.#W("log-port").value) || 514);
+		Yn.has(t) && (r.host = this.#F("log-host").value, r.port = Number(this.#F("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
-			this.#o = t, this.#S === n && (this.#s = !1, this.#ae(t.policy)), this.#u = {
+			this.#o = t, this.#S === n && (this.#s = !1, this.#V(t.policy)), this.#u = {
 				kind: "ok",
 				key: "saved"
 			};
 		} catch (e) {
 			this.#u = {
 				kind: "error",
-				key: zn[e?.code] ?? "errorFailed"
+				key: Xn[e?.code] ?? "errorFailed"
 			};
 		} finally {
 			this.#c = !1;
 		}
-		this.#l ? (this.#l = !1, this.#se()) : this.render();
+		this.#l ? (this.#l = !1, this.#U()) : this.render();
 	}
-	async #ce() {
-		let e = this.#n.hass();
-		if (!(!e?.callWS || this.#k)) {
-			this.#k = !0, this.#A = {
-				kind: "busy",
-				key: "saving"
-			}, this.render();
-			try {
-				this.#O = await e.callWS({
-					type: "panel_assistant/known_panel_search/set",
-					enabled: this.#W("search-on").checked === !0
-				}), this.#A = {
-					kind: "ok",
-					key: "searchSaved"
-				};
-			} catch {
-				this.#A = {
-					kind: "error",
-					key: "errorFailed"
-				};
-			} finally {
-				this.#k = !1;
-			}
-			this.#O && (this.#W("search-on").checked = this.#O.enabled === !0), this.render();
-		}
-	}
-	#le() {
+	#W() {
 		let e = this.#o?.panels;
 		if (!e) return null;
 		if (this.#o.policy?.destination === "none") return {
@@ -13265,35 +13255,33 @@ var tr = class {
 		} : null;
 	}
 	render() {
-		let e = this.#t, t = this.#G;
+		let e = this.#t, t = this.#I;
 		P(e.querySelector("#all"), !this.#i);
-		for (let [e, n] of Object.entries(Gn)) M(this.#W(e), t[n]);
-		N(this.#W("log-help-button"), "aria-label", t.logsHelp), N(this.#W("log-help-close"), "aria-label", t.close), N(this.#W("all-menu"), "aria-label", t.menu), M(this.#W("all-menu"), "☰"), M(this.#W("log-help-close"), "×");
-		for (let e of An) {
-			let t = this.#W(`tab-${e}`);
+		for (let [e, n] of Object.entries(er)) M(this.#F(e), t[n]);
+		N(this.#F("log-help-button"), "aria-label", t.logsHelp), N(this.#F("log-help-close"), "aria-label", t.close), N(this.#F("all-menu"), "aria-label", t.menu), M(this.#F("all-menu"), "☰"), M(this.#F("log-help-close"), "×");
+		for (let e of Vn) {
+			let t = this.#F(`tab-${e}`);
 			N(t, "class", e === this.#r ? "active" : null), N(t, "aria-current", e === this.#r ? "page" : null);
 		}
-		let n = An.map((e) => t[Gn[`tab-${e}`]]).join("\n");
-		if (this.#i && n !== this.#D && this.#E.fit() && (this.#D = n), P(this.#W("all-settings"), this.#r !== "settings"), P(this.#W("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#C.show() : this.#C.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#w.show() : this.#w.hide(), this.#i && this.#r === "overview" ? this.#a.show() : this.#a.hide(), !this.#i) return;
-		this.#oe();
-		let r = this.#W("log-destination").value;
-		P(this.#W("row-host"), !Rn.has(r)), P(this.#W("row-port"), !Rn.has(r)), P(this.#W("row-also"), !Rn.has(r) && !r.startsWith("saved:"));
-		let i = this.#W("log-result");
-		M(i, this.#u ? t[this.#u.key] : ""), P(this.#W("row-result"), !this.#u), N(i, "data-kind", this.#u ? this.#u.kind : null), P(this.#W("search-card"), !this.#O), N(this.#W("all-settings-cards"), "class", this.#W("all-desc").checked === !1 ? "cards cfg-nosum" : "cards"), this.#j.render(t), this.#te(t), this.#V.render(t), this.#U.render(t), this.#H.render(t);
-		let a = this.#W("search-result");
-		M(a, this.#A ? t[this.#A.key] : ""), P(this.#W("row-search-result"), !this.#A), N(a, "data-kind", this.#A ? this.#A.kind : null);
-		let o = this.#le();
-		P(this.#W("logs-note"), !o), M(this.#W("logs-note-text"), o ? f(t[o.key], { panel: o.panel ?? "" }) : ""), P(this.#W("logs-note-link"), !o?.settings);
-		let s = this.#W("log-pause");
-		M(s, this.#_ ? t.resume : t.pause), N(s, "class", this.#_ ? "pbtn on" : "pbtn"), N(s, "aria-pressed", String(!!this.#_)), N(this.#W("log-filter"), "placeholder", t.filterText), N(this.#W("log-filter"), "aria-label", t.filterText);
-		let c = er(this.#_ ?? this.#d, this.#p).slice(0, Nn), l = this.#W("log-list"), u = this.#m ? null : nr(l);
-		I(l, c, (e) => e, () => "", (e) => {
+		let n = Vn.map((e) => t[er[`tab-${e}`]]).join("\n");
+		if (this.#i && n !== this.#D && this.#E.fit() && (this.#D = n), P(this.#F("all-settings"), this.#r !== "settings"), P(this.#F("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#C.show() : this.#C.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#w.show() : this.#w.hide(), this.#i && this.#r === "overview" ? this.#a.show() : this.#a.hide(), !this.#i) return;
+		this.#H();
+		let r = this.#F("log-destination").value;
+		P(this.#F("row-host"), !Yn.has(r)), P(this.#F("row-port"), !Yn.has(r)), P(this.#F("row-also"), !Yn.has(r) && !r.startsWith("saved:"));
+		let i = this.#F("log-result");
+		M(i, this.#u ? t[this.#u.key] : ""), P(this.#F("row-result"), !this.#u), N(i, "data-kind", this.#u ? this.#u.kind : null), N(this.#F("all-settings-cards"), "class", this.#F("all-desc").checked === !1 ? "cards cfg-nosum" : "cards"), this.#O.render(t), this.#k.render(t), this.#M.render(t), this.#P.render(t), this.#N.render(t), this.#A.render(t);
+		let a = this.#W();
+		P(this.#F("logs-note"), !a), M(this.#F("logs-note-text"), a ? f(t[a.key], { panel: a.panel ?? "" }) : ""), P(this.#F("logs-note-link"), !a?.settings);
+		let o = this.#F("log-pause");
+		M(o, this.#_ ? t.resume : t.pause), N(o, "class", this.#_ ? "pbtn on" : "pbtn"), N(o, "aria-pressed", String(!!this.#_)), N(this.#F("log-filter"), "placeholder", t.filterText), N(this.#F("log-filter"), "aria-label", t.filterText);
+		let s = sr(this.#_ ?? this.#d, this.#p).slice(0, Wn), c = this.#F("log-list"), l = this.#m ? null : lr(c);
+		I(c, s, (e) => e, () => "", (e) => {
 			let t = document.createElement("div");
-			t.setAttribute("class", `lg-line lg-${In[e.priority]}`);
+			t.setAttribute("class", `lg-line lg-${qn[e.priority]}`);
 			let n = [
-				["lg-meta", Yn(e.timestamp)],
+				["lg-meta", nr(e.timestamp)],
 				["lg-panel", e.panel],
-				["lg-meta", `${e.source} ${In[e.priority]}/${e.tag}(${e.pid})`],
+				["lg-meta", `${e.source} ${qn[e.priority]}/${e.tag}(${e.pid})`],
 				["lg-msg", e.message]
 			];
 			for (let [e, r] of n) {
@@ -13301,14 +13289,14 @@ var tr = class {
 				n.setAttribute("class", e), n.textContent = r, t.append(n);
 			}
 			return t;
-		}), P(l, c.length === 0), P(this.#W("logs-empty"), c.length !== 0), this.#m ? this.#ue(0) : u && Array.from(l.children).includes(u.row) && this.#ue(u.row.offsetTop - u.offset);
+		}), P(c, s.length === 0), P(this.#F("logs-empty"), s.length !== 0), this.#m ? this.#G(0) : l && Array.from(c.children).includes(l.row) && this.#G(l.row.offsetTop - l.offset);
 	}
-	#ue(e) {
-		let t = this.#W("log-list");
+	#G(e) {
+		let t = this.#F("log-list");
 		t.scrollTop !== e && (this.#h = e, t.scrollTop = e, this.#h !== null && (this.#h = t.scrollTop));
 	}
 };
-function nr(e) {
+function lr(e) {
 	let t = e.scrollTop;
 	for (let n of e.children) if (n.offsetTop + n.offsetHeight > t) return {
 		row: n,
@@ -13317,18 +13305,18 @@ function nr(e) {
 	return null;
 }
 // src/feedback.mjs
-var rr = [
+var ur = [
 	["model", "feedbackModel"],
 	["app", "feedbackApp"],
 	["pa", "feedbackIntegration"]
-], ir = `
+], dr = `
   <section id="feedback-form" aria-labelledby="feedback-heading" hidden>
     <h2 id="feedback-heading" data-message="feedback"></h2>
     <label for="feedback-text" data-message="feedbackPrompt"></label>
     <textarea id="feedback-text" maxlength="4000" rows="5" aria-describedby="feedback-note"></textarea>
     <p id="feedback-note" data-message="feedbackNote"></p>
     <p id="feedback-picker" data-message="feedbackPicker" hidden></p>
-    ${rr.map(([e, t]) => `<label id="feedback-${e}-row">
+    ${ur.map(([e, t]) => `<label id="feedback-${e}-row">
       <input type="checkbox" id="feedback-${e}"><span data-message="${t}"></span><strong id="feedback-${e}-value"></strong>
     </label>`).join("")}
     <p id="feedback-status" role="status"></p>
@@ -13336,15 +13324,15 @@ var rr = [
       <button id="feedback-close" class="report-button" type="button" data-message="reportClose"></button>
       <button id="feedback-send" class="report-button" type="button" data-message="reportSend"></button>
     </div>
-  </section>`, ar = "\n  #feedback-form{box-sizing:border-box;flex:1;overflow:auto;background:var(--bg);color:var(--text);padding:16px max(16px,calc(50% - 264px));overflow-wrap:anywhere}\n  #feedback-heading{margin:0 0 12px;font-size:1.3rem}\n  #feedback-text{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px;resize:vertical}\n  #feedback-form label{min-height:36px;flex-wrap:wrap}\n  #feedback-form input{accent-color:var(--primary-color)}\n  #feedback-form p{line-height:1.5}\n  #feedback-send{background:var(--primary);color:var(--primary-text)}\n  #feedback-form:not([hidden])~*{display:none!important}";
-function or(e, t, n) {
+  </section>`, fr = "\n  #feedback-form{box-sizing:border-box;flex:1;overflow:auto;background:var(--bg);color:var(--text);padding:16px max(16px,calc(50% - 264px));overflow-wrap:anywhere}\n  #feedback-heading{margin:0 0 12px;font-size:1.3rem}\n  #feedback-text{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px;resize:vertical}\n  #feedback-form label{min-height:36px;flex-wrap:wrap}\n  #feedback-form input{accent-color:var(--primary-color)}\n  #feedback-form p{line-height:1.5}\n  #feedback-send{background:var(--primary);color:var(--primary-text)}\n  #feedback-form:not([hidden])~*{display:none!important}";
+function pr(e, t, n) {
 	let r = (t) => e.querySelector(`#feedback-${t}`), i = r("form"), a = r("text"), o = r("send"), s = r("close"), c = r("status"), l = e.querySelector("#feedback"), u, d, p;
 	function m() {
 		u = null, i.hidden = !0, l.setAttribute("aria-expanded", "false"), a.value = c.textContent = "", h(!1);
 	}
 	function h(e) {
 		s.disabled = e, a.disabled = e || !!u?.sent;
-		for (let [e] of rr) r(e).disabled = a.disabled;
+		for (let [e] of ur) r(e).disabled = a.disabled;
 	}
 	function g(e, t) {
 		d = e, p = t, _();
@@ -13357,7 +13345,7 @@ function or(e, t, n) {
 			pa: b(t.panel?.config, t.hass.language)
 		};
 		r("picker").hidden = !!d || !p;
-		for (let [e] of rr) {
+		for (let [e] of ur) {
 			let t = n[e];
 			r(e + "-row").hidden = !t, r(e + "-value").textContent = t ?? "";
 		}
@@ -13366,7 +13354,7 @@ function or(e, t, n) {
 		if (u) a.focus();
 		else {
 			u = {}, l.setAttribute("aria-expanded", "true"), i.hidden = !1;
-			for (let [e] of rr) r(e).checked = !0;
+			for (let [e] of ur) r(e).checked = !0;
 			_(), o.disabled = !0, o.hidden = !1, a.focus();
 		}
 	}
@@ -13402,8 +13390,8 @@ function or(e, t, n) {
 	};
 }
 // src/sidebar-panel.mjs
-var sr = "https://github.com/panel-assistant/ha-integration", cr = "panel_assistant_setup_feedback", lr = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", ur = "panel-assistant-ui", dr = "panel-assistant-config-view", fr = "ha-paneld.configure.view.v1";
-function pr(e) {
+var mr = "https://github.com/panel-assistant/ha-integration", hr = "panel_assistant_setup_feedback", gr = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", _r = "panel-assistant-ui", vr = "panel-assistant-config-view", yr = "ha-paneld.configure.view.v1";
+function br(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -13411,22 +13399,22 @@ function pr(e) {
 		filter: e.filter ?? ""
 	};
 }
-var mr = "panel-assistant-wait", hr = "panel-assistant-ready", gr = "panel-assistant-move", _r = "panel-assistant-moves", vr = "panel-assistant-open-all", yr = /^[A-Za-z0-9_-]{1,64}$/, br = 2e3, xr = 15e4, Sr = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Cr = "/config/integrations/dashboard/add?domain=panel_assistant", wr = "/config/integrations/integration/panel_assistant", Tr = /* @__PURE__ */ new Set([
+var xr = "panel-assistant-wait", Sr = "panel-assistant-ready", Cr = "panel-assistant-move", wr = "panel-assistant-moves", Tr = "panel-assistant-open-all", Er = /^[A-Za-z0-9_-]{1,64}$/, Dr = 2e3, Or = 15e4, kr = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Ar = "/config/integrations/dashboard/add?domain=panel_assistant", jr = "/config/integrations/integration/panel_assistant", Mr = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), Er = /* @__PURE__ */ new Set([
+]), Nr = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), Dr = "panel_assistant/sidebar_updates", Or = 5e3, kr = /* @__PURE__ */ new Set([
+]), Pr = "panel_assistant/sidebar_updates", Fr = 5e3, Ir = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
-]), Ar = /* @__PURE__ */ new Map([
+]), Lr = /* @__PURE__ */ new Map([
 	["timeout", "connectionTimeout"],
 	["refused", "connectionRefused"],
 	["tls", "connectionTls"],
@@ -13436,21 +13424,21 @@ var mr = "panel-assistant-wait", hr = "panel-assistant-ready", gr = "panel-assis
 	["failed", "connectionFailed"],
 	["answered", "connectionAnswered"]
 ]);
-function jr(e) {
-	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && Ar.has(e.outcome) ? {
+function Rr(e) {
+	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && Lr.has(e.outcome) ? {
 		address: e.address,
 		outcome: e.outcome
 	} : null;
 }
-function Mr(e) {
+function zr(e) {
 	if (typeof e?.live_session == "boolean") return {
 		live_session: e.live_session,
 		last_success: typeof e.last_success == "string" && Number.isFinite(Date.parse(e.last_success)) ? e.last_success : null,
-		attempt: jr(e.attempt),
-		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(jr).filter(Boolean) : []
+		attempt: Rr(e.attempt),
+		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(Rr).filter(Boolean) : []
 	};
 }
-function Nr(e, t, n) {
+function Br(e, t, n) {
 	let r = Math.max(0, Math.floor((Date.now() - e) / 1e3)), [i, o] = [
 		[86400, "connectionDays"],
 		[3600, "connectionHours"],
@@ -13459,13 +13447,13 @@ function Nr(e, t, n) {
 	].find(([e]) => r >= e) ?? [1, "connectionSeconds"], s = new Intl.NumberFormat(a(n)).format(Math.floor(r / i));
 	return f(t[o], { count: s });
 }
-function Pr(e) {
+function Vr(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Tr.has(e.state) || e.state === "restarting" && !Er.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Mr.has(e.state) || e.state === "restarting" && !Nr.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
 		t.add(e.entry_id);
-		let n = Mr(e.connection), r = e.setup_feedback, i = typeof r?.discussion == "string" && r.discussion.startsWith(sr + "/discussions/new?") && typeof r.report == "string" && r.report.startsWith(sr + "/issues/new?");
+		let n = zr(e.connection), r = e.setup_feedback, i = typeof r?.discussion == "string" && r.discussion.startsWith(mr + "/discussions/new?") && typeof r.report == "string" && r.report.startsWith(mr + "/issues/new?");
 		return {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -13478,20 +13466,20 @@ function Pr(e) {
 		};
 	});
 }
-function Fr(e) {
+function Hr(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var Ir = /* @__PURE__ */ new Set([
+var Ur = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"install",
 	"entities"
 ]);
-function Lr(e) {
+function Wr(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
-		suffix: An.includes(n) ? n : ""
+		suffix: Vn.includes(n) ? n : ""
 	} : t && n === "profiles" ? {
 		entryId: "all",
 		suffix: n,
@@ -13501,7 +13489,7 @@ function Lr(e) {
 		suffix: n,
 		replace: !0,
 		panel: t
-	} : Ir.has(n) ? {
+	} : Ur.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -13509,14 +13497,14 @@ function Lr(e) {
 		suffix: ""
 	};
 }
-function Rr(e, t = "en") {
+function Gr(e, t = "en") {
 	return f(u("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-var zr = 0, Br = () => `panel-assistant-${++zr}`, Vr = (e, t, n) => `${Zt(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
+var Kr = 0, qr = () => `panel-assistant-${++Kr}`, Jr = (e, t, n) => `${Zt(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
 function Y(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var Hr = class extends HTMLElement {
+var Yr = class extends HTMLElement {
 	get #e() {
 		return u("sidebar", this.#t?.language);
 	}
@@ -13542,7 +13530,7 @@ var Hr = class extends HTMLElement {
 	#b;
 	#x = () => this.#me();
 	#S;
-	#C = jn;
+	#C = Hn;
 	#w;
 	#T;
 	#E = () => this.#Q();
@@ -13550,7 +13538,7 @@ var Hr = class extends HTMLElement {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#M;
-		this.#te(() => this.#N >= n, br);
+		this.#te(() => this.#N >= n, Dr);
 	};
 	#O = /* @__PURE__ */ new Map();
 	#k = 0;
@@ -13560,41 +13548,41 @@ var Hr = class extends HTMLElement {
 	#N = 0;
 	#P() {
 		try {
-			return pr(JSON.parse(localStorage.getItem(fr))) ?? this.#j;
+			return br(JSON.parse(localStorage.getItem(yr))) ?? this.#j;
 		} catch {
 			return this.#j;
 		}
 	}
 	#F = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === dr && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === vr && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#j = pr(JSON.parse(localStorage.getItem(fr))) ?? this.#j;
+					this.#j = br(JSON.parse(localStorage.getItem(yr))) ?? this.#j;
 				} catch {}
 				this.#ae({
-					type: dr,
+					type: vr,
 					value: this.#j
 				});
 			} else {
-				let t = pr(e.data.value);
+				let t = br(e.data.value);
 				if (!t) return;
 				this.#j = t;
 				try {
-					localStorage.setItem(fr, JSON.stringify(t));
+					localStorage.setItem(yr, JSON.stringify(t));
 				} catch {}
 			}
-		} else if (n === gr && e.source && e.source === t.contentWindow) {
-			let t = this.#p, n = e.data.page, r = Ir.has(n) && yr.test(e.data.anchor ?? "") ? e.data.anchor : "";
-			if (t?.state !== "open" || !(n === "" || Ir.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
-			t.page = this.#S = n, t.anchor = r, Y(Vr(t.entryId, n, r));
-		} else n === vr && e.source && e.source === t.contentWindow && An.includes(e.data.tab) ? Y(Hn(e.data.tab)) : (n === mr || n === hr) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === hr), this.#N++, n === mr ? this.#ne() : (this.#ee(e.data.page), this.#ae({
-			type: _r,
-			opens: [vr]
+		} else if (n === Cr && e.source && e.source === t.contentWindow) {
+			let t = this.#p, n = e.data.page, r = Ur.has(n) && Er.test(e.data.anchor ?? "") ? e.data.anchor : "";
+			if (t?.state !== "open" || !(n === "" || Ur.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
+			t.page = this.#S = n, t.anchor = r, Y(Jr(t.entryId, n, r));
+		} else n === Tr && e.source && e.source === t.contentWindow && Vn.includes(e.data.tab) ? Y(Zn(e.data.tab)) : (n === xr || n === Sr) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Sr), this.#N++, n === xr ? this.#ne() : (this.#ee(e.data.page), this.#ae({
+			type: wr,
+			opens: [Tr]
 		}))), this.#ge()) : this.#se(e);
 	};
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${_(p + m + Un)}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${_(p + m + Qn)}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -13633,7 +13621,7 @@ var Hr = class extends HTMLElement {
       .state .title{font-size:1.5rem;font-weight:300;line-height:1.25;overflow-wrap:anywhere}
       .state .dim{color:var(--dim)}
       #connection-details{max-width:100%;overflow-wrap:anywhere}
-      ${ar}
+      ${fr}
       #setup-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:8px 12px;max-height:40%;overflow:auto;color:var(--text)}
       #setup-feedback h2{margin:0;margin-inline-end:auto}
       #report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}
@@ -13687,26 +13675,26 @@ var Hr = class extends HTMLElement {
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
       <button id="feedback" type="button" aria-controls="feedback-form" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v14H9l-6 5V3zm2 2v13l3-3h11V5H5zm2 3h10v2H7zm0 4h7v1H7z"/></svg><span class="item-label" data-message="feedback"></span></button>
-      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${lr}"/></svg><span class="item-label" data-message="community"></span></button>
+      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${gr}"/></svg><span class="item-label" data-message="community"></span></button>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="community" role="menu" aria-labelledby="github">
-        <a id="discussions" role="menuitem" href="${sr}/discussions" target="_blank" rel="noopener" data-message="discussions"></a>
+        <a id="discussions" role="menuitem" href="${mr}/discussions" target="_blank" rel="noopener" data-message="discussions"></a>
         <a id="discord" role="menuitem" href="https://panel-assistant.io/go/discord" target="_blank" rel="noopener" data-message="discord"></a>
         <a id="reportProblem" role="menuitem" href="https://panel-assistant.io/go/report-issue" target="_blank" rel="noopener" data-message="reportProblem"></a>
-        <a id="starGithub" role="menuitem" href="${sr}" target="_blank" rel="noopener" data-message="starGithub"></a>
+        <a id="starGithub" role="menuitem" href="${mr}" target="_blank" rel="noopener" data-message="starGithub"></a>
       </div>
       <div id="slot"></div>
     </header>
-    ${ir}
+    ${dr}
     <section id="setup-feedback" class="card" aria-labelledby="setup-title" hidden>
       <h2 id="setup-title" data-message="setupQuestion"></h2>
       <a id="setup-share" class="pbtn" target="_blank" rel="noopener noreferrer" data-message="setupShare"></a>
       <a id="setup-report" class="linkbtn" target="_blank" rel="noopener noreferrer" data-message="setupReport"></a>
       <button id="setup-dismiss" type="button" class="linkbtn" data-message="setupDismiss"></button>
     </section>
-    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${Hn("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${Wn}<iframe id="frame" sandbox="${Sr}"></iframe></div>
+    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${Zn("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${$n}<iframe id="frame" sandbox="${kr}"></iframe></div>
       <dialog id="report-dialog" aria-labelledby="report-title" aria-describedby="report-disclosure">
         <h2 id="report-title" data-message="reportOpen"></h2>
         <p id="report-disclosure" data-message="reportDisclosure"></p>
@@ -13728,14 +13716,14 @@ var Hr = class extends HTMLElement {
         </div>
       </dialog>`;
 		let e = this.shadowRoot;
-		this.#v = or(e, this, () => this.#e), e.querySelector("#feedback").addEventListener("click", () => {
+		this.#v = pr(e, this, () => this.#e), e.querySelector("#feedback").addEventListener("click", () => {
 			this.#L(), this.#B() && this.#v.open();
 		}), this.#T = new fe(e, {
 			host: this,
 			hass: () => this.#t,
 			running: () => this.#n?.config?.version,
 			navigate: Y
-		}), this.#w = new tr(e, {
+		}), this.#w = new cr(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#J(e),
 			openPanel: (e) => Y(Zt(e)),
@@ -13752,7 +13740,7 @@ var Hr = class extends HTMLElement {
 				};
 				this.#j = t;
 				try {
-					localStorage.setItem(fr, JSON.stringify(t));
+					localStorage.setItem(yr, JSON.stringify(t));
 				} catch {}
 			}
 		});
@@ -13778,7 +13766,7 @@ var Hr = class extends HTMLElement {
 		let n = e.querySelector("#overflow");
 		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#L(this.#i && !this.#I() ? "more" : null)), e.querySelector("#backdrop").addEventListener("click", () => this.#L()), e.querySelector("#root").addEventListener("keydown", (e) => {
 			e.key === "Escape" && this.#I() && (this.#L(), (this.#i ? n : i).focus());
-		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", Br()), e.querySelector("#frame").addEventListener("load", this.#D);
+		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", qr()), e.querySelector("#frame").addEventListener("load", this.#D);
 		let r = e.querySelector("#settings");
 		r.setAttribute("aria-label", this.#e.integrationSettings), r.setAttribute("title", this.#e.integrationSettings);
 		let i = e.querySelector("#github");
@@ -13788,9 +13776,9 @@ var Hr = class extends HTMLElement {
 		let a = e.querySelector("#device");
 		a.setAttribute("aria-label", this.#e.device), a.setAttribute("title", this.#e.device), a.addEventListener("click", (e) => {
 			let t = a.getAttribute("href");
-			this.#L(), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", Vr(this.#u, this.#S)), Y(t));
+			this.#L(), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", Jr(this.#u, this.#S)), Y(t));
 		});
-		for (let [t, n] of [["add", Cr], ["settings", wr]]) {
+		for (let [t, n] of [["add", Ar], ["settings", jr]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
 				this.#L(), e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), Y(n));
@@ -13810,7 +13798,7 @@ var Hr = class extends HTMLElement {
 				suffix: n
 			} : null;
 			let r = this.#u;
-			this.#q(t), this.#u !== r && Y(Vr(t, n));
+			this.#q(t), this.#u !== r && Y(Jr(t, n));
 		}), this.#ge();
 	}
 	get hass() {
@@ -13835,11 +13823,11 @@ var Hr = class extends HTMLElement {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
 		this.#me();
-		let n = Lr(e?.path);
+		let n = Wr(e?.path);
 		if (n.entryId === "all" || !n.entryId) {
 			this.#d = null, n.panel && this.#w.choosePanel(n.panel);
 			let e = n.suffix || this.#C, t = n.replace || !n.suffix ? "replace" : null;
-			this.#u !== "all" || e !== this.#C ? this.#J(e, t) : t && history.replaceState(history.state, "", Hn(e));
+			this.#u !== "all" || e !== this.#C ? this.#J(e, t) : t && history.replaceState(history.state, "", Zn(e));
 			return;
 		}
 		let r = this.#p;
@@ -13892,7 +13880,7 @@ var Hr = class extends HTMLElement {
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#z(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
 	#z(e, t) {
-		if (this.#h === e && kr.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+		if (this.#h === e && Ir.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -13928,7 +13916,7 @@ var Hr = class extends HTMLElement {
 			connection: t,
 			unsubscribe: null
 		};
-		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#G(n, e), { type: Dr }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
+		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#G(n, e), { type: Pr }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
 			this.#g === n && e === this.#c && (this.#g = null, this.#o || (this.#s = "failed", this.#$(), this.#ge()), this.#K());
 		});
 	}
@@ -13949,33 +13937,33 @@ var Hr = class extends HTMLElement {
 		if (t.kind !== "panels") return;
 		let n;
 		try {
-			n = Pr(t);
+			n = Vr(t);
 		} catch {
 			this.#o = null, this.#s = "failed", this.#$(), this.#ge();
 			return;
 		}
 		if (this.#o = n, this.#s = n.length ? "ready" : "empty", this.#u !== "all" && !n.some((e) => e.entry_id === this.#u)) {
-			let e = Lr(this.#r?.path).entryId;
+			let e = Wr(this.#r?.path).entryId;
 			this.#u = n.some((t) => t.entry_id === e) ? e : "all";
 		}
 		this.#w.panels(n), this.#Y();
 		let r = this.#p;
 		this.#A && r?.state === "open" && n.some((e) => e.entry_id === r.entryId && e.state === "reachable") && (this.#A = !1, this.#ae({
-			type: ur,
+			type: _r,
 			open: !0
 		}));
 	}
 	#K() {
 		this.#m === null && this.isConnected && (this.#m = setTimeout(() => {
 			this.#m = null, this.isConnected && (this.#g ? ["failed", "closed"].includes(this.#p?.state) && this.#Y() : this.#U());
-		}, Or));
+		}, Fr));
 	}
 	#q(e) {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#$(), this.#Y());
 	}
 	#J(e, t = "push") {
 		let n = this.#u === "all" ? this.#C : null;
-		this.#C = An.includes(e) ? e : jn, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", Hn(this.#C)) : t === "push" && n !== this.#C && Y(Hn(this.#C)), this.#$(), this.#Y();
+		this.#C = Vn.includes(e) ? e : Hn, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", Zn(this.#C)) : t === "push" && n !== this.#C && Y(Zn(this.#C)), this.#$(), this.#Y();
 	}
 	#Y() {
 		if (this.#u === "all") {
@@ -14011,7 +13999,7 @@ var Hr = class extends HTMLElement {
 	#Z(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = Fr(t.url);
+				let n = Hr(t.url);
 				if (!n) {
 					this.#$(), this.#p = {
 						entryId: e.entryId,
@@ -14027,12 +14015,12 @@ var Hr = class extends HTMLElement {
 					let t = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					t && (this.#d = null), this.#f && this.#ie(), this.#re(e, t);
 				} else e.reopen && this.#ae({
-					type: ur,
+					type: _r,
 					open: !0
 				}), r.dataset.ready !== "true" && this.#ne();
 				e.reopen = !1, this.#ge();
 			} else t.kind === "closed" && (this.#ae({
-				type: ur,
+				type: _r,
 				closed: !0
 			}), this.#$(), this.#p = {
 				entryId: e.entryId,
@@ -14046,7 +14034,7 @@ var Hr = class extends HTMLElement {
 		this.isConnected && (this.#W(!1), this.#U(), this.#w.reconnected());
 		let e = this.#p;
 		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#oe(!1), this.#ae({
-			type: ur,
+			type: _r,
 			closed: !0
 		}), this.#X(e.entryId, e.token, e.url), this.#ge());
 	}
@@ -14057,7 +14045,7 @@ var Hr = class extends HTMLElement {
 	}
 	#ee(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || Ir.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#S = t.page = e, history.replaceState(history.state, "", Vr(t.entryId, e, t.anchor)));
+		t?.state === "open" && (e === "" || Ur.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#S = t.page = e, history.replaceState(history.state, "", Jr(t.entryId, e, t.anchor)));
 	}
 	#te(e, t) {
 		let n = this.#p, r = this.shadowRoot.querySelector("#frame");
@@ -14067,19 +14055,19 @@ var Hr = class extends HTMLElement {
 	}
 	#ne() {
 		let e = this.#N;
-		this.#te(() => this.#N > e, xr);
+		this.#te(() => this.#N > e, Or);
 	}
 	#re(e, t) {
 		let n = this.shadowRoot.querySelector("#frame");
 		delete n.dataset.ready, this.#f = e.url, this.#ne();
 		let [r, i = ""] = t.split("#");
-		e.page = r, e.anchor = yr.test(i) ? i : "", n.setAttribute("src", e.url + t);
+		e.page = r, e.anchor = Er.test(i) ? i : "", n.setAttribute("src", e.url + t);
 	}
 	#ie() {
 		let e = this.shadowRoot.querySelector("#frame");
 		delete e.dataset.ready, this.#f = null, this.#M = this.#N = 0, e.removeAttribute("src");
 		let t = e.cloneNode();
-		t.setAttribute("name", Br()), t.addEventListener("load", this.#D), e.replaceWith(t);
+		t.setAttribute("name", qr()), t.addEventListener("load", this.#D), e.replaceWith(t);
 	}
 	#ae(e) {
 		this.shadowRoot.querySelector("#frame").contentWindow?.postMessage(e, "*");
@@ -14096,7 +14084,7 @@ var Hr = class extends HTMLElement {
 		if (e.source !== t && !i) return;
 		let a = this.#k, o = (e) => {
 			!i && a === this.#k && this.#ae({
-				type: ur,
+				type: _r,
 				frame: e
 			});
 		}, s = () => o({
@@ -14124,7 +14112,7 @@ var Hr = class extends HTMLElement {
 				if (e?.closed === !0) {
 					if (this.#O.delete(n.command_id), a !== this.#k) return;
 					this.#A = !0, this.#ae({
-						type: ur,
+						type: _r,
 						closed: !0
 					});
 				} else o(e);
@@ -14165,7 +14153,7 @@ var Hr = class extends HTMLElement {
 			}).format(e), o = () => {
 				l.textContent = f(t.connectionPoll, {
 					time: r,
-					age: Nr(e, t, n)
+					age: Br(e, t, n)
 				}), this.isConnected && (this.#_ = setTimeout(o, 1e3));
 			};
 			o();
@@ -14173,7 +14161,7 @@ var Hr = class extends HTMLElement {
 		r.querySelector("#connection-session").textContent = o ? t.connectionSessionUp : t.connectionSessionDown;
 		let u = ({ address: e, outcome: n }) => f(t.connectionAttempt, {
 			address: e,
-			outcome: t[Ar.get(n)]
+			outcome: t[Lr.get(n)]
 		}), d = r.querySelector("#connection-attempt");
 		d.textContent = s ? u(s) : t.connectionNoAttempt;
 		for (let e of r.querySelectorAll(".connection-alternate")) e.remove();
@@ -14190,12 +14178,12 @@ var Hr = class extends HTMLElement {
 				let e = this.#c;
 				this.#t.callWS({
 					type: "frontend/get_user_data",
-					key: cr
+					key: hr
 				}).then(({ value: t }) => {
 					if (!t && e === this.#c && this.#B()) {
 						this.#b = !1;
 						try {
-							if (localStorage.getItem(cr + "." + this.#t.user.id)) return this.#ue();
+							if (localStorage.getItem(hr + "." + this.#t.user.id)) return this.#ue();
 						} catch {}
 						this.#le(this.#o ?? []);
 					}
@@ -14207,11 +14195,11 @@ var Hr = class extends HTMLElement {
 		if (this.#b === !1) {
 			this.#b = !0, this.shadowRoot.querySelector("#setup-feedback").hidden = !0;
 			try {
-				localStorage.setItem(cr + "." + this.#t.user.id, "1");
+				localStorage.setItem(hr + "." + this.#t.user.id, "1");
 			} catch {}
 			this.#t.callWS({
 				type: "frontend/set_user_data",
-				key: cr,
+				key: hr,
 				value: !0
 			}).catch(() => {});
 		}
@@ -14356,12 +14344,12 @@ var Hr = class extends HTMLElement {
 		let x = e.querySelector("#loading"), S = m === "restarting";
 		x.hidden = !h && !S;
 		let C = e.querySelector("#loading-text");
-		C.hidden = !s, (h || S) && (C.textContent = S ? _.textContent : s ? Rr(s.title, t) : ""), e.querySelector("#loading-hint").textContent = s && (h || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? u("sidebarReason", t)[s.reason] : n.pillOpening, d.hidden = g || !!m || h || d.dataset.ready !== "true";
+		C.hidden = !s, (h || S) && (C.textContent = S ? _.textContent : s ? Gr(s.title, t) : ""), e.querySelector("#loading-hint").textContent = s && (h || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? u("sidebarReason", t)[s.reason] : n.pillOpening, d.hidden = g || !!m || h || d.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Hr);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Yr);
 // src/display-provisioning.mjs
-function Ur(e) {
+function Xr(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -14370,31 +14358,31 @@ function Ur(e) {
 	});
 }
 // src/app-identity.mjs
-var Wr = "io.panelassistant.android";
+var Zr = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var Gr = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", Kr = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [Wr]: Object.freeze([Gr, Kr]) }), Object.freeze({
-	[Gr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[Kr]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var Qr = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", $r = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [Zr]: Object.freeze([Qr, $r]) }), Object.freeze({
+	[Qr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[$r]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[Gr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[Kr]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[Qr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[$r]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var qr = Object.freeze({
-	[Gr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[Kr]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var ei = Object.freeze({
+	[Qr]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[$r]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[Gr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[Kr]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [Kr]: Object.freeze([qr[Gr]]) });
-var Jr = 262144, Yr = 0x7fffffff, Xr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, Zr = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, Qr = /^build-([1-9][0-9]{0,9})(-successor)?$/, $r = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, ei = (e) => $r(Xr, e), ti = (e) => $r(Zr, e), ni = (e) => ei(e) || ti(e);
-function ri(e) {
-	if (!$r(Qr, e)) return null;
-	let t = Number(Qr.exec(e)[1]);
-	return t <= Yr ? t : null;
+	[Qr]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[$r]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [$r]: Object.freeze([ei[Qr]]) });
+var ti = 262144, ni = 0x7fffffff, ri = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ii = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, ai = /^build-([1-9][0-9]{0,9})(-successor)?$/, oi = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, si = (e) => oi(ri, e), ci = (e) => oi(ii, e), li = (e) => si(e) || ci(e);
+function ui(e) {
+	if (!oi(ai, e)) return null;
+	let t = Number(ai.exec(e)[1]);
+	return t <= ni ? t : null;
 }
-var ii = (e) => ri(e) !== null, ai = 1048576, oi = 268435456, si = (e) => e === "arm64-v8a" || e === "armeabi-v7a", ci = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), li = (e = crypto) => ci(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), X = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Z = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), ui = "/api/panel_assistant/usb/release", di = "/api/panel_assistant/usb/handover", fi = "/api/panel_assistant/usb/adb_key", pi = "/api/panel_assistant/usb/webview_admit", mi = 35e3, hi = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, gi = /[a-z_]{1,48}/, _i = 67108864, vi = 18e5, yi = [
+var di = (e) => ui(e) !== null, fi = 1048576, pi = 268435456, mi = (e) => e === "arm64-v8a" || e === "armeabi-v7a", hi = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), gi = (e = crypto) => hi(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), X = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Z = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), _i = "/api/panel_assistant/usb/release", vi = "/api/panel_assistant/usb/handover", yi = "/api/panel_assistant/usb/adb_key", bi = "/api/panel_assistant/usb/webview_admit", xi = 35e3, Si = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Ci = /[a-z_]{1,48}/, wi = 67108864, Ti = 18e5, Ei = [
 	"id",
 	"tag",
 	"checksum",
@@ -14403,27 +14391,27 @@ var ii = (e) => ri(e) !== null, ai = 1048576, oi = 268435456, si = (e) => e === 
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], bi = [
+], Di = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], xi = 8192, Si = Math.ceil(Jr / 3) * 4 + xi, Ci = class extends Error {
+], Oi = 8192, ki = Math.ceil(ti / 3) * 4 + Oi, Ai = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
 };
 function Q(e, t = "invalid_response") {
-	if (!e) throw new Ci(t);
+	if (!e) throw new Ai(t);
 }
 function $(e, t, n = !1) {
 	Q(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && X(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return Q(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
-async function wi(e, t, n, r = null) {
+async function ji(e, t, n, r = null) {
 	Q(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
@@ -14448,7 +14436,7 @@ async function wi(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Mi(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C, w = !1, T = () => {
@@ -14458,14 +14446,14 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			i(e);
 		} catch {}
 	}, D = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), E(e ?? "verified"), e ? (T(), l(new Ci(e))) : (S = setInterval(() => {
+		f || (f = !0, d.abort(), clearTimeout(m), E(e ?? "verified"), e ? (T(), l(new Ai(e))) : (S = setInterval(() => {
 			p.closed && T();
-		}, 2e3), C = setTimeout(T, vi), c()));
+		}, 2e3), C = setTimeout(T, Ti), c()));
 	};
 	async function O() {
 		try {
 			E("preparing"), Q(!f, "cancelled");
-			let t = await e.fetchWithAuth(ui, {
+			let t = await e.fetchWithAuth(_i, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -14473,17 +14461,17 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			Q(!f, "cancelled"), Q(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await wi(t, Si, d.signal), i;
+			let r = await ji(t, ki, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
-				throw new Ci("invalid_response");
+				throw new Ai("invalid_response");
 			}
-			let a = ii(i?.tag);
-			Q(a || r.size <= xi), Q(!f, "cancelled"), Q(Z(i, a ? bi : yi) && X(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? ni(i.tag) || ii(i.tag) : i.tag === n) && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= _i);
+			let a = di(i?.tag);
+			Q(a || r.size <= Oi), Q(!f, "cancelled"), Q(Z(i, a ? Di : Ei) && X(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? li(i.tag) || di(i.tag) : i.tag === n) && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= wi);
 			let o = a ? {
 				tag: i.tag,
-				feed: $(i.feed, Jr),
+				feed: $(i.feed, ti),
 				feedSignature: $(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
@@ -14493,13 +14481,13 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				descriptorSignature: $(i.descriptor_signature, 256, !0)
 			};
 			E("downloading"), Q(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${ui}/${i.id}/apk`, {
+			let s = await e.fetchWithAuth(`${_i}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			Q(!f, "cancelled");
-			let c = await wi(s, _i, d.signal, i.apk_size);
+			let c = await ji(s, wi, d.signal, i.apk_size);
 			Q(!f && !p.closed, "window_closed"), v = !0, x = b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -14507,7 +14495,7 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				apk: c
 			}, p.postMessage(y, h), E("verifying");
 		} catch (e) {
-			D(e instanceof Ci ? e.code : "delivery_failed");
+			D(e instanceof Ai ? e.code : "delivery_failed");
 		}
 	}
 	let k, A, j = !1;
@@ -14535,12 +14523,12 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		try {
 			let r = AbortSignal.timeout(s), i = await te(t.panel, r), a = Object.hasOwn(i, "renderer_manifest");
 			if (Q((a ? i.default_sha256 : i.apk_sha256) === x), a) {
-				Q(si(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
-				let a = $(i.renderer_manifest, ai), o = $(i.renderer_signature, 256, !0), s = await wi(await e.fetchWithAuth(`${ui}/${i.id}/apk`, {
+				Q(mi(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
+				let a = $(i.renderer_manifest, fi), o = $(i.renderer_signature, 256, !0), s = await ji(await e.fetchWithAuth(`${_i}/${i.id}/apk`, {
 					method: "GET",
 					redirect: "error",
 					signal: r
-				}), oi, r, i.apk_size);
+				}), pi, r, i.apk_size);
 				n.variant = {
 					rendererManifest: a,
 					rendererSignature: o,
@@ -14557,7 +14545,7 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		y && !p.closed && p.postMessage(n, h);
 	}
 	async function te(t, r) {
-		let i = await e.fetchWithAuth(ui, {
+		let i = await e.fetchWithAuth(_i, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -14568,7 +14556,7 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			signal: r
 		});
 		Q(i.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-		let a = ii(y.bundle.tag), o = a ? Si : xi, s = await wi(i, t ? o + Math.ceil(ai / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? bi : yi;
+		let a = di(y.bundle.tag), o = a ? ki : Oi, s = await ji(i, t ? o + Math.ceil(fi / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? Di : Ei;
 		return Q(Z(c, t && Object.hasOwn(c, "renderer_manifest") ? [
 			...l,
 			"renderer_manifest",
@@ -14607,7 +14595,7 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"type",
 			"nonce",
 			"address"
-		]) || !X(hi, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !X(Si, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		w = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -14621,14 +14609,14 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(di, {
+			let n = await e.fetchWithAuth(vi, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(mi)
+				signal: AbortSignal.timeout(xi)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = X(gi, s) ? s : `http_${n.status}`, n.status === 200 && (i = Ur(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = X(Ci, s) ? s : `http_${n.status}`, n.status === 200 && (i = Xr(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -14646,7 +14634,7 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	async function ie() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(fi, {
+			let n = await e.fetchWithAuth(yi, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -14672,7 +14660,7 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		]) || !X(/[0-9a-f]{32}/, t.requestId) || !t.observation || typeof t.observation != "object" || Array.isArray(t.observation) || !t.identity || typeof t.identity != "object" || Array.isArray(t.identity) || !Z(t.identity, ["discovery_id", "legacy_discovery_id"]) || !n(t.identity.discovery_id) || !n(t.identity.legacy_discovery_id)) return;
 		let r = !1, i = "policy_unavailable";
 		try {
-			let n = await e.fetchWithAuth(pi, {
+			let n = await e.fetchWithAuth(bi, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -14682,7 +14670,7 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
 			}), a = n.status === 200 ? await n.json().catch(() => null) : null;
-			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : X(gi, a.reason) ? a.reason : "policy_unavailable");
+			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : X(Ci, a.reason) ? a.reason : "policy_unavailable");
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -14707,19 +14695,19 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		])) && D("unavailable") : Z(e.data, ["type", "nonce"]) && e.data.nonce === g && (f || (e.data.type === "ha-paneld/usb-verified" && v ? D() : e.data.type === "ha-paneld/usb-error" && D("verification_failed"))));
 	}
 	try {
-		Q(e && typeof e.fetchWithAuth == "function" && (n === null || ni(n) || ii(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		Q(e && typeof e.fetchWithAuth == "function" && (n === null || li(n) || di(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		Q(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("renderer", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = li(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("renderer", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = gi(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
 		}).toString(), o.addEventListener("message", oe), p = o.open(i.href, "_blank"), Q(p, "popup_blocked"), m = setTimeout(() => D("timeout"), s), E("waiting");
 	} catch (e) {
-		D(e instanceof Ci ? e.code : "invalid_request");
+		D(e instanceof Ai ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
@@ -14729,28 +14717,28 @@ function Ti(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var Ei = 30, Di = 500, Oi = 131072;
-function ki(e) {
+var Ni = 30, Pi = 500, Fi = 131072;
+function Ii(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Ai = 128, ji = (e) => ii(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Ai;
-function Mi(e) {
-	ki(Z(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var Li = 128, Ri = (e) => di(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Li;
+function zi(e) {
+	Ii(Z(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Z(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? (ki(ji(e) && !t.has(e.tag) && ++r <= Di), t.add(e.tag), Object.freeze({
+	]) ? (Ii(Ri(e) && !t.has(e.tag) && ++r <= Pi), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : (ki(Z(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? ti(e.tag) : ei(e.tag)) && !t.has(e.tag) && ++n <= Ei), t.add(e.tag), Object.freeze({
+	})) : (Ii(Z(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? ci(e.tag) : si(e.tag)) && !t.has(e.tag) && ++n <= Ni), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function Ni(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function Bi(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -14758,22 +14746,22 @@ async function Ni(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	});
 	r.signal.addEventListener("abort", o, { once: !0 });
 	try {
-		return ki(!r.signal.aborted), await Promise.race([s, (async () => {
+		return Ii(!r.signal.aborted), await Promise.race([s, (async () => {
 			let t = await e.fetchWithAuth("/api/panel_assistant/usb/releases", {
 				method: "GET",
 				redirect: "error",
 				signal: r.signal
 			});
-			ki(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await wi(t, Oi, r.signal);
-			return Mi(JSON.parse(await n.text()));
+			Ii(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
+			let n = await ji(t, Fi, r.signal);
+			return zi(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var Pi = class extends HTMLElement {
+var Vi = class extends HTMLElement {
 	#e;
 	get #t() {
 		return u("haInstall", this.#e?.language);
@@ -14840,7 +14828,7 @@ var Pi = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await Ni(this.#e, { signal: n.signal });
+			let e = await Bi(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -14883,7 +14871,7 @@ var Pi = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = Ti(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Mi(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -14896,4 +14884,4 @@ var Pi = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Pi);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Vi);

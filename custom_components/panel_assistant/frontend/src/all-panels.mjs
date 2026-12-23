@@ -1,5 +1,5 @@
 import { ProfilesLibrary, PROFILES_MARKUP } from './profiles-library.mjs';
-import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
+import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
 import { PanelBackups, BACKUPS_MARKUP } from './panel-backups.mjs';
 import { PanelOverview, OVERVIEW_CSS, OVERVIEW_MARKUP } from './overview.mjs';
@@ -8,7 +8,9 @@ import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 import { tabBar } from './tab-bar.mjs';
 import { APP_TEXT_BASE } from './page-base.mjs';
 import { GesturesCard, GESTURES_CSS, GESTURES_MARKUP, GESTURE_HELP_MARKUP, GESTURES_TEXT } from './gestures-card.mjs';
-import { element, fill, option, showHelp } from './dom-build.mjs';
+import { VoiceCard, VOICE_CSS, VOICE_MARKUP, VOICE_TEXT } from './voice-card.mjs';
+import { SearchCard, SEARCH_MARKUP, SEARCH_TEXT } from './search-card.mjs';
+import { fill, showHelp } from './dom-build.mjs';
 import { CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
 import { PanelUpdatesRow } from './panel-updates-row.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
@@ -31,9 +33,6 @@ const LETTERS = { 2: 'V', 3: 'D', 4: 'I', 5: 'W', 6: 'E', 7: 'F' };
 const LEVEL_KEYS = { 2: 'levelVerbose', 3: 'levelDebug', 4: 'levelInfo', 5: 'levelWarning', 6: 'levelError', 7: 'levelFatal' };
 const ENDPOINTS = new Set(['udp', 'tcp', 'http']);
 const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSaved', log_destination_invalid: 'errorInvalid' };
-const VOICE_ERRORS = { last_wake_word: 'voiceErrorLastWord', wake_word_refused: 'voiceErrorRefused', wake_word_unavailable: 'voiceErrorUnavailable' };
-// The Voice card's advanced parts: the word and pipeline list, adding a word, the stop word.
-const VOICE_ADVANCED = 3;
 // The Built-in renderer card's four settings, in card order (central-card.mjs).
 export const RENDERER_KEYS = Object.freeze([...RENDERER_GROUP.keys]);
 
@@ -168,39 +167,16 @@ export const ALL_PANELS_CSS = `
   ${GESTURES_CSS}
   .all .cfg-row-message .pill{margin-right:6px;vertical-align:baseline}
   .all .linkbtn{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-  /* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows
-     one line per word with its pipeline menu, adding a word and the stop word. The reveal link is the app's .cfg-more. */
+  ${VOICE_CSS}
+  /* A card with an Advanced part, shown by the page's Advanced view or by the card's own reveal link (the app's
+     .cfg-more), and the status lines a central card ends on. */
   .all .vcard:not(.show-adv) .adv{display:none!important}
   .all .vcard.show-adv .basic-only{display:none!important}
   .all .cfg-more[hidden]{display:none}
   .all .cfg-more{display:block;width:100%;margin:8px 0 0;padding:8px 0 0;border:0;border-top:1px solid var(--config-divider);background:none;color:var(--accent2);font:inherit;font-size:.8rem;text-align:left;cursor:pointer}
-  .all .vw-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
-  .all .vw-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border2);border-radius:999px;font-size:14px;color:var(--text);background:var(--input-bg2);cursor:pointer}
-  .all .vw-chip:has(input:checked){border-color:var(--accent);background:var(--info-bg)}
-  .all .vw-chip input{margin:0;width:15px;height:15px;accent-color:var(--primary)}
-  .all .vw-list{padding:2px 0 6px}
-  .all .vw-hrow,.all .vw-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--config-divider)}
-  .all .vw-hrow{font-size:12.5px;color:var(--dim);padding:4px 0 6px}
-  .all .vw-hrow .vw-name{padding-left:26px}
-  .all .vw-row{padding:7px 0}
-  .all .vw-row:last-child{border-bottom:0}
-  .all .vw-row input[type=checkbox]{margin:0;width:16px;height:16px;flex:none;accent-color:var(--primary)}
-  .all .vw-name{flex:1 1 auto;min-width:0}
-  .all .vw-name b{font-weight:500;color:var(--text);overflow-wrap:anywhere}
-  .all .vw-name small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}
-  .all .vw-ctl{flex:none;min-width:0}
-  .all .vw-ctl select{font:inherit;font-size:14px;height:32px;padding:0 6px;max-width:13em;background:var(--input-bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;text-overflow:ellipsis}
-  .all .vw-ctl select:disabled{color:var(--disabled-fg);background:var(--disabled-bg)}
-  .all .vw-stack>.flabel{flex:1 1 100%}
-  .all .vw-stack>.fctl{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin-left:0}
-  .all .vw-add .fctl{gap:8px;flex-wrap:wrap}
-  .all .vw-add select{min-width:0;max-width:100%}
   .all .vw-status{margin:4px 0 0;padding:9px 0 0;border-top:1px solid var(--config-divider);font-size:13.5px;color:var(--text-soft);display:flex;flex-direction:column;gap:3px}
   .all .vw-status .ok{color:var(--fg-ok)}
   .all .vw-status .warn{color:var(--fg-warn)}
-  .all .vw-differed{margin:0 0 10px;font-size:13.5px}
-  .all .vw-differed .linkbtn{margin-left:6px}
-  .all #voice-file{display:none}
   /* Central settings cards, System and Built-in renderer (the approved card designs, draft 1 of each): a note
      under a setting, and the panels that differ in the Gestures card's status lines. */
   .all .rc-note{display:block;color:var(--text-soft);font-size:.8rem;margin-top:2px}
@@ -227,21 +203,8 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
       <button class="cfg-more" id="system-more" type="button" aria-expanded="false"></button>
     </section>
     <!-- Before the log card: after it, WebKit's column balancing set it 18px lower than the log card. -->
-    <section class="card" id="search-card"><h2 id="search-card-title"></h2>
-      <div class="frow frow-compact"><div class="flabel"><span><label for="search-on" id="label-search"></label></span><small id="desc-search" class="fsum"></small></div><label class="fctl"><input id="search-on" type="checkbox"><span class="toggle"></span></label></div>
-      <div id="row-search-result" class="frow" hidden><p id="search-result" class="flabel muted" role="status" aria-live="polite"></p></div>
-    </section>
-    <section class="card vcard" id="voice-card" hidden><h2 id="voice-card-title"></h2>
-      <div class="frow frow-field"><div class="flabel"><span id="label-voice-words"></span><small id="desc-voice-words" class="fsum"></small></div></div>
-      <p id="voice-differed" class="notice vw-differed" role="status" hidden><span id="voice-differed-text"></span><button id="voice-dismiss" class="linkbtn" type="button"></button></p>
-      <div id="voice-chips" class="vw-chips basic-only" role="group"></div>
-      <div id="voice-list" class="vw-list adv" role="group"></div>
-      <div class="frow frow-action vw-stack vw-add adv" id="voice-add-row"><div class="flabel"><span><span class="flabel-tail"><label for="voice-add" id="label-voice-add"></label><span class="adv-mark" role="img" id="voice-add-mark"></span></span></span><small class="fsum"><span id="desc-voice-add"></span> <a id="voice-train" class="linkbtn" href="https://panel-assistant.io/go/custom-wake-words" target="_blank" rel="noopener"></a></small></div><div class="fctl"><select id="voice-add"></select><button class="pbtn" type="button" id="voice-add-button"></button><input id="voice-file" type="file" accept=".json,.tflite" multiple></div></div>
-      <div class="frow frow-compact adv" id="voice-stop-row"><div class="flabel"><span><span class="flabel-tail"><label for="voice-stop" id="label-voice-stop"></label><span class="adv-mark" role="img" id="voice-stop-mark"></span></span></span><small id="desc-voice-stop" class="fsum"></small></div><label class="fctl"><input id="voice-stop" type="checkbox"><span class="toggle"></span></label></div>
-      <p id="voice-status" class="vw-status" role="status" aria-live="polite"></p>
-      <div id="row-voice-result" class="frow" hidden><p id="voice-result" class="flabel muted" role="status" aria-live="polite"></p></div>
-      <button class="cfg-more" id="voice-more" type="button" aria-expanded="false"></button>
-    </section>
+    ${SEARCH_MARKUP}
+    ${VOICE_MARKUP}
     ${GESTURES_MARKUP}
     <section class="card vcard rc" id="renderer-card" hidden><h2 id="renderer-card-title"></h2>
       <div class="frow" id="renderer-row-dashboard_theme"><div class="flabel"><span><label for="renderer-theme" id="label-renderer-theme"></label></span><small id="desc-renderer-theme" class="fsum"></small><small id="renderer-ambient-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_theme" class="rc-differs"></div></div><div class="fctl"><select id="renderer-theme"></select></div></div>
@@ -293,12 +256,8 @@ const TEXT = {
   'desc-app': 'descAppLevel', 'desc-system': 'descSystemLevel', 'logs-note-link': 'openSettings',
   'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',
   'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear', 'label-follow': 'follow',
-  'search-card-title': 'searchCard', 'label-search': 'searchLabel', 'desc-search': 'descSearch',
-  'label-all-desc': 'descriptions', ...GESTURES_TEXT,
-  'voice-card-title': 'voiceCard', 'label-voice-words': 'voiceWords', 'desc-voice-words': 'voiceWordsDesc',
-  'label-voice-add': 'voiceAdd', 'desc-voice-add': 'voiceAddDesc', 'voice-train': 'voiceTrainLink',
-  'voice-add-button': 'voiceAddButton', 'label-voice-stop': 'voiceStopWord', 'desc-voice-stop': 'voiceStopWordDesc',
-  'voice-dismiss': 'voiceDismiss',
+  ...SEARCH_TEXT, 'label-all-desc': 'descriptions', ...GESTURES_TEXT,
+  ...VOICE_TEXT,
   'renderer-card-title': 'rendererCard', 'label-renderer-theme': 'rendererTheme', 'desc-renderer-theme': 'rendererThemeDesc',
   'label-renderer-idle': 'rendererIdle', 'desc-renderer-idle': 'rendererIdleDesc',
   'desc-renderer-bars': 'rendererBarsDesc', 'desc-renderer-nav': 'rendererNavDesc',
@@ -307,20 +266,6 @@ const TEXT = {
   'desc-system-warning': 'systemWarningDesc', 'desc-system-adb': 'systemAdbDesc',
   'label-system-updates': 'systemUpdates', 'desc-system-updates': 'systemUpdatesDesc',
 };
-
-function validVoice(view) {
-  return Number.isInteger(view?.revision) && typeof view.seeded === 'boolean' && Array.isArray(view.wake_words) && Array.isArray(view.words) &&
-    Array.isArray(view.community) && Array.isArray(view.assist_pipelines) && Boolean(view.pipelines) && typeof view.pipelines === 'object' &&
-    Boolean(view.status) && typeof view.status === 'object' && Array.isArray(view.differed);
-}
-
-// A file the browser read, as base64 for the WebSocket.
-async function base64(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let text = '';
-  for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-  return btoa(text);
-}
 
 function pad(number, width = 2) { return String(number).padStart(width, '0'); }
 
@@ -378,16 +323,9 @@ export class AllPanels {
   #entityFilter; #backups; #roster = null;
   // The tab bar's collapse, fitted when it is shown and when its labels or the window width change, never on a refresh.
   #bar; #fitted = null;
-  // The background search for panels other integrations know: its own switch and status row.
-  #search = null; #searchSaving = false; #searchResult = null;
-  // The Gestures card, and the panel list that last asked which panels differ from the central settings.
-  #gestures; #settingsRoster = null;
-  // The Voice card: what Panel Assistant sent, the request order, its own reveal and its status line.
-  #voice = null; #voiceRevision = -1; #voiceRevealed = false; #voiceSaving = false; #voiceResult = null; #voiceQueue = [];
-  // What Home Assistant last sent, and each tick whose save has not been answered yet. A tick is sent as one word
-  // chosen or dropped, which Home Assistant applies to the words it keeps then, so no save carries a stale list; the
-  // card shows the kept words with these ticks applied.
-  #voiceKept = null; #voiceTicks = [];
+  // The Settings cards with a module each, and the panel list that last asked which panels differ from the
+  // central settings.
+  #gestures; #voice; #search; #settingsRoster = null;
   // The central settings cards: System and Built-in renderer.
   #system; #renderer; #updates;
   #$ = id => this.#root.querySelector(`#${id}`);
@@ -423,6 +361,8 @@ export class AllPanels {
     const central = {
       hass: () => host.hass(), advanced: () => host.advanced?.() === true, active: () => this.#active, render: () => this.render(),
     };
+    this.#search = new SearchCard(root, central);
+    this.#voice = new VoiceCard(root, central);
     this.#gestures = new GesturesCard(root, central);
     this.#system = new CentralCard(root, central, SYSTEM_GROUP);
     this.#renderer = new CentralCard(root, central, RENDERER_GROUP);
@@ -442,17 +382,6 @@ export class AllPanels {
       control.addEventListener('input', () => { this.#dirty = true; this.#edits++; });
       control.addEventListener('change', () => { this.#dirty = true; this.#edits++; this.#save(); });
     }
-    this.#$('search-on').addEventListener('change', () => this.#saveSearch());
-    this.#$('voice-more').addEventListener('click', () => { this.#voiceRevealed = !this.#voiceRevealed; this.render(); });
-    this.#$('voice-dismiss').addEventListener('click', () => this.#queueVoice({ type: 'panel_assistant/voice/dismiss' }));
-    this.#$('voice-stop').addEventListener('change', () => this.#queueVoice({ type: 'panel_assistant/voice/set', stop_word: this.#$('voice-stop').checked === true }));
-    // The picker opens from the button's own click, which every browser counts as the user's gesture.
-    this.#$('voice-add-button').addEventListener('click', () => {
-      const chosen = this.#$('voice-add').value;
-      if (chosen === 'import') this.#$('voice-file').click();
-      else if (chosen) this.#queueVoice({ type: 'panel_assistant/voice/add', wake_word: chosen }, 'voiceAdding');
-    });
-    this.#$('voice-file').addEventListener('change', event => this.#importVoice(event?.target?.files ?? this.#$('voice-file').files));
     this.#$('log-filter').addEventListener('input', event => {
       this.#filters.text = String(event?.target?.value ?? this.#$('log-filter').value ?? '');
       this.render();
@@ -560,11 +489,11 @@ export class AllPanels {
     // gestures ask the connected panels which differ, so nothing else waits for them.
     if (this.#tab === 'settings') {
       this.#gestures.load();
-      this.#loadVoice();
+      this.#voice.load();
       this.#system.load();
       this.#updates.load();
       this.#renderer.load();
-      await this.#loadSearch();
+      await this.#search.load();
     }
     await this.#loadPolicy();
   }
@@ -585,7 +514,7 @@ export class AllPanels {
     // The first list only seeds the comparison: opening the tab has just read the backups.
     if (roster !== this.#roster) { const first = this.#roster === null; this.#roster = roster; if (!first && this.#tab === 'backups') this.#backups.load(); }
     if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
-    if (this.#tab === 'settings' && moved) { this.#gestures.load(); this.#loadVoice(); this.#system.load(); this.#updates.load(); this.#renderer.load(); }
+    if (this.#tab === 'settings' && moved) { this.#gestures.load(); this.#voice.load(); this.#system.load(); this.#updates.load(); this.#renderer.load(); }
   }
 
   // Home Assistant says what one tab shows has changed: `logs` (the fleet log policy), `search`
@@ -593,221 +522,13 @@ export class AllPanels {
   changed(topic) {
     if (!this.#active) return;
     if (topic === 'logs' && (this.#tab === 'settings' || this.#tab === 'logs')) this.#loadPolicy();
-    else if (topic === 'search' && this.#tab === 'settings') this.#loadSearch();
+    else if (topic === 'search' && this.#tab === 'settings') this.#search.load();
     else if (topic === 'gestures' && this.#tab === 'settings') this.#gestures.load();
-    else if (topic === 'voice' && this.#tab === 'settings') this.#loadVoice();
+    else if (topic === 'voice' && this.#tab === 'settings') this.#voice.load();
     else if (topic === 'renderer' && this.#tab === 'settings') this.#renderer.load();
     else if (topic === 'system' && this.#tab === 'settings') { this.#system.load(); this.#updates.load(); }
     else if (topic === 'profiles' && this.#tab === 'profiles') this.#profiles.changed();
     else if (topic === 'backups' && this.#tab === 'backups') this.#backups.load();
-  }
-
-  async #loadSearch() {
-    try {
-      const search = await this.#host.hass().callWS({ type: 'panel_assistant/known_panel_search' });
-      if (this.#active && typeof search?.enabled === 'boolean') {
-        this.#search = search;
-        if (!this.#searchSaving) this.#$('search-on').checked = search.enabled;
-      }
-    } catch { /* An older Panel Assistant has no such setting; the card stays hidden. */ }
-    this.render();
-  }
-
-  async #loadVoice() {
-    try {
-      const view = await this.#host.hass().callWS({ type: 'panel_assistant/voice' });
-      if (this.#active) this.#showVoice(view);
-    } catch { /* An older Panel Assistant keeps no central voice settings; the card stays hidden. */ }
-    this.render();
-  }
-
-  // Home Assistant numbers every change: a reply or a read that left before a later change and arrives after it is
-  // older than what the card shows, and is not shown.
-  #showVoice(view) {
-    if (!validVoice(view) || view.revision < this.#voiceRevision) return;
-    this.#voiceRevision = view.revision;
-    this.#voiceKept = view;
-    this.#voice = { ...view, wake_words: this.#ticked(view.wake_words, this.#voiceTicks) };
-  }
-
-  // The kept words with ticks applied in order, in the order the words are listed.
-  #ticked(words, ticks) {
-    const chosen = new Set(words);
-    for (const { word, on } of ticks) on ? chosen.add(word) : chosen.delete(word);
-    const order = (this.#voiceKept?.words ?? []).map(item => item.id);
-    const place = id => (order.includes(id) ? order.indexOf(id) : order.length);
-    return [...chosen].sort((a, b) => place(a) - place(b));
-  }
-
-  #queueVoice(message, busy = 'saving') {
-    this.#voiceQueue.push([message, busy]);
-    this.#sendVoice();
-  }
-
-  // One request at a time, in the order chosen.
-  async #sendVoice() {
-    const hass = this.#host.hass();
-    if (this.#voiceSaving || !hass?.callWS) return;
-    this.#voiceSaving = true;
-    while (this.#voiceQueue.length) {
-      const [message, busy] = this.#voiceQueue.shift();
-      this.#voiceResult = { kind: 'busy', key: busy };
-      this.render();
-      try {
-        const reply = await hass.callWS(message);
-        this.#voiceTicks = this.#voiceTicks.filter(item => item.message !== message);
-        this.#showVoice(reply);
-        this.#voiceResult = message.type.endsWith('/dismiss') ? null : { kind: 'ok', key: 'voiceSaved' };
-      } catch (error) {
-        this.#voiceResult = { kind: 'error', key: VOICE_ERRORS[error?.code] ?? 'errorFailed', reason: String(error?.message ?? '') };
-        // A refused change leaves the boxes as Home Assistant kept them.
-        const result = this.#voiceResult;
-        this.#voiceTicks = this.#voiceTicks.filter(item => item.message !== message);
-        await this.#loadVoice();
-        this.#voiceResult = result;
-      }
-    }
-    this.#voiceSaving = false;
-    this.render();
-  }
-
-  // A trained wake word is its .json manifest and its .tflite model, chosen together.
-  async #importVoice(files) {
-    const list = Array.from(files ?? []);
-    const manifest = list.find(file => /\.json$/i.test(file.name));
-    const model = list.find(file => /\.tflite$/i.test(file.name));
-    this.#$('voice-file').value = '';
-    if (!manifest || !model || list.length !== 2) {
-      this.#voiceResult = { kind: 'error', key: 'voiceImportFiles' };
-      this.render();
-      return;
-    }
-    try {
-      this.#queueVoice({ type: 'panel_assistant/voice/import', name: manifest.name, manifest: await manifest.text(), model: await base64(model) }, 'voiceAdding');
-    } catch {
-      this.#voiceResult = { kind: 'error', key: 'errorFailed' };
-      this.render();
-    }
-  }
-
-  #chooseVoiceWords(word, on) {
-    const message = { type: 'panel_assistant/voice/set', [on ? 'enable' : 'disable']: word };
-    this.#voiceTicks.push({ word, on, message });
-    this.#voice = { ...this.#voice, wake_words: this.#ticked(this.#voiceKept.wake_words, this.#voiceTicks) };
-    this.#queueVoice(message);
-  }
-
-  // The card follows the Configure page's remembered view, plus its own reveal, as the app's cards do.
-  #renderVoice(messages) {
-    const view = this.#voice;
-    const card = this.#$('voice-card');
-    setHidden(card, !view?.visible);
-    if (!view) return;
-    const advanced = this.#host.advanced?.() === true;
-    const open = advanced || this.#voiceRevealed;
-    setAttr(card, 'class', open ? 'card vcard show-adv' : 'card vcard');
-    const more = this.#$('voice-more');
-    setHidden(more, advanced);
-    setAttr(more, 'aria-expanded', String(open));
-    setText(more, open ? messages.voiceHideAdvanced : formatFrontendMessage(messages.voiceShowAdvanced, { count: VOICE_ADVANCED }));
-    for (const id of ['voice-add-mark', 'voice-stop-mark']) { setAttr(this.#$(id), 'aria-label', messages.voiceAdvancedMark); setText(this.#$(id), '◆'); }
-    setAttr(this.#$('voice-chips'), 'aria-label', messages.voiceWords);
-    setAttr(this.#$('voice-list'), 'aria-label', messages.voiceListLabel);
-    const chosen = new Set(view.wake_words);
-    const words = view.words.filter(word => typeof word?.id === 'string' && typeof word.phrase === 'string');
-    const language = this.#host.hass()?.language;
-    keyedRows(this.#$('voice-chips'), words, word => word.id, word => JSON.stringify([word, chosen.has(word.id)]), word => {
-      const box = element('input', { type: 'checkbox', id: `voice-chip-${word.id}` });
-      box.checked = chosen.has(word.id);
-      box.addEventListener('change', () => this.#chooseVoiceWords(word.id, box.checked === true));
-      const chip = element('label', { class: 'vw-chip' });
-      chip.append(box, element('span', {}, word.phrase));
-      return chip;
-    });
-    const pipelines = view.assist_pipelines.filter(row => typeof row?.id === 'string' && typeof row.name === 'string');
-    const rows = [{ head: true }, ...words];
-    keyedRows(this.#$('voice-list'), rows, row => row.head ? 'head' : row.id,
-      row => JSON.stringify([row, chosen.has(row.id), view.pipelines[row.id] ?? '', pipelines, language]), row => {
-        if (row.head) {
-          const head = element('div', { class: 'vw-hrow', 'aria-hidden': 'true' });
-          head.append(element('span', { class: 'vw-name' }, messages.voiceWordHeader), element('span', {}, messages.voiceStarts));
-          return head;
-        }
-        const line = element('div', { class: 'vw-row', id: `voice-row-${row.id}` });
-        const box = element('input', { type: 'checkbox', id: `voice-word-${row.id}`, 'aria-label': formatFrontendMessage(messages.voiceListenFor, { word: row.phrase }) });
-        box.checked = chosen.has(row.id);
-        box.addEventListener('change', () => this.#chooseVoiceWords(row.id, box.checked === true));
-        const name = element('div', { class: 'vw-name' });
-        name.append(element('b', {}, row.phrase));
-        if (row.source === 'community' || row.source === 'own') {
-          const small = element('small', {}, `${row.source === 'community' ? messages.voiceCommunity : messages.voiceOwn} · `);
-          const remove = element('button', { class: 'linkbtn', type: 'button', id: `voice-remove-${row.id}`,
-            'aria-label': formatFrontendMessage(messages.voiceRemoveLabel, { word: row.phrase }) }, messages.voiceRemove);
-          remove.addEventListener('click', () => this.#queueVoice({ type: 'panel_assistant/voice/remove', wake_word: row.id }));
-          small.append(remove);
-          name.append(small);
-        }
-        const current = view.pipelines[row.id] ?? '';
-        const select = element('select', { id: `voice-pipeline-${row.id}`, 'aria-label': formatFrontendMessage(messages.voicePipelineFor, { word: row.phrase }) });
-        select.append(option('', messages.voicePreferred), ...pipelines.map(pipeline => option(pipeline.id, pipeline.name)));
-        // A pipeline Home Assistant no longer has stays shown under its id.
-        if (current && !pipelines.some(pipeline => pipeline.id === current)) select.append(option(current, current));
-        select.value = current;
-        select.disabled = !chosen.has(row.id);
-        select.addEventListener('change', () => this.#queueVoice({ type: 'panel_assistant/voice/set', wake_word: row.id, pipeline: select.value }));
-        const control = element('div', { class: 'vw-ctl' });
-        control.append(select);
-        line.append(box, name, control);
-        return line;
-      });
-    const add = this.#$('voice-add');
-    const community = view.community.filter(row => typeof row?.id === 'string' && typeof row.phrase === 'string');
-    const signature = JSON.stringify([community, language]);
-    if (add.dataset?.signature !== signature) {
-      const value = add.value;
-      add.replaceChildren();
-      if (community.length) {
-        const group = element('optgroup', { label: messages.voiceCommunity });
-        group.append(...community.map(row => option(row.id, row.phrase)));
-        add.append(group);
-      }
-      const own = element('optgroup', { label: messages.voiceOwn });
-      own.append(option('import', messages.voiceImport));
-      add.append(own);
-      add.value = value;
-      if (!add.value) add.value = community[0]?.id ?? 'import';
-      if (add.dataset) add.dataset.signature = signature;
-    }
-    if (!this.#voiceSaving) this.#$('voice-stop').checked = view.stop_word === true;
-    // Shown once, until the owner dismisses it.
-    const differed = view.differed.filter(row => typeof row?.panel === 'string');
-    setHidden(this.#$('voice-differed'), differed.length === 0);
-    const differs = differed.map(row => {
-      const parts = [];
-      if (row.gains?.length) parts.push(formatFrontendMessage(messages.voiceDifferedAdds, { words: row.gains.join(', ') }));
-      if (row.loses?.length) parts.push(formatFrontendMessage(messages.voiceDifferedDrops, { words: row.loses.join(', ') }));
-      return `${row.panel} (${parts.join('; ')})`;
-    });
-    setText(this.#$('voice-differed-text'), differed.length ? `${messages.voiceDiffered} ${differs.join(', ')}.` : '');
-    const status = view.status;
-    const lines = [];
-    if (!view.seeded) lines.push(['', messages.voiceUnseeded]);
-    else if (Array.isArray(status.following) && status.following.length) {
-      lines.push(['ok', formatFrontendPlural(messages, 'voiceFollowing', 'voiceFollowing', status.following.length, { count: status.following.length })]);
-    }
-    for (const row of Array.isArray(status.installing) ? status.installing : []) {
-      if (typeof row?.panel === 'string' && Array.isArray(row.words)) lines.push(['warn', formatFrontendMessage(messages.voiceInstalling, { words: row.words.join(', '), panel: row.panel })]);
-    }
-    for (const panel of Array.isArray(status.cannot_follow) ? status.cannot_follow : []) {
-      if (typeof panel === 'string') lines.push(['warn', formatFrontendMessage(messages.voiceCannotFollow, { panel })]);
-    }
-    keyedRows(this.#$('voice-status'), lines, line => line.join('\n'), () => '', ([kind, text]) => element('span', kind ? { class: kind } : {}, text));
-    setHidden(this.#$('voice-status'), lines.length === 0);
-    const result = this.#$('voice-result');
-    const resultText = this.#voiceResult ? formatFrontendMessage(messages[this.#voiceResult.key] ?? '', { reason: this.#voiceResult.reason ?? '' }) : '';
-    setText(result, resultText);
-    setHidden(this.#$('row-voice-result'), !this.#voiceResult);
-    setAttr(result, 'data-kind', this.#voiceResult ? this.#voiceResult.kind : null);
   }
 
   // The policy, its saved destinations and which panels send logs.
@@ -942,24 +663,6 @@ export class AllPanels {
     this.render();
   }
 
-  async #saveSearch() {
-    const hass = this.#host.hass();
-    if (!hass?.callWS || this.#searchSaving) return;
-    this.#searchSaving = true;
-    this.#searchResult = { kind: 'busy', key: 'saving' };
-    this.render();
-    try {
-      this.#search = await hass.callWS({ type: 'panel_assistant/known_panel_search/set', enabled: this.#$('search-on').checked === true });
-      this.#searchResult = { kind: 'ok', key: 'searchSaved' };
-    } catch {
-      this.#searchResult = { kind: 'error', key: 'errorFailed' };
-    } finally {
-      this.#searchSaving = false;
-    }
-    if (this.#search) this.#$('search-on').checked = this.#search.enabled === true;
-    this.render();
-  }
-
   // Why the shown panels send nothing: the policy asks for nothing, or one chosen panel cannot send.
   #note() {
     const panels = this.#view?.panels;
@@ -1009,17 +712,13 @@ export class AllPanels {
     // The status row shows only while it has something to say, so an idle card ends on its last setting.
     setHidden(this.#$('row-result'), !this.#result);
     setAttr(result, 'data-kind', this.#result ? this.#result.kind : null);
-    setHidden(this.#$('search-card'), !this.#search);
     setAttr(this.#$('all-settings-cards'), 'class', this.#$('all-desc').checked === false ? 'cards cfg-nosum' : 'cards');
     this.#gestures.render(messages);
-    this.#renderVoice(messages);
+    this.#voice.render(messages);
     this.#system.render(messages);
     this.#updates.render(messages);
     this.#renderer.render(messages);
-    const searchResult = this.#$('search-result');
-    setText(searchResult, this.#searchResult ? messages[this.#searchResult.key] : '');
-    setHidden(this.#$('row-search-result'), !this.#searchResult);
-    setAttr(searchResult, 'data-kind', this.#searchResult ? this.#searchResult.kind : null);
+    this.#search.render(messages);
     const note = this.#note();
     setHidden(this.#$('logs-note'), !note);
     setText(this.#$('logs-note-text'), note ? formatFrontendMessage(messages[note.key], { panel: note.panel ?? '' }) : '');
