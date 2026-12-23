@@ -2,6 +2,7 @@ import { formatFrontendMessage, frontendMessages } from './frontend-localization
 import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.mjs';
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { backupSize } from './panel-backups.mjs';
+import { PanelObservations } from './panel-observations.mjs';
 
 // The tab runs in the order of work: what each panel runs, then edit, check and send, then one panel's
 // installed profiles and its recovery. Ids of controls that survived the 2026-11 redesign are unchanged.
@@ -150,53 +151,11 @@ export class ProfilesLibrary {
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
   #writable=false; #storage=''; #storedYamlBytes=null; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
   #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
-  #fleetReading=false; #fleetRead=false; #hardware=null; #statusFor=''; #loadedKey=''; #loadedLatest=false; #checkedKey=''; #inspected=false; #hardwareAt=''; #listOrder=0; #listApplied=0; #pushSeq=0; #downSeq=new Map(); #appliedSent=0; #statusAt=''; #schemaAt=''; #typePick={key:'',type:''};
+  #fleetReading=false; #fleetRead=false; #hardware=null; #statusFor=''; #loadedKey=''; #loadedLatest=false; #checkedKey=''; #inspected=false; #hardwareAt=''; #listOrder=0; #listApplied=0; #statusAt=''; #schemaAt=''; #typePick={key:'',type:''};
   #matchedRules=null; #matchedRulesRequest=0;
   #copy=false; #editKey=''; #discovery=null; #listRequest=0; #desiredRequest=0;
-  // Each panel's catalogue revision as Home Assistant last pushed it, and as it was when that panel was
-  // last read: a panel is read again only when the two differ.
-  #revision=new Map(); #readAt=new Map();
-  // What each panel last reported of its catalogue. Several reads of one panel can be in flight at once (a
-  // fleet sweep, two pushed changes, the chosen panel's desired state, an explicit read), so every answer
-  // goes through #land, and nothing stores whether an observation is current: #observation works that out
-  // when the tab is drawn, from the panel being online now, in the same online period the read began in,
-  // with no newer read having failed.
-  #observed=new Map(); #failedAt=new Map(); #readOrder=new Map(); #landed=new Map(); #online=new Map(); #epoch=new Map();
-  #beginRead(entry){
-    const order=(this.#readOrder.get(entry)??0)+1;this.#readOrder.set(entry,order);
-    return {entry,order,epoch:this.#epoch.get(entry)??0,revision:this.#revision.get(entry)};
-  }
-  // An answer lands only when its read began after the one shown; a failed read (no catalogue) keeps what was
-  // observed but stops it counting as current. Returns whether it landed.
-  #land(read,catalog){
-    if(read.order<=(this.#landed.get(read.entry)??0))return false;
-    this.#landed.set(read.entry,read.order);
-    const key=`${read.epoch}:${read.revision}`;
-    // Answered for this online period at this revision: read again only when either moves, so a panel back
-    // online is read again. A failed read is tried once more on a later push (a busy panel recovers without
-    // reconnecting); a second failure at the same key waits for a move or Refresh, never every push.
-    if(catalog){this.#observed.set(read.entry,{catalog,epoch:read.epoch,key,failed:false});this.#failedAt.delete(read.entry);this.#readAt.set(read.entry,key);}
-    else{
-      this.#observed.set(read.entry,{...this.#observed.get(read.entry),failed:true});
-      if(this.#failedAt.get(read.entry)===key)this.#readAt.set(read.entry,key);else this.#failedAt.set(read.entry,key);
-    }
-    return true;
-  }
-  #readKey(entry){return `${this.#epoch.get(entry)??0}:${this.#revision.get(entry)}`;}
-  // The one key every read about a panel is stamped with when it is sent and checked against when it lands, and
-  // every result shown is held against: the panel, its online period, the catalogue marker Home Assistant last
-  // pushed, and whether it is online now. Any change makes what was read before history.
-  #session(entry){return `${entry}|${this.#readKey(entry)}|${this.#online.get(entry)===true?'on':'off'}`;}
-  // `fresh`: read in this online period at the catalogue marker Home Assistant last pushed. A replaced session
-  // moves the marker without the panel going offline, so it makes every earlier read history at once; recovery,
-  // a Check result and Panel tools' list for the Check panel go by it. `held`: read in this online period. The
-  // fleet rows go by it, so the overview stays still while a later read is in flight (23d67b14) and changes
-  // when that read lands.
-  #observation(entry,{rows=false}={}){
-    const observed=this.#observed.get(entry);
-    const held=!!observed?.catalog&&!observed.failed&&this.#online.get(entry)===true&&observed.epoch===(this.#epoch.get(entry)??0);
-    return {catalog:observed?.catalog,fresh:rows?held:held&&observed.key===this.#readKey(entry)};
-  }
+  // What each panel reported of its catalogue, and whether it still counts.
+  #observations=new PanelObservations();
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
   // The editor follows Home Assistant's light or dark choice, as the page does, not the browser's.
@@ -236,7 +195,7 @@ export class ProfilesLibrary {
       if(!button)return;
       const ref=JSON.parse(button.dataset.ref);
       // A row is acted on only while the list it came from is still the panel's current one.
-      if(!this.#observation(this.#target).fresh)return;
+      if(!this.#observations.of(this.#target).fresh)return;
       if(button.dataset.action==='capture')this.#run('capture',{ref});
       else{
         // The library copy of the row's own origin: a supplied row is the supplied profile, never a custom twin.
@@ -432,12 +391,12 @@ export class ProfilesLibrary {
 
   // Schema hints come from the target panel, which owns the profile format.
   async #readSchema(target) {
-    const at = this.#session(target);
+    const at = this.#observations.session(target);
     if (!target || at === this.#schemaTarget || !this.#targetOnline()) return;
     this.#schemaTarget = at;
     try {
       const schema = await this.#ws('schema', { entry_id: target });
-      if (target !== this.#target || at !== this.#session(target) || !Array.isArray(schema?.fields)) return;
+      if (target !== this.#target || at !== this.#observations.session(target) || !Array.isArray(schema?.fields)) return;
       this.#schema = schema.fields;
       this.#schemaAt = at;
       this.#editor.setSchema(schema.fields);
@@ -461,12 +420,12 @@ export class ProfilesLibrary {
     this.#busy = true;
     this.#status = this.#m.validating;
     this.#statusFor = target;
-    this.#checkedKey = this.#session(target);
+    this.#checkedKey = this.#observations.session(target);
     this.#error = false;
     this.render();
     try {
       const view = await this.#ws('validate', { entry_id: target, yaml });
-      if (run !== this.#validating || this.#checkedKey !== this.#session(target)) return;
+      if (run !== this.#validating || this.#checkedKey !== this.#observations.session(target)) return;
       if (view.outcome !== 'applied') {
         this.#issues = [{ severity: 'error', message: view.code || this.#m.refused }];
         this.#diff = null;
@@ -564,13 +523,7 @@ export class ProfilesLibrary {
   hide() { this.#shown=false;this.#listRequest++;this.#desiredRequest++;this.#matchedRules=null;this.#matchedRulesRequest++;this.render(); }
   // The panel list Home Assistant pushed: kept while hidden, acted on while shown.
   panels(rows) {
-    this.#revision=new Map(rows.map(row=>[row.entry_id,row.catalog]));
-    // A panel the push reports unreachable is offline at once; coming back online waits for the list, which
-    // starts its new online period.
-    // Each push is numbered; a list read sent before a push that reported a panel unreachable cannot bring it back.
-    this.#pushSeq++;
-    for(const row of rows)if(row.state!=='reachable')this.#downSeq.set(row.entry_id,this.#pushSeq);
-    for(const row of rows)if(row.state!=='reachable'){this.#online.set(row.entry_id,false);const panel=this.#panels.find(p=>p.entry_id===row.entry_id);if(panel)panel.online=false;}
+    this.#observations.pushed(rows,this.#panels);
     // Everything read before this push is judged against it at once, before any new read is started.
     if(this.#shown&&this.#loaded){this.render();this.#refresh(false);}
   }
@@ -580,7 +533,7 @@ export class ProfilesLibrary {
   // panel whose catalogue may have moved since it was last read is read again, and the chosen panel's
   // desired state when it is one of those or the library moved. Nothing is read on a timer.
   async #refresh(library) {
-    const request=this.#listRequest,order=++this.#listOrder,sent=this.#pushSeq;
+    const request=this.#listRequest,order=++this.#listOrder,sent=this.#observations.sent;
     let view;
     try{view=await this.#ws('list');}catch{return;}
     // A list reply older than one already applied is dropped: it cannot bring back what a newer one changed.
@@ -590,7 +543,7 @@ export class ProfilesLibrary {
     const before=this.#target;
     if(!this.#panels.some(p=>p.entry_id===this.#target))this.#retarget(this.#panels[0]?.entry_id??'');
     const retargeted=before!==this.#target;
-    const moved=new Set(this.#panels.filter(p=>p.online&&this.#readAt.get(p.entry_id)!==this.#readKey(p.entry_id)).map(p=>p.entry_id));
+    const moved=this.#observations.moved(this.#panels);
     this.render();
     if(retargeted&&!moved.has(this.#target))this.#readMatchRules(this.#target);
     await Promise.all([moved.size?this.#readFleet(request,moved):null,library||retargeted||moved.has(this.#target)||!this.#targetOnline()?this.#readDesired(this.#target):null,this.#readSchema(this.#target)]);
@@ -598,7 +551,7 @@ export class ProfilesLibrary {
   async #ws(action,fields={}) { return this.#host.hass().callWS({type:'panel_assistant/profiles',action,...fields}); }
   async load() {
     if(!this.#shown)return;
-    const request=++this.#listRequest,order=++this.#listOrder,sent=this.#pushSeq;
+    const request=++this.#listRequest,order=++this.#listOrder,sent=this.#observations.sent;
     try {
       const view=await this.#ws('list');
       if(request!==this.#listRequest||order<=this.#listApplied||!this.#shown)return;
@@ -607,7 +560,7 @@ export class ProfilesLibrary {
       if(!this.#panels.some(p=>p.entry_id===this.#target))this.#retarget(this.#panels[0]?.entry_id??'');
       this.render();
       // A push that arrived while this first list was on its way is followed by a list of its own.
-      if(sent!==this.#pushSeq)this.#refresh(false);
+      if(sent!==this.#observations.sent)this.#refresh(false);
       await Promise.all([this.#readFleet(request),this.#readDesired(this.#target),this.#readSchema(this.#target)]);
       if(request!==this.#listRequest||!this.#shown)return;
       const first=this.#availableProfiles()[0];
@@ -619,8 +572,9 @@ export class ProfilesLibrary {
   // generation. Panels (the list, online, convergence) advance by the push the snapshot was sent after (`sent`):
   // a snapshot sent before a newer one already applied, or before a push that reported a panel unreachable, cannot
   // undo them. Home Assistant's pushes are the authority on reachability.
-  #apply(view,sent=this.#pushSeq) {
-    if(sent>=this.#appliedSent){this.#appliedSent=sent;this.#applyPanels(view.panels??[],sent);}
+  #apply(view,sent=this.#observations.sent) {
+    const panels=view.panels??[];
+    if(this.#observations.listed(panels,sent))this.#panels=panels;
     // Only a complete library snapshot advances the token used by central mutations.
     if(Number.isInteger(view.generation)&&view.generation<this.#generation)return;
     this.#profiles=view.profiles??[];this.#generation=view.generation;this.#loaded=true;
@@ -634,20 +588,10 @@ export class ProfilesLibrary {
     this.#assignments=view.assignments??[];this.#migrations=view.migrations??{};this.#recovery=view.recovery??[];
     this.#discovery=view.discovery??null;
   }
-  #applyPanels(panels,sent) {
-    this.#panels=panels;
-    // A panel coming online starts a new online period: what it reported before is no longer current.
-    for(const panel of this.#panels){
-      const online=panel.online===true&&!((this.#downSeq.get(panel.entry_id)??0)>sent);
-      panel.online=online;
-      if(online&&this.#online.get(panel.entry_id)!==true)this.#epoch.set(panel.entry_id,(this.#epoch.get(panel.entry_id)??0)+1);
-      this.#online.set(panel.entry_id,online);
-    }
-  }
-  // Reads every online panel's catalogue, or only those in `only`. Each answer lands as it arrives (#land);
+  // Reads every online panel's catalogue, or only those in `only`. Each answer lands as it arrives (PanelObservations);
   // the tab is drawn once the sweep ends.
   async #readFleet(request,only=null) {
-    const pending=this.#panels.filter(panel=>panel.online&&(!only||only.has(panel.entry_id))).map(panel=>this.#beginRead(panel.entry_id));
+    const pending=this.#panels.filter(panel=>panel.online&&(!only||only.has(panel.entry_id))).map(panel=>this.#observations.begin(panel.entry_id));
     // Only the first sweep shows the reading note. A later sweep keeps what is shown until its answers
     // arrive, so a tab whose fleet has not changed is not redrawn.
     this.#fleetReading=pending.length>0&&!this.#fleetRead;
@@ -660,7 +604,7 @@ export class ProfilesLibrary {
         let catalog=null;
         try{catalog=await this.#readPanel(sent);}catch{/* lands as a failed read */}
         if(request!==this.#listRequest||!this.#shown)return;
-        this.#land(sent,catalog);
+        this.#observations.land(sent,catalog);
       }
     };
     await Promise.all(Array.from({length:Math.min(3,pending.length)},read));
@@ -680,7 +624,7 @@ export class ProfilesLibrary {
   #sameProfile(a,b) { return !!a&&!!b&&(a.key===b.key||!!a.profile_id&&a.profile_id===b.profile_id&&(a.source==='custom'&&b.source==='custom'||a.is_head===false||b.is_head===false)); }
   #usage(profile) {
     return this.#panels.flatMap(panel=>{
-      const observation=this.#observation(panel.entry_id,{rows:true});
+      const observation=this.#observations.of(panel.entry_id,{rows:true});
       if(!observation.fresh)return [];
       const active=observation?.catalog?.active;
       const member=this.#observedProfile(active);
@@ -708,17 +652,17 @@ export class ProfilesLibrary {
     if(!target||target!==this.#target)return;
     const request=++this.#desiredRequest;
     if(!this.#panels.find(p=>p.entry_id===target)?.online){this.#desired=null;this.#desiredError=this.#m.offlineDesired;this.render();return;}
-    const sent=this.#beginRead(target),at=this.#session(target);
+    const sent=this.#observations.begin(target),at=this.#observations.session(target);
     try {
       const view=await this.#ws('desired',{entry_id:target});
-      if(target!==this.#target||request!==this.#desiredRequest||at!==this.#session(target)||view.generation<this.#generation)return;
-      // Permissions in a desired state hold for the online period they were read in (sent.epoch), never after a reconnect.
-      this.#desired={...view,readKey:`${sent.epoch}:${sent.revision}`};this.#desiredError='';
-      if(view.catalog)this.#land(sent,view.catalog);
+      if(target!==this.#target||request!==this.#desiredRequest||at!==this.#observations.session(target)||view.generation<this.#generation)return;
+      // Permissions in a desired state hold for the online period they were read in (sent.key), never after a reconnect.
+      this.#desired={...view,readKey:sent.key};this.#desiredError='';
+      if(view.catalog)this.#observations.land(sent,view.catalog);
     }catch(e){if(target===this.#target&&request===this.#desiredRequest){this.#desired=null;this.#desiredError=e.message||this.#m.failed;}}
     this.render();
     // The hardware facts supplied profiles are matched on. An older app has none; the line is then left out.
-    try{const report=await this.#ws('report',{entry_id:target});if(target===this.#target&&request===this.#desiredRequest&&at===this.#session(target)){this.#hardware=report?.facts??null;this.#hardwareAt=at;this.render();}}
+    try{const report=await this.#ws('report',{entry_id:target});if(target===this.#target&&request===this.#desiredRequest&&at===this.#observations.session(target)){this.#hardware=report?.facts??null;this.#hardwareAt=at;this.render();}}
     catch{if(target===this.#target&&request===this.#desiredRequest){this.#hardware=null;this.render();}}
   }
   // Whether a revision a reply describes is the latest, by the newer of the reply and the applied list. A listed
@@ -752,8 +696,8 @@ export class ProfilesLibrary {
   // later lean Desired reply wins the ordinary observation.
   async #readPanel(read) {
     const target=read.entry;
-    const tools=target===this.#target&&this.#targetOnline()&&this.#readKey(target)===`${read.epoch}:${read.revision}`;
-    const at=this.#session(target),listRequest=this.#listRequest;
+    const tools=target===this.#target&&this.#targetOnline()&&this.#observations.key(target)===read.key;
+    const at=this.#observations.session(target),listRequest=this.#listRequest;
     const request=tools?++this.#matchedRulesRequest:0;
     let catalog=null;
     try{
@@ -761,7 +705,7 @@ export class ProfilesLibrary {
       catalog=view.catalog??null;
       return catalog;
     }finally{
-      if(tools&&this.#shown&&listRequest===this.#listRequest&&request===this.#matchedRulesRequest&&at===this.#session(this.#target)){
+      if(tools&&this.#shown&&listRequest===this.#listRequest&&request===this.#matchedRulesRequest&&at===this.#observations.session(this.#target)){
         const rules=new Map((catalog?.profiles??[]).filter(row=>row.origin==='bundled'&&row.ref&&row.matched_rule)
           .map(row=>[matchRefKey(row.ref),row.matched_rule]));
         this.#matchedRules={at,revision:catalog?.catalog_revision,rules};
@@ -772,26 +716,26 @@ export class ProfilesLibrary {
   // only fills in the explanation and cannot affect recovery or row actions.
   async #readMatchRules(target) {
     if(!this.#shown||!this.#targetOnline())return;
-    try{await this.#readPanel(this.#beginRead(target));}catch{/* the explanation is optional */}
+    try{await this.#readPanel(this.#observations.begin(target));}catch{/* the explanation is optional */}
     this.render();
   }
   async #inspect(target) {
-    const request=this.#listRequest,sent=this.#beginRead(target);
+    const request=this.#listRequest,sent=this.#observations.begin(target);
     let catalog;
     try {catalog=await this.#readPanel(sent);}
     catch(error){
-      if(target===this.#target&&request===this.#listRequest&&this.#shown)this.#land(sent,null);
+      if(target===this.#target&&request===this.#listRequest&&this.#shown)this.#observations.land(sent,null);
       throw error;
     }
     if(target!==this.#target||request!==this.#listRequest||!this.#shown)return false;
     // An older answer arriving after a newer one changes nothing the tools use; what is shown is the newer one.
-    this.#land(sent,catalog);
+    this.#observations.land(sent,catalog);
     this.#inspected=true;
     return true;
   }
   // What Refresh shows, drawn from the Check panel's current observation every time, so a newer read replaces it.
   #inspectDetail() {
-    const c=this.#observation(this.#target).fresh?this.#targetCatalog:null;
+    const c=this.#observations.of(this.#target).fresh?this.#targetCatalog:null;
     if(!c)return '';
     let detail=`${this.#m.selection}: ${JSON.stringify(c.selection??null)}\n${this.#m.activationState}: ${c.activation?.state??'—'}\n${c.activation?.state==='active'?this.#m.active:this.#m.reportedProfile}: ${c.active?.display_name??'—'}${c.active?.ref ? ` (${c.active.ref.id} @ ${c.active.ref.revision})` : ''}`;
     if(c.activation?.message)detail+=`\n${c.activation.message}`;
@@ -800,7 +744,7 @@ export class ProfilesLibrary {
   // One action at a time. `opts` carries what a row's own control names: its panel, profile key or panel revision.
   async #run(action,opts={}) {
     if(this.#busy||this.#loadingKey!==null)return;
-    const key=this.#key,target=this.#target,edits=this.#edits,sentSeq=this.#pushSeq;
+    const key=this.#key,target=this.#target,edits=this.#edits,sentSeq=this.#observations.sent;
     const selected=this.#profiles.find(p=>p.key===key);
     const writes=['save','delete','capture','assign-type','clear-type','assign-panel','reconcile'];
     if(writes.includes(action)&&!this.#writable)return;
@@ -835,7 +779,7 @@ export class ProfilesLibrary {
     // Its result is shown in the Check card only while that is the Check panel (#mine), checked before every write.
     const entry=['reconcile','assign-panel'].includes(action)?opts.entry:target;
     const mine=()=>!scoped||entry===this.#target;
-    this.#busy=true;if(mine()){this.#status=this.#m.working;this.#error=false;}this.#statusFor=scoped?entry:'';this.#statusAt=scoped?this.#session(entry):'';this.render();
+    this.#busy=true;if(mine()){this.#status=this.#m.working;this.#error=false;}this.#statusFor=scoped?entry:'';this.#statusAt=scoped?this.#observations.session(entry):'';this.render();
     try {
       let view;
       if(action==='inspect') {const landed=await this.#inspect(target);await this.#readDesired(target);if(mine())this.#status=landed?this.#m.refreshed:'';}
@@ -906,14 +850,14 @@ export class ProfilesLibrary {
       this.#busy=false;this.render();
     }
   }
-  // The Check panel's catalogue is the one observation every read lands in (#land): what Panel tools show, whether
+  // The Check panel's catalogue is the one observation every read lands in (PanelObservations): what Panel tools show, whether
   // it is fresh, and the revision recovery is checked against all come from it, never from a copy held aside.
-  get #targetCatalog() { return this.#observation(this.#target).catalog??null; }
+  get #targetCatalog() { return this.#observations.of(this.#target).catalog??null; }
   #canRecover(action) {
-    const observation=this.#observation(this.#target),revision=observation.catalog?.catalog_revision;
+    const observation=this.#observations.of(this.#target),revision=observation.catalog?.catalog_revision;
     return this.#targetOnline()&&observation.fresh
       &&Number.isInteger(revision)&&this.#desired?.catalog?.catalog_revision===revision
-      &&this.#desired.readKey===this.#readKey(this.#target)
+      &&this.#desired.readKey===this.#observations.key(this.#target)
       &&this.#desired.generation===this.#generation&&this.#desired.recovery?.[action]===true;
   }
   // Options are rebuilt only when they change, so an open menu survives a refresh.
@@ -928,11 +872,11 @@ export class ProfilesLibrary {
     return this.#m[({assigned:'stateAssigned',unassigned:'stateUnassigned',ambiguous:'stateAmbiguous',pending:'statePending',delivered:'stateDelivered',refused:'stateRefused',offline:'stateOffline',applying:'stateApplying',applied:'stateApplied',current:'stateCurrent',rejected:'stateRejected',rolled_back:'stateRolledBack',unsupported:'stateUnsupported',error:'stateError',unknown:'stateUnknown'})[state]]??state??'—';
   }
   // The desired state read for the Check panel, only while its session is the current one.
-  get #currentDesired() { return this.#desired&&this.#targetOnline()&&this.#desired.readKey===this.#readKey(this.#target)?this.#desired:null; }
+  get #currentDesired() { return this.#desired&&this.#targetOnline()&&this.#desired.readKey===this.#observations.key(this.#target)?this.#desired:null; }
   #updateStatus(panel) {
     const observed=this.#currentDesired?.convergence;
     const status=(panel.entry_id===this.#target&&observed&&(!panel.convergence||sameRef(observed.desired_ref,panel.convergence.desired_ref))?observed:panel.convergence)??{};
-    const observation=this.#observation(panel.entry_id,{rows:true});
+    const observation=this.#observations.of(panel.entry_id,{rows:true});
     const enrolled=!!status.desired_ref&&!['unassigned','ambiguous'].includes(status.state);
     // A stale or incomplete receipt cannot mark a newer desired revision applied.
     let state=status.state==='applied'&&!sameRef(status.desired_ref,status.applied_ref)?'pending':status.state;
@@ -1017,7 +961,7 @@ export class ProfilesLibrary {
     // The panel's own reason for a failed update, as the previous tab showed it.
     const note=[offline?m.updatesOnReconnect:SEND_AGAIN.has(state)?m.keptLastWorking:'',healthy?'':status.error,runs].filter(Boolean).join(' · ');
     return {entry:panel.entry_id,title:panel.title,hardware:this.#hardwareName(catalog),automatic,value:stored?.key??'',
-      choices:choices.map(p=>[p.key,`${p.display_name}${p.source==='stock'?` · ${m.stock}`:''}`]),tone,chip,note,again:SEND_AGAIN.has(state)&&!offline&&(SEND_AGAIN.has(status.state)||this.#observation(panel.entry_id).fresh)};
+      choices:choices.map(p=>[p.key,`${p.display_name}${p.source==='stock'?` · ${m.stock}`:''}`]),tone,chip,note,again:SEND_AGAIN.has(state)&&!offline&&(SEND_AGAIN.has(status.state)||this.#observations.of(panel.entry_id).fresh)};
   }
   #renderPanels(blocked) {
     const m=this.#m;
@@ -1059,13 +1003,13 @@ export class ProfilesLibrary {
     const panel=this.#panels.find(p=>p.entry_id===this.#target);
     // One observation gives both the list and whether it is current: a list kept from an earlier read (the panel
     // offline, or its last read failed) says when it was seen, not what runs now.
-    const observation=this.#observation(this.#target);
+    const observation=this.#observations.of(this.#target);
     const catalog=observation.catalog;
     const fresh=!!panel?.online&&observation.fresh;
     const rows=installedRows(catalog);
     const pinned=catalog?.selection?.mode==='pinned';
     const evidence=this.#matchedRules;
-    const rules=fresh&&evidence?.at===this.#session(this.#target)&&Number.isInteger(evidence.revision)
+    const rules=fresh&&evidence?.at===this.#observations.session(this.#target)&&Number.isInteger(evidence.revision)
       &&evidence.revision===catalog.catalog_revision?evidence.rules:null;
     const items=!panel?[]:rows.map(row=>{
       // Any kept revision counts as in the library; only a current one can be assigned.
@@ -1081,7 +1025,7 @@ export class ProfilesLibrary {
     const installed=keyedRows(this.#$('installed'),items.length?items:[{empty}],item=>item.empty??refKey(item.ref),item=>JSON.stringify(item),item=>this.#installedRow(item));
     for(const button of installed.map(row=>row.button).filter(Boolean))setDisabled(button,blocked||!this.#writable||!fresh||this.#dirty&&button.dataset.action==='capture');
     // Facts belong to the session they were read in; a newer session shows none until it answers.
-    const hw=this.#hardwareAt===this.#session(this.#target)?this.#hardware:null;
+    const hw=this.#hardwareAt===this.#observations.session(this.#target)?this.#hardware:null;
     const facts=hw&&(hw.product_version||hw.model||hw.device)?formatFrontendMessage(m.panelFacts,{product:hw.product_version??'—',model:hw.model??'—',device:hw.device??'—'}):'';
     setText(this.#$('facts'),facts);setHidden(this.#$('facts'),!facts);
   }
@@ -1107,15 +1051,15 @@ export class ProfilesLibrary {
   // catalogue moves on, the result, a reply still on its way and its status are dropped together.
   #dropStaleCheck() {
     // A panel action's status and detail go once the session they were made in has moved on.
-    if(this.#statusFor&&this.#statusFor===this.#target&&this.#statusAt&&this.#statusAt!==this.#session(this.#target)&&!this.#busy){this.#status='';this.#error=false;this.#detail='';this.#statusFor='';this.#statusAt='';}
-    if(!this.#checkedKey||this.#checkedKey===this.#session(this.#target))return;
+    if(this.#statusFor&&this.#statusFor===this.#target&&this.#statusAt&&this.#statusAt!==this.#observations.session(this.#target)&&!this.#busy){this.#status='';this.#error=false;this.#detail='';this.#statusFor='';this.#statusAt='';}
+    if(!this.#checkedKey||this.#checkedKey===this.#observations.session(this.#target))return;
     this.#checkedKey='';this.#validating++;this.#issues=null;this.#diff=null;this.#renderIssues();
     if(this.#statusFor===this.#target){this.#status='';this.#error=false;this.#statusFor='';}
   }
   render() {
     this.#dropStaleCheck();
     // Schema hints belong to the session they were read in.
-    if(this.#schema&&this.#schemaAt!==this.#session(this.#target)){this.#schema=null;this.#schemaAt='';this.#editor?.setSchema?.([]);}
+    if(this.#schema&&this.#schemaAt!==this.#observations.session(this.#target)){this.#schema=null;this.#schemaAt='';this.#editor?.setSchema?.([]);}
     const theme=this.#pageTheme??'';
     if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
     const m=this.#m;setHidden(this.#root.querySelector('#all-profiles'),!this.#shown);
