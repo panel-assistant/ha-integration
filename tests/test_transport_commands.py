@@ -38,6 +38,7 @@ from .test_native import (
     panel_patches,
 )
 from .test_transport import DID, WsClientFactory, _receive, _send
+from .test_transport_contract import CHANNEL_DESCRIPTORS
 
 ALL_CAPABILITIES = ["state", "events", "commands", "approval"]
 _COMMAND_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -612,15 +613,7 @@ async def test_no_outcome_raises_panel_unavailable(
     ]
 
 
-RESTART_APP = {
-    "channel": "restart_app",
-    "translation_key": "restart_app",
-    "unique_suffix": "restart_app",
-    "platform": "button",
-    "device_class": "restart",
-    "commandable": True,
-    "enabled_default": False,
-}
+RESTART_APP = next(d for d in CHANNEL_DESCRIPTORS if d["channel"] == "restart_app")
 
 
 @pytest.mark.parametrize(
@@ -642,7 +635,7 @@ async def test_session_end_fails_the_waiting_call_at_once(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        channels=[*DESCRIPTORS, RESTART_APP | {"enabled_default": True}],
+        channels=DESCRIPTORS,
     )
     call = _call(hass, domain, service, {"entity_id": _entity_id(hass, native, suffix)})
     await panel.command()
@@ -907,7 +900,9 @@ async def test_restart_app_requires_opt_in(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        channels=[*DESCRIPTORS, RESTART_APP],
+        channels=[
+            RESTART_APP if d["channel"] == "restart_app" else d for d in DESCRIPTORS
+        ],
     )
     entries = _native_entries(hass, native.entry_id)
     button = entries[f"{DID}_restart_app"]
@@ -927,7 +922,7 @@ async def test_restart_app_unavailable_during_update(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        channels=[*DESCRIPTORS, RESTART_APP | {"enabled_default": True}],
+        channels=DESCRIPTORS,
     )
     button = _entity_id(hass, native, "restart_app")
     reload_button = _entity_id(hass, native, "reload")
