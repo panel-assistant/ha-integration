@@ -7,7 +7,8 @@ import { alignCardColumns } from './card-column-alignment.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 import { tabBar } from './tab-bar.mjs';
 import { APP_TEXT_BASE } from './page-base.mjs';
-import PaneldGestureAnimation from './gesture-animation.mjs';
+import { GesturesCard, GESTURES_CSS, GESTURES_MARKUP, GESTURE_HELP_MARKUP, GESTURES_TEXT } from './gestures-card.mjs';
+import { element, fill, option, showHelp } from './dom-build.mjs';
 import { CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
 import { PanelUpdatesRow } from './panel-updates-row.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
@@ -33,12 +34,8 @@ const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSav
 const VOICE_ERRORS = { last_wake_word: 'voiceErrorLastWord', wake_word_refused: 'voiceErrorRefused', wake_word_unavailable: 'voiceErrorUnavailable' };
 // The Voice card's advanced parts: the word and pipeline list, adding a word, the stop word.
 const VOICE_ADVANCED = 3;
-const GESTURE_ERRORS = { panel_unavailable: 'gestureErrorPanel', gesture_reset_refused: 'gestureErrorRefused' };
 // The Built-in renderer card's four settings, in card order (central-card.mjs).
 export const RENDERER_KEYS = Object.freeze([...RENDERER_GROUP.keys]);
-// A chosen action whose text is longer than this is also shown in full under the label, since the menu
-// cuts it short (the approved Gestures card design, version 6).
-const FULL_NAME_AFTER = 20;
 
 export const allTabPath = tab => `/panel-assistant/${ALL}/${tab}`;
 
@@ -168,16 +165,7 @@ export const ALL_PANELS_CSS = `
   .all .cfg-desc-switch{display:inline-flex;flex-direction:row;white-space:nowrap;margin:0;align-items:center;gap:8px;font-size:.88rem;color:var(--text);cursor:pointer}
   .all .cfg-desc-switch input{position:absolute;opacity:0;width:0;height:0;margin:0}
   .all .cfg-nosum .fsum{display:none}
-  /* Gestures: one menu per row, cut short with an ellipsis like the app's .pkgsel; a long choice is shown
-     in full under the label; a panel that differs says so in a status line with the shared pill. */
-  .all .frow select.pkgsel{min-width:0;max-width:100%;text-overflow:ellipsis}
-  .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}
-  .all #gesture-rows>.frow:first-child{border-top:0}
-  .all .gesture-full{color:var(--text-soft)}
-  /* The panels that differ run under the row at the card's full width, each with its Reset. */
-  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}
-  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}
-  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}
+  ${GESTURES_CSS}
   .all .cfg-row-message .pill{margin-right:6px;vertical-align:baseline}
   .all .linkbtn{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
   /* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows
@@ -254,10 +242,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
       <div id="row-voice-result" class="frow" hidden><p id="voice-result" class="flabel muted" role="status" aria-live="polite"></p></div>
       <button class="cfg-more" id="voice-more" type="button" aria-expanded="false"></button>
     </section>
-    <section class="card" id="gesture-card" hidden><h2 id="gesture-card-title"></h2>
-      <div id="gesture-rows"></div>
-      <div id="row-gesture-result" class="frow" hidden><p id="gesture-result" class="flabel muted" role="status" aria-live="polite"></p></div>
-    </section>
+    ${GESTURES_MARKUP}
     <section class="card vcard rc" id="renderer-card" hidden><h2 id="renderer-card-title"></h2>
       <div class="frow" id="renderer-row-dashboard_theme"><div class="flabel"><span><label for="renderer-theme" id="label-renderer-theme"></label></span><small id="desc-renderer-theme" class="fsum"></small><small id="renderer-ambient-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_theme" class="rc-differs"></div></div><div class="fctl"><select id="renderer-theme"></select></div></div>
       <div class="frow" id="renderer-row-dashboard_idle_return_min"><div class="flabel"><span><label for="renderer-idle" id="label-renderer-idle"></label></span><small id="desc-renderer-idle" class="fsum"></small><div id="renderer-differs-dashboard_idle_return_min" class="rc-differs"></div></div><div class="fctl"><input id="renderer-idle" type="number" min="0" max="1440" step="1"></div></div>
@@ -278,7 +263,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
     </section>
     </div>
     <div class="cfg-help" id="log-help" role="dialog" aria-labelledby="log-help-title"><div class="cfg-help-head"><b id="log-help-title"></b><button class="cfg-help-close" id="log-help-close" type="button"></button></div><div class="cfg-help-body"><p id="log-card-help"></p></div></div>
-    <div class="cfg-help" id="gesture-help" role="dialog" aria-labelledby="gesture-help-title"><div class="cfg-help-head"><b id="gesture-help-title"></b><button class="cfg-help-close" id="gesture-help-close" type="button"></button></div><div class="cfg-help-body"><div id="gesture-help-drawing"></div><p id="gesture-help-text"></p><p id="gesture-help-ha"></p></div></div>
+    ${GESTURE_HELP_MARKUP}
   </div>
   ${PROFILES_MARKUP}
   ${BACKUPS_MARKUP}
@@ -309,7 +294,7 @@ const TEXT = {
   'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',
   'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear', 'label-follow': 'follow',
   'search-card-title': 'searchCard', 'label-search': 'searchLabel', 'desc-search': 'descSearch',
-  'label-all-desc': 'descriptions', 'gesture-card-title': 'gesturesCard', 'gesture-help-ha': 'gestureHelpHa',
+  'label-all-desc': 'descriptions', ...GESTURES_TEXT,
   'voice-card-title': 'voiceCard', 'label-voice-words': 'voiceWords', 'desc-voice-words': 'voiceWordsDesc',
   'label-voice-add': 'voiceAdd', 'desc-voice-add': 'voiceAddDesc', 'voice-train': 'voiceTrainLink',
   'voice-add-button': 'voiceAddButton', 'label-voice-stop': 'voiceStopWord', 'desc-voice-stop': 'voiceStopWordDesc',
@@ -323,34 +308,6 @@ const TEXT = {
   'label-system-updates': 'systemUpdates', 'desc-system-updates': 'systemUpdatesDesc',
 };
 
-function option(value, text) {
-  const element = document.createElement('option');
-  element.value = value;
-  element.textContent = text;
-  return element;
-}
-
-function fill(select, options) {
-  const value = select.value;
-  select.replaceChildren();
-  for (const [optionValue, text] of options) select.append(option(optionValue, text));
-  select.value = value;
-}
-
-// The catalogue key of a trigger's, group's or action's text: gestureTriggerTwoDown, gestureActionAreaLightsOff.
-// The ids themselves, and which actions exist, come from Panel Assistant (gestures.py).
-export function gestureKey(kind, id) {
-  const camel = String(id).replace(/[_:]([a-z])/g, (_, letter) => letter.toUpperCase());
-  return `gesture${kind}${camel.charAt(0).toUpperCase()}${camel.slice(1)}`;
-}
-
-function element(tag, attributes = {}, text = null) {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  if (text !== null) node.textContent = text;
-  return node;
-}
-
 function validVoice(view) {
   return Number.isInteger(view?.revision) && typeof view.seeded === 'boolean' && Array.isArray(view.wake_words) && Array.isArray(view.words) &&
     Array.isArray(view.community) && Array.isArray(view.assist_pipelines) && Boolean(view.pipelines) && typeof view.pipelines === 'object' &&
@@ -363,22 +320,6 @@ async function base64(file) {
   let text = '';
   for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
   return btoa(text);
-}
-
-function validGestures(view) {
-  return Array.isArray(view?.triggers) && Boolean(view.bindings) && typeof view.bindings === 'object'
-    && Array.isArray(view.menu) && Boolean(view.differs) && typeof view.differs === 'object';
-}
-
-// A card's help opens in the shared help popover beside its button, as a Settings row's help does on the
-// panel; on a phone the shared rule docks it at the bottom instead.
-function showHelp(help, button, open) {
-  setAttr(help, 'class', open ? 'cfg-help open' : 'cfg-help');
-  button?.setAttribute('aria-expanded', String(open));
-  if (!open || !button || (globalThis.innerWidth ?? 0) <= 600 || typeof button.getBoundingClientRect !== 'function') return;
-  const at = button.getBoundingClientRect();
-  help.style.left = `${Math.max(16, Math.min(at.left, (globalThis.innerWidth ?? 0) - help.offsetWidth - 16))}px`;
-  help.style.top = `${at.bottom + 6}px`;
 }
 
 function pad(number, width = 2) { return String(number).padStart(width, '0'); }
@@ -439,19 +380,14 @@ export class AllPanels {
   #bar; #fitted = null;
   // The background search for panels other integrations know: its own switch and status row.
   #search = null; #searchSaving = false; #searchResult = null;
-  // The Gestures card: the map Panel Assistant sent; rows added but not yet given an action; choices on
-  // their way, by trigger; requests waiting their turn, one per row or reset; the open help; where focus
-  // returns after a row is rebuilt; and the panel list that last asked which panels differ.
-  #gestures = null; #gestureAsked = 0; #gestureShown = 0; #gestureDrafts = new Set(); #gestureChosen = new Map(); #gestureQueue = new Map();
-  #gestureSaving = false; #gestureResult = null; #gestureHelp = null; #gestureFocus = null; #gestureRoster = null;
+  // The Gestures card, and the panel list that last asked which panels differ from the central settings.
+  #gestures; #settingsRoster = null;
   // The Voice card: what Panel Assistant sent, the request order, its own reveal and its status line.
   #voice = null; #voiceRevision = -1; #voiceRevealed = false; #voiceSaving = false; #voiceResult = null; #voiceQueue = [];
   // What Home Assistant last sent, and each tick whose save has not been answered yet. A tick is sent as one word
   // chosen or dropped, which Home Assistant applies to the words it keeps then, so no save carries a stale list; the
   // card shows the kept words with these ticks applied.
   #voiceKept = null; #voiceTicks = [];
-  // The gesture chosen under Add, shown with its drawing and an Add button until added.
-  #gestureAdding = null;
   // The central settings cards: System and Built-in renderer.
   #system; #renderer; #updates;
   #$ = id => this.#root.querySelector(`#${id}`);
@@ -484,11 +420,10 @@ export class AllPanels {
     helpButton.addEventListener('click', () => showHelp(help, helpButton, helpButton.getAttribute('aria-expanded') !== 'true'));
     this.#$('log-help-close').addEventListener('click', () => showHelp(help, helpButton, false));
     help.addEventListener('keydown', event => { if (event?.key === 'Escape') showHelp(help, helpButton, false); });
-    this.#$('gesture-help-close').addEventListener('click', () => this.#gestureHelpFor(null));
-    this.#$('gesture-help').addEventListener('keydown', event => { if (event?.key === 'Escape') this.#gestureHelpFor(null); });
     const central = {
       hass: () => host.hass(), advanced: () => host.advanced?.() === true, active: () => this.#active, render: () => this.render(),
     };
+    this.#gestures = new GesturesCard(root, central);
     this.#system = new CentralCard(root, central, SYSTEM_GROUP);
     this.#renderer = new CentralCard(root, central, RENDERER_GROUP);
     this.#updates = new PanelUpdatesRow(root, central);
@@ -624,7 +559,7 @@ export class AllPanels {
     // The search switch and the gestures are shown, and so asked for, on the Settings tab alone. The
     // gestures ask the connected panels which differ, so nothing else waits for them.
     if (this.#tab === 'settings') {
-      this.#loadGestures();
+      this.#gestures.load();
       this.#loadVoice();
       this.#system.load();
       this.#updates.load();
@@ -642,15 +577,15 @@ export class AllPanels {
     // are listed by. The list is remembered while the tab is closed too: the list that opens the tab
     // arrives first, and opening the tab has just asked, so only a later change reads again.
     const connected = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.state, row?.title]));
-    const moved = this.#gestureRoster !== null && connected !== this.#gestureRoster;
-    this.#gestureRoster = connected;
+    const moved = this.#settingsRoster !== null && connected !== this.#settingsRoster;
+    this.#settingsRoster = connected;
     if (!this.#active) return;
     // A panel added, renamed or removed changes the Backups list (a removed panel's backups stay, marked removed).
     const roster = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.title]));
     // The first list only seeds the comparison: opening the tab has just read the backups.
     if (roster !== this.#roster) { const first = this.#roster === null; this.#roster = roster; if (!first && this.#tab === 'backups') this.#backups.load(); }
     if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
-    if (this.#tab === 'settings' && moved) { this.#loadGestures(); this.#loadVoice(); this.#system.load(); this.#updates.load(); this.#renderer.load(); }
+    if (this.#tab === 'settings' && moved) { this.#gestures.load(); this.#loadVoice(); this.#system.load(); this.#updates.load(); this.#renderer.load(); }
   }
 
   // Home Assistant says what one tab shows has changed: `logs` (the fleet log policy), `search`
@@ -659,7 +594,7 @@ export class AllPanels {
     if (!this.#active) return;
     if (topic === 'logs' && (this.#tab === 'settings' || this.#tab === 'logs')) this.#loadPolicy();
     else if (topic === 'search' && this.#tab === 'settings') this.#loadSearch();
-    else if (topic === 'gestures' && this.#tab === 'settings') this.#loadGestures();
+    else if (topic === 'gestures' && this.#tab === 'settings') this.#gestures.load();
     else if (topic === 'voice' && this.#tab === 'settings') this.#loadVoice();
     else if (topic === 'renderer' && this.#tab === 'settings') this.#renderer.load();
     else if (topic === 'system' && this.#tab === 'settings') { this.#system.load(); this.#updates.load(); }
@@ -675,15 +610,6 @@ export class AllPanels {
         if (!this.#searchSaving) this.#$('search-on').checked = search.enabled;
       }
     } catch { /* An older Panel Assistant has no such setting; the card stays hidden. */ }
-    this.render();
-  }
-
-  async #loadGestures() {
-    try {
-      const asked = ++this.#gestureAsked;
-      const view = await this.#host.hass().callWS({ type: 'panel_assistant/gestures' });
-      if (this.#active) this.#showGestures(asked, view);
-    } catch { /* An older Panel Assistant keeps no gesture map; the card stays hidden. */ }
     this.render();
   }
 
@@ -882,246 +808,6 @@ export class AllPanels {
     setText(result, resultText);
     setHidden(this.#$('row-voice-result'), !this.#voiceResult);
     setAttr(result, 'data-kind', this.#voiceResult ? this.#voiceResult.kind : null);
-  }
-
-  // A view answers the request that fetched it; one asked earlier than the view on show is stale (a slow
-  // load overtaken by a save) and is dropped.
-  #showGestures(asked, view) {
-    if (asked < this.#gestureShown || !validGestures(view)) return;
-    this.#gestureShown = asked;
-    this.#gestures = view;
-  }
-
-  // A row's menu choice binds its trigger for every panel.
-  #chooseGesture(trigger, action) {
-    if (action === 'none') this.#gestureDrafts.delete(trigger);
-    this.#gestureChosen.set(trigger, action);
-    this.#gestureFocus = action === 'none' ? 'add' : trigger;
-    this.#queueGesture(`set:${trigger}`, { type: 'panel_assistant/gestures/set', trigger, action });
-  }
-
-  #removeGesture(trigger) {
-    this.#gestureDrafts.delete(trigger);
-    this.#gestureChosen.set(trigger, 'none');
-    this.#gestureFocus = 'add';
-    this.#queueGesture(`set:${trigger}`, { type: 'panel_assistant/gestures/set', trigger, action: 'none', removed: true });
-  }
-
-  #queueGesture(key, message) {
-    this.#gestureQueue.delete(key);
-    this.#gestureQueue.set(key, message);
-    // The row shows the choice at once, whether or not a request is already on its way.
-    this.render();
-    this.#sendGestures();
-  }
-
-  // One request at a time, in the order chosen, so two quick changes cannot reach Panel Assistant out of
-  // order; a second choice on one row replaces the first while it waits.
-  async #sendGestures() {
-    const hass = this.#host.hass();
-    if (this.#gestureSaving || !hass?.callWS) return;
-    this.#gestureSaving = true;
-    while (this.#gestureQueue.size) {
-      const [key, message] = this.#gestureQueue.entries().next().value;
-      this.#gestureQueue.delete(key);
-      this.#gestureResult = { kind: 'busy', key: 'saving' };
-      this.render();
-      try {
-        const asked = ++this.#gestureAsked;
-        const { removed, ...request } = message;
-        this.#showGestures(asked, await hass.callWS(request));
-        this.#gestureResult = { kind: 'ok', key: message.entry_id ? 'gestureResetDone' : removed ? 'gestureRemoved' : 'gestureSaved' };
-      } catch (error) {
-        this.#gestureResult = { kind: 'error', key: GESTURE_ERRORS[error?.code] ?? 'errorFailed' };
-      }
-      // Once no later choice for the row waits, it shows what Panel Assistant holds.
-      if (message.action !== undefined && !this.#gestureQueue.has(key)) {
-        this.#gestureChosen.delete(message.trigger);
-        if (this.#gestures?.bindings?.[message.trigger] === message.action) this.#gestureDrafts.delete(message.trigger);
-      }
-    }
-    this.#gestureSaving = false;
-    this.render();
-  }
-
-  #gestureHelpFor(trigger, button = null) {
-    this.#gestureHelp = trigger;
-    const messages = this.#messages;
-    if (trigger !== null) {
-      setText(this.#$('gesture-help-title'), messages[gestureKey('Trigger', trigger)] ?? trigger);
-      setText(this.#$('gesture-help-text'), messages[gestureKey('Desc', trigger)] ?? '');
-      // How the gesture is done, drawn by the app's own gesture-animation.js (synced by sync-widgets.mjs).
-      const drawing = PaneldGestureAnimation.svg(document, trigger, messages[gestureKey('Trigger', trigger)] ?? trigger);
-      this.#$('gesture-help-drawing').replaceChildren(...(drawing ? [drawing] : []));
-    }
-    showHelp(this.#$('gesture-help'), button, trigger !== null);
-    this.render();
-  }
-
-  // The card lists the gestures that do something, any a panel differs on, and rows just added; the
-  // last row adds one of the rest. A row is rebuilt only when what it shows changed.
-  #renderGestures(messages) {
-    const view = this.#gestures;
-    setHidden(this.#$('gesture-card'), !view);
-    const result = this.#$('gesture-result');
-    setText(result, this.#gestureResult ? messages[this.#gestureResult.key] : '');
-    setHidden(this.#$('row-gesture-result'), !this.#gestureResult);
-    setAttr(result, 'data-kind', this.#gestureResult ? this.#gestureResult.kind : null);
-    setAttr(this.#$('gesture-help-close'), 'aria-label', messages.close);
-    setText(this.#$('gesture-help-close'), '×');
-    if (!view) return;
-    // Off: left to the dashboard (a panel that differs may say so). Nothing: caught and ignored.
-    const texts = new Map([['none', messages.gestureOff], ['ignore', messages.gestureNothing]]);
-    const ha = new Set();
-    const groups = [];
-    for (const { group, options } of view.menu) {
-      const entries = (Array.isArray(options) ? options : []).filter(choice => typeof choice?.action === 'string').map(choice => {
-        const text = typeof choice.name === 'string'
-          ? formatFrontendMessage(messages[gestureKey('Target', group)] ?? '{name}', { name: choice.name })
-          : messages[gestureKey('Action', choice.action)] ?? choice.action;
-        texts.set(choice.action, text);
-        if (choice.ha === true) ha.add(choice.action);
-        return [choice.action, text];
-      });
-      if (entries.length) groups.push([messages[gestureKey('Group', group)] ?? String(group), entries]);
-    }
-    const value = trigger => this.#gestureChosen.get(trigger) ?? view.bindings[trigger] ?? 'none';
-    const differs = trigger => (Array.isArray(view.differs[trigger]) ? view.differs[trigger] : [])
-      .filter(row => typeof row?.entry_id === 'string' && typeof row.panel === 'string' && typeof row.action === 'string');
-    const shown = view.triggers.filter(trigger => value(trigger) !== 'none' || differs(trigger).length || this.#gestureDrafts.has(trigger));
-    const free = view.triggers.filter(trigger => !shown.includes(trigger));
-    const menu = JSON.stringify([groups, this.#host.hass()?.language]);
-    const selects = new Map();
-    if (!free.includes(this.#gestureAdding)) this.#gestureAdding = null;
-    const items = [...shown.map(trigger => ({ trigger, current: value(trigger), differs: differs(trigger) })),
-      { trigger: null, free, adding: this.#gestureAdding }];
-    const rows = keyedRows(this.#$('gesture-rows'), items, item => item.trigger ?? 'add',
-      item => JSON.stringify([item, menu, item.trigger !== null && this.#gestureHelp === item.trigger]),
-      item => item.trigger === null ? this.#gestureAddRow(item, messages) : this.#gestureRow(item, messages, groups, texts, ha));
-    for (const row of rows) selects.set(row.rowKey, row.gestureSelect);
-    // A rebuilt row's menu is a new element: focus goes back to it, or to Add once a row is removed.
-    if (this.#gestureFocus !== null) {
-      selects.get(this.#gestureFocus)?.focus?.();
-      this.#gestureFocus = null;
-    }
-  }
-
-  #gestureRow({ trigger, current, differs }, messages, groups, texts, ha) {
-    const name = messages[gestureKey('Trigger', trigger)] ?? trigger;
-    const words = name.split(' ');
-    const last = words.pop();
-    const head = element('span');
-    if (words.length) head.append(element('span', {}, `${words.join(' ')} `));
-    // The label's last word and its help button never wrap apart.
-    const tail = element('span', { class: 'flabel-tail' }, last);
-    const info = element('button', {
-      class: 'info-btn', type: 'button', id: `gesture-info-${trigger}`, 'aria-controls': 'gesture-help',
-      'aria-expanded': String(this.#gestureHelp === trigger), 'aria-label': formatFrontendMessage(messages.gestureAbout, { gesture: name }),
-    });
-    info.addEventListener('click', () => this.#gestureHelpFor(this.#gestureHelp === trigger ? null : trigger, info));
-    tail.append(info);
-    head.append(tail);
-    const label = element('div', { class: 'flabel' });
-    label.append(head, element('small', { class: 'fsum' }, messages[gestureKey('Desc', trigger)] ?? ''));
-    const title = action => texts.get(action) ?? messages[gestureKey('Action', action)] ?? action.slice(action.indexOf(':') + 1);
-    const chosen = title(current);
-    // Shown whatever the Descriptions switch says: it is the setting itself, not narrative.
-    if (chosen.length > FULL_NAME_AFTER) label.append(element('small', { class: 'gesture-full' }, chosen));
-    if (ha.has(current)) label.append(element('small', { class: 'fsum' }, messages.gestureRunsInHa));
-    if (current === 'ignore') label.append(element('small', { class: 'fsum' }, messages.gestureIgnoreNote));
-    // Remove hands the gesture back to the dashboard on every panel: All panels stops catching it. A link in
-    // the row's status line, as the panel's own Gestures card resets a choice, so the menu keeps its line.
-    const remove = element('button', {
-      class: 'linkbtn', type: 'button', id: `gesture-remove-${trigger}`,
-      'aria-label': formatFrontendMessage(messages.gestureRemoveLabel, { gesture: name }),
-    }, messages.gestureRemove);
-    remove.addEventListener('click', () => this.#removeGesture(trigger));
-    const removeLine = element('small', { class: 'cfg-row-message gesture-remove' });
-    removeLine.append(remove);
-    // A row shown only because a panel differs has nothing of All panels' own to remove.
-    if (current !== 'none' || this.#gestureDrafts.has(trigger)) label.append(removeLine);
-    const exceptions = element('ul', { class: 'gesture-exceptions' });
-    for (const differ of differs) {
-      const line = element('li', { class: 'cfg-row-message' });
-      const reset = element('button', {
-        class: 'linkbtn', type: 'button', id: `gesture-reset-${trigger}-${differ.entry_id}`,
-        'aria-label': formatFrontendMessage(messages.gestureResetLabel, { gesture: name, panel: differ.panel }),
-      }, messages.gestureReset);
-      reset.addEventListener('click', () => this.#queueGesture(`reset:${differ.entry_id}:${trigger}`,
-        { type: 'panel_assistant/gestures/reset', entry_id: differ.entry_id, trigger }));
-      line.append(element('span', { class: 'pill dot' }, messages.gestureDiffers),
-        element('span', {}, `${formatFrontendMessage(messages.gestureDiffersLine, { panel: differ.panel, action: title(differ.action) })} `),
-        reset);
-      exceptions.append(line);
-    }
-    const select = element('select', { class: 'pkgsel', id: `gesture-select-${trigger}`, 'aria-label': name });
-    // A row with no action yet (just added, or shown for a panel that differs) asks for one; Remove, not the
-    // menu, hands a gesture back to the dashboard.
-    // Preserve an earlier binding absent from this fleet's menu without offering it again.
-    if (current === 'none' || !texts.has(current)) {
-      const ask = option(current, current === 'none' ? messages.gestureChoose : chosen);
-      ask.disabled = true;
-      select.append(ask);
-    }
-    // A wave takes no touch from the dashboard, so catching it to ignore it would be the same as leaving it.
-    if (trigger !== 'wave' || current === 'ignore') select.append(option('ignore', messages.gestureNothing));
-    for (const [groupLabel, entries] of groups) {
-      const group = element('optgroup', { label: groupLabel });
-      group.append(...entries.map(([action, text]) => option(action, text)));
-      select.append(group);
-    }
-    select.value = current;
-    select.addEventListener('change', event => {
-      const action = event?.target?.value ?? select.value;
-      if (action !== current) this.#chooseGesture(trigger, action);
-    });
-    const control = element('div', { class: 'fctl' });
-    control.append(select);
-    const row = element('div', { class: 'frow', id: `gesture-${trigger}` });
-    row.append(label, control);
-    if (differs.length) row.append(exceptions);
-    row.gestureSelect = select;
-    return row;
-  }
-
-  // Choosing a gesture to add shows how it is done and an Add button; Add shows its row asking for an action,
-  // and nothing is saved until one is chosen there.
-  #gestureAddRow({ free, adding }, messages) {
-    const select = element('select', { id: 'gesture-add-select', 'aria-label': messages.gestureAdd });
-    select.append(option('', messages.gestureChoose), ...free.map(trigger => option(trigger, messages[gestureKey('Trigger', trigger)] ?? trigger)));
-    select.value = adding ?? '';
-    select.addEventListener('change', event => {
-      const trigger = event?.target?.value ?? select.value;
-      this.#gestureAdding = free.includes(trigger) ? trigger : null;
-      this.#gestureFocus = 'add';
-      this.render();
-    });
-    const label = element('div', { class: 'flabel' });
-    label.append(element('span', {}, messages.gestureAdd), element('small', { class: 'fsum' }, messages.gestureAddDesc));
-    const control = element('div', { class: 'fctl' });
-    control.append(select);
-    const row = element('div', { class: 'frow', id: 'gesture-add' });
-    row.append(label, control);
-    if (adding) {
-      const name = messages[gestureKey('Trigger', adding)] ?? adding;
-      const go = element('button', { class: 'pbtn primary', type: 'button', id: 'gesture-add-go' }, messages.gestureAddButton);
-      go.addEventListener('click', () => {
-        this.#gestureAdding = null;
-        this.#gestureDrafts.add(adding);
-        this.#gestureFocus = adding;
-        this.render();
-      });
-      const text = element('div');
-      text.append(element('p', {}, messages[gestureKey('Desc', adding)] ?? ''), go);
-      const preview = element('div', { class: 'gesture-preview', id: 'gesture-add-preview' });
-      const drawing = PaneldGestureAnimation.svg(document, adding, name);
-      if (drawing) preview.append(drawing);
-      preview.append(text);
-      row.append(preview);
-    }
-    row.hidden = free.length === 0;
-    row.gestureSelect = select;
-    return row;
   }
 
   // The policy, its saved destinations and which panels send logs.
@@ -1325,7 +1011,7 @@ export class AllPanels {
     setAttr(result, 'data-kind', this.#result ? this.#result.kind : null);
     setHidden(this.#$('search-card'), !this.#search);
     setAttr(this.#$('all-settings-cards'), 'class', this.#$('all-desc').checked === false ? 'cards cfg-nosum' : 'cards');
-    this.#renderGestures(messages);
+    this.#gestures.render(messages);
     this.#renderVoice(messages);
     this.#system.render(messages);
     this.#updates.render(messages);

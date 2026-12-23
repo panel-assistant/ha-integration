@@ -2,21 +2,8 @@
 // panel, the panels that keep their own value with a Reset each, and who uses them. The Built-in renderer and
 // System cards are two declarations of this one card (the approved designs, draft 1 of each).
 import { formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
+import { element, option } from './dom-build.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
-
-function element(tag, attributes = {}, text = null) {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  if (text !== null) node.textContent = text;
-  return node;
-}
-
-function option(value, text) {
-  const node = document.createElement('option');
-  node.value = value;
-  node.textContent = text;
-  return node;
-}
 
 const names = list => list.filter(name => typeof name === 'string').join(', ');
 

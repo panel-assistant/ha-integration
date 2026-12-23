@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, tick, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
-import { gestureKey } from '../src/all-panels.mjs';
+import { gestureKey } from '../src/gestures-card.mjs';
 
 const M = frontendMessages('allPanels', 'en');
 const EVIL = '<b>Goodnight</b> & bye';
