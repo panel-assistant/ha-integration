@@ -121,9 +121,6 @@ def async_get_shared_settings(hass: HomeAssistant) -> SharedSettings:
     return shared
 
 
-# The identities of panels whose entry was removed (see ``guards.py``).
-
-
 def get_local_accounts(hass: HomeAssistant) -> LocalAccounts | None:
     """Return the service after loading if it is available to synchronous callers."""
     accounts = hass.data.get(DATA_LOCAL_ACCOUNTS)
