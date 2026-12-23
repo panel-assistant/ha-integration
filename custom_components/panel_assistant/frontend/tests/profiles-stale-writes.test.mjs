@@ -708,3 +708,24 @@ test('Send again is locked while Profile storage is read-only',async()=>{
   assert.ok(again,'the row offers Send again');
   assert.equal(again.disabled,true);
 });
+
+test('a list older than a Save changes nothing: the saved revision stays open and the next Save names its generation',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);click($,'fork');type($,'schema: 2\nid: panel\n# one\n');
+  const before=structuredClone(f.state);
+  f.hold.list=()=>structuredClone(before);
+  click($,'save');await settle();
+  assert.equal($('#pr-yaml').value,'schema: 2\nid: panel\n# one\n');
+  type($,'schema: 2\nid: panel\n# two\n');click($,'save');await settle();
+  const second=writes(f.hass).filter(m=>m.action==='save')[1];
+  assert.equal(second.edit_key,'custom:1');
+  assert.equal(second.expected_generation,before.generation+1);
+});
+
+test('a list with an older library still brings the panels it carries up to date',async()=>{
+  const f=fixture();const {$}=await open(f);
+  f.state.generation--;f.state.profiles=[];f.state.panels[0].title='Pantry';
+  await f.hass.notice('profiles');await settle();
+  assert.match(text($('#pr-panels')),/Pantry/);
+  assert.ok(all($('#pr-library')).some(n=>n.tagName==='option'&&n.value===stock.key),'the newer library stays');
+});
