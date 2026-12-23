@@ -1,6 +1,12 @@
 import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { cardSizeMemory } from './card-size-memory.mjs';
+import {
+  canAccept, canActivate, canClearObserved, clearObservedSelection, findingIdentity, findingSetsOf,
+  INACTIVE_REASONS, inactiveDetails, integer, PROOF, retiredIdentity, retiredLocator, validDate, validPage,
+  validVolume,
+} from './entity-filter-checks.mjs';
+import { documentFacts, FACT_IDS } from './entity-filter-facts.mjs';
 
 const PREFIX = 'panel_assistant/entity_filter/document/';
 const PAGE_SIZE = 100;
@@ -9,11 +15,7 @@ const FINDINGS_SIZE = 50;
 const FINDING_CARDS = 50;
 const RETIRED_SIZE = 50;
 const MODES = ['automatic', 'pinned', 'excluded'];
-const REGISTRATION = { registered: 'registrationRegistered', missing: 'registrationMissing', replaced: 'registrationReplaced', unavailable: 'statusUnavailable' };
-const INACTIVE_REASONS = { panel_conflict: 'inactivePanelConflict', previously_served: 'inactivePreviouslyServed', unverified_import: 'inactiveUnverifiedImport' };
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
-const PROOF = /^[a-f0-9]{64}$/;
-const INCARNATION = /^[a-f0-9]{32}$/;
 const ERRORS = {
   invalid_entity_id: 'invalidEntity', invalid_edit: 'invalidEdit', result_limit: 'invalidEdit',
   conflict: 'conflict', stale_revision: 'conflict', snapshot_changed: 'snapshotChanged',
@@ -107,10 +109,6 @@ const TEXT = {
   'ef-col-reason': 'columnReason', 'ef-col-last': 'columnLastRead', 'ef-col-mode': 'columnMode',
 };
 const SORTS = ['entity_id', 'changes', 'bytes'];
-const VOLUME_KEYS = ['changes_1h', 'changes_24h', 'bytes_1h', 'bytes_24h'];
-const validVolume = volume => volume === undefined || (volume && typeof volume.recorded === 'boolean'
-  && VOLUME_KEYS.every(key => integer(volume[key]) && typeof volume[key + '_rank'] === 'number'
-    && volume[key + '_rank'] >= 0 && volume[key + '_rank'] <= 1));
 // Sizes as the panel's Entities page writes them.
 const displayBytes = value => value >= 1073741824 ? `${(value / 1073741824).toFixed(1)} GB`
   : value >= 1048576 ? `${(value / 1048576).toFixed(1)} MB` : value >= 1024 ? `${(value / 1024).toFixed(1)} KB` : `${value} B`;
@@ -136,13 +134,7 @@ const factLine = text => {
   line.append(run);
   return line;
 };
-const integer = value => Number.isSafeInteger(value) && value >= 0;
-const validPage = (page, offset, limit) => page && Array.isArray(page.items) && integer(page.total)
-  && page.items.length === Math.min(limit, Math.max(0, page.total - offset))
-  && page.next_offset === (offset + limit < page.total ? offset + limit : null);
 const modeOf = row => row.excluded ? 'excluded' : row.pinned ? 'pinned' : 'automatic';
-const findingIdentity = finding => typeof finding.id === 'string' && PROOF.test(finding.id)
-  && ['present', 'acknowledged', 'accepted', 'acceptance_stale'].every(key => typeof finding[key] === 'boolean');
 // Set keys from entity_filter_finding_sets.py and their title message; each has a "...Help" sentence.
 const FINDING_SET_TEXT = { dashboard: 'findingSetDashboard', area_rule: 'findingSetAreaRule', broad: 'findingSetBroad',
   expression: 'findingSetExpression', template: 'findingSetTemplate', other: 'findingSetOther' };
@@ -154,45 +146,7 @@ const FINDING_REASON = {
   'runtime expression': 'findingReasonExpression', 'entity-list template exceeded render budget': 'findingReasonTimeout',
   'template reads all states': 'findingReasonAllStates', 'entity-list template could not render': 'findingReasonTemplateError',
 };
-// A server not yet restarted on this version sends no sets: the card says so rather than guessing. A set
-// carries a page of its cards only when this view asked for it (an open set).
-const validCards = cards => cards === null || (cards && Array.isArray(cards.items) && integer(cards.total)
-  && (cards.next_offset === null || integer(cards.next_offset)) && cards.items.every(card => card
-    && typeof card.view === 'string' && typeof card.card === 'string' && Array.isArray(card.findings) && card.findings.length > 0));
-const findingSetsOf = reply => {
-  const value = reply?.finding_sets;
-  return value && integer(value.learned) && Array.isArray(value.sets) && value.sets.every(set => set
-    && typeof set.set === 'string' && typeof set.dismissed === 'boolean' && integer(set.cards_total) && integer(set.decided)
-    && validCards(set.cards))
-    ? value : null;
-};
 const cardsOf = set => set.cards?.items ?? [];
-const canAccept = (finding, doc) => finding.present && finding.type === 'broad_selector'
-  && integer(finding.size) && !finding.accepted && doc.analysis_available === true && !doc.unavailable
-  && typeof finding.acceptance_confirmation === 'string' && PROOF.test(finding.acceptance_confirmation);
-const validDate = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
-const clearObservedSelection = reply => {
-  const doc = reply?.document;
-  const confirmation = reply?.clear_observed_confirmation;
-  return doc && typeof doc.incarnation === 'string' && INCARNATION.test(doc.incarnation)
-    && integer(doc.edit_revision) && integer(doc.revision) && integer(doc.audit_generation)
-    && integer(doc.counts?.observed) && confirmation && typeof confirmation.snapshot === 'string'
-    && PROOF.test(confirmation.snapshot) && integer(confirmation.count) && confirmation.count === doc.counts.observed;
-};
-const canClearObserved = reply => clearObservedSelection(reply) && reply.clear_observed_confirmation.count > 0
-  && integer(reply.document.edit_revision + 1) && integer(reply.document.audit_generation + 1);
-const inactiveDetails = row => row.inactive_exclusion && typeof row.inactive_exclusion.reason === 'string'
-  && Object.hasOwn(INACTIVE_REASONS, row.inactive_exclusion.reason) && validDate(row.inactive_exclusion.at);
-const canActivate = row => !row.excluded && inactiveDetails(row)
-  && typeof row.inactive_exclusion.snapshot === 'string' && PROOF.test(row.inactive_exclusion.snapshot)
-  && (!row.static || (typeof row.exclusion_confirmation === 'string' && PROOF.test(row.exclusion_confirmation)));
-const retiredIdentity = row => row && typeof row.dashboard === 'string' && /^[a-z0-9_-]{1,256}$/.test(row.dashboard)
-  && typeof row.identity === 'string' && Boolean(row.identity) && typeof row.incarnation === 'string'
-  && INCARNATION.test(row.incarnation) && validDate(row.retired_at);
-const retiredLocator = row => retiredIdentity(row) && (row.removal === undefined || (row.removal
-  && typeof row.removal.snapshot === 'string' && PROOF.test(row.removal.snapshot)
-  && typeof row.removal.actor === 'string' && Boolean(row.removal.actor) && validDate(row.removal.at)));
-
 // Every edit persists one intent. Neither a stored choice nor a read snapshot is panel-serving evidence.
 export class EntityFilter {
   #root; #host; #active = false; #dashboards = []; #dashboard = ''; #doc = null;
@@ -213,22 +167,6 @@ export class EntityFilter {
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
   #text(key, values = {}) { return formatFrontendMessage(this.#messages[key], values); }
 
-  // One line per place entities are found: the saved configuration, panel reports and browsers.
-  #discoveryFacts(discovery, messages) {
-    const when = value => validDate(value) ? new Date(value).toLocaleString() : null;
-    const server = discovery?.server, facts = {};
-    const checked = when(server?.read_at) ?? when(server?.analyzed_at);
-    facts['ef-discovery-server'] = checked && integer(server.static)
-      ? this.#text('discoveryServer', { time: checked, count: server.static })
-      : messages.discoveryServerNever;
-    for (const [observer, key] of [['panel', 'discoveryPanel'], ['browser', 'discoveryBrowser']]) {
-      const row = discovery?.[observer], last = when(row?.last);
-      facts['ef-discovery-' + observer] = last && integer(row.ids) && row.ids > 0 && integer(row.outside)
-        ? this.#text(key, { count: row.ids, time: last, outside: row.outside, added: integer(row.added) ? row.added : 0 })
-        : messages[key + 'None'];
-    }
-    return facts;
-  }
   #current(generation, dashboard = this.#dashboard) {
     return this.#active && generation === this.#generation && dashboard === this.#dashboard
       && this.#connection === this.#host.hass()?.connection && this.#host.hass()?.user?.is_admin !== false;
@@ -1183,44 +1121,8 @@ export class EntityFilter {
     this.#renderRetired();
     this.#renderEntities();
     const doc = this.#doc?.document;
-    const facts = {};
-    if (doc) {
-      const change = doc.last_change;
-      Object.assign(facts, {
-        'ef-dashboard-title': this.#text('documentTitle', {
-          title: doc.registration_status === 'registered' && typeof doc.title === 'string' && doc.title.trim()
-            ? doc.title : messages.statusUnavailable,
-        }),
-        'ef-document-key': this.#text('documentKey', { key: doc.dashboard }),
-        'ef-registration': this.#text('registrationStatus', {
-          status: messages[typeof doc.registration_status === 'string' && Object.hasOwn(REGISTRATION, doc.registration_status)
-            ? REGISTRATION[doc.registration_status] : 'statusUnavailable'],
-        }),
-        'ef-observed-count': this.#text('observedCount', {
-          count: integer(doc.counts?.observed) ? doc.counts.observed : messages.statusUnavailable,
-        }),
-        'ef-report-day': this.#text('reportDay', { day: integer(doc.report_day) ? doc.report_day : messages.statusUnavailable }),
-        'ef-last-change': change && validDate(change.at) && integer(change.added) && integer(change.removed)
-          && Array.isArray(change.reasons) && change.reasons.every(reason => typeof reason === 'string' && reason.trim())
-          ? this.#text('lastChange', { time: new Date(change.at).toLocaleString(), added: change.added, removed: change.removed,
-            reasons: change.reasons.map(reason => reason.replaceAll('_', ' ')).join(', ') })
-          : this.#text('lastChangeUnavailable', { status: messages.statusUnavailable }),
-        'ef-coverage': this.#text('coverageStatus', {
-          status: doc.coverage?.status === 'unqualified' ? messages.coverageUnqualified : messages.statusUnavailable,
-        }),
-        'ef-panel-convergence': this.#text('panelConvergence', { status: messages.statusUnavailable }),
-        'ef-summary': this.#text('summary', { static: doc.counts?.static ?? 0,
-          candidates: doc.counts?.candidates ?? 0, pins: doc.counts?.pins ?? 0, exclusions: doc.counts?.exclusions ?? 0 })
-          + (integer(doc.counts?.inactive_exclusions) ? ` · ${this.#text('inactiveCount', { count: doc.counts.inactive_exclusions })}` : ''),
-        'ef-analyzed': doc.analyzed_at
-          ? this.#text('analyzedAt', { time: new Date(doc.analyzed_at).toLocaleString(), revision: doc.revision }) : messages.notAnalyzed,
-        ...this.#discoveryFacts(doc.discovery, messages),
-      });
-    }
-    for (const id of ['ef-dashboard-title', 'ef-document-key', 'ef-registration', 'ef-observed-count', 'ef-report-day',
-      'ef-last-change', 'ef-coverage', 'ef-panel-convergence', 'ef-summary', 'ef-analyzed',
-      'ef-discovery-server', 'ef-discovery-panel', 'ef-discovery-browser',
-      ]) setText(this.#$(id), facts[id] ?? '');
+    const facts = doc ? documentFacts(doc, messages) : {};
+    for (const id of FACT_IDS) setText(this.#$(id), facts[id] ?? '');
     this.#renderFindings(messages);
   }
   // Findings the panel learns as it runs are one line; every other present finding is listed once, one row

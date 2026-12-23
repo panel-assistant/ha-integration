@@ -9794,20 +9794,98 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		return a.set(s, j), j;
 	}
 	return { attach: _ };
-})(globalThis, !1).attach, Ze = "panel_assistant/entity_filter/document/", Qe = 100, $e = 50, et = 50, V = 50, tt = [
-	"automatic",
-	"pinned",
-	"excluded"
-], nt = {
+})(globalThis, !1).attach, Ze = {
+	panel_conflict: "inactivePanelConflict",
+	previously_served: "inactivePreviouslyServed",
+	unverified_import: "inactiveUnverifiedImport"
+}, V = /^[a-f0-9]{64}$/, Qe = /^[a-f0-9]{32}$/, $e = [
+	"changes_1h",
+	"changes_24h",
+	"bytes_1h",
+	"bytes_24h"
+], et = (e) => e === void 0 || e && typeof e.recorded == "boolean" && $e.every((t) => H(e[t]) && typeof e[t + "_rank"] == "number" && e[t + "_rank"] >= 0 && e[t + "_rank"] <= 1), H = (e) => Number.isSafeInteger(e) && e >= 0, tt = (e, t, n) => e && Array.isArray(e.items) && H(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), nt = (e) => typeof e.id == "string" && V.test(e.id) && [
+	"present",
+	"acknowledged",
+	"accepted",
+	"acceptance_stale"
+].every((t) => typeof e[t] == "boolean"), rt = (e) => e === null || e && Array.isArray(e.items) && H(e.total) && (e.next_offset === null || H(e.next_offset)) && e.items.every((e) => e && typeof e.view == "string" && typeof e.card == "string" && Array.isArray(e.findings) && e.findings.length > 0), it = (e) => {
+	let t = e?.finding_sets;
+	return t && H(t.learned) && Array.isArray(t.sets) && t.sets.every((e) => e && typeof e.set == "string" && typeof e.dismissed == "boolean" && H(e.cards_total) && H(e.decided) && rt(e.cards)) ? t : null;
+}, at = (e, t) => e.present && e.type === "broad_selector" && H(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && V.test(e.acceptance_confirmation), ot = (e) => typeof e == "string" && Number.isFinite(Date.parse(e)), st = (e) => {
+	let t = e?.document, n = e?.clear_observed_confirmation;
+	return t && typeof t.incarnation == "string" && Qe.test(t.incarnation) && H(t.edit_revision) && H(t.revision) && H(t.audit_generation) && H(t.counts?.observed) && n && typeof n.snapshot == "string" && V.test(n.snapshot) && H(n.count) && n.count === t.counts.observed;
+}, ct = (e) => st(e) && e.clear_observed_confirmation.count > 0 && H(e.document.edit_revision + 1) && H(e.document.audit_generation + 1), lt = (e) => e.inactive_exclusion && typeof e.inactive_exclusion.reason == "string" && Object.hasOwn(Ze, e.inactive_exclusion.reason) && ot(e.inactive_exclusion.at), ut = (e) => !e.excluded && lt(e) && typeof e.inactive_exclusion.snapshot == "string" && V.test(e.inactive_exclusion.snapshot) && (!e.static || typeof e.exclusion_confirmation == "string" && V.test(e.exclusion_confirmation)), dt = (e) => e && typeof e.dashboard == "string" && /^[a-z0-9_-]{1,256}$/.test(e.dashboard) && typeof e.identity == "string" && !!e.identity && typeof e.incarnation == "string" && Qe.test(e.incarnation) && ot(e.retired_at), ft = (e) => dt(e) && (e.removal === void 0 || e.removal && typeof e.removal.snapshot == "string" && V.test(e.removal.snapshot) && typeof e.removal.actor == "string" && !!e.removal.actor && ot(e.removal.at)), pt = {
 	registered: "registrationRegistered",
 	missing: "registrationMissing",
 	replaced: "registrationReplaced",
 	unavailable: "statusUnavailable"
-}, rt = {
-	panel_conflict: "inactivePanelConflict",
-	previously_served: "inactivePreviouslyServed",
-	unverified_import: "inactiveUnverifiedImport"
-}, it = /^[a-z0-9_]+\.[a-z0-9_]+$/, H = /^[a-f0-9]{64}$/, at = /^[a-f0-9]{32}$/, ot = {
+}, mt = [
+	"ef-dashboard-title",
+	"ef-document-key",
+	"ef-registration",
+	"ef-observed-count",
+	"ef-report-day",
+	"ef-last-change",
+	"ef-coverage",
+	"ef-panel-convergence",
+	"ef-summary",
+	"ef-analyzed",
+	"ef-discovery-server",
+	"ef-discovery-panel",
+	"ef-discovery-browser"
+];
+function ht(e, t, n) {
+	let r = (e) => ot(e) ? new Date(e).toLocaleString() : null, i = e?.server, a = {}, o = r(i?.read_at) ?? r(i?.analyzed_at);
+	a["ef-discovery-server"] = o && H(i.static) ? n("discoveryServer", {
+		time: o,
+		count: i.static
+	}) : t.discoveryServerNever;
+	for (let [i, o] of [["panel", "discoveryPanel"], ["browser", "discoveryBrowser"]]) {
+		let s = e?.[i], c = r(s?.last);
+		a["ef-discovery-" + i] = c && H(s.ids) && s.ids > 0 && H(s.outside) ? n(o, {
+			count: s.ids,
+			time: c,
+			outside: s.outside,
+			added: H(s.added) ? s.added : 0
+		}) : t[o + "None"];
+	}
+	return a;
+}
+function gt(e, t) {
+	let n = (e, n) => f(t[e], n), r = e.last_change;
+	return {
+		"ef-dashboard-title": n("documentTitle", { title: e.registration_status === "registered" && typeof e.title == "string" && e.title.trim() ? e.title : t.statusUnavailable }),
+		"ef-document-key": n("documentKey", { key: e.dashboard }),
+		"ef-registration": n("registrationStatus", { status: t[typeof e.registration_status == "string" && Object.hasOwn(pt, e.registration_status) ? pt[e.registration_status] : "statusUnavailable"] }),
+		"ef-observed-count": n("observedCount", { count: H(e.counts?.observed) ? e.counts.observed : t.statusUnavailable }),
+		"ef-report-day": n("reportDay", { day: H(e.report_day) ? e.report_day : t.statusUnavailable }),
+		"ef-last-change": r && ot(r.at) && H(r.added) && H(r.removed) && Array.isArray(r.reasons) && r.reasons.every((e) => typeof e == "string" && e.trim()) ? n("lastChange", {
+			time: new Date(r.at).toLocaleString(),
+			added: r.added,
+			removed: r.removed,
+			reasons: r.reasons.map((e) => e.replaceAll("_", " ")).join(", ")
+		}) : n("lastChangeUnavailable", { status: t.statusUnavailable }),
+		"ef-coverage": n("coverageStatus", { status: e.coverage?.status === "unqualified" ? t.coverageUnqualified : t.statusUnavailable }),
+		"ef-panel-convergence": n("panelConvergence", { status: t.statusUnavailable }),
+		"ef-summary": n("summary", {
+			static: e.counts?.static ?? 0,
+			candidates: e.counts?.candidates ?? 0,
+			pins: e.counts?.pins ?? 0,
+			exclusions: e.counts?.exclusions ?? 0
+		}) + (H(e.counts?.inactive_exclusions) ? ` · ${n("inactiveCount", { count: e.counts.inactive_exclusions })}` : ""),
+		"ef-analyzed": e.analyzed_at ? n("analyzedAt", {
+			time: new Date(e.analyzed_at).toLocaleString(),
+			revision: e.revision
+		}) : t.notAnalyzed,
+		...ht(e.discovery, t, n)
+	};
+}
+// src/entity-filter.mjs
+var _t = "panel_assistant/entity_filter/document/", vt = 100, yt = 50, bt = 50, U = 50, xt = [
+	"automatic",
+	"pinned",
+	"excluded"
+], St = /^[a-z0-9_]+\.[a-z0-9_]+$/, Ct = {
 	invalid_entity_id: "invalidEntity",
 	invalid_edit: "invalidEdit",
 	result_limit: "invalidEdit",
@@ -9831,14 +9909,14 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	analysis_unavailable: "unavailable",
 	storage_error: "storageError",
 	unauthorized: "unauthorized"
-}, st = "<div id=\"all-entities\" hidden data-card-size-page=\"pa-entity-filter\" data-card-size-epoch=\"1\">\n  <div class=\"profile-toolbar profile-toolbar-start profile-toolbar-compact\">\n    <div class=\"profile-pickers\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><select id=\"ef-dashboard\"></select></div>\n    <div class=\"profile-actions\"><div class=\"profile-action-group\"><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n    <span class=\"profile-toolbar-status\"><span id=\"ef-status\" role=\"status\" aria-live=\"polite\"></span> <span id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></span></span>\n  </div>\n  <details class=\"disclosure disclosure-line\" id=\"ef-about\"><summary><span class=\"pill\" id=\"ef-preview-label\"></span><span class=\"muted\" id=\"ef-title\"></span><span id=\"ef-about-label\"></span></summary><p id=\"ef-notice\" class=\"note\"></p></details>\n  <details class=\"card\" id=\"ef-entities-card\" data-layout-key=\"entities\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"field-bar\"><label for=\"ef-search\"><span id=\"ef-search-label\"></span></label><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"><label for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div>\n    <p id=\"ef-entities-help\" class=\"note note-measure\"></p>\n    <div class=\"entity-bulk\"><button class=\"pbtn\" id=\"ef-bulk-pinned\" type=\"button\" data-bulk=\"pinned\"></button><button class=\"pbtn\" id=\"ef-bulk-automatic\" type=\"button\" data-bulk=\"automatic\"></button><button class=\"pbtn\" id=\"ef-bulk-excluded\" type=\"button\" data-bulk=\"excluded\"></button><span class=\"muted\" id=\"ef-selected\" role=\"status\" aria-live=\"polite\"></span></div>\n    <div class=\"tablewrap\"><table class=\"entity-table\"><thead><tr><th class=\"col-select\"><input type=\"checkbox\" id=\"ef-select-page\"></th><th class=\"col-entity\"><button type=\"button\" id=\"ef-sort-entity_id\" data-sort=\"entity_id\"><span id=\"ef-col-entity\"></span></button></th><th class=\"col-access\"><button type=\"button\" id=\"ef-sort-changes\" data-sort=\"changes\"><span id=\"ef-col-changes\"></span> <small id=\"ef-col-changes-period\"></small></button></th><th class=\"col-rate\"><button type=\"button\" id=\"ef-sort-bytes\" data-sort=\"bytes\"><span id=\"ef-col-bytes\"></span> <small id=\"ef-col-bytes-period\"></small></button></th><th class=\"col-reason\" id=\"ef-col-reason\"></th><th class=\"col-last\" id=\"ef-col-last\"></th><th class=\"col-override\" id=\"ef-col-mode\"></th></tr></thead><tbody id=\"ef-entities\"></tbody></table></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <p class=\"note note-measure\" id=\"ef-volume-note\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <div class=\"card-grid\">\n  <details class=\"card\" id=\"ef-discovery\"><summary id=\"ef-discovery-title\"></summary>\n    <p class=\"note note-measure\" id=\"ef-discovery-help\"></p>\n    <p class=\"note\" id=\"ef-discovery-server\"></p><p class=\"note\" id=\"ef-discovery-panel\"></p><p class=\"note\" id=\"ef-discovery-browser\"></p>\n  </details>\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note note-measure\"></p>\n    <p id=\"ef-findings-learned\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings\" class=\"finding-sets\"></div>\n    <p id=\"ef-no-findings\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings-dismissed\" class=\"row-grid\"></div>\n  </details>\n  <details class=\"card\" id=\"ef-retired-card\"><summary id=\"ef-retired-title\"></summary>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-load\" type=\"button\"></button></div></div>\n    <p class=\"muted\" id=\"ef-retired-status\" role=\"status\" aria-live=\"polite\"></p>\n    <div id=\"ef-retired-items\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-retired-empty\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-next\" type=\"button\"></button></div></div>\n    <div id=\"ef-retired-preview\" hidden>\n      <p class=\"note\" id=\"ef-retired-identity\"></p><p class=\"muted\" id=\"ef-retired-counts\"></p>\n      <div id=\"ef-retired-pins\" class=\"row-grid\"></div><p class=\"muted\" id=\"ef-retired-no-pins\"></p>\n      <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-pins-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-pins-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-pins-next\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-target\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-adopt\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-remove-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-remove\" type=\"button\"></button></div></div>\n    </div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-document-key\"></p><p class=\"note\" id=\"ef-registration\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-observed-count\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-clear-observed\" type=\"button\"></button></div></div><p class=\"note\" id=\"ef-report-day\"></p>\n    <p class=\"note\" id=\"ef-last-change\"></p>\n    <p class=\"note\" id=\"ef-coverage\"></p><p class=\"note\" id=\"ef-panel-convergence\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n  </div>\n</div>", ct = "panel_assistant.entity_filter.open", lt = {
+}, wt = "<div id=\"all-entities\" hidden data-card-size-page=\"pa-entity-filter\" data-card-size-epoch=\"1\">\n  <div class=\"profile-toolbar profile-toolbar-start profile-toolbar-compact\">\n    <div class=\"profile-pickers\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><select id=\"ef-dashboard\"></select></div>\n    <div class=\"profile-actions\"><div class=\"profile-action-group\"><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n    <span class=\"profile-toolbar-status\"><span id=\"ef-status\" role=\"status\" aria-live=\"polite\"></span> <span id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></span></span>\n  </div>\n  <details class=\"disclosure disclosure-line\" id=\"ef-about\"><summary><span class=\"pill\" id=\"ef-preview-label\"></span><span class=\"muted\" id=\"ef-title\"></span><span id=\"ef-about-label\"></span></summary><p id=\"ef-notice\" class=\"note\"></p></details>\n  <details class=\"card\" id=\"ef-entities-card\" data-layout-key=\"entities\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"field-bar\"><label for=\"ef-search\"><span id=\"ef-search-label\"></span></label><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"><label for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div>\n    <p id=\"ef-entities-help\" class=\"note note-measure\"></p>\n    <div class=\"entity-bulk\"><button class=\"pbtn\" id=\"ef-bulk-pinned\" type=\"button\" data-bulk=\"pinned\"></button><button class=\"pbtn\" id=\"ef-bulk-automatic\" type=\"button\" data-bulk=\"automatic\"></button><button class=\"pbtn\" id=\"ef-bulk-excluded\" type=\"button\" data-bulk=\"excluded\"></button><span class=\"muted\" id=\"ef-selected\" role=\"status\" aria-live=\"polite\"></span></div>\n    <div class=\"tablewrap\"><table class=\"entity-table\"><thead><tr><th class=\"col-select\"><input type=\"checkbox\" id=\"ef-select-page\"></th><th class=\"col-entity\"><button type=\"button\" id=\"ef-sort-entity_id\" data-sort=\"entity_id\"><span id=\"ef-col-entity\"></span></button></th><th class=\"col-access\"><button type=\"button\" id=\"ef-sort-changes\" data-sort=\"changes\"><span id=\"ef-col-changes\"></span> <small id=\"ef-col-changes-period\"></small></button></th><th class=\"col-rate\"><button type=\"button\" id=\"ef-sort-bytes\" data-sort=\"bytes\"><span id=\"ef-col-bytes\"></span> <small id=\"ef-col-bytes-period\"></small></button></th><th class=\"col-reason\" id=\"ef-col-reason\"></th><th class=\"col-last\" id=\"ef-col-last\"></th><th class=\"col-override\" id=\"ef-col-mode\"></th></tr></thead><tbody id=\"ef-entities\"></tbody></table></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <p class=\"note note-measure\" id=\"ef-volume-note\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <div class=\"card-grid\">\n  <details class=\"card\" id=\"ef-discovery\"><summary id=\"ef-discovery-title\"></summary>\n    <p class=\"note note-measure\" id=\"ef-discovery-help\"></p>\n    <p class=\"note\" id=\"ef-discovery-server\"></p><p class=\"note\" id=\"ef-discovery-panel\"></p><p class=\"note\" id=\"ef-discovery-browser\"></p>\n  </details>\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note note-measure\"></p>\n    <p id=\"ef-findings-learned\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings\" class=\"finding-sets\"></div>\n    <p id=\"ef-no-findings\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings-dismissed\" class=\"row-grid\"></div>\n  </details>\n  <details class=\"card\" id=\"ef-retired-card\"><summary id=\"ef-retired-title\"></summary>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-load\" type=\"button\"></button></div></div>\n    <p class=\"muted\" id=\"ef-retired-status\" role=\"status\" aria-live=\"polite\"></p>\n    <div id=\"ef-retired-items\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-retired-empty\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-next\" type=\"button\"></button></div></div>\n    <div id=\"ef-retired-preview\" hidden>\n      <p class=\"note\" id=\"ef-retired-identity\"></p><p class=\"muted\" id=\"ef-retired-counts\"></p>\n      <div id=\"ef-retired-pins\" class=\"row-grid\"></div><p class=\"muted\" id=\"ef-retired-no-pins\"></p>\n      <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-pins-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-pins-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-pins-next\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-target\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-adopt\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-remove-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-remove\" type=\"button\"></button></div></div>\n    </div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-document-key\"></p><p class=\"note\" id=\"ef-registration\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-observed-count\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-clear-observed\" type=\"button\"></button></div></div><p class=\"note\" id=\"ef-report-day\"></p>\n    <p class=\"note\" id=\"ef-last-change\"></p>\n    <p class=\"note\" id=\"ef-coverage\"></p><p class=\"note\" id=\"ef-panel-convergence\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n  </div>\n</div>", Tt = "panel_assistant.entity_filter.open", Et = {
 	"ef-about": !1,
 	"ef-entities-card": !0,
 	"ef-discovery": !0,
 	"ef-findings-card": !0,
 	"ef-retired-card": !1,
 	"ef-detail": !1
-}, ut = {
+}, Dt = {
 	"ef-preview-label": "prototype",
 	"ef-notice": "notice",
 	"ef-title": "title",
@@ -9883,38 +9961,28 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	"ef-col-reason": "columnReason",
 	"ef-col-last": "columnLastRead",
 	"ef-col-mode": "columnMode"
-}, dt = [
+}, Ot = [
 	"entity_id",
 	"changes",
 	"bytes"
-], ft = [
-	"changes_1h",
-	"changes_24h",
-	"bytes_1h",
-	"bytes_24h"
-], pt = (e) => e === void 0 || e && typeof e.recorded == "boolean" && ft.every((t) => W(e[t]) && typeof e[t + "_rank"] == "number" && e[t + "_rank"] >= 0 && e[t + "_rank"] <= 1), mt = (e) => e >= 0x40000000 ? `${(e / 0x40000000).toFixed(1)} GB` : e >= 1048576 ? `${(e / 1048576).toFixed(1)} MB` : e >= 1024 ? `${(e / 1024).toFixed(1)} KB` : `${e} B`, ht = (e) => `metric-rank rank-${e <= 1 / 3 ? "low" : e <= 2 / 3 ? "mid" : "high"}`, gt = ({ volume: e, ...t }) => t, U = (e, t, n) => {
+], kt = (e) => e >= 0x40000000 ? `${(e / 0x40000000).toFixed(1)} GB` : e >= 1048576 ? `${(e / 1048576).toFixed(1)} MB` : e >= 1024 ? `${(e / 1024).toFixed(1)} KB` : `${e} B`, At = (e) => `metric-rank rank-${e <= 1 / 3 ? "low" : e <= 2 / 3 ? "mid" : "high"}`, jt = ({ volume: e, ...t }) => t, W = (e, t, n) => {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
-}, _t = (e) => {
-	let t = U("small", void 0, "fact-line"), n = U("span", void 0, "fact-run");
+}, Mt = (e) => {
+	let t = W("small", void 0, "fact-line"), n = W("span", void 0, "fact-run");
 	for (let t of String(e ?? "").split(" · ")) {
-		let e = U("span", void 0, "fact");
-		e.append(U("span", "·", "fact-sep"), U("span", t)), n.append(e);
+		let e = W("span", void 0, "fact");
+		e.append(W("span", "·", "fact-sep"), W("span", t)), n.append(e);
 	}
 	return t.append(n), t;
-}, W = (e) => Number.isSafeInteger(e) && e >= 0, vt = (e, t, n) => e && Array.isArray(e.items) && W(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), yt = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", bt = (e) => typeof e.id == "string" && H.test(e.id) && [
-	"present",
-	"acknowledged",
-	"accepted",
-	"acceptance_stale"
-].every((t) => typeof e[t] == "boolean"), xt = {
+}, Nt = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", Pt = {
 	dashboard: "findingSetDashboard",
 	area_rule: "findingSetAreaRule",
 	broad: "findingSetBroad",
 	expression: "findingSetExpression",
 	template: "findingSetTemplate",
 	other: "findingSetOther"
-}, St = {
+}, Ft = {
 	"area has no static id": "findingReasonArea",
 	"exclusion cannot be proven exact": "findingReasonExclusion",
 	"no structural bound": "findingReasonNoBound",
@@ -9925,13 +9993,7 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	"entity-list template exceeded render budget": "findingReasonTimeout",
 	"template reads all states": "findingReasonAllStates",
 	"entity-list template could not render": "findingReasonTemplateError"
-}, Ct = (e) => e === null || e && Array.isArray(e.items) && W(e.total) && (e.next_offset === null || W(e.next_offset)) && e.items.every((e) => e && typeof e.view == "string" && typeof e.card == "string" && Array.isArray(e.findings) && e.findings.length > 0), wt = (e) => {
-	let t = e?.finding_sets;
-	return t && W(t.learned) && Array.isArray(t.sets) && t.sets.every((e) => e && typeof e.set == "string" && typeof e.dismissed == "boolean" && W(e.cards_total) && W(e.decided) && Ct(e.cards)) ? t : null;
-}, Tt = (e) => e.cards?.items ?? [], Et = (e, t) => e.present && e.type === "broad_selector" && W(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && H.test(e.acceptance_confirmation), Dt = (e) => typeof e == "string" && Number.isFinite(Date.parse(e)), Ot = (e) => {
-	let t = e?.document, n = e?.clear_observed_confirmation;
-	return t && typeof t.incarnation == "string" && at.test(t.incarnation) && W(t.edit_revision) && W(t.revision) && W(t.audit_generation) && W(t.counts?.observed) && n && typeof n.snapshot == "string" && H.test(n.snapshot) && W(n.count) && n.count === t.counts.observed;
-}, kt = (e) => Ot(e) && e.clear_observed_confirmation.count > 0 && W(e.document.edit_revision + 1) && W(e.document.audit_generation + 1), At = (e) => e.inactive_exclusion && typeof e.inactive_exclusion.reason == "string" && Object.hasOwn(rt, e.inactive_exclusion.reason) && Dt(e.inactive_exclusion.at), jt = (e) => !e.excluded && At(e) && typeof e.inactive_exclusion.snapshot == "string" && H.test(e.inactive_exclusion.snapshot) && (!e.static || typeof e.exclusion_confirmation == "string" && H.test(e.exclusion_confirmation)), Mt = (e) => e && typeof e.dashboard == "string" && /^[a-z0-9_-]{1,256}$/.test(e.dashboard) && typeof e.identity == "string" && !!e.identity && typeof e.incarnation == "string" && at.test(e.incarnation) && Dt(e.retired_at), Nt = (e) => Mt(e) && (e.removal === void 0 || e.removal && typeof e.removal.snapshot == "string" && H.test(e.removal.snapshot) && typeof e.removal.actor == "string" && !!e.removal.actor && Dt(e.removal.at)), Pt = class {
+}, It = (e) => e.cards?.items ?? [], Lt = class {
 	#e;
 	#t;
 	#n = !1;
@@ -9969,68 +10031,51 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	#M(e, t = {}) {
 		return f(this.#j[e], t);
 	}
-	#N(e, t) {
-		let n = (e) => Dt(e) ? new Date(e).toLocaleString() : null, r = e?.server, i = {}, a = n(r?.read_at) ?? n(r?.analyzed_at);
-		i["ef-discovery-server"] = a && W(r.static) ? this.#M("discoveryServer", {
-			time: a,
-			count: r.static
-		}) : t.discoveryServerNever;
-		for (let [r, a] of [["panel", "discoveryPanel"], ["browser", "discoveryBrowser"]]) {
-			let o = e?.[r], s = n(o?.last);
-			i["ef-discovery-" + r] = s && W(o.ids) && o.ids > 0 && W(o.outside) ? this.#M(a, {
-				count: o.ids,
-				time: s,
-				outside: o.outside,
-				added: W(o.added) ? o.added : 0
-			}) : t[a + "None"];
-		}
-		return i;
-	}
-	#P(e, t = this.#i) {
+	#N(e, t = this.#i) {
 		return this.#n && e === this.#p && t === this.#i && this.#h === this.#t.hass()?.connection && this.#t.hass()?.user?.is_admin !== !1;
 	}
 	constructor(e, t) {
 		this.#e = e, this.#t = t, this.#A("ef-dashboard").addEventListener("change", (e) => {
-			this.#o || this.#c ? this.#A("ef-dashboard").value = this.#i : this.#H(e.target.value);
+			this.#o || this.#c ? this.#A("ef-dashboard").value = this.#i : this.#V(e.target.value);
 		}), this.#A("ef-reload").addEventListener("click", () => {
-			!this.#n || this.#o || (this.#I(!0), this.#B(), this.#F());
+			!this.#n || this.#o || (this.#F(!0), this.#z(), this.#P());
 		}), this.#A("ef-search").addEventListener("input", (e) => {
-			this.#u = e.target.value, this.#O = null, this.#u && this.#D?.invalidate(), this.#n && this.#ue();
-		}), this.#A("ef-add").addEventListener("click", () => this.#G());
-		for (let e of tt) this.#A("ef-bulk-" + e).addEventListener("click", () => this.#Y(e));
+			this.#u = e.target.value, this.#O = null, this.#u && this.#D?.invalidate(), this.#n && this.#le();
+		}), this.#A("ef-add").addEventListener("click", () => this.#W());
+		for (let e of xt) this.#A("ef-bulk-" + e).addEventListener("click", () => this.#J(e));
 		this.#A("ef-select-page").addEventListener("change", (e) => {
-			for (let t of this.#q()) e.target.checked ? this.#v.set(t.entity_id, t) : this.#v.delete(t.entity_id);
-			this.#ue();
+			for (let t of this.#K()) e.target.checked ? this.#v.set(t.entity_id, t) : this.#v.delete(t.entity_id);
+			this.#le();
 		});
-		for (let e of dt) this.#A("ef-sort-" + e).addEventListener("click", () => this.#J(e));
+		for (let e of Ot) this.#A("ef-sort-" + e).addEventListener("click", () => this.#q(e));
 		let n = this.#A("ef-clear-observed");
-		n.addEventListener("click", () => this.#Z(n)), this.#A("ef-add-id").addEventListener("keydown", (e) => {
-			e.key === "Enter" && (e.preventDefault(), this.#G());
-		}), this.#A("ef-previous").addEventListener("click", () => this.#W(Math.max(0, this.#d - Qe), this.#f)), this.#A("ef-next").addEventListener("click", () => {
-			this.#a?.entities.next_offset !== null && this.#W(this.#a?.entities.next_offset, this.#f);
-		}), this.#A("ef-retired-load").addEventListener("click", () => this.#re(null, 0, !0)), this.#A("ef-retired-previous").addEventListener("click", () => this.#re(null, Math.max(0, this.#C - V))), this.#A("ef-retired-next").addEventListener("click", () => this.#re(null, this.#x?.retired.next_offset)), this.#A("ef-retired-pins-previous").addEventListener("click", () => {
-			this.#S && this.#re(this.#S.document, Math.max(0, this.#w - V));
+		n.addEventListener("click", () => this.#X(n)), this.#A("ef-add-id").addEventListener("keydown", (e) => {
+			e.key === "Enter" && (e.preventDefault(), this.#W());
+		}), this.#A("ef-previous").addEventListener("click", () => this.#U(Math.max(0, this.#d - vt), this.#f)), this.#A("ef-next").addEventListener("click", () => {
+			this.#a?.entities.next_offset !== null && this.#U(this.#a?.entities.next_offset, this.#f);
+		}), this.#A("ef-retired-load").addEventListener("click", () => this.#ne(null, 0, !0)), this.#A("ef-retired-previous").addEventListener("click", () => this.#ne(null, Math.max(0, this.#C - U))), this.#A("ef-retired-next").addEventListener("click", () => this.#ne(null, this.#x?.retired.next_offset)), this.#A("ef-retired-pins-previous").addEventListener("click", () => {
+			this.#S && this.#ne(this.#S.document, Math.max(0, this.#w - U));
 		}), this.#A("ef-retired-pins-next").addEventListener("click", () => {
-			this.#S && this.#re(this.#S.document, this.#S.pins.next_offset);
+			this.#S && this.#ne(this.#S.document, this.#S.pins.next_offset);
 		});
 		let r = this.#A("ef-retired-adopt");
-		r.addEventListener("click", () => this.#ae(r));
+		r.addEventListener("click", () => this.#ie(r));
 		let i = this.#A("ef-retired-remove");
-		i.addEventListener("click", () => this.#oe(i)), this.#D = Xe(this.#A("all-entities"));
+		i.addEventListener("click", () => this.#ae(i)), this.#D = Xe(this.#A("all-entities"));
 		let a = this.#A("ef-entities-card");
 		a.addEventListener("toggle", () => {
 			this.#O = null, a.open ? this.#n && (this.render(), this.#o && !this.#a && !this.#u && this.#D?.restore()) : this.#D?.invalidate();
 		});
 		let o = {};
 		try {
-			o = JSON.parse(localStorage.getItem(ct)) ?? {};
+			o = JSON.parse(localStorage.getItem(Tt)) ?? {};
 		} catch {}
-		for (let [e, t] of Object.entries(lt)) {
+		for (let [e, t] of Object.entries(Et)) {
 			let n = this.#A(e);
 			n.open = typeof o[e] == "boolean" ? o[e] : t, n.addEventListener("toggle", () => {
-				let e = Object.fromEntries(Object.keys(lt).map((e) => [e, !!this.#A(e).open]));
+				let e = Object.fromEntries(Object.keys(Et).map((e) => [e, !!this.#A(e).open]));
 				try {
-					localStorage.setItem(ct, JSON.stringify(e));
+					localStorage.setItem(Tt, JSON.stringify(e));
 				} catch {}
 			});
 		}
@@ -10041,15 +10086,15 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			return;
 		}
 		let e = this.#t.hass()?.connection;
-		this.#n && e === this.#h || (this.#I(!0), this.#h = e, this.#n = !0, this.#p++, this.#o = !1, this.#a = null, this.#ne(), this.#c || this.#B()), this.#F(), this.render();
+		this.#n && e === this.#h || (this.#F(!0), this.#h = e, this.#n = !0, this.#p++, this.#o = !1, this.#a = null, this.#te(), this.#c || this.#z()), this.#P(), this.render();
 	}
 	hide() {
-		this.#n = !1, this.#I(!0), this.#_ = !1, this.#p++, this.#a = null, this.#o = !1, this.#v.clear(), this.#ne(), this.#O = null, this.#D?.invalidate(), this.#A("all-entities").hidden = !0;
+		this.#n = !1, this.#F(!0), this.#_ = !1, this.#p++, this.#a = null, this.#o = !1, this.#v.clear(), this.#te(), this.#O = null, this.#D?.invalidate(), this.#A("all-entities").hidden = !0;
 	}
 	reconnected() {
-		this.#g++, this.#I(!1), this.#p++, this.#o = !1, this.#a = null, this.#h = this.#t.hass()?.connection, this.#ne(), this.#n && !this.#c && this.#B(), this.#F(), this.render();
+		this.#g++, this.#F(!1), this.#p++, this.#o = !1, this.#a = null, this.#h = this.#t.hass()?.connection, this.#te(), this.#n && !this.#c && this.#z(), this.#P(), this.render();
 	}
-	#F() {
+	#P() {
 		if (!this.#n || this.#t.hass()?.user?.is_admin === !1) return;
 		let e = this.#h;
 		if (this.#m && this.#m.connection === e) return;
@@ -10063,31 +10108,31 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (this.#m !== t) return null;
 			if (!e?.subscribeMessage) throw Error("subscription unavailable");
 			return e.subscribeMessage((e) => {
-				this.#m === t && this.#P(this.#p) && e?.type === "invalidate" && (this.#_ = !0, this.#L());
-			}, { type: Ze + "subscribe" }, { resubscribe: !1 });
+				this.#m === t && this.#N(this.#p) && e?.type === "invalidate" && (this.#_ = !0, this.#I());
+			}, { type: _t + "subscribe" }, { resubscribe: !1 });
 		}), t.unsubscribe.catch(() => {
 			this.#m === t && (t.unavailable = !0, this.render());
 		});
 	}
-	#I(e) {
+	#F(e) {
 		let t = this.#m;
 		this.#m = null, e && t?.unsubscribe?.then((e) => {
 			if (typeof e == "function" && (t.epoch === this.#g || t.connection !== this.#h)) return e();
 		}).catch(() => {});
 	}
-	#L() {
-		this.#n && this.#_ && !this.#o && !this.#s && !this.#c && this.#B(!0);
+	#I() {
+		this.#n && this.#_ && !this.#o && !this.#s && !this.#c && this.#z(!0);
 	}
-	async #R(e, t = {}) {
+	async #L(e, t = {}) {
 		return this.#t.hass().callWS({
-			type: Ze + e,
+			type: _t + e,
 			...t
 		});
 	}
-	#z(e, t = !1) {
+	#R(e, t = !1) {
 		this.#l = {
 			kind: "error",
-			key: ot[e?.code] ?? "failed"
+			key: Ct[e?.code] ?? "failed"
 		}, t && [
 			"unknown_entity",
 			"invalid_edit",
@@ -10095,32 +10140,32 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"invalid_entity_id"
 		].includes(e?.code) || (this.#a = null, this.#c = !0);
 	}
-	async #B(e = !1) {
+	async #z(e = !1) {
 		let t = ++this.#p, n = e ? this.#d : 0, r = e ? this.#f : 0;
-		e || this.#ne(), this.#_ = !1, this.#c = !1, this.#o = !0;
+		e || this.#te(), this.#_ = !1, this.#c = !1, this.#o = !0;
 		let i = !1;
 		e || (this.#a = null, this.#l = {
 			kind: "busy",
 			key: "loading"
-		}, this.render(), this.#V());
+		}, this.render(), this.#B());
 		try {
 			if (this.#s) try {
 				await this.#s;
 			} catch {}
-			if (!this.#P(t)) return;
+			if (!this.#N(t)) return;
 			let e = [], a = 0, o = !1;
 			do {
-				let n = await this.#R("list", {
+				let n = await this.#L("list", {
 					offset: a,
-					limit: Qe
+					limit: vt
 				});
-				if (!this.#P(t)) return;
-				if (n?.read_only !== !0 || n.serving !== !1 || !vt(n.documents, a, Qe) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
+				if (!this.#N(t)) return;
+				if (n?.read_only !== !0 || n.serving !== !1 || !tt(n.documents, a, vt) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
 				e.push(...n.documents.items), o ||= !!n.unavailable, a = n.documents.next_offset;
 			} while (a !== null);
 			this.#r = e;
 			let s = this.#i;
-			this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i !== s && this.#v.clear(), this.#i ? (await this.#U(t, this.#i, n, r, {}, !0), this.#P(t) && (i = !0, this.#l = {
+			this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i !== s && this.#v.clear(), this.#i ? (await this.#H(t, this.#i, n, r, {}, !0), this.#N(t) && (i = !0, this.#l = {
 				kind: "ok",
 				key: "refreshed"
 			})) : this.#l = {
@@ -10128,38 +10173,38 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				key: o ? "unavailable" : "noDashboards"
 			};
 		} catch (e) {
-			this.#P(t) && this.#z(e);
+			this.#N(t) && this.#R(e);
 		} finally {
-			this.#P(t) && (i || (this.#a = null, this.#D?.invalidate()), this.#o = !1, this.render(), this.#L());
+			this.#N(t) && (i || (this.#a = null, this.#D?.invalidate()), this.#o = !1, this.render(), this.#I());
 		}
 	}
-	#V() {
+	#B() {
 		this.#O = null, this.#D?.invalidate(), this.#A("ef-entities-card").open && !this.#u && this.#D?.restore();
 	}
-	async #H(e) {
+	async #V(e) {
 		if (!this.#n || this.#o || !this.#r.some((t) => t.dashboard === e)) return;
 		let t = ++this.#p;
 		this.#i = e, this.#a = null, this.#v.clear(), this.#E.clear(), this.#c = !1, this.#u = "", this.#A("ef-search").value = "", this.#o = !0, this.#l = {
 			kind: "busy",
 			key: "loading"
-		}, this.render(), this.#V();
+		}, this.render(), this.#B();
 		try {
-			await this.#U(t, e, 0, 0), this.#P(t, e) && (this.#l = null);
+			await this.#H(t, e, 0, 0), this.#N(t, e) && (this.#l = null);
 		} catch (n) {
-			this.#P(t, e) && this.#z(n);
+			this.#N(t, e) && this.#R(n);
 		} finally {
-			this.#P(t, e) && (this.#a || this.#D?.invalidate(), this.#o = !1, this.render(), this.#L());
+			this.#N(t, e) && (this.#a || this.#D?.invalidate(), this.#o = !1, this.render(), this.#I());
 		}
 	}
-	async #U(e, t, n, r, i = {}, a = !1) {
+	async #H(e, t, n, r, i = {}, a = !1) {
 		let o = this.#k === e, s;
 		try {
-			s = await this.#R("get", {
+			s = await this.#L("get", {
 				dashboard: t,
 				offset: n,
-				limit: Qe,
+				limit: vt,
 				findings_offset: r,
-				findings_limit: $e,
+				findings_limit: yt,
 				...o ? {} : {
 					finding_sets: !0,
 					finding_cards: Object.fromEntries(this.#E)
@@ -10171,33 +10216,33 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			});
 		} catch (s) {
 			if (o || s?.code !== "invalid_format") throw s;
-			return this.#P(e, t) ? (this.#k = e, this.#U(e, t, n, r, i, a)) : void 0;
+			return this.#N(e, t) ? (this.#k = e, this.#H(e, t, n, r, i, a)) : void 0;
 		}
-		if (!this.#P(e, t)) return;
+		if (!this.#N(e, t)) return;
 		let c = s?.document;
-		if (s?.read_only !== !0 || s.serving !== !1 || !H.test(s.snapshot) || c?.dashboard !== t || typeof c.incarnation != "string" || !c.incarnation || !W(c.edit_revision) || !W(c.revision) || !vt(s.entities, n, Qe) || !vt(s.findings, r, $e) || !s.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && it.test(e.entity_id) && [
+		if (s?.read_only !== !0 || s.serving !== !1 || !V.test(s.snapshot) || c?.dashboard !== t || typeof c.incarnation != "string" || !c.incarnation || !H(c.edit_revision) || !H(c.revision) || !tt(s.entities, n, vt) || !tt(s.findings, r, yt) || !s.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && St.test(e.entity_id) && [
 			"static",
 			"candidate",
 			"pinned",
 			"excluded",
 			"observed"
-		].every((t) => typeof e[t] == "boolean") && pt(e.volume)) || s.volume !== void 0 && typeof s.volume?.available != "boolean" || i.incarnation && c.incarnation !== i.incarnation || i.snapshot && s.snapshot !== i.snapshot) throw Error("invalid document page");
+		].every((t) => typeof e[t] == "boolean") && et(e.volume)) || s.volume !== void 0 && typeof s.volume?.available != "boolean" || i.incarnation && c.incarnation !== i.incarnation || i.snapshot && s.snapshot !== i.snapshot) throw Error("invalid document page");
 		if (a) {
-			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(s.entities.total, Qe)), o = Math.min(r, i(s.findings.total, $e));
+			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(s.entities.total, vt)), o = Math.min(r, i(s.findings.total, yt));
 			if (a !== n || o !== r) {
-				await this.#U(e, t, a, o, {
+				await this.#H(e, t, a, o, {
 					incarnation: c.incarnation,
 					snapshot: s.snapshot
 				});
 				return;
 			}
 		}
-		let l = wt(s), u = !1;
+		let l = it(s), u = !1;
 		for (let [e, t] of this.#E) {
 			let n = l?.sets.find((t) => t.set === e);
-			!n || n.dismissed && !n.decided ? this.#E.delete(e) : n.cards && t > 0 && t >= n.cards.total && (this.#E.set(e, n.cards.total ? Math.floor((n.cards.total - 1) / et) * et : 0), u = !0);
+			!n || n.dismissed && !n.decided ? this.#E.delete(e) : n.cards && t > 0 && t >= n.cards.total && (this.#E.set(e, n.cards.total ? Math.floor((n.cards.total - 1) / bt) * bt : 0), u = !0);
 		}
-		if (u) await this.#U(e, t, n, r, {
+		if (u) await this.#H(e, t, n, r, {
 			incarnation: c.incarnation,
 			snapshot: s.snapshot
 		}, a);
@@ -10207,8 +10252,8 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			this.#d = n, this.#f = r;
 		}
 	}
-	async #W(e, t) {
-		if (!this.#n || this.#o || !this.#a || !W(e) || !W(t)) return;
+	async #U(e, t) {
+		if (!this.#n || this.#o || !this.#a || !H(e) || !H(t)) return;
 		let n = this.#p, r = this.#i, i = {
 			incarnation: this.#a.document.incarnation,
 			snapshot: this.#a.snapshot
@@ -10218,30 +10263,30 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			key: "loading"
 		}, this.render();
 		try {
-			await this.#U(n, r, e, t, i), this.#P(n, r) && (this.#l = null);
+			await this.#H(n, r, e, t, i), this.#N(n, r) && (this.#l = null);
 		} catch (e) {
-			this.#P(n, r) && this.#z(e);
+			this.#N(n, r) && this.#R(e);
 		} finally {
-			this.#P(n, r) && (this.#o = !1, this.render(), this.#L());
+			this.#N(n, r) && (this.#o = !1, this.render(), this.#I());
 		}
 	}
-	#G() {
+	#W() {
 		if (!this.#n || this.#o || !this.#a) return;
 		let e = this.#A("ef-add-id").value.trim();
-		e.length > 255 || !it.test(e) ? (this.#l = {
+		e.length > 255 || !St.test(e) ? (this.#l = {
 			kind: "error",
 			key: "invalidEntity"
-		}, this.render()) : this.#K(e, "pinned");
+		}, this.render()) : this.#G(e, "pinned");
 	}
-	async #K(e, t, n) {
-		if (!this.#n || this.#o || this.#s || !this.#a || !tt.includes(t) || n && !this.#a.entities.items.includes(n)) return;
+	async #G(e, t, n) {
+		if (!this.#n || this.#o || this.#s || !this.#a || !xt.includes(t) || n && !this.#a.entities.items.includes(n)) return;
 		if (t === "excluded" && n?.inactive_exclusion !== void 0) {
-			this.#ue();
+			this.#le();
 			return;
 		}
 		let r = this.#a.document, i;
 		if (t === "excluded") {
-			if (!r.analysis_available || r.unavailable || n?.static && !H.test(n.exclusion_confirmation)) {
+			if (!r.analysis_available || r.unavailable || n?.static && !V.test(n.exclusion_confirmation)) {
 				this.#l = {
 					kind: "error",
 					key: "confirmationRequired"
@@ -10250,27 +10295,27 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 			if (n?.static) {
 				if (!window.confirm(this.#M("excludeConfirm", { entity: e }))) {
-					this.#ue();
+					this.#le();
 					return;
 				}
 				i = n.exclusion_confirmation;
 			}
 		}
-		await this.#se("set_mode", {
+		await this.#oe("set_mode", {
 			entity_id: e,
 			mode: t,
 			...i ? { exclusion_confirmation: i } : {}
 		}, "saved") && (this.#A("ef-add-id").value = "");
 	}
-	#q() {
+	#K() {
 		let e = this.#t.hass()?.states, t = this.#u.trim().toLowerCase();
 		return (this.#a?.entities.items ?? []).filter((n) => !t || `${n.entity_id} ${e?.[n.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(t));
 	}
-	#J(e) {
-		!dt.includes(e) || !this.#n || this.#o || !this.#a || (this.#b = e === this.#y ? !this.#b : e !== "entity_id", this.#y = e, this.#W(0, this.#f));
+	#q(e) {
+		!Ot.includes(e) || !this.#n || this.#o || !this.#a || (this.#b = e === this.#y ? !this.#b : e !== "entity_id", this.#y = e, this.#U(0, this.#f));
 	}
-	async #Y(e) {
-		if (!this.#n || this.#o || this.#s || !this.#a || !tt.includes(e)) return;
+	async #J(e) {
+		if (!this.#n || this.#o || this.#s || !this.#a || !xt.includes(e)) return;
 		let t = this.#a.document, n = [...this.#v.values()], r = (e, t) => {
 			this.#l = {
 				kind: "error",
@@ -10290,7 +10335,7 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				return;
 			}
 			let a = n.filter((e) => e.static);
-			if (!t.analysis_available || t.unavailable || a.some((e) => !H.test(e.exclusion_confirmation))) {
+			if (!t.analysis_available || t.unavailable || a.some((e) => !V.test(e.exclusion_confirmation))) {
 				r("confirmationRequired");
 				return;
 			}
@@ -10298,61 +10343,61 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (!window.confirm(`${o}${a.length ? " " + this.#M("bulkExcludeReferenced", { count: a.length }) : ""}`)) return;
 			for (let e of a) i[e.entity_id] = e.exclusion_confirmation;
 		}
-		await this.#se("set_modes", {
+		await this.#oe("set_modes", {
 			mode: e,
 			entity_ids: n.map((e) => e.entity_id),
 			...Object.keys(i).length ? { exclusion_confirmations: i } : {}
-		}, "bulkSaved", !0) && (this.#v.clear(), this.#ue());
+		}, "bulkSaved", !0) && (this.#v.clear(), this.#le());
 	}
-	async #X(e, t) {
-		if (!this.#P(this.#p) || this.#o || this.#s || !this.#a || !this.#a.entities.items.includes(e) || !Array.from(this.#A("ef-entities").children).includes(t) || !jt(e)) return;
+	async #Y(e, t) {
+		if (!this.#N(this.#p) || this.#o || this.#s || !this.#a || !this.#a.entities.items.includes(e) || !Array.from(this.#A("ef-entities").children).includes(t) || !ut(e)) return;
 		let n = this.#p, r = this.#i, i = this.#a.document;
 		window.confirm(this.#M("inactiveConfirm", {
 			entity: e.entity_id,
 			dashboard: r,
-			reason: this.#M(rt[e.inactive_exclusion.reason]),
+			reason: this.#M(Ze[e.inactive_exclusion.reason]),
 			time: new Date(e.inactive_exclusion.at).toLocaleString(),
 			impact: e.static ? this.#M("inactiveStaticImpact") : ""
-		})) && (!this.#P(n, r) || this.#a?.document !== i || this.#o || this.#s || !this.#a.entities.items.includes(e) || !Array.from(this.#A("ef-entities").children).includes(t) || !jt(e) || await this.#se("activate_exclusion", {
+		})) && (!this.#N(n, r) || this.#a?.document !== i || this.#o || this.#s || !this.#a.entities.items.includes(e) || !Array.from(this.#A("ef-entities").children).includes(t) || !ut(e) || await this.#oe("activate_exclusion", {
 			entity_id: e.entity_id,
 			inactive_snapshot: e.inactive_exclusion.snapshot,
 			...e.static ? { exclusion_confirmation: e.exclusion_confirmation } : {}
 		}, "inactiveSaved", !0));
 	}
-	async #Z(e) {
-		let t = this.#p, n = this.#i, r = this.#a, i = r?.clear_observed_confirmation, a = i?.snapshot, o = i?.count, s = () => this.#P(t, n) && this.#a === r && !this.#o && !this.#s && !this.#c && this.#A("ef-clear-observed") === e && kt(r) && r.clear_observed_confirmation === i && i.snapshot === a && i.count === o;
+	async #X(e) {
+		let t = this.#p, n = this.#i, r = this.#a, i = r?.clear_observed_confirmation, a = i?.snapshot, o = i?.count, s = () => this.#N(t, n) && this.#a === r && !this.#o && !this.#s && !this.#c && this.#A("ef-clear-observed") === e && ct(r) && r.clear_observed_confirmation === i && i.snapshot === a && i.count === o;
 		s() && window.confirm(this.#M("clearObservedConfirm", {
 			count: o,
 			dashboard: n
-		})) && s() && await this.#se("clear_observed", { observed_snapshot: a }, "observedCleared", !0);
+		})) && s() && await this.#oe("clear_observed", { observed_snapshot: a }, "observedCleared", !0);
 	}
-	#Q(e, t) {
-		return !!this.#a && ["ef-findings", "ef-findings-dismissed"].some((e) => Array.from(this.#A(e).children).includes(t)) && wt(this.#a)?.sets.includes(e);
+	#Z(e, t) {
+		return !!this.#a && ["ef-findings", "ef-findings-dismissed"].some((e) => Array.from(this.#A(e).children).includes(t)) && it(this.#a)?.sets.includes(e);
 	}
-	async #$(e, t, n, r) {
-		!this.#P(this.#p) || this.#o || this.#s || !this.#a || !e || !this.#Q(n, r) || !Tt(n).some((t) => t.findings.includes(e)) || !bt(e) || (t !== "restore" || e.accepted || e.acceptance_stale) && ["accept", "restore"].includes(t) && (t !== "accept" || Et(e, this.#a.document) && window.confirm(this.#M("findingAcceptConfirm", {
+	async #Q(e, t, n, r) {
+		!this.#N(this.#p) || this.#o || this.#s || !this.#a || !e || !this.#Z(n, r) || !It(n).some((t) => t.findings.includes(e)) || !nt(e) || (t !== "restore" || e.accepted || e.acceptance_stale) && ["accept", "restore"].includes(t) && (t !== "accept" || at(e, this.#a.document) && window.confirm(this.#M("findingAcceptConfirm", {
 			size: e.size,
 			source: e.source
-		}))) && await this.#se("set_finding", {
+		}))) && await this.#oe("set_finding", {
 			finding_id: e.id,
 			action: t,
 			...t === "accept" ? { acceptance_confirmation: e.acceptance_confirmation } : {}
 		}, "findingSaved", !0);
 	}
-	#ee(e, t) {
-		t === null ? this.#E.delete(e) : this.#E.set(e, t), t !== null && this.#n && (this.#a && !this.#o && !this.#s && !this.#c ? this.#W(this.#d, this.#f) : (this.#_ = !0, this.#L()));
+	#$(e, t) {
+		t === null ? this.#E.delete(e) : this.#E.set(e, t), t !== null && this.#n && (this.#a && !this.#o && !this.#s && !this.#c ? this.#U(this.#d, this.#f) : (this.#_ = !0, this.#I()));
 	}
-	async #te(e, t, n) {
-		!this.#P(this.#p) || this.#o || this.#s || !this.#a || this.#Q(e, n) && t === "dismiss_set" !== e.dismissed && (this.#E.delete(e.set), await this.#se("set_finding_set", {
+	async #ee(e, t, n) {
+		!this.#N(this.#p) || this.#o || this.#s || !this.#a || this.#Z(e, n) && t === "dismiss_set" !== e.dismissed && (this.#E.delete(e.set), await this.#oe("set_finding_set", {
 			finding_set: e.set,
 			action: t
 		}, "findingSaved", !0));
 	}
-	#ne() {
+	#te() {
 		this.#x = null, this.#S = null, this.#C = 0, this.#w = 0, this.#T = null;
 	}
-	async #re(e, t, n = !1, r) {
-		if (!this.#P(this.#p) || this.#o || this.#s || !W(t) || e && (!Mt(e) || e.removal !== void 0 || (r ? !this.#x?.retired.items.includes(e) || !Array.from(this.#A("ef-retired-items").children).includes(r) : this.#S?.document !== e))) return;
+	async #ne(e, t, n = !1, r) {
+		if (!this.#N(this.#p) || this.#o || this.#s || !H(t) || e && (!dt(e) || e.removal !== void 0 || (r ? !this.#x?.retired.items.includes(e) || !Array.from(this.#A("ef-retired-items").children).includes(r) : this.#S?.document !== e))) return;
 		let i = e ? this.#S : this.#x, a = n ? null : i?.snapshot;
 		if (!n && !a) return;
 		let o = this.#p, s = this.#i;
@@ -10361,53 +10406,53 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			key: "loading"
 		}, this.render();
 		try {
-			let n = await this.#R(e ? "retired/get" : "retired/list", {
+			let n = await this.#L(e ? "retired/get" : "retired/list", {
 				offset: t,
-				limit: V,
+				limit: U,
 				...a ? { snapshot: a } : {},
 				...e ? {
 					dashboard: e.dashboard,
 					retired_incarnation: e.incarnation
 				} : {}
 			});
-			if (!this.#P(o, s)) return;
-			if (n?.read_only !== !0 || n.serving !== !1 || typeof n.snapshot != "string" || !H.test(n.snapshot) || a && n.snapshot !== a) throw Error("invalid retired snapshot");
+			if (!this.#N(o, s)) return;
+			if (n?.read_only !== !0 || n.serving !== !1 || typeof n.snapshot != "string" || !V.test(n.snapshot) || a && n.snapshot !== a) throw Error("invalid retired snapshot");
 			if (e) {
 				let r = n.document;
-				if (!Mt(r) || r.dashboard !== e.dashboard || r.incarnation !== e.incarnation || r.identity !== e.identity || !W(r.edit_revision) || !W(r.counts?.pins) || !W(r.counts?.exclusions) || !vt(n.pins, t, V) || n.pins.total !== r.counts.pins || a && n.pins.total !== i.pins.total || !n.pins.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && it.test(e.entity_id) && (e.manual === void 0 || e.manual && tt.includes(e.manual.mode) && typeof e.manual.actor == "string" && !!e.manual.actor && Dt(e.manual.at)))) throw Error("invalid retired pin page");
+				if (!dt(r) || r.dashboard !== e.dashboard || r.incarnation !== e.incarnation || r.identity !== e.identity || !H(r.edit_revision) || !H(r.counts?.pins) || !H(r.counts?.exclusions) || !tt(n.pins, t, U) || n.pins.total !== r.counts.pins || a && n.pins.total !== i.pins.total || !n.pins.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && St.test(e.entity_id) && (e.manual === void 0 || e.manual && xt.includes(e.manual.mode) && typeof e.manual.actor == "string" && !!e.manual.actor && ot(e.manual.at)))) throw Error("invalid retired pin page");
 				this.#S = n, this.#w = t;
 			} else {
-				if (!vt(n.retired, t, V) || !n.retired.items.every(Nt) || a && n.retired.total !== i.retired.total) throw Error("invalid retired catalogue");
+				if (!tt(n.retired, t, U) || !n.retired.items.every(ft) || a && n.retired.total !== i.retired.total) throw Error("invalid retired catalogue");
 				this.#x = n, this.#C = t;
 			}
 			this.#T = null;
 		} catch (e) {
-			this.#P(o, s) && (this.#ne(), this.#T = {
+			this.#N(o, s) && (this.#te(), this.#T = {
 				kind: "error",
-				key: ot[e?.code] ?? "failed"
+				key: Ct[e?.code] ?? "failed"
 			});
 		} finally {
-			this.#P(o, s) && (this.#o = !1, this.render(), this.#L());
+			this.#N(o, s) && (this.#o = !1, this.render(), this.#I());
 		}
 	}
-	#ie() {
+	#re() {
 		return this.#a && this.#S && !this.#c && this.#S.document.dashboard === this.#i && this.#S.document.incarnation !== this.#a.document.incarnation;
 	}
-	async #ae(e) {
-		if (!this.#P(this.#p) || this.#o || this.#s || !this.#ie() || this.#A("ef-retired-adopt") !== e) return;
+	async #ie(e) {
+		if (!this.#N(this.#p) || this.#o || this.#s || !this.#re() || this.#A("ef-retired-adopt") !== e) return;
 		let t = this.#p, n = this.#i, r = this.#a.document, i = this.#S;
 		window.confirm(this.#M("retiredConfirm", {
 			pins: i.pins.total,
 			dashboard: i.document.dashboard,
 			incarnation: i.document.incarnation
-		})) && (!this.#P(t, n) || this.#S !== i || this.#a?.document !== r || this.#o || this.#s || !this.#ie() || await this.#se("retired/adopt_pins", {
+		})) && (!this.#N(t, n) || this.#S !== i || this.#a?.document !== r || this.#o || this.#s || !this.#re() || await this.#oe("retired/adopt_pins", {
 			retired_incarnation: i.document.incarnation,
 			retired_snapshot: i.snapshot
 		}, "retiredSaved", !0));
 	}
-	async #oe(e, t, n) {
-		let r = this.#p, i = this.#i, a = this.#S, o = t ?? a?.document, s = t?.removal?.snapshot ?? a?.snapshot, c = () => this.#P(r, i) && !this.#o && !this.#s && !this.#c && (t ? Nt(t) && t.removal && this.#x?.retired.items.includes(t) && Array.from(this.#A("ef-retired-items").children).includes(n) && Array.from(n.children).some((t) => Array.from(t.children).includes(e)) : this.#S === a && this.#A("ef-retired-remove") === e);
-		if (!c() || !Mt(o) || typeof s != "string" || !H.test(s) || !window.confirm(this.#M("retiredRemoveConfirm", {
+	async #ae(e, t, n) {
+		let r = this.#p, i = this.#i, a = this.#S, o = t ?? a?.document, s = t?.removal?.snapshot ?? a?.snapshot, c = () => this.#N(r, i) && !this.#o && !this.#s && !this.#c && (t ? ft(t) && t.removal && this.#x?.retired.items.includes(t) && Array.from(this.#A("ef-retired-items").children).includes(n) && Array.from(n.children).some((t) => Array.from(t.children).includes(e)) : this.#S === a && this.#A("ef-retired-remove") === e);
+		if (!c() || !dt(o) || typeof s != "string" || !V.test(s) || !window.confirm(this.#M("retiredRemoveConfirm", {
 			dashboard: o.dashboard,
 			incarnation: o.incarnation
 		})) || !c()) return;
@@ -10417,7 +10462,7 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			key: "saving"
 		}, this.render();
 		try {
-			let e = this.#s = this.#R("retired/remove", {
+			let e = this.#s = this.#L("retired/remove", {
 				dashboard: o.dashboard,
 				retired_incarnation: o.incarnation,
 				retired_snapshot: s
@@ -10427,38 +10472,38 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			} finally {
 				this.#s === e && (this.#s = null);
 			}
-			if (!this.#P(r, i)) return;
+			if (!this.#N(r, i)) return;
 			if (t?.stored !== !0 || t.serving !== !1 || t.removed !== !0 || t.dashboard !== o.dashboard || t.retired_incarnation !== o.incarnation) throw Error("unconfirmed removal");
 			this.#S = null;
 			let n, a, c, p = 0;
 			do {
-				let e = p, t = await this.#R("retired/list", {
+				let e = p, t = await this.#L("retired/list", {
 					offset: e,
-					limit: V,
+					limit: U,
 					...a ? { snapshot: a } : {}
 				});
-				if (!this.#P(r, i)) return;
-				if (t?.read_only !== !0 || t.serving !== !1 || typeof t.snapshot != "string" || !H.test(t.snapshot) || a && t.snapshot !== a || !vt(t.retired, e, V) || !t.retired.items.every(Nt) || c !== void 0 && t.retired.total !== c || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
+				if (!this.#N(r, i)) return;
+				if (t?.read_only !== !0 || t.serving !== !1 || typeof t.snapshot != "string" || !V.test(t.snapshot) || a && t.snapshot !== a || !tt(t.retired, e, U) || !t.retired.items.every(ft) || c !== void 0 && t.retired.total !== c || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
 				a = t.snapshot, c = t.retired.total, e <= f && (n = {
 					catalogue: t,
 					offset: e
 				}), p = t.retired.next_offset;
 			} while (p !== null);
-			if (l && await this.#U(r, i, u, d, { incarnation: l.incarnation }, !0), !this.#P(r, i)) return;
+			if (l && await this.#H(r, i, u, d, { incarnation: l.incarnation }, !0), !this.#N(r, i)) return;
 			this.#x = n.catalogue, this.#C = n.offset, this.#T = {
 				kind: "ok",
 				key: "retiredRemoved"
 			};
 		} catch (e) {
-			this.#P(r, i) && (this.#S = null, this.#c = !0, this.#T = {
+			this.#N(r, i) && (this.#S = null, this.#c = !0, this.#T = {
 				kind: "error",
-				key: ot[e?.code] ?? "failed"
+				key: Ct[e?.code] ?? "failed"
 			});
 		} finally {
-			this.#P(r, i) && (this.#o = !1, this.render(), this.#L());
+			this.#N(r, i) && (this.#o = !1, this.render(), this.#I());
 		}
 	}
-	async #se(e, t, n, r = !1) {
+	async #oe(e, t, n, r = !1) {
 		if (this.#c) return !1;
 		let i = this.#p, a = this.#i, o = this.#a.document, s = r ? this.#d : 0, c = r ? this.#f : 0, l = e === "retired/adopt_pins", u = e === "activate_exclusion", d = e === "clear_observed", f = e === "set_modes", p = d ? this.#a.clear_observed_confirmation.count : null;
 		this.#o = !0, this.#l = {
@@ -10466,7 +10511,7 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			key: "saving"
 		}, l && (this.#T = this.#l), this.render();
 		try {
-			let m = this.#s = this.#R(e, {
+			let m = this.#s = this.#L(e, {
 				dashboard: a,
 				incarnation: o.incarnation,
 				edit_revision: o.edit_revision,
@@ -10477,19 +10522,19 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			} finally {
 				this.#s === m && (this.#s = null);
 			}
-			if (!this.#P(i, a)) return !1;
+			if (!this.#N(i, a)) return !1;
 			let g = e === "set_mode" ? ["entity_id", "mode"] : f ? ["mode"] : u ? ["entity_id"] : l ? ["retired_incarnation"] : d ? [] : e === "set_finding_set" ? ["finding_set", "action"] : ["finding_id", "action"];
-			if (h?.stored !== !0 || h.serving !== !1 || h.dashboard !== a || h.incarnation !== o.incarnation || !g.every((e) => h[e] === t[e]) || (f ? !W(h.changed) || !W(h.requested) || h.changed > h.requested || h.requested !== t.entity_ids.length || h.skipped !== void 0 && (!W(h.skipped) || h.changed + h.skipped > h.requested) : typeof h.changed != "boolean") || !W(h.edit_revision) || h.edit_revision !== o.edit_revision + +!!h.changed || !W(h.revision) || h.revision < o.revision) throw Error("unconfirmed storage");
+			if (h?.stored !== !0 || h.serving !== !1 || h.dashboard !== a || h.incarnation !== o.incarnation || !g.every((e) => h[e] === t[e]) || (f ? !H(h.changed) || !H(h.requested) || h.changed > h.requested || h.requested !== t.entity_ids.length || h.skipped !== void 0 && (!H(h.skipped) || h.changed + h.skipped > h.requested) : typeof h.changed != "boolean") || !H(h.edit_revision) || h.edit_revision !== o.edit_revision + +!!h.changed || !H(h.revision) || h.revision < o.revision) throw Error("unconfirmed storage");
 			if (u && (h.mode !== "excluded" || h.changed !== !0)) throw Error("unconfirmed activation");
-			if (d && (h.changed !== !0 || h.cleared_observed !== p || !W(h.audit_generation) || h.audit_generation !== o.audit_generation + 1 || h.revision > o.revision + 1)) throw Error("unconfirmed observed clear");
+			if (d && (h.changed !== !0 || h.cleared_observed !== p || !H(h.audit_generation) || h.audit_generation !== o.audit_generation + 1 || h.revision > o.revision + 1)) throw Error("unconfirmed observed clear");
 			if (l && (![
 				"added",
 				"already_pinned",
 				"skipped_excluded"
-			].every((e) => W(h[e])) || h.changed !== h.added > 0 || h.added + h.already_pinned + h.skipped_excluded !== this.#S.pins.total)) throw Error("invalid adoption counts");
-			if (this.#a = null, await this.#U(i, a, s, c, { incarnation: o.incarnation }, r), !this.#P(i, a)) return !1;
+			].every((e) => H(h[e])) || h.changed !== h.added > 0 || h.added + h.already_pinned + h.skipped_excluded !== this.#S.pins.total)) throw Error("invalid adoption counts");
+			if (this.#a = null, await this.#H(i, a, s, c, { incarnation: o.incarnation }, r), !this.#N(i, a)) return !1;
 			if (this.#a.document.edit_revision < h.edit_revision) throw Error("stale storage readback");
-			if (d && (!Ot(this.#a) || this.#a.document.counts.observed !== 0 || this.#a.entities.items.some((e) => e.observed) || this.#a.document.edit_revision !== h.edit_revision || this.#a.document.revision !== h.revision || this.#a.document.audit_generation !== h.audit_generation)) throw Error("unconfirmed observed clear readback");
+			if (d && (!st(this.#a) || this.#a.document.counts.observed !== 0 || this.#a.entities.items.some((e) => e.observed) || this.#a.document.edit_revision !== h.edit_revision || this.#a.document.revision !== h.revision || this.#a.document.audit_generation !== h.audit_generation)) throw Error("unconfirmed observed clear readback");
 			if (u) {
 				let e = this.#a.entities.items.find((e) => e.entity_id === t.entity_id);
 				if (this.#a.document.edit_revision !== h.edit_revision || e?.excluded !== !0 || e.pinned !== !1 || e.inactive_exclusion !== void 0) throw Error("unconfirmed activation readback");
@@ -10509,34 +10554,34 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				} } : {}
 			}, l && (this.#T = this.#l), !0;
 		} catch (e) {
-			this.#P(i, a) && (this.#z(e, !l && !u && !d), f && this.#c && this.#v.clear(), l && (this.#T = this.#l));
+			this.#N(i, a) && (this.#R(e, !l && !u && !d), f && this.#c && this.#v.clear(), l && (this.#T = this.#l));
 		} finally {
-			this.#P(i, a) && (this.#o = !1, this.render(), this.#L());
+			this.#N(i, a) && (this.#o = !1, this.render(), this.#I());
 		}
 	}
-	#ce(e, t, n) {
+	#se(e, t, n) {
 		let r = t === 0 && n === null;
 		P(this.#A(e + "-previous"), r), P(this.#A(e + "-next"), r);
 	}
-	#le() {
+	#ce() {
 		let e = this.#j, t = this.#o || !!this.#s, n = this.#T;
 		M(this.#A("ef-retired-status"), n ? this.#M(n.key, n.values) : ""), N(this.#A("ef-retired-status"), "data-kind", n?.kind ?? ""), F(this.#A("ef-retired-load"), t), P(this.#A("ef-retired-empty"), !this.#x || this.#x.retired.total !== 0);
 		let r = this.#t.hass()?.language, i = I(this.#A("ef-retired-items"), this.#x?.retired.items ?? [], (e) => e.incarnation, (e) => JSON.stringify([e, r]), (t, n) => {
-			let r = U("div", void 0, "frow frow-action");
+			let r = W("div", void 0, "frow frow-action");
 			r.setAttribute("data-retired", t.incarnation);
-			let i = U("div", void 0, "flabel");
-			i.append(U("span", t.dashboard), _t(this.#M("retiredAt", {
+			let i = W("div", void 0, "flabel");
+			i.append(W("span", t.dashboard), Mt(this.#M("retiredAt", {
 				time: new Date(t.retired_at).toLocaleString(),
 				incarnation: t.incarnation
 			})));
-			let a = U("div", void 0, "fctl"), o = U("button", e.retiredInspect, "pbtn");
-			if (o.setAttribute("type", "button"), o.setAttribute("data-action", "inspect"), o.addEventListener("click", () => this.#re(n(), 0, !0, r)), a.append(o), r.controls = { inspect: o }, t.removal) {
-				i.append(_t(this.#M("retiredRemovalMarker", {
+			let a = W("div", void 0, "fctl"), o = W("button", e.retiredInspect, "pbtn");
+			if (o.setAttribute("type", "button"), o.setAttribute("data-action", "inspect"), o.addEventListener("click", () => this.#ne(n(), 0, !0, r)), a.append(o), r.controls = { inspect: o }, t.removal) {
+				i.append(Mt(this.#M("retiredRemovalMarker", {
 					actor: t.removal.actor,
 					time: new Date(t.removal.at).toLocaleString()
 				})));
-				let o = U("button", e.retiredRemoveRetry, "pbtn");
-				o.setAttribute("type", "button"), o.setAttribute("data-action", "retry-remove"), o.addEventListener("click", () => this.#oe(o, n(), r)), a.append(o), r.controls.retry = o;
+				let o = W("button", e.retiredRemoveRetry, "pbtn");
+				o.setAttribute("type", "button"), o.setAttribute("data-action", "retry-remove"), o.addEventListener("click", () => this.#ae(o, n(), r)), a.append(o), r.controls.retry = o;
 			}
 			return r.append(i, a), r;
 		});
@@ -10553,12 +10598,12 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			first: n.items.length ? r + 1 : 0,
 			last: r + n.items.length,
 			total: n.total
-		}) : ""), F(this.#A(e + "-previous"), t || !n || r === 0), F(this.#A(e + "-next"), t || !n || n.next_offset === null), this.#ce(e, r, n ? n.next_offset : null);
+		}) : ""), F(this.#A(e + "-previous"), t || !n || r === 0), F(this.#A(e + "-next"), t || !n || n.next_offset === null), this.#se(e, r, n ? n.next_offset : null);
 		P(this.#A("ef-retired-preview"), !this.#S), F(this.#A("ef-retired-remove"), t || this.#c || !this.#S);
-		let a = this.#ie();
+		let a = this.#re();
 		if (P(this.#A("ef-retired-adopt"), !a), F(this.#A("ef-retired-adopt"), t || !a), M(this.#A("ef-retired-target"), a ? "" : e.retiredTargetRequired), I(this.#A("ef-retired-pins"), this.#S?.pins.items ?? [], (e) => e.entity_id, (e) => JSON.stringify([e, r]), (t) => {
-			let n = U("div", void 0, "frow"), r = U("div", void 0, "flabel");
-			return r.append(U("span", t.entity_id)), t.manual && r.append(_t(this.#M("retiredAttribution", {
+			let n = W("div", void 0, "frow"), r = W("div", void 0, "flabel");
+			return r.append(W("span", t.entity_id)), t.manual && r.append(Mt(this.#M("retiredAttribution", {
 				mode: e[t.manual.mode],
 				actor: t.manual.actor,
 				time: new Date(t.manual.at).toLocaleString()
@@ -10570,36 +10615,36 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			incarnation: o.incarnation
 		})}`), M(this.#A("ef-retired-counts"), this.#M("retiredCounts", o.counts)), P(this.#A("ef-retired-no-pins"), this.#S.pins.total !== 0);
 	}
-	#ue() {
+	#le() {
 		let e = this.#A("ef-entities");
 		if (!this.#a) {
 			this.#O && (this.#O = null, this.#D?.invalidate()), I(e, [], () => "", () => "", () => null);
-			for (let e of tt) F(this.#A("ef-bulk-" + e), !0);
-			F(this.#A("ef-select-page"), !0), M(this.#A("ef-selected"), ""), M(this.#A("ef-volume-note"), ""), M(this.#A("ef-page"), ""), F(this.#A("ef-previous"), !0), F(this.#A("ef-next"), !0), this.#ce("ef", 0, null), P(this.#A("ef-no-entities"), !0);
+			for (let e of xt) F(this.#A("ef-bulk-" + e), !0);
+			F(this.#A("ef-select-page"), !0), M(this.#A("ef-selected"), ""), M(this.#A("ef-volume-note"), ""), M(this.#A("ef-page"), ""), F(this.#A("ef-previous"), !0), F(this.#A("ef-next"), !0), this.#se("ef", 0, null), P(this.#A("ef-no-entities"), !0);
 			return;
 		}
-		let t = this.#j, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#q(), a = (e, ...t) => {
-			let n = U("td", void 0, e);
+		let t = this.#j, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#K(), a = (e, ...t) => {
+			let n = W("td", void 0, e);
 			return n.append(...t), n;
 		}, o = I(e, i, (e) => e.entity_id, (e) => JSON.stringify([
-			gt(e),
+			jt(e),
 			n?.[e.entity_id]?.attributes?.friendly_name ?? null,
 			r
 		]), (e, r) => {
-			let i = e.entity_id, o = e.inactive_exclusion !== void 0, s = U("tr");
+			let i = e.entity_id, o = e.inactive_exclusion !== void 0, s = W("tr");
 			s.setAttribute("data-entity-row", i);
-			let c = U("input");
+			let c = W("input");
 			c.setAttribute("type", "checkbox"), c.setAttribute("data-select", i), c.setAttribute("aria-label", this.#M("selectEntity", { entity: i })), c.addEventListener("change", () => {
-				c.checked ? this.#v.set(i, r()) : this.#v.delete(i), this.#ue();
+				c.checked ? this.#v.set(i, r()) : this.#v.delete(i), this.#le();
 			});
 			let l = n?.[i]?.attributes?.friendly_name, u = a("col-entity");
-			l && u.append(U("span", l, "entity-name"));
-			let d = U("code", i);
-			d.setAttribute("title", i), u.append(d), o && u.append(_t(At(e) ? this.#M("inactiveLabel", {
-				reason: t[rt[e.inactive_exclusion.reason]],
+			l && u.append(W("span", l, "entity-name"));
+			let d = W("code", i);
+			d.setAttribute("title", i), u.append(d), o && u.append(Mt(lt(e) ? this.#M("inactiveLabel", {
+				reason: t[Ze[e.inactive_exclusion.reason]],
 				time: new Date(e.inactive_exclusion.at).toLocaleString()
 			}) : t.inactiveUnknown));
-			let f = U("small", this.#M("lastReadReportDay", { day: W(e.last_read_report_day) ? this.#M("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable }), "entity-last");
+			let f = W("small", this.#M("lastReadReportDay", { day: H(e.last_read_report_day) ? this.#M("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable }), "entity-last");
 			u.append(f);
 			let p = [
 				e.static ? ["▦", t.configReference] : null,
@@ -10607,39 +10652,39 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				e.observed ? ["↯", t.observed] : null
 			].filter(Boolean);
 			p.length || p.push(["●", t.manual]);
-			let m = U("span", p.map((e) => e[1]).join("\xA0· "), "reason-text");
+			let m = W("span", p.map((e) => e[1]).join("\xA0· "), "reason-text");
 			m.setAttribute("title", m.textContent);
-			let h = U("span", void 0, "reason-icons");
+			let h = W("span", void 0, "reason-icons");
 			for (let [e, t] of p) {
-				let n = U("span", e, "reason-icon");
+				let n = W("span", e, "reason-icon");
 				n.setAttribute("title", t), n.setAttribute("aria-label", t), h.append(n);
 			}
-			let g = U("span", W(e.last_read_report_day) ? this.#M("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable);
+			let g = W("span", H(e.last_read_report_day) ? this.#M("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable);
 			g.setAttribute("data-report-day", "");
-			let _ = U("select");
+			let _ = W("select");
 			_.setAttribute("aria-label", this.#M("modeFor", { entity: i })), _.setAttribute("data-entity", i);
-			for (let e of tt) {
+			for (let e of xt) {
 				if (o && e === "excluded") continue;
-				let n = U("option", t[e]);
+				let n = W("option", t[e]);
 				n.value = e, _.append(n);
 			}
-			_.value = yt(e), _.addEventListener("change", (e) => this.#K(i, e.target.value, r()));
+			_.value = Nt(e), _.addEventListener("change", (e) => this.#G(i, e.target.value, r()));
 			let v = a("col-override", _);
-			if (s.controls = [_], jt(e)) {
-				let e = U("button", t.activateExclusion, "pbtn");
-				e.setAttribute("type", "button"), e.setAttribute("data-action", "activate-exclusion"), e.addEventListener("click", () => this.#X(r(), s)), v.append(e), s.controls.push(e);
+			if (s.controls = [_], ut(e)) {
+				let e = W("button", t.activateExclusion, "pbtn");
+				e.setAttribute("type", "button"), e.setAttribute("data-action", "activate-exclusion"), e.addEventListener("click", () => this.#Y(r(), s)), v.append(e), s.controls.push(e);
 			}
 			return s.pick = c, s.traffic = [a("col-access"), a("col-rate")], s.append(a("col-select", c), u, ...s.traffic, a("col-reason", m, h), a("col-last", g), v), s;
 		}), s = this.#a.volume?.available === !0, c = (e) => e.toLocaleString(r);
 		for (let e of o) {
-			e.controls[0].value !== yt(e.item) && (e.controls[0].value = yt(e.item));
+			e.controls[0].value !== Nt(e.item) && (e.controls[0].value = Nt(e.item));
 			for (let t of e.controls) F(t, this.#o || this.#c);
 			e.pick.checked !== this.#v.has(e.item.entity_id) && (e.pick.checked = this.#v.has(e.item.entity_id)), F(e.pick, this.#o || this.#c);
 			let n = s ? e.item.volume : void 0, i = JSON.stringify([n ?? null, r]);
 			if (e.trafficSignature !== i) {
 				e.trafficSignature = i;
-				let [r, a] = e.traffic, o = (e, t, r) => e.replaceChildren(U("span", r(n[t + "_1h"]), ht(n[t + "_1h_rank"])), " / ", U("span", r(n[t + "_24h"]), ht(n[t + "_24h_rank"])));
-				n?.recorded ? (o(r, "changes", c), o(a, "bytes", mt)) : (r.replaceChildren(U("span", n ? t.notRecorded : "—", "muted")), a.replaceChildren(U("span", "—", "muted")));
+				let [r, a] = e.traffic, o = (e, t, r) => e.replaceChildren(W("span", r(n[t + "_1h"]), At(n[t + "_1h_rank"])), " / ", W("span", r(n[t + "_24h"]), At(n[t + "_24h_rank"])));
+				n?.recorded ? (o(r, "changes", c), o(a, "bytes", kt)) : (r.replaceChildren(W("span", n ? t.notRecorded : "—", "muted")), a.replaceChildren(W("span", "—", "muted")));
 			}
 		}
 		let l = this.#v.size;
@@ -10647,8 +10692,8 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let u = this.#A("ef-select-page"), f = i.filter((e) => this.#v.has(e.entity_id)).length;
 		u.checked = i.length > 0 && f === i.length, u.indeterminate = f > 0 && f < i.length, N(u, "aria-label", t.selectPage), F(u, this.#o || this.#c || !i.length);
 		let p = !this.#o && !this.#c;
-		for (let e of tt) F(this.#A("ef-bulk-" + e), !p || !l);
-		for (let e of dt) {
+		for (let e of xt) F(this.#A("ef-bulk-" + e), !p || !l);
+		for (let e of Ot) {
 			let t = this.#A("ef-sort-" + e), n = e === this.#y;
 			N(t, "class", n ? "sorted" : ""), N(t, "data-dir", n ? this.#b ? "desc" : "asc" : "");
 		}
@@ -10656,7 +10701,7 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			first: this.#a.entities.items.length ? this.#d + 1 : 0,
 			last: this.#d + this.#a.entities.items.length,
 			total: this.#a.entities.total
-		})), F(this.#A("ef-previous"), this.#o || this.#d === 0), F(this.#A("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#ce("ef", this.#d, this.#a.entities.next_offset), !this.#o && !this.#c && !this.#u && this.#A("ef-entities-card").open && this.#O !== this.#a && (this.#O = this.#a, this.#D?.settle(1200));
+		})), F(this.#A("ef-previous"), this.#o || this.#d === 0), F(this.#A("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#se("ef", this.#d, this.#a.entities.next_offset), !this.#o && !this.#c && !this.#u && this.#A("ef-entities-card").open && this.#O !== this.#a && (this.#O = this.#a, this.#D?.settle(1200));
 	}
 	render() {
 		if (this.#t.hass()?.user?.is_admin === !1) {
@@ -10665,12 +10710,12 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 		if (P(this.#A("all-entities"), !this.#n), !this.#n) return;
 		let e = this.#j;
-		for (let [t, n] of Object.entries(ut)) M(this.#A(t), e[n]);
+		for (let [t, n] of Object.entries(Dt)) M(this.#A(t), e[n]);
 		let t = this.#A("ef-dashboard"), n = JSON.stringify(this.#r.map((e) => e.dashboard));
 		if (t.dataset.options !== n) {
 			t.dataset.options = n, t.replaceChildren();
 			for (let e of this.#r) {
-				let n = U("option", e.dashboard);
+				let n = W("option", e.dashboard);
 				n.value = e.dashboard, t.append(n);
 			}
 		}
@@ -10680,7 +10725,7 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"ef-add-id",
 			"ef-search"
 		]) F(this.#A(e), this.#o || this.#c || !this.#a);
-		F(this.#A("ef-clear-observed"), this.#o || !!this.#s || this.#c || !kt(this.#a));
+		F(this.#A("ef-clear-observed"), this.#o || !!this.#s || this.#c || !ct(this.#a));
 		for (let e of [
 			"ef-discovery",
 			"ef-findings-card",
@@ -10698,118 +10743,75 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			kind: "error",
 			key: "unavailable"
 		} : null), i = r?.key === "bulkSavedSkippedOther" ? d(e, "bulkSavedSkipped", r.key, r.values.skipped, r.values) : r ? this.#M(r.key, r.values) : "";
-		M(this.#A("ef-status"), i), N(this.#A("ef-status"), "data-kind", r?.kind ?? ""), M(this.#A("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#le(), this.#ue();
-		let a = this.#a?.document, o = {};
-		if (a) {
-			let t = a.last_change;
-			Object.assign(o, {
-				"ef-dashboard-title": this.#M("documentTitle", { title: a.registration_status === "registered" && typeof a.title == "string" && a.title.trim() ? a.title : e.statusUnavailable }),
-				"ef-document-key": this.#M("documentKey", { key: a.dashboard }),
-				"ef-registration": this.#M("registrationStatus", { status: e[typeof a.registration_status == "string" && Object.hasOwn(nt, a.registration_status) ? nt[a.registration_status] : "statusUnavailable"] }),
-				"ef-observed-count": this.#M("observedCount", { count: W(a.counts?.observed) ? a.counts.observed : e.statusUnavailable }),
-				"ef-report-day": this.#M("reportDay", { day: W(a.report_day) ? a.report_day : e.statusUnavailable }),
-				"ef-last-change": t && Dt(t.at) && W(t.added) && W(t.removed) && Array.isArray(t.reasons) && t.reasons.every((e) => typeof e == "string" && e.trim()) ? this.#M("lastChange", {
-					time: new Date(t.at).toLocaleString(),
-					added: t.added,
-					removed: t.removed,
-					reasons: t.reasons.map((e) => e.replaceAll("_", " ")).join(", ")
-				}) : this.#M("lastChangeUnavailable", { status: e.statusUnavailable }),
-				"ef-coverage": this.#M("coverageStatus", { status: a.coverage?.status === "unqualified" ? e.coverageUnqualified : e.statusUnavailable }),
-				"ef-panel-convergence": this.#M("panelConvergence", { status: e.statusUnavailable }),
-				"ef-summary": this.#M("summary", {
-					static: a.counts?.static ?? 0,
-					candidates: a.counts?.candidates ?? 0,
-					pins: a.counts?.pins ?? 0,
-					exclusions: a.counts?.exclusions ?? 0
-				}) + (W(a.counts?.inactive_exclusions) ? ` · ${this.#M("inactiveCount", { count: a.counts.inactive_exclusions })}` : ""),
-				"ef-analyzed": a.analyzed_at ? this.#M("analyzedAt", {
-					time: new Date(a.analyzed_at).toLocaleString(),
-					revision: a.revision
-				}) : e.notAnalyzed,
-				...this.#N(a.discovery, e)
-			});
-		}
-		for (let e of [
-			"ef-dashboard-title",
-			"ef-document-key",
-			"ef-registration",
-			"ef-observed-count",
-			"ef-report-day",
-			"ef-last-change",
-			"ef-coverage",
-			"ef-panel-convergence",
-			"ef-summary",
-			"ef-analyzed",
-			"ef-discovery-server",
-			"ef-discovery-panel",
-			"ef-discovery-browser"
-		]) M(this.#A(e), o[e] ?? "");
-		this.#de(e);
+		M(this.#A("ef-status"), i), N(this.#A("ef-status"), "data-kind", r?.kind ?? ""), M(this.#A("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#ce(), this.#le();
+		let a = this.#a?.document, o = a ? gt(a, e) : {};
+		for (let e of mt) M(this.#A(e), o[e] ?? "");
+		this.#ue(e);
 	}
-	#de(e) {
-		let t = this.#a?.document, n = t ? wt(this.#a) : null, r = n ? n.sets.filter((e) => !e.dismissed) : [], i = n ? n.sets.filter((e) => e.dismissed) : [], a = r.reduce((e, t) => e + t.cards_total, 0);
+	#ue(e) {
+		let t = this.#a?.document, n = t ? it(this.#a) : null, r = n ? n.sets.filter((e) => !e.dismissed) : [], i = n ? n.sets.filter((e) => e.dismissed) : [], a = r.reduce((e, t) => e + t.cards_total, 0);
 		M(this.#A("ef-findings-count"), a ? String(a) : ""), P(this.#A("ef-findings-count"), !a), M(this.#A("ef-findings-learned"), n?.learned ? this.#M("findingsLearned", { count: n.learned }) : ""), P(this.#A("ef-findings-learned"), !n?.learned), M(this.#A("ef-no-findings"), t && !n ? e.findingsUnavailable : e.noFindings), P(this.#A("ef-no-findings"), !t || n !== null && r.length !== 0);
-		let o = this.#t.hass()?.language, s = this.#o || this.#c, c = [], l = (t) => e[xt[t.set] ?? xt.other], u = (e, t, n) => {
-			let r = U("button", e, "pbtn");
+		let o = this.#t.hass()?.language, s = this.#o || this.#c, c = [], l = (t) => e[Pt[t.set] ?? Pt.other], u = (e, t, n) => {
+			let r = W("button", e, "pbtn");
 			return r.setAttribute("type", "button"), r.setAttribute("data-action", t), r.addEventListener("click", n), r;
 		}, d = (e) => JSON.stringify([
 			e,
-			Tt(e).map((e) => e.findings.map((e) => Et(e, t))),
+			It(e).map((e) => e.findings.map((e) => at(e, t))),
 			o
 		]), f = (n, r) => {
-			let i = U("details", void 0, "disclosure finding-set");
+			let i = W("details", void 0, "disclosure finding-set");
 			i.setAttribute("data-finding-set", n.set), i.open = this.#E.has(n.set), i.addEventListener("toggle", () => {
-				i.open !== this.#E.has(n.set) && this.#ee(n.set, i.open ? 0 : null);
-			}), i.controls = [], n.dismissed ? i.append(U("summary", this.#M("findingDismissed", {
+				i.open !== this.#E.has(n.set) && this.#$(n.set, i.open ? 0 : null);
+			}), i.controls = [], n.dismissed ? i.append(W("summary", this.#M("findingDismissed", {
 				title: l(n),
 				count: n.cards_total
-			})), U("p", e.findingDismissedDecided, "note note-measure")) : i.append(U("summary", `${l(n)} · ${n.cards_total}`), U("p", e[(xt[n.set] ?? xt.other) + "Help"], "note note-measure"));
-			let a = U("div", void 0, "row-grid");
-			Tt(n).forEach((o, s) => {
+			})), W("p", e.findingDismissedDecided, "note note-measure")) : i.append(W("summary", `${l(n)} · ${n.cards_total}`), W("p", e[(Pt[n.set] ?? Pt.other) + "Help"], "note note-measure"));
+			let a = W("div", void 0, "row-grid");
+			It(n).forEach((o, s) => {
 				let c = /^views\[/.test(o.card.replace(/^dashboard\./, "")) ? this.#M("findingWhere", {
 					view: o.view,
-					where: this.#fe(o.card, e)
+					where: this.#de(o.card, e)
 				}) : e.findingWholeDashboard, l = n.set === "broad", d = l ? o.findings.map((e) => [e]) : [o.findings];
 				d.forEach((n, o) => {
-					let f = U("div", void 0, "frow frow-action");
+					let f = W("div", void 0, "frow frow-action");
 					typeof n[0].id == "string" && f.setAttribute("data-finding", n[0].id);
-					let p = U("div", void 0, "flabel");
-					p.append(U("span", l && d.length > 1 ? `${c} · ${this.#M("findingRule", { n: o + 1 })}` : c));
-					let m = [...new Set(n.map((t) => l && W(t.size) ? this.#M("findingMatches", { size: t.size }) : e[St[t.reason]] ?? t.reason))];
+					let p = W("div", void 0, "flabel");
+					p.append(W("span", l && d.length > 1 ? `${c} · ${this.#M("findingRule", { n: o + 1 })}` : c));
+					let m = [...new Set(n.map((t) => l && H(t.size) ? this.#M("findingMatches", { size: t.size }) : e[Ft[t.reason]] ?? t.reason))];
 					for (let t of n) t.accepted && m.push(e.findingAccepted), t.present === !0 ? t.acceptance_stale && m.push(e.findingStale) : m.push(e.findingAbsent);
-					p.append(_t(m.join(" · "))), f.append(p);
-					let h = U("div", void 0, "fctl");
+					p.append(Mt(m.join(" · "))), f.append(p);
+					let h = W("div", void 0, "fctl");
 					if (l) {
 						let a = n[0], c = o;
-						for (let n of bt(a) ? [Et(a, t) ? "accept" : null, a.accepted || a.acceptance_stale ? "restore" : null].filter(Boolean) : []) {
+						for (let n of nt(a) ? [at(a, t) ? "accept" : null, a.accepted || a.acceptance_stale ? "restore" : null].filter(Boolean) : []) {
 							let t = u(e[{
 								accept: "findingAccept",
 								restore: "findingRestore"
-							}[n]], n, () => this.#$(Tt(r())[s]?.findings[c], n, r(), i));
+							}[n]], n, () => this.#Q(It(r())[s]?.findings[c], n, r(), i));
 							h.append(t), i.controls.push(t);
 						}
 					}
 					h.children.length && f.append(h), a.append(f);
 				});
 			}), i.append(a);
-			let o = U("div", void 0, "frow frow-action"), s = U("div", void 0, "fctl");
+			let o = W("div", void 0, "frow frow-action"), s = W("div", void 0, "fctl");
 			if (n.cards && (n.cards.next_offset !== null || this.#E.get(n.set) > 0)) {
 				let t = this.#E.get(n.set) ?? 0;
-				o.append(U("p", this.#M("page", {
+				o.append(W("p", this.#M("page", {
 					first: t + 1,
 					last: t + n.cards.items.length,
 					total: n.cards.total
 				}), "flabel muted"));
-				let r = u(e.previous, "previous", () => this.#ee(n.set, Math.max(0, t - et))), a = u(e.next, "next", () => {
-					n.cards.next_offset !== null && this.#ee(n.set, n.cards.next_offset);
+				let r = u(e.previous, "previous", () => this.#$(n.set, Math.max(0, t - bt))), a = u(e.next, "next", () => {
+					n.cards.next_offset !== null && this.#$(n.set, n.cards.next_offset);
 				});
 				r.atEdge = t === 0, a.atEdge = n.cards.next_offset === null, s.append(r, a), i.controls.push(r, a);
 			}
 			if (n.dismissed) {
-				let t = u(e.findingShowAgain, "show_set", () => this.#te(r(), "show_set", i));
+				let t = u(e.findingShowAgain, "show_set", () => this.#ee(r(), "show_set", i));
 				s.append(t), i.controls.push(t);
 			} else if (n.findings > 0) {
-				let t = u(e.findingDismiss, "dismiss_set", () => this.#te(r(), "dismiss_set", i));
+				let t = u(e.findingDismiss, "dismiss_set", () => this.#ee(r(), "dismiss_set", i));
 				s.append(t), i.controls.push(t);
 			}
 			return s.children.length && (o.append(s), i.append(o)), i;
@@ -10821,27 +10823,27 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			o
 		]), (t, n) => {
 			if (t.decided) return f(t, n);
-			let r = U("div", void 0, "frow frow-action");
-			r.setAttribute("data-finding-set", t.set), r.append(U("p", this.#M("findingDismissed", {
+			let r = W("div", void 0, "frow frow-action");
+			r.setAttribute("data-finding-set", t.set), r.append(W("p", this.#M("findingDismissed", {
 				title: l(t),
 				count: t.cards_total
 			}), "flabel note"));
-			let i = u(e.findingShowAgain, "show_set", () => this.#te(n(), "show_set", r)), a = U("div", void 0, "fctl");
+			let i = u(e.findingShowAgain, "show_set", () => this.#ee(n(), "show_set", r)), a = W("div", void 0, "fctl");
 			return a.append(i), r.append(a), r.controls = [i], r;
 		});
 		for (let e of m) c.push(...e.controls);
 		for (let e of c) F(e, s || e.atEdge === !0);
 	}
-	#fe(e, t) {
+	#de(e, t) {
 		let n = [...String(e).matchAll(/(sections|cards)\[(\d+)\]/g)].map(([, e, t]) => this.#M(e === "cards" ? "findingCard" : "findingSection", { n: Number(t) + 1 }));
 		return n.length ? n.join(" › ") : /views\[\d+\]$/.test(String(e)) ? t.findingWholeView : t.findingWholeDashboard;
 	}
-}, Ft = "panel_assistant/overview", It = "panel_assistant/overview/command", Lt = "panel_assistant/overview/screen", Rt = [
+}, Rt = "panel_assistant/overview", zt = "panel_assistant/overview/command", Bt = "panel_assistant/overview/screen", Vt = [
 	"dashboard",
 	"identify",
 	"view",
 	"reboot"
-], zt = {
+], Ht = {
 	dashboard: [
 		"dashboard",
 		"sending",
@@ -10852,7 +10854,7 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		"identifying",
 		"identifying"
 	]
-}, Bt = { dashboard: "dashboard_or_reload" }, Vt = [
+}, Ut = { dashboard: "dashboard_or_reload" }, Wt = [
 	[
 		"ov-back",
 		"back",
@@ -10877,46 +10879,46 @@ var Je = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		"android_settings",
 		"androidSettings"
 	]
-], Ht = 6, Ut = 34, Wt = [
+], Gt = 6, Kt = 34, qt = [
 	["diag_cpu", "cpu"],
 	["diag_memory", "memory"],
 	["diag_soc_temp", "soc"],
 	["diag_wifi_rssi", "wifi"]
-], Gt = 2200, Kt = 31e3, qt = 6e3, Jt = 1e4, Yt = 4e3;
-function Xt(e, t) {
+], Jt = 2200, Yt = 31e3, Xt = 6e3, Zt = 1e4, Qt = 4e3;
+function $t(e, t) {
 	F(e, t), N(e, "aria-busy", t ? "true" : null);
 }
-var Zt = /* @__PURE__ */ new Set([
+var en = /* @__PURE__ */ new Set([
 	"another_home_assistant",
 	"cannot_reach_home_assistant",
 	"certificate_untrusted",
 	"not_signed_in"
-]), Qt = (e) => `/panel-assistant/${e}`, $t = "\n  .all .ov-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 16px;font-size:.88rem;color:var(--text-soft)}\n  .all .ov-summary b{color:var(--text)}\n  /* Not a .cards wall: cards keep the panels' order across rows, so nothing jumps when one changes. */\n  /* --ov-min is the widest button row in the current language, measured, so a card's row never wraps. */\n  .all .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(282px,var(--ov-min,282px))),1fr));gap:18px;align-items:start}\n  .all .ov-card{margin:0;padding:0 16px 14px;display:flex;flex-direction:column;min-width:0}\n  .all .ov-card h2{display:flex;align-items:center;gap:8px;margin-bottom:0}\n  .all .ov-card h2 a{color:inherit;text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-card h2 a:hover{text-decoration:underline}\n  .all .ov-card h2 .pr-chip{text-transform:none;letter-spacing:0;font-weight:600}\n  .all .ov-where{font-size:.82rem;color:var(--dim);margin:0 0 4px;overflow-wrap:anywhere}\n  /* The product picture beside the four lines under the title: one fixed square on every card, so cards\n     line up; the picture keeps its own shape inside it on a transparent background. */\n  .all .ov-card{container-type:inline-size}\n  .all .ov-top{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:14px;align-items:center;margin-top:10px}\n  .all .ov-hero{width:112px;height:112px;display:flex;align-items:center;justify-content:center}\n  .all .ov-hero img{display:block;max-width:100%;max-height:100%;object-fit:contain}\n  .all .ov-hero.icon img{width:52%;height:52%;opacity:.85}\n  @container (max-width:419px){.all .ov-top{grid-template-columns:minmax(0,1fr)}.all .ov-hero{display:none}}\n  .all .ov-band{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin:8px -16px 2px;padding:8px 16px;background:var(--setup-bg);color:var(--setup-fg);font-size:.82rem;line-height:1.35}\n  .all .ov-band a{color:var(--setup-link);font-weight:600;white-space:nowrap}\n  .all .ov-info{display:flex;flex-direction:column;margin:4px 0 0}\n  .all .ov-info a{display:grid;grid-template-columns:76px minmax(0,1fr) 12px;gap:8px;align-items:baseline;padding:5px 6px;margin:0 -6px;border-radius:6px;color:var(--text);text-decoration:none;font-size:.85rem}\n  .all .ov-info a:hover,.all .ov-diag a:hover{background:var(--hover)}\n  .all .ov-k{color:var(--dim);font-size:.78rem}\n  .all .ov-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-info .ov-v{white-space:normal}\n  .all .ov-info .ov-v>span{white-space:nowrap}\n  .all .ov-info .ov-v small{color:var(--fg-warn);font-weight:600;font-size:.72rem;margin-left:6px;white-space:nowrap}\n  .all .ov-go{color:var(--dim);font-size:.75rem;opacity:.6}\n  .all .ov-renderer:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:8px}\n  .all .ov-renderer select{max-width:100%}\n  .all .ov-renderer small{width:100%;overflow-wrap:anywhere}\n  .all .ov-diag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding:8px 0 0;border-top:1px solid var(--config-divider)}\n  .all .ov-diag a{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:6px;text-decoration:none;color:var(--text);min-width:0}\n  .all .ov-diag .ov-k{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}\n  .all .ov-diag .ov-v{font-size:.94rem;font-weight:600;font-variant-numeric:tabular-nums}\n  .all .ov-diag .ov-v.none{color:var(--dim);font-weight:400}\n  .all .ov-diag .ov-v small{font-size:.68rem;font-weight:400;color:var(--text-soft);margin-left:2px}\n  .all .ov-ctl{margin-top:10px;padding-top:10px;border-top:1px solid var(--config-divider);display:flex;flex-direction:column;gap:10px}\n  .all .ov-screen{display:flex;align-items:center;gap:10px;font-size:.85rem}\n  .all .ov-screen>span:first-child{color:var(--text-soft);min-width:48px}\n  .all .ov-switch{position:relative;display:inline-flex}\n  .all .ov-screen input[type=range]{flex:1;min-width:0;accent-color:var(--primary)}\n  .all .ov-pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-soft)}\n  .all .ov-btns{display:flex;flex-wrap:wrap;gap:6px}\n  .all .ov-btns .pbtn{white-space:nowrap}\n  .all .ov-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;flex-wrap:nowrap;width:max-content}\n  /* A button keeps its word and its width while it works, so a press never moves the card. */\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true],.all .ov-btns .pbtn{position:relative}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{\n    content:\"\";position:absolute;box-sizing:border-box;width:18px;height:18px;border-radius:50%;\n    border:3px solid var(--accent);border-top-color:transparent;background:var(--knob);animation:ov-spin .8s linear infinite}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before{top:-6px;right:-5px}\n  .all .ov-switch input[aria-busy=true]+.toggle{opacity:1}\n  @keyframes ov-spin{to{transform:rotate(360deg)}}\n  @media (prefers-reduced-motion:reduce){.all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{animation:none}}\n  .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}\n  .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}\n  .all .ov-btns .pbtn.done::after{content:\"✓\";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:#fff;font-size:11px;line-height:16px;text-align:center}\n  .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}\n  @keyframes ov-pulse{from{opacity:1}to{opacity:.55}}\n  @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}\n  .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}\n  .all .ov-btns .ov-reboot{margin-left:auto}\n  .all .pbtn.danger.confirm{background:var(--crit-bg)}\n  .all .ov-why,.all .ov-error{font-size:.78rem;color:var(--dim);margin:0}\n  .all .ov-error{color:var(--fg-bad)}\n  .all .ov-dialog{box-sizing:border-box;width:fit-content;min-width:min(360px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--card-border);border-radius:12px;padding:14px 16px 16px;background:var(--card);color:var(--text)}\n  .all .ov-dialog::backdrop{background:rgba(0,0,0,.6)}\n  .all .ov-dialog-head,.all .ov-dialog-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n  .all .ov-dialog-head b{font-size:1rem}\n  .all .ov-dialog-head .ov-grow,.all .ov-dialog-foot .ov-grow{flex:1}\n  /* The picture's own box is the drawn screenshot (no letterbox), so a click maps straight to a panel pixel. */\n  .all .ov-shot{display:flex;justify-content:center;align-items:center;width:100%;margin:10px 0 6px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#000;min-height:120px}\n  /* The screenshot grows to the window's room in both directions, keeping the panel's shape: a large panel is\n     no longer squeezed into a small fixed dialog. --ar is the screenshot's width over its height. */\n  .all .ov-shot img{display:block;width:min(calc(100vw - 60px),calc((100vh - 200px) * var(--ar,1.6)));width:min(calc(100vw - 60px),calc((100dvh - 200px) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);height:auto;cursor:crosshair}\n  .all .ov-shot.view-only img{cursor:default}\n  .all .ov-shot[aria-busy=true]{opacity:.7}\n  .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}\n  @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}\n", en = "<div id=\"all-overview\" hidden>\n    <div id=\"ov-summary\" class=\"ov-summary\" role=\"status\"></div>\n    <div id=\"ov-grid\" class=\"ov-grid\"></div>\n    <div id=\"ov-measure\" class=\"ov-btns ov-measure\" aria-hidden=\"true\"></div>\n    <p id=\"ov-empty\" class=\"muted\" hidden></p>\n    <dialog id=\"ov-dialog\" class=\"ov-dialog\" aria-labelledby=\"ov-dialog-title\">\n      <div class=\"ov-dialog-head\"><b id=\"ov-dialog-title\"></b><span id=\"ov-dialog-where\" class=\"muted\"></span><span class=\"ov-grow\"></span><button id=\"ov-refresh\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-close\" class=\"pbtn\" type=\"button\"></button></div>\n      <button id=\"ov-shot\" class=\"ov-shot\" type=\"button\"><img id=\"ov-shot-img\" alt=\"\"></button>\n      <p id=\"ov-shot-status\" class=\"ov-shot-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div class=\"ov-dialog-foot\"><button id=\"ov-back\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-home\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-launcher\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-settings\" class=\"pbtn\" type=\"button\"></button><span class=\"ov-grow\"></span><span id=\"ov-screen-label\" class=\"muted\"></span><label class=\"ov-switch\"><input id=\"ov-screen\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n    </dialog>\n  </div>";
+]), tn = (e) => `/panel-assistant/${e}`, nn = "\n  .all .ov-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 16px;font-size:.88rem;color:var(--text-soft)}\n  .all .ov-summary b{color:var(--text)}\n  /* Not a .cards wall: cards keep the panels' order across rows, so nothing jumps when one changes. */\n  /* --ov-min is the widest button row in the current language, measured, so a card's row never wraps. */\n  .all .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(282px,var(--ov-min,282px))),1fr));gap:18px;align-items:start}\n  .all .ov-card{margin:0;padding:0 16px 14px;display:flex;flex-direction:column;min-width:0}\n  .all .ov-card h2{display:flex;align-items:center;gap:8px;margin-bottom:0}\n  .all .ov-card h2 a{color:inherit;text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-card h2 a:hover{text-decoration:underline}\n  .all .ov-card h2 .pr-chip{text-transform:none;letter-spacing:0;font-weight:600}\n  .all .ov-where{font-size:.82rem;color:var(--dim);margin:0 0 4px;overflow-wrap:anywhere}\n  /* The product picture beside the four lines under the title: one fixed square on every card, so cards\n     line up; the picture keeps its own shape inside it on a transparent background. */\n  .all .ov-card{container-type:inline-size}\n  .all .ov-top{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:14px;align-items:center;margin-top:10px}\n  .all .ov-hero{width:112px;height:112px;display:flex;align-items:center;justify-content:center}\n  .all .ov-hero img{display:block;max-width:100%;max-height:100%;object-fit:contain}\n  .all .ov-hero.icon img{width:52%;height:52%;opacity:.85}\n  @container (max-width:419px){.all .ov-top{grid-template-columns:minmax(0,1fr)}.all .ov-hero{display:none}}\n  .all .ov-band{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin:8px -16px 2px;padding:8px 16px;background:var(--setup-bg);color:var(--setup-fg);font-size:.82rem;line-height:1.35}\n  .all .ov-band a{color:var(--setup-link);font-weight:600;white-space:nowrap}\n  .all .ov-info{display:flex;flex-direction:column;margin:4px 0 0}\n  .all .ov-info a{display:grid;grid-template-columns:76px minmax(0,1fr) 12px;gap:8px;align-items:baseline;padding:5px 6px;margin:0 -6px;border-radius:6px;color:var(--text);text-decoration:none;font-size:.85rem}\n  .all .ov-info a:hover,.all .ov-diag a:hover{background:var(--hover)}\n  .all .ov-k{color:var(--dim);font-size:.78rem}\n  .all .ov-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-info .ov-v{white-space:normal}\n  .all .ov-info .ov-v>span{white-space:nowrap}\n  .all .ov-info .ov-v small{color:var(--fg-warn);font-weight:600;font-size:.72rem;margin-left:6px;white-space:nowrap}\n  .all .ov-go{color:var(--dim);font-size:.75rem;opacity:.6}\n  .all .ov-renderer:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:8px}\n  .all .ov-renderer select{max-width:100%}\n  .all .ov-renderer small{width:100%;overflow-wrap:anywhere}\n  .all .ov-diag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding:8px 0 0;border-top:1px solid var(--config-divider)}\n  .all .ov-diag a{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:6px;text-decoration:none;color:var(--text);min-width:0}\n  .all .ov-diag .ov-k{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}\n  .all .ov-diag .ov-v{font-size:.94rem;font-weight:600;font-variant-numeric:tabular-nums}\n  .all .ov-diag .ov-v.none{color:var(--dim);font-weight:400}\n  .all .ov-diag .ov-v small{font-size:.68rem;font-weight:400;color:var(--text-soft);margin-left:2px}\n  .all .ov-ctl{margin-top:10px;padding-top:10px;border-top:1px solid var(--config-divider);display:flex;flex-direction:column;gap:10px}\n  .all .ov-screen{display:flex;align-items:center;gap:10px;font-size:.85rem}\n  .all .ov-screen>span:first-child{color:var(--text-soft);min-width:48px}\n  .all .ov-switch{position:relative;display:inline-flex}\n  .all .ov-screen input[type=range]{flex:1;min-width:0;accent-color:var(--primary)}\n  .all .ov-pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-soft)}\n  .all .ov-btns{display:flex;flex-wrap:wrap;gap:6px}\n  .all .ov-btns .pbtn{white-space:nowrap}\n  .all .ov-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;flex-wrap:nowrap;width:max-content}\n  /* A button keeps its word and its width while it works, so a press never moves the card. */\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true],.all .ov-btns .pbtn{position:relative}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{\n    content:\"\";position:absolute;box-sizing:border-box;width:18px;height:18px;border-radius:50%;\n    border:3px solid var(--accent);border-top-color:transparent;background:var(--knob);animation:ov-spin .8s linear infinite}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before{top:-6px;right:-5px}\n  .all .ov-switch input[aria-busy=true]+.toggle{opacity:1}\n  @keyframes ov-spin{to{transform:rotate(360deg)}}\n  @media (prefers-reduced-motion:reduce){.all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{animation:none}}\n  .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}\n  .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}\n  .all .ov-btns .pbtn.done::after{content:\"✓\";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:#fff;font-size:11px;line-height:16px;text-align:center}\n  .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}\n  @keyframes ov-pulse{from{opacity:1}to{opacity:.55}}\n  @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}\n  .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}\n  .all .ov-btns .ov-reboot{margin-left:auto}\n  .all .pbtn.danger.confirm{background:var(--crit-bg)}\n  .all .ov-why,.all .ov-error{font-size:.78rem;color:var(--dim);margin:0}\n  .all .ov-error{color:var(--fg-bad)}\n  .all .ov-dialog{box-sizing:border-box;width:fit-content;min-width:min(360px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--card-border);border-radius:12px;padding:14px 16px 16px;background:var(--card);color:var(--text)}\n  .all .ov-dialog::backdrop{background:rgba(0,0,0,.6)}\n  .all .ov-dialog-head,.all .ov-dialog-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n  .all .ov-dialog-head b{font-size:1rem}\n  .all .ov-dialog-head .ov-grow,.all .ov-dialog-foot .ov-grow{flex:1}\n  /* The picture's own box is the drawn screenshot (no letterbox), so a click maps straight to a panel pixel. */\n  .all .ov-shot{display:flex;justify-content:center;align-items:center;width:100%;margin:10px 0 6px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#000;min-height:120px}\n  /* The screenshot grows to the window's room in both directions, keeping the panel's shape: a large panel is\n     no longer squeezed into a small fixed dialog. --ar is the screenshot's width over its height. */\n  .all .ov-shot img{display:block;width:min(calc(100vw - 60px),calc((100vh - 200px) * var(--ar,1.6)));width:min(calc(100vw - 60px),calc((100dvh - 200px) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);height:auto;cursor:crosshair}\n  .all .ov-shot.view-only img{cursor:default}\n  .all .ov-shot[aria-busy=true]{opacity:.7}\n  .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}\n  @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}\n", rn = "<div id=\"all-overview\" hidden>\n    <div id=\"ov-summary\" class=\"ov-summary\" role=\"status\"></div>\n    <div id=\"ov-grid\" class=\"ov-grid\"></div>\n    <div id=\"ov-measure\" class=\"ov-btns ov-measure\" aria-hidden=\"true\"></div>\n    <p id=\"ov-empty\" class=\"muted\" hidden></p>\n    <dialog id=\"ov-dialog\" class=\"ov-dialog\" aria-labelledby=\"ov-dialog-title\">\n      <div class=\"ov-dialog-head\"><b id=\"ov-dialog-title\"></b><span id=\"ov-dialog-where\" class=\"muted\"></span><span class=\"ov-grow\"></span><button id=\"ov-refresh\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-close\" class=\"pbtn\" type=\"button\"></button></div>\n      <button id=\"ov-shot\" class=\"ov-shot\" type=\"button\"><img id=\"ov-shot-img\" alt=\"\"></button>\n      <p id=\"ov-shot-status\" class=\"ov-shot-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div class=\"ov-dialog-foot\"><button id=\"ov-back\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-home\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-launcher\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-settings\" class=\"pbtn\" type=\"button\"></button><span class=\"ov-grow\"></span><span id=\"ov-screen-label\" class=\"muted\"></span><label class=\"ov-switch\"><input id=\"ov-screen\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n    </dialog>\n  </div>";
 function G(e, t, n) {
 	let r = document.createElement(e);
 	return t && r.setAttribute("class", t), n !== void 0 && (r.textContent = n), r;
 }
-function tn(e) {
+function an(e) {
 	return !(e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey);
 }
-function nn(e, t = Date.now()) {
+function on(e, t = Date.now()) {
 	let n = Date.parse(e);
 	if (!Number.isFinite(n)) return "";
 	let r = Math.max(0, Math.floor((t - n) / 6e4)), i = Math.floor(r / 1440), a = Math.floor(r % 1440 / 60), o = r % 60;
 	return i ? `${i} d ${a} h` : a ? `${a} h ${o} min` : r ? `${o} min` : "<1 min";
 }
-function rn(e) {
+function sn(e) {
 	if (!e || e.value === null || e.value === void 0 || e.value === "") return null;
 	let t = Number(e.value), n = String(Number.isFinite(t) ? Math.round(t) : e.value);
 	return e.unit ? e.unit === "%" ? `${n}%` : `${n} ${e.unit}` : n;
 }
-function an(e) {
-	return e.state === "restarting" || String(e.status ?? "").startsWith("restarting_") ? ["run", "statusRestarting"] : e.state === "not_loaded" ? ["bad dot", "statusNotLoaded"] : e.state === "offline" ? ["bad dot", "statusOffline"] : e.issues?.length || Zt.has(e.status) ? ["wait dot", "statusAttention"] : ["ok", e.status === "connected" ? "statusConnected" : "statusOnline"];
+function cn(e) {
+	return e.state === "restarting" || String(e.status ?? "").startsWith("restarting_") ? ["run", "statusRestarting"] : e.state === "not_loaded" ? ["bad dot", "statusNotLoaded"] : e.state === "offline" ? ["bad dot", "statusOffline"] : e.issues?.length || en.has(e.status) ? ["wait dot", "statusAttention"] : ["ok", e.status === "connected" ? "statusConnected" : "statusOnline"];
 }
-function on(e) {
+function ln(e) {
 	return e && typeof e.entry_id == "string" && /^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) && typeof e.title == "string";
 }
-var sn = class {
+var un = class {
 	#e;
 	#t;
 	#n = !1;
@@ -10940,7 +10942,7 @@ var sn = class {
 		r.addEventListener("load", () => {
 			r.naturalWidth && r.naturalHeight && r.style?.setProperty?.("--ar", String(r.naturalWidth / r.naturalHeight));
 		});
-		for (let [e, t, n] of Vt) this.#u(e).addEventListener("click", () => this.#w(t, n));
+		for (let [e, t, n] of Wt) this.#u(e).addEventListener("click", () => this.#w(t, n));
 		this.#u("ov-screen").addEventListener("change", (e) => {
 			let t = this.#o?.entryId;
 			t && this.#a.get(t)?.screen(!!(e?.target?.checked ?? this.#u("ov-screen").checked));
@@ -10984,8 +10986,8 @@ var sn = class {
 			unsubscribe: null
 		};
 		this.#r = t, t.unsubscribe = Promise.resolve().then(() => e.connection.subscribeMessage((e) => {
-			this.#r === t && Array.isArray(e?.panels) && (this.#i = e.panels.filter(on).slice(0, 200), this.render());
-		}, { type: Ft }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
+			this.#r === t && Array.isArray(e?.panels) && (this.#i = e.panels.filter(ln).slice(0, 200), this.render());
+		}, { type: Rt }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
 			this.#r === t && (this.#r = null);
 		});
 	}
@@ -10995,7 +10997,7 @@ var sn = class {
 	}
 	async command(e, t, n) {
 		let r = {
-			type: It,
+			type: zt,
 			entry_id: e,
 			channel: t
 		};
@@ -11009,14 +11011,14 @@ var sn = class {
 				text: i,
 				count: r.length
 			}));
-		} else Zt.has(e.status) ? i = t[`status_${e.status}`] ?? "" : (e.state === "restarting" || String(e.status ?? "").startsWith("restarting_")) && (i = t[`restart_${String(e.status ?? "").replace("restarting_", "")}`] ?? t.restart_reboot);
+		} else en.has(e.status) ? i = t[`status_${e.status}`] ?? "" : (e.state === "restarting" || String(e.status ?? "").startsWith("restarting_")) && (i = t[`restart_${String(e.status ?? "").replace("restarting_", "")}`] ?? t.restart_reboot);
 		return i;
 	}
 	render() {
 		if (P(this.#u("all-overview"), !this.#n), !this.#n) return;
 		let e = this.#d;
 		for (let [t, n] of [["ov-refresh", "refresh"], ["ov-screen-label", "screen"]]) M(this.#u(t), e[n]);
-		for (let [t, , , n] of Vt) M(this.#u(t), e[n]);
+		for (let [t, , , n] of Wt) M(this.#u(t), e[n]);
 		N(this.#u("ov-home"), "title", e.dashboardTitle), M(this.#u("ov-close"), "×"), N(this.#u("ov-close"), "aria-label", e.close), N(this.#u("ov-screen"), "aria-label", e.screen);
 		let t = this.#i;
 		P(this.#u("ov-empty"), t === null || t.length > 0), M(this.#u("ov-empty"), t === null ? "" : e.empty), this.#_(t ?? [], e);
@@ -11024,7 +11026,7 @@ var sn = class {
 		for (let n of t ?? []) {
 			r.add(n.entry_id);
 			let t = this.#a.get(n.entry_id);
-			t || (t = new cn(this, n.entry_id), this.#a.set(n.entry_id, t)), t.update(n, e, this.#h(n)), i.push(t.element);
+			t || (t = new dn(this, n.entry_id), this.#a.set(n.entry_id, t)), t.update(n, e, this.#h(n)), i.push(t.element);
 		}
 		for (let [e, t] of this.#a) r.has(e) || (t.dispose(), this.#a.delete(e));
 		let a = Array.from(n.children);
@@ -11035,7 +11037,7 @@ var sn = class {
 				M(this.#u("ov-dialog-title"), e.title), M(this.#u("ov-dialog-where"), [e.area, e.model].filter(Boolean).join(" · "));
 				let t = this.#u("ov-screen");
 				this.syncControls(e.entry_id), P(t.parentElement ?? t, !e.controls?.includes("screen"));
-				for (let [t, n] of Vt) P(this.#u(t), !e.controls?.includes(n));
+				for (let [t, n] of Wt) P(this.#u(t), !e.controls?.includes(n));
 				this.#o.control = e.preview_control !== !1, N(this.#u("ov-shot"), "class", this.#o.control ? "ov-shot" : "ov-shot view-only");
 			}
 		}
@@ -11052,7 +11054,7 @@ var sn = class {
 		r.replaceChildren(...i.flat());
 		let a = i.map((e) => Math.max(...e.map((e) => e.getBoundingClientRect?.().width ?? 0)));
 		if (a.some((e) => !(e > 0))) return;
-		let o = a.reduce((e, t) => e + t, 0) + Ht * (a.length - 1) + Ut;
+		let o = a.reduce((e, t) => e + t, 0) + Gt * (a.length - 1) + Kt;
 		this.#u("ov-grid").style?.setProperty?.("--ov-min", `${Math.ceil(o)}px`), this.#l = n;
 	}
 	#_(e, t) {
@@ -11061,7 +11063,7 @@ var sn = class {
 			n.replaceChildren();
 			return;
 		}
-		let r = e.map((e) => an(e)[1]), i = (e) => r.filter((t) => t === e).length, a = i("statusOnline") + i("statusConnected"), o = (e, n) => d(t, e, e, n, { count: n }), s = [[null, o("summaryPanels", e.length)], ["ok", f(t.summaryOnline, { count: a })]];
+		let r = e.map((e) => cn(e)[1]), i = (e) => r.filter((t) => t === e).length, a = i("statusOnline") + i("statusConnected"), o = (e, n) => d(t, e, e, n, { count: n }), s = [[null, o("summaryPanels", e.length)], ["ok", f(t.summaryOnline, { count: a })]];
 		i("statusAttention") && s.push(["wait dot", o("summaryAttention", i("statusAttention"))]), i("statusRestarting") && s.push(["run", f(t.summaryRestarting, { count: i("statusRestarting") })]);
 		let c = i("statusOffline") + i("statusNotLoaded");
 		c && s.push(["bad dot", f(t.summaryOffline, { count: c })]);
@@ -11069,7 +11071,7 @@ var sn = class {
 		n.dataset.signature !== l && (n.dataset.signature = l, n.replaceChildren(...s.map(([e, t]) => e === null ? G("b", null, t) : G("span", `pr-chip ${e}`, t))));
 	}
 	open(e, t) {
-		tn(e) && (e?.preventDefault?.(), this.#t.openPanel(t));
+		an(e) && (e?.preventDefault?.(), this.#t.openPanel(t));
 	}
 	openDialog(e) {
 		let t = this.#u("ov-dialog");
@@ -11095,11 +11097,11 @@ var sn = class {
 		if (this.#o?.entryId !== e) return;
 		let n = this.#a.get(e);
 		n.paintSwitch(this.#u("ov-screen"));
-		for (let [e, t] of Vt) Xt(this.#u(e), n.busy(t));
+		for (let [e, t] of Wt) $t(this.#u(e), n.busy(t));
 		t && this.#o.screenFailure && this.#y();
 	}
 	#b(e) {
-		Xt(this.#u("ov-refresh"), e), this.#s = e, N(this.#u("ov-shot"), "aria-busy", e ? "true" : null);
+		$t(this.#u("ov-refresh"), e), this.#s = e, N(this.#u("ov-shot"), "aria-busy", e ? "true" : null);
 	}
 	#x(e) {
 		return typeof e?.data == "string" && (N(this.#u("ov-shot-img"), "src", `data:${e.type === "image/png" ? "image/png" : "application/octet-stream"};base64,${e.data}`), !0);
@@ -11110,7 +11112,7 @@ var sn = class {
 			this.#b(!0), this.#y(e ?? "capturing");
 			try {
 				let n = await this.#t.hass().callWS({
-					type: Lt,
+					type: Bt,
 					entry_id: t.entryId
 				});
 				if (this.#o !== t) return;
@@ -11133,7 +11135,7 @@ var sn = class {
 		let c = !1;
 		try {
 			let e = await this.#t.hass().callWS({
-				type: Lt,
+				type: Bt,
 				entry_id: t.entryId,
 				tap: {
 					x: o,
@@ -11157,7 +11159,7 @@ var sn = class {
 			this.#o === n && this.#S("sent");
 		}, 700));
 	}
-}, cn = class {
+}, dn = class {
 	#e;
 	#t;
 	#n = null;
@@ -11204,7 +11206,7 @@ var sn = class {
 		let m = G("label", "ov-renderer"), h = G("span", "ov-k"), g = G("select", "pkgsel"), _ = G("small");
 		_.setAttribute("role", "status"), m.append(h, g, _), g.addEventListener("change", () => this.#v(g.value));
 		let v = G("div", "ov-diag"), b = {};
-		for (let [e] of Wt) {
+		for (let [e] of qt) {
 			let t = this.#g(), n = G("span", "ov-k"), r = G("span", "ov-v"), i = G("span"), a = G("small");
 			r.append(i, a), t.append(n, r), v.append(t), b[e] = {
 				k: n,
@@ -11225,7 +11227,7 @@ var sn = class {
 		});
 		let O = G("div", "ov-btns"), k = G("button", "pbtn");
 		k.setAttribute("type", "button"), k.addEventListener("click", () => this.#C());
-		for (let e of Rt) {
+		for (let e of Vt) {
 			let t = G("button", e === "reboot" ? "pbtn danger ov-reboot" : "pbtn");
 			t.setAttribute("type", "button"), t.setAttribute("data-control", e), t.addEventListener("click", () => this.#S(e)), this.#i.set(e, t);
 		}
@@ -11261,7 +11263,7 @@ var sn = class {
 	}
 	#h(e) {
 		let t = this.#n?.update;
-		return !t?.available || typeof t.entity_id != "string" || !tn(e) ? !1 : (e.preventDefault?.(), this.element.dispatchEvent(new CustomEvent("hass-more-info", {
+		return !t?.available || typeof t.entity_id != "string" || !an(e) ? !1 : (e.preventDefault?.(), this.element.dispatchEvent(new CustomEvent("hass-more-info", {
 			bubbles: !0,
 			composed: !0,
 			detail: { entityId: t.entity_id }
@@ -11269,7 +11271,7 @@ var sn = class {
 	}
 	#g(e, t = null) {
 		let n = G("a", e);
-		return n.setAttribute("href", Qt(this.#t)), n.addEventListener("click", (e) => {
+		return n.setAttribute("href", tn(this.#t)), n.addEventListener("click", (e) => {
 			t?.(e) || this.#e.open(e, this.#t);
 		}), n;
 	}
@@ -11294,7 +11296,7 @@ var sn = class {
 			} catch {
 				this.#a.set("renderer", "fail"), this.#_("renderer", () => {
 					this.#a.delete("renderer"), this.#x();
-				}, Gt);
+				}, Jt);
 			}
 			this.#x();
 		}
@@ -11327,7 +11329,7 @@ var sn = class {
 		this.#n = e, this.#p = t;
 		let r = this.#r;
 		M(r.name, e.title);
-		let [i, a] = an(e);
+		let [i, a] = cn(e);
 		N(r.chip, "class", `pr-chip ${i}`), M(r.chip, t[a]), M(r.where, [e.area, e.model].filter(Boolean).join(" · ")), P(r.where, !e.area && !e.model);
 		let o = (e) => typeof e == "string" && !this.#m.has(e) ? e : null, s = this.#e.dark, c = (s ? o(e.icon_dark) : null) ?? o(e.icon) ?? (s ? o(e.hero_dark) : null) ?? o(e.hero);
 		N(r.picture, "src", c ?? y), N(r.hero, "class", c ? "ov-hero" : "ov-hero icon"), P(r.band, !n), M(r.bandText, n), M(r.fix, t.fix), P(r.fix, !e.issues?.length);
@@ -11338,9 +11340,9 @@ var sn = class {
 		for (let e of ["address", "up"]) P(r.rows[e].note, !0);
 		M(r.rows.address.k, t.address), M(r.rows.address.v, e.address ?? "—");
 		let d = e.state === "offline" || e.state === "not_loaded", p = e.readings?.diag_boot?.value;
-		M(r.rows.up.k, d ? t.lastSeen : t.up), M(r.rows.up.v, d ? e.last_seen ? f(t.ago, { time: nn(e.last_seen) }) : "—" : p ? nn(p) : "—");
-		for (let [n, i] of Wt) {
-			let a = d ? null : e.readings?.[n], o = rn(a), s = o === null || !a.unit || a.unit === "%" ? "" : a.unit;
+		M(r.rows.up.k, d ? t.lastSeen : t.up), M(r.rows.up.v, d ? e.last_seen ? f(t.ago, { time: on(e.last_seen) }) : "—" : p ? on(p) : "—");
+		for (let [n, i] of qt) {
+			let a = d ? null : e.readings?.[n], o = sn(a), s = o === null || !a.unit || a.unit === "%" ? "" : a.unit;
 			M(r.cells[n].k, t[i]), M(r.cells[n].number, o === null ? "—" : o.slice(0, o.length - (s ? s.length + 1 : 0))), M(r.cells[n].unit, s), P(r.cells[n].unit, !s), N(r.cells[n].v, "class", o === null ? "ov-v none" : "ov-v");
 		}
 		this.#b(e, t);
@@ -11358,7 +11360,7 @@ var sn = class {
 			F(n.range, this.#a.get("screen") === "busy" || !s || o === null), this.#l || M(n.pct, s ? o === null ? "" : `${o}%` : t.off);
 		}
 		let o = [], s = "";
-		for (let a of Rt) {
+		for (let a of Vt) {
 			let c = this.#i.get(a);
 			if (!(i && (a === "view" ? e.preview === !0 : r.has(a)))) continue;
 			let l = this.#a.get(a);
@@ -11370,10 +11372,10 @@ var sn = class {
 				}
 				M(c, e.preview_control === !1 ? t.viewOnly : t.view);
 			} else {
-				let [e, n, r] = zt[a], i = a === "identify" && l === "done" ? "busy" : l;
+				let [e, n, r] = Ht[a], i = a === "identify" && l === "done" ? "busy" : l;
 				M(c, t[e]), a === "dashboard" && N(c, "title", t.dashboardTitle), N(c, "class", i ? `pbtn ${i}` : "pbtn"), l === "busy" ? s = t[n] : l === "done" && (s = t[r]);
 			}
-			Xt(c, l === "busy"), o.push(c);
+			$t(c, l === "busy"), o.push(c);
 		}
 		M(n.live, s);
 		let c = Array.from(n.buttons.children);
@@ -11388,7 +11390,7 @@ var sn = class {
 		return this.#a.get(e) === "busy";
 	}
 	paintSwitch(e) {
-		Xt(e, this.#a.get("screen") === "busy"), e.checked = this.#c?.on ?? !!this.#n.screen?.on;
+		$t(e, this.#a.get("screen") === "busy"), e.checked = this.#c?.on ?? !!this.#n.screen?.on;
 	}
 	async send(e, t, n) {
 		if (this.busy(e)) return !1;
@@ -11399,7 +11401,7 @@ var sn = class {
 				r && (this.#c = {
 					on: n.on,
 					resolve: a
-				}), this.#x(), this.#e.syncControls(this.#t, e === "screen"), i = setTimeout(o, Kt), this.#e.command(this.#t, t, n).then(r ? void 0 : a, o);
+				}), this.#x(), this.#e.syncControls(this.#t, e === "screen"), i = setTimeout(o, Yt), this.#e.command(this.#t, t, n).then(r ? void 0 : a, o);
 			}), this.#a.set(e, "done");
 		} catch (i) {
 			this.#a.set(e, "fail");
@@ -11413,7 +11415,7 @@ var sn = class {
 			clearTimeout(i), e === "screen" && (this.#c = null), this.#e.syncControls(this.#t);
 		}
 		this.#x();
-		let o = e === "identify" && this.#a.get(e) === "done" ? Jt : Gt;
+		let o = e === "identify" && this.#a.get(e) === "done" ? Zt : Jt;
 		return this.#_(e, () => {
 			this.#a.delete(e), e !== "screen" && this.#f === a && (this.#f = null), this.#x();
 		}, o), this.#a.get(e) === "done";
@@ -11424,11 +11426,11 @@ var sn = class {
 			if (!this.#d) {
 				this.#d = !0, this.#_("confirm", () => {
 					this.#d = !1, this.#x();
-				}, qt), this.#x();
+				}, Xt), this.#x();
 				return;
 			}
 			this.#C(), this.send("reboot", "reboot");
-		} else this.send(e, Bt[e] ?? e);
+		} else this.send(e, Ut[e] ?? e);
 	}
 	#C() {
 		this.#d = !1, clearTimeout(this.#o.get("confirm")), this.#x();
@@ -11441,13 +11443,13 @@ var sn = class {
 		this.#u = {
 			on: !0,
 			percent: t,
-			until: Date.now() + Yt
+			until: Date.now() + Qt
 		}, this.send("screen", "screen", {
 			on: !0,
 			brightness: Math.max(1, Math.round(t * 255 / 100))
 		});
 	}
-}, { attach: ln, normalize: un } = (function(e, t) {
+}, { attach: fn, normalize: pn } = (function(e, t) {
 	var n = Object.create(null), r = typeof e.WeakMap == "function" ? new e.WeakMap() : null, i = e.requestAnimationFrame || function(t) {
 		return e.setTimeout(t, 0);
 	};
@@ -11526,7 +11528,7 @@ var sn = class {
 	};
 })(globalThis, !1);
 // src/tab-bar.mjs
-function dn({ bar: e, nav: t, burger: n, doc: r }) {
+function mn({ bar: e, nav: t, burger: n, doc: r }) {
 	let i = (t) => e.classList.contains(t);
 	function a(t) {
 		e.classList.toggle("nav-open", !!t), n.setAttribute("aria-expanded", t ? "true" : "false");
@@ -11549,7 +11551,7 @@ function dn({ bar: e, nav: t, burger: n, doc: r }) {
 	};
 }
 // src/gesture-animation.mjs
-var fn = (function() {
+var hn = (function() {
 	var e = {
 		edge_top: {
 			band: [
@@ -11796,22 +11798,22 @@ function q(e, t) {
 	let n = document.createElement("option");
 	return n.value = e, n.textContent = t, n;
 }
-function pn(e, t) {
+function gn(e, t) {
 	let n = e.value;
 	e.replaceChildren();
 	for (let [n, r] of t) e.append(q(n, r));
 	e.value = n;
 }
-function mn(e, t, n) {
+function _n(e, t, n) {
 	if (N(e, "class", n ? "cfg-help open" : "cfg-help"), t?.setAttribute("aria-expanded", String(n)), !n || !t || (globalThis.innerWidth ?? 0) <= 600 || typeof t.getBoundingClientRect != "function") return;
 	let r = t.getBoundingClientRect();
 	e.style.left = `${Math.max(16, Math.min(r.left, (globalThis.innerWidth ?? 0) - e.offsetWidth - 16))}px`, e.style.top = `${r.bottom + 6}px`;
 }
 // src/gestures-card.mjs
-var hn = {
+var vn = {
 	panel_unavailable: "gestureErrorPanel",
 	gesture_reset_refused: "gestureErrorRefused"
-}, gn = 20, _n = "/* Gestures: one menu per row, cut short with an ellipsis like the app's .pkgsel; a long choice is shown\n     in full under the label; a panel that differs says so in a status line with the shared pill. */\n  .all .frow select.pkgsel{min-width:0;max-width:100%;text-overflow:ellipsis}\n  .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}\n  .all #gesture-rows>.frow:first-child{border-top:0}\n  .all .gesture-full{color:var(--text-soft)}\n  /* The panels that differ run under the row at the card's full width, each with its Reset. */\n  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}\n  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}\n  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}", vn = "<section class=\"card\" id=\"gesture-card\" hidden><h2 id=\"gesture-card-title\"></h2>\n      <div id=\"gesture-rows\"></div>\n      <div id=\"row-gesture-result\" class=\"frow\" hidden><p id=\"gesture-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", yn = "<div class=\"cfg-help\" id=\"gesture-help\" role=\"dialog\" aria-labelledby=\"gesture-help-title\"><div class=\"cfg-help-head\"><b id=\"gesture-help-title\"></b><button class=\"cfg-help-close\" id=\"gesture-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><div id=\"gesture-help-drawing\"></div><p id=\"gesture-help-text\"></p><p id=\"gesture-help-ha\"></p></div></div>", bn = {
+}, yn = 20, bn = "/* Gestures: one menu per row, cut short with an ellipsis like the app's .pkgsel; a long choice is shown\n     in full under the label; a panel that differs says so in a status line with the shared pill. */\n  .all .frow select.pkgsel{min-width:0;max-width:100%;text-overflow:ellipsis}\n  .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}\n  .all #gesture-rows>.frow:first-child{border-top:0}\n  .all .gesture-full{color:var(--text-soft)}\n  /* The panels that differ run under the row at the card's full width, each with its Reset. */\n  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}\n  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}\n  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}", xn = "<section class=\"card\" id=\"gesture-card\" hidden><h2 id=\"gesture-card-title\"></h2>\n      <div id=\"gesture-rows\"></div>\n      <div id=\"row-gesture-result\" class=\"frow\" hidden><p id=\"gesture-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", Sn = "<div class=\"cfg-help\" id=\"gesture-help\" role=\"dialog\" aria-labelledby=\"gesture-help-title\"><div class=\"cfg-help-head\"><b id=\"gesture-help-title\"></b><button class=\"cfg-help-close\" id=\"gesture-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><div id=\"gesture-help-drawing\"></div><p id=\"gesture-help-text\"></p><p id=\"gesture-help-ha\"></p></div></div>", Cn = {
 	"gesture-card-title": "gesturesCard",
 	"gesture-help-ha": "gestureHelpHa"
 };
@@ -11819,10 +11821,10 @@ function J(e, t) {
 	let n = String(t).replace(/[_:]([a-z])/g, (e, t) => t.toUpperCase());
 	return `gesture${e}${n.charAt(0).toUpperCase()}${n.slice(1)}`;
 }
-function xn(e) {
+function wn(e) {
 	return Array.isArray(e?.triggers) && !!e.bindings && typeof e.bindings == "object" && Array.isArray(e.menu) && !!e.differs && typeof e.differs == "object";
 }
-var Sn = class {
+var Tn = class {
 	#e;
 	#t;
 	#n = null;
@@ -11850,7 +11852,7 @@ var Sn = class {
 		this.#t.render();
 	}
 	#m(e, t) {
-		e < this.#i || !xn(t) || (this.#i = e, this.#n = t);
+		e < this.#i || !wn(t) || (this.#i = e, this.#n = t);
 	}
 	#h(e, t) {
 		t === "none" && this.#a.delete(e), this.#o.set(e, t), this.#d = t === "none" ? "add" : e, this.#_(`set:${e}`, {
@@ -11888,7 +11890,7 @@ var Sn = class {
 				} catch (e) {
 					this.#l = {
 						kind: "error",
-						key: hn[e?.code] ?? "errorFailed"
+						key: vn[e?.code] ?? "errorFailed"
 					};
 				}
 				n.action !== void 0 && !this.#s.has(t) && (this.#o.delete(n.trigger), this.#n?.bindings?.[n.trigger] === n.action && this.#a.delete(n.trigger));
@@ -11901,10 +11903,10 @@ var Sn = class {
 		let n = u("allPanels", this.#t.hass()?.language);
 		if (e !== null) {
 			M(this.#p("gesture-help-title"), n[J("Trigger", e)] ?? e), M(this.#p("gesture-help-text"), n[J("Desc", e)] ?? "");
-			let t = fn.svg(document, e, n[J("Trigger", e)] ?? e);
+			let t = hn.svg(document, e, n[J("Trigger", e)] ?? e);
 			this.#p("gesture-help-drawing").replaceChildren(...t ? [t] : []);
 		}
-		mn(this.#p("gesture-help"), t, e !== null), this.#t.render();
+		_n(this.#p("gesture-help"), t, e !== null), this.#t.render();
 	}
 	render(e) {
 		let t = this.#n;
@@ -11952,7 +11954,7 @@ var Sn = class {
 		let m = K("div", { class: "flabel" });
 		m.append(u, K("small", { class: "fsum" }, r[J("Desc", e)] ?? ""));
 		let h = (e) => a.get(e) ?? r[J("Action", e)] ?? e.slice(e.indexOf(":") + 1), g = h(t);
-		g.length > gn && m.append(K("small", { class: "gesture-full" }, g)), o.has(t) && m.append(K("small", { class: "fsum" }, r.gestureRunsInHa)), t === "ignore" && m.append(K("small", { class: "fsum" }, r.gestureIgnoreNote));
+		g.length > yn && m.append(K("small", { class: "gesture-full" }, g)), o.has(t) && m.append(K("small", { class: "fsum" }, r.gestureRunsInHa)), t === "ignore" && m.append(K("small", { class: "fsum" }, r.gestureIgnoreNote));
 		let _ = K("button", {
 			class: "linkbtn",
 			type: "button",
@@ -12039,16 +12041,16 @@ var Sn = class {
 			let a = K("div", {
 				class: "gesture-preview",
 				id: "gesture-add-preview"
-			}), s = fn.svg(document, t, e);
+			}), s = hn.svg(document, t, e);
 			s && a.append(s), a.append(i), o.append(a);
 		}
 		return o.hidden = e.length === 0, o.gestureSelect = r, o;
 	}
-}, Cn = {
+}, En = {
 	last_wake_word: "voiceErrorLastWord",
 	wake_word_refused: "voiceErrorRefused",
 	wake_word_unavailable: "voiceErrorUnavailable"
-}, wn = 3, Tn = "/* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows\n     one line per word with its pipeline menu, adding a word and the stop word. */\n  .all .vw-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}\n  .all .vw-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border2);border-radius:999px;font-size:14px;color:var(--text);background:var(--input-bg2);cursor:pointer}\n  .all .vw-chip:has(input:checked){border-color:var(--accent);background:var(--info-bg)}\n  .all .vw-chip input{margin:0;width:15px;height:15px;accent-color:var(--primary)}\n  .all .vw-list{padding:2px 0 6px}\n  .all .vw-hrow,.all .vw-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--config-divider)}\n  .all .vw-hrow{font-size:12.5px;color:var(--dim);padding:4px 0 6px}\n  .all .vw-hrow .vw-name{padding-left:26px}\n  .all .vw-row{padding:7px 0}\n  .all .vw-row:last-child{border-bottom:0}\n  .all .vw-row input[type=checkbox]{margin:0;width:16px;height:16px;flex:none;accent-color:var(--primary)}\n  .all .vw-name{flex:1 1 auto;min-width:0}\n  .all .vw-name b{font-weight:500;color:var(--text);overflow-wrap:anywhere}\n  .all .vw-name small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}\n  .all .vw-ctl{flex:none;min-width:0}\n  .all .vw-ctl select{font:inherit;font-size:14px;height:32px;padding:0 6px;max-width:13em;background:var(--input-bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;text-overflow:ellipsis}\n  .all .vw-ctl select:disabled{color:var(--disabled-fg);background:var(--disabled-bg)}\n  .all .vw-stack>.flabel{flex:1 1 100%}\n  .all .vw-stack>.fctl{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin-left:0}\n  .all .vw-add .fctl{gap:8px;flex-wrap:wrap}\n  .all .vw-add select{min-width:0;max-width:100%}\n  .all .vw-differed{margin:0 0 10px;font-size:13.5px}\n  .all .vw-differed .linkbtn{margin-left:6px}\n  .all #voice-file{display:none}", En = "<section class=\"card vcard\" id=\"voice-card\" hidden><h2 id=\"voice-card-title\"></h2>\n      <div class=\"frow frow-field\"><div class=\"flabel\"><span id=\"label-voice-words\"></span><small id=\"desc-voice-words\" class=\"fsum\"></small></div></div>\n      <p id=\"voice-differed\" class=\"notice vw-differed\" role=\"status\" hidden><span id=\"voice-differed-text\"></span><button id=\"voice-dismiss\" class=\"linkbtn\" type=\"button\"></button></p>\n      <div id=\"voice-chips\" class=\"vw-chips basic-only\" role=\"group\"></div>\n      <div id=\"voice-list\" class=\"vw-list adv\" role=\"group\"></div>\n      <div class=\"frow frow-action vw-stack vw-add adv\" id=\"voice-add-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-add\" id=\"label-voice-add\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-add-mark\"></span></span></span><small class=\"fsum\"><span id=\"desc-voice-add\"></span> <a id=\"voice-train\" class=\"linkbtn\" href=\"https://panel-assistant.io/go/custom-wake-words\" target=\"_blank\" rel=\"noopener\"></a></small></div><div class=\"fctl\"><select id=\"voice-add\"></select><button class=\"pbtn\" type=\"button\" id=\"voice-add-button\"></button><input id=\"voice-file\" type=\"file\" accept=\".json,.tflite\" multiple></div></div>\n      <div class=\"frow frow-compact adv\" id=\"voice-stop-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-stop\" id=\"label-voice-stop\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-stop-mark\"></span></span></span><small id=\"desc-voice-stop\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"voice-stop\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <p id=\"voice-status\" class=\"vw-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div id=\"row-voice-result\" class=\"frow\" hidden><p id=\"voice-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n      <button class=\"cfg-more\" id=\"voice-more\" type=\"button\" aria-expanded=\"false\"></button>\n    </section>", Dn = {
+}, Dn = 3, On = "/* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows\n     one line per word with its pipeline menu, adding a word and the stop word. */\n  .all .vw-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}\n  .all .vw-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border2);border-radius:999px;font-size:14px;color:var(--text);background:var(--input-bg2);cursor:pointer}\n  .all .vw-chip:has(input:checked){border-color:var(--accent);background:var(--info-bg)}\n  .all .vw-chip input{margin:0;width:15px;height:15px;accent-color:var(--primary)}\n  .all .vw-list{padding:2px 0 6px}\n  .all .vw-hrow,.all .vw-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--config-divider)}\n  .all .vw-hrow{font-size:12.5px;color:var(--dim);padding:4px 0 6px}\n  .all .vw-hrow .vw-name{padding-left:26px}\n  .all .vw-row{padding:7px 0}\n  .all .vw-row:last-child{border-bottom:0}\n  .all .vw-row input[type=checkbox]{margin:0;width:16px;height:16px;flex:none;accent-color:var(--primary)}\n  .all .vw-name{flex:1 1 auto;min-width:0}\n  .all .vw-name b{font-weight:500;color:var(--text);overflow-wrap:anywhere}\n  .all .vw-name small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}\n  .all .vw-ctl{flex:none;min-width:0}\n  .all .vw-ctl select{font:inherit;font-size:14px;height:32px;padding:0 6px;max-width:13em;background:var(--input-bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;text-overflow:ellipsis}\n  .all .vw-ctl select:disabled{color:var(--disabled-fg);background:var(--disabled-bg)}\n  .all .vw-stack>.flabel{flex:1 1 100%}\n  .all .vw-stack>.fctl{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin-left:0}\n  .all .vw-add .fctl{gap:8px;flex-wrap:wrap}\n  .all .vw-add select{min-width:0;max-width:100%}\n  .all .vw-differed{margin:0 0 10px;font-size:13.5px}\n  .all .vw-differed .linkbtn{margin-left:6px}\n  .all #voice-file{display:none}", kn = "<section class=\"card vcard\" id=\"voice-card\" hidden><h2 id=\"voice-card-title\"></h2>\n      <div class=\"frow frow-field\"><div class=\"flabel\"><span id=\"label-voice-words\"></span><small id=\"desc-voice-words\" class=\"fsum\"></small></div></div>\n      <p id=\"voice-differed\" class=\"notice vw-differed\" role=\"status\" hidden><span id=\"voice-differed-text\"></span><button id=\"voice-dismiss\" class=\"linkbtn\" type=\"button\"></button></p>\n      <div id=\"voice-chips\" class=\"vw-chips basic-only\" role=\"group\"></div>\n      <div id=\"voice-list\" class=\"vw-list adv\" role=\"group\"></div>\n      <div class=\"frow frow-action vw-stack vw-add adv\" id=\"voice-add-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-add\" id=\"label-voice-add\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-add-mark\"></span></span></span><small class=\"fsum\"><span id=\"desc-voice-add\"></span> <a id=\"voice-train\" class=\"linkbtn\" href=\"https://panel-assistant.io/go/custom-wake-words\" target=\"_blank\" rel=\"noopener\"></a></small></div><div class=\"fctl\"><select id=\"voice-add\"></select><button class=\"pbtn\" type=\"button\" id=\"voice-add-button\"></button><input id=\"voice-file\" type=\"file\" accept=\".json,.tflite\" multiple></div></div>\n      <div class=\"frow frow-compact adv\" id=\"voice-stop-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-stop\" id=\"label-voice-stop\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-stop-mark\"></span></span></span><small id=\"desc-voice-stop\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"voice-stop\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <p id=\"voice-status\" class=\"vw-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div id=\"row-voice-result\" class=\"frow\" hidden><p id=\"voice-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n      <button class=\"cfg-more\" id=\"voice-more\" type=\"button\" aria-expanded=\"false\"></button>\n    </section>", An = {
 	"voice-card-title": "voiceCard",
 	"label-voice-words": "voiceWords",
 	"desc-voice-words": "voiceWordsDesc",
@@ -12060,15 +12062,15 @@ var Sn = class {
 	"desc-voice-stop": "voiceStopWordDesc",
 	"voice-dismiss": "voiceDismiss"
 };
-function On(e) {
+function jn(e) {
 	return Number.isInteger(e?.revision) && typeof e.seeded == "boolean" && Array.isArray(e.wake_words) && Array.isArray(e.words) && Array.isArray(e.community) && Array.isArray(e.assist_pipelines) && !!e.pipelines && typeof e.pipelines == "object" && !!e.status && typeof e.status == "object" && Array.isArray(e.differed);
 }
-async function kn(e) {
+async function Mn(e) {
 	let t = new Uint8Array(await e.arrayBuffer()), n = "";
 	for (let e = 0; e < t.length; e += 32768) n += String.fromCharCode(...t.subarray(e, e + 32768));
 	return btoa(n);
 }
-var An = class {
+var Nn = class {
 	#e;
 	#t;
 	#n = null;
@@ -12102,7 +12104,7 @@ var An = class {
 		this.#t.render();
 	}
 	#d(e) {
-		!On(e) || e.revision < this.#r || (this.#r = e.revision, this.#c = e, this.#n = {
+		!jn(e) || e.revision < this.#r || (this.#r = e.revision, this.#c = e, this.#n = {
 			...e,
 			wake_words: this.#f(e.wake_words, this.#l)
 		});
@@ -12134,7 +12136,7 @@ var An = class {
 				} catch (e) {
 					this.#o = {
 						kind: "error",
-						key: Cn[e?.code] ?? "errorFailed",
+						key: En[e?.code] ?? "errorFailed",
 						reason: String(e?.message ?? "")
 					};
 					let n = this.#o;
@@ -12155,7 +12157,7 @@ var An = class {
 				type: "panel_assistant/voice/import",
 				name: n.name,
 				manifest: await n.text(),
-				model: await kn(r)
+				model: await Mn(r)
 			}, "voiceAdding");
 		} catch {
 			this.#o = {
@@ -12184,7 +12186,7 @@ var An = class {
 		let r = this.#t.advanced(), i = r || this.#i;
 		N(n, "class", i ? "card vcard show-adv" : "card vcard");
 		let a = this.#u("voice-more");
-		P(a, r), N(a, "aria-expanded", String(i)), M(a, i ? e.voiceHideAdvanced : f(e.voiceShowAdvanced, { count: wn }));
+		P(a, r), N(a, "aria-expanded", String(i)), M(a, i ? e.voiceHideAdvanced : f(e.voiceShowAdvanced, { count: Dn }));
 		for (let t of ["voice-add-mark", "voice-stop-mark"]) N(this.#u(t), "aria-label", e.voiceAdvancedMark), M(this.#u(t), "◆");
 		N(this.#u("voice-chips"), "aria-label", e.voiceWords), N(this.#u("voice-list"), "aria-label", e.voiceListLabel);
 		let o = new Set(t.wake_words), s = t.words.filter((e) => typeof e?.id == "string" && typeof e.phrase == "string"), c = this.#t.hass()?.language;
@@ -12275,11 +12277,11 @@ var An = class {
 		let b = this.#u("voice-result");
 		M(b, this.#o ? f(e[this.#o.key] ?? "", { reason: this.#o.reason ?? "" }) : ""), P(this.#u("row-voice-result"), !this.#o), N(b, "data-kind", this.#o ? this.#o.kind : null);
 	}
-}, jn = "<section class=\"card\" id=\"search-card\"><h2 id=\"search-card-title\"></h2>\n      <div class=\"frow frow-compact\"><div class=\"flabel\"><span><label for=\"search-on\" id=\"label-search\"></label></span><small id=\"desc-search\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"search-on\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div id=\"row-search-result\" class=\"frow\" hidden><p id=\"search-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", Mn = {
+}, Pn = "<section class=\"card\" id=\"search-card\"><h2 id=\"search-card-title\"></h2>\n      <div class=\"frow frow-compact\"><div class=\"flabel\"><span><label for=\"search-on\" id=\"label-search\"></label></span><small id=\"desc-search\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"search-on\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div id=\"row-search-result\" class=\"frow\" hidden><p id=\"search-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", Fn = {
 	"search-card-title": "searchCard",
 	"label-search": "searchLabel",
 	"desc-search": "descSearch"
-}, Nn = class {
+}, In = class {
 	#e;
 	#t;
 	#n = null;
@@ -12327,7 +12329,7 @@ var An = class {
 		let t = this.#a("search-result");
 		M(t, this.#i ? e[this.#i.key] : ""), P(this.#a("row-search-result"), !this.#i), N(t, "data-kind", this.#i ? this.#i.kind : null);
 	}
-}, Pn = (e) => e.filter((e) => typeof e == "string").join(", "), Fn = class {
+}, Ln = (e) => e.filter((e) => typeof e == "string").join(", "), Rn = class {
 	#e;
 	#t;
 	#n;
@@ -12457,20 +12459,20 @@ var An = class {
 			let t = this.#d(`${n}-own`);
 			M(t, u.size ? d(e, "systemOwn", "systemOwnMany", u.size, { count: u.size }) : ""), P(t, u.size === 0);
 		}
-		M(this.#d(`${n}-older`), p.length ? d(e, "rendererOlder", "rendererOlderMany", p.length, { panels: Pn(p) }) : ""), P(this.#d(`${n}-older`), p.length === 0);
+		M(this.#d(`${n}-older`), p.length ? d(e, "rendererOlder", "rendererOlderMany", p.length, { panels: Ln(p) }) : ""), P(this.#d(`${n}-older`), p.length === 0);
 		let m = r.pending.filter((e) => typeof e == "string");
-		M(this.#d(`${n}-pending`), m.length ? d(e, "rendererPending", "rendererPendingMany", m.length, { panels: Pn(m) }) : ""), P(this.#d(`${n}-pending`), m.length === 0), P(this.#d(`${n}-status`), !r.following && m.length === 0 && p.length === 0);
+		M(this.#d(`${n}-pending`), m.length ? d(e, "rendererPending", "rendererPendingMany", m.length, { panels: Ln(m) }) : ""), P(this.#d(`${n}-pending`), m.length === 0), P(this.#d(`${n}-status`), !r.following && m.length === 0 && p.length === 0);
 	}
-}, In = {
+}, zn = {
 	"Follow Home Assistant": "rendererThemeFollow",
 	Dark: "rendererThemeDark",
 	Light: "rendererThemeLight",
 	Ambient: "rendererThemeAmbient"
 };
-function Ln(e, t) {
+function Bn(e, t) {
 	return typeof e == "boolean" ? e ? t.rendererOn : t.rendererOff : String(e);
 }
-var Rn = Object.freeze({
+var Vn = Object.freeze({
 	name: "renderer",
 	keys: [
 		"dashboard_theme",
@@ -12510,15 +12512,15 @@ var Rn = Object.freeze({
 		renderer_reset_refused: "rendererErrorRefused"
 	},
 	valid: (e) => Array.isArray(e.ambient_off) && Number.isInteger(e.bars),
-	menu: { dashboard_theme: (e, t, n) => [Object.entries(In).map(([e, n]) => [e, t[n]]), JSON.stringify([Object.keys(In), n])] },
+	menu: { dashboard_theme: (e, t, n) => [Object.entries(zn).map(([e, n]) => [e, t[n]]), JSON.stringify([Object.keys(zn), n])] },
 	notes(e, t, n, r) {
 		let i = e.ambient_off.filter((e) => typeof e == "string"), a = r("renderer-ambient-note");
-		P(a, t("dashboard_theme") !== "Ambient" || i.length === 0), M(a, d(n, "rendererAmbientNote", "rendererAmbientNoteMany", i.length, { panels: Pn(i) }));
+		P(a, t("dashboard_theme") !== "Ambient" || i.length === 0), M(a, d(n, "rendererAmbientNote", "rendererAmbientNoteMany", i.length, { panels: Ln(i) }));
 		let o = r("renderer-bars-note");
 		P(o, e.bars >= e.read), M(o, d(n, "rendererBarsNote", "rendererBarsNoteMany", e.bars, { count: e.bars }));
 	},
 	differs(e, t, n) {
-		let r = e === "dashboard_theme" ? n[In[t.value]] ?? String(t.value) : Ln(t.value, n);
+		let r = e === "dashboard_theme" ? n[zn[t.value]] ?? String(t.value) : Bn(t.value, n);
 		return f(n.rendererDiffersLine, {
 			panel: t.panel,
 			value: r
@@ -12526,7 +12528,7 @@ var Rn = Object.freeze({
 	},
 	own: !1
 });
-function zn(e, t) {
+function Hn(e, t) {
 	if (e === "auto") return t.systemLanguageAuto;
 	try {
 		let t = new Intl.DisplayNames([e], { type: "language" }).of(e);
@@ -12534,7 +12536,7 @@ function zn(e, t) {
 	} catch {}
 	return String(e);
 }
-var Bn = Object.freeze({
+var Un = Object.freeze({
 	name: "system",
 	keys: [
 		"ui_language",
@@ -12578,21 +12580,21 @@ var Bn = Object.freeze({
 	valid: (e) => Number.isInteger(e.adb_capable) && Array.isArray(e.options?.ui_language),
 	menu: { ui_language: (e, t, n) => {
 		let r = e.options.ui_language.filter((e) => typeof e == "string");
-		return [r.map((e) => [e, zn(e, t)]), JSON.stringify([r, n])];
+		return [r.map((e) => [e, Hn(e, t)]), JSON.stringify([r, n])];
 	} },
 	notes(e, t, n, r) {
 		let i = r("system-adb-note");
 		P(i, e.read === 0), M(i, d(n, "systemAdbNote", "systemAdbNoteMany", e.adb_capable, { count: e.adb_capable }));
 	},
 	differs(e, t, n) {
-		let r = e === "ui_language" ? zn(t.value, n) : Ln(t.value, n);
+		let r = e === "ui_language" ? Hn(t.value, n) : Bn(t.value, n);
 		return f(e === "adb_keep_off" && t.network_adb === !0 ? n.systemDiffersNetworkAdb : n.rendererDiffersLine, {
 			panel: t.panel,
 			value: r
 		});
 	},
 	own: !0
-}), Vn = class {
+}), Wn = class {
 	#e;
 	#t;
 	#n = null;
@@ -12631,45 +12633,45 @@ var Bn = Object.freeze({
 		let t = this.#n?.enabled === !0 && Array.isArray(this.#n.stopped_by) ? this.#n.stopped_by : [], n = this.#i ? e.errorFailed : t.length ? f(e.systemUpdatesStopped, { panel: t.join(", ") }) : "";
 		M(this.#a("system-updates-result"), n), P(this.#a("system-updates-result"), !n);
 	}
-}, Hn = Object.freeze([
+}, Gn = Object.freeze([
 	"overview",
 	"settings",
 	"entities",
 	"profiles",
 	"backups",
 	"logs"
-]), Un = "overview", Wn = 5e3, Gn = 1e3, Kn = 40, qn = [
+]), Kn = "overview", qn = 5e3, Jn = 1e3, Yn = 40, Xn = [
 	2,
 	3,
 	4,
 	5,
 	6,
 	7
-], Jn = {
+], Zn = {
 	2: "V",
 	3: "D",
 	4: "I",
 	5: "W",
 	6: "E",
 	7: "F"
-}, Yn = {
+}, Qn = {
 	2: "levelVerbose",
 	3: "levelDebug",
 	4: "levelInfo",
 	5: "levelWarning",
 	6: "levelError",
 	7: "levelFatal"
-}, Xn = /* @__PURE__ */ new Set([
+}, $n = /* @__PURE__ */ new Set([
 	"udp",
 	"tcp",
 	"http"
-]), Zn = {
+]), er = {
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid"
 };
-Object.freeze([...Rn.keys]);
-var Qn = (e) => `/panel-assistant/all/${e}`, $n = `
+Object.freeze([...Vn.keys]);
+var tr = (e) => `/panel-assistant/all/${e}`, nr = `
   .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${v}}
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
@@ -12794,10 +12796,10 @@ var Qn = (e) => `/panel-assistant/all/${e}`, $n = `
   .all .cfg-desc-switch{display:inline-flex;flex-direction:row;white-space:nowrap;margin:0;align-items:center;gap:8px;font-size:.88rem;color:var(--text);cursor:pointer}
   .all .cfg-desc-switch input{position:absolute;opacity:0;width:0;height:0;margin:0}
   .all .cfg-nosum .fsum{display:none}
-  ${_n}
+  ${bn}
   .all .cfg-row-message .pill{margin-right:6px;vertical-align:baseline}
   .all .linkbtn{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-  ${Tn}
+  ${On}
   /* A card with an Advanced part, shown by the page's Advanced view or by the card's own reveal link (the app's
      .cfg-more), and the status lines a central card ends on. */
   .all .vcard:not(.show-adv) .adv{display:none!important}
@@ -12812,9 +12814,9 @@ var Qn = (e) => `/panel-assistant/all/${e}`, $n = `
   .all .rc-note{display:block;color:var(--text-soft);font-size:.8rem;margin-top:2px}
   .all .rc-differs{display:contents}
   .all .rc .fctl input[type=number]{width:6em;min-width:0;flex:none}
-${$t}`, er = `<section id="all" class="all" hidden>
+${nn}`, rr = `<section id="all" class="all" hidden>
   <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-overview"></a><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-backups"></a><a id="tab-logs"></a></div></div>
-  ${en}
+  ${rn}
   <div id="all-settings" hidden>
     <div class="cfg-tools"><label class="cfg-desc-switch" for="all-desc"><input id="all-desc" type="checkbox"><span class="toggle"></span><span id="label-all-desc"></span></label></div>
     <div id="all-settings-cards" class="cards">
@@ -12830,9 +12832,9 @@ ${$t}`, er = `<section id="all" class="all" hidden>
       <button class="cfg-more" id="system-more" type="button" aria-expanded="false"></button>
     </section>
     <!-- Before the log card: after it, WebKit's column balancing set it 18px lower than the log card. -->
-    ${jn}
-    ${En}
-    ${vn}
+    ${Pn}
+    ${kn}
+    ${xn}
     <section class="card vcard rc" id="renderer-card" hidden><h2 id="renderer-card-title"></h2>
       <div class="frow" id="renderer-row-dashboard_theme"><div class="flabel"><span><label for="renderer-theme" id="label-renderer-theme"></label></span><small id="desc-renderer-theme" class="fsum"></small><small id="renderer-ambient-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_theme" class="rc-differs"></div></div><div class="fctl"><select id="renderer-theme"></select></div></div>
       <div class="frow" id="renderer-row-dashboard_idle_return_min"><div class="flabel"><span><label for="renderer-idle" id="label-renderer-idle"></label></span><small id="desc-renderer-idle" class="fsum"></small><div id="renderer-differs-dashboard_idle_return_min" class="rc-differs"></div></div><div class="fctl"><input id="renderer-idle" type="number" min="0" max="1440" step="1"></div></div>
@@ -12853,7 +12855,7 @@ ${$t}`, er = `<section id="all" class="all" hidden>
     </section>
     </div>
     <div class="cfg-help" id="log-help" role="dialog" aria-labelledby="log-help-title"><div class="cfg-help-head"><b id="log-help-title"></b><button class="cfg-help-close" id="log-help-close" type="button"></button></div><div class="cfg-help-body"><p id="log-card-help"></p></div></div>
-    ${yn}
+    ${Sn}
   </div>
   ${Ne}
   ${Se}
@@ -12872,8 +12874,8 @@ ${$t}`, er = `<section id="all" class="all" hidden>
       <p id="logs-hint" class="note note-measure"></p>
     </section>
   </div>
-  ${st}
-</section>`, tr = {
+  ${wt}
+</section>`, ir = {
 	"tab-overview": "tabOverview",
 	"tab-settings": "tabSettings",
 	"tab-entities": "tabEntities",
@@ -12904,10 +12906,10 @@ ${$t}`, er = `<section id="all" class="all" hidden>
 	"logs-empty": "logsEmpty",
 	"log-clear": "clear",
 	"label-follow": "follow",
-	...Mn,
+	...Fn,
 	"label-all-desc": "descriptions",
-	...bn,
-	...Dn,
+	...Cn,
+	...An,
 	"renderer-card-title": "rendererCard",
 	"label-renderer-theme": "rendererTheme",
 	"desc-renderer-theme": "rendererThemeDesc",
@@ -12925,43 +12927,43 @@ ${$t}`, er = `<section id="all" class="all" hidden>
 	"label-system-updates": "systemUpdates",
 	"desc-system-updates": "systemUpdatesDesc"
 };
-function nr(e, t = 2) {
+function ar(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
-function rr(e) {
+function or(e) {
 	let t = new Date(e);
-	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${nr(t.getMonth() + 1)}-${nr(t.getDate())} ${nr(t.getHours())}:${nr(t.getMinutes())}:${nr(t.getSeconds())}.${nr(t.getMilliseconds(), 3)}`;
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${ar(t.getMonth() + 1)}-${ar(t.getDate())} ${ar(t.getHours())}:${ar(t.getMinutes())}:${ar(t.getSeconds())}.${ar(t.getMilliseconds(), 3)}`;
 }
-function ir(e) {
-	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && qn.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+function sr(e) {
+	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && Xn.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
 }
-function ar(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(ir).map((e) => ({
+function cr(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(sr).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
-	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, Wn);
+	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, qn);
 }
-function or(e) {
+function lr(e) {
 	return e.source === "app" && (e.tag === "webview/console" || e.tag === "chromium" && e.message.startsWith("[INFO:CONSOLE"));
 }
-function sr(e, t) {
-	return t ? t === "console" ? or(e) : e.source === t && !(t === "app" && or(e)) : !0;
+function ur(e, t) {
+	return t ? t === "console" ? lr(e) : e.source === t && !(t === "app" && lr(e)) : !0;
 }
-function cr(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+function dr(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
 	let a = i.trim().toLowerCase();
-	return e.filter((e) => (!t || e.entry_id === t) && sr(e, n) && e.priority >= r && (!a || [
+	return e.filter((e) => (!t || e.entry_id === t) && ur(e, n) && e.priority >= r && (!a || [
 		e.panel,
 		e.tag,
 		e.message
 	].some((e) => e.toLowerCase().includes(a))));
 }
-var lr = class {
+var fr = class {
 	#e;
 	#t;
 	#n;
-	#r = Un;
+	#r = Kn;
 	#i = !1;
 	#a;
 	#o = null;
@@ -13000,16 +13002,16 @@ var lr = class {
 	#P;
 	#F = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#a = new sn(e, {
+		this.#t = e, this.#n = t, this.#a = new un(e, {
 			hass: () => t.hass(),
 			openPanel: (e) => t.openPanel(e)
-		}), this.#C = new Pt(e, t), this.#e = new Ye(e, t), this.#w = new je(e, t);
-		for (let t of e.querySelectorAll?.(".cards") ?? []) ln(t);
-		for (let e of Hn) {
+		}), this.#C = new Lt(e, t), this.#e = new Ye(e, t), this.#w = new je(e, t);
+		for (let t of e.querySelectorAll?.(".cards") ?? []) fn(t);
+		for (let e of Gn) {
 			let t = this.#F(`tab-${e}`);
-			t.setAttribute("href", Qn(e)), t.addEventListener("click", (t) => this.#L(t, e));
+			t.setAttribute("href", tr(e)), t.addEventListener("click", (t) => this.#L(t, e));
 		}
-		this.#E = dn({
+		this.#E = mn({
 			bar: this.#F("all-topbar"),
 			nav: this.#F("all-tabs"),
 			burger: this.#F("all-menu"),
@@ -13022,10 +13024,10 @@ var lr = class {
 			}, 120);
 		});
 		let r = this.#F("logs-note-link");
-		r.setAttribute("href", Qn("settings")), r.addEventListener("click", (e) => this.#L(e, "settings"));
+		r.setAttribute("href", tr("settings")), r.addEventListener("click", (e) => this.#L(e, "settings"));
 		let i = this.#F("log-help"), a = this.#F("log-help-button");
-		a.addEventListener("click", () => mn(i, a, a.getAttribute("aria-expanded") !== "true")), this.#F("log-help-close").addEventListener("click", () => mn(i, a, !1)), i.addEventListener("keydown", (e) => {
-			e?.key === "Escape" && mn(i, a, !1);
+		a.addEventListener("click", () => _n(i, a, a.getAttribute("aria-expanded") !== "true")), this.#F("log-help-close").addEventListener("click", () => _n(i, a, !1)), i.addEventListener("keydown", (e) => {
+			e?.key === "Escape" && _n(i, a, !1);
 		});
 		let o = {
 			hass: () => t.hass(),
@@ -13033,7 +13035,7 @@ var lr = class {
 			active: () => this.#i,
 			render: () => this.render()
 		};
-		this.#A = new Nn(e, o), this.#k = new An(e, o), this.#O = new Sn(e, o), this.#M = new Fn(e, o, Bn), this.#N = new Fn(e, o, Rn), this.#P = new Vn(e, o);
+		this.#A = new In(e, o), this.#k = new Nn(e, o), this.#O = new Tn(e, o), this.#M = new Rn(e, o, Un), this.#N = new Rn(e, o, Vn), this.#P = new Wn(e, o);
 		let s = this.#F("all-desc");
 		s.checked = t.descriptions?.() !== !1, s.addEventListener("change", () => {
 			t.setDescriptions?.(s.checked === !0), this.render();
@@ -13062,7 +13064,7 @@ var lr = class {
 		}), this.#F("log-list").addEventListener("scroll", () => {
 			let e = this.#F("log-list").scrollTop, t = this.#h;
 			if (this.#h = null, e === t) return;
-			let n = e < Kn;
+			let n = e < Yn;
 			n !== this.#m && (this.#m = n, c.checked = n);
 		}), this.#F("log-pause").addEventListener("click", () => {
 			this.#_ = this.#_ ? null : this.#d, this.render();
@@ -13098,7 +13100,7 @@ var lr = class {
 	}
 	show(e) {
 		let t = this.#r;
-		this.#r = Hn.includes(e) ? e : Un;
+		this.#r = Gn.includes(e) ? e : Kn;
 		let n = !this.#i;
 		this.#i = !0, this.#F("all-desc").checked = this.#n.descriptions?.() !== !1, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#z(), this.render();
 	}
@@ -13154,9 +13156,9 @@ var lr = class {
 			if (this.#f !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
 			let n = typeof e.epoch == "string" ? e.epoch : null;
 			n !== this.#v && (this.#v = n, this.#y = 0, this.#b = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(ir).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#y = Math.max(this.#y, e.sequence), this.#b === null || e.sequence > this.#b));
-			if (e.kind === "backlog") this.#d = ar([], r, !0);
-			else if (e.kind === "records") this.#d = ar(this.#d, r);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(sr).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#y = Math.max(this.#y, e.sequence), this.#b === null || e.sequence > this.#b));
+			if (e.kind === "backlog") this.#d = cr([], r, !0);
+			else if (e.kind === "records") this.#d = cr(this.#d, r);
 			else return;
 			this.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
@@ -13178,8 +13180,8 @@ var lr = class {
 		]);
 		if (t === this.#x) return;
 		this.#x = t;
-		let n = qn.map((t) => [String(t), e[Yn[t]]]);
-		pn(this.#F("log-destination"), [
+		let n = Xn.map((t) => [String(t), e[Qn[t]]]);
+		gn(this.#F("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -13190,14 +13192,14 @@ var lr = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), pn(this.#F("log-app-level"), n), pn(this.#F("log-system-level"), [["0", e.levelOff], ...n]), pn(this.#F("log-source"), [
+		]), gn(this.#F("log-app-level"), n), gn(this.#F("log-system-level"), [["0", e.levelOff], ...n]), gn(this.#F("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem],
 			["console", e.sourceConsole]
-		]), pn(this.#F("log-priority"), n), this.#F("log-priority").value = String(this.#p.priority);
+		]), gn(this.#F("log-priority"), n), this.#F("log-priority").value = String(this.#p.priority);
 		let r = this.#o?.panels ?? [];
-		this.#o && this.#p.panel && this.#p.panel !== this.#g && !r.some((e) => e.entry_id === this.#p.panel) && (this.#p.panel = ""), pn(this.#F("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#F("log-panel").value = this.#p.panel;
+		this.#o && this.#p.panel && this.#p.panel !== this.#g && !r.some((e) => e.entry_id === this.#p.panel) && (this.#p.panel = ""), gn(this.#F("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#F("log-panel").value = this.#p.panel;
 	}
 	async #U() {
 		let e = this.#n.hass();
@@ -13207,7 +13209,7 @@ var lr = class {
 			return;
 		}
 		let t = this.#F("log-destination").value;
-		if (Xn.has(t) && !this.#F("log-host").value.trim()) {
+		if ($n.has(t) && !this.#F("log-host").value.trim()) {
 			this.#u = {
 				kind: "error",
 				key: "errorHost"
@@ -13227,7 +13229,7 @@ var lr = class {
 			system_level: Number(this.#F("log-system-level").value),
 			also_home_assistant: this.#F("log-also").checked === !0
 		};
-		Xn.has(t) && (r.host = this.#F("log-host").value, r.port = Number(this.#F("log-port").value) || 514);
+		$n.has(t) && (r.host = this.#F("log-host").value, r.port = Number(this.#F("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
 			this.#o = t, this.#S === n && (this.#s = !1, this.#V(t.policy)), this.#u = {
@@ -13237,7 +13239,7 @@ var lr = class {
 		} catch (e) {
 			this.#u = {
 				kind: "error",
-				key: Zn[e?.code] ?? "errorFailed"
+				key: er[e?.code] ?? "errorFailed"
 			};
 		} finally {
 			this.#c = !1;
@@ -13266,31 +13268,31 @@ var lr = class {
 	render() {
 		let e = this.#t, t = this.#I;
 		P(e.querySelector("#all"), !this.#i);
-		for (let [e, n] of Object.entries(tr)) M(this.#F(e), t[n]);
+		for (let [e, n] of Object.entries(ir)) M(this.#F(e), t[n]);
 		N(this.#F("log-help-button"), "aria-label", t.logsHelp), N(this.#F("log-help-close"), "aria-label", t.close), N(this.#F("all-menu"), "aria-label", t.menu), M(this.#F("all-menu"), "☰"), M(this.#F("log-help-close"), "×");
-		for (let e of Hn) {
+		for (let e of Gn) {
 			let t = this.#F(`tab-${e}`);
 			N(t, "class", e === this.#r ? "active" : null), N(t, "aria-current", e === this.#r ? "page" : null);
 		}
-		let n = Hn.map((e) => t[tr[`tab-${e}`]]).join("\n");
+		let n = Gn.map((e) => t[ir[`tab-${e}`]]).join("\n");
 		if (this.#i && n !== this.#D && this.#E.fit() && (this.#D = n), P(this.#F("all-settings"), this.#r !== "settings"), P(this.#F("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#C.show() : this.#C.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#w.show() : this.#w.hide(), this.#i && this.#r === "overview" ? this.#a.show() : this.#a.hide(), !this.#i) return;
 		this.#H();
 		let r = this.#F("log-destination").value;
-		P(this.#F("row-host"), !Xn.has(r)), P(this.#F("row-port"), !Xn.has(r)), P(this.#F("row-also"), !Xn.has(r) && !r.startsWith("saved:"));
+		P(this.#F("row-host"), !$n.has(r)), P(this.#F("row-port"), !$n.has(r)), P(this.#F("row-also"), !$n.has(r) && !r.startsWith("saved:"));
 		let i = this.#F("log-result");
 		M(i, this.#u ? t[this.#u.key] : ""), P(this.#F("row-result"), !this.#u), N(i, "data-kind", this.#u ? this.#u.kind : null), N(this.#F("all-settings-cards"), "class", this.#F("all-desc").checked === !1 ? "cards cfg-nosum" : "cards"), this.#O.render(t), this.#k.render(t), this.#M.render(t), this.#P.render(t), this.#N.render(t), this.#A.render(t);
 		let a = this.#W();
 		P(this.#F("logs-note"), !a), M(this.#F("logs-note-text"), a ? f(t[a.key], { panel: a.panel ?? "" }) : ""), P(this.#F("logs-note-link"), !a?.settings);
 		let o = this.#F("log-pause");
 		M(o, this.#_ ? t.resume : t.pause), N(o, "class", this.#_ ? "pbtn on" : "pbtn"), N(o, "aria-pressed", String(!!this.#_)), N(this.#F("log-filter"), "placeholder", t.filterText), N(this.#F("log-filter"), "aria-label", t.filterText);
-		let s = cr(this.#_ ?? this.#d, this.#p).slice(0, Gn), c = this.#F("log-list"), l = this.#m ? null : ur(c);
+		let s = dr(this.#_ ?? this.#d, this.#p).slice(0, Jn), c = this.#F("log-list"), l = this.#m ? null : pr(c);
 		I(c, s, (e) => e, () => "", (e) => {
 			let t = document.createElement("div");
-			t.setAttribute("class", `lg-line lg-${Jn[e.priority]}`);
+			t.setAttribute("class", `lg-line lg-${Zn[e.priority]}`);
 			let n = [
-				["lg-meta", rr(e.timestamp)],
+				["lg-meta", or(e.timestamp)],
 				["lg-panel", e.panel],
-				["lg-meta", `${e.source} ${Jn[e.priority]}/${e.tag}(${e.pid})`],
+				["lg-meta", `${e.source} ${Zn[e.priority]}/${e.tag}(${e.pid})`],
 				["lg-msg", e.message]
 			];
 			for (let [e, r] of n) {
@@ -13305,7 +13307,7 @@ var lr = class {
 		t.scrollTop !== e && (this.#h = e, t.scrollTop = e, this.#h !== null && (this.#h = t.scrollTop));
 	}
 };
-function ur(e) {
+function pr(e) {
 	let t = e.scrollTop;
 	for (let n of e.children) if (n.offsetTop + n.offsetHeight > t) return {
 		row: n,
@@ -13314,18 +13316,18 @@ function ur(e) {
 	return null;
 }
 // src/feedback.mjs
-var dr = [
+var mr = [
 	["model", "feedbackModel"],
 	["app", "feedbackApp"],
 	["pa", "feedbackIntegration"]
-], fr = `
+], hr = `
   <section id="feedback-form" aria-labelledby="feedback-heading" hidden>
     <h2 id="feedback-heading" data-message="feedback"></h2>
     <label for="feedback-text" data-message="feedbackPrompt"></label>
     <textarea id="feedback-text" maxlength="4000" rows="5" aria-describedby="feedback-note"></textarea>
     <p id="feedback-note" data-message="feedbackNote"></p>
     <p id="feedback-picker" data-message="feedbackPicker" hidden></p>
-    ${dr.map(([e, t]) => `<label id="feedback-${e}-row">
+    ${mr.map(([e, t]) => `<label id="feedback-${e}-row">
       <input type="checkbox" id="feedback-${e}"><span data-message="${t}"></span><strong id="feedback-${e}-value"></strong>
     </label>`).join("")}
     <p id="feedback-status" role="status"></p>
@@ -13333,15 +13335,15 @@ var dr = [
       <button id="feedback-close" class="report-button" type="button" data-message="reportClose"></button>
       <button id="feedback-send" class="report-button" type="button" data-message="reportSend"></button>
     </div>
-  </section>`, pr = "\n  #feedback-form{box-sizing:border-box;flex:1;overflow:auto;background:var(--bg);color:var(--text);padding:16px max(16px,calc(50% - 264px));overflow-wrap:anywhere}\n  #feedback-heading{margin:0 0 12px;font-size:1.3rem}\n  #feedback-text{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px;resize:vertical}\n  #feedback-form label{min-height:36px;flex-wrap:wrap}\n  #feedback-form input{accent-color:var(--primary-color)}\n  #feedback-form p{line-height:1.5}\n  #feedback-send{background:var(--primary);color:var(--primary-text)}\n  #feedback-form:not([hidden])~*{display:none!important}";
-function mr(e, t, n) {
+  </section>`, gr = "\n  #feedback-form{box-sizing:border-box;flex:1;overflow:auto;background:var(--bg);color:var(--text);padding:16px max(16px,calc(50% - 264px));overflow-wrap:anywhere}\n  #feedback-heading{margin:0 0 12px;font-size:1.3rem}\n  #feedback-text{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px;resize:vertical}\n  #feedback-form label{min-height:36px;flex-wrap:wrap}\n  #feedback-form input{accent-color:var(--primary-color)}\n  #feedback-form p{line-height:1.5}\n  #feedback-send{background:var(--primary);color:var(--primary-text)}\n  #feedback-form:not([hidden])~*{display:none!important}";
+function _r(e, t, n) {
 	let r = (t) => e.querySelector(`#feedback-${t}`), i = r("form"), a = r("text"), o = r("send"), s = r("close"), c = r("status"), l = e.querySelector("#feedback"), u, d, p;
 	function m() {
 		u = null, i.hidden = !0, l.setAttribute("aria-expanded", "false"), a.value = c.textContent = "", h(!1);
 	}
 	function h(e) {
 		s.disabled = e, a.disabled = e || !!u?.sent;
-		for (let [e] of dr) r(e).disabled = a.disabled;
+		for (let [e] of mr) r(e).disabled = a.disabled;
 	}
 	function g(e, t) {
 		d = e, p = t, _();
@@ -13354,7 +13356,7 @@ function mr(e, t, n) {
 			pa: b(t.panel?.config, t.hass.language)
 		};
 		r("picker").hidden = !!d || !p;
-		for (let [e] of dr) {
+		for (let [e] of mr) {
 			let t = n[e];
 			r(e + "-row").hidden = !t, r(e + "-value").textContent = t ?? "";
 		}
@@ -13363,7 +13365,7 @@ function mr(e, t, n) {
 		if (u) a.focus();
 		else {
 			u = {}, l.setAttribute("aria-expanded", "true"), i.hidden = !1;
-			for (let [e] of dr) r(e).checked = !0;
+			for (let [e] of mr) r(e).checked = !0;
 			_(), o.disabled = !0, o.hidden = !1, a.focus();
 		}
 	}
@@ -13399,8 +13401,8 @@ function mr(e, t, n) {
 	};
 }
 // src/sidebar-panel.mjs
-var hr = "https://github.com/panel-assistant/ha-integration", gr = "panel_assistant_setup_feedback", _r = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", vr = "panel-assistant-ui", yr = "panel-assistant-config-view", br = "ha-paneld.configure.view.v1";
-function xr(e) {
+var vr = "https://github.com/panel-assistant/ha-integration", yr = "panel_assistant_setup_feedback", br = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", xr = "panel-assistant-ui", Sr = "panel-assistant-config-view", Cr = "ha-paneld.configure.view.v1";
+function wr(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -13408,22 +13410,22 @@ function xr(e) {
 		filter: e.filter ?? ""
 	};
 }
-var Sr = "panel-assistant-wait", Cr = "panel-assistant-ready", wr = "panel-assistant-move", Tr = "panel-assistant-moves", Er = "panel-assistant-open-all", Dr = /^[A-Za-z0-9_-]{1,64}$/, Or = 2e3, kr = 15e4, Ar = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", jr = "/config/integrations/dashboard/add?domain=panel_assistant", Mr = "/config/integrations/integration/panel_assistant", Nr = /* @__PURE__ */ new Set([
+var Tr = "panel-assistant-wait", Er = "panel-assistant-ready", Dr = "panel-assistant-move", Or = "panel-assistant-moves", kr = "panel-assistant-open-all", Ar = /^[A-Za-z0-9_-]{1,64}$/, jr = 2e3, Mr = 15e4, Nr = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Pr = "/config/integrations/dashboard/add?domain=panel_assistant", Fr = "/config/integrations/integration/panel_assistant", Ir = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), Pr = /* @__PURE__ */ new Set([
+]), Lr = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), Fr = "panel_assistant/sidebar_updates", Ir = 5e3, Lr = /* @__PURE__ */ new Set([
+]), Rr = "panel_assistant/sidebar_updates", zr = 5e3, Br = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
-]), Rr = /* @__PURE__ */ new Map([
+]), Vr = /* @__PURE__ */ new Map([
 	["timeout", "connectionTimeout"],
 	["refused", "connectionRefused"],
 	["tls", "connectionTls"],
@@ -13433,21 +13435,21 @@ var Sr = "panel-assistant-wait", Cr = "panel-assistant-ready", wr = "panel-assis
 	["failed", "connectionFailed"],
 	["answered", "connectionAnswered"]
 ]);
-function zr(e) {
-	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && Rr.has(e.outcome) ? {
+function Hr(e) {
+	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && Vr.has(e.outcome) ? {
 		address: e.address,
 		outcome: e.outcome
 	} : null;
 }
-function Br(e) {
+function Ur(e) {
 	if (typeof e?.live_session == "boolean") return {
 		live_session: e.live_session,
 		last_success: typeof e.last_success == "string" && Number.isFinite(Date.parse(e.last_success)) ? e.last_success : null,
-		attempt: zr(e.attempt),
-		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(zr).filter(Boolean) : []
+		attempt: Hr(e.attempt),
+		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(Hr).filter(Boolean) : []
 	};
 }
-function Vr(e, t, n) {
+function Wr(e, t, n) {
 	let r = Math.max(0, Math.floor((Date.now() - e) / 1e3)), [i, o] = [
 		[86400, "connectionDays"],
 		[3600, "connectionHours"],
@@ -13456,13 +13458,13 @@ function Vr(e, t, n) {
 	].find(([e]) => r >= e) ?? [1, "connectionSeconds"], s = new Intl.NumberFormat(a(n)).format(Math.floor(r / i));
 	return f(t[o], { count: s });
 }
-function Hr(e) {
+function Gr(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Nr.has(e.state) || e.state === "restarting" && !Pr.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Ir.has(e.state) || e.state === "restarting" && !Lr.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
 		t.add(e.entry_id);
-		let n = Br(e.connection), r = e.setup_feedback, i = typeof r?.discussion == "string" && r.discussion.startsWith(hr + "/discussions/new?") && typeof r.report == "string" && r.report.startsWith(hr + "/issues/new?");
+		let n = Ur(e.connection), r = e.setup_feedback, i = typeof r?.discussion == "string" && r.discussion.startsWith(vr + "/discussions/new?") && typeof r.report == "string" && r.report.startsWith(vr + "/issues/new?");
 		return {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -13475,20 +13477,20 @@ function Hr(e) {
 		};
 	});
 }
-function Ur(e) {
+function Kr(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var Wr = /* @__PURE__ */ new Set([
+var qr = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"install",
 	"entities"
 ]);
-function Gr(e) {
+function Jr(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
-		suffix: Hn.includes(n) ? n : ""
+		suffix: Gn.includes(n) ? n : ""
 	} : t && n === "profiles" ? {
 		entryId: "all",
 		suffix: n,
@@ -13498,7 +13500,7 @@ function Gr(e) {
 		suffix: n,
 		replace: !0,
 		panel: t
-	} : Wr.has(n) ? {
+	} : qr.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -13506,14 +13508,14 @@ function Gr(e) {
 		suffix: ""
 	};
 }
-function Kr(e, t = "en") {
+function Yr(e, t = "en") {
 	return f(u("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-var qr = 0, Jr = () => `panel-assistant-${++qr}`, Yr = (e, t, n) => `${Qt(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
+var Xr = 0, Zr = () => `panel-assistant-${++Xr}`, Qr = (e, t, n) => `${tn(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
 function Y(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var Xr = class extends HTMLElement {
+var $r = class extends HTMLElement {
 	get #e() {
 		return u("sidebar", this.#t?.language);
 	}
@@ -13539,7 +13541,7 @@ var Xr = class extends HTMLElement {
 	#b;
 	#x = () => this.#me();
 	#S;
-	#C = Un;
+	#C = Kn;
 	#w;
 	#T;
 	#E = () => this.#Q();
@@ -13547,7 +13549,7 @@ var Xr = class extends HTMLElement {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#M;
-		this.#te(() => this.#N >= n, Or);
+		this.#te(() => this.#N >= n, jr);
 	};
 	#O = /* @__PURE__ */ new Map();
 	#k = 0;
@@ -13557,41 +13559,41 @@ var Xr = class extends HTMLElement {
 	#N = 0;
 	#P() {
 		try {
-			return xr(JSON.parse(localStorage.getItem(br))) ?? this.#j;
+			return wr(JSON.parse(localStorage.getItem(Cr))) ?? this.#j;
 		} catch {
 			return this.#j;
 		}
 	}
 	#F = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === yr && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === Sr && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#j = xr(JSON.parse(localStorage.getItem(br))) ?? this.#j;
+					this.#j = wr(JSON.parse(localStorage.getItem(Cr))) ?? this.#j;
 				} catch {}
 				this.#ae({
-					type: yr,
+					type: Sr,
 					value: this.#j
 				});
 			} else {
-				let t = xr(e.data.value);
+				let t = wr(e.data.value);
 				if (!t) return;
 				this.#j = t;
 				try {
-					localStorage.setItem(br, JSON.stringify(t));
+					localStorage.setItem(Cr, JSON.stringify(t));
 				} catch {}
 			}
-		} else if (n === wr && e.source && e.source === t.contentWindow) {
-			let t = this.#p, n = e.data.page, r = Wr.has(n) && Dr.test(e.data.anchor ?? "") ? e.data.anchor : "";
-			if (t?.state !== "open" || !(n === "" || Wr.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
-			t.page = this.#S = n, t.anchor = r, Y(Yr(t.entryId, n, r));
-		} else n === Er && e.source && e.source === t.contentWindow && Hn.includes(e.data.tab) ? Y(Qn(e.data.tab)) : (n === Sr || n === Cr) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Cr), this.#N++, n === Sr ? this.#ne() : (this.#ee(e.data.page), this.#ae({
-			type: Tr,
-			opens: [Er]
+		} else if (n === Dr && e.source && e.source === t.contentWindow) {
+			let t = this.#p, n = e.data.page, r = qr.has(n) && Ar.test(e.data.anchor ?? "") ? e.data.anchor : "";
+			if (t?.state !== "open" || !(n === "" || qr.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
+			t.page = this.#S = n, t.anchor = r, Y(Qr(t.entryId, n, r));
+		} else n === kr && e.source && e.source === t.contentWindow && Gn.includes(e.data.tab) ? Y(tr(e.data.tab)) : (n === Tr || n === Er) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Er), this.#N++, n === Tr ? this.#ne() : (this.#ee(e.data.page), this.#ae({
+			type: Or,
+			opens: [kr]
 		}))), this.#ge()) : this.#se(e);
 	};
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${_(p + m + $n)}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${_(p + m + nr)}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -13630,7 +13632,7 @@ var Xr = class extends HTMLElement {
       .state .title{font-size:1.5rem;font-weight:300;line-height:1.25;overflow-wrap:anywhere}
       .state .dim{color:var(--dim)}
       #connection-details{max-width:100%;overflow-wrap:anywhere}
-      ${pr}
+      ${gr}
       #setup-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:8px 12px;max-height:40%;overflow:auto;color:var(--text)}
       #setup-feedback h2{margin:0;margin-inline-end:auto}
       #report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}
@@ -13684,26 +13686,26 @@ var Xr = class extends HTMLElement {
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
       <button id="feedback" type="button" aria-controls="feedback-form" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v14H9l-6 5V3zm2 2v13l3-3h11V5H5zm2 3h10v2H7zm0 4h7v1H7z"/></svg><span class="item-label" data-message="feedback"></span></button>
-      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${_r}"/></svg><span class="item-label" data-message="community"></span></button>
+      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${br}"/></svg><span class="item-label" data-message="community"></span></button>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="community" role="menu" aria-labelledby="github">
-        <a id="discussions" role="menuitem" href="${hr}/discussions" target="_blank" rel="noopener" data-message="discussions"></a>
+        <a id="discussions" role="menuitem" href="${vr}/discussions" target="_blank" rel="noopener" data-message="discussions"></a>
         <a id="discord" role="menuitem" href="https://panel-assistant.io/go/discord" target="_blank" rel="noopener" data-message="discord"></a>
         <a id="reportProblem" role="menuitem" href="https://panel-assistant.io/go/report-issue" target="_blank" rel="noopener" data-message="reportProblem"></a>
-        <a id="starGithub" role="menuitem" href="${hr}" target="_blank" rel="noopener" data-message="starGithub"></a>
+        <a id="starGithub" role="menuitem" href="${vr}" target="_blank" rel="noopener" data-message="starGithub"></a>
       </div>
       <div id="slot"></div>
     </header>
-    ${fr}
+    ${hr}
     <section id="setup-feedback" class="card" aria-labelledby="setup-title" hidden>
       <h2 id="setup-title" data-message="setupQuestion"></h2>
       <a id="setup-share" class="pbtn" target="_blank" rel="noopener noreferrer" data-message="setupShare"></a>
       <a id="setup-report" class="linkbtn" target="_blank" rel="noopener noreferrer" data-message="setupReport"></a>
       <button id="setup-dismiss" type="button" class="linkbtn" data-message="setupDismiss"></button>
     </section>
-    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${Qn("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${er}<iframe id="frame" sandbox="${Ar}"></iframe></div>
+    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${tr("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${rr}<iframe id="frame" sandbox="${Nr}"></iframe></div>
       <dialog id="report-dialog" aria-labelledby="report-title" aria-describedby="report-disclosure">
         <h2 id="report-title" data-message="reportOpen"></h2>
         <p id="report-disclosure" data-message="reportDisclosure"></p>
@@ -13725,17 +13727,17 @@ var Xr = class extends HTMLElement {
         </div>
       </dialog>`;
 		let e = this.shadowRoot;
-		this.#v = mr(e, this, () => this.#e), e.querySelector("#feedback").addEventListener("click", () => {
+		this.#v = _r(e, this, () => this.#e), e.querySelector("#feedback").addEventListener("click", () => {
 			this.#L(), this.#B() && this.#v.open();
 		}), this.#T = new fe(e, {
 			host: this,
 			hass: () => this.#t,
 			running: () => this.#n?.config?.version,
 			navigate: Y
-		}), this.#w = new lr(e, {
+		}), this.#w = new fr(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#J(e),
-			openPanel: (e) => Y(Qt(e)),
+			openPanel: (e) => Y(tn(e)),
 			descriptions: () => this.#P()?.descriptions ?? !0,
 			advanced: () => this.#P()?.advanced === !0,
 			setDescriptions: (e) => {
@@ -13749,7 +13751,7 @@ var Xr = class extends HTMLElement {
 				};
 				this.#j = t;
 				try {
-					localStorage.setItem(br, JSON.stringify(t));
+					localStorage.setItem(Cr, JSON.stringify(t));
 				} catch {}
 			}
 		});
@@ -13775,7 +13777,7 @@ var Xr = class extends HTMLElement {
 		let n = e.querySelector("#overflow");
 		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#L(this.#i && !this.#I() ? "more" : null)), e.querySelector("#backdrop").addEventListener("click", () => this.#L()), e.querySelector("#root").addEventListener("keydown", (e) => {
 			e.key === "Escape" && this.#I() && (this.#L(), (this.#i ? n : i).focus());
-		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", Jr()), e.querySelector("#frame").addEventListener("load", this.#D);
+		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", Zr()), e.querySelector("#frame").addEventListener("load", this.#D);
 		let r = e.querySelector("#settings");
 		r.setAttribute("aria-label", this.#e.integrationSettings), r.setAttribute("title", this.#e.integrationSettings);
 		let i = e.querySelector("#github");
@@ -13785,9 +13787,9 @@ var Xr = class extends HTMLElement {
 		let a = e.querySelector("#device");
 		a.setAttribute("aria-label", this.#e.device), a.setAttribute("title", this.#e.device), a.addEventListener("click", (e) => {
 			let t = a.getAttribute("href");
-			this.#L(), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", Yr(this.#u, this.#S)), Y(t));
+			this.#L(), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", Qr(this.#u, this.#S)), Y(t));
 		});
-		for (let [t, n] of [["add", jr], ["settings", Mr]]) {
+		for (let [t, n] of [["add", Pr], ["settings", Fr]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
 				this.#L(), e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), Y(n));
@@ -13807,7 +13809,7 @@ var Xr = class extends HTMLElement {
 				suffix: n
 			} : null;
 			let r = this.#u;
-			this.#q(t), this.#u !== r && Y(Yr(t, n));
+			this.#q(t), this.#u !== r && Y(Qr(t, n));
 		}), this.#ge();
 	}
 	get hass() {
@@ -13832,11 +13834,11 @@ var Xr = class extends HTMLElement {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
 		this.#me();
-		let n = Gr(e?.path);
+		let n = Jr(e?.path);
 		if (n.entryId === "all" || !n.entryId) {
 			this.#d = null, n.panel && this.#w.choosePanel(n.panel);
 			let e = n.suffix || this.#C, t = n.replace || !n.suffix ? "replace" : null;
-			this.#u !== "all" || e !== this.#C ? this.#J(e, t) : t && history.replaceState(history.state, "", Qn(e));
+			this.#u !== "all" || e !== this.#C ? this.#J(e, t) : t && history.replaceState(history.state, "", tr(e));
 			return;
 		}
 		let r = this.#p;
@@ -13889,7 +13891,7 @@ var Xr = class extends HTMLElement {
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#z(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
 	#z(e, t) {
-		if (this.#h === e && Lr.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+		if (this.#h === e && Br.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -13925,7 +13927,7 @@ var Xr = class extends HTMLElement {
 			connection: t,
 			unsubscribe: null
 		};
-		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#G(n, e), { type: Fr }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
+		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#G(n, e), { type: Rr }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
 			this.#g === n && e === this.#c && (this.#g = null, this.#o || (this.#s = "failed", this.#$(), this.#ge()), this.#K());
 		});
 	}
@@ -13946,33 +13948,33 @@ var Xr = class extends HTMLElement {
 		if (t.kind !== "panels") return;
 		let n;
 		try {
-			n = Hr(t);
+			n = Gr(t);
 		} catch {
 			this.#o = null, this.#s = "failed", this.#$(), this.#ge();
 			return;
 		}
 		if (this.#o = n, this.#s = n.length ? "ready" : "empty", this.#u !== "all" && !n.some((e) => e.entry_id === this.#u)) {
-			let e = Gr(this.#r?.path).entryId;
+			let e = Jr(this.#r?.path).entryId;
 			this.#u = n.some((t) => t.entry_id === e) ? e : "all";
 		}
 		this.#w.panels(n), this.#Y();
 		let r = this.#p;
 		this.#A && r?.state === "open" && n.some((e) => e.entry_id === r.entryId && e.state === "reachable") && (this.#A = !1, this.#ae({
-			type: vr,
+			type: xr,
 			open: !0
 		}));
 	}
 	#K() {
 		this.#m === null && this.isConnected && (this.#m = setTimeout(() => {
 			this.#m = null, this.isConnected && (this.#g ? ["failed", "closed"].includes(this.#p?.state) && this.#Y() : this.#U());
-		}, Ir));
+		}, zr));
 	}
 	#q(e) {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#$(), this.#Y());
 	}
 	#J(e, t = "push") {
 		let n = this.#u === "all" ? this.#C : null;
-		this.#C = Hn.includes(e) ? e : Un, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", Qn(this.#C)) : t === "push" && n !== this.#C && Y(Qn(this.#C)), this.#$(), this.#Y();
+		this.#C = Gn.includes(e) ? e : Kn, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", tr(this.#C)) : t === "push" && n !== this.#C && Y(tr(this.#C)), this.#$(), this.#Y();
 	}
 	#Y() {
 		if (this.#u === "all") {
@@ -14008,7 +14010,7 @@ var Xr = class extends HTMLElement {
 	#Z(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = Ur(t.url);
+				let n = Kr(t.url);
 				if (!n) {
 					this.#$(), this.#p = {
 						entryId: e.entryId,
@@ -14024,12 +14026,12 @@ var Xr = class extends HTMLElement {
 					let t = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					t && (this.#d = null), this.#f && this.#ie(), this.#re(e, t);
 				} else e.reopen && this.#ae({
-					type: vr,
+					type: xr,
 					open: !0
 				}), r.dataset.ready !== "true" && this.#ne();
 				e.reopen = !1, this.#ge();
 			} else t.kind === "closed" && (this.#ae({
-				type: vr,
+				type: xr,
 				closed: !0
 			}), this.#$(), this.#p = {
 				entryId: e.entryId,
@@ -14043,7 +14045,7 @@ var Xr = class extends HTMLElement {
 		this.isConnected && (this.#W(!1), this.#U(), this.#w.reconnected());
 		let e = this.#p;
 		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#oe(!1), this.#ae({
-			type: vr,
+			type: xr,
 			closed: !0
 		}), this.#X(e.entryId, e.token, e.url), this.#ge());
 	}
@@ -14054,7 +14056,7 @@ var Xr = class extends HTMLElement {
 	}
 	#ee(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || Wr.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#S = t.page = e, history.replaceState(history.state, "", Yr(t.entryId, e, t.anchor)));
+		t?.state === "open" && (e === "" || qr.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#S = t.page = e, history.replaceState(history.state, "", Qr(t.entryId, e, t.anchor)));
 	}
 	#te(e, t) {
 		let n = this.#p, r = this.shadowRoot.querySelector("#frame");
@@ -14064,19 +14066,19 @@ var Xr = class extends HTMLElement {
 	}
 	#ne() {
 		let e = this.#N;
-		this.#te(() => this.#N > e, kr);
+		this.#te(() => this.#N > e, Mr);
 	}
 	#re(e, t) {
 		let n = this.shadowRoot.querySelector("#frame");
 		delete n.dataset.ready, this.#f = e.url, this.#ne();
 		let [r, i = ""] = t.split("#");
-		e.page = r, e.anchor = Dr.test(i) ? i : "", n.setAttribute("src", e.url + t);
+		e.page = r, e.anchor = Ar.test(i) ? i : "", n.setAttribute("src", e.url + t);
 	}
 	#ie() {
 		let e = this.shadowRoot.querySelector("#frame");
 		delete e.dataset.ready, this.#f = null, this.#M = this.#N = 0, e.removeAttribute("src");
 		let t = e.cloneNode();
-		t.setAttribute("name", Jr()), t.addEventListener("load", this.#D), e.replaceWith(t);
+		t.setAttribute("name", Zr()), t.addEventListener("load", this.#D), e.replaceWith(t);
 	}
 	#ae(e) {
 		this.shadowRoot.querySelector("#frame").contentWindow?.postMessage(e, "*");
@@ -14093,7 +14095,7 @@ var Xr = class extends HTMLElement {
 		if (e.source !== t && !i) return;
 		let a = this.#k, o = (e) => {
 			!i && a === this.#k && this.#ae({
-				type: vr,
+				type: xr,
 				frame: e
 			});
 		}, s = () => o({
@@ -14121,7 +14123,7 @@ var Xr = class extends HTMLElement {
 				if (e?.closed === !0) {
 					if (this.#O.delete(n.command_id), a !== this.#k) return;
 					this.#A = !0, this.#ae({
-						type: vr,
+						type: xr,
 						closed: !0
 					});
 				} else o(e);
@@ -14162,7 +14164,7 @@ var Xr = class extends HTMLElement {
 			}).format(e), o = () => {
 				l.textContent = f(t.connectionPoll, {
 					time: r,
-					age: Vr(e, t, n)
+					age: Wr(e, t, n)
 				}), this.isConnected && (this.#_ = setTimeout(o, 1e3));
 			};
 			o();
@@ -14170,7 +14172,7 @@ var Xr = class extends HTMLElement {
 		r.querySelector("#connection-session").textContent = o ? t.connectionSessionUp : t.connectionSessionDown;
 		let u = ({ address: e, outcome: n }) => f(t.connectionAttempt, {
 			address: e,
-			outcome: t[Rr.get(n)]
+			outcome: t[Vr.get(n)]
 		}), d = r.querySelector("#connection-attempt");
 		d.textContent = s ? u(s) : t.connectionNoAttempt;
 		for (let e of r.querySelectorAll(".connection-alternate")) e.remove();
@@ -14187,12 +14189,12 @@ var Xr = class extends HTMLElement {
 				let e = this.#c;
 				this.#t.callWS({
 					type: "frontend/get_user_data",
-					key: gr
+					key: yr
 				}).then(({ value: t }) => {
 					if (!t && e === this.#c && this.#B()) {
 						this.#b = !1;
 						try {
-							if (localStorage.getItem(gr + "." + this.#t.user.id)) return this.#ue();
+							if (localStorage.getItem(yr + "." + this.#t.user.id)) return this.#ue();
 						} catch {}
 						this.#le(this.#o ?? []);
 					}
@@ -14204,11 +14206,11 @@ var Xr = class extends HTMLElement {
 		if (this.#b === !1) {
 			this.#b = !0, this.shadowRoot.querySelector("#setup-feedback").hidden = !0;
 			try {
-				localStorage.setItem(gr + "." + this.#t.user.id, "1");
+				localStorage.setItem(yr + "." + this.#t.user.id, "1");
 			} catch {}
 			this.#t.callWS({
 				type: "frontend/set_user_data",
-				key: gr,
+				key: yr,
 				value: !0
 			}).catch(() => {});
 		}
@@ -14353,12 +14355,12 @@ var Xr = class extends HTMLElement {
 		let x = e.querySelector("#loading"), S = m === "restarting";
 		x.hidden = !h && !S;
 		let C = e.querySelector("#loading-text");
-		C.hidden = !s, (h || S) && (C.textContent = S ? _.textContent : s ? Kr(s.title, t) : ""), e.querySelector("#loading-hint").textContent = s && (h || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? u("sidebarReason", t)[s.reason] : n.pillOpening, d.hidden = g || !!m || h || d.dataset.ready !== "true";
+		C.hidden = !s, (h || S) && (C.textContent = S ? _.textContent : s ? Yr(s.title, t) : ""), e.querySelector("#loading-hint").textContent = s && (h || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? u("sidebarReason", t)[s.reason] : n.pillOpening, d.hidden = g || !!m || h || d.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Xr);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", $r);
 // src/display-provisioning.mjs
-function Zr(e) {
+function ei(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -14367,31 +14369,31 @@ function Zr(e) {
 	});
 }
 // src/app-identity.mjs
-var Qr = "io.panelassistant.android";
+var ti = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var $r = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", ei = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [Qr]: Object.freeze([$r, ei]) }), Object.freeze({
-	[$r]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[ei]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var ni = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", ri = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [ti]: Object.freeze([ni, ri]) }), Object.freeze({
+	[ni]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[ri]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[$r]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[ei]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[ni]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[ri]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var ti = Object.freeze({
-	[$r]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[ei]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var ii = Object.freeze({
+	[ni]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[ri]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[$r]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[ei]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [ei]: Object.freeze([ti[$r]]) });
-var ni = 262144, ri = 0x7fffffff, ii = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ai = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, oi = /^build-([1-9][0-9]{0,9})(-successor)?$/, si = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, ci = (e) => si(ii, e), li = (e) => si(ai, e), ui = (e) => ci(e) || li(e);
-function di(e) {
-	if (!si(oi, e)) return null;
-	let t = Number(oi.exec(e)[1]);
-	return t <= ri ? t : null;
+	[ni]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[ri]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [ri]: Object.freeze([ii[ni]]) });
+var ai = 262144, oi = 0x7fffffff, si = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ci = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, li = /^build-([1-9][0-9]{0,9})(-successor)?$/, ui = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, di = (e) => ui(si, e), fi = (e) => ui(ci, e), pi = (e) => di(e) || fi(e);
+function mi(e) {
+	if (!ui(li, e)) return null;
+	let t = Number(li.exec(e)[1]);
+	return t <= oi ? t : null;
 }
-var fi = (e) => di(e) !== null, pi = 1048576, mi = 268435456, hi = (e) => e === "arm64-v8a" || e === "armeabi-v7a", gi = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), _i = (e = crypto) => gi(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), X = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Z = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), vi = "/api/panel_assistant/usb/release", yi = "/api/panel_assistant/usb/handover", bi = "/api/panel_assistant/usb/adb_key", xi = "/api/panel_assistant/usb/webview_admit", Si = 35e3, Ci = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, wi = /[a-z_]{1,48}/, Ti = 67108864, Ei = 18e5, Di = [
+var hi = (e) => mi(e) !== null, gi = 1048576, _i = 268435456, vi = (e) => e === "arm64-v8a" || e === "armeabi-v7a", yi = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), bi = (e = crypto) => yi(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), X = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Z = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), xi = "/api/panel_assistant/usb/release", Si = "/api/panel_assistant/usb/handover", Ci = "/api/panel_assistant/usb/adb_key", wi = "/api/panel_assistant/usb/webview_admit", Ti = 35e3, Ei = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Di = /[a-z_]{1,48}/, Oi = 67108864, ki = 18e5, Ai = [
 	"id",
 	"tag",
 	"checksum",
@@ -14400,27 +14402,27 @@ var fi = (e) => di(e) !== null, pi = 1048576, mi = 268435456, hi = (e) => e === 
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], Oi = [
+], ji = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], ki = 8192, Ai = Math.ceil(ni / 3) * 4 + ki, ji = class extends Error {
+], Mi = 8192, Ni = Math.ceil(ai / 3) * 4 + Mi, Pi = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
 };
 function Q(e, t = "invalid_response") {
-	if (!e) throw new ji(t);
+	if (!e) throw new Pi(t);
 }
 function $(e, t, n = !1) {
 	Q(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && X(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return Q(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
-async function Mi(e, t, n, r = null) {
+async function Fi(e, t, n, r = null) {
 	Q(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
@@ -14445,7 +14447,7 @@ async function Mi(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Ii(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C, w = !1, T = () => {
@@ -14455,14 +14457,14 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			i(e);
 		} catch {}
 	}, D = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), E(e ?? "verified"), e ? (T(), l(new ji(e))) : (S = setInterval(() => {
+		f || (f = !0, d.abort(), clearTimeout(m), E(e ?? "verified"), e ? (T(), l(new Pi(e))) : (S = setInterval(() => {
 			p.closed && T();
-		}, 2e3), C = setTimeout(T, Ei), c()));
+		}, 2e3), C = setTimeout(T, ki), c()));
 	};
 	async function O() {
 		try {
 			E("preparing"), Q(!f, "cancelled");
-			let t = await e.fetchWithAuth(vi, {
+			let t = await e.fetchWithAuth(xi, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -14470,17 +14472,17 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			Q(!f, "cancelled"), Q(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await Mi(t, Ai, d.signal), i;
+			let r = await Fi(t, Ni, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
-				throw new ji("invalid_response");
+				throw new Pi("invalid_response");
 			}
-			let a = fi(i?.tag);
-			Q(a || r.size <= ki), Q(!f, "cancelled"), Q(Z(i, a ? Oi : Di) && X(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? ui(i.tag) || fi(i.tag) : i.tag === n) && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Ti);
+			let a = hi(i?.tag);
+			Q(a || r.size <= Mi), Q(!f, "cancelled"), Q(Z(i, a ? ji : Ai) && X(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? pi(i.tag) || hi(i.tag) : i.tag === n) && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Oi);
 			let o = a ? {
 				tag: i.tag,
-				feed: $(i.feed, ni),
+				feed: $(i.feed, ai),
 				feedSignature: $(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
@@ -14490,13 +14492,13 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				descriptorSignature: $(i.descriptor_signature, 256, !0)
 			};
 			E("downloading"), Q(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${vi}/${i.id}/apk`, {
+			let s = await e.fetchWithAuth(`${xi}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			Q(!f, "cancelled");
-			let c = await Mi(s, Ti, d.signal, i.apk_size);
+			let c = await Fi(s, Oi, d.signal, i.apk_size);
 			Q(!f && !p.closed, "window_closed"), v = !0, x = b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -14504,7 +14506,7 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				apk: c
 			}, p.postMessage(y, h), E("verifying");
 		} catch (e) {
-			D(e instanceof ji ? e.code : "delivery_failed");
+			D(e instanceof Pi ? e.code : "delivery_failed");
 		}
 	}
 	let k, A, j = !1;
@@ -14532,12 +14534,12 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		try {
 			let r = AbortSignal.timeout(s), i = await te(t.panel, r), a = Object.hasOwn(i, "renderer_manifest");
 			if (Q((a ? i.default_sha256 : i.apk_sha256) === x), a) {
-				Q(hi(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
-				let a = $(i.renderer_manifest, pi), o = $(i.renderer_signature, 256, !0), s = await Mi(await e.fetchWithAuth(`${vi}/${i.id}/apk`, {
+				Q(vi(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
+				let a = $(i.renderer_manifest, gi), o = $(i.renderer_signature, 256, !0), s = await Fi(await e.fetchWithAuth(`${xi}/${i.id}/apk`, {
 					method: "GET",
 					redirect: "error",
 					signal: r
-				}), mi, r, i.apk_size);
+				}), _i, r, i.apk_size);
 				n.variant = {
 					rendererManifest: a,
 					rendererSignature: o,
@@ -14554,7 +14556,7 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		y && !p.closed && p.postMessage(n, h);
 	}
 	async function te(t, r) {
-		let i = await e.fetchWithAuth(vi, {
+		let i = await e.fetchWithAuth(xi, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -14565,7 +14567,7 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			signal: r
 		});
 		Q(i.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-		let a = fi(y.bundle.tag), o = a ? Ai : ki, s = await Mi(i, t ? o + Math.ceil(pi / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? Oi : Di;
+		let a = hi(y.bundle.tag), o = a ? Ni : Mi, s = await Fi(i, t ? o + Math.ceil(gi / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? ji : Ai;
 		return Q(Z(c, t && Object.hasOwn(c, "renderer_manifest") ? [
 			...l,
 			"renderer_manifest",
@@ -14604,7 +14606,7 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"type",
 			"nonce",
 			"address"
-		]) || !X(Ci, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !X(Ei, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		w = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -14618,14 +14620,14 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(yi, {
+			let n = await e.fetchWithAuth(Si, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(Si)
+				signal: AbortSignal.timeout(Ti)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = X(wi, s) ? s : `http_${n.status}`, n.status === 200 && (i = Zr(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = X(Di, s) ? s : `http_${n.status}`, n.status === 200 && (i = ei(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -14643,7 +14645,7 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	async function ie() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(bi, {
+			let n = await e.fetchWithAuth(Ci, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -14669,7 +14671,7 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		]) || !X(/[0-9a-f]{32}/, t.requestId) || !t.observation || typeof t.observation != "object" || Array.isArray(t.observation) || !t.identity || typeof t.identity != "object" || Array.isArray(t.identity) || !Z(t.identity, ["discovery_id", "legacy_discovery_id"]) || !n(t.identity.discovery_id) || !n(t.identity.legacy_discovery_id)) return;
 		let r = !1, i = "policy_unavailable";
 		try {
-			let n = await e.fetchWithAuth(xi, {
+			let n = await e.fetchWithAuth(wi, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -14679,7 +14681,7 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
 			}), a = n.status === 200 ? await n.json().catch(() => null) : null;
-			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : X(wi, a.reason) ? a.reason : "policy_unavailable");
+			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : X(Di, a.reason) ? a.reason : "policy_unavailable");
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -14704,19 +14706,19 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		])) && D("unavailable") : Z(e.data, ["type", "nonce"]) && e.data.nonce === g && (f || (e.data.type === "ha-paneld/usb-verified" && v ? D() : e.data.type === "ha-paneld/usb-error" && D("verification_failed"))));
 	}
 	try {
-		Q(e && typeof e.fetchWithAuth == "function" && (n === null || ui(n) || fi(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		Q(e && typeof e.fetchWithAuth == "function" && (n === null || pi(n) || hi(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		Q(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("renderer", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = _i(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("renderer", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = bi(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
 		}).toString(), o.addEventListener("message", oe), p = o.open(i.href, "_blank"), Q(p, "popup_blocked"), m = setTimeout(() => D("timeout"), s), E("waiting");
 	} catch (e) {
-		D(e instanceof ji ? e.code : "invalid_request");
+		D(e instanceof Pi ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
@@ -14726,28 +14728,28 @@ function Ni(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var Pi = 30, Fi = 500, Ii = 131072;
-function Li(e) {
+var Li = 30, Ri = 500, zi = 131072;
+function Bi(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Ri = 128, zi = (e) => fi(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Ri;
-function Bi(e) {
-	Li(Z(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var Vi = 128, Hi = (e) => hi(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Vi;
+function Ui(e) {
+	Bi(Z(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Z(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? (Li(zi(e) && !t.has(e.tag) && ++r <= Fi), t.add(e.tag), Object.freeze({
+	]) ? (Bi(Hi(e) && !t.has(e.tag) && ++r <= Ri), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : (Li(Z(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? li(e.tag) : ci(e.tag)) && !t.has(e.tag) && ++n <= Pi), t.add(e.tag), Object.freeze({
+	})) : (Bi(Z(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? fi(e.tag) : di(e.tag)) && !t.has(e.tag) && ++n <= Li), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function Vi(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function Wi(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -14755,22 +14757,22 @@ async function Vi(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	});
 	r.signal.addEventListener("abort", o, { once: !0 });
 	try {
-		return Li(!r.signal.aborted), await Promise.race([s, (async () => {
+		return Bi(!r.signal.aborted), await Promise.race([s, (async () => {
 			let t = await e.fetchWithAuth("/api/panel_assistant/usb/releases", {
 				method: "GET",
 				redirect: "error",
 				signal: r.signal
 			});
-			Li(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await Mi(t, Ii, r.signal);
-			return Bi(JSON.parse(await n.text()));
+			Bi(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
+			let n = await Fi(t, zi, r.signal);
+			return Ui(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var Hi = class extends HTMLElement {
+var Gi = class extends HTMLElement {
 	#e;
 	get #t() {
 		return u("haInstall", this.#e?.language);
@@ -14837,7 +14839,7 @@ var Hi = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await Vi(this.#e, { signal: n.signal });
+			let e = await Wi(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -14880,7 +14882,7 @@ var Hi = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = Ni(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Ii(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -14893,4 +14895,4 @@ var Hi = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Hi);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Gi);
