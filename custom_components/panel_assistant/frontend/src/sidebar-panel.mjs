@@ -6,6 +6,11 @@ import { UPDATE_CSS, UPDATE_MARKUP, UpdateIndicator } from './update-indicator.m
 import { AllPanels, ALL, ALL_TABS, ALL_PANELS_CSS, ALL_PANELS_MARKUP, DEFAULT_ALL_TAB, allTabPath } from './all-panels.mjs';
 import { feedbackCss, feedbackMarkup, setupFeedback } from './feedback.mjs';
 import { panelPath } from './overview.mjs';
+import { ConfigView, parseConfigView } from './config-view.mjs';
+import { ConnectionDetails } from './connection-details.mjs';
+import { NotificationDot } from './notification-dot.mjs';
+import { parsePanels, REPO_URL } from './panel-list.mjs';
+import { ADD_PANEL_PATH, ANCHOR, navigate, panelRoute, routeTarget, ROUTE_PAGES, SETTINGS_PATH } from './sidebar-routes.mjs';
 import { ReportDialog, REPORT_CSS, REPORT_MARKUP } from './report-dialog.mjs';
 // The Panel Assistant sidebar: a top menu owned by the integration above a
 // sandboxed frame of the selected panel's own interface, served by Home
@@ -13,22 +18,12 @@ import { ReportDialog, REPORT_CSS, REPORT_MARKUP } from './report-dialog.mjs';
 // through this element (relayFrame below). Copy follows the current Home
 // Assistant user language.
 
-
-// Same Octocat path as the panel's own on-device shell (PaneldServer.kt).
-const REPO_URL = 'https://github.com/panel-assistant/ha-integration';
 const SETUP_PROMPT_KEY = 'panel_assistant_setup_feedback';
+// Same Octocat path as the panel's own on-device shell (PaneldServer.kt).
 const GH_ICON = 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12';
 
 export const RELAY_TYPE = 'panel-assistant-ui';
 const CONFIG_VIEW_TYPE = 'panel-assistant-config-view';
-const CONFIG_VIEW_KEY = 'ha-paneld.configure.view.v1';
-function configView(value) {
-  if (!value || typeof value.advanced !== 'boolean' || typeof value.descriptions !== 'boolean' ||
-    !Array.isArray(value.revealed) || value.revealed.length > 100 ||
-    !value.revealed.every(group => typeof group === 'string' && group.length <= 128) ||
-    (value.filter !== undefined && (typeof value.filter !== 'string' || value.filter.length > 512))) return null;
-  return { advanced: value.advanced, descriptions: value.descriptions, revealed: value.revealed, filter: value.filter ?? '' };
-}
 // What the embed view's retry document posts: the panel is not back yet.
 const WAIT_TYPE = 'panel-assistant-wait';
 // What every page the embed view serves posts from its own load: it is a page to show.
@@ -42,8 +37,6 @@ const MOVE_TYPE = 'panel-assistant-move';
 const MOVES_TYPE = 'panel-assistant-moves';
 // A served page's link to a tab of All panels, such as Configure's "Change in All panels".
 const OPEN_ALL_TYPE = 'panel-assistant-open-all';
-// A card on a panel's page a route or a move may name (the route's third part).
-const ANCHOR = /^[A-Za-z0-9_-]{1,64}$/;
 // A frame document that has loaded and said neither (an error status, a network error page) is a
 // failed open, not a slow one. Its word can follow its load (WebKit); this long it may lag.
 const SILENT_MS = 2000;
@@ -55,89 +48,15 @@ const OPEN_MS = 150_000;
 // SECURITY_HEADERS): never allow-same-origin, so a page never runs on Home Assistant's
 // origin even if a response reached the frame without that header.
 export const FRAME_SANDBOX = 'allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox';
-export const ADD_PANEL_PATH = '/config/integrations/dashboard/add?domain=panel_assistant';
-export const SETTINGS_PATH = '/config/integrations/integration/panel_assistant';
-const STATES = new Set(['reachable', 'unreachable', 'not_loaded', 'restarting']);
-const REASONS = new Set(['update', 'settings', 'recovery', 'reboot']);
 // Home Assistant pushes the panel list, and says when a tab's data changed, over this subscription.
 export const UPDATES_TYPE = 'panel_assistant/sidebar_updates';
 // Nothing is asked on a timer while all is well. A failed open, or a list that could not be
 // subscribed, is tried again after this long, until it works.
 export const RETRY_MS = 5000;
-const NOTIFICATION_EVENTS = new Set(['current', 'added', 'updated', 'removed']);
-
-const CONNECTION_OUTCOMES = new Map([
-  ['timeout', 'connectionTimeout'], ['refused', 'connectionRefused'],
-  ['tls', 'connectionTls'], ['dns', 'connectionDns'], ['invalid', 'connectionInvalid'],
-  ['identity', 'connectionIdentity'], ['failed', 'connectionFailed'], ['answered', 'connectionAnswered'],
-]);
-
-function parseAttempt(attempt) {
-  return typeof attempt?.address === 'string' && attempt.address.length > 0 &&
-    attempt.address.length <= 512 && CONNECTION_OUTCOMES.has(attempt.outcome)
-    ? { address: attempt.address, outcome: attempt.outcome } : null;
-}
-
-function parseConnection(value) {
-  if (typeof value?.live_session !== 'boolean') return undefined;
-  return {
-    live_session: value.live_session,
-    last_success: typeof value.last_success === 'string' && Number.isFinite(Date.parse(value.last_success))
-      ? value.last_success : null,
-    attempt: parseAttempt(value.attempt),
-    recovery: Array.isArray(value.recovery) ? value.recovery.slice(0, 8).map(parseAttempt).filter(Boolean) : [],
-  };
-}
-
-function pollAge(time, messages, language) {
-  const seconds = Math.max(0, Math.floor((Date.now() - time) / 1000));
-  const [size, key] = [[86400, 'connectionDays'], [3600, 'connectionHours'],
-    [60, 'connectionMinutes'], [1, 'connectionSeconds']].find(([size]) => seconds >= size)
-    ?? [1, 'connectionSeconds'];
-  const count = new Intl.NumberFormat(frontendLocale(language)).format(Math.floor(seconds / size));
-  return formatFrontendMessage(messages[key], { count });
-}
-
-
-export function parsePanels(value) {
-  if (!value || !Array.isArray(value.panels) || value.panels.length > 200) throw Error('invalid panels');
-  const ids = new Set();
-  return value.panels.map(row => {
-    if (!row || typeof row.entry_id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(row.entry_id) || ids.has(row.entry_id) ||
-      typeof row.title !== 'string' || row.title.length > 256 || !STATES.has(row.state) ||
-      (row.state === 'restarting' && !REASONS.has(row.reason)) ||
-      (row.device_id !== null && row.device_id !== undefined && typeof row.device_id !== 'string') ||
-      (row.catalog !== undefined && !(Number.isSafeInteger(row.catalog) && row.catalog >= 0))) throw Error('invalid panel');
-    ids.add(row.entry_id);
-    // `catalog` moves whenever the panel's profile catalogue may have changed (the Profiles tab reads it then).
-    const connection = parseConnection(row.connection);
-    const feedback = row.setup_feedback;
-    const drafts = typeof feedback?.discussion === 'string' && feedback.discussion.startsWith(REPO_URL + '/discussions/new?') &&
-      typeof feedback.report === 'string' && feedback.report.startsWith(REPO_URL + '/issues/new?');
-    return { entry_id: row.entry_id, title: row.title, state: row.state, device_id: row.device_id ?? null,
-      ...(drafts ? { feedback } : {}),
-      catalog: row.catalog ?? 0, ...(connection ? { connection } : {}), ...(row.state === 'restarting' ? { reason: row.reason } : {}) };
-  });
-}
 
 // Only the embed view's own root path is ever loaded into the frame.
 export function embedToken(url) {
   return typeof url === 'string' ? url.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
-}
-
-// A route `/<entry>/<page>/<anchor>` opens that panel at one of its pages, scrolled to the element
-// the anchor names (a Repair's link to a settings card). Anything else after the entry is ignored.
-// `/all/<tab>` opens All panels at one of its tabs; a route naming no panel opens All panels too.
-const ROUTE_PAGES = new Set(['configure', 'setup', 'install', 'entities']);
-export function routeTarget(path) {
-  const [entryId = '', page, anchor] = typeof path === 'string' ? path.slice(1).split('/') : [];
-  if (entryId === ALL) return { entryId, suffix: ALL_TABS.includes(page) ? page : '' };
-  // Bookmarks to the old embedded Profile page now open the central library.
-  if (entryId && page === 'profiles') return { entryId: ALL, suffix: page, replace: true };
-  // The panel's own Logs page is retired too: All panels' Logs tab opens with that panel chosen.
-  if (entryId && page === 'logs') return { entryId: ALL, suffix: page, replace: true, panel: entryId };
-  if (!ROUTE_PAGES.has(page)) return { entryId, suffix: '' };
-  return { entryId, suffix: /^[A-Za-z0-9_-]{1,64}$/.test(anchor ?? '') ? `${page}#${anchor}` : page };
 }
 
 export { versionText };
@@ -151,20 +70,13 @@ export function openingText(title, language = 'en') {
 let frames = 0;
 const frameName = () => `panel-assistant-${++frames}`;
 
-const panelRoute = (entryId, page, anchor) => `${panelPath(entryId)}${page ? '/' + page : ''}${page && anchor ? '/' + anchor : ''}`;
-
-export function navigate(path) {
-  history.pushState(null, '', path);
-  window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
-}
-
 export class PanelAssistantSidebar extends HTMLElement {
   get #messages() { return frontendMessages('sidebar', this.#hass?.language); }
   #hass; #panel; #route; #narrow = false; #connection; #panels = null; #listState = 'loading'; #listGeneration = 0;
-  #signature = ''; #selected = null; #deepLink = null; #frameUrl = null; #session = null; #retry = null; #alerts = null;
+  #signature = ''; #selected = null; #deepLink = null; #frameUrl = null; #session = null; #retry = null;
   // The panel list subscription (Home Assistant pushes the list), on its connection.
   #list = null;
-  #connectionAge = null;
+  #connectionDetails; #dot;
   #feedback;
   #report;
   #feedbackDismissed;
@@ -187,25 +99,20 @@ export class PanelAssistantSidebar extends HTMLElement {
   // Set when the panel's session closed the relayed subscriptions: the page reopens them
   // once the list shows the panel reachable again.
   #relaysClosed = false;
-  #configView = null;
+  #configView = new ConfigView();
   // Each document the frame loads posts one word (ready or wait); loads that outnumber words
   // mean a document said nothing. Both count from the frame's last clear.
   #frameLoads = 0; #frameWords = 0;
-  #storedConfigView() {
-    try { return configView(JSON.parse(localStorage.getItem(CONFIG_VIEW_KEY))) ?? this.#configView; } catch { return this.#configView; }
-  }
   #onMessage = event => {
     const frame = this.shadowRoot.querySelector('#frame');
     const kind = event.data?.type;
     if (event.data?.type === CONFIG_VIEW_TYPE && event.source && event.source === frame.contentWindow && this.#session?.state === 'open') {
       if (event.data.read === true) {
-        try { this.#configView = configView(JSON.parse(localStorage.getItem(CONFIG_VIEW_KEY))) ?? this.#configView; } catch { /* storage unavailable */ }
-        this.#postToFrame({ type: CONFIG_VIEW_TYPE, value: this.#configView });
+        this.#postToFrame({ type: CONFIG_VIEW_TYPE, value: this.#configView.take() });
       } else {
-        const value = configView(event.data.value);
+        const value = parseConfigView(event.data.value);
         if (!value) return;
-        this.#configView = value;
-        try { localStorage.setItem(CONFIG_VIEW_KEY, JSON.stringify(value)); } catch { /* keep this sidebar's view */ }
+        this.#configView.keep(value);
       }
     } else if (kind === MOVE_TYPE && event.source && event.source === frame.contentWindow) {
       const session = this.#session;
@@ -354,13 +261,11 @@ export class PanelAssistantSidebar extends HTMLElement {
     // All panels Settings shares the Configure page's Descriptions choice: one stored view for both.
     this.#allPanels = new AllPanels(root, {
       hass: () => this.#hass, choose: tab => this.#chooseAll(tab), openPanel: entryId => navigate(panelPath(entryId)),
-      descriptions: () => this.#storedConfigView()?.descriptions ?? true,
+      descriptions: () => this.#configView.read()?.descriptions ?? true,
       // The Configure page's remembered Basic or Advanced view, which All panels cards with advanced settings follow.
-      advanced: () => this.#storedConfigView()?.advanced === true,
+      advanced: () => this.#configView.read()?.advanced === true,
       setDescriptions: descriptions => {
-        const value = { ...(this.#storedConfigView() ?? { advanced: false, revealed: [], filter: '' }), descriptions };
-        this.#configView = value;
-        try { localStorage.setItem(CONFIG_VIEW_KEY, JSON.stringify(value)); } catch { /* kept for this sidebar */ }
+        this.#configView.keep({ ...(this.#configView.read() ?? { advanced: false, revealed: [], filter: '' }), descriptions });
       },
     });
     for (const element of root.querySelectorAll('[data-message]')) element.textContent = this.#messages[element.dataset.message];
@@ -369,6 +274,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       action.addEventListener('click', () => this.#dismissFeedback());
       action.addEventListener('auxclick', event => { if (event.button === 1) this.#dismissFeedback(); });
     }
+    this.#connectionDetails = new ConnectionDetails(root, () => this.isConnected);
+    this.#dot = new NotificationDot(root.querySelector('#dot'));
     this.#report = new ReportDialog(root, {
       hass: () => this.#hass, messages: () => this.#messages, entry: () => this.isConnected ? this.#selected : null,
     });
@@ -552,31 +459,7 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   // Home Assistant's menu button shows a dot while persistent notifications exist; on a phone this
   // header replaces it, so it keeps the dot from the same subscription.
-  #syncAlerts() {
-    const connection = this.isConnected && this.#narrow ? this.#hass?.connection : undefined;
-    const alerts = this.#alerts;
-    if (alerts?.connection === connection) return;
-    if (alerts) {
-      this.#alerts = null;
-      alerts.unsubscribe?.then(unsubscribe => unsubscribe()).catch(() => {});
-      this.shadowRoot.querySelector('#dot').hidden = true;
-    }
-    if (!connection?.subscribeMessage) return;
-    const next = { connection, notifications: {}, unsubscribe: null };
-    this.#alerts = next;
-    next.unsubscribe = Promise.resolve()
-      .then(() => connection.subscribeMessage(event => this.#onNotifications(next, event), { type: 'persistent_notification/subscribe' }));
-    next.unsubscribe.catch(() => {});
-  }
-
-  #onNotifications(alerts, event) {
-    if (this.#alerts !== alerts || !NOTIFICATION_EVENTS.has(event?.type) || !event.notifications || typeof event.notifications !== 'object') return;
-    // `current` is the server's whole snapshot (also after a reconnect resubscribes), so it replaces what is held.
-    if (event.type === 'current') alerts.notifications = { ...event.notifications };
-    else if (event.type === 'removed') for (const id of Object.keys(event.notifications)) delete alerts.notifications[id];
-    else alerts.notifications = { ...alerts.notifications, ...event.notifications };
-    this.shadowRoot.querySelector('#dot').hidden = Object.keys(alerts.notifications).length === 0;
-  }
+  #syncAlerts() { this.#dot.follow(this.isConnected && this.#narrow ? this.#hass?.connection : undefined); }
 
   connectedCallback() {
     window.addEventListener('message', this.#onMessage);
@@ -588,7 +471,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#feedback.reset();
     this.#report.close();
     this.#update.close();
-    clearTimeout(this.#connectionAge);
+    this.#connectionDetails.stop();
     clearTimeout(this.#retry);
     this.#retry = null;
     this.#listGeneration++;
@@ -980,37 +863,6 @@ export class PanelAssistantSidebar extends HTMLElement {
     }
   }
 
-  #showConnectionDetails(evidence, messages, language) {
-    clearTimeout(this.#connectionAge);
-    const root = this.shadowRoot;
-    root.querySelector('#connection-details').hidden = !evidence;
-    if (!evidence) return;
-    const { last_success: lastSuccess, live_session: live, attempt, recovery } = evidence;
-    const poll = root.querySelector('#connection-poll');
-    poll.textContent = messages.connectionNoPoll;
-    if (lastSuccess) {
-      const time = Date.parse(lastSuccess);
-      const date = new Intl.DateTimeFormat(frontendLocale(language), { dateStyle: 'medium', timeStyle: 'short' }).format(time);
-      const showAge = () => {
-        poll.textContent = formatFrontendMessage(messages.connectionPoll, { time: date, age: pollAge(time, messages, language) });
-        if (this.isConnected) this.#connectionAge = setTimeout(showAge, 1000);
-      };
-      showAge();
-    }
-    root.querySelector('#connection-session').textContent = live ? messages.connectionSessionUp : messages.connectionSessionDown;
-    const describe = ({ address, outcome }) =>
-      formatFrontendMessage(messages.connectionAttempt, { address, outcome: messages[CONNECTION_OUTCOMES.get(outcome)] });
-    const direct = root.querySelector('#connection-attempt');
-    direct.textContent = attempt ? describe(attempt) : messages.connectionNoAttempt;
-    for (const row of root.querySelectorAll('.connection-alternate')) row.remove();
-    for (const alternate of recovery) {
-      const row = document.createElement('li');
-      row.className = 'connection-alternate';
-      row.textContent = describe(alternate);
-      direct.parentNode.append(row);
-    }
-  }
-
   #showFeedback(panels) {
     const card = this.shadowRoot.querySelector('#setup-feedback');
     const drafts = panels.find(panel => panel.feedback)?.feedback;
@@ -1118,7 +970,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     root.querySelector('#failure').hidden = !failure;
     const showEvidence = key === 'unreachableBody' || key === 'closed' ||
       (key === 'failed' && session?.code === 'panel_unavailable');
-    this.#showConnectionDetails(showEvidence ? panel?.connection : undefined, messages, language);
+    this.#connectionDetails.show(showEvidence ? panel?.connection : undefined, messages, language);
     root.querySelector('#open-report').hidden = !showEvidence || !panel;
     this.#report.render(panel?.entry_id);
 

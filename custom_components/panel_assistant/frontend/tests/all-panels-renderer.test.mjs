@@ -26,7 +26,7 @@ function settingsHass(view, panels) {
   return hass;
 }
 
-// The Configure page's remembered view, as sidebar-panel.mjs reads it.
+// The Configure page's remembered view, as config-view.mjs reads it.
 function remember(advanced) {
   const stored = JSON.stringify({ advanced, descriptions: true, revealed: [], filter: '' });
   globalThis.localStorage = { getItem: () => stored, setItem: () => {} };

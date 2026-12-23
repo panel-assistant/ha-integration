@@ -591,6 +591,8 @@ test('on a phone the menu button carries Home Assistant\'s notification dot', as
   assert.equal(alerts().length, 1);
   assert.equal(alerts()[0].options, undefined, 'Home Assistant resubscribes it after a reconnect');
   const sub = alerts()[0];
+  panel.hass = { ...hass }; await tick();
+  assert.equal(alerts().length, 1, 'a state update on the same connection does not subscribe again');
   assert.equal($('#dot').hidden, true);
   sub.callback({ type: 'current', notifications: {} });
   assert.equal($('#dot').hidden, true);
@@ -955,6 +957,24 @@ test('a pushed unreachable panel shows its last successful poll, missing session
   assert.equal($('#frame').hidden, false);
   assert.equal($('#failure').hidden, true);
   assert.equal($('#connection-details').hidden, true);
+});
+
+test('the age of the last answer counts up on one timer, which ends with the sidebar', async t => {
+  let now = Date.parse('2026-11-27T14:05:00Z');
+  t.mock.method(Date, 'now', () => now);
+  const connection = { live_session: false, last_success: '2026-11-27T14:00:00Z', attempt: null };
+  const hass = fakeHass({ panels: [{ ...row('one', 'unreachable'), connection }] });
+  const { $, panel } = await mount(hass);
+  const ageing = () => timeouts.filter(handle => handle.ms === 1000 && !handle.cleared);
+  await hass.push([{ ...row('one', 'unreachable', 'renamed'), connection }]);
+  assert.equal(ageing().length, 1, 'drawing again replaces the timer');
+  now += 3600_000;
+  const [due] = ageing();
+  due.cleared = true; // spent
+  due.fn();
+  assert.match($('#connection-poll').textContent, /1 (?:h\b|hr\b|hours?\b)/i);
+  panel.isConnected = false; panel.disconnectedCallback();
+  assert.equal(ageing().length, 0);
 });
 
 test('a reachable address with a refused sidebar embed shows its connection evidence', async t => {
@@ -1328,6 +1348,21 @@ test('Configure preferences are shared by panels and survive remount with foreig
   fromWindow(mounted.target, { type: 'panel-assistant-config-view', read: true });
   assert.deepEqual(mounted.target.posted.at(-1)[0], { type: 'panel-assistant-config-view', value });
   mounted.panel.disconnectedCallback(); store.clear();
+});
+
+test('a stored Configure view a page has read outlives the storage', async t => {
+  const value = { advanced: true, descriptions: false, revealed: [], filter: '' };
+  store.set('ha-paneld.configure.view.v1', JSON.stringify(value));
+  t.after(() => store.delete('ha-paneld.configure.view.v1'));
+  const { panel, target } = await relaying(fakeHass());
+  const read = () => {
+    fromWindow(target, { type: 'panel-assistant-config-view', read: true });
+    return target.posted.at(-1)?.[0].value;
+  };
+  assert.deepEqual(read(), value);
+  t.mock.method(localStorage, 'getItem', () => { throw Error('denied'); });
+  assert.deepEqual(read(), value);
+  panel.disconnectedCallback();
 });
 
 test('storage refusal still retains Configure preferences while switching panels', async t => {
