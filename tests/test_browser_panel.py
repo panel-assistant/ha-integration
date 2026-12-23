@@ -1,6 +1,7 @@
 """Hidden panel registration, static delivery and retry contracts."""
 
 import asyncio
+import gzip
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
@@ -108,6 +109,44 @@ async def test_updated_build_sends_browsers_to_a_new_module(
         response = await client.get(address)
         assert response.status == 200
         assert await response.text() == "export const testModule = true;\n"
+
+
+@pytest.mark.usefixtures("panel_http")
+@pytest.mark.parametrize("accepted", ["gzip", "identity"])
+async def test_a_browser_gets_the_compressed_copy_when_it_accepts_one(
+    hass, hass_client_no_auth, accepted
+):
+    """Home Assistant sends the file a release packs beside the sidebar's own."""
+    module = browser_panel.STATIC_PATH / "ha-panel.js"
+    copy = browser_panel.STATIC_PATH / "ha-panel.js.gz"
+    copy.write_bytes(gzip.compress(module.read_bytes()))
+    await browser_panel.async_register_browser_panel(hass)
+    client = await hass_client_no_auth()
+    response = await client.get(
+        "/panel_assistant/usb/ha-panel.js", headers={"Accept-Encoding": accepted}
+    )
+    assert response.status == 200
+    assert response.content_type in ("text/javascript", "application/javascript")
+    assert response.headers.get("Content-Encoding", "identity") == accepted
+    # The client unpacks what the header says is compressed.
+    assert await response.read() == module.read_bytes()
+
+
+@pytest.mark.usefixtures("panel_http")
+@pytest.mark.parametrize(
+    "left_behind", [gzip.compress(b"an older sidebar\n"), b"", b"not gzip"]
+)
+async def test_a_compressed_copy_of_another_release_is_not_served(
+    hass, hass_client_no_auth, left_behind
+):
+    """Files copied by hand over a release leave its compressed copy in place."""
+    module = browser_panel.STATIC_PATH / "ha-panel.js"
+    (browser_panel.STATIC_PATH / "ha-panel.js.gz").write_bytes(left_behind)
+    await browser_panel.async_register_browser_panel(hass)
+    client = await hass_client_no_auth()
+    response = await client.get("/panel_assistant/usb/ha-panel.js")
+    assert response.status == 200
+    assert await response.read() == module.read_bytes()
 
 
 @pytest.mark.usefixtures("panel_http")

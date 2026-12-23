@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -24,6 +26,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .build import INTEGRATION_BUILD
 from .const import DOMAIN, INTEGRATION_VERSION
 from .embed import EmbedView
+
+_LOGGER = logging.getLogger(__name__)
 
 DATA_BROWSER_PANEL = "browser_panel"
 STATIC_PATH = Path(__file__).parent / "static"
@@ -94,6 +98,29 @@ class _Registration:
     sidebar_registered: bool = False
 
 
+def _remove_stale_copy() -> None:
+    """Remove a compressed sidebar file that is not a copy of this release's.
+
+    A release carries ha-panel.js.gz, which Home Assistant sends in place of
+    ha-panel.js. Files copied by hand over an installed release can leave its copy
+    beside a newer sidebar, which no browser would then load.
+    """
+    module = STATIC_PATH / "ha-panel.js"
+    copy = STATIC_PATH / "ha-panel.js.gz"
+    try:
+        if not copy.exists():
+            return
+        data = module.read_bytes()
+        # A gzip file ends with the checksum and length of what it holds.
+        ending = zlib.crc32(data).to_bytes(4, "little") + len(data).to_bytes(
+            4, "little"
+        )
+        if not copy.read_bytes().endswith(ending):
+            copy.unlink()
+    except OSError as error:
+        _LOGGER.warning("Could not check the sidebar's compressed copy: %s", error)
+
+
 async def async_register_browser_panel(hass: HomeAssistant) -> None:
     """Register once per HA lifetime, independently of configuration entries."""
     domain_data = hass.data.setdefault(DOMAIN, {})
@@ -108,6 +135,7 @@ async def async_register_browser_panel(hass: HomeAssistant) -> None:
             _register_commands(hass)
             registration.view_registered = True
         if not registration.static_registered:
+            await hass.async_add_executor_job(_remove_stale_copy)
             await hass.http.async_register_static_paths(
                 [StaticPathConfig(STATIC_URL, str(STATIC_PATH), cache_headers=False)]
             )

@@ -6,6 +6,7 @@ are the contracts under test; executable client behavior is exercised separately
 """
 
 import ast
+import gzip
 import importlib.util
 import json
 import re
@@ -14,6 +15,7 @@ import sys
 import warnings
 import zipfile
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -238,7 +240,8 @@ def test_release_asset_is_the_integration_at_the_root_of_the_zip_hacs_json_names
     """The Marketplace extracts the asset into custom_components/panel_assistant.
 
     It counts downloads only of the asset hacs.json names, so the asset must be
-    that name and hold the integration's files at its root, exactly as tracked.
+    that name and hold the integration's files at its root, exactly as tracked,
+    and the sidebar's compressed copy, which must unpack to the sidebar's file.
     """
     spec = importlib.util.spec_from_file_location(
         "release_asset", ROOT / ".github" / "scripts" / "release_asset.py"
@@ -260,11 +263,8 @@ def test_release_asset_is_the_integration_at_the_root_of_the_zip_hacs_json_names
         cwd=ROOT,
         check=True,
     )
-    files = {
-        name
-        for name, digest in module.contents(out).items()
-        if digest != module.DIRECTORY
-    }
+    contents = module.contents(out)
+    files = {name for name, digest in contents.items() if digest != module.DIRECTORY}
     tracked = set(
         subprocess.run(
             [
@@ -284,8 +284,15 @@ def test_release_asset_is_the_integration_at_the_root_of_the_zip_hacs_json_names
     )
     assert files == {
         path.removeprefix("custom_components/panel_assistant/") for path in tracked
-    }
+    } | {"static/ha-panel.js.gz"}
     assert "manifest.json" in files
+    with zipfile.ZipFile(out) as archive:
+        compressed = archive.read("static/ha-panel.js.gz")
+        assert gzip.decompress(compressed) == archive.read("static/ha-panel.js")
+        copy = archive.getinfo("static/ha-panel.js.gz")
+        assert copy.date_time == archive.getinfo("static/ha-panel.js").date_time
+        # Home Assistant may run as another user than the one who unpacked it.
+        assert copy.external_attr >> 16 & 0o444 == 0o444
 
 
 def test_release_asset_script_runs_on_the_runners_system_python() -> None:
@@ -364,6 +371,45 @@ def test_an_attached_asset_damaged_inside_does_not_match(tmp_path: Path) -> None
     damaged.write_bytes(bytes(data))
 
     assert not module.matches(damaged, fresh)
+
+
+@pytest.mark.parametrize(
+    ("change", "accepted"),
+    [
+        pytest.param(
+            lambda data: gzip.compress(gzip.decompress(data), 1), True, id="other-zlib"
+        ),
+        pytest.param(lambda _: gzip.compress(b"older"), False, id="other-file"),
+        pytest.param(lambda data: data[:-20], False, id="cut-short"),
+        pytest.param(lambda _: b"not gzip", False, id="not-gzip"),
+        pytest.param(None, False, id="missing"),
+    ],
+)
+def test_an_attached_asset_matches_by_what_its_compressed_copy_unpacks_to(
+    tmp_path: Path, change: Callable[[bytes], bytes] | None, accepted: bool
+) -> None:
+    """The asset can be built and checked on machines whose zlib differs."""
+    spec = importlib.util.spec_from_file_location(
+        "release_asset", ROOT / ".github" / "scripts" / "release_asset.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    fresh = tmp_path / "fresh.zip"
+    module.build("HEAD", fresh)
+    attached = tmp_path / "attached.zip"
+    with zipfile.ZipFile(fresh) as source, zipfile.ZipFile(attached, "w") as out:
+        for info in source.infolist():
+            data = source.read(info)
+            if info.filename == "static/ha-panel.js.gz":
+                if change is None:
+                    continue
+                data = change(data)
+            out.writestr(info.filename, data)
+
+    assert module.matches(attached, fresh) is accepted
 
 
 def test_an_attached_asset_with_a_file_twice_does_not_match(tmp_path: Path) -> None:

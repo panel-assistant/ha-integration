@@ -148,7 +148,11 @@ def test_retries_run_each_registration_step_once_and_end_complete(failures):
     log: list[str] = []
     fail = dict(failures)
     http = _Http(log, fail)
-    hass = SimpleNamespace(data={}, http=http)
+
+    async def executor_job(job, *args):
+        return job(*args)
+
+    hass = SimpleNamespace(data={}, http=http, async_add_executor_job=executor_job)
 
     async def panel(hass_, **kwargs):
         name = (
