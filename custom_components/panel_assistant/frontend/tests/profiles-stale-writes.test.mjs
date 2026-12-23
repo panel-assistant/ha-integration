@@ -729,3 +729,62 @@ test('a list with an older library still brings the panels it carries up to date
   assert.match(text($('#pr-panels')),/Pantry/);
   assert.ok(all($('#pr-library')).some(n=>n.tagName==='option'&&n.value===stock.key),'the newer library stays');
 });
+
+// The app's coloured editor as the page sees it: like the real one, it reports every text change, its own included.
+function colouredEditor(made) {
+  return {create(host,options){
+    const editor={options,value:options.value,readOnly:options.readOnly,schemas:[],getValue:()=>editor.value,
+      setValue:v=>{editor.value=v;options.onChange(v);},setReadOnly:v=>{editor.readOnly=v;},setSchema:v=>{editor.schemas.push(v);},
+      setDiagnostics(){},setTheme(){},focus(){}};
+    made.push(editor);return editor;
+  }};
+}
+
+test('text the page puts in the coloured editor is not an edit, and schema hints never outlive the panel session they came from',async()=>{
+  const f=fixture(),made=[];const fields=[{path:'id'}];f.hold.schema=m=>m.entry_id==='one'?{fields}:{};
+  const head={key:'custom:head',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','h'),display_name:'Shared',yaml:'schema: 2\nid: panel\n'};
+  f.state.profiles.push(head);globalThis.ProfileCodeEditor=colouredEditor(made);
+  try {
+    const {$}=await open(f);const [editor]=made;
+    assert.deepEqual(editor.schemas.at(-1),fields);
+    await pick($,head.key);
+    head.is_head=false;f.state.profiles.push({...head,key:'custom:newer',is_head:true,ref:ref('panel','n')});f.state.generation++;
+    await f.hass.notice('profiles');await settle();
+    assert.equal(editor.readOnly,true);
+    assert.equal($('#pr-discard').disabled,true,'nothing to discard');
+    f.hold.schema=()=>new Promise(()=>{});
+    await f.hass.push(f.hass.panels.map(p=>({...p,catalog:9})));await settle();
+    assert.deepEqual(editor.schemas.at(-1),[],'a new session starts without the old hints');
+    f.hold.schema=m=>m.entry_id==='one'?{fields}:{};
+    await f.hass.push(f.hass.panels.map(p=>({...p,catalog:10})));await settle();
+    assert.deepEqual(editor.schemas.at(-1),fields);
+    $('#pr-target').value='two';$('#pr-target').fire('change');await settle();
+    assert.deepEqual(editor.schemas.at(-1),[],'another panel starts without them too');
+  } finally {delete globalThis.ProfileCodeEditor;}
+});
+
+test('the coloured editor arriving late takes over the draft typed meanwhile, still editable, with the hints already read',async()=>{
+  const f=fixture(),made=[],scripts=[],head=globalThis.document.head;const fields=[{path:'id'}];f.hold.schema=()=>({fields});
+  globalThis.document.head={append:script=>scripts.push(script)};
+  try {
+    const {$}=await open(f);
+    await pick($,stock.key);click($,'fork');type($,'schema: 2\nid: panel\n# draft\n');
+    globalThis.ProfileCodeEditor=colouredEditor(made);for(const script of scripts)script.fire('load');await settle();
+    const [editor]=made;
+    assert.equal(editor.value,'schema: 2\nid: panel\n# draft\n');
+    assert.equal(editor.readOnly,false);
+    assert.deepEqual(editor.schemas,[fields]);
+    assert.equal($('#pr-save').disabled,false,'the draft is still unsaved');
+  } finally {delete globalThis.ProfileCodeEditor;globalThis.document.head=head;}
+});
+
+test('Escape closes the full window, and text put in by New clears the last Check\'s issues',async()=>{
+  const f=fixture();const {$}=await open(f);
+  click($,'expand');assert.equal($('#pr-full').hidden,false);
+  let kept=true;$('#all-profiles').fire('keydown',{key:'Escape',preventDefault(){kept=false;}});
+  assert.equal($('#pr-full').hidden,true);assert.equal(kept,false);
+  click($,'validate');await settle();
+  assert.equal(text($('#pr-issues')),M.noIssues);
+  click($,'new');
+  assert.equal(text($('#pr-issues')),M.notValidated);
+});

@@ -1,8 +1,8 @@
 import { formatFrontendMessage, frontendMessages } from './frontend-localization.mjs';
-import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.mjs';
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { backupSize } from './panel-backups.mjs';
 import { PanelObservations } from './panel-observations.mjs';
+import { ProfilesEditor } from './profiles-editor.mjs';
 import { ProfilesSnapshot, sameRef } from './profiles-snapshot.mjs';
 
 // The tab runs in the order of work: what each panel runs, then edit, check and send, then one panel's
@@ -68,8 +68,6 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 </div>
 </div>`;
 const TEXT = { title:'editSection', 'library-label':'profileMenu', new:'new', fork:'fork', discard:'discard', delete:'deleteVersion', 'yaml-label':'yaml', save:'save', 'target-label':'checkOn', validate:'check', 'check-title':'checkSection', 'check-help':'checkHelp', 'send-title':'sendSection', 'panels-title':'panelsSection', 'panels-help':'panelsHelp', 'col-panel':'columnPanel', 'col-profile':'columnProfile', 'col-state':'columnState', expand:'openFull', 'grip-label':'grip', 'deliver-title':'deliverSection', 'deliver-sub':'toolsSub', 'tools-label':'toolsPanel', inspect:'refresh', 'installed-title':'panelProfiles', 'detail-label':'lastReply', 'recovery-title':'recoveryTitle', 'recovery-sub':'recoverySub', select_auto:'goAutomatic', rollback:'rollBackLast', 'recovery-label':'previousVersions', 'open-copy':'openInEditor', 'recovery-note':'previousHelp', 'full-check':'check', 'full-save':'save', 'full-close':'closeFull' };
-// The editor's height when nobody has dragged it: about 34 lines of the shared editor's type.
-const EDITOR_LINES = 34;
 const PANELS_OPEN_KEY = 'panel_assistant.profiles.panels_open';
 const ATTENTION = new Set(['ambiguous','refused','rejected','rolled_back','unsupported','error']);
 const SEND_AGAIN = new Set(['refused','rejected','rolled_back','error']);
@@ -120,37 +118,13 @@ const operationDetails = view => {
   if(r.diff_from_active)lines.push(JSON.stringify(r.diff_from_active,null,2));
   return lines.filter(Boolean).join('\n');
 };
-// Where an issue sits in the YAML. The panel reports a dotted path such as display.width_px, and
-// sometimes an offset; without one, each key of the path is looked for below the previous one.
-export function issueRange(yaml, issue) {
-  if (issue.offset != null) {
-    const from = Number(issue.offset) || 0;
-    return { from, to: Number(issue.end_offset) || from };
-  }
-  const keys = String(issue.path ?? '').split(/[.[\]]+/).filter(key => key && !/^\d+$/.test(key));
-  if (!keys.length) return null;
-  const lines = String(yaml).split('\n');
-  let line = 0;
-  let found = -1;
-  for (const key of keys) {
-    const pattern = new RegExp(`^\\s*(?:-\\s+)?["']?${key.replace(/[^\w-]/g, '\\$&')}["']?\\s*:`);
-    const at = lines.findIndex((text, index) => index >= line && pattern.test(text));
-    if (at < 0) break;
-    found = at;
-    line = at + 1;
-  }
-  if (found < 0) return null;
-  const from = lines.slice(0, found).reduce((sum, text) => sum + text.length + 1, 0);
-  return { from: from + lines[found].search(/\S|$/), to: from + lines[found].length };
-}
-
 const freshYaml = 'schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n';
 
 export class ProfilesLibrary {
   #root; #host; #shown=false; #key=''; #target='';
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
-  #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
-  #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #desired=null; #desiredError='';
+  #editor;
+  #schemaTarget=''; #validating=0; #desired=null; #desiredError='';
   #fleetReading=false; #fleetRead=false; #hardware=null; #statusFor=''; #loadedKey=''; #loadedLatest=false; #checkedKey=''; #inspected=false; #hardwareAt=''; #listOrder=0; #listApplied=0; #statusAt=''; #schemaAt=''; #typePick={key:'',type:''};
   #matchedRules=null; #matchedRulesRequest=0;
   #copy=false; #editKey=''; #listRequest=0; #desiredRequest=0;
@@ -159,18 +133,9 @@ export class ProfilesLibrary {
   #library=new ProfilesSnapshot(this.#observations);
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
-  // The editor follows Home Assistant's light or dark choice, as the page does, not the browser's.
-  get #pageTheme() { const dark=this.#host.hass()?.themes?.darkMode; return typeof dark==='boolean'?(dark?'dark':'light'):null; }
   constructor(root,host) {
     this.#root=root; this.#host=host;
-    // The page's textarea is the editor until the app's coloured editor loads, and stays if it never
-    // does. Everything reads and writes the text through this object.
-    this.#editor = createProfileEditor(this.#$('editor'), {
-      textarea: this.#$('yaml'),
-      codeEditor: null,
-      readOnly: true,
-      onChange: value => this.#changed(value),
-    });
+    this.#editor=new ProfilesEditor(root,host,{changed:()=>this.#changed(),moved:()=>this.render()});
     this.#$('library').addEventListener('change',()=>{
       const key=this.#$('library').value;
       if(this.#dirty) { this.#status=this.#m.keepDraft;this.render();return; }
@@ -205,8 +170,8 @@ export class ProfilesLibrary {
         if(key)this.#run('assign-panel',{entry:this.#target,key});
       }
     });
-    this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#status='';this.#error=false;this.#key='';this.#editKey='';this.#copy=true;this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#focusEditor();this.render();});
-    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editable=true;this.#editor.setReadOnly(false);this.#focusEditor();this.#dirty=true;this.#edits++;this.#status=this.#m.forkHelp;this.render();});
+    this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#status='';this.#error=false;this.#key='';this.#editKey='';this.#copy=true;this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#editor.focus();this.render();});
+    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editor.unlock();this.#editor.focus();this.#dirty=true;this.#edits++;this.#status=this.#m.forkHelp;this.render();});
     this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;this.#status='';this.#error=false;this.#copy=false;this.#editKey='';this.#setText('',false);
       // Discard loads the current version: for a custom profile that is its logical head, even if the open revision was replaced.
       const open=this.#library.profile(this.#key),logical=p=>p.profile_id??`${p.source}:${p.ref.id}`;
@@ -217,21 +182,6 @@ export class ProfilesLibrary {
       if(this.#library.profile(target))this.#get(target);else{this.#key='';this.render();}});
     for(const id of ['validate','full-check'])this.#$(id).addEventListener('click',()=>this.#validate());
     this.#$('full-save').addEventListener('click',()=>this.#run('save'));
-    this.#$('expand').addEventListener('click',()=>this.#full(true));
-    this.#$('full-close').addEventListener('click',()=>this.#full(false));
-    // Escape closes the full window wherever focus is on the tab.
-    this.#root.querySelector('#all-profiles').addEventListener('keydown',event=>{if(event.key==='Escape'&&!this.#$('full').hidden){event.preventDefault();this.#full(false);}});
-    this.#grip();
-    // Tab and Shift+Tab cycle inside the full window, as a dialog's do.
-    this.#$('full').addEventListener('keydown',event=>{
-      if(event.key!=='Tab')return;
-      // A read-only editor takes no focus, so it is a stop only while it can be edited.
-      const editor=this.#root.querySelector('#pr-full-home .cm-content')??this.#$('yaml');
-      const stops=[editor?.isContentEditable||editor?.tagName==='TEXTAREA'&&!editor.hidden&&!editor.readOnly?editor:null,...['full-check','full-save','full-close'].map(id=>this.#$(id))].filter(el=>el&&!el.disabled&&!el.hidden);
-      const at=stops.indexOf(this.#root.activeElement);
-      const next=event.shiftKey?(at<=0?stops.length-1:at-1):(at<0||at===stops.length-1?0:at+1);
-      event.preventDefault();stops[next]?.focus();
-    });
     this.#$('open-copy').addEventListener('click',()=>this.#openCopy());
     this.#$('recovery').addEventListener('change',()=>this.render());
     this.#$('type').addEventListener('change',()=>{this.#typePick={key:this.#key,type:this.#$('type').value};this.render();});
@@ -249,40 +199,11 @@ export class ProfilesLibrary {
   // Everything read for one target belongs to it alone: a new target starts with none of it, and a reply
   // still on its way for the old one is dropped (#desiredRequest).
   #retarget(target) {
-    this.#target=target;this.#detail='';this.#inspected=false;this.#schema=null;this.#schemaTarget='';this.#editor?.setSchema?.([]);this.#desired=null;this.#desiredError='';this.#hardware=null;this.#desiredRequest++;
+    this.#target=target;this.#detail='';this.#inspected=false;this.#schemaTarget='';this.#schemaAt='';this.#editor.setSchema(null);this.#desired=null;this.#desiredError='';this.#hardware=null;this.#desiredRequest++;
     this.#matchedRules=null;this.#matchedRulesRequest++;
-    this.#validating++;this.#issues=null;this.#diff=null;this.#checkedKey='';this.#renderIssues();
+    this.#validating++;this.#checkedKey='';this.#editor.report(null);
     // A status about the old target (a Check result, Validating, a panel action) goes with it.
     if(this.#statusFor){this.#status='';this.#error=false;this.#statusFor='';}
-  }
-  // The editor over the whole window: the same editor moves there and back, so nothing is copied or lost.
-  #full(open) {
-    const frame=this.#$('editor-frame');
-    this.#$('full').hidden=!open;
-    (open?this.#$('full-home'):this.#$('editor-home')).append(frame);
-    frame.classList?.toggle('pr-editor-full',open);
-    this.render();
-    // Focus after the move has been laid out; a moved editor does not take focus in the same task.
-    setTimeout(()=>{
-      try{
-        if(!open){this.#$('expand').focus();return;}
-        this.#focusEditor();
-        // A dialog keeps focus inside it: the editor when it takes focus, else the close button.
-        if(!this.#$('full').contains(this.#root.activeElement))this.#$('full-close').focus();
-      }catch{/* a host without focus */}
-    },0);
-  }
-  // Dragging the bar under the editor, or its arrow keys, sets the editor's height.
-  #grip() {
-    const grip=this.#$('grip'),frame=this.#$('editor-frame');
-    const set=height=>{frame.style.height=`${Math.max(160,Math.round(height))}px`;};
-    let start=0,from=0;
-    grip.addEventListener('pointerdown',event=>{start=event.clientY;from=frame.getBoundingClientRect().height;grip.setPointerCapture?.(event.pointerId);});
-    grip.addEventListener('pointermove',event=>{if(grip.hasPointerCapture?.(event.pointerId))set(from+event.clientY-start);});
-    grip.addEventListener('keydown',event=>{
-      const step=event.key==='ArrowDown'?40:event.key==='ArrowUp'?-40:0;
-      if(step){event.preventDefault();set(frame.getBoundingClientRect().height+step);}
-    });
   }
   // A previous version opens as a new, unsaved profile; nothing changes until it is saved.
   async #openCopy() {
@@ -297,93 +218,38 @@ export class ProfilesLibrary {
       // Typing while the version was on its way makes a draft; the reply does not replace it.
       if(edits!==this.#edits){this.#status=this.#m.keepDraft;this.#error=true;return;}
       this.#request++;this.#key='';this.#editKey='';this.#copy=true;this.#setText(view.yaml,true);this.#dirty=true;this.#edits++;
-      this.#status=this.#m.openedCopy;this.#error=false;this.#focusEditor();
+      this.#status=this.#m.openedCopy;this.#error=false;this.#editor.focus();
     }catch(e){this.#status=e.message||this.#m.failed;this.#error=true;}
     finally{this.#busy=false;this.render();}
   }
   show() {
     if (!this.#shown) {
       this.#shown = true;
-      this.#startEditor();
+      this.#editor.start();
       this.load();
     }
     this.render();
-  }
-
-  // Swaps the textarea for the app's coloured editor once its script loads. The sidebar is attached by
-  // the time a tab is shown, which CodeMirror needs to find the shadow root it styles.
-  async #startEditor() {
-    if (this.#editorStarted) return;
-    this.#editorStarted = true;
-    const codeEditor = await loadProfileEditor();
-    if (!codeEditor) {
-      this.#editorStarted = false;
-      return;
-    }
-    const host = this.#$('editor');
-    let editor;
-    this.#quiet = true;
-    try {
-      host.hidden = false;
-      editor = codeEditor.create(host, {
-        value: this.#editor.getValue(),
-        readOnly: !this.#editable,
-        theme: this.#pageTheme ?? undefined,
-        invalidDiagnostic: this.#m.invalidProfile,
-        onChange: value => this.#changed(value),
-      });
-    } catch {
-      host.hidden = true;
-      return;
-    } finally {
-      this.#quiet = false;
-    }
-    this.#$('yaml').hidden = true;
-    this.#editor = editor;
-    this.#theme = this.#pageTheme ?? '';
-    if (this.#schema) editor.setSchema(this.#schema);
-    this.#renderIssues();
   }
 
   // Text arriving from the library, a save or a capture. Supplied profiles stay read-only until
   // Edit a copy; old issues no longer describe the new text.
   // `loaded` names the profile whose text this is; Send acts only on a profile whose text the editor holds.
   #setText(value, editable, loaded = '') {
-    this.#editable = editable;
     this.#loadedKey = loaded;
-    this.#issues = null;
-    this.#diff = null;
     // A Check result describes the text it checked: new text drops it, its status and any reply still on its way.
     this.#validating++;
     if (this.#checkedKey) { this.#checkedKey = ''; if (this.#statusFor === this.#target) { this.#status = ''; this.#error = false; this.#statusFor = ''; } }
-    this.#quiet = true;
-    try {
-      this.#editor.setValue(value);
-      this.#editor.setReadOnly(!editable);
-    } finally {
-      this.#quiet = false;
-    }
-    this.#renderIssues();
+    this.#editor.setText(value, editable);
   }
 
   #changed() {
-    if (this.#quiet) return;
     this.#dirty = true;
     this.#edits++;
     this.#validating++;
     this.#status = this.#m.yamlChanged;
     this.#error = false;
-    this.#issues = [{ severity: 'info', message: this.#m.yamlChangedIssue }];
-    this.#diff = null;
-    this.#renderIssues();
+    this.#editor.report([{ severity: 'info', message: this.#m.yamlChangedIssue }]);
     this.render();
-  }
-
-  // Focus is a convenience; a host without it (the test page) must not stop the edit.
-  #focusEditor() {
-    try {
-      this.#editor.focus();
-    } catch {}
   }
 
   #targetOnline() {
@@ -398,7 +264,6 @@ export class ProfilesLibrary {
     try {
       const schema = await this.#ws('schema', { entry_id: target });
       if (target !== this.#target || at !== this.#observations.session(target) || !Array.isArray(schema?.fields)) return;
-      this.#schema = schema.fields;
       this.#schemaAt = at;
       this.#editor.setSchema(schema.fields);
     } catch {
@@ -409,7 +274,7 @@ export class ProfilesLibrary {
   // Checks the text in the editor, saved or not, on the target panel. Nothing is stored.
   async #validate() {
     const target = this.#target;
-    const yaml = this.#editor.getValue();
+    const yaml = this.#editor.text;
     if (this.#busy || this.#loadingKey !== null || !yaml.trim() || !target) return;
     if (!this.#targetOnline()) {
       this.#status = this.#m.validationNeedsPanel;
@@ -428,8 +293,7 @@ export class ProfilesLibrary {
       const view = await this.#ws('validate', { entry_id: target, yaml });
       if (run !== this.#validating || this.#checkedKey !== this.#observations.session(target)) return;
       if (view.outcome !== 'applied') {
-        this.#issues = [{ severity: 'error', message: view.code || this.#m.refused }];
-        this.#diff = null;
+        this.#editor.report([{ severity: 'error', message: view.code || this.#m.refused }]);
         this.#status = this.#m.refused;
         this.#error = true;
         return;
@@ -437,87 +301,21 @@ export class ProfilesLibrary {
       const result = view.result ?? {};
       // The panel repeats some issues in its summary; one row each.
       const seen = new Set();
-      this.#issues = [...(result.issues ?? []), ...(result.summary?.issues ?? [])].filter(issue => {
+      const issues = [...(result.issues ?? []), ...(result.summary?.issues ?? [])].filter(issue => {
         const key = `${issue.severity}|${issue.path}|${issue.message}`;
         return !seen.has(key) && seen.add(key);
       });
-      this.#diff = Array.isArray(result.diff_from_active) ? result.diff_from_active : [];
+      this.#editor.report(issues, Array.isArray(result.diff_from_active) ? result.diff_from_active : []);
       this.#error = result.compatible !== true;
       this.#status = this.#error ? this.#m.incompatible : this.#m.valid;
     } catch (e) {
       if (run !== this.#validating) return;
-      this.#issues = [{ severity: 'error', message: e.message || this.#m.failed }];
-      this.#diff = null;
+      this.#editor.report([{ severity: 'error', message: e.message || this.#m.failed }]);
       this.#status = e.message || this.#m.failed;
       this.#error = true;
     } finally {
       this.#busy = false;
-      this.#renderIssues();
       this.render();
-    }
-  }
-
-  // One row per issue, by severity, and the same issues marked in the editor where they can be placed.
-  #renderIssues() {
-    const m = this.#m;
-    const root = this.#$('issues');
-    root.replaceChildren();
-    const yaml = this.#editor.getValue();
-    const diagnostics = [];
-    if (!this.#issues?.length) {
-      const empty = document.createElement('p');
-      empty.className = 'profile-empty';
-      empty.textContent = this.#issues ? m.noIssues : m.notValidated;
-      root.append(empty);
-    }
-    for (const issue of this.#issues ?? []) {
-      const raw = String(issue.severity ?? 'error').toLowerCase();
-      const severity = ['info', 'warning', 'error'].includes(raw) ? raw : 'error';
-      const row = document.createElement('div');
-      row.className = `profile-issue ${severity}`;
-      const at = [];
-      if (issue.path) at.push(String(issue.path));
-      if (issue.line) at.push(issue.column ? formatFrontendMessage(m.lineColumn, { line: issue.line, column: issue.column }) : `line ${issue.line}`);
-      const loc = document.createElement('span');
-      loc.className = 'profile-issue-loc';
-      loc.textContent = at.join(' · ') || severity;
-      const message = document.createElement('span');
-      message.textContent = String(issue.message || issue.code || m.invalidProfile);
-      row.append(loc, message);
-      root.append(row);
-      const range = issue.path || issue.offset != null ? issueRange(yaml, issue) : null;
-      if (range) diagnostics.push({ ...range, severity, message: message.textContent });
-    }
-    this.#editor.setDiagnostics(diagnostics);
-    this.#renderDiff();
-  }
-
-  // The panel's comparison of the validated text with its active profile: one row per changed path,
-  // before → after, as the Android page showed it. Nothing until a validation; cleared by the next edit.
-  #renderDiff() {
-    const m = this.#m;
-    const root = this.#$('diff');
-    root.replaceChildren();
-    if (!this.#diff) return;
-    if (!this.#diff.length) {
-      const empty = document.createElement('p');
-      empty.className = 'profile-empty';
-      empty.textContent = this.#diff ? m.compareNoChanges : m.comparePending;
-      root.append(empty);
-      return;
-    }
-    const shown = value => (value == null ? m.compareUnset : String(value));
-    for (const change of this.#diff) {
-      const row = document.createElement('div');
-      row.className = 'profile-diff-row';
-      const path = document.createElement('div');
-      path.className = 'profile-diff-path';
-      path.textContent = String(change.path ?? '');
-      const value = document.createElement('div');
-      value.className = 'profile-diff-value';
-      value.textContent = `${shown(change.before)} → ${shown(change.after)}`;
-      row.append(path, value);
-      root.append(row);
     }
   }
 
@@ -576,7 +374,7 @@ export class ProfilesLibrary {
       this.#key='';this.#editKey='';this.#copy=false;this.#setText('',false);
     }
     // A clean latest revision that another save has replaced is now history: read-only, with nothing to save over.
-    if(this.#editKey&&!this.#dirty&&this.#library.profile(this.#editKey)?.is_head===false){this.#editKey='';this.#loadedLatest=false;this.#setText(this.#editor.getValue(),false,this.#loadedKey);}
+    if(this.#editKey&&!this.#dirty&&this.#library.profile(this.#editKey)?.is_head===false){this.#editKey='';this.#loadedLatest=false;this.#setText(this.#editor.text,false,this.#loadedKey);}
   }
   // Reads every online panel's catalogue, or only those in `only`. Each answer lands as it arrives (PanelObservations);
   // the tab is drawn once the sweep ends.
@@ -754,7 +552,7 @@ export class ProfilesLibrary {
         const editsShared=action==='save'&&!!this.#editKey;
         const copying=action==='save'&&this.#copy;
         const submittedGeneration=this.#library.generation;
-        const fields=action==='save'?{yaml:this.#editor.getValue(),...(editsShared?{edit_key:this.#editKey}:{})}:{entry_id:target,ref:opts.ref};
+        const fields=action==='save'?{yaml:this.#editor.text,...(editsShared?{edit_key:this.#editKey}:{})}:{entry_id:target,ref:opts.ref};
         view=await this.#ws(action,{...fields,expected_generation:submittedGeneration});
         // An exact custom revision may already exist, including in another profile's history.
         // That no-op save keeps the generation unchanged; it did not create an independent copy.
@@ -996,15 +794,14 @@ export class ProfilesLibrary {
     // A panel action's status and detail go once the session they were made in has moved on.
     if(this.#statusFor&&this.#statusFor===this.#target&&this.#statusAt&&this.#statusAt!==this.#observations.session(this.#target)&&!this.#busy){this.#status='';this.#error=false;this.#detail='';this.#statusFor='';this.#statusAt='';}
     if(!this.#checkedKey||this.#checkedKey===this.#observations.session(this.#target))return;
-    this.#checkedKey='';this.#validating++;this.#issues=null;this.#diff=null;this.#renderIssues();
+    this.#checkedKey='';this.#validating++;this.#editor.report(null);
     if(this.#statusFor===this.#target){this.#status='';this.#error=false;this.#statusFor='';}
   }
   render() {
     this.#dropStaleCheck();
     // Schema hints belong to the session they were read in.
-    if(this.#schema&&this.#schemaAt!==this.#observations.session(this.#target)){this.#schema=null;this.#schemaAt='';this.#editor?.setSchema?.([]);}
-    const theme=this.#pageTheme??'';
-    if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
+    if(this.#schemaAt&&this.#schemaAt!==this.#observations.session(this.#target)){this.#schemaAt='';this.#editor.setSchema(null);}
+    this.#editor.followTheme();
     const m=this.#m;setHidden(this.#root.querySelector('#all-profiles'),!this.#shown);
     for(const [id,key] of Object.entries(TEXT))setText(this.#$(id),m[key]);
     const blocked=this.#busy||this.#loadingKey!==null;
@@ -1032,12 +829,10 @@ export class ProfilesLibrary {
     const editingShared=!!this.#editKey;
     const help=this.#copy?(selected?m.copyHelp:m.saveNew):selected?.is_head===false&&!editingShared?m.revisionHistory:this.#dirty?m.unsaved:selected?.source==='stock'?m.stockHelp:selected?m.customHelp:'';
     setText(this.#$('source'),[users.length?formatFrontendMessage(m.usedBy,{panels:users.join(', ')}):'',help].filter(Boolean).join(' '));
-    const lines=this.#editor.getValue().split('\n').length;
+    const lines=this.#editor.text.split('\n').length;
     setText(this.#$('yaml-label'),formatFrontendMessage(m.yamlLines,{count:lines}));
     setHidden(this.#$('library-size'),this.#library.storedYamlBytes===null);
     if(this.#library.storedYamlBytes!==null)setText(this.#$('library-size'),formatFrontendMessage(m.librarySize,{size:backupSize(this.#library.storedYamlBytes,this.#host.hass()?.language)}));
-    const frame=this.#$('editor-frame');
-    if(frame.style&&!frame.style.height&&!frame.classList?.contains('pr-editor-full'))frame.style.height=`calc(${EDITOR_LINES} * 1.45 * 13px + 8px)`;
     setText(this.#$('full-title'),this.#copy?`${selected?.display_name??m.editSection} · ${selected?m.copyHelp:m.saveNew}`:selected?.display_name??m.editSection);
     setText(this.#$('full-status'),this.#status);
     // Check
@@ -1079,7 +874,7 @@ export class ProfilesLibrary {
     setDisabled(this.#$('new'),blocked||this.#dirty);
     setDisabled(this.#$('fork'),blocked||!this.#key);
     setDisabled(this.#$('discard'),blocked||!this.#dirty);
-    for(const id of ['validate','full-check'])setDisabled(this.#$(id),blocked||!online||!this.#editor.getValue().trim());
+    for(const id of ['validate','full-check'])setDisabled(this.#$(id),blocked||!online||!this.#editor.text.trim());
     setText(this.#$('validate-note'),this.#target&&!online?m.validationNeedsPanel:'');
     setHidden(this.#$('validate-note'),!this.#target||online);
     for(const id of ['save','full-save'])setDisabled(this.#$(id),blocked||!this.#dirty||!this.#library.loaded||!this.#library.writable);
@@ -1089,10 +884,7 @@ export class ProfilesLibrary {
     setDisabled(this.#$('assign-type'),blocked||!this.#library.writable||this.#copy||!holds||!type||!assignedType&&(!this.#key||this.#dirty||selected?.is_head===false));
     for(const action of Object.keys(PANEL_RECOVERY))setDisabled(this.#$(action),blocked||!this.#canRecover(action));
     setDisabled(this.#$('open-copy'),blocked||!this.#$('recovery').value);
-    // A focused button that becomes disabled drops focus to the page body, out of the dialog's keys; the
-    // dialog itself takes it, so Escape and Tab still work while an action is pending.
-    const full=this.#$('full');
-    if(!full.hidden){const active=this.#root.activeElement;if(!active||active.disabled||!full.contains(active))full.focus?.();}
+    this.#editor.keepFocus();
     setText(this.#$('status'),this.#status);setHidden(this.#$('status'),!this.#status);setAttr(this.#$('status'),'data-kind',this.#error?'error':this.#status===m.valid?'ok':'info');setText(this.#$('detail'),this.#inspected?this.#inspectDetail():this.#detail);
   }
 }
