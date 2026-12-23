@@ -154,10 +154,10 @@ export class LogsView {
     this.#awaitedPanel = entryId;
     this.#optionsSignature = '';
   }
-  get awaitedPanel() { return this.#awaitedPanel; }
-  // A roster asked for while `asked` was the awaited panel has arrived.
-  rosterRead(asked) {
-    if (asked !== null && asked === this.#awaitedPanel) { this.#awaitedPanel = null; this.#optionsSignature = ''; }
+  // A roster is asked for now; the function returned is run when it arrives.
+  rosterAsked() {
+    const asked = this.#awaitedPanel;
+    return () => { if (asked !== null && asked === this.#awaitedPanel) { this.#awaitedPanel = null; this.#optionsSignature = ''; } };
   }
 
   // Lines are received only while the Logs tab is shown.

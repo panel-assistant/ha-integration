@@ -260,6 +260,29 @@ test('a removed panel leaves the Logs filter instead of hiding every other panel
   assert.deepEqual(lines($).map(line => line[3]), ['two at 2', 'one at 1']);
 });
 
+test('a log host still being typed survives a policy change made elsewhere, and unchanged menus keep their options', async () => {
+  const hass = withPolicy(fakeHass(), view({ destination: 'udp' }));
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  const options = [...$('#log-destination').children];
+  $('#log-host').value = 'logs.exam'; $('#log-host').fire('input');
+  const elsewhere = view({ destination: 'udp' }); elsewhere.policy.host = 'other.example';
+  withPolicy(hass, elsewhere);
+  await hass.notice('logs'); await tick();
+  assert.equal($('#log-host').value, 'logs.exam');
+  assert.ok(options.length > 0 && options.every((option, index) => option === $('#log-destination').children[index]));
+});
+
+test('Escape closes the Logging card\'s help', async () => {
+  const { $ } = await mount(withPolicy(fakeHass()), false, '/all/settings');
+  await tick();
+  click($('#log-help-button'));
+  assert.equal($('#log-help').getAttribute('class'), 'cfg-help open');
+  $('#log-help').fire('keydown', { key: 'Escape' });
+  assert.equal($('#log-help').getAttribute('class'), 'cfg-help');
+  assert.equal($('#log-help-button').getAttribute('aria-expanded'), 'false');
+});
+
 test('an edit made while a save is on its way stays on screen', async () => {
   const hass = withPolicy(fakeHass());
   const { $ } = await mount(hass, false, '');
@@ -688,6 +711,22 @@ test('a Logs link to a panel added while the sidebar stayed open chooses it once
   const logs = logSubs(subs).at(-1);
   logs.callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', EVIL, 1), record('three', 'Hall', 3)] });
   assert.deepEqual(lines($).map(line => line[3]), ['three at 3']);
+});
+
+test('a policy read already on its way when a Logs link is followed does not undo the link', async () => {
+  const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', EVIL), row('two', 'reachable', 'Office'), row('three', 'reachable', 'Hall')] }));
+  const { panel, $ } = await mount(hass, false, '/all/logs');
+  await tick();
+  const reads = [];
+  hass.handlers['panel_assistant/fleet_log_policy'] = () => new Promise(resolve => reads.push(resolve));
+  await hass.notice('logs'); await tick();
+  panel.route = { path: '/three/logs' }; await tick();
+  assert.ok(reads.length > 1, 'the link asks again');
+  reads.shift()(view()); await tick();
+  const named = view(); named.panels.push({ entry_id: 'three', title: 'Hall', logs: 'sending' });
+  for (const answer of reads) answer(named);
+  await tick();
+  assert.equal($('#log-panel').value, 'three');
 });
 
 test('a link to the Logs page of a panel Home Assistant no longer lists shows every panel', async () => {

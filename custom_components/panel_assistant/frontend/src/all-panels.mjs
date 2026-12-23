@@ -1,5 +1,5 @@
 import { ProfilesLibrary, PROFILES_MARKUP } from './profiles-library.mjs';
-import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
+import { frontendMessages } from './frontend-localization.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
 import { PanelBackups, BACKUPS_MARKUP } from './panel-backups.mjs';
 import { PanelOverview, OVERVIEW_CSS, OVERVIEW_MARKUP } from './overview.mjs';
@@ -10,8 +10,8 @@ import { APP_TEXT_BASE } from './page-base.mjs';
 import { GesturesCard, GESTURES_CSS, GESTURES_MARKUP, GESTURE_HELP_MARKUP, GESTURES_TEXT } from './gestures-card.mjs';
 import { VoiceCard, VOICE_CSS, VOICE_MARKUP, VOICE_TEXT } from './voice-card.mjs';
 import { SearchCard, SEARCH_MARKUP, SEARCH_TEXT } from './search-card.mjs';
-import { LogsView, LOGS_CSS, LOGS_MARKUP, LOGS_TEXT, levelOptions } from './logs-view.mjs';
-import { fill, showHelp } from './dom-build.mjs';
+import { LogsView, LOGS_CSS, LOGS_MARKUP, LOGS_TEXT } from './logs-view.mjs';
+import { LoggingCard, LOGGING_HELP_MARKUP, LOGGING_MARKUP, LOGGING_TEXT } from './logging-card.mjs';
 import { CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
 import { PanelUpdatesRow } from './panel-updates-row.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
@@ -23,8 +23,6 @@ import { PanelUpdatesRow } from './panel-updates-row.mjs';
 export const ALL = 'all';
 export const ALL_TABS = Object.freeze(['overview', 'settings', 'entities', 'profiles', 'backups', 'logs']);
 export const DEFAULT_ALL_TAB = 'overview';
-const ENDPOINTS = new Set(['udp', 'tcp', 'http']);
-const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSaved', log_destination_invalid: 'errorInvalid' };
 // The Built-in renderer card's four settings, in card order (central-card.mjs).
 export const RENDERER_KEYS = Object.freeze([...RENDERER_GROUP.keys]);
 
@@ -206,17 +204,9 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
       <p id="renderer-status" class="vw-status" role="status" aria-live="polite"><span id="renderer-following" class="ok"></span><span id="renderer-pending"></span><span id="renderer-older"></span></p>
       <button class="cfg-more" id="renderer-more" type="button" aria-expanded="false"></button>
     </section>
-    <section class="card" id="log-card"><h2 id="log-card-title"></h2>
-      <div class="frow"><div class="flabel"><span><span class="flabel-tail"><span id="label-destination"></span><button class="info-btn" id="log-help-button" type="button" aria-expanded="false" aria-controls="log-help"></button></span></span><small id="desc-destination" class="fsum"></small></div><div class="fctl"><select id="log-destination" aria-labelledby="label-destination"></select></div></div>
-      <div class="frow" id="row-host"><div class="flabel"><span><label for="log-host" id="label-host"></label></span><small id="desc-host" class="fsum"></small></div><div class="fctl"><input id="log-host" type="text" size="1" autocomplete="off" spellcheck="false"></div></div>
-      <div class="frow" id="row-port"><div class="flabel"><span><label for="log-port" id="label-port"></label></span><small id="desc-port" class="fsum"></small></div><div class="fctl"><input id="log-port" type="number" min="1" max="65535"></div></div>
-      <div class="frow frow-compact" id="row-also"><div class="flabel"><span><label for="log-also" id="label-also"></label></span><small id="desc-also" class="fsum"></small></div><label class="fctl" id="also-switch"><input id="log-also" type="checkbox"><span class="toggle"></span></label></div>
-      <div class="frow"><div class="flabel"><span><label for="log-app-level" id="label-app"></label></span><small id="desc-app" class="fsum"></small></div><div class="fctl"><select id="log-app-level"></select></div></div>
-      <div class="frow"><div class="flabel"><span><label for="log-system-level" id="label-system"></label></span><small id="desc-system" class="fsum"></small></div><div class="fctl"><select id="log-system-level"></select></div></div>
-      <div id="row-result" class="frow" hidden><p id="log-result" class="flabel muted" role="status" aria-live="polite"></p></div>
-    </section>
+    ${LOGGING_MARKUP}
     </div>
-    <div class="cfg-help" id="log-help" role="dialog" aria-labelledby="log-help-title"><div class="cfg-help-head"><b id="log-help-title"></b><button class="cfg-help-close" id="log-help-close" type="button"></button></div><div class="cfg-help-body"><p id="log-card-help"></p></div></div>
+    ${LOGGING_HELP_MARKUP}
     ${GESTURE_HELP_MARKUP}
   </div>
   ${PROFILES_MARKUP}
@@ -226,13 +216,9 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
 </section>`;
 
 const TEXT = {
-  'tab-overview': 'tabOverview', 'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-backups': 'tabBackups', 'tab-logs': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
-  'label-destination': 'destination', 'label-host': 'host', 'label-port': 'port', 'label-also': 'alsoHomeAssistant',
-  'label-app': 'appLevel', 'label-system': 'systemLevel', 'log-help-title': 'logsCard',
-  'desc-destination': 'descDestination', 'desc-host': 'descHost', 'desc-port': 'descPort', 'desc-also': 'descAlso',
-  'desc-app': 'descAppLevel', 'desc-system': 'descSystemLevel',
+  'tab-overview': 'tabOverview', 'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-backups': 'tabBackups', 'tab-logs': 'tabLogs',
   ...SEARCH_TEXT, 'label-all-desc': 'descriptions', ...GESTURES_TEXT,
-  ...VOICE_TEXT, ...LOGS_TEXT,
+  ...VOICE_TEXT, ...LOGGING_TEXT, ...LOGS_TEXT,
   'renderer-card-title': 'rendererCard', 'label-renderer-theme': 'rendererTheme', 'desc-renderer-theme': 'rendererThemeDesc',
   'label-renderer-idle': 'rendererIdle', 'desc-renderer-idle': 'rendererIdleDesc',
   'desc-renderer-bars': 'rendererBarsDesc', 'desc-renderer-nav': 'rendererNavDesc',
@@ -244,14 +230,13 @@ const TEXT = {
 
 export class AllPanels {
   #profiles; #root; #host; #tab = DEFAULT_ALL_TAB; #active = false; #overview;
-  #view = null; #dirty = false; #saving = false; #queued = false; #result = null;
-  #logs; #optionsSignature = ''; #edits = 0;
+  #logs;
   #entityFilter; #backups; #roster = null;
   // The tab bar's collapse, fitted when it is shown and when its labels or the window width change, never on a refresh.
   #bar; #fitted = null;
   // The Settings cards with a module each, and the panel list that last asked which panels differ from the
   // central settings.
-  #gestures; #voice; #search; #settingsRoster = null;
+  #gestures; #voice; #search; #logging; #settingsRoster = null;
   // The central settings cards: System and Built-in renderer.
   #system; #renderer; #updates;
   #$ = id => this.#root.querySelector(`#${id}`);
@@ -278,12 +263,6 @@ export class AllPanels {
     const settingsLink = this.#$('logs-note-link');
     settingsLink.setAttribute('href', allTabPath('settings'));
     settingsLink.addEventListener('click', event => this.#follow(event, 'settings'));
-    // Close, Escape or a second press shuts a card's help.
-    const help = this.#$('log-help');
-    const helpButton = this.#$('log-help-button');
-    helpButton.addEventListener('click', () => showHelp(help, helpButton, helpButton.getAttribute('aria-expanded') !== 'true'));
-    this.#$('log-help-close').addEventListener('click', () => showHelp(help, helpButton, false));
-    help.addEventListener('keydown', event => { if (event?.key === 'Escape') showHelp(help, helpButton, false); });
     const central = {
       hass: () => host.hass(), advanced: () => host.advanced?.() === true, active: () => this.#active, render: () => this.render(),
     };
@@ -293,6 +272,7 @@ export class AllPanels {
     this.#system = new CentralCard(root, central, SYSTEM_GROUP);
     this.#renderer = new CentralCard(root, central, RENDERER_GROUP);
     this.#updates = new PanelUpdatesRow(root, central);
+    this.#logging = new LoggingCard(root, central);
     this.#logs = new LogsView(root, central);
     // The Configure page's Descriptions switch: one stored choice for both pages.
     const descriptions = this.#$('all-desc');
@@ -301,14 +281,6 @@ export class AllPanels {
       host.setDescriptions?.(descriptions.checked === true);
       this.render();
     });
-    // Each row applies when it is committed, as the panel's own Settings rows do: a menu or switch on
-    // change, host and port on change (leaving the field or Enter), never on every keystroke. Typing
-    // only marks the form edited, so a refresh leaves it alone.
-    for (const id of ['log-destination', 'log-host', 'log-port', 'log-also', 'log-app-level', 'log-system-level']) {
-      const control = this.#$(id);
-      control.addEventListener('input', () => { this.#dirty = true; this.#edits++; });
-      control.addEventListener('change', () => { this.#dirty = true; this.#edits++; this.#save(); });
-    }
   }
 
   get #messages() { return frontendMessages('allPanels', this.#host.hass()?.language); }
@@ -415,90 +387,8 @@ export class AllPanels {
     else if (topic === 'backups' && this.#tab === 'backups') this.#backups.load();
   }
 
-  // The policy, its saved destinations and which panels send logs.
-  async #loadPolicy() {
-    const asked = this.#logs.awaitedPanel;
-    try {
-      const view = await this.#host.hass().callWS({ type: 'panel_assistant/fleet_log_policy' });
-      if (!this.#active || !view?.policy || !Array.isArray(view.panels)) return;
-      this.#view = view;
-      this.#logs.rosterRead(asked);
-      if (!this.#dirty && !this.#saving) this.#fillForm(view.policy);
-    } catch { /* Keep what is shown; the next change asks again. */ }
-    this.render();
-  }
-
-  #fillForm(policy) {
-    this.#fillOptions();
-    this.#$('log-destination').value = policy.destination;
-    this.#$('log-host').value = policy.host ?? '';
-    this.#$('log-port').value = String(policy.port ?? 514);
-    this.#$('log-also').checked = policy.also_home_assistant === true;
-    this.#$('log-app-level').value = String(policy.app_level);
-    this.#$('log-system-level').value = String(policy.system_level);
-  }
-
-  // Options are rebuilt only when they change, so an open menu survives incoming lines.
-  #fillOptions() {
-    const messages = this.#messages;
-    const signature = JSON.stringify([messages, this.#view?.saved ?? []]);
-    if (signature === this.#optionsSignature) return;
-    this.#optionsSignature = signature;
-    const levels = levelOptions(messages);
-    fill(this.#$('log-destination'), [
-      ['none', messages.destinationOff], ['home_assistant', messages.destinationHomeAssistant],
-      ['udp', messages.destinationUdp], ['tcp', messages.destinationTcp], ['http', messages.destinationHttp],
-      ...(this.#view?.saved ?? []).map(sink => [`saved:${sink.did}`, formatFrontendMessage(messages.destinationSaved,
-        { endpoint: `${sink.host}:${sink.port}`, protocol: sink.protocol, panel: sink.panel })]),
-    ]);
-    fill(this.#$('log-app-level'), levels);
-    fill(this.#$('log-system-level'), [['0', messages.levelOff], ...levels]);
-  }
-
-  // One request at a time: a change committed while one is on its way goes when it answers, so two
-  // quick changes cannot reach Panel Assistant out of order.
-  async #save() {
-    const hass = this.#host.hass();
-    if (!hass?.callWS) return;
-    if (this.#saving) { this.#queued = true; return; }
-    const destination = this.#$('log-destination').value;
-    // A network destination with no host yet is half entered: nothing is sent, and the row says what
-    // is missing until the host is committed.
-    if (ENDPOINTS.has(destination) && !this.#$('log-host').value.trim()) {
-      this.#result = { kind: 'error', key: 'errorHost' };
-      this.render();
-      return;
-    }
-    this.#saving = true;
-    const edits = this.#edits;
-    this.#result = { kind: 'busy', key: 'saving' };
-    this.render();
-    const message = {
-      type: 'panel_assistant/fleet_log_policy/set', destination,
-      app_level: Number(this.#$('log-app-level').value), system_level: Number(this.#$('log-system-level').value),
-      also_home_assistant: this.#$('log-also').checked === true,
-    };
-    if (ENDPOINTS.has(destination)) {
-      message.host = this.#$('log-host').value;
-      message.port = Number(this.#$('log-port').value) || 514;
-    }
-    try {
-      const view = await hass.callWS(message);
-      this.#view = view;
-      // An edit made while the save was on its way stays on screen, still unsaved.
-      if (this.#edits === edits) {
-        this.#dirty = false;
-        this.#fillForm(view.policy);
-      }
-      this.#result = { kind: 'ok', key: 'saved' };
-    } catch (error) {
-      this.#result = { kind: 'error', key: ERRORS[error?.code] ?? 'errorFailed' };
-    } finally {
-      this.#saving = false;
-    }
-    if (this.#queued) { this.#queued = false; this.#save(); return; }
-    this.render();
-  }
+  // The log policy, which the Logs tab reads too: which panels can send, and whether anything is sent.
+  #loadPolicy() { return this.#logging.load(this.#logs.rosterAsked()); }
 
   // Writes only what differs: a pushed change often leaves most of the page as it was.
   render() {
@@ -506,11 +396,9 @@ export class AllPanels {
     const messages = this.#messages;
     setHidden(root.querySelector('#all'), !this.#active);
     for (const [id, key] of Object.entries(TEXT)) setText(this.#$(id), messages[key]);
-    setAttr(this.#$('log-help-button'), 'aria-label', messages.logsHelp);
-    setAttr(this.#$('log-help-close'), 'aria-label', messages.close);
+    this.#logging.labels(messages);
     setAttr(this.#$('all-menu'), 'aria-label', messages.menu);
     setText(this.#$('all-menu'), '☰');
-    setText(this.#$('log-help-close'), '×');
     for (const tab of ALL_TABS) {
       const link = this.#$(`tab-${tab}`);
       setAttr(link, 'class', tab === this.#tab ? 'active' : null);
@@ -526,24 +414,14 @@ export class AllPanels {
     if (this.#active && this.#tab === 'backups') this.#backups.show(); else this.#backups.hide();
     if (this.#active && this.#tab === 'overview') this.#overview.show(); else this.#overview.hide();
     if (!this.#active) return;
-    // Rebuilding options keeps each select's value (fill), and follows the user's language.
-    this.#fillOptions();
-    const destination = this.#$('log-destination').value;
-    setHidden(this.#$('row-host'), !ENDPOINTS.has(destination));
-    setHidden(this.#$('row-port'), !ENDPOINTS.has(destination));
-    setHidden(this.#$('row-also'), !ENDPOINTS.has(destination) && !destination.startsWith('saved:'));
-    const result = this.#$('log-result');
-    setText(result, this.#result ? messages[this.#result.key] : '');
-    // The status row shows only while it has something to say, so an idle card ends on its last setting.
-    setHidden(this.#$('row-result'), !this.#result);
-    setAttr(result, 'data-kind', this.#result ? this.#result.kind : null);
     setAttr(this.#$('all-settings-cards'), 'class', this.#$('all-desc').checked === false ? 'cards cfg-nosum' : 'cards');
+    this.#logging.render(messages);
     this.#gestures.render(messages);
     this.#voice.render(messages);
     this.#system.render(messages);
     this.#updates.render(messages);
     this.#renderer.render(messages);
     this.#search.render(messages);
-    this.#logs.render(messages, this.#view);
+    this.#logs.render(messages, this.#logging.view);
   }
 }
