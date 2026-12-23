@@ -4,12 +4,13 @@ import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
 import { PanelBackups, BACKUPS_MARKUP } from './panel-backups.mjs';
 import { PanelOverview, OVERVIEW_CSS, OVERVIEW_MARKUP } from './overview.mjs';
 import { alignCardColumns } from './card-column-alignment.mjs';
-import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
+import { setAttr, setHidden, setText } from './dom-update.mjs';
 import { tabBar } from './tab-bar.mjs';
 import { APP_TEXT_BASE } from './page-base.mjs';
 import { GesturesCard, GESTURES_CSS, GESTURES_MARKUP, GESTURE_HELP_MARKUP, GESTURES_TEXT } from './gestures-card.mjs';
 import { VoiceCard, VOICE_CSS, VOICE_MARKUP, VOICE_TEXT } from './voice-card.mjs';
 import { SearchCard, SEARCH_MARKUP, SEARCH_TEXT } from './search-card.mjs';
+import { LogsView, LOGS_CSS, LOGS_MARKUP, LOGS_TEXT, levelOptions } from './logs-view.mjs';
 import { fill, showHelp } from './dom-build.mjs';
 import { CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
 import { PanelUpdatesRow } from './panel-updates-row.mjs';
@@ -22,15 +23,6 @@ import { PanelUpdatesRow } from './panel-updates-row.mjs';
 export const ALL = 'all';
 export const ALL_TABS = Object.freeze(['overview', 'settings', 'entities', 'profiles', 'backups', 'logs']);
 export const DEFAULT_ALL_TAB = 'overview';
-// Panel Assistant keeps at most 500 records a panel; the view keeps what a fleet of ten holds.
-export const RECORD_CAP = 5000;
-// Rows drawn at once after filtering, newest first.
-export const ROW_LIMIT = 1000;
-// Within this many pixels of the top, the newest line is in view and Follow resumes, as on the panel's own page.
-const NEWEST_SLACK = 40;
-const LEVELS = [2, 3, 4, 5, 6, 7];
-const LETTERS = { 2: 'V', 3: 'D', 4: 'I', 5: 'W', 6: 'E', 7: 'F' };
-const LEVEL_KEYS = { 2: 'levelVerbose', 3: 'levelDebug', 4: 'levelInfo', 5: 'levelWarning', 6: 'levelError', 7: 'levelFatal' };
 const ENDPOINTS = new Set(['udp', 'tcp', 'http']);
 const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSaved', log_destination_invalid: 'errorInvalid' };
 // The Built-in renderer card's four settings, in card order (central-card.mjs).
@@ -44,8 +36,7 @@ export const ALL_PANELS_CSS = `
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
   .all>.topbar{margin-top:clamp(8px,50% - 409px,20px)}
-  /* Follow holds the reading position itself, measured from the rows' offsets within the list. */
-  .all .logview{position:relative;overflow-anchor:none}
+  ${LOGS_CSS}
   .all button{min-width:0;min-height:0}
   .all select{min-height:0;flex:initial}
 
@@ -230,34 +221,18 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
   </div>
   ${PROFILES_MARKUP}
   ${BACKUPS_MARKUP}
-  <div id="all-logs" hidden>
-    <p id="logs-note" class="notice" hidden><span id="logs-note-text" class="notice-text"></span> <span class="notice-action"><a id="logs-note-link"></a></span></p>
-    <section class="card"><h2 id="logs-title"></h2>
-      <div class="log-toolbar log-toolbar-even">
-        <label class="log-source"><span id="label-filter-panel" class="muted"></span><select id="log-panel"></select></label>
-        <label class="log-source"><span id="label-filter-source" class="muted"></span><select id="log-source"></select></label>
-        <label class="log-source"><span id="label-filter-priority" class="muted"></span><select id="log-priority"></select></label>
-        <input id="log-filter" class="log-filter" type="search" autocomplete="off" spellcheck="false">
-        <span class="log-actions"><label class="log-follow"><input id="log-follow" type="checkbox"><span id="label-follow"></span></label><button id="log-pause" class="pbtn" type="button"></button><button id="log-clear" class="pbtn" type="button"></button></span>
-      </div>
-      <div id="log-list" class="logview" role="log"></div>
-      <p id="logs-empty" class="muted" hidden></p>
-      <p id="logs-hint" class="note note-measure"></p>
-    </section>
-  </div>
+  ${LOGS_MARKUP}
   ${ENTITY_FILTER_MARKUP}
 </section>`;
 
 const TEXT = {
-  'tab-overview': 'tabOverview', 'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-backups': 'tabBackups', 'tab-logs': 'tabLogs', 'logs-title': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
+  'tab-overview': 'tabOverview', 'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-backups': 'tabBackups', 'tab-logs': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
   'label-destination': 'destination', 'label-host': 'host', 'label-port': 'port', 'label-also': 'alsoHomeAssistant',
   'label-app': 'appLevel', 'label-system': 'systemLevel', 'log-help-title': 'logsCard',
   'desc-destination': 'descDestination', 'desc-host': 'descHost', 'desc-port': 'descPort', 'desc-also': 'descAlso',
-  'desc-app': 'descAppLevel', 'desc-system': 'descSystemLevel', 'logs-note-link': 'openSettings',
-  'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',
-  'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear', 'label-follow': 'follow',
+  'desc-app': 'descAppLevel', 'desc-system': 'descSystemLevel',
   ...SEARCH_TEXT, 'label-all-desc': 'descriptions', ...GESTURES_TEXT,
-  ...VOICE_TEXT,
+  ...VOICE_TEXT, ...LOGS_TEXT,
   'renderer-card-title': 'rendererCard', 'label-renderer-theme': 'rendererTheme', 'desc-renderer-theme': 'rendererThemeDesc',
   'label-renderer-idle': 'rendererIdle', 'desc-renderer-idle': 'rendererIdleDesc',
   'desc-renderer-bars': 'rendererBarsDesc', 'desc-renderer-nav': 'rendererNavDesc',
@@ -267,59 +242,10 @@ const TEXT = {
   'label-system-updates': 'systemUpdates', 'desc-system-updates': 'systemUpdatesDesc',
 };
 
-function pad(number, width = 2) { return String(number).padStart(width, '0'); }
-
-// Event time in the viewer's time zone, in logcat's own order: date, time, milliseconds.
-export function eventTime(timestamp) {
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return String(timestamp ?? '');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
-}
-
-function validRecord(record) {
-  return record && typeof record.entry_id === 'string' && typeof record.panel === 'string' && typeof record.timestamp === 'string' &&
-    (record.source === 'app' || record.source === 'system') && LEVELS.includes(record.priority) &&
-    typeof record.tag === 'string' && typeof record.message === 'string' && Number.isInteger(record.pid);
-}
-
-// Newest first by event time; records of one instant keep their arrival order, newest first.
-export function mergeRecords(held, incoming, replace = false) {
-  let order = replace ? 0 : held.reduce((top, record) => Math.max(top, record.order), 0);
-  const fresh = (Array.isArray(incoming) ? incoming : []).filter(validRecord)
-    .map(record => ({ ...record, time: Date.parse(record.timestamp) || 0, order: ++order }));
-  return [...(replace ? [] : held), ...fresh]
-    .sort((a, b) => b.time - a.time || b.order - a.order)
-    .slice(0, RECORD_CAP);
-}
-
-// The panel's WebView console messages: their own tag, or Chromium's console line from older apps.
-export function isConsole(record) {
-  return record.source === 'app' && (record.tag === 'webview/console' || (record.tag === 'chromium' && record.message.startsWith('[INFO:CONSOLE')));
-}
-
-function sourceMatches(record, source) {
-  if (!source) return true;
-  if (source === 'console') return isConsole(record);
-  return record.source === source && !(source === 'app' && isConsole(record));
-}
-
-// Text matches the panel's name, the tag or the message, ignoring case.
-export function filterRecords(records, { panel = '', source = '', priority = 2, text = '' } = {}) {
-  const needle = text.trim().toLowerCase();
-  return records.filter(record => (!panel || record.entry_id === panel) && sourceMatches(record, source) && record.priority >= priority &&
-    (!needle || [record.panel, record.tag, record.message].some(value => value.toLowerCase().includes(needle))));
-}
-
 export class AllPanels {
   #profiles; #root; #host; #tab = DEFAULT_ALL_TAB; #active = false; #overview;
   #view = null; #dirty = false; #saving = false; #queued = false; #result = null;
-  #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2, text: '' };
-  // Pause and Clear belong to this view only. The router assigns receipt sequences so Clear
-  // covers even records outside the display cap, without comparing different panels' clocks.
-  // Follow keeps the newest line in view; scrolling away turns it off and holds the line being read.
-  // #placed is where the view last put the list itself, so that scroll is not read as the user's.
-  #following = true; #placed = null; #awaitedPanel = null;
-  #frozen = null; #epoch = null; #newestSeen = 0; #clearedUpTo = null; #optionsSignature = ''; #edits = 0;
+  #logs; #optionsSignature = ''; #edits = 0;
   #entityFilter; #backups; #roster = null;
   // The tab bar's collapse, fitted when it is shown and when its labels or the window width change, never on a refresh.
   #bar; #fitted = null;
@@ -367,6 +293,7 @@ export class AllPanels {
     this.#system = new CentralCard(root, central, SYSTEM_GROUP);
     this.#renderer = new CentralCard(root, central, RENDERER_GROUP);
     this.#updates = new PanelUpdatesRow(root, central);
+    this.#logs = new LogsView(root, central);
     // The Configure page's Descriptions switch: one stored choice for both pages.
     const descriptions = this.#$('all-desc');
     descriptions.checked = host.descriptions?.() !== false;
@@ -382,60 +309,17 @@ export class AllPanels {
       control.addEventListener('input', () => { this.#dirty = true; this.#edits++; });
       control.addEventListener('change', () => { this.#dirty = true; this.#edits++; this.#save(); });
     }
-    this.#$('log-filter').addEventListener('input', event => {
-      this.#filters.text = String(event?.target?.value ?? this.#$('log-filter').value ?? '');
-      this.render();
-    });
-    const follow = this.#$('log-follow');
-    follow.checked = true;
-    follow.addEventListener('change', () => {
-      this.#following = follow.checked === true;
-      if (this.#following) this.#place(0);
-    });
-    this.#$('log-list').addEventListener('scroll', () => {
-      const top = this.#$('log-list').scrollTop;
-      // The view's own move is skipped once; the reader's next scroll counts again.
-      const placed = this.#placed;
-      this.#placed = null;
-      if (top === placed) return;
-      const atNewest = top < NEWEST_SLACK;
-      if (atNewest === this.#following) return;
-      this.#following = atNewest;
-      follow.checked = atNewest;
-    });
-    this.#$('log-pause').addEventListener('click', () => {
-      this.#frozen = this.#frozen ? null : this.#records;
-      this.render();
-    });
-    this.#$('log-clear').addEventListener('click', () => {
-      this.#clearedUpTo = this.#newestSeen;
-      this.#records = [];
-      if (this.#frozen) this.#frozen = [];
-      this.render();
-    });
-    for (const [id, key] of [['log-panel', 'panel'], ['log-source', 'source'], ['log-priority', 'priority']]) {
-      this.#$(id).addEventListener('change', event => {
-        const value = event?.target?.value ?? this.#$(id).value;
-        this.#filters[key] = key === 'priority' ? Number(value) || 2 : value;
-        this.render();
-      });
-    }
   }
 
   get #messages() { return frontendMessages('allPanels', this.#host.hass()?.language); }
 
-  // The Logs tab's Panel filter, chosen for a link to one panel's logs; a panel Home Assistant
-  // does not list falls back to All panels once the list is read.
-  // A panel named by a link stays chosen until a roster asked for after the link can say whether it exists.
+  // A link to one panel's logs.
   choosePanel(entryId) {
-    this.#filters.panel = entryId;
-    this.#awaitedPanel = entryId;
-    this.#optionsSignature = '';
+    this.#logs.choosePanel(entryId);
     if (this.#active) this.#loadPolicy();
   }
   get tab() { return this.#tab; }
   localized() { this.#overview.localized(); }
-  get records() { return this.#records; }
 
   #follow(event, tab) {
     if (event?.defaultPrevented || event?.button > 0 || event?.metaKey || event?.ctrlKey || event?.shiftKey || event?.altKey) return;
@@ -454,7 +338,7 @@ export class AllPanels {
     // Settings and Logs read when they are opened: while another tab was shown, nothing kept them
     // current. Profiles, Entity filter and Backups read on their own opening.
     if ((opening || previous !== this.#tab) && (this.#tab === 'settings' || this.#tab === 'logs')) this.load();
-    this.#syncSubscription();
+    this.#logs.sync(this.#active && this.#tab === 'logs');
     this.render();
   }
 
@@ -465,17 +349,17 @@ export class AllPanels {
     this.#profiles.hide();
     this.#backups.hide();
     this.#overview.hide();
-    this.#endSubscription(true);
+    this.#logs.sync(false);
     this.render();
   }
 
   // The WebSocket came back: a subscription made with resubscribe:false is gone and its
   // unsubscribe must not be called, because command ids restart per socket.
   reconnected() {
-    this.#endSubscription(false);
+    this.#logs.lost();
     this.#entityFilter.reconnected();
     this.#overview.reconnected();
-    this.#syncSubscription();
+    this.#logs.sync(this.#active && this.#tab === 'logs');
     if (this.#active) this.load();
   }
 
@@ -533,53 +417,15 @@ export class AllPanels {
 
   // The policy, its saved destinations and which panels send logs.
   async #loadPolicy() {
-    const awaited = this.#awaitedPanel;
+    const asked = this.#logs.awaitedPanel;
     try {
       const view = await this.#host.hass().callWS({ type: 'panel_assistant/fleet_log_policy' });
       if (!this.#active || !view?.policy || !Array.isArray(view.panels)) return;
       this.#view = view;
-      if (awaited !== null && awaited === this.#awaitedPanel) { this.#awaitedPanel = null; this.#optionsSignature = ''; }
+      this.#logs.rosterRead(asked);
       if (!this.#dirty && !this.#saving) this.#fillForm(view.policy);
     } catch { /* Keep what is shown; the next change asks again. */ }
     this.render();
-  }
-
-  #syncSubscription() {
-    const hass = this.#host.hass();
-    const wanted = this.#active && this.#tab === 'logs' && hass?.connection?.subscribeMessage;
-    if (!wanted) { this.#endSubscription(true); return; }
-    if (this.#subscription?.connection === hass.connection) return;
-    this.#endSubscription(true);
-    const subscription = { connection: hass.connection, unsubscribe: null };
-    this.#subscription = subscription;
-    subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
-      if (this.#subscription !== subscription || !event) return;
-      if (event.kind !== 'backlog' && event.kind !== 'records') return;
-      // A router reload starts a new receipt sequence; the old Clear boundary no longer applies.
-      const epoch = typeof event.epoch === 'string' ? event.epoch : null;
-      if (epoch !== this.#epoch) {
-        this.#epoch = epoch;
-        this.#newestSeen = 0;
-        this.#clearedUpTo = null;
-      }
-      const fresh = (Array.isArray(event.records) ? event.records : []).filter(validRecord).filter(record => {
-        // Older servers without receipt metadata remain readable; never hide their unseen lines.
-        if (!epoch || !Number.isSafeInteger(record.sequence) || record.sequence < 1) return true;
-        this.#newestSeen = Math.max(this.#newestSeen, record.sequence);
-        return this.#clearedUpTo === null || record.sequence > this.#clearedUpTo;
-      });
-      if (event.kind === 'backlog') this.#records = mergeRecords([], fresh, true);
-      else if (event.kind === 'records') this.#records = mergeRecords(this.#records, fresh);
-      else return;
-      this.render();
-    }, { type: 'panel_assistant/fleet_logs' }, { resubscribe: false }));
-    subscription.unsubscribe.catch(() => { if (this.#subscription === subscription) this.#subscription = null; });
-  }
-
-  #endSubscription(unsubscribe) {
-    const subscription = this.#subscription;
-    this.#subscription = null;
-    if (unsubscribe) subscription?.unsubscribe?.then(end => end()).catch(() => {});
   }
 
   #fillForm(policy) {
@@ -595,10 +441,10 @@ export class AllPanels {
   // Options are rebuilt only when they change, so an open menu survives incoming lines.
   #fillOptions() {
     const messages = this.#messages;
-    const signature = JSON.stringify([messages, this.#view?.saved ?? [], this.#view?.panels?.map(panel => [panel.entry_id, panel.title]) ?? []]);
+    const signature = JSON.stringify([messages, this.#view?.saved ?? []]);
     if (signature === this.#optionsSignature) return;
     this.#optionsSignature = signature;
-    const levels = LEVELS.map(level => [String(level), messages[LEVEL_KEYS[level]]]);
+    const levels = levelOptions(messages);
     fill(this.#$('log-destination'), [
       ['none', messages.destinationOff], ['home_assistant', messages.destinationHomeAssistant],
       ['udp', messages.destinationUdp], ['tcp', messages.destinationTcp], ['http', messages.destinationHttp],
@@ -607,15 +453,6 @@ export class AllPanels {
     ]);
     fill(this.#$('log-app-level'), levels);
     fill(this.#$('log-system-level'), [['0', messages.levelOff], ...levels]);
-    fill(this.#$('log-source'), [['', messages.sourceAll], ['app', messages.sourceApp], ['system', messages.sourceSystem], ['console', messages.sourceConsole]]);
-    fill(this.#$('log-priority'), levels);
-    this.#$('log-priority').value = String(this.#filters.priority);
-    const panels = this.#view?.panels ?? [];
-    // A panel removed from Home Assistant leaves the filter, so the view never sticks to it.
-    if (this.#view && this.#filters.panel && this.#filters.panel !== this.#awaitedPanel
-      && !panels.some(panel => panel.entry_id === this.#filters.panel)) this.#filters.panel = '';
-    fill(this.#$('log-panel'), [['', messages.allPanels], ...panels.map(panel => [panel.entry_id, panel.title])]);
-    this.#$('log-panel').value = this.#filters.panel;
   }
 
   // One request at a time: a change committed while one is on its way goes when it answers, so two
@@ -663,18 +500,6 @@ export class AllPanels {
     this.render();
   }
 
-  // Why the shown panels send nothing: the policy asks for nothing, or one chosen panel cannot send.
-  #note() {
-    const panels = this.#view?.panels;
-    if (!panels) return null;
-    if (this.#view.policy?.destination === 'none') return { key: 'logsOff', settings: true };
-    const chosen = panels.find(panel => panel.entry_id === this.#filters.panel);
-    if (chosen?.logs === 'not_connected') return { key: 'logsNotConnected', panel: chosen.title };
-    if (chosen?.logs === 'not_offered') return { key: 'logsNotOffered', panel: chosen.title };
-    if (chosen?.logs === 'off') return { key: 'logsOff', settings: true };
-    return null;
-  }
-
   // Writes only what differs: a pushed change often leaves most of the page as it was.
   render() {
     const root = this.#root;
@@ -719,54 +544,6 @@ export class AllPanels {
     this.#updates.render(messages);
     this.#renderer.render(messages);
     this.#search.render(messages);
-    const note = this.#note();
-    setHidden(this.#$('logs-note'), !note);
-    setText(this.#$('logs-note-text'), note ? formatFrontendMessage(messages[note.key], { panel: note.panel ?? '' }) : '');
-    setHidden(this.#$('logs-note-link'), !note?.settings);
-    const pause = this.#$('log-pause');
-    setText(pause, this.#frozen ? messages.resume : messages.pause);
-    setAttr(pause, 'class', this.#frozen ? 'pbtn on' : 'pbtn');
-    setAttr(pause, 'aria-pressed', String(Boolean(this.#frozen)));
-    setAttr(this.#$('log-filter'), 'placeholder', messages.filterText);
-    setAttr(this.#$('log-filter'), 'aria-label', messages.filterText);
-    const shown = filterRecords(this.#frozen ?? this.#records, this.#filters).slice(0, ROW_LIMIT);
-    const list = this.#$('log-list');
-    // Not following: the first row in view keeps its place on screen as lines arrive above it.
-    const anchor = this.#following ? null : firstInView(list);
-    // A held record keeps its line; only new records add lines.
-    keyedRows(list, shown, record => record, () => '', record => {
-      const line = document.createElement('div');
-      line.setAttribute('class', `lg-line lg-${LETTERS[record.priority]}`);
-      const parts = [
-        ['lg-meta', eventTime(record.timestamp)], ['lg-panel', record.panel],
-        ['lg-meta', `${record.source} ${LETTERS[record.priority]}/${record.tag}(${record.pid})`], ['lg-msg', record.message],
-      ];
-      for (const [kind, text] of parts) {
-        const part = document.createElement('span');
-        part.setAttribute('class', kind);
-        part.textContent = text;
-        line.append(part);
-      }
-      return line;
-    });
-    setHidden(list, shown.length === 0);
-    setHidden(this.#$('logs-empty'), shown.length !== 0);
-    if (this.#following) this.#place(0);
-    else if (anchor && Array.from(list.children).includes(anchor.row)) this.#place(anchor.row.offsetTop - anchor.offset);
+    this.#logs.render(messages, this.#view);
   }
-
-  #place(top) {
-    const list = this.#$('log-list');
-    if (list.scrollTop === top) return;
-    this.#placed = top;
-    list.scrollTop = top;
-    // The browser may clamp the position; its scroll event, when it comes later, reports what it kept.
-    if (this.#placed !== null) this.#placed = list.scrollTop;
-  }
-}
-
-function firstInView(list) {
-  const top = list.scrollTop;
-  for (const row of list.children) if (row.offsetTop + row.offsetHeight > top) return { row, offset: row.offsetTop - top };
-  return null;
 }

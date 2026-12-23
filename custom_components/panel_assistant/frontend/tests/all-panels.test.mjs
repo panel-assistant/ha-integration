@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, pushed, replaced, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
-import { eventTime, RECORD_CAP, ALL_PANELS_MARKUP } from '../src/all-panels.mjs';
+import { ALL_PANELS_MARKUP } from '../src/all-panels.mjs';
+import { eventTime, RECORD_CAP } from '../src/logs-view.mjs';
 
 const M = frontendMessages('allPanels', 'en');
 const EVIL = '<b>Kitchen</b>';
@@ -209,6 +210,40 @@ test('a reconnect reopens the Logs subscription without ending the one the socke
   assert.equal(first.unsubscribed, 0);
   panel.isConnected = false; panel.disconnectedCallback(); await tick();
   assert.equal(second.unsubscribed, 1);
+});
+
+test('lines still arriving on the subscription a reconnect replaced are ignored, and a refused one is asked for again', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $, subs } = await mount(hass, false, '/all/logs');
+  await tick();
+  const [first] = logSubs(subs);
+  hass.connection.listeners.get('ready')(); await tick();
+  const [, second] = logSubs(subs);
+  second.callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', EVIL, 1)] });
+  first.callback({ kind: 'records', epoch: 'router-one', records: [record('two', 'Office', 2)] });
+  assert.deepEqual(lines($).map(line => line[3]), ['one at 1']);
+
+  const subscribe = hass.connection.subscribeMessage;
+  click($('#tab-settings')); await tick();
+  hass.connection.subscribeMessage = function (callback, message, options) {
+    return message.type === 'panel_assistant/fleet_logs' ? Promise.reject(Error('refused')) : subscribe.call(this, callback, message, options);
+  };
+  click($('#tab-logs')); await tick(); await tick();
+  hass.connection.subscribeMessage = subscribe;
+  const before = logSubs(subs).length;
+  $('#tab-logs').fire('click', { button: 0, preventDefault() {} }); await tick();
+  assert.equal(logSubs(subs).length, before + 1);
+});
+
+test('Clear while paused empties the held lines too', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $, subs } = await mount(hass, false, '/all/logs');
+  await tick();
+  const [logs] = logSubs(subs);
+  logs.callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', EVIL, 1)] });
+  click($('#log-pause')); click($('#log-clear'));
+  assert.deepEqual(lines($), []);
+  assert.equal($('#log-pause').textContent, M.resume, 'still paused');
 });
 
 test('a removed panel leaves the Logs filter instead of hiding every other panel', async () => {
