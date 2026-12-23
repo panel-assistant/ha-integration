@@ -8,6 +8,7 @@ import { feedbackCss, feedbackMarkup, setupFeedback } from './feedback.mjs';
 import { panelPath } from './overview.mjs';
 import { ConfigView, parseConfigView } from './config-view.mjs';
 import { ConnectionDetails } from './connection-details.mjs';
+import { FrameRelay } from './frame-relay.mjs';
 import { NotificationDot } from './notification-dot.mjs';
 import { parsePanels, REPO_URL } from './panel-list.mjs';
 import { ADD_PANEL_PATH, ANCHOR, navigate, panelRoute, routeTarget, ROUTE_PAGES, SETTINGS_PATH } from './sidebar-routes.mjs';
@@ -15,14 +16,13 @@ import { ReportDialog, REPORT_CSS, REPORT_MARKUP } from './report-dialog.mjs';
 // The Panel Assistant sidebar: a top menu owned by the integration above a
 // sandboxed frame of the selected panel's own interface, served by Home
 // Assistant from the panel's session. The frame's requests reach the panel
-// through this element (relayFrame below). Copy follows the current Home
+// through this element (frame-relay.mjs). Copy follows the current Home
 // Assistant user language.
 
 const SETUP_PROMPT_KEY = 'panel_assistant_setup_feedback';
 // Same Octocat path as the panel's own on-device shell (PaneldServer.kt).
 const GH_ICON = 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12';
 
-export const RELAY_TYPE = 'panel-assistant-ui';
 const CONFIG_VIEW_TYPE = 'panel-assistant-config-view';
 // What the embed view's retry document posts: the panel is not back yet.
 const WAIT_TYPE = 'panel-assistant-wait';
@@ -76,7 +76,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   #signature = ''; #selected = null; #deepLink = null; #frameUrl = null; #session = null; #retry = null;
   // The panel list subscription (Home Assistant pushes the list), on its connection.
   #list = null;
-  #connectionDetails; #dot;
+  #connectionDetails; #dot; #relay;
   #feedback;
   #report;
   #feedbackDismissed;
@@ -94,11 +94,6 @@ export class PanelAssistantSidebar extends HTMLElement {
     const load = ++this.#frameLoads;
     this.#failUnless(() => this.#frameWords >= load, SILENT_MS);
   };
-  // Relayed subscriptions by the page's command ID; a new generation drops late answers.
-  #relays = new Map(); #relayGeneration = 0;
-  // Set when the panel's session closed the relayed subscriptions: the page reopens them
-  // once the list shows the panel reachable again.
-  #relaysClosed = false;
   #configView = new ConfigView();
   // Each document the frame loads posts one word (ready or wait); loads that outnumber words
   // mean a document said nothing. Both count from the frame's last clear.
@@ -108,7 +103,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     const kind = event.data?.type;
     if (event.data?.type === CONFIG_VIEW_TYPE && event.source && event.source === frame.contentWindow && this.#session?.state === 'open') {
       if (event.data.read === true) {
-        this.#postToFrame({ type: CONFIG_VIEW_TYPE, value: this.#configView.take() });
+        this.#relay.post({ type: CONFIG_VIEW_TYPE, value: this.#configView.take() });
       } else {
         const value = parseConfigView(event.data.value);
         if (!value) return;
@@ -135,11 +130,11 @@ export class PanelAssistantSidebar extends HTMLElement {
         if (kind === WAIT_TYPE) this.#failSilentOpen();
         else {
           this.#servedTab(event.data.page);
-          this.#postToFrame({ type: MOVES_TYPE, opens: [OPEN_ALL_TYPE] });
+          this.#relay.post({ type: MOVES_TYPE, opens: [OPEN_ALL_TYPE] });
         }
       }
       this.#render();
-    } else this.#relayFrame(event);
+    } else this.#relay.take(event);
   };
   constructor() {
     super();
@@ -276,6 +271,9 @@ export class PanelAssistantSidebar extends HTMLElement {
     }
     this.#connectionDetails = new ConnectionDetails(root, () => this.isConnected);
     this.#dot = new NotificationDot(root.querySelector('#dot'));
+    this.#relay = new FrameRelay(root, {
+      hass: () => this.#hass, entry: () => this.#session?.state === 'open' ? this.#session.entryId : null,
+    });
     this.#report = new ReportDialog(root, {
       hass: () => this.#hass, messages: () => this.#messages, entry: () => this.isConnected ? this.#selected : null,
     });
@@ -409,7 +407,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (target.entryId === this.#selected && session?.state === 'open') {
       const [page, anchor = ''] = target.suffix.split('#');
       if (page === session.page && anchor === (session.anchor ?? '')) return;
-      this.#endRelays(true);
+      this.#relay.end(true);
       this.#clearFrame();
       this.#load(session, target.suffix);
       this.#servedPage = page;
@@ -572,12 +570,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     // Before the tab is shown, so a tab opened by this list reads once, on opening.
     this.#allPanels.panels(panels);
     this.#reconcile();
-    const session = this.#session;
-    if (this.#relaysClosed && session?.state === 'open' &&
-      panels.some(panel => panel.entry_id === session.entryId && panel.state === 'reachable')) {
-      this.#relaysClosed = false;
-      this.#postToFrame({ type: RELAY_TYPE, open: true });
-    }
+    this.#relay.listed(panels);
   }
 
   // Tries a failed open again once, later; a pushed list that changes the panel retries it sooner.
@@ -677,7 +670,7 @@ export class PanelAssistantSidebar extends HTMLElement {
         this.#load(session, suffix);
       }
       else {
-        if (session.reopen) this.#postToFrame({ type: RELAY_TYPE, open: true });
+        if (session.reopen) this.#relay.opened();
         // A frame still without a page (its connection went with Home Assistant) must answer again.
         if (frame.dataset.ready !== 'true') this.#failSilentOpen();
       }
@@ -686,7 +679,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     } else if (event.kind === 'closed') {
       // The server has ended this subscription; drop it and let the list decide when to reopen.
       // The list Home Assistant pushes for the same change usually follows; the retry covers one that does not.
-      this.#postToFrame({ type: RELAY_TYPE, closed: true });
+      this.#relay.closed();
       this.#endSession();
       this.#session = { entryId: session.entryId, state: 'closed', code: null, unsubscribe: null };
       this.#render();
@@ -706,14 +699,14 @@ export class PanelAssistantSidebar extends HTMLElement {
     const session = this.#session;
     if (!this.isConnected || !session || !['opening', 'open'].includes(session.state)) return;
     // The relayed subscriptions went with the old socket; the page opens them again.
-    this.#endRelays(false);
-    this.#postToFrame({ type: RELAY_TYPE, closed: true });
+    this.#relay.end(false);
+    this.#relay.closed();
     this.#subscribe(session.entryId, session.token, session.url);
     this.#render();
   }
 
   #endSession() {
-    this.#endRelays(true);
+    this.#relay.end(true);
     const session = this.#session;
     this.#session = null;
     if (!session) return;
@@ -784,83 +777,6 @@ export class PanelAssistantSidebar extends HTMLElement {
     next.setAttribute('name', frameName());
     next.addEventListener('load', this.#onFrameLoad);
     frame.replaceWith(next);
-  }
-
-  // The frame's pages run with an opaque origin (the embed view's sandbox header), which no target origin
-  // but '*' names; the message goes to this frame's own window only.
-  #postToFrame(message) {
-    this.shadowRoot.querySelector('#frame').contentWindow?.postMessage(message, '*');
-  }
-
-  // Ends every relayed subscription; after a reconnect they are already gone and must not be ended.
-  #endRelays(unsubscribe) {
-    this.#relayGeneration++;
-    this.#relaysClosed = false;
-    const relays = [...this.#relays.values()];
-    this.#relays.clear();
-    if (unsubscribe) for (const relay of relays) relay.then(end => end()).catch(() => {});
-  }
-
-  // A request from the frame's page goes to panel_assistant/ui; its answer, and a subscription's
-  // updates, go back to that frame only. Messages from anywhere else are ignored.
-  #relayFrame(event) {
-    const source = this.shadowRoot.querySelector('#frame').contentWindow;
-    const request = event.data?.frame;
-    const session = this.#session;
-    if (!source || event.data?.type !== RELAY_TYPE || !request || typeof request !== 'object') return;
-    // A page the frame is leaving ends its subscriptions as it goes, and by the time they arrive the browser
-    // names no source for them. Only those are taken from a gone page of the frame: they can end nothing but
-    // this sidebar's own subscriptions, and left unread they would hold the panel's subscriptions until the
-    // panel refuses new ones. The frame's sandboxed pages have the opaque origin "null".
-    const leaving = event.source === null && event.origin === 'null' && request.op === 'unsubscribe';
-    if (event.source !== source && !leaving) return;
-    const generation = this.#relayGeneration;
-    const post = frame => { if (!leaving && generation === this.#relayGeneration) this.#postToFrame({ type: RELAY_TYPE, frame }); };
-    const failed = () => post({ command_id: request.command_id, outcome: 'failed', code: 'failed' });
-    if (session?.state !== 'open') { failed(); return; }
-    const message = { type: 'panel_assistant/ui', entry_id: session.entryId, request };
-    const connection = this.#hass.connection;
-    if (request.op === 'unsubscribe') {
-      const relay = this.#relays.get(request.args?.subscription);
-      this.#relays.delete(request.args?.subscription);
-      relay?.then(end => end()).catch(() => {});
-      post({ command_id: request.command_id, outcome: 'applied' });
-    } else if (request.op === 'subscribe') {
-      const relay = Promise.resolve().then(() => connection.subscribeMessage(update => {
-        if (update?.closed === true) {
-          this.#relays.delete(request.command_id);
-          if (generation !== this.#relayGeneration) return;
-          this.#relaysClosed = true;
-          this.#postToFrame({ type: RELAY_TYPE, closed: true });
-        } else post(update);
-      }, message, { resubscribe: false }));
-      this.#relays.set(request.command_id, relay);
-      relay.catch(() => { if (this.#relays.get(request.command_id) === relay) this.#relays.delete(request.command_id); failed(); });
-    } else {
-      // Reserve sign-in during the frame's click, before the asynchronous panel answer. The
-      // opaque frame cannot detach an escaped popup's opener; its same-origin parent can.
-      let signInWindow = null;
-      if (request.op === 'ha.oauth.start') {
-        try {
-          signInWindow = window.open('', '_blank');
-          if (signInWindow) signInWindow.opener = null;
-        } catch {
-          signInWindow?.close();
-          signInWindow = null;
-        }
-      }
-      Promise.resolve().then(() => this.#hass.callWS(message)).then(reply => {
-        if (signInWindow && !signInWindow.closed) {
-          let url;
-          try { url = new URL(reply?.result?.authorization_url); } catch { /* A failed start has no destination. */ }
-          // The page is supplied by the panel: a script URL must never execute in this blank HA tab.
-          if (generation === this.#relayGeneration && reply?.outcome === 'applied' && ['http:', 'https:'].includes(url?.protocol)) {
-            signInWindow.location.replace(url.href);
-          } else signInWindow.close();
-        }
-        post(reply);
-      }, () => { signInWindow?.close(); failed(); });
-    }
   }
 
   #showFeedback(panels) {

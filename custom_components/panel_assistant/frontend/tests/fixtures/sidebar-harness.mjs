@@ -93,7 +93,8 @@ export async function retry() {
 
 const { ENGLISH_MESSAGES: { sidebar: SIDEBAR_MESSAGES } } = await import('../../src/frontend-localization.mjs');
 export { SIDEBAR_MESSAGES };
-export const { RELAY_TYPE, UPDATES_TYPE, RETRY_MS, embedToken, versionText, openingText, PanelAssistantSidebar } = await import('../../src/sidebar-panel.mjs');
+export const { UPDATES_TYPE, RETRY_MS, embedToken, versionText, openingText, PanelAssistantSidebar } = await import('../../src/sidebar-panel.mjs');
+export const { RELAY_TYPE } = await import('../../src/frame-relay.mjs');
 export const { parsePanels } = await import('../../src/panel-list.mjs');
 
 export const tick = () => new Promise(resolve => setImmediate(resolve));
