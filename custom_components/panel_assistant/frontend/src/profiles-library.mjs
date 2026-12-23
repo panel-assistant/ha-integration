@@ -3,6 +3,7 @@ import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-updat
 import { backupSize } from './panel-backups.mjs';
 import { PanelObservations } from './panel-observations.mjs';
 import { ProfilesEditor } from './profiles-editor.mjs';
+import { installedFacts, installedRow, matchRefKey, panelRowFacts, panelRow, stateName } from './profiles-rows.mjs';
 import { ProfilesSnapshot, sameRef } from './profiles-snapshot.mjs';
 
 export const PROFILES_CSS = `.all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
@@ -149,45 +150,6 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 </div>`;
 const TEXT = { title:'editSection', 'library-label':'profileMenu', new:'new', fork:'fork', discard:'discard', delete:'deleteVersion', 'yaml-label':'yaml', save:'save', 'target-label':'checkOn', validate:'check', 'check-title':'checkSection', 'check-help':'checkHelp', 'send-title':'sendSection', 'panels-title':'panelsSection', 'panels-help':'panelsHelp', 'col-panel':'columnPanel', 'col-profile':'columnProfile', 'col-state':'columnState', expand:'openFull', 'grip-label':'grip', 'deliver-title':'deliverSection', 'deliver-sub':'toolsSub', 'tools-label':'toolsPanel', inspect:'refresh', 'installed-title':'panelProfiles', 'detail-label':'lastReply', 'recovery-title':'recoveryTitle', 'recovery-sub':'recoverySub', select_auto:'goAutomatic', rollback:'rollBackLast', 'recovery-label':'previousVersions', 'open-copy':'openInEditor', 'recovery-note':'previousHelp', 'full-check':'check', 'full-save':'save', 'full-close':'closeFull' };
 const PANELS_OPEN_KEY = 'panel_assistant.profiles.panels_open';
-const ATTENTION = new Set(['ambiguous','refused','rejected','rolled_back','unsupported','error']);
-const SEND_AGAIN = new Set(['refused','rejected','rolled_back','error']);
-// What "Profiles on this panel" lists: what the panel runs, is switching to, or matches its hardware. The panel
-// keeps every supplied profile so it can choose by itself; only the list is shorter. Several revisions of one
-// profile show once: the running one, else the newest (approved draft 9); a row being switched to keeps its chip.
-export function installedRows(catalog) {
-  const shown = (catalog?.profiles ?? []).filter(p => p.active === true || p.selected === true || p.matches_this_device === true);
-  const rank = p => (p.active === true ? 1 : 0);
-  // A custom copy can keep its supplied profile's id, so a profile is its id and where it came from.
-  const byId = new Map();
-  for (const row of shown) {
-    const id = `${row.origin}:${row.ref?.id}`;
-    const kept = byId.get(id);
-    if (!kept || rank(row) > rank(kept) || (rank(row) === rank(kept) && String(row.imported_at ?? '') > String(kept.imported_at ?? ''))) byId.set(id, row);
-  }
-  return [...byId.values()].sort((a, b) => rank(b) - rank(a) || String(a.display_name ?? '').localeCompare(String(b.display_name ?? '')));
-}
-const MATCH_FIELDS = new Map([
-  ['product_version','matchProductName'], ['model','matchModel'], ['device','matchDevice'],
-]);
-const MATCH_OPERATORS = new Map([
-  ['equals','matchEquals'], ['starts_with','matchStartsWith'], ['contains','matchContains'],
-]);
-function matchedRuleLine(rule, messages) {
-  const predicates = rule?.predicates;
-  if (!Array.isArray(predicates) || !predicates.length) return '';
-  const parts = [];
-  for (const predicate of predicates) {
-    const field = MATCH_FIELDS.get(predicate?.field);
-    const operator = MATCH_OPERATORS.get(predicate?.op);
-    if (!field || !operator || typeof predicate.actual !== 'string' || typeof predicate.value !== 'string' ||
-        !predicate.actual.trim() || !predicate.value.trim()) return '';
-    parts.push(formatFrontendMessage(messages.matchPredicate, {
-      field:messages[field],actual:predicate.actual,operator:messages[operator],value:predicate.value,
-    }));
-  }
-  return formatFrontendMessage(messages.matchedOn,{predicates:parts.join(' · ')});
-}
-const matchRefKey = ref => JSON.stringify([ref.id,ref.revision]);
 const PANEL_RECOVERY = {select_auto:'selectAutoConfirm', rollback:'rollbackConfirm'};
 const refKey = ref => JSON.stringify(ref);
 const operationDetails = view => {
@@ -621,7 +583,7 @@ export class ProfilesLibrary {
         view=await this.#ws('reconcile',{entry_ids:[opts.entry],expected_generation:this.#library.generation});
         const results=view.results??[];
         if(mine()){
-          this.#inspected=false;this.#detail=results.map(r=>`${this.#library.panelName(r.entry_id)}: ${this.#stateName(r.state)}${r.ref?` · ${r.ref.id} @ ${r.ref.revision}`:''}${r.reason?` · ${r.reason}`:''}${r.assignment_changed?` · ${this.#m.assignmentChanged}`:''}`).join('\n')+`\n\n${JSON.stringify(results,null,2)}`;
+          this.#inspected=false;this.#detail=results.map(r=>`${this.#library.panelName(r.entry_id)}: ${stateName(r.state,this.#m)}${r.ref?` · ${r.ref.id} @ ${r.ref.revision}`:''}${r.reason?` · ${r.reason}`:''}${r.assignment_changed?` · ${this.#m.assignmentChanged}`:''}`).join('\n')+`\n\n${JSON.stringify(results,null,2)}`;
           const changed=results.some(r=>r.assignment_changed||r.reason==='assignment_changed');
           this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?this.#m.assignmentChanged:this.#m.reconcileResult;
         }
@@ -690,32 +652,8 @@ export class ProfilesLibrary {
       for(const [key,label] of rows){const o=document.createElement('option');o.value=key;o.textContent=label;el.append(o);}}
     if(el.value!==value)el.value=value;
   }
-  #stateName(state) {
-    return this.#m[({assigned:'stateAssigned',unassigned:'stateUnassigned',ambiguous:'stateAmbiguous',pending:'statePending',delivered:'stateDelivered',refused:'stateRefused',offline:'stateOffline',applying:'stateApplying',applied:'stateApplied',current:'stateCurrent',rejected:'stateRejected',rolled_back:'stateRolledBack',unsupported:'stateUnsupported',error:'stateError',unknown:'stateUnknown'})[state]]??state??'—';
-  }
   // The desired state read for the Check panel, only while its session is the current one.
   get #currentDesired() { return this.#desired&&this.#targetOnline()&&this.#desired.readKey===this.#observations.key(this.#target)?this.#desired:null; }
-  #updateStatus(panel) {
-    const observed=this.#currentDesired?.convergence;
-    const status=(panel.entry_id===this.#target&&observed&&(!panel.convergence||sameRef(observed.desired_ref,panel.convergence.desired_ref))?observed:panel.convergence)??{};
-    const observation=this.#observations.of(panel.entry_id,{rows:true});
-    const enrolled=!!status.desired_ref&&!['unassigned','ambiguous'].includes(status.state);
-    // A stale or incomplete receipt cannot mark a newer desired revision applied.
-    let state=status.state==='applied'&&!sameRef(status.desired_ref,status.applied_ref)?'pending':status.state;
-    // Native current is a fresh observation, not a durable managed-application receipt.
-    // A fresh different profile also supersedes an older applied receipt.
-    if(['current','applied'].includes(state)&&observation?.fresh){
-      const active=observation.catalog?.active,phase=observation.catalog?.activation?.state;
-      if(!active)state='unknown';
-      else if(!sameRef(status.desired_ref,active.ref))state='pending';
-      else if(phase!=='active')state=['pending','applying','rejected','rolled_back'].includes(phase)?phase:'unknown';
-    }
-    if(['current','applied'].includes(state)&&(!panel.online||!observation?.fresh))state=panel.online?'unknown':'offline';
-    if(status.error&&['current','applied'].includes(state))state='error';
-    const healthy=enrolled&&['current','applied'].includes(state)&&observation?.fresh
-      &&observation.catalog?.activation?.state==='active'&&sameRef(status.desired_ref,observation.catalog?.active?.ref)&&!status.error;
-    return {status,state:state??'unknown',enrolled,observation,healthy:!!healthy};
-  }
   // The hardware type Use for every acts on comes from the open profile, as draft 9 has it: a supplied profile's
   // own hardware. For a custom profile the owner picks one, and that pick belongs to the profile it was made for.
   // The Check panel never decides it.
@@ -756,54 +694,12 @@ export class ProfilesLibrary {
     }
     if(el.value!==value)el.value=value;
   }
-  // The panel's hardware, as the panel's own catalogue names the supplied profile matching it.
-  #hardwareName(catalog) { return catalog?.profiles?.find(p=>p.origin==='bundled'&&p.matches_this_device===true)?.display_name??''; }
-  // One panel's row: its stored assignment in the menu, and its state only from what the panel reports
-  // (#updateStatus). The two are never merged: a saved choice is not proof of what runs.
-  #panelRow(panel) {
-    const m=this.#m;
-    const {status,state,enrolled,observation,healthy}=this.#updateStatus(panel);
-    const catalog=observation?.catalog;
-    const stored=this.#library.assignments.find(a=>a.scope==='panel'&&a.target===panel.entry_id);
-    // What "no choice for this panel" gives, as Home Assistant's resolver reports it for this panel with any
-    // panel override set aside (panel.default): a shared type default with its own type, or the supplied
-    // automatic profile. Nothing is guessed here; with no resolution the option is plain Automatic.
-    const resolved=panel.default?.state==='assigned'?panel.default:null;
-    const fallback=resolved?this.#library.profile(resolved.key):null;
-    const automatic=fallback&&resolved.scope==='type'?formatFrontendMessage(m.everyType,{profile:fallback.display_name,type:this.#library.typeName(resolved.target)}):fallback?formatFrontendMessage(m.automaticNamed,{profile:fallback.display_name}):m.automatic;
-    const matching=new Set((catalog?.profiles??[]).filter(p=>p.matches_this_device===true).map(p=>p.ref.id));
-    const choices=this.#library.profiles.filter(p=>p.is_head!==false&&(p.source==='custom'||matching.has(p.ref.id)||p.key===stored?.key));
-    const offline=!panel.online;
-    const tone=offline?'wait':healthy?'ok':ATTENTION.has(state)?'bad':enrolled?'wait':'';
-    const chip=offline?m.offlineShort:healthy?m.stateUpToDate:ATTENTION.has(state)?this.#stateName(state):!enrolled&&observation?.fresh&&catalog?.active?m.stateRunning:this.#stateName(state);
-    // What the panel reports it runs, apart from the saved choice; only when the row is not simply up to date.
-    const reported=catalog?.active;
-    const runs=!healthy&&reported?formatFrontendMessage(observation?.fresh&&!offline?m.runsProfile:m.lastRanProfile,{profile:`${reported.display_name??reported.ref.id} · ${String(reported.ref.revision).slice(0,8)}`}):'';
-    // The panel's own reason for a failed update, as the previous tab showed it.
-    const note=[offline?m.updatesOnReconnect:SEND_AGAIN.has(state)?m.keptLastWorking:'',healthy?'':status.error,runs].filter(Boolean).join(' · ');
-    return {entry:panel.entry_id,title:panel.title,hardware:this.#hardwareName(catalog),automatic,value:stored?.key??'',
-      choices:choices.map(p=>[p.key,`${p.display_name}${p.source==='stock'?` · ${m.stock}`:''}`]),tone,chip,note,again:SEND_AGAIN.has(state)&&!offline&&(SEND_AGAIN.has(status.state)||this.#observations.of(panel.entry_id).fresh)};
-  }
   #renderPanels(blocked) {
     const m=this.#m;
-    const rows=this.#library.panels.map(panel=>this.#panelRow(panel));
-    const built=keyedRows(this.#$('panels'),rows,row=>row.entry,row=>JSON.stringify(row),row=>{
-      // frow lends the row the shared field-row menu style; .pr-prow sets its grid.
-      const el=document.createElement('div');el.className='frow pr-prow';
-      const name=document.createElement('span');name.className='pr-pname';name.textContent=row.title;
-      if(row.hardware){const hw=document.createElement('small');hw.textContent=row.hardware;name.append(hw);}
-      const choice=document.createElement('span');choice.className='pr-pchoice';
-      const menu=document.createElement('select');menu.dataset.entry=row.entry;menu.setAttribute('aria-label',formatFrontendMessage(m.profileFor,{panel:row.title}));
-      choice.append(menu);
-      const state=document.createElement('span');state.className='pr-pstate';
-      if(row.again){const again=document.createElement('button');again.type='button';again.className='pbtn';again.dataset.entry=row.entry;again.textContent=m.sendAgain;state.append(again);el.again=again;}
-      const words=document.createElement('span');
-      const chip=document.createElement('span');chip.className=`pr-chip${row.tone?` ${row.tone}`:''}`;chip.textContent=row.chip;words.append(chip);
-      if(row.note){const note=document.createElement('small');note.textContent=row.note;words.append(note);}
-      state.append(words);
-      el.append(name,choice,state);el.menu=menu;
-      return el;
-    });
+    const observed=this.#currentDesired?.convergence;
+    const rows=this.#library.panels.map(panel=>panelRowFacts(panel,{library:this.#library,observations:this.#observations,
+      observed:panel.entry_id===this.#target?observed:null,messages:m}));
+    const built=keyedRows(this.#$('panels'),rows,row=>row.entry,row=>JSON.stringify(row),row=>panelRow(row,m));
     // Menus are filled after keyedRows, so a row whose text did not change keeps its open menu and value.
     for(const [index,row] of rows.entries()){
       const menu=built[index].menu;
@@ -827,47 +723,18 @@ export class ProfilesLibrary {
     const observation=this.#observations.of(this.#target);
     const catalog=observation.catalog;
     const fresh=!!panel?.online&&observation.fresh;
-    const rows=installedRows(catalog);
-    const pinned=catalog?.selection?.mode==='pinned';
     const evidence=this.#matchedRules;
     const rules=fresh&&evidence?.at===this.#observations.session(this.#target)&&Number.isInteger(evidence.revision)
       &&evidence.revision===catalog.catalog_revision?evidence.rules:null;
-    const items=!panel?[]:rows.map(row=>{
-      // Any kept revision counts as in the library; only a current one can be assigned.
-      const kept=this.#library.profiles.some(p=>sameRef(p.ref,row.ref));
-      const inLibrary=this.#library.profiles.find(p=>p.is_head!==false&&p.source===(row.origin==='bundled'?'stock':'custom')&&sameRef(p.ref,row.ref));
-      return {ref:row.ref,name:row.display_name??row.ref.id,running:row.active===true,switching:row.selected===true&&row.active!==true,fresh,
-        origin:row.origin==='bundled'?m.stock:m.custom,bundled:row.origin==='bundled',
-        matchedRule:matchedRuleLine(row.origin==='bundled'?rules?.get(matchRefKey(row.ref)):null,m),
-        why:row.active===true?(pinned?m.rowPinned:m.rowAuto):row.selected===true?m.rowSelected:m.rowMatches,
-        capture:row.origin!=='bundled'&&!kept,use:row.active!==true&&row.selected!==true&&!!inLibrary};
-    });
+    const items=panel?installedFacts(catalog,{library:this.#library,fresh,rules,messages:m}):[];
     const empty=!panel?m.choosePanel:!panel.online?formatFrontendMessage(m.installedOffline,{panel:panel.title}):!catalog?formatFrontendMessage(m.installedReading,{panel:panel.title}):m.installedNone;
-    const installed=keyedRows(this.#$('installed'),items.length?items:[{empty}],item=>item.empty??refKey(item.ref),item=>JSON.stringify(item),item=>this.#installedRow(item));
+    const installed=keyedRows(this.#$('installed'),items.length?items:[{empty}],item=>item.empty??refKey(item.ref),item=>JSON.stringify(item),item=>installedRow(item,m));
     for(const button of installed.map(row=>row.button).filter(Boolean))setDisabled(button,blocked||!this.#library.writable||!fresh||this.#dirty&&button.dataset.action==='capture');
     // Facts belong to the session they were read in; a newer session shows none until it answers.
     const hw=this.#hardwareAt===this.#observations.session(this.#target)?this.#hardware:null;
     const facts=hw&&(hw.product_version||hw.model||hw.device)?formatFrontendMessage(m.panelFacts,{product:hw.product_version??'—',model:hw.model??'—',device:hw.device??'—'}):'';
     setText(this.#$('facts'),facts);setHidden(this.#$('facts'),!facts);
   }
-  #installedRow(item) {
-    const m=this.#m;
-      if(item.empty){const p=document.createElement('p');p.className='profile-empty';p.textContent=item.empty;return p;}
-      const el=document.createElement('div');el.className='pr-irow';
-      const name=document.createElement('span');name.className='pr-iname';name.textContent=item.name;
-      if(item.running||item.switching){const chip=document.createElement('span');chip.className='pr-chip run';chip.textContent=item.fresh?(item.running?m.chipRunning:m.chipSwitching):(item.running?m.chipLastRunning:m.chipLastSwitching);name.append(' ',chip);}
-      const why=document.createElement('small');why.textContent=`${item.origin} · ${item.why}`;
-      el.append(name,why);
-      if(item.matchedRule){
-        const matched=document.createElement('small');matched.textContent=item.matchedRule;el.append(matched);
-      }
-      if(item.capture||item.use){
-        const button=document.createElement('button');button.type='button';button.className='pbtn';
-        button.dataset.ref=JSON.stringify(item.ref);button.dataset.origin=item.bundled?'bundled':'imported';button.dataset.action=item.capture?'capture':'use';
-        button.textContent=item.capture?m.copyToLibrary:m.useThis;el.append(button);el.button=button;
-      }
-      return el;
-      }
   // A Check result describes the panel as it was read when it ran (#checkedKey). Once the panel's session or
   // catalogue moves on, the result, a reply still on its way and its status are dropped together.
   #dropStaleCheck() {
