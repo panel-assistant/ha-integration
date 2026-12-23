@@ -73,6 +73,7 @@ from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
 )
+from homeassistant.helpers.json import json_bytes
 from homeassistant.helpers.recorder import DATA_INSTANCE, get_instance
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
@@ -95,6 +96,7 @@ from .transport_protocol import (
     ERR_INVALID_VALUE,
     ERR_PANEL_UNAVAILABLE,
     ERR_SESSION_UNKNOWN,
+    MAX_PANEL_FRAME_BYTES,
     OUTCOME_APPLIED,
 )
 from .transport_sessions import (
@@ -854,14 +856,21 @@ class PresenceSources:
         if not await _async_recorder_ready(self._hass):
             raise HomeAssistantError("history_unavailable")
 
-        def job() -> tuple[dict[str, list[tuple[int, str]]], int, float]:
+        def job() -> tuple[dict[str, Any], int, float]:
             began = time.monotonic()
             changes = _changes(self._hass, entity_ids, start, end)
             rows = sum(len(rows) for rows in changes.values())
             out = {
-                entity_id: pe.transitions(rows, start)
-                for entity_id, rows in changes.items()
+                "start": start,
+                "end": end,
+                "transitions": {
+                    entity_id: pe.transitions(rows, start)
+                    for entity_id, rows in changes.items()
+                },
             }
+            # 1 KiB is ample for the message around the result.
+            if len(json_bytes(out)) > MAX_PANEL_FRAME_BYTES - 1024:
+                raise _HistoryLimitError
             return out, rows, time.monotonic() - began
 
         try:
@@ -874,14 +883,7 @@ class PresenceSources:
             raise HomeAssistantError("history_unavailable") from err
         self._account(len(entity_ids), rows, seconds)
         self.stats.history_reads += 1
-        return {
-            "start": start,
-            "end": end,
-            "transitions": {
-                entity_id: [[at, value] for at, value in changes]
-                for entity_id, changes in found.items()
-            },
-        }
+        return found
 
     # -- lifetime ------------------------------------------------------------
 

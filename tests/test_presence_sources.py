@@ -409,6 +409,41 @@ async def test_a_panel_sees_only_what_its_account_may_read(
     assert list(history["result"]["transitions"]) == [HELPER]
 
 
+async def test_history_larger_than_a_panel_frame_is_refused_not_sent(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    """A reply over 2 MiB would end the panel's session instead of answering it."""
+    await _kitchen(hass, freezer, hass_admin_user.id)
+    panel = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+    end = int(dt_util.utcnow().timestamp() * 1000)
+    start = end - 48 * 3_600_000
+
+    async def read(count: int) -> dict[str, Any]:
+        changes = [
+            (start + at * 1000, "on" if at % 2 else "unavailable")
+            for at in range(count)
+        ]
+        with patch.object(ps, "_changes", return_value={MOTION: changes}):
+            return await _read(
+                panel,
+                kind="presence_history",
+                entity_ids=[MOTION],
+                start=start,
+                end=end,
+            )
+
+    fits = await read(80_000)
+    refused = await read(90_000)
+
+    assert len(fits["result"]["transitions"][MOTION]) == 80_000
+    assert refused["error"]["code"] == "history_limit"
+
+
 async def test_chosen_sources_name_the_missing_and_restate_mid_session(
     recorder_mock: Any,
     hass: HomeAssistant,
