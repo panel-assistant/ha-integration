@@ -861,6 +861,31 @@ test('a report can retry a failed send, and a stale preview must be reopened', a
   assert.equal($('#report-dialog').open, false);
 });
 
+test('Escape waits for a report being sent, and a panel that leaves takes its report with it', async () => {
+  const hass = fakeHass({ panels: [row('one', 'unreachable'), row('two', 'unreachable')] });
+  hass.handlers['panel_assistant/sidebar_report'] = () => ({ token: 'reviewed', report: 'Report' });
+  let complete;
+  hass.handlers['panel_assistant/sidebar_report/send'] = () => new Promise(resolve => { complete = resolve; });
+  const { $ } = await mount(hass);
+  let prevented = 0;
+  const escape = () => $('#report-dialog').fire('cancel', { preventDefault() { prevented++; } });
+  $('#open-report').fire('click'); await tick();
+  $('#send-report').fire('click');
+  escape();
+  assert.equal(prevented, 1, 'the browser does not close the dialog itself');
+  assert.equal($('#report-dialog').open, true, 'the reference is still to come');
+  await hass.push([row('two', 'unreachable')]);
+  assert.equal($('#report-dialog').open, false);
+  $('#panels').fire('change', { target: { value: 'two' } }); await tick();
+  $('#open-report').fire('click'); await tick();
+  assert.equal($('#report-dialog').open, true);
+  complete({ reference: 'PA-123456' }); await tick();
+  assert.equal($('#report-reference').value, '', "the first panel's reference stays off the second panel's report");
+  assert.equal($('#send-report').hidden, false);
+  escape();
+  assert.equal($('#report-dialog').open, false);
+});
+
 test('page failures show Pickles, a real diagnostic and a next step; recovery clears them', async () => {
   for (const [state, diagnostic, next] of [
     ['unreachable', 'unreachableBody', 'unreachableNext'],

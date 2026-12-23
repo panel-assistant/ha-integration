@@ -6,6 +6,7 @@ import { UPDATE_CSS, UPDATE_MARKUP, UpdateIndicator } from './update-indicator.m
 import { AllPanels, ALL, ALL_TABS, ALL_PANELS_CSS, ALL_PANELS_MARKUP, DEFAULT_ALL_TAB, allTabPath } from './all-panels.mjs';
 import { feedbackCss, feedbackMarkup, setupFeedback } from './feedback.mjs';
 import { panelPath } from './overview.mjs';
+import { ReportDialog, REPORT_CSS, REPORT_MARKUP } from './report-dialog.mjs';
 // The Panel Assistant sidebar: a top menu owned by the integration above a
 // sandboxed frame of the selected panel's own interface, served by Home
 // Assistant from the panel's session. The frame's requests reach the panel
@@ -165,9 +166,9 @@ export class PanelAssistantSidebar extends HTMLElement {
   #list = null;
   #connectionAge = null;
   #feedback;
-  #report = null;
+  #report;
   #feedbackDismissed;
-  #onDisconnected = () => this.#closeReport();
+  #onDisconnected = () => this.#report.close();
   // A panel that never serves a page must not erase the tab carried by the picker.
   #servedPage;
   // All panels: the tab shown and its view (all-panels.mjs).
@@ -279,16 +280,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       ${feedbackCss}
       #setup-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:8px 12px;max-height:40%;overflow:auto;color:var(--text)}
       #setup-feedback h2{margin:0;margin-inline-end:auto}
-      #report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}
-      #report-dialog::backdrop{background:#0008}
-      #report-dialog h2{margin:0}
-      #report-dialog textarea,#report-dialog input{box-sizing:border-box;width:100%;margin:8px 0;font:inherit;color:inherit;background:var(--primary-background-color)}
-      #report-dialog textarea{resize:vertical}
-      #report-dialog label{display:block}
-      .report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-      .report-button{font:inherit;padding:8px 12px;border:1px solid var(--divider-color);border-radius:6px;color:inherit;background:var(--primary-background-color)}
-      .report-button:not(:disabled){cursor:pointer}
-      .report-button:disabled{opacity:.6}
+      ${REPORT_CSS}
       #connection-details h2{font-size:1rem;margin:0 0 6px}
       #connection-details ul{margin:0;padding-inline-start:1.35em;line-height:1.5}
       #pickles{width:180px;max-width:100%;height:180px;object-fit:contain;flex-shrink:0;align-self:center}
@@ -350,26 +342,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       <button id="setup-dismiss" type="button" class="linkbtn" data-message="setupDismiss"></button>
     </section>
     <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>
-      <dialog id="report-dialog" aria-labelledby="report-title" aria-describedby="report-disclosure">
-        <h2 id="report-title" data-message="reportOpen"></h2>
-        <p id="report-disclosure" data-message="reportDisclosure"></p>
-        <div id="report-preview" hidden>
-          <label for="report-text" data-message="reportPreview"></label>
-          <textarea id="report-text" readonly rows="6"></textarea>
-          <button id="copy-report" type="button" class="report-button" data-message="reportCopy"></button>
-        </div>
-        <p id="report-status" role="status"></p>
-        <div id="report-result" hidden>
-          <label for="report-reference" data-message="reportReference"></label>
-          <input id="report-reference" type="text" readonly>
-          <button id="copy-reference" type="button" class="report-button" data-message="reportCopyReference"></button>
-        </div>
-        <p id="report-copy-status" role="status"></p>
-        <div class="report-actions">
-          <button id="close-report" type="button" class="report-button" data-message="reportClose" autofocus></button>
-          <button id="send-report" type="button" class="report-button" data-message="reportSend" disabled></button>
-        </div>
-      </dialog>`;
+      ${REPORT_MARKUP}`;
     // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node sync-widgets.mjs <android checkout> <commit>
     const root = this.shadowRoot;
     this.#feedback = setupFeedback(root, this, () => this.#messages);
@@ -396,14 +369,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       action.addEventListener('click', () => this.#dismissFeedback());
       action.addEventListener('auxclick', event => { if (event.button === 1) this.#dismissFeedback(); });
     }
-    root.querySelector('#open-report').addEventListener('click', () => this.#openReport());
-    root.querySelector('#close-report').addEventListener('click', () => this.#closeReport());
-    root.querySelector('#send-report').addEventListener('click', () => this.#sendReport());
-    root.querySelector('#copy-report').addEventListener('click', () => this.#copyReportField('#report-text'));
-    root.querySelector('#copy-reference').addEventListener('click', () => this.#copyReportField('#report-reference'));
-    root.querySelector('#report-dialog').addEventListener('cancel', event => {
-      event.preventDefault();
-      if (this.#report?.status !== 'reportSending') this.#closeReport();
+    this.#report = new ReportDialog(root, {
+      hass: () => this.#hass, messages: () => this.#messages, entry: () => this.isConnected ? this.#selected : null,
     });
     const menu = root.querySelector('#menu');
     menu.setAttribute('aria-label', this.#messages.menu);
@@ -515,7 +482,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     const previous = this.#route?.path;
     this.#route = value;
     if (previous === value?.path) return;
-    this.#closeReport();
+    this.#report.close();
     const target = routeTarget(value?.path);
     if (target.entryId === ALL || !target.entryId) {
       this.#deepLink = null;
@@ -619,7 +586,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   disconnectedCallback() {
     window.removeEventListener('message', this.#onMessage);
     this.#feedback.reset();
-    this.#closeReport();
+    this.#report.close();
     this.#update.close();
     clearTimeout(this.#connectionAge);
     clearTimeout(this.#retry);
@@ -640,7 +607,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   }
   #restart() {
     this.#feedback.reset();
-    this.#closeReport();
+    this.#report.close();
     this.#detach();
     this.#endSession();
     this.#endList(true);
@@ -1077,106 +1044,6 @@ export class PanelAssistantSidebar extends HTMLElement {
       .catch(() => { /* Retry from local storage on the next visit. */ });
   }
 
-  async #openReport() {
-    const root = this.shadowRoot;
-    if (!this.isConnected || this.#report || root.querySelector('#open-report').hidden || !this.#selected) return;
-    const report = { entryId: this.#selected, status: 'reportLoading' };
-    this.#report = report;
-    this.#renderReport();
-    root.querySelector('#report-dialog').showModal();
-    try {
-      const reply = await this.#hass.callWS({ type: 'panel_assistant/sidebar_report', entry_id: report.entryId });
-      if (this.#report !== report) return;
-      if (typeof reply?.token !== 'string' || !reply.token || typeof reply?.report !== 'string' || !reply.report) {
-        throw new Error('Invalid report preview');
-      }
-      report.token = reply.token;
-      report.text = reply.report;
-      report.status = '';
-    } catch (error) {
-      if (this.#report !== report) return;
-      report.status = ['stale_report', 'not_available'].includes(error?.code) ? 'reportRefresh' : 'reportLoadFailed';
-    }
-    this.#renderReport();
-  }
-
-  async #sendReport() {
-    const report = this.#report;
-    if (!report?.token || report.status === 'reportSending') return;
-    report.status = 'reportSending';
-    report.copyStatus = '';
-    this.#renderReport();
-    try {
-      const reply = await this.#hass.callWS({
-        type: 'panel_assistant/sidebar_report/send', entry_id: report.entryId, token: report.token,
-      });
-      if (this.#report !== report) return;
-      if (!/^PA-[1-9][0-9]{5}$/.test(reply?.reference)) throw new Error('Invalid report reference');
-      report.reference = reply.reference;
-      report.token = null;
-      report.status = 'reportSent';
-    } catch (error) {
-      if (this.#report !== report) return;
-      if (['stale_report', 'not_available'].includes(error?.code)) {
-        report.token = null;
-        report.status = 'reportRefresh';
-      } else {
-        report.status = 'reportSendFailed';
-      }
-    }
-    this.#renderReport();
-    if (report.reference) this.shadowRoot.querySelector('#report-reference').focus();
-  }
-
-  async #copyReportField(selector) {
-    const report = this.#report;
-    const field = this.shadowRoot.querySelector(selector);
-    if (!report || !field.value) return;
-    try {
-      await navigator.clipboard.writeText(field.value);
-      if (this.#report !== report) return;
-      report.copyStatus = 'reportCopied';
-    } catch {
-      if (this.#report !== report) return;
-      field.focus();
-      field.select();
-      report.copyStatus = 'reportSelected';
-    }
-    this.#renderReport();
-  }
-
-  #closeReport() {
-    if (!this.#report) return;
-    this.#report = null;
-    const root = this.shadowRoot;
-    root.querySelector('#report-dialog').close();
-    root.querySelector('#report-text').value = '';
-    root.querySelector('#report-reference').value = '';
-  }
-
-  #renderReport() {
-    const report = this.#report;
-    if (!report) return;
-    const root = this.shadowRoot;
-    const messages = this.#messages;
-    const sending = report.status === 'reportSending';
-    const preview = root.querySelector('#report-text');
-    if (preview.value !== (report.text ?? '')) preview.value = report.text ?? '';
-    const reference = root.querySelector('#report-reference');
-    if (reference.value !== (report.reference ?? '')) reference.value = report.reference ?? '';
-    root.querySelector('#report-preview').hidden = !report.text;
-    root.querySelector('#report-result').hidden = !report.reference;
-    const status = root.querySelector('#report-status');
-    const copyStatus = root.querySelector('#report-copy-status');
-    const statusText = messages[report.status] ?? '';
-    const copyText = messages[report.copyStatus] ?? '';
-    if (status.textContent !== statusText) status.textContent = statusText;
-    if (copyStatus.textContent !== copyText) copyStatus.textContent = copyText;
-    root.querySelector('#close-report').disabled = sending;
-    root.querySelector('#send-report').disabled = sending || !report.token;
-    root.querySelector('#send-report').hidden = Boolean(report.reference);
-  }
-
   #render() {
     const root = this.shadowRoot;
     const language = this.#hass?.language;
@@ -1253,8 +1120,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       (key === 'failed' && session?.code === 'panel_unavailable');
     this.#showConnectionDetails(showEvidence ? panel?.connection : undefined, messages, language);
     root.querySelector('#open-report').hidden = !showEvidence || !panel;
-    if (this.#report && this.#report.entryId !== panel?.entry_id) this.#closeReport();
-    this.#renderReport();
+    this.#report.render(panel?.entry_id);
 
     root.querySelector('#failure-status').textContent = failure ? status.textContent : '';
     root.querySelector('#next-step').textContent = failure ? this.#messages[{ unreachableBody: 'unreachableNext', notLoadedBody: 'notLoadedNext', failed: 'failedNext', closed: 'closedNext' }[key]] : '';
