@@ -1,7 +1,7 @@
-import { ProfilesLibrary, PROFILES_MARKUP } from './profiles-library.mjs';
+import { ProfilesLibrary, PROFILES_CSS, PROFILES_MARKUP } from './profiles-library.mjs';
 import { frontendMessages } from './frontend-localization.mjs';
-import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
-import { PanelBackups, BACKUPS_MARKUP } from './panel-backups.mjs';
+import { EntityFilter, ENTITY_FILTER_CSS, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
+import { PanelBackups, BACKUPS_CSS, BACKUPS_MARKUP } from './panel-backups.mjs';
 import { PanelOverview, OVERVIEW_CSS, OVERVIEW_MARKUP } from './overview.mjs';
 import { alignCardColumns } from './card-column-alignment.mjs';
 import { setAttr, setHidden, setText } from './dom-update.mjs';
@@ -38,115 +38,9 @@ export const ALL_PANELS_CSS = `
   .all button{min-width:0;min-height:0}
   .all select{min-height:0;flex:initial}
 
-  .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
-  /* Backups: a backup card reads well from about 300 px, so the wall uses narrower tracks than the shared
-     400 px card grid and a laptop shows three across (four or five on a wide window). A grid, not a column
-     wall: Safari's column balancing poured every card into the first column while the others stood empty,
-     on and off as the cards changed (seen 2026-12-11), and a grid's track count follows only its width. */
-  .all #pb-panels{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
-  /* Findings: a set's explanation reads like the card's own notes, not the dimmer disclosure text. */
-  .all .finding-set>p.note{color:var(--ok-dim);font-size:.82rem;line-height:normal}
-  /* Check, Send, Panel tools and Recovery: one row of four when four fit, else two by two, else one column.
-     Four fit from 1610 px: the Check card's panel menu and button need 389 px on one line (355 px measured in
-     WebKit, plus 34 px of card padding and border), and four cards take three 18 px gaps. */
-  .all #all-profiles{container:prtab/inline-size}
-  .all .pr-steps{grid-template-columns:minmax(0,1fr)}
-  @container prtab (min-width:618px){.all .pr-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @container prtab (min-width:1610px){.all .pr-steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
-  /* Profiles tab (2026-11 redesign): the order of work runs down the page. A numbered step sits before
-     its card title; the four cards after the editor share rows as width allows and stack on a phone. */
-  .all #all-profiles>.card,.all #all-profiles>.pr-warning{margin:0 0 18px}
-  .all .pr-step::before{content:attr(data-step)}
-  .all .pr-step{display:inline-grid;place-items:center;width:1.35em;height:1.35em;margin-right:6px;border-radius:50%;background:var(--primary);color:var(--primary-text);font-size:.78em;letter-spacing:0;vertical-align:.1em}
-  .all .pr-warning{background:var(--setup-bg);color:var(--setup-fg);border-radius:10px;padding:10px 14px}
-  .all .pr-quiet{color:var(--dim);font-size:.82rem;margin:4px 0}
-  .all #pr-panels-section>summary .pill{font-weight:400;text-transform:none;letter-spacing:0}
-  .all .pr-attention{color:var(--fg-warn);font-weight:600}
-  /* A menu and the button beside it share the label's text baseline, not the row's centre line. */
-  .all #all-profiles .frow-field>.fctl{align-items:baseline}
-  /* Your panels: one grid per row, with the same column widths in every row so the menus line up. */
-  .all .pr-prow{display:grid;grid-template-columns:minmax(9em,1fr) minmax(14em,1.6fr) 19em;gap:4px 16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--config-divider)}
-  .all .pr-prow-head{border-top:0;padding:0 0 4px;margin-top:10px;font-size:.75rem;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
-  .all .pr-prow-head>:last-child,.all .pr-pstate{justify-self:end;text-align:right}
-  .all .pr-pname{font-weight:600;min-width:0;overflow-wrap:anywhere}
-  .all .pr-pname small{display:block;font-weight:400;color:var(--dim);font-size:.78rem}
-  .all .pr-pchoice{min-width:0}
-  .all .pr-pchoice select{max-width:100%}
-  .all .pr-pstate{display:flex;gap:10px;align-items:center;justify-content:flex-end}
-  .all .pr-pstate small{display:block;color:var(--dim);font-size:.75rem;margin-top:2px}
-  .all .pr-chip{display:inline-block;font-size:.72rem;line-height:1.3;padding:1px 7px;border-radius:10px;border:1px solid var(--border-strong);color:var(--text-soft);white-space:nowrap}
-  .all .pr-chip.ok{color:var(--fg-ok);border-color:currentColor}
-  .all .pr-chip.wait{color:var(--fg-warn);border-color:currentColor}
-  .all .pr-chip.bad{color:var(--fg-bad);border-color:currentColor}
-  .all .pr-chip.run{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}
-  /* Viewport queries, not a container: a container would hold the full-window editor inside it. */
-  @media (max-width:760px){
-    .all .pr-prow{grid-template-columns:minmax(0,1fr) fit-content(60%)}
-    .all .pr-prow-head{display:none}
-    .all .pr-pchoice{grid-column:1 / -1;grid-row:2}
-    .all .pr-pchoice select{width:100%;min-width:0}
-    .all .pr-pstate{min-width:0;overflow-wrap:anywhere}
-    .all .pr-pstate .pr-chip{white-space:normal}
-  }
-  /* Edit: the editor keeps the height its bar was dragged to; over the whole window it fills it. */
-  .all .pr-editor-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:.82rem;color:var(--dim)}
-  .all .pr-editor-frame{border:1px solid var(--border);border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden}
-  .all .pr-editor-frame .profile-editor,.all .pr-editor-frame .profile-source-fallback{height:100%;min-height:0}
-  .all .pr-grip{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.72rem;color:var(--dim);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:4px 0 5px;cursor:ns-resize;user-select:none;touch-action:none;background:var(--input-bg)}
-  .all .pr-grip-bar{width:40px;height:4px;border-radius:2px;background:var(--border-strong)}
-  .all .pr-grip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .all .pr-edit-foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between;margin-top:10px}
-  .all .pr-edit-foot .note{margin:0}
-  .all .pr-full{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
-  .all .pr-full[hidden]{display:none}
-  .all .pr-full:focus{outline:none}
-  .all .pr-full-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
-  .all .pr-full-bar b{margin-right:auto}
-  .all .pr-full-home{min-height:0;min-width:0}
-  .all .pr-editor-frame.pr-editor-full{height:100%!important;border-bottom:1px solid var(--border);border-radius:8px}
-  /* Check: problems, then the changes against what the panel runs. */
-  .all .pr-result{display:grid;gap:10px}
-  /* Send: buttons and their descriptions top-aligned, descriptions sharing one left edge. */
-  .all .pr-send{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);column-gap:14px;align-items:start}
-  .all .pr-send .pbtn{white-space:normal;height:auto;min-height:32px;text-align:left}
-  /* The type menu takes a line of its own under its button and help, across the card, so a long type name is not cut. */
-  .all .pr-send-row>.pr-type-pick{grid-column:1/-1;border-top:0;padding-top:0}
-  /* A menu sizes itself to its longest choice; at 100% of its cell it takes the column's width instead of setting it. */
-  .all .pr-type-pick select{width:100%;min-width:0}
-  .all .pr-send-row{display:contents}
-  .all .pr-send-row>*{padding:10px 0;border-top:1px solid var(--config-divider)}
-  .all .pr-send-row:first-child>*{border-top:0;padding-top:0}
-  .all .pr-send-row p{margin:0;font-size:.85rem;color:var(--text-soft);line-height:1.4}
-  @media (max-width:560px){.all .pr-send{grid-template-columns:minmax(0,1fr)}.all .pr-send-row>p{border-top:0;padding-top:0}}
-  /* Panel tools: one line per listed profile, its own button at the end. */
-  .all .pr-irow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--config-divider)}
-  .all .pr-irow:first-child{border-top:0}
-  .all .pr-iname{font-weight:600}
-  .all .pr-irow small{grid-column:1;color:var(--dim);font-size:.78rem;overflow-wrap:anywhere}
-  .all .pr-irow>.pbtn{grid-column:2;grid-row:1 / span 2}
-  /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
-     figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
-  @container entitytable (width > 710px){.all .entity-table .col-access{width:120px}.all .entity-table .col-rate{width:140px}.all .entity-table .col-reason{width:175px}.all .entity-table td.col-reason{white-space:normal}}
-  .all .entity-table .entity-name{display:block;overflow:hidden;text-overflow:ellipsis}
-  /* The shared table drops its Last read column at 1126 px and below; the same fact then sits under the id. */
-  .all .entity-table .entity-last{display:none;margin-top:2px;color:var(--dim);font-size:.8em;overflow:hidden;text-overflow:ellipsis}
-  @container entitytable (width <= 1126px){.all .entity-table .entity-last{display:block}}
-  .all #ef-about-label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-  /* While the Entity filter is shown its scroller keeps the scrollbar's gutter whether or not the page overflows,
-     so the emptied entity card has the width its remembered height was measured at (card-size-memory.mjs) and the
-     page does not widen and narrow as the entities are drawn. Overlay scrollbars take no gutter either way. */
-  .all:has(>#all-entities:not([hidden])){scrollbar-gutter:stable}
-  @media (max-width:600px){
-    .all #ef-add,.all #ef-retired-load,.all #ef-clear-observed{white-space:normal;overflow-wrap:anywhere}
-    .all #ef-add{height:auto;min-height:32px}
-    /* On a phone the reloaded message takes two lines where Loading takes one; both get two, so the entity
-       card below does not move down when the data lands. */
-    .all #all-entities .profile-toolbar-status{min-height:2lh}
-  }
-  /* A dormant exclusion's explanation and its button are read in full, never clipped to the cell. */
-  .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}
-  .all .entity-table td.col-override{white-space:normal}
-  .all .entity-table td.col-override .pbtn{margin-top:6px;white-space:normal}
+  ${PROFILES_CSS}
+  ${BACKUPS_CSS}
+  ${ENTITY_FILTER_CSS}
   /* The Configure page's Descriptions switch and its rule, from the app's info.css (not yet in a shared
      component region): with it off, each row's .fsum description is hidden. */
   .all .cfg-tools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 14px}

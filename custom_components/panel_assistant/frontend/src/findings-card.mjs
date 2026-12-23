@@ -8,6 +8,9 @@ import { canAccept, findingIdentity, findingSetsOf, integer } from './entity-fil
 // The cards an open finding set shows at once; the server's CARDS_PAGE.
 const FINDING_CARDS = 50;
 
+export const FINDINGS_CSS = `/* Findings: a set's explanation reads like the card's own notes, not the dimmer disclosure text. */
+  .all .finding-set>p.note{color:var(--ok-dim);font-size:.82rem;line-height:normal}`;
+
 export const FINDINGS_MARKUP = `<details class="card" id="ef-findings-card"><summary><span id="ef-findings-title"></span><span class="pill" id="ef-findings-count"></span></summary>
     <p id="ef-findings-help" class="note note-measure"></p>
     <p id="ef-findings-learned" class="note note-measure"></p>

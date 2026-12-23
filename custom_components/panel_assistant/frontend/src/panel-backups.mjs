@@ -22,6 +22,12 @@ const RETAINED_REASONS = new Map([
   ['central-recovery-unavailable', 'reclaimCentralUnavailable'], ['transfer-failed', 'reclaimTransferFailed'],
 ]);
 
+export const BACKUPS_CSS = `/* Backups: a backup card reads well from about 300 px, so the wall uses narrower tracks than the shared
+     400 px card grid and a laptop shows three across (four or five on a wide window). A grid, not a column
+     wall: Safari's column balancing poured every card into the first column while the others stood empty,
+     on and off as the cards changed (seen 2026-12-11), and a grid's track count follows only its width. */
+  .all #pb-panels{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}`;
+
 export const BACKUPS_MARKUP = `<div id="all-backups" hidden>
   <p id="pb-intro" class="note note-measure"></p>
   <p id="pb-status" class="muted" role="status" aria-live="polite" hidden></p>

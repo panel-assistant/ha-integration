@@ -7,7 +7,7 @@ import {
 } from './entity-filter-checks.mjs';
 import { documentFacts, FACT_IDS } from './entity-filter-facts.mjs';
 import { entityRow, MODES, rowSignature, updateRow } from './entity-filter-row.mjs';
-import { FindingsCard, FINDINGS_MARKUP, FINDINGS_TEXT } from './findings-card.mjs';
+import { FindingsCard, FINDINGS_CSS, FINDINGS_MARKUP, FINDINGS_TEXT } from './findings-card.mjs';
 import { factLine, node } from './dom-build.mjs';
 
 const PREFIX = 'panel_assistant/entity_filter/document/';
@@ -27,6 +27,31 @@ const ERRORS = {
   inactive_exclusion_not_found: 'inactiveChanged', inactive_confirmation_required: 'inactiveConfirmationRequired',
   analysis_unavailable: 'unavailable', storage_error: 'storageError', unauthorized: 'unauthorized',
 };
+
+export const ENTITY_FILTER_CSS = `${FINDINGS_CSS}
+  /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
+     figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
+  @container entitytable (width > 710px){.all .entity-table .col-access{width:120px}.all .entity-table .col-rate{width:140px}.all .entity-table .col-reason{width:175px}.all .entity-table td.col-reason{white-space:normal}}
+  .all .entity-table .entity-name{display:block;overflow:hidden;text-overflow:ellipsis}
+  /* The shared table drops its Last read column at 1126 px and below; the same fact then sits under the id. */
+  .all .entity-table .entity-last{display:none;margin-top:2px;color:var(--dim);font-size:.8em;overflow:hidden;text-overflow:ellipsis}
+  @container entitytable (width <= 1126px){.all .entity-table .entity-last{display:block}}
+  .all #ef-about-label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  /* While the Entity filter is shown its scroller keeps the scrollbar's gutter whether or not the page overflows,
+     so the emptied entity card has the width its remembered height was measured at (card-size-memory.mjs) and the
+     page does not widen and narrow as the entities are drawn. Overlay scrollbars take no gutter either way. */
+  .all:has(>#all-entities:not([hidden])){scrollbar-gutter:stable}
+  @media (max-width:600px){
+    .all #ef-add,.all #ef-retired-load,.all #ef-clear-observed{white-space:normal;overflow-wrap:anywhere}
+    .all #ef-add{height:auto;min-height:32px}
+    /* On a phone the reloaded message takes two lines where Loading takes one; both get two, so the entity
+       card below does not move down when the data lands. */
+    .all #all-entities .profile-toolbar-status{min-height:2lh}
+  }
+  /* A dormant exclusion's explanation and its button are read in full, never clipped to the cell. */
+  .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}
+  .all .entity-table td.col-override{white-space:normal}
+  .all .entity-table td.col-override .pbtn{margin-top:6px;white-space:normal}`;
 
 // The dashboard every section depends on comes first, then the entity list; the longer explanation and
 // diagnostic sections are folded away in a card grid below it. The entity card is drawn from the first paint,
