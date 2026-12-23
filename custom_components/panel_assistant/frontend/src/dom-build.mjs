@@ -1,4 +1,4 @@
-// Element builders the All panels cards share, and the help popover their info buttons open. Text is only ever
+// Element builders the All panels pages share, and the help popover their info buttons open. Text is only ever
 // assigned as text, never markup.
 import { setAttr } from './dom-update.mjs';
 
@@ -7,6 +7,28 @@ export function element(tag, attributes = {}, text = null) {
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
   if (text !== null) node.textContent = text;
   return node;
+}
+
+// The Entity filter page's builder: most of its nodes are a text and a class.
+export function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.setAttribute('class', className);
+  return element;
+}
+
+// A line of facts: each "·"-separated fact stays whole and carries its separator in front, so a wrapped
+// line neither starts nor ends with a separator (the shared .fact-line rules clip a line's first one).
+export function factLine(text) {
+  const line = node('small', undefined, 'fact-line');
+  const run = node('span', undefined, 'fact-run');
+  for (const part of String(text ?? '').split(' · ')) {
+    const fact = node('span', undefined, 'fact');
+    fact.append(node('span', '·', 'fact-sep'), node('span', part));
+    run.append(fact);
+  }
+  line.append(run);
+  return line;
 }
 
 export function option(value, text) {
