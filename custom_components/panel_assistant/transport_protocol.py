@@ -235,6 +235,8 @@ MAX_UNIT_LENGTH: Final = 16
 MAX_URL_LENGTH: Final = 2048
 MAX_EVENT_ID: Final = 2**63 - 1
 MAX_JSON_INTEGER: Final = 2**63
+# The largest message a panel reads: a longer one ends its session.
+MAX_PANEL_FRAME_BYTES: Final = 2 * 1024 * 1024
 
 # Older panels may still describe the removed image entity. Admit its hello
 # shape as unknown so it cannot prevent the panel's remaining channels working.
@@ -1005,6 +1007,13 @@ def _log_message(value: Any) -> str:
     return value
 
 
+def _log_tag(value: Any) -> str:
+    """Any tag Android accepted: a refused one would refuse its whole batch."""
+    if type(value) is not str or len(value) > 128:
+        raise vol.Invalid("expected bounded log tag")
+    return value
+
+
 def _log_batch(value: dict[str, Any]) -> dict[str, Any]:
     envelope = {"stream", "sequence", "drops"} & value.keys()
     if envelope and len(envelope) != 3:
@@ -1035,7 +1044,7 @@ REPORT_LOG_SCHEMA: Final = vol.All(
                         vol.Required("timestamp"): _log_timestamp,
                         vol.Required("source"): vol.In(("app", "system")),
                         vol.Required("priority"): _strict_int(2, 7),
-                        vol.Required("tag"): _plain_string(128),
+                        vol.Required("tag"): _log_tag,
                         vol.Required("pid"): _strict_int(0, MAX_ANDROID_INTEGER),
                         vol.Required("message"): _log_message,
                     }
