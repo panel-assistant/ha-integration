@@ -32,6 +32,8 @@ from custom_components.panel_assistant.client import (
     PanelSetupState,
 )
 
+from . import connection_messages
+
 
 @pytest.fixture(autouse=True)
 def _no_multicast_sockets(mock_async_zeroconf: object) -> Generator[None]:
@@ -275,6 +277,16 @@ def _profile_following_only_with_its_native_endpoint(
             "ProfileConvergence",
             MagicMock(return_value=MagicMock(spec=profile_runtime.ProfileConvergence)),
         )
+
+
+@pytest.fixture(autouse=True)
+def _panel_messages_are_the_shared_ones(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Generator[None]:
+    """Fail a test in which Panel Assistant sends a panel an unlisted message."""
+    found = connection_messages.watch(monkeypatch)
+    yield
+    assert found == [], "not in tests/fixtures/connection_messages_v5.json"
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

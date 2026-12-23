@@ -52,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "c95e969c8baede53fa2202d64880910d323902df"
-_ANDROID_PRODUCER_REVISION = "4e9699eebd6b2549aeb29fca75b8564d4fcbbfeb"
+_ANDROID_PRODUCER_REVISION = "a68196cff3217f3e3d2c66892698a5a2334241ba"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "b8efaf6d069ec7d64641b81115d11c69ef3c66100aaf9e53fdc27028c531fe18"
+        == "2e34f2f764b83acb07d62e5a17617bb8744dc0b9a3512f1650cde974b91e16b0"
     )
 
 
@@ -238,9 +238,8 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         if entry["translation_key"] not in described
     }
     assert missing == {
-        # The pinned Android export predates these two channels.
+        # The pinned Android export predates this channel.
         "bluetooth_proxy",
-        "restart_app",
         "self_update",
         "update_channel",
         "companion_auto_update",

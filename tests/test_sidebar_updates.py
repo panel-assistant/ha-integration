@@ -352,7 +352,7 @@ async def test_rename_and_unload_push_the_list(
         ("profiles", False),
         ("profiles.managed_status", False),
         ("profiles.schema", False),
-        ("settings.read", False),
+        ("config.values", False),
     ],
 )
 async def test_a_request_that_may_change_the_catalogue_moves_its_revision(
