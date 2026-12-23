@@ -174,7 +174,7 @@ test('nonstored nonremoved serving or mismatched removal replies hold Reload wit
 });
 
 test('success requires coherent fresh catalogue absence across all pages and a usable current readback', async () => {
-  for (const fault of ['still-present-on-later-page', 'changed-page-snapshot', 'malformed-catalogue', 'failed-current-readback']) {
+  for (const fault of ['still-present-on-later-page', 'changed-page-snapshot', 'changed-page-total', 'malformed-catalogue', 'failed-current-readback']) {
     const archives = [archive(), ...Array.from({ length: 101 }, (_, n) => archive({ dashboard: 'aaa', incarnation: (n + 16).toString(16).padStart(32, '0') }))];
     const current = host({ archives }), view = await mount(current), { $ } = view;
     await load(view); while (!action($, 'inspect')) { click($('#ef-retired-next')); await settle(); }
@@ -183,7 +183,8 @@ test('success requires coherent fresh catalogue absence across all pages and a u
     const realRemove = current.hass.handlers[RETIRED + 'remove'];
     current.hass.handlers[RETIRED + 'remove'] = message => {
       const reply = realRemove(message);
-      if (fault === 'changed-page-snapshot') current.hass.handlers[RETIRED + 'list'] = input => ({ ...current.readList(input), ...(input.offset ? { snapshot: 'b'.repeat(64) } : {}) });
+      if (fault === 'changed-page-snapshot') current.hass.handlers[RETIRED + 'list'] = input => ({ ...current.readList(input), ...(input.offset === 100 ? { snapshot: 'b'.repeat(64) } : {}) });
+      if (fault === 'changed-page-total') current.hass.handlers[RETIRED + 'list'] = input => { const page = current.readList(input); return input.offset === 50 ? { ...page, retired: { ...page.retired, total: page.retired.total + 1 } } : page; };
       if (fault === 'malformed-catalogue') current.hass.handlers[RETIRED + 'list'] = input => ({ ...current.readList(input), serving: true });
       if (fault === 'failed-current-readback') current.hass.handlers[DOCUMENT + 'get'] = () => fail('storage_error');
       return reply;

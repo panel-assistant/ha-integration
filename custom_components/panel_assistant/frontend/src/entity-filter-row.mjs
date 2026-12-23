@@ -2,9 +2,8 @@
 import { factLine, node } from './dom-build.mjs';
 import { setDisabled } from './dom-update.mjs';
 import { formatFrontendMessage } from './frontend-localization.mjs';
-import { canActivate, INACTIVE_REASONS, inactiveDetails, integer } from './entity-filter-checks.mjs';
+import { canActivate, INACTIVE_REASONS, inactiveDetails, integer, MODES } from './entity-filter-checks.mjs';
 
-export const MODES = ['automatic', 'pinned', 'excluded'];
 // Sizes as the panel's Entities page writes them.
 const displayBytes = value => value >= 1073741824 ? `${(value / 1073741824).toFixed(1)} GB`
   : value >= 1048576 ? `${(value / 1048576).toFixed(1)} MB` : value >= 1024 ? `${(value / 1024).toFixed(1)} KB` : `${value} B`;

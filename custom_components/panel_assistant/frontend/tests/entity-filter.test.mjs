@@ -246,6 +246,30 @@ test('an unconfirmed storage response requires reload and cannot be shown as sav
   assert.equal(writes(hass).length, 1);
 });
 
+test('a malformed dashboard list, a malformed entity or a readback of another document leaves nothing to edit', async () => {
+  const refused = $ => {
+    assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
+    assert.equal($('#ef-entities').children.length, 0);
+    assert.equal($('#ef-add').disabled, true);
+  };
+  const listed = server();
+  const list = listed.hass.handlers[DOCUMENT + 'list'];
+  listed.hass.handlers[DOCUMENT + 'list'] = message => ({ ...list(message), serving: true });
+  const listedView = await mount(listed.hass, false, '/all/entities'); await settle();
+  refused(listedView.$);
+  const odd = server();
+  odd.hass.handlers[DOCUMENT + 'get'] = message => { const reply = odd.read(message); delete reply.entities.items[0].pinned; return reply; };
+  const oddView = await mount(odd.hass, false, '/all/entities'); await settle();
+  refused(oddView.$);
+  const replaced = server(); const view = await mount(replaced.hass, false, '/all/entities'); await settle();
+  replaced.hass.handlers[DOCUMENT + 'get'] = message => {
+    const reply = replaced.read(message);
+    return { ...reply, document: { ...reply.document, incarnation: 'incarnation-new' } };
+  };
+  changeMode(view.$, 'sensor.future', 'pinned'); await settle();
+  refused(view.$);
+});
+
 test('an old asynchronous dashboard result cannot replace the selection or leak its proof', async () => {
   const current = server(); const { hass } = current;
   let release; let first = true;

@@ -2,11 +2,11 @@ import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from '.
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { cardSizeMemory } from './card-size-memory.mjs';
 import {
-  canActivate, canClearObserved, clearObservedSelection, INACTIVE_REASONS, integer, PROOF,
-  retiredIdentity, retiredLocator, validDate, validPage, validVolume,
+  canActivate, canClearObserved, confirmsReadback, confirmsWrite, INACTIVE_REASONS, integer, MODES, PROOF, retiredIdentity,
+  retiredLocator, validArchive, validCatalogue, validDashboards, validDocument, validEntity, validEntityId, validPage,
 } from './entity-filter-checks.mjs';
 import { documentFacts, FACT_IDS } from './entity-filter-facts.mjs';
-import { entityRow, MODES, rowSignature, updateRow } from './entity-filter-row.mjs';
+import { entityRow, rowSignature, updateRow } from './entity-filter-row.mjs';
 import { FindingsCard, FINDINGS_CSS, FINDINGS_MARKUP, FINDINGS_TEXT } from './findings-card.mjs';
 import { factLine, node } from './dom-build.mjs';
 
@@ -14,7 +14,6 @@ const PREFIX = 'panel_assistant/entity_filter/document/';
 const PAGE_SIZE = 100;
 const FINDINGS_SIZE = 50;
 const RETIRED_SIZE = 50;
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const ERRORS = {
   invalid_entity_id: 'invalidEntity', invalid_edit: 'invalidEdit', result_limit: 'invalidEdit',
   conflict: 'conflict', stale_revision: 'conflict', snapshot_changed: 'snapshotChanged',
@@ -351,8 +350,7 @@ export class EntityFilter {
       do {
         const reply = await this.#call('list', { offset: listOffset, limit: PAGE_SIZE });
         if (!this.#current(generation)) return;
-        if (reply?.read_only !== true || reply.serving !== false || !validPage(reply.documents, listOffset, PAGE_SIZE)
-          || !reply.documents.items.every(row => typeof row.dashboard === 'string')) throw Error('invalid document list');
+        if (!validDashboards(reply, listOffset, PAGE_SIZE)) throw Error('invalid document list');
         dashboards.push(...reply.documents.items);
         unavailable ||= Boolean(reply.unavailable);
         listOffset = reply.documents.next_offset;
@@ -426,17 +424,9 @@ export class EntityFilter {
       return this.#read(generation, dashboard, offset, findingsOffset, fence, clamp);
     }
     if (!this.#current(generation, dashboard)) return;
-    const doc = reply?.document;
-    if (reply?.read_only !== true || reply.serving !== false || !PROOF.test(reply.snapshot)
-      || doc?.dashboard !== dashboard || typeof doc.incarnation !== 'string' || !doc.incarnation
-      || !integer(doc.edit_revision) || !integer(doc.revision)
-      || !validPage(reply.entities, offset, PAGE_SIZE) || !validPage(reply.findings, findingsOffset, FINDINGS_SIZE)
-      || !reply.entities.items.every(row => typeof row.entity_id === 'string' && row.entity_id.length <= 255 && ENTITY_ID.test(row.entity_id)
-        && ['static', 'candidate', 'pinned', 'excluded', 'observed'].every(key => typeof row[key] === 'boolean')
-        && validVolume(row.volume))
-      || (reply.volume !== undefined && typeof reply.volume?.available !== 'boolean')
-      || (fence.incarnation && doc.incarnation !== fence.incarnation)
-      || (fence.snapshot && reply.snapshot !== fence.snapshot)) throw Error('invalid document page');
+    if (!validDocument(reply, dashboard, fence) || !validPage(reply.entities, offset, PAGE_SIZE)
+      || !validPage(reply.findings, findingsOffset, FINDINGS_SIZE) || !reply.entities.items.every(validEntity)) throw Error('invalid document page');
+    const doc = reply.document;
     if (clamp) {
       const lastPage = (total, size) => total ? Math.floor((total - 1) / size) * size : 0;
       const nextOffset = Math.min(offset, lastPage(reply.entities.total, PAGE_SIZE));
@@ -477,7 +467,7 @@ export class EntityFilter {
   #addPin() {
     if (!this.#active || this.#busy || !this.#doc) return;
     const id = this.#$('ef-add-id').value.trim();
-    if (id.length > 255 || !ENTITY_ID.test(id)) {
+    if (!validEntityId(id)) {
       this.#result = { kind: 'error', key: 'invalidEntity' }; this.render(); return;
     }
     this.#setMode(id, 'pinned');
@@ -619,24 +609,12 @@ export class EntityFilter {
         ...(locator ? { dashboard: locator.dashboard, retired_incarnation: locator.incarnation } : {}),
       });
       if (!this.#current(generation, dashboard)) return;
-      if (reply?.read_only !== true || reply.serving !== false || typeof reply.snapshot !== 'string'
-        || !PROOF.test(reply.snapshot) || (snapshot && reply.snapshot !== snapshot)) throw Error('invalid retired snapshot');
       if (locator) {
-        const doc = reply.document;
-        if (!retiredIdentity(doc) || doc.dashboard !== locator.dashboard || doc.incarnation !== locator.incarnation
-          || doc.identity !== locator.identity || !integer(doc.edit_revision)
-          || !integer(doc.counts?.pins) || !integer(doc.counts?.exclusions)
-          || !validPage(reply.pins, offset, RETIRED_SIZE) || reply.pins.total !== doc.counts.pins
-          || (snapshot && reply.pins.total !== previous.pins.total)
-          || !reply.pins.items.every(pin => typeof pin.entity_id === 'string' && pin.entity_id.length <= 255
-            && ENTITY_ID.test(pin.entity_id) && (pin.manual === undefined || (pin.manual
-              && MODES.includes(pin.manual.mode) && typeof pin.manual.actor === 'string'
-              && Boolean(pin.manual.actor) && validDate(pin.manual.at))))) throw Error('invalid retired pin page');
+        if (!validArchive(reply, locator, offset, RETIRED_SIZE, snapshot, snapshot ? previous.pins.total : undefined)) throw Error('invalid retired pin page');
         this.#archive = reply;
         this.#pinsOffset = offset;
       } else {
-        if (!validPage(reply.retired, offset, RETIRED_SIZE) || !reply.retired.items.every(retiredLocator)
-          || (snapshot && reply.retired.total !== previous.retired.total)) throw Error('invalid retired catalogue');
+        if (!validCatalogue(reply, offset, RETIRED_SIZE, snapshot, snapshot ? previous.retired.total : undefined)) throw Error('invalid retired catalogue');
         this.#retired = reply;
         this.#retiredOffset = offset;
       }
@@ -710,10 +688,7 @@ export class EntityFilter {
         const offset = next;
         const catalogue = await this.#call('retired/list', { offset, limit: RETIRED_SIZE, ...(token ? { snapshot: token } : {}) });
         if (!this.#current(generation, dashboard)) return;
-        if (catalogue?.read_only !== true || catalogue.serving !== false || typeof catalogue.snapshot !== 'string'
-          || !PROOF.test(catalogue.snapshot) || (token && catalogue.snapshot !== token)
-          || !validPage(catalogue.retired, offset, RETIRED_SIZE) || !catalogue.retired.items.every(retiredLocator)
-          || (total !== undefined && catalogue.retired.total !== total)
+        if (!validCatalogue(catalogue, offset, RETIRED_SIZE, token, total)
           || catalogue.retired.items.some(item => item.dashboard === selected.dashboard && item.incarnation === selected.incarnation)) throw Error('unconfirmed removal catalogue');
         token = catalogue.snapshot;
         total = catalogue.retired.total;
@@ -738,14 +713,14 @@ export class EntityFilter {
     if (this.#needsReload) return false;
     const generation = this.#generation;
     const dashboard = this.#dashboard;
-    const doc = this.#doc.document;
+    const before = this.#doc;
+    const doc = before.document;
     const offset = preservePage ? this.#offset : 0;
     const findingsOffset = preservePage ? this.#findingsOffset : 0;
     const adopting = command === 'retired/adopt_pins';
     const activating = command === 'activate_exclusion';
     const clearing = command === 'clear_observed';
     const bulk = command === 'set_modes';
-    const clearCount = clearing ? this.#doc.clear_observed_confirmation.count : null;
     this.#busy = true;
     this.#result = { kind: 'busy', key: 'saving' };
     if (adopting) this.#retiredResult = this.#result;
@@ -758,39 +733,12 @@ export class EntityFilter {
       try { reply = await request; }
       finally { if (this.#writeRequest === request) this.#writeRequest = null; }
       if (!this.#current(generation, dashboard)) return false;
-      const identity = command === 'set_mode' ? ['entity_id', 'mode'] : bulk ? ['mode']
-        : activating ? ['entity_id'] : adopting ? ['retired_incarnation'] : clearing ? []
-        : command === 'set_finding_set' ? ['finding_set', 'action'] : ['finding_id', 'action'];
-      if (reply?.stored !== true || reply.serving !== false || reply.dashboard !== dashboard
-        || reply.incarnation !== doc.incarnation || !identity.every(key => reply[key] === values[key])
-        || (bulk ? !integer(reply.changed) || !integer(reply.requested) || reply.changed > reply.requested
-          || reply.requested !== values.entity_ids.length
-          // A server not yet restarted on this version sends no left-out count.
-          || (reply.skipped !== undefined && (!integer(reply.skipped) || reply.changed + reply.skipped > reply.requested))
-          : typeof reply.changed !== 'boolean')
-        || !integer(reply.edit_revision)
-        || reply.edit_revision !== doc.edit_revision + (reply.changed ? 1 : 0)
-        || !integer(reply.revision) || reply.revision < doc.revision) throw Error('unconfirmed storage');
-      if (activating && (reply.mode !== 'excluded' || reply.changed !== true)) throw Error('unconfirmed activation');
-      if (clearing && (reply.changed !== true || reply.cleared_observed !== clearCount
-        || !integer(reply.audit_generation) || reply.audit_generation !== doc.audit_generation + 1
-        || reply.revision > doc.revision + 1)) throw Error('unconfirmed observed clear');
-      if (adopting && (!['added', 'already_pinned', 'skipped_excluded'].every(key => integer(reply[key]))
-        || reply.changed !== (reply.added > 0)
-        || reply.added + reply.already_pinned + reply.skipped_excluded !== this.#archive.pins.total)) throw Error('invalid adoption counts');
+      if (!confirmsWrite(reply, command, values, dashboard, before, this.#archive?.pins.total)) throw Error('unconfirmed storage');
       // Drop the old snapshot and its proofs before reading the newly stored facts.
       this.#doc = null;
       await this.#read(generation, dashboard, offset, findingsOffset, { incarnation: doc.incarnation }, preservePage);
       if (!this.#current(generation, dashboard)) return false;
-      if (this.#doc.document.edit_revision < reply.edit_revision) throw Error('stale storage readback');
-      if (clearing && (!clearObservedSelection(this.#doc) || this.#doc.document.counts.observed !== 0
-        || this.#doc.entities.items.some(item => item.observed) || this.#doc.document.edit_revision !== reply.edit_revision || this.#doc.document.revision !== reply.revision
-        || this.#doc.document.audit_generation !== reply.audit_generation)) throw Error('unconfirmed observed clear readback');
-      if (activating) {
-        const entity = this.#doc.entities.items.find(item => item.entity_id === values.entity_id);
-        if (this.#doc.document.edit_revision !== reply.edit_revision || entity?.excluded !== true
-          || entity.pinned !== false || entity.inactive_exclusion !== undefined) throw Error('unconfirmed activation readback');
-      }
+      if (!confirmsReadback(this.#doc, reply, command, values)) throw Error('unconfirmed storage readback');
       const skipped = bulk ? reply.skipped ?? 0 : 0;
       this.#result = { kind: 'ok', key: skipped ? 'bulkSavedSkippedOther' : success, ...(adopting ? { values: {
         added: reply.added, already: reply.already_pinned, skipped: reply.skipped_excluded,
