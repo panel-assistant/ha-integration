@@ -80,6 +80,7 @@ export class ProfilesEditor {
   setSchema(fields) { this.#schema=fields;this.#editor.setSchema(fields??[]); }
   // What a Check found (null before one), and the panel's comparison with its active profile when it sent one.
   report(issues,diff=null) { this.#issues=issues;this.#diff=diff;this.#render(); }
+  redraw() { this.#render(); }
   followTheme() {
     const theme=this.#wantedTheme??'';
     if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}

@@ -8693,6 +8693,9 @@ var Le = class {
 	report(e, t = null) {
 		this.#u = e, this.#d = t, this.#v();
 	}
+	redraw() {
+		this.#v();
+	}
 	followTheme() {
 		let e = this.#m ?? "";
 		e !== this.#c && (this.#c = e, this.#i.setTheme?.(e || null));
@@ -9324,7 +9327,7 @@ var $e = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 				message: e.message || this.#V.failed
 			}]), this.#l = e.message || this.#V.failed, this.#u = !0;
 		} finally {
-			this.#o = !1, this.render();
+			this.#o = !1, this.#p.redraw(), this.render();
 		}
 	}
 	hide() {

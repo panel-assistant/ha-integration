@@ -357,6 +357,8 @@ export class ProfilesLibrary {
       this.#error = true;
     } finally {
       this.#busy = false;
+      // A reply that came too late reports nothing, but what is shown may still be in an earlier language.
+      this.#editor.redraw();
       this.render();
     }
   }

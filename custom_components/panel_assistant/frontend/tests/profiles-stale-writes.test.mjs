@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mount, fakeHass, tick } from './fixtures/sidebar-harness.mjs';
-import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
+import { ENGLISH_MESSAGES, frontendMessages } from '../src/frontend-localization.mjs';
 
 const M=ENGLISH_MESSAGES.profiles;
 const ref=(id,c)=>({id,revision:c.repeat(64)});
@@ -352,6 +352,19 @@ test('Check is dropped when the panel disconnects at the same marker, and a repl
   release({outcome:'applied',result:{compatible:true,issues:[],diff_from_active:[{path:'late',from:1,to:2}]}});await settle();
   assert.doesNotMatch($('#pr-status').textContent,new RegExp(M.valid));
   assert.doesNotMatch(text($('#pr-diff')),/late/);
+});
+
+test('a Check reply that lands too late still redraws the result in the language now in use',async()=>{
+  const f=fixture();const {$,panel}=await open(f);
+  await pick($,stock.key);
+  let release;f.hold.validate=()=>new Promise(resolve=>{release=resolve;});
+  click($,'validate');await tick();
+  f.state.panels[0]={...f.state.panels[0],online:false};
+  await f.hass.push(f.hass.panels.map(p=>p.entry_id==='one'?{...p,state:'unreachable'}:p));await settle();
+  assert.equal(text($('#pr-issues')),M.notValidated);
+  panel.hass={...f.hass,language:'de'};await settle();
+  release({outcome:'applied',result:{compatible:true,issues:[]}});await settle();
+  assert.equal(text($('#pr-issues')),frontendMessages('profiles','de').notValidated);
 });
 
 test('Discard after another admin saved the shared profile loads its current version',async()=>{
