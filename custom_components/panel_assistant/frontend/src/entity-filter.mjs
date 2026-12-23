@@ -2,10 +2,11 @@ import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from '.
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { cardSizeMemory } from './card-size-memory.mjs';
 import {
-  canActivate, canClearObserved, clearObservedSelection, INACTIVE_REASONS, inactiveDetails, integer, PROOF,
+  canActivate, canClearObserved, clearObservedSelection, INACTIVE_REASONS, integer, PROOF,
   retiredIdentity, retiredLocator, validDate, validPage, validVolume,
 } from './entity-filter-checks.mjs';
 import { documentFacts, FACT_IDS } from './entity-filter-facts.mjs';
+import { entityRow, MODES, rowSignature, updateRow } from './entity-filter-row.mjs';
 import { FindingsCard, FINDINGS_MARKUP, FINDINGS_TEXT } from './findings-card.mjs';
 import { factLine, node } from './dom-build.mjs';
 
@@ -13,7 +14,6 @@ const PREFIX = 'panel_assistant/entity_filter/document/';
 const PAGE_SIZE = 100;
 const FINDINGS_SIZE = 50;
 const RETIRED_SIZE = 50;
-const MODES = ['automatic', 'pinned', 'excluded'];
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const ERRORS = {
   invalid_entity_id: 'invalidEntity', invalid_edit: 'invalidEdit', result_limit: 'invalidEdit',
@@ -101,13 +101,6 @@ const TEXT = {
   'ef-col-reason': 'columnReason', 'ef-col-last': 'columnLastRead', 'ef-col-mode': 'columnMode',
 };
 const SORTS = ['entity_id', 'changes', 'bytes'];
-// Sizes as the panel's Entities page writes them.
-const displayBytes = value => value >= 1073741824 ? `${(value / 1073741824).toFixed(1)} GB`
-  : value >= 1048576 ? `${(value / 1048576).toFixed(1)} MB` : value >= 1024 ? `${(value / 1024).toFixed(1)} KB` : `${value} B`;
-// A third of the listed entities in each colour, as on the panel: low, middle and high traffic.
-const rankClass = rank => `metric-rank rank-${rank <= 1 / 3 ? 'low' : rank <= 2 / 3 ? 'mid' : 'high'}`;
-const withoutVolume = ({ volume, ...facts }) => facts;
-const modeOf = row => row.excluded ? 'excluded' : row.pinned ? 'pinned' : 'automatic';
 // Every edit persists one intent. Neither a stored choice nor a read snapshot is panel-serving evidence.
 export class EntityFilter {
   #root; #host; #active = false; #dashboards = []; #dashboard = ''; #doc = null;
@@ -892,97 +885,17 @@ export class EntityFilter {
     const states = this.#host.hass()?.states;
     const language = this.#host.hass()?.language;
     const items = this.#shown();
-    const cell = (className, ...children) => { const td = node('td', undefined, className); td.append(...children); return td; };
     // A row is rebuilt only when its entity's facts, name or language change; traffic figures and the
     // selection are written into the kept row below.
-    const rows = keyedRows(list, items, item => item.entity_id,
-      item => JSON.stringify([withoutVolume(item), states?.[item.entity_id]?.attributes?.friendly_name ?? null, language]), (item, current) => {
-        const id = item.entity_id;
-        const inactive = item.inactive_exclusion !== undefined;
-        const row = node('tr');
-        row.setAttribute('data-entity-row', id);
-        const pick = node('input');
-        pick.setAttribute('type', 'checkbox'); pick.setAttribute('data-select', id);
-        pick.setAttribute('aria-label', this.#text('selectEntity', { entity: id }));
-        pick.addEventListener('change', () => {
-          if (pick.checked) this.#selected.set(id, current()); else this.#selected.delete(id);
-          this.#renderEntities();
-        });
-        const name = states?.[id]?.attributes?.friendly_name;
-        const identity = cell('col-entity');
-        if (name) identity.append(node('span', name, 'entity-name'));
-        const code = node('code', id); code.setAttribute('title', id);
-        identity.append(code);
-        if (inactive) identity.append((factLine(inactiveDetails(item) ? this.#text('inactiveLabel', {
-          reason: messages[INACTIVE_REASONS[item.inactive_exclusion.reason]], time: new Date(item.inactive_exclusion.at).toLocaleString(),
-        }) : messages.inactiveUnknown)));
-        // The Last read column is dropped on a narrow table; this line carries the same fact there.
-        const lastRead = node('small', this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
-          ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable }), 'entity-last');
-        identity.append(lastRead);
-        // Why the entity is listed: words where there is room, the panel's glyphs where there is not.
-        const reasons = [item.static ? ['▦', messages.configReference] : null, item.candidate ? ['◌', messages.candidate] : null,
-          item.observed ? ['↯', messages.observed] : null].filter(Boolean);
-        if (!reasons.length) reasons.push(['●', messages.manual]);
-        // The separator stays with the reason before it, so a wrapped line never starts with one.
-        const reasonText = node('span', reasons.map(reason => reason[1]).join('\u00a0· '), 'reason-text');
-        reasonText.setAttribute('title', reasonText.textContent);
-        const icons = node('span', undefined, 'reason-icons');
-        for (const [glyph, label] of reasons) {
-          const icon = node('span', glyph, 'reason-icon');
-          icon.setAttribute('title', label); icon.setAttribute('aria-label', label);
-          icons.append(icon);
-        }
-        const reportDay = node('span', integer(item.last_read_report_day)
-          ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable);
-        reportDay.setAttribute('data-report-day', '');
-        const select = node('select');
-        select.setAttribute('aria-label', this.#text('modeFor', { entity: id }));
-        select.setAttribute('data-entity', id);
-        for (const mode of MODES) {
-          if (inactive && mode === 'excluded') continue;
-          const option = node('option', messages[mode]); option.value = mode; select.append(option);
-        }
-        select.value = modeOf(item);
-        select.addEventListener('change', event => this.#setMode(id, event.target.value, current()));
-        const control = cell('col-override', select);
-        row.controls = [select];
-        if (canActivate(item)) {
-          const activate = node('button', messages.activateExclusion, 'pbtn');
-          activate.setAttribute('type', 'button'); activate.setAttribute('data-action', 'activate-exclusion');
-          activate.addEventListener('click', () => this.#activateInactive(current(), row));
-          control.append(activate);
-          row.controls.push(activate);
-        }
-        row.pick = pick;
-        row.traffic = [cell('col-access'), cell('col-rate')];
-        row.append(cell('col-select', pick), identity, ...row.traffic, cell('col-reason', reasonText, icons),
-          cell('col-last', reportDay), control);
-        return row;
-      });
+    const nameOf = item => states?.[item.entity_id]?.attributes?.friendly_name;
+    const rows = keyedRows(list, items, item => item.entity_id, item => rowSignature(item, nameOf(item), language),
+      (item, current) => entityRow(item, current, nameOf(item), messages, {
+        select: (row, on) => { if (on) this.#selected.set(row.entity_id, row); else this.#selected.delete(row.entity_id); this.#renderEntities(); },
+        setMode: (mode, row) => this.#setMode(row.entity_id, mode, row),
+        activate: (row, line) => this.#activateInactive(row, line),
+      }));
     const available = this.#doc.volume?.available === true;
-    const count = value => value.toLocaleString(language);
-    for (const row of rows) {
-      // A refused edit leaves a kept row's menu on the stored mode.
-      if (row.controls[0].value !== modeOf(row.item)) row.controls[0].value = modeOf(row.item);
-      for (const control of row.controls) setDisabled(control, this.#busy || this.#needsReload);
-      if (row.pick.checked !== this.#selected.has(row.item.entity_id)) row.pick.checked = this.#selected.has(row.item.entity_id);
-      setDisabled(row.pick, this.#busy || this.#needsReload);
-      const volume = available ? row.item.volume : undefined;
-      const signature = JSON.stringify([volume ?? null, language]);
-      if (row.trafficSignature !== signature) {
-        row.trafficSignature = signature;
-        const [changes, bytes] = row.traffic;
-        const pair = (target, key, format) => target.replaceChildren(
-          node('span', format(volume[key + '_1h']), rankClass(volume[key + '_1h_rank'])), ' / ',
-          node('span', format(volume[key + '_24h']), rankClass(volume[key + '_24h_rank'])));
-        if (volume?.recorded) { pair(changes, 'changes', count); pair(bytes, 'bytes', displayBytes); }
-        else {
-          changes.replaceChildren(node('span', volume ? messages.notRecorded : '—', 'muted'));
-          bytes.replaceChildren(node('span', '—', 'muted'));
-        }
-      }
-    }
+    for (const row of rows) updateRow(row, { selected: this.#selected.has(row.item.entity_id), locked: this.#busy || this.#needsReload, available, language, messages });
     const selected = this.#selected.size;
     setText(this.#$('ef-selected'), selected ? formatFrontendPlural(messages, 'selected', 'selectedOther', selected, { count: selected }) : messages.selectedNone);
     const page = this.#$('ef-select-page');

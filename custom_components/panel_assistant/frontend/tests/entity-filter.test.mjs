@@ -66,6 +66,7 @@ test('one in-flight edit serializes controls and a later deliberate edit uses th
   const original = mode($, 'sensor.future');
   changeMode($, 'sensor.future', 'pinned');
   assert.equal(mode($, 'light.kitchen').disabled, true);
+  assert.ok($('#ef-entities').children.every(line => line.pick.disabled), 'no entity can be ticked meanwhile');
   assert.equal($('#ef-add').disabled, true);
   original.value = 'excluded'; original.fire('change', { target: original });
   assert.equal(writes(hass).length, 1, 'an already queued event cannot open another write');

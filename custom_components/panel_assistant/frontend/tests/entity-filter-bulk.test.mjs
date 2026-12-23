@@ -65,6 +65,19 @@ test('new traffic figures are written into the kept row, and an unchanged refres
   assert.equal(text(cell), '4 / 41');
 });
 
+test('a renamed entity and a changed language redraw the row, and a low-traffic entity is coloured low', async () => {
+  const { hass } = server({ volume: { ...VOLUME, 'light.kitchen': figures(3, 40, 512, 20480, 0.3) } });
+  hass.states = { 'light.kitchen': { attributes: { friendly_name: 'Kitchen' } } };
+  const { panel, $ } = await mount(hass);
+  const label = () => tickBox($, 'light.kitchen').getAttribute('aria-label');
+  assert.equal(cells($, 'light.kitchen')['col-access'].children[0].getAttribute('class'), 'metric-rank rank-low');
+  hass.states = { 'light.kitchen': { attributes: { friendly_name: 'Worktop' } } };
+  hass.connection.subscriptions.find(sub => sub.message.type === DOCUMENT + 'subscribe').callback({ type: 'invalidate' }); await settle();
+  assert.match(text(cells($, 'light.kitchen')['col-entity']), /Worktop/);
+  panel.hass = { ...hass, language: 'de' }; await settle();
+  assert.equal(label(), formatFrontendMessage(frontendMessages('entityFilter', 'de').selectEntity, { entity: 'light.kitchen' }));
+});
+
 test('a heading sorts the whole document on the server: traffic heaviest first, a second press reversed', async () => {
   const { hass } = server({ volume: VOLUME });
   const { $ } = await mount(hass);
