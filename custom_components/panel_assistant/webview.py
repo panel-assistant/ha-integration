@@ -27,6 +27,7 @@ from .identity_records import (
     CONF_PREVIOUS_IDENTITY,
     _native_identities,
 )
+from .profile_schema import FIELDS, field_pattern, field_values
 from .runtime import async_get_profile_library
 
 if TYPE_CHECKING:
@@ -39,8 +40,9 @@ _LOGGER = logging.getLogger(__name__)
 WEBVIEW_STEP_SECONDS = 120
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _PROFILE_ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
-_KNOWN_ABIS = frozenset({"armeabi-v7a", "arm64-v8a", "x86", "x86_64"})
-_PACKAGE = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+")
+_KNOWN_ABIS = frozenset(field_values("provisioning.software.webview.abis"))
+_PACKAGE = field_pattern("provisioning.software.webview.providers")
+_MAX_MAJOR = FIELDS["provisioning.software.webview.max_major"]["maximum"]
 ACTIVE_STATES = frozenset({"downloading", "verified", "installing"})
 ATTENTION_STATES = frozenset({"submitted_unknown", "deferred", "rejected"})
 TRANSACTION_STATES = ACTIVE_STATES | ATTENTION_STATES | {"installed"}
@@ -132,7 +134,9 @@ def parse_profile_webview_policy(document: str) -> WebViewPolicy:
         else ()
     )
     raw_major = webview.get("max_major")
-    max_major = raw_major if type(raw_major) is int and 1 <= raw_major <= 9999 else None
+    max_major = (
+        raw_major if type(raw_major) is int and 1 <= raw_major <= _MAX_MAJOR else None
+    )
     return WebViewPolicy(abis=abis, providers=providers, max_major=max_major)
 
 

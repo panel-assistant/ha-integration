@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 import yaml  # type: ignore[import-untyped]
 
 from .build_feed import FeedBuild
+from .profile_schema import field_values
 from .release import ReleaseArtifact
 from .renderer_preference import AUTOMATIC
 from .update_policy import overlaps
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
 
 WEBVIEW = "webview"
 GECKO = "gecko"
-RENDERERS = (WEBVIEW, GECKO)
+RENDERERS = field_values("provisioning.software.renderers")
 DEFAULT_ORDER = (WEBVIEW,)
 
 NO_BUILD = "no_build"

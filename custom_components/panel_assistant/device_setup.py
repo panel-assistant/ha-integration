@@ -91,6 +91,7 @@ from .panel_operations import (
     panel_operation_active,
     release_panel_operation,
 )
+from .profile_schema import field_values
 from .provisioning import InstallTargetState, async_probe_install_target
 from .repairs_permission import turned_off_reporter
 from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
@@ -837,9 +838,7 @@ def _record_try(
 _ADMIN_SCREEN_OFF_ROUTES: Final = frozenset(
     {"screen-timeout", "device-admin", "accessibility-lock", "vendor-rpc"}
 )
-_KNOWN_SCREEN_OFF_ROUTES: Final = _ADMIN_SCREEN_OFF_ROUTES | frozenset(
-    {"brightness-zero", "su-blpower", "daemon-blpower", "keyevent"}
-)
+_KNOWN_SCREEN_OFF_ROUTES: Final = frozenset(field_values("hardware.screen_off"))
 
 
 def _profile_screen_off(document: str) -> str | None:

@@ -7,7 +7,6 @@ import contextlib
 import fnmatch
 import json
 import logging
-import re
 from collections import OrderedDict
 from collections.abc import Sequence
 from pathlib import Path
@@ -24,12 +23,12 @@ from zeroconf import BadTypeInNameException, ServiceStateChange, Zeroconf
 from zeroconf.asyncio import AsyncServiceBrowser, AsyncServiceInfo, AsyncZeroconf
 
 from .const import DOMAIN
+from .profile_schema import FIELDS, field_pattern
 
 _LOGGER = logging.getLogger(__name__)
 DATA_PROFILE_DISCOVERY = "profile_discovery_runtime"
-_PATTERN = re.compile(
-    r"(?P<instance>[A-Za-z0-9*-]{1,63})\.(?P<service>_[a-z0-9-]{1,15}\._(?:tcp|udp))"
-)
+_VENDOR_MDNS = FIELDS["platform.vendor_mdns"]
+_PATTERN = field_pattern("platform.vendor_mdns")
 _MAX_DOCUMENTS = 256
 _MAX_CACHED_SERVICES = 512
 _REQUEST_TIMEOUT = 3000
@@ -59,19 +58,20 @@ def _document_rules(
             if not isinstance(platform, dict):
                 raise ValueError("Expected a platform mapping.")
             declarations = platform.get("vendor_mdns", [])
-            if not isinstance(declarations, list) or len(declarations) > 8:
-                raise ValueError("vendor_mdns must be a list of at most 8 names.")
+            limit = _VENDOR_MDNS["maximum_items"]
+            if not isinstance(declarations, list) or len(declarations) > limit:
+                raise ValueError(
+                    f"vendor_mdns must be a list of at most {limit} names."
+                )
             candidate: list[Rule] = []
             for declaration in declarations:
-                match = (
-                    _PATTERN.fullmatch(declaration)
-                    if isinstance(declaration, str)
-                    else None
-                )
-                if match is None:
+                if (
+                    not isinstance(declaration, str)
+                    or _PATTERN.fullmatch(declaration) is None
+                ):
                     raise ValueError("Expected an instance glob and service name.")
-                service_type = match["service"] + ".local."
-                instance = match["instance"].lower()
+                instance, _, service = declaration.lower().partition(".")
+                service_type = f"{service}.local."
                 name = (
                     instance if instance.endswith("*") else f"{instance}.{service_type}"
                 )

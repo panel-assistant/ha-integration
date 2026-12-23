@@ -20,12 +20,17 @@ import yaml  # type: ignore[import-untyped]
 FIXED_SERVICES = ("_adb._tcp.local.", "_ha-paneld._tcp.local.")
 MAX_PROFILES = 256
 MAX_YAML_BYTES = 128 * 1024
-VENDOR_PATTERN = re.compile(
-    r"(?P<instance>[A-Za-z0-9*-]{1,63})\.(?P<service>_[a-z0-9-]{1,15}\._(?:tcp|udp))"
-)
 DEFAULT_INTEGRATION = (
     Path(__file__).resolve().parents[1] / "custom_components" / "panel_assistant"
 )
+VENDOR_MDNS = next(
+    field
+    for field in json.loads((DEFAULT_INTEGRATION / "profile_schema.json").read_text())[
+        "fields"
+    ]
+    if field["path"] == "platform.vendor_mdns"
+)
+VENDOR_PATTERN = re.compile(VENDOR_MDNS["pattern"])
 
 
 class ProjectionError(ValueError):
@@ -40,13 +45,12 @@ def matcher_from_pattern(pattern: object) -> dict[str, str]:
     Shelly filter). Otherwise append the suffix so exact names and middle globs
     match real service announcements rather than silently never matching.
     """
-    match = VENDOR_PATTERN.fullmatch(pattern) if isinstance(pattern, str) else None
-    if match is None:
+    if not isinstance(pattern, str) or VENDOR_PATTERN.fullmatch(pattern) is None:
         raise ProjectionError(
             "Expected an instance glob and service: Vendor-*._vendor._tcp"
         )
-    instance = match["instance"].lower()
-    service = match["service"] + ".local."
+    instance, _, service = pattern.lower().partition(".")
+    service += ".local."
     name = instance if instance.endswith("*") else f"{instance}.{service}"
     return {"type": service, "name": name}
 
@@ -80,9 +84,10 @@ def project(integration: Path) -> dict[str, Any]:
         if not isinstance(platform, dict):
             raise ProjectionError(f"{path.name}: expected a platform mapping")
         declarations = platform.get("vendor_mdns", [])
-        if not isinstance(declarations, list) or len(declarations) > 8:
+        limit = VENDOR_MDNS["maximum_items"]
+        if not isinstance(declarations, list) or len(declarations) > limit:
             raise ProjectionError(
-                f"{path.name}: vendor_mdns must be a list of at most 8 names"
+                f"{path.name}: vendor_mdns must be a list of at most {limit} names"
             )
         seen: set[str] = set()
         for declaration in declarations:
