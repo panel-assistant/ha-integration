@@ -1,6 +1,7 @@
 """A saved foreign account is an advisory, never permission to move a panel."""
 
 import asyncio
+from collections.abc import Generator
 from datetime import timedelta
 from ipaddress import ip_address
 from types import SimpleNamespace
@@ -16,12 +17,22 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import load_der_public_key
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant import loader
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import instance_id
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import (
+    CLIENT_ID,
+    MockConfigEntry,
+    MockUser,
+    async_fire_time_changed,
+    async_test_home_assistant,
+)
 from pytest_socket import socket_allow_hosts
 from yarl import URL
 
@@ -51,13 +62,14 @@ from .config_flow_helpers import (
 from .patch_bindings import patch_everywhere
 from .test_availability import STATUS_ENTITY, _connect, _load
 from .test_cannot_reach_home_assistant import SAVED, _repairs, _status, _warnings
-from .test_transport import DID, _hello, _open, _send
+from .test_transport import DID, HEALTH, STATUS, _hello, _open, _send
 
 OWN_ID = "1" * 32
 OTHER_ID = "2" * 32
 PANEL_CONFIG = "http://192.168.1.23:8888/api/v1/config?saved_account=1"
 OTHER_ORIGIN = "https://another-ha.example"
 IDENTITY = OTHER_ORIGIN + "/api/panel_assistant/instance"
+PANEL_CLIENT = "custom_components.panel_assistant.client.HaPaneldClient"
 
 
 def _config(url=OTHER_ORIGIN, configured=True):
@@ -583,3 +595,126 @@ async def test_a_panel_that_connected_once_and_then_cannot_is_told_what_to_allow
         assert _repairs(hass, entry) == set()
         assert _status(hass, entry) == "online"
         await client.close()
+
+
+@pytest.fixture
+def panel_answers_polls() -> Generator[None]:
+    """A panel that answers its health and status, and never opens a session."""
+    executor = SimpleNamespace(async_reconcile_entry=AsyncMock())
+    with (
+        patch(f"{PANEL_CLIENT}.async_get_health", AsyncMock(return_value=HEALTH)),
+        patch(f"{PANEL_CLIENT}.async_get_status", AsyncMock(return_value=STATUS)),
+        patch(
+            "custom_components.panel_assistant.async_resume_loaded_install_jobs",
+            AsyncMock(return_value=()),
+        ),
+        patch(
+            "custom_components.panel_assistant.async_get_install_executor",
+            AsyncMock(return_value=executor),
+        ),
+    ):
+        yield
+
+
+async def _repairs_page(hass: HomeAssistant, hass_ws_client: Any) -> set[str]:
+    """The connection Repairs an administrator sees in Settings > Repairs."""
+    user = MockUser(is_owner=True).add_to_hass(hass)
+    refresh = await hass.auth.async_create_refresh_token(user, CLIENT_ID)
+    client = await hass_ws_client(hass, hass.auth.async_create_access_token(refresh))
+    await client.send_json_auto_id({"type": "repairs/list_issues"})
+    answer = await client.receive_json()
+    assert answer["success"], answer
+    await client.close()
+    return {
+        issue["translation_key"]
+        for issue in answer["result"]["issues"]
+        if issue["domain"] == DOMAIN
+    }
+
+
+@pytest.mark.parametrize(
+    ("signed_in_here", "expected"),
+    [(False, "not_signed_in"), (True, "cannot_reach_home_assistant")],
+    ids=["then-signed-out", "then-signed-in-here-but-blocked"],
+)
+@pytest.mark.parametrize(
+    "other_ha_answers",
+    [False, True],
+    ids=["control-no-warning-on-adding", "warned-on-adding"],
+)
+async def test_restart_does_not_hide_why_a_panel_added_from_another_server_is_offline(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    hass_ws_client: Any,
+    aioclient_mock: Any,
+    freezer: FrozenDateTimeFactory,
+    panel_answers_polls: None,
+    other_ha_answers: bool,
+    signed_in_here: bool,
+    expected: str,
+) -> None:
+    """Adding the panel warned about the other server; a restart ends that warning.
+
+    The panel is then signed out, or signed in here on a network that stops it
+    connecting. The owner must be told that, as for any other panel. The control
+    differs only in whether the other server answered when the panel was added.
+    """
+    aioclient_mock.get(
+        PANEL_CONFIG,
+        json=_config(),
+    )
+    aioclient_mock.get(
+        IDENTITY,
+        **(
+            {"json": {"instance_id": OTHER_ID}} if other_ha_answers else {"status": 503}
+        ),
+    )
+    assert await async_setup_component(hass, "repairs", {})
+    form = await _start_step(hass, "add_panel")
+    found = await hass.config_entries.flow.async_configure(
+        form["flow_id"], {CONF_ADDRESS: "192.168.1.23"}
+    )
+    added = await _connect_found(hass, found)
+    await hass.async_block_till_done()
+    assert added["type"] is FlowResultType.CREATE_ENTRY
+    entry_id = added["result"].entry_id
+    warned = {"another_home_assistant"} if other_ha_answers else set()
+    assert await _repairs_page(hass, hass_ws_client) == warned
+
+    # Home Assistant stops without unloading its entries, and saves on the way.
+    await hass.async_stop(force=True)
+    own_id = await instance_id.async_get(hass)
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        PANEL_CONFIG,
+        json=_config(SAVED, configured=signed_in_here),
+    )
+    aioclient_mock.get(
+        f"{SAVED}/api/panel_assistant/instance", json={"instance_id": own_id}
+    )
+
+    async with async_test_home_assistant(
+        config_dir=hass.config.config_dir
+    ) as restarted:
+        restarted.data.pop(loader.DATA_CUSTOM_COMPONENTS, None)
+        # The test Core starts with empty registries; read back what was saved.
+        await ir.async_load(restarted)
+        await restarted.config_entries.async_initialize()
+        assert await async_setup_component(restarted, "repairs", {})
+        assert await async_setup_component(restarted, DOMAIN, {})
+        await restarted.async_block_till_done()
+        entry = restarted.config_entries.async_get_entry(entry_id)
+        assert entry is not None and entry.state is ConfigEntryState.LOADED
+        try:
+            for _ in range(6):
+                freezer.tick(timedelta(seconds=31))
+                async_fire_time_changed(restarted)
+                await restarted.async_block_till_done()
+
+            assert not entry.runtime_data.coordinator.connected
+            shown = await _repairs_page(restarted, hass_ws_client)
+            assert (_status(restarted, entry), shown) == (expected, {expected})
+        finally:
+            await restarted.config_entries.async_unload(entry_id)
+            await restarted.async_stop(force=True)
